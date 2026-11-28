@@ -839,7 +839,7 @@
     background var(--cm-dur),
     color var(--cm-dur);
 }
-.sf-rail__item span {
+.sf-rail__item > span {
   max-width: 100%;
   overflow-wrap: anywhere;
   display: -webkit-box;

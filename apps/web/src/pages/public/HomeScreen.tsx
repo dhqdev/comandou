@@ -39,6 +39,7 @@ import {
   onJump,
   requestJump,
   type Section,
+  sectionGlyph,
   sectionPhoto,
   setActiveSection,
   takePendingJump,
@@ -60,6 +61,7 @@ import { useLoyalty } from './LoyaltyScreens';
 import { ReserveCard } from './ReservationScreens';
 import { AtTableTile } from './AtTableTile';
 import { TableWelcome } from './TableWelcome';
+import { productGlyph } from './food-glyph';
 import { HeartButton, Photo } from './ui';
 
 /** Produto sem escolha obrigatória pode ir direto para a sacola pelo "+" (por peso abre o item). */
@@ -120,7 +122,13 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
       aria-label={`${p.name}, ${p.soldOut ? 'esgotado' : `${brl(p.price)}${p.soldByWeight ? ' o quilo' : ''}`}`}
     >
       <div className="pcard__media">
-        <Photo src={p.imageUrl} alt={p.name} ratio="4 / 3" className="pcard__photo" />
+        <Photo
+          src={p.imageUrl}
+          alt={p.name}
+          ratio="4 / 3"
+          className="pcard__photo"
+          glyph={productGlyph(menu, p.id, p.name)}
+        />
         <HeartButton
           className="pcard__heart"
           on={favs.includes(p.id)}
@@ -648,7 +656,13 @@ function CategoryTiles({
             aria-current={c.id === cur}
             onClick={() => requestJump(c.id)}
           >
-            <Photo src={sectionPhoto(c)} alt="" className="ctile__photo" eager={i < 5} />
+            <Photo
+              src={sectionPhoto(c)}
+              alt={c.name}
+              className="ctile__photo"
+              eager={i < 5}
+              glyph={sectionGlyph(c)}
+            />
             <span>{c.name}</span>
           </button>
         ))}
@@ -688,7 +702,12 @@ function CategoryRail({ sections }: { sections: Section[] }) {
           aria-current={active === c.id}
           onClick={() => requestJump(c.id)}
         >
-          <Photo src={sectionPhoto(c)} alt={c.name} className="sf-rail__photo" />
+          <Photo
+            src={sectionPhoto(c)}
+            alt={c.name}
+            className="sf-rail__photo"
+            glyph={sectionGlyph(c)}
+          />
           <span>{c.name}</span>
         </button>
       ))}

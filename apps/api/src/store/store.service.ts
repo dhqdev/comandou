@@ -491,8 +491,9 @@ export class StoreService {
 
   /**
    * Página do restaurante (<endereço>/site): os textos guardados e, lidos na hora, o cadastro da
-   * loja (logo, capa, contato, horário) e até 8 itens do cardápio, os destaques primeiro. Vale
-   * mesmo com o cardápio online desligado (aí a página não mostra o botão de pedir).
+   * loja (logo, capa, contato, endereço com o ponto no mapa, horário e tempo de entrega), as
+   * categorias com a quantidade e uma foto (o que a casa vende) e até 8 itens do cardápio, os
+   * destaques primeiro. Vale mesmo com o cardápio online desligado (aí não mostra o botão de pedir).
    */
   publicSite(tenantId: string, tenantName: string) {
     return this.db.withTenant({ tenantId }, async (tx) => {
@@ -518,6 +519,23 @@ export class StoreService {
           WHERE p.active AND c.active AND NOT p.sold_out
           ORDER BY p.featured DESC, (p.image_id IS NOT NULL) DESC, p.name LIMIT 8`,
       );
+      const categories = await q<{
+        id: string;
+        name: string;
+        items: number;
+        imageUrl: string | null;
+      }>(
+        tx,
+        `SELECT c.id, c.name, count(p.id)::int AS items,
+                '/api/v1/media/' || COALESCE(c.image_id,
+                  (array_agg(p.image_id ORDER BY p.featured DESC, p.name)
+                     FILTER (WHERE p.image_id IS NOT NULL))[1]) AS "imageUrl"
+           FROM categories c JOIN products p ON p.category_id = c.id AND p.active
+          WHERE c.active
+          GROUP BY c.id ORDER BY c.position, c.name LIMIT 12`,
+      );
+      const lat = s.storeLat === null ? null : Number(s.storeLat);
+      const lng = s.storeLng === null ? null : Number(s.storeLng);
       return {
         restaurant: {
           name: tenantName,
@@ -527,8 +545,15 @@ export class StoreService {
           state: region.state,
           coverUrl: mediaUrl(s.coverImageId),
           logoUrl: mediaUrl(s.logoImageId),
+          /** Ponto da loja no mapa (Loja online › Endereço), para o mapa da página. */
+          location:
+            lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng)
+              ? { lat, lng }
+              : null,
         },
         copy: copy.data,
+        categories,
+        eta: s.acceptsDelivery && s.etaMin ? { min: s.etaMin, max: s.etaMax ?? s.etaMin } : null,
         /** Cardápio online ligado: a página mostra o botão de pedir. */
         ordering: s.enabled,
         isOpen: await this.openNowIn(tx, s),

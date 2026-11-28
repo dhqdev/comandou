@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSiteCopy, readSiteCopy, SiteCopy, type SiteFacts } from './site-page';
+import { existsSync } from 'node:fs';
+import {
+  defaultSiteCopy,
+  readSiteCopy,
+  sellsLine,
+  SiteCopy,
+  SITE_SKILL_FILE,
+  sitePagePrompt,
+  type SiteFacts,
+} from './site-page';
 
 const facts: SiteFacts = {
   name: 'Top Burger',
   about: null,
+  address: 'Rua das Flores, 120, Cambuí',
   city: 'Campinas',
   state: 'SP',
   acceptsDelivery: true,
@@ -49,6 +59,7 @@ describe('página do restaurante: textos', () => {
     expect(ok).toEqual({
       headline: 'Hambúrguer feito na chapa',
       tagline: 'Do nosso balcão para a sua casa',
+      sells: 'Lanches e bebidas',
       about: 'Lanches montados na hora.',
       highlights: [{ title: 'Na chapa', text: 'Carne grelhada na hora.' }],
       cta: 'Ver o cardápio',
@@ -56,5 +67,26 @@ describe('página do restaurante: textos', () => {
     expect(readSiteCopy('{"headline":123,"highlights":"x"}', base)).toEqual(base);
     expect(readSiteCopy('não é json', base)).toEqual(base);
     expect(readSiteCopy(`{"headline":"${'a'.repeat(200)}"}`, base).headline).toHaveLength(80);
+  });
+
+  it('linha do que a casa vende: categorias de verdade, sem as genéricas', () => {
+    expect(defaultSiteCopy(facts).sells).toBe('Lanches e bebidas');
+    expect(sellsLine(['Hambúrgueres', 'Porções', 'Outros', 'Combos', 'Bebidas'])).toBe(
+      'Hambúrgueres, porções, combos e bebidas',
+    );
+    expect(sellsLine(['Promoções', 'Adicionais'])).toBe('');
+    // Texto antigo, guardado antes da linha existir, continua valendo.
+    expect(SiteCopy.parse({ headline: 'Oi', cta: 'Pedir' }).sells).toBe('');
+    expect(readSiteCopy('{"sells":"Pizzas e esfihas."}', defaultSiteCopy(facts)).sells).toBe(
+      'Pizzas e esfihas',
+    );
+  });
+
+  it('a skill da página está no .md e pede o formato que o servidor lê', () => {
+    expect(existsSync(SITE_SKILL_FILE)).toBe(true);
+    const p = sitePagePrompt();
+    for (const key of ['"headline"', '"tagline"', '"sells"', '"about"', '"highlights"', '"cta"'])
+      expect(p).toContain(key);
+    expect(p).toMatch(/Não invente/);
   });
 });

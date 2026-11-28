@@ -329,6 +329,10 @@
   border-color: var(--cm-brand-500);
   box-shadow: var(--cm-focus);
 }
+/* O anel de foco é da caixa inteira; o campo dentro não ganha outro (era a borda laranja dupla). */
+.onb-input input:focus-visible {
+  box-shadow: none;
+}
 .onb-input input {
   flex: 1;
   min-width: 0;

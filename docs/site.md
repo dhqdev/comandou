@@ -173,6 +173,51 @@ opção de modificar"; "tira essas animações do lado".
 O e2e `site.spec.ts` faz o caminho inteiro: escreve no campo, a conversa, a prévia de verdade
 (com o preço mudando), cria e entra no restaurante, conferindo "Tudo aplicado".
 
+### Nome certo e fotos dos itens (0.284)
+
+O David mandou o cardápio do MACMAX BURGER com o texto "o nome está no PDF" e a IA sugeriu
+"Pizzaria do Zé": o texto era lido primeiro, a IA inventava um nome para ele e o `mergeStores`
+fica com o primeiro nome que vê. Agora:
+
+- O `COMPOSE_PROMPT` só aceita o nome escrito (texto, logo, topo do cardápio, @ do Instagram);
+  sem nome escrito, `null`. O servidor confere: no `compose` (texto e links), nome que não está
+  no que a pessoa mandou (`nameInSource` em `site-ai.ts`, ignora "pizzaria", "burger" e outras
+  palavras de tipo de casa) é descartado.
+- A página manda **os arquivos antes do texto** (`send()` do `CreatePage`).
+- Resposta "não, o nome é mcmax" vira "Mcmax" (`nameFromReply`), e a conversa diz "Anotado".
+- **Fotos dos itens**: na foto do cardápio (não PDF) a IA devolve a caixa da foto de cada prato
+  (`photo`, 0–1000) e do logo (`logoBox`); `cropMenuPhotos` (`platform/site/menu-photos.ts`)
+  abre a imagem uma vez, recorta até 40 fotos e o logo e grava cada uma em WebP pequeno (`data:`)
+  no rascunho. A prévia mostra e o restaurante criado sobe como a foto do item.
+- Item ou categoria sem foto no cardápio online (prévia e loja de verdade): o desenho da comida
+  pelo nome (`pages/public/food-glyph.ts`: "X-Bacon" → 🍔, "Bebidas" → 🥤; sem palavra de
+  comida, as iniciais como antes), no lugar do quadrado em branco da categoria.
+
+## Página do restaurante (`<endereço>/site`, refeita na 0.284)
+
+Pedido do David: "quando criar o site dele é pra ficar um site mais profissional e bonito… mais
+bonito e clean! Coloque endereço, o que ele vende. Faça uma skill dentro do sistema pra isso".
+
+- **Tela** `pages/site/RestaurantSite.tsx` + `restaurant-site.css`: topo em duas colunas (texto
+  e a capa ao lado; sem capa, até três fotos do cardápio), pílulas de Aberto agora / entrega e
+  retirada / tempo, a linha "O que tem aqui" (o que a casa vende), o botão de pedir, o WhatsApp e
+  o endereço. Depois: **O que vendemos** (categorias com foto ou o desenho da comida e a
+  quantidade de itens, mais até 8 itens com preço), **Por que pedir com a gente** (os destaques,
+  em colunas com linha fina), **Sobre** e **Endereço e horário** (endereço, Como chegar no Google
+  Maps, entrega e retirada, WhatsApp, horário com o dia de hoje marcado e o mapa do OpenStreetMap
+  pelo ponto da loja, `SiteMap.tsx`, que só baixa o Leaflet quando chega perto da tela). No
+  celular, o botão de pedir fica preso embaixo quando o do topo sai da tela. A página põe o título,
+  a descrição e os dados de restaurante para o Google (`application/ld+json`, schema.org).
+- **Dados** `GET /store/site` (`StoreService.publicSite`): além do que já vinha, `categories`
+  (nome, quantidade e a foto da categoria ou do primeiro item com foto), `eta` e
+  `restaurant.location` (Loja online › Endereço).
+- **Skill da IA** `apps/api/assets/ai/site/pagina-do-restaurante.md` (lida por
+  `sitePagePrompt()` em `chat/site-page.ts`): como a página fica, o formato JSON, o que nunca
+  inventar e o tom por tipo de casa. Mudar o jeito da IA = editar o .md (o teste confere que o
+  formato continua lá). A IA escreve também `sells` (a linha do que vende); sem IA ou em texto
+  antigo, sai das categorias (`sellsLine` na API, `sellsFrom` na tela). Corrigir à mão: Loja
+  online › Página, campo **O que vende**.
+
 ## Janela de criar o restaurante (até a 0.281)
 
 Ao continuar no cartão do topo, a janela abre em tela cheia (no computador, um painel grande): à

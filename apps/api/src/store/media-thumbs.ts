@@ -66,6 +66,27 @@ export async function decodeImage(type: string, bytes: Buffer): Promise<Pixels> 
   throw new Error(`tipo sem miniatura: ${type}`);
 }
 
+/** Grava pixels RGBA em WebP (fotos recortadas do cardápio na criação pelo site). */
+export async function encodeWebp(
+  width: number,
+  height: number,
+  data: Uint8Array | Uint8ClampedArray,
+  quality = QUALITY,
+): Promise<Buffer> {
+  const out = await (
+    await webpEnc()
+  ).default(
+    {
+      data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength),
+      width,
+      height,
+      colorSpace: 'srgb',
+    } as ImageData,
+    { quality },
+  );
+  return Buffer.from(out);
+}
+
 /**
  * A miniatura com o lado maior até `max`. Quando a original já é pequena, ou a reduzida não
  * ficaria menor em bytes, devolve a própria original (o cartão nunca recebe mais que hoje).

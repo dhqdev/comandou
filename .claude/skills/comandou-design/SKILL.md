@@ -316,6 +316,17 @@ exceções, só no site:
   cartões iguais como estrutura da página), sempre abaixo destas regras.
 - Nada disso entra nas telas de trabalho (PDV, salão, cozinha, painel): lá continua sóbrio.
 
+## Página do restaurante (`/site`, 0.284)
+
+Site da casa, com as cores da loja e o tema do aparelho (claro e escuro). Pedido do David: "mais
+profissional e bonito… clean". Topo em duas colunas (texto à esquerda, capa à direita em quadro de
+20px; no celular a foto vem primeiro), pílulas finas para Aberto agora / entrega / tempo (nunca
+"·" solto quebrando linha), "O que tem aqui" separado por linha fina, categorias em quadros com
+foto ou o desenho da comida (`food-glyph.ts`), itens em cartões de linha fina (afundam no toque,
+não sobem no hover), destaques em colunas com linha fina em cima (sem caixa), mapa do
+OpenStreetMap com o pino na cor da loja. Topo e barra de pedir do celular com fundo sólido (sem
+vidro). A barra de pedir do celular sobe com a mola só quando o botão do topo sai da tela.
+
 ## Listas (barra de filtros)
 
 `features/list-view/ListToolbar.tsx` serve todas as listas (abas, busca, chips). O **"+ Filtro"**

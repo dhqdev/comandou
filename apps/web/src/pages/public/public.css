@@ -153,6 +153,16 @@
   letter-spacing: 0.02em;
   color: color-mix(in oklab, var(--cm-brand-700) 70%, var(--cm-text-subtle));
 }
+/* Desenho da comida no lugar da foto que falta (food-glyph.ts): grande, no meio do quadro
+   tingido com a cor da loja. */
+.ph__fallback[data-glyph] {
+  font-size: clamp(1.5rem, 38cqi, 3.25rem);
+  line-height: 1;
+  letter-spacing: 0;
+}
+.ph:has(> .ph__fallback[data-glyph]) {
+  container-type: inline-size;
+}
 
 .sum {
   display: grid;

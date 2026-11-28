@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { z } from 'zod';
 
 /**
@@ -14,6 +16,8 @@ export const SiteCopy = z.object({
   headline: line(80).min(1),
   /** Frase de apoio embaixo do título. */
   tagline: line(160).default(''),
+  /** O que a casa vende, numa linha ("Hambúrgueres artesanais, porções e milkshakes"). */
+  sells: line(140).default(''),
   /** Parágrafo "Sobre". */
   about: line(600).default(''),
   /** Até 4 motivos para pedir (título curto e uma frase). */
@@ -30,6 +34,8 @@ export type SiteCopy = z.infer<typeof SiteCopy>;
 export interface SiteFacts {
   name: string;
   about: string | null;
+  /** Endereço do cadastro (a IA pode citar o bairro; nunca inventa um). */
+  address: string | null;
   city: string | null;
   state: string | null;
   acceptsDelivery: boolean;
@@ -39,20 +45,42 @@ export interface SiteFacts {
   categories: { name: string; items: string[] }[];
 }
 
-export const SITE_PAGE_PROMPT = `Você escreve a página de apresentação (landing page) de um restaurante brasileiro, a partir dos dados do cadastro e do cardápio que chegam em JSON.
-
-Responda SOMENTE com JSON neste formato:
-{"headline":"título de até 60 letras","tagline":"frase de apoio de até 140 letras","about":"um parágrafo de 2 ou 3 frases sobre o restaurante","highlights":[{"title":"até 30 letras","text":"uma frase curta"}],"cta":"texto do botão, até 20 letras"}
-
-Regras:
-- Português do Brasil, tom simples e direto, de quem fala com o cliente do bairro. Sem exagero, sem "o melhor da cidade", sem promessa que os dados não sustentam.
-- Use só o que está nos dados. Não invente prêmios, anos de história, ingredientes, preços, promoções, endereço ou horário.
-- "headline": fale da comida ou do jeito do restaurante, sem repetir só o nome dele.
-- "highlights": 3 itens, tirados do cardápio (o que a casa faz) e de como ela atende (entrega, retirada, tempo médio quando houver).
-- "cta": um convite para pedir, como "Pedir agora" ou "Ver o cardápio".
-- Sem emoji, sem aspas dentro dos textos, sem markdown.`;
+/**
+ * A skill da página do restaurante (0.284, David: "faça uma skill dentro do sistema pra ele saber
+ * sobre essa questão"): o jeito de escrever, o formato, as regras e o que muda por tipo de casa
+ * ficam em apps/api/assets/ai/site/pagina-do-restaurante.md. Mudar o jeito da IA = editar o .md.
+ */
+export const SITE_SKILL_FILE = join(
+  __dirname,
+  '..',
+  '..',
+  'assets',
+  'ai',
+  'site',
+  'pagina-do-restaurante.md',
+);
+let skill: string | null = null;
+export function sitePagePrompt(): string {
+  return (skill ??= readFileSync(SITE_SKILL_FILE, 'utf8').trim());
+}
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+/** Categorias que não dizem o que a casa vende. */
+const VAGUE =
+  /^(outros?|diversos?|adicionais|extras?|promo(ç|c)(ã|a)o|promo(ç|c)(õ|o)es|destaques?|novidades?|mais pedidos)$/i;
+
+/** "Lanches, porções e bebidas": as categorias de verdade, numa linha. */
+export function sellsLine(categories: string[]): string {
+  const names = categories
+    .map((c) => c.trim())
+    .filter((c) => c && !VAGUE.test(c))
+    .slice(0, 5);
+  if (!names.length) return '';
+  const low = names.map((n, i) => (i === 0 ? n : n.charAt(0).toLowerCase() + n.slice(1)));
+  const line = low.length === 1 ? low[0]! : `${low.slice(0, -1).join(', ')} e ${low.at(-1)}`;
+  return line.slice(0, 140);
+}
 
 /** Texto padrão, sem IA: honesto e montado só com o que a loja cadastrou. */
 export function defaultSiteCopy(f: SiteFacts): SiteCopy {
@@ -85,6 +113,7 @@ export function defaultSiteCopy(f: SiteFacts): SiteCopy {
     });
   return {
     headline: `${f.name}: peça direto com a gente`.slice(0, 80),
+    sells: sellsLine(cats),
     tagline: (where
       ? `Feito na hora em ${where}. Escolha no cardápio e peça em poucos toques.`
       : 'Feito na hora. Escolha no cardápio e peça em poucos toques.'
@@ -127,6 +156,7 @@ export function readSiteCopy(text: string, fallback: SiteCopy): SiteCopy {
   return {
     headline: str(o.headline, 80) || fallback.headline,
     tagline: str(o.tagline, 160) || fallback.tagline,
+    sells: str(o.sells, 140).replace(/[.;]+$/, '') || fallback.sells,
     about: str(o.about, 600) || fallback.about,
     highlights: highlights.length ? highlights : fallback.highlights,
     cta: str(o.cta, 30) || fallback.cta,

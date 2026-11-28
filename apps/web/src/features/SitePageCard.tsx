@@ -6,6 +6,8 @@ import { api, ApiError } from '../lib/api';
 export interface SiteCopy {
   headline: string;
   tagline: string;
+  /** O que a casa vende, numa linha (0.284; texto antigo vem sem). */
+  sells?: string;
   about: string;
   highlights: { title: string; text: string }[];
   cta: string;
@@ -138,6 +140,15 @@ export function SitePageCard({ canManage }: { canManage: boolean }) {
         value={copy.tagline}
         disabled={!canManage}
         onChange={(e) => set({ tagline: e.target.value })}
+      />
+      <TextField
+        label="O que vende"
+        hint="Aparece embaixo do título. Ex.: Hambúrgueres artesanais, porções e milkshakes"
+        wrapClass="cm-form__wide"
+        maxLength={140}
+        value={copy.sells ?? ''}
+        disabled={!canManage}
+        onChange={(e) => set({ sells: e.target.value })}
       />
       <div className="cm-field cm-form__wide">
         <label className="cm-label" htmlFor="site-about">

@@ -37,7 +37,7 @@ import {
   type PlaceFound,
   type PlaceHint,
 } from './place-research';
-import { defaultSiteCopy, readSiteCopy, SITE_PAGE_PROMPT, type SiteFacts } from './site-page';
+import { defaultSiteCopy, readSiteCopy, sitePagePrompt, type SiteFacts } from './site-page';
 import {
   EMPTY_STORE,
   extractPage,
@@ -704,6 +704,7 @@ export class MenuImportService {
     const facts = await this.db.withTenant(ctx, async (tx): Promise<SiteFacts> => {
       const s = await one<{
         about: string | null;
+        address: string | null;
         city: string | null;
         state: string | null;
         accepts_delivery: boolean;
@@ -712,7 +713,7 @@ export class MenuImportService {
         eta_max: number;
       }>(
         tx,
-        `SELECT about, city, state, accepts_delivery, accepts_pickup, eta_min, eta_max
+        `SELECT about, address, city, state, accepts_delivery, accepts_pickup, eta_min, eta_max
            FROM tenant_store_settings`,
       );
       const categories = await q<{ name: string; items: string[] }>(
@@ -724,6 +725,7 @@ export class MenuImportService {
       return {
         name: tenantName,
         about: s?.about ?? null,
+        address: s?.address ?? null,
         city: s?.city ?? null,
         state: s?.state ?? null,
         acceptsDelivery: s?.accepts_delivery ?? true,
@@ -743,7 +745,7 @@ export class MenuImportService {
         const result = await client.complete(
           c.model,
           [
-            { role: 'system', content: SITE_PAGE_PROMPT },
+            { role: 'system', content: sitePagePrompt() },
             { role: 'user', content: JSON.stringify(facts) },
           ],
           {

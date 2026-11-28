@@ -28,6 +28,7 @@ import type { KeyKind } from '../ai-keys';
 import { PlatformDb, platformAudit } from '../platform-db.service';
 import type { Actor } from '../platform.service';
 import { creationKey, recordCreation } from './creation-ai';
+import { cropMenuPhotos } from './menu-photos';
 import type { SetupInput } from './site.schemas';
 import {
   applyStock,
@@ -35,6 +36,7 @@ import {
   draftItems,
   linksIn,
   mergeCompose,
+  nameInSource,
   publicCompose,
   readComposeDraft,
   MENU_MAX_PAGES,
@@ -495,7 +497,12 @@ export class SiteAiService {
           : 'Não deu para falar com a IA agora',
       );
     }
-    const { draft } = readComposeDraft(result.text, images);
+    const { draft: read } = readComposeDraft(result.text, images);
+    // Nome que não está escrito no texto nem nos links é chute da IA: fica de fora, para o nome de
+    // verdade (no logo ou no cardápio) entrar depois.
+    const draft = nameInSource(read.store.name, parts.join('\n'))
+      ? read
+      : { ...read, store: { ...read.store, name: null } };
     return this.composeSave(current, draft, {
       ref: text.slice(0, 2000),
       ip,
@@ -569,12 +576,21 @@ export class SiteAiService {
           : 'Não deu para falar com a IA agora',
       );
     }
-    const { draft, file: kind } = readComposeDraft(result.text);
+    const parsed = readComposeDraft(result.text);
+    const kind = parsed.file;
+    // Foto do cardápio: a foto de cada prato (e o logo, se ainda não tem) recortada da imagem.
+    const draft =
+      !isPdf && kind === 'menu'
+        ? await cropMenuPhotos(file, mime, parsed.draft, {
+            logo: !current?.draft.store.logoUrl,
+          }).catch(() => parsed.draft)
+        : parsed.draft;
     // A imagem do logo ou da capa vai junto no rascunho (até 600 KB; foto maior fica de fora).
     const keep = !isPdf && file.length <= 600 * 1024;
+    const cropped = draft.store.logoUrl?.startsWith('data:image/webp') ? draft.store.logoUrl : null;
     const store = {
       ...draft.store,
-      logoUrl: kind === 'logo' && keep ? data : null,
+      logoUrl: kind === 'logo' && keep ? data : cropped,
       coverUrl: kind === 'cover' && keep ? data : null,
       logoBox: null,
       faviconUrl: null,

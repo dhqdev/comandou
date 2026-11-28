@@ -276,7 +276,9 @@ No "store", além dos campos acima, inclua:
 E, na raiz do JSON, "file": o que é o arquivo anexado ("logo" = só a marca; "menu" = cardápio; "cover" = foto da fachada, do salão ou de um prato para a capa; "document" = cartão do CNPJ, contrato ou nota; "other"), ou null sem arquivo.
 - Endereço para entrega: rua, número e bairro em "address"; cidade e UF separadas.
 - Nunca invente CNPJ, CPF, razão social, telefone ou endereço.
+- "name": SÓ o nome que estiver escrito (no texto, no logo, no topo do cardápio, no @ do Instagram ou do Facebook). Nunca invente nem dê um nome de exemplo: sem nome escrito, "name": null. Se o dono disser que o nome está no arquivo, responda null agora (ele vem com o arquivo).
 - Se a parte nova é só um logo, uma foto de capa, um documento ou um texto sem itens, responda "categories": [] e "suggested": false (não sugira itens).
+- Arquivo de FOTO anexado (não PDF): em cada item, "photo":[topo,esquerda,baixo,direita] com a caixa da foto do próprio prato na imagem, em coordenadas de 0 a 1000, bem justa no prato (sem foto própria: null; nunca a mesma caixa em dois itens; foto de várias latas ou de vários pratos juntos não é de um item só: null). No "store", "logoBox":[topo,esquerda,baixo,direita] com a caixa do logo da loja na imagem, ou null.
 - Cardápio (foto ou PDF): leia TODAS as páginas e TODAS as colunas e copie TODOS os itens com os preços, um por um, sem pular, sem resumir e sem juntar itens (até 300). Adicionais e bordas com preço também entram, numa categoria "Adicionais".`;
 
 /** Dígitos do CNPJ conferidos. */
@@ -395,6 +397,38 @@ export function publicCompose(d: SiteDraft) {
     parts: d.parts ?? 1,
     files: d.files ?? [],
   };
+}
+
+/** Palavras que não dizem qual é a loja ("Pizzaria", "Burger"...): não contam na conferência. */
+const GENERIC = new Set(
+  'restaurante lanchonete pizzaria hamburgueria burger burguer hamburguer bar cafe cafeteria casa lanches lanche comida food grill pastelaria sorveteria acai padaria espetinho churrascaria marmitaria cozinha delivery the and dos das'.split(
+    ' ',
+  ),
+);
+const plain = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/**
+ * O nome da loja que a IA deu para um texto (ou link) está mesmo escrito nele? Num texto sem nome
+ * a IA às vezes inventa um ("Pizzaria do Zé") e, como o primeiro nome achado fica, o nome de
+ * verdade que vem depois no logo ou no cardápio era descartado. Confere as palavras que dizem qual
+ * é a loja (sem "Pizzaria", "Burger"...), também grudadas, como no @ do Instagram.
+ */
+export function nameInSource(name: string | null | undefined, source: string): boolean {
+  if (!name?.trim()) return false;
+  const src = ` ${plain(source)} `;
+  const glued = src.replace(/\s+/g, '');
+  const words = plain(name)
+    .split(' ')
+    .filter((w) => w.length >= 3 && !GENERIC.has(w));
+  if (!words.length) return glued.includes(plain(name).replace(/\s+/g, ''));
+  const hit = words.filter((w) => src.includes(` ${w} `) || glued.includes(w));
+  return hit.length / words.length >= 0.6;
 }
 
 /** Links do texto (até 3): http(s), www. e domínios .com/.com.br soltos. */

@@ -1,12 +1,17 @@
+import { encodePng } from '../../birthdays/birthday-image';
+import { EMPTY_STORE } from '../../chat/store-import';
+import { cropBox, cropMenuPhotos } from './menu-photos';
 import { describe, expect, it } from 'vitest';
 import {
   isCnpj,
   legalDocument,
   linksIn,
   mergeCompose,
+  nameInSource,
   publicDraft,
   readComposeDraft,
   readSiteDraft,
+  type SiteDraft,
 } from './site-ai';
 
 describe('readSiteDraft', () => {
@@ -114,5 +119,48 @@ describe('campo único da criação (0.279)', () => {
     expect(m.legal?.document).toBe('11222333000181');
     expect(m.parts).toBe(2);
     expect(m.files).toEqual(['menu']);
+  });
+});
+
+describe('nome e fotos da criação pelo site (0.282)', () => {
+  it('nome que não está escrito no texto é chute da IA', () => {
+    const text = 'seguinte, o nome do meu restaurante está no pdf. de uma olhada em tudo nele';
+    expect(nameInSource('Pizzaria do Zé', text)).toBe(false);
+    expect(nameInSource('MacMax Burger', 'Siga @MACMAXBURGER no Instagram')).toBe(true);
+    expect(nameInSource('Cantina da Nona', 'Somos a Cantina da Nona, massas caseiras')).toBe(true);
+    expect(nameInSource('Pizzaria', 'minha pizzaria abre às 18h')).toBe(true);
+    expect(nameInSource(null, 'qualquer coisa')).toBe(false);
+  });
+
+  it('recorta a foto de cada prato e o logo da foto do cardápio', async () => {
+    // Imagem 200×100: metade esquerda vermelha (o "prato"), direita azul (o "logo").
+    const px = new Uint8Array(200 * 100 * 4);
+    for (let y = 0; y < 100; y++)
+      for (let x = 0; x < 200; x++)
+        px.set(x < 100 ? [220, 30, 30, 255] : [30, 30, 220, 255], (y * 200 + x) * 4);
+    const png = encodePng(200, 100, px);
+    const draft = {
+      store: { ...EMPTY_STORE, logoBox: [100, 600, 900, 950] as [number, number, number, number] },
+      tagline: null,
+      suggested: false,
+      categories: [
+        {
+          name: 'Lanches',
+          items: [
+            { name: 'X-Burger', description: null, price: '20.00', photoBox: [100, 50, 900, 450] },
+            { name: 'Suco', description: null, price: '8.00' },
+          ],
+        },
+      ],
+    } as unknown as SiteDraft;
+    const out = await cropMenuPhotos(png, 'image/png', draft, { logo: true });
+    const items = out.categories[0]!.items as { imageUrl?: string | null; photoBox?: unknown }[];
+    expect(items[0]!.imageUrl).toMatch(/^data:image\/webp;base64,/);
+    expect(items[0]!.photoBox).toBeUndefined();
+    expect(items[1]!.imageUrl).toBeNull();
+    expect(out.store.logoUrl).toMatch(/^data:image\/webp;base64,/);
+    // A cor do recorte é a do lado certo da imagem.
+    const part = cropBox({ width: 200, height: 100, data: px }, [100, 50, 900, 450]);
+    expect(Array.from(part!.data.slice(0, 3))).toEqual([220, 30, 30]);
   });
 });

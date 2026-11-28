@@ -31,6 +31,7 @@ export function Photo({
   className = '',
   eager,
   w = 640,
+  glyph,
 }: {
   src: string | null;
   alt: string;
@@ -38,6 +39,8 @@ export function Photo({
   className?: string;
   eager?: boolean;
   w?: MediaWidth | 'full';
+  /** Sem foto: o desenho da comida (food-glyph.ts) no lugar das iniciais. */
+  glyph?: string | null;
 }) {
   const src = w === 'full' ? original : sizedMedia(original, w);
   // Foto grande cuja miniatura já apareceu (o cartão que abriu o produto): a miniatura fica por
@@ -90,8 +93,8 @@ export function Photo({
         />
       )}
       {state === 'error' && (
-        <span className="ph__fallback" aria-hidden>
-          {initials(alt)}
+        <span className="ph__fallback" data-glyph={glyph ? '' : undefined} aria-hidden>
+          {glyph || initials(alt)}
         </span>
       )}
     </div>

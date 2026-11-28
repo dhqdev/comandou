@@ -126,6 +126,30 @@ interface Owner {
 const touchScreen = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
+/**
+ * O nome dentro da resposta: "não, o nome é mcmax" → "Mcmax"; "se chama Cantina da Nona" →
+ * "Cantina da Nona". Tudo em minúsculas ganha a primeira letra maiúscula de cada palavra.
+ */
+export function nameFromReply(reply: string): string {
+  let t = reply
+    .trim()
+    .replace(/^(n[aã]o|nao|na verdade|errado|negativo)[\s,.!-]*/i, '')
+    .replace(
+      /^(o\s+)?(nome|restaurante|loja)(\s+(dele|da loja|do restaurante|certo|correto))?\s*(é|e|eh|:|=)\s*/i,
+      '',
+    )
+    .replace(/^(se\s+)?chama(-se)?\s+/i, '')
+    .replace(/^(é|e|eh)\s+/i, '')
+    .replace(/^["'“”]+|["'“”.!]+$/g, '')
+    .trim();
+  if (t && t === t.toLowerCase())
+    t = t
+      .split(' ')
+      .map((w) => (w.length > 2 || /^[a-z]/.test(w) ? w[0]!.toUpperCase() + w.slice(1) : w))
+      .join(' ');
+  return t;
+}
+
 /** O cardápio da IA vira a lista editável (com a foto que ela achou e o estoque sugerido). */
 function catsFrom(r: Composed): EditCat[] {
   return r.menu.categories
@@ -358,22 +382,7 @@ export function CreatePage() {
     let claim = result?.claim;
     let last: Composed | null = null;
     let failed: string | null = null;
-    if (t.trim()) {
-      setReading(
-        linksOf(t).length ? 'Abrindo os links e lendo o texto' : 'Lendo o que você escreveu',
-      );
-      try {
-        last = await post<Composed>('compose', {
-          text: t.trim().slice(0, 6000),
-          session,
-          ...(claim ? { claim } : {}),
-        });
-        claim = last.claim;
-        fill(last);
-      } catch (e) {
-        failed = (e as Error).message;
-      }
-    }
+    // Primeiro os arquivos: o texto costuma falar deles ("o nome está no PDF").
     for (const [n, f] of list.entries()) {
       setReading(
         list.length > 1
@@ -388,6 +397,22 @@ export function CreatePage() {
         fill(last);
       } catch (e) {
         failed = e instanceof TypeError ? 'Sem conexão agora' : (e as Error).message;
+      }
+    }
+    if (t.trim()) {
+      setReading(
+        linksOf(t).length ? 'Abrindo os links e lendo o texto' : 'Lendo o que você escreveu',
+      );
+      try {
+        last = await post<Composed>('compose', {
+          text: t.trim().slice(0, 6000),
+          session,
+          ...(claim ? { claim } : {}),
+        });
+        claim = last.claim;
+        fill(last);
+      } catch (e) {
+        failed = (e as Error).message;
       }
     }
     setReading(null);
@@ -497,7 +522,7 @@ export function CreatePage() {
     say([...(lead ? [lead] : []), 'Como o seu restaurante se chama?'], 'name');
   };
 
-  const askMenu = (r: Composed | null, again = false) => {
+  const askMenu = (r: Composed | null, again = false, lead?: string) => {
     // O estado do cardápio ainda não atualizou nesta chamada: conta pelo que a IA devolveu.
     const n = touched.current.menu
       ? countItems(cats) + (r ? countItems(catsFrom(r)) : 0)
@@ -509,6 +534,7 @@ export function CreatePage() {
         again
           ? ['Somei ao cardápio. Confira ao lado e aqui embaixo:']
           : [
+              ...(lead ? [lead] : []),
               `Montei o seu cardápio com ${n} ${n === 1 ? 'item' : 'itens'}. Ele já aparece ao lado, do jeito que o cliente vai ver.`,
               'Confira os nomes e os preços e mude o que quiser. Pode tirar, pôr item e mudar a descrição.',
             ],
@@ -564,13 +590,14 @@ export function CreatePage() {
   // ---------------------------------------------------------------- respostas
 
   const answerName = (v: string) => {
-    const t = v.trim().replace(/\s+/g, ' ');
+    const said = v.trim().replace(/\s+/g, ' ');
+    const t = nameFromReply(said);
     if (t.length < 2) return;
     touched.current.name = true;
     setName(t.slice(0, 80));
     setAnswer('');
-    push('me', t);
-    askMenu(result);
+    push('me', said);
+    askMenu(result, false, `Anotado: ${t}.`);
   };
   const confirmName = () => {
     push('me', 'Sim, é esse');

@@ -20,6 +20,47 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.284.0',
+    date: '2026-11-28',
+    title: 'Site do restaurante mais bonito, nome certo e fotos dos itens na criação',
+    summary:
+      'A página do restaurante (<endereço>/site) ganhou cara de site profissional: o que a casa vende, as categorias com foto, o endereço com mapa e o horário. Na criação pelo site, a IA não inventa mais o nome do restaurante e tira a foto de cada item da foto do cardápio.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Página do restaurante: topo com a capa ao lado, a linha do que a casa vende, Aberto agora, entrega e tempo em pílulas, o botão de pedir e o endereço. Depois vêm as categorias com foto e a quantidade de itens, os itens com preço, os destaques, o "sobre" e Endereço e horário com o mapa, o botão Como chegar, o WhatsApp e o dia de hoje marcado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'No celular, o botão de pedir fica preso embaixo assim que o do topo sai da tela. A página também vai para o Google com nome, endereço, telefone e horário.',
+      },
+      {
+        tag: 'novo',
+        text: 'Skill da página do restaurante para a IA: o jeito de escrever, o que nunca inventar e o que muda por tipo de casa (hamburgueria, pizzaria, japonês, marmitaria, açaí, bar). A IA também escreve a linha "O que vende", que dá para corrigir em Loja online › Página.',
+      },
+      {
+        tag: 'correção',
+        text: 'Criar meu restaurante: a IA inventava um nome (como "Pizzaria do Zé") quando o texto não tinha nenhum e ele ganhava do nome que estava no cardápio. Agora o nome só vale se estiver escrito no texto, no logo ou no cardápio, e os arquivos são lidos antes do texto.',
+      },
+      {
+        tag: 'correção',
+        text: 'Responder "não, o nome é mcmax" guardava a frase inteira como nome. Agora fica só o nome (Mcmax).',
+      },
+      {
+        tag: 'novo',
+        text: 'Foto do cardápio enviada na criação: a foto de cada item e o logo são recortados da imagem e aparecem na prévia e no restaurante criado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cardápio online: categoria sem foto mostra o desenho da comida (🍔, 🥤, 🍟…) em vez de um quadrado em branco, e item sem foto mostra o desenho dele ou da categoria em vez das iniciais.',
+      },
+      {
+        tag: 'correção',
+        text: 'Campo de resposta da conversa de criar e dos Primeiros passos: a borda laranja aparecia dobrada ao digitar. Agora é uma só, e o campo do site ficou mais fácil de ver.',
+      },
+    ],
+  },
+  {
     version: '0.283.0',
     date: '2026-11-28',
     title: 'WhatsApp com os dados certos, volta para a IA e criar pelo celular',

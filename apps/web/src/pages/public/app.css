@@ -351,7 +351,7 @@
 .ctile:not(:nth-child(4n + 1)) {
   scroll-snap-align: none;
 }
-.ctile span {
+.ctile > span {
   display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
@@ -370,6 +370,10 @@
   transition:
     transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy),
     outline-color var(--cm-dur);
+}
+/* Categoria sem foto: o desenho da comida sobre a cor da loja, não um quadrado em branco. */
+.ctile__photo[data-state='error'] {
+  background: color-mix(in oklab, var(--cm-brand-500) 12%, var(--cm-surface));
 }
 .ctile[aria-current='true'] {
   color: var(--cm-text);

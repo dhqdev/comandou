@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { PublicMenu, PublicProduct } from './store';
+import { foodGlyph } from './food-glyph';
 import { track } from './pixel';
 
 /**
@@ -75,6 +76,14 @@ export function buildSections(menu: PublicMenu): Section[] {
     ...menu.categories.filter((c) => c.products.length > 0),
   ];
 }
+
+/** Desenho da seção sem foto: pelo nome dela, ou o do primeiro produto que tiver desenho. */
+export const sectionGlyph = (s: Section) =>
+  s.id === '__popular'
+    ? '🔥'
+    : s.id === '__featured'
+      ? '⭐'
+      : (foodGlyph(s.name) ?? s.products.map((p) => foodGlyph(p.name)).find(Boolean) ?? null);
 
 /** Foto da seção: a da categoria ou a do primeiro produto com foto. */
 export const sectionPhoto = (s: Section) =>

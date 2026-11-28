@@ -7,7 +7,13 @@ import { brl } from '../../lib/money';
 import { MotoboyArt, WaiterArt } from './art';
 import { useStore } from './context';
 import type { MagicTab } from './MagicNav';
-import { buildSections, requestJump, sectionPhoto, useActiveSection } from './sections';
+import {
+  buildSections,
+  requestJump,
+  sectionGlyph,
+  sectionPhoto,
+  useActiveSection,
+} from './sections';
 import { lineTotal, type StoreChannel } from './store';
 import { Photo, Stepper } from './ui';
 
@@ -123,7 +129,13 @@ export function SideBar({ tabs, dot }: { tabs: MagicTab[]; dot(n: number): React
                 if (!onHome) navigate('/pedir');
               }}
             >
-              <Photo src={sectionPhoto(c)} alt={c.name} className="sf-side__thumb" w={320} />
+              <Photo
+                src={sectionPhoto(c)}
+                alt={c.name}
+                className="sf-side__thumb"
+                w={320}
+                glyph={sectionGlyph(c)}
+              />
               <span className="sf-side__name">{c.name}</span>
               <small>{c.products.length}</small>
             </button>
