@@ -122,6 +122,10 @@ interface Owner {
   company: string;
 }
 
+/** Tela de toque: o teclado não abre sozinho ao entrar (cobria as primeiras mensagens). */
+const touchScreen = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+
 /** O cardápio da IA vira a lista editável (com a foto que ela achou e o estoque sugerido). */
 function catsFrom(r: Composed): EditCat[] {
   return r.menu.categories
@@ -217,6 +221,7 @@ export function CreatePage() {
   const logLen = useRef(0);
   const timers = useRef<number[]>([]);
   const end = useRef<HTMLDivElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const logoPicker = useRef<HTMLInputElement>(null);
   const started = useRef(false);
@@ -256,8 +261,33 @@ export function CreatePage() {
     document.title = 'Criar meu restaurante · Comandou';
     void loadSiteConfig().then(setConfig);
     window.scrollTo(0, 0);
+    // Celular: a conversa fica presa à tela (create.css) e a página de trás não rola.
+    document.documentElement.classList.add('stc-open');
     const pending = timers.current;
-    return () => pending.forEach((t) => window.clearTimeout(t));
+    return () => {
+      document.documentElement.classList.remove('stc-open');
+      pending.forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
+
+  // Celular: a conversa rola por dentro (create.css). Quando o teclado abre e a conversa
+  // encolhe, quem estava no fim continua vendo a última mensagem.
+  useEffect(() => {
+    const el = thread.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let atEnd = true;
+    const onScroll = () => {
+      atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    };
+    const ro = new ResizeObserver(() => {
+      if (atEnd) el.scrollTop = el.scrollHeight;
+    });
+    el.addEventListener('scroll', onScroll, { passive: true });
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      ro.disconnect();
+    };
   }, []);
 
   // Acompanha o fim da conversa.
@@ -865,7 +895,7 @@ export function CreatePage() {
         aria-label="Mensagem"
         rows={2}
         maxLength={6000}
-        autoFocus
+        autoFocus={!touchScreen()}
         placeholder={hint}
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -1149,7 +1179,7 @@ export function CreatePage() {
 
       <div className="stc-body">
         <main className="stc-chat">
-          <div className="onb-thread stc-thread" aria-live="polite">
+          <div ref={thread} className="onb-thread stc-thread" aria-live="polite">
             {log.map((m, i) => (
               <div key={m.id} className={`onb-msg onb-msg--${m.from}`}>
                 {m.from === 'bot' &&

@@ -184,6 +184,12 @@ export const FOCUS_TARGETS: readonly FocusTarget[] = [
     perms: ['settings:manage'],
   },
   {
+    id: 'secao-ia-equipe',
+    path: '/assistente-ia',
+    title: 'Conversas do WhatsApp com a equipe e Devolver para a IA',
+    perms: ['settings:manage'],
+  },
+  {
     id: 'secao-ia-arquivo',
     path: '/assistente-ia',
     title: 'Arquivos do cardápio que a IA manda no WhatsApp',

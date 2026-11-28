@@ -61,6 +61,12 @@ const Settings = z
     sendTracking: z.boolean(),
     freeChat: z.boolean(),
     showInfo: z.boolean(),
+    // 0 = só quando a equipe devolver; senão de 15 min a 7 dias.
+    handoffMinutes: z
+      .number()
+      .int()
+      .refine((n) => n === 0 || (n >= 15 && n <= 10080), 'Tempo inválido'),
+    handoffMenuReturn: z.boolean(),
   })
   .partial();
 
@@ -105,6 +111,26 @@ export class AiAgentController {
     @CurrentUser() u: AuthenticatedUser,
   ) {
     return this.agent.save(ctxOf(t, u), b);
+  }
+
+  /** Conversas do WhatsApp com a equipe (a IA está quieta nelas). */
+  @Get('handoffs')
+  @RequirePermission('settings:manage')
+  handoffs(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
+    return this.agent.handoffs(ctxOf(t, u));
+  }
+
+  /** Devolver a conversa para a IA (a equipe terminou o atendimento). */
+  @Post('handoffs/:phone/release')
+  @HttpCode(200)
+  @RequirePermission('settings:manage')
+  release(
+    @Param('phone', new ZodPipe(z.string().regex(/^[0-9]{5,20}$/, 'telefone inválido')))
+    phone: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.agent.releaseHandoff(ctxOf(t, u), phone);
   }
 
   @Get('menu')

@@ -769,3 +769,106 @@
     transition: none;
   }
 }
+
+/* ------------------------------------------------- celular e tablet (0.283, pedido do David)
+   "Precisa funcionar bem no celular; ao abrir a conversa ela quebra": a página rolava inteira,
+   o rodapé de resposta ficava solto no meio da tela com o teclado aberto e o campo de 15px fazia
+   o iPhone dar zoom (a caixa saía pelos lados). Aqui a conversa vira um aplicativo preso à tela:
+   topo fixo, só a conversa rola e o campo fica sempre colado no teclado (viewport.ts mede a
+   parte visível: --cm-vvh/--cm-vvtop; .stc está na lista CHAT, que já encolhe ao tocar). */
+@media (pointer: coarse) {
+  /* iPhone dá zoom ao focar campo com letra menor que 16px. */
+  .stc :is(input, textarea, select):not([type='checkbox'], [type='radio'], [type='color']) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 960px) {
+  html.stc-open,
+  html.stc-open body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .stc {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .stc-head {
+    position: relative;
+    flex: none;
+  }
+  .stc-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .stc-chat {
+    flex: 1;
+    min-height: 0;
+  }
+  .stc .stc-thread {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .stc-reply {
+    position: relative;
+    flex: none;
+    max-height: 60%;
+    overflow-y: auto;
+  }
+  .stc-end {
+    scroll-margin-bottom: 12px;
+  }
+  /* O botão "Ver minha loja" mora no topo da conversa, abaixo da barra. */
+  .stc-peek {
+    top: calc(var(--stc-head) + 10px + env(safe-area-inset-top));
+  }
+}
+/* Teclado aberto: a conversa ocupa só a parte visível, com o campo logo acima do teclado. */
+html.cm-kb-open .stc {
+  top: var(--cm-vvtop, 0px);
+  bottom: auto;
+  height: var(--cm-vvh, 100dvh);
+}
+html.cm-kb-open .stc-reply {
+  padding-bottom: 10px;
+}
+html.cm-kb-open .stc-peek {
+  display: none;
+}
+@media (max-width: 560px) {
+  .stc-head {
+    gap: 8px;
+    min-height: 56px;
+  }
+  .stc {
+    --stc-head: 56px;
+  }
+  .stc .stc-thread {
+    padding-inline: 12px;
+  }
+  .stc-compose {
+    padding: 8px 8px 6px 12px;
+    border-radius: 16px;
+  }
+  .stc-compose__text {
+    min-height: 44px;
+  }
+  .stc-compose__attach {
+    min-height: 40px;
+  }
+}
+/* O contorno do foco é o da caixa inteira (focus-within): sem o segundo retângulo no texto. */
+.stc-compose__text:focus,
+.stc-compose__text:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

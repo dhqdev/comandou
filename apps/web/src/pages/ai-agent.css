@@ -545,3 +545,49 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Com a equipe (0.283): conversas em que a IA chamou alguém, com Devolver para a IA. */
+.ai-handoff-menu {
+  justify-content: end;
+}
+.ai-handoffs {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ai-handoffs li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--cm-border);
+}
+.ai-handoffs__who {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.ai-handoffs__who small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.ai-handoffs__msg {
+  overflow: hidden;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .ai-handoffs li {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ai-handoffs li .cm-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+}

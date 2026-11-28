@@ -20,6 +20,43 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.283.0',
+    date: '2026-11-28',
+    title: 'WhatsApp com os dados certos, volta para a IA e criar pelo celular',
+    summary:
+      'A opção Horários e endereço do WhatsApp mostra a taxa, o pedido mínimo e o tempo do jeito que o pedido cobra, inclusive com as áreas de entrega. Você escolhe quando a conversa volta da equipe para a IA e devolve com um toque. Criar o restaurante pelo site ficou firme no celular.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'WhatsApp › Horários e endereço: a taxa de entrega dizia "a partir de… varia pelo bairro" mesmo com taxa fixa. Agora mostra a taxa fixa da Loja online ou, com áreas de entrega, a faixa de verdade ("de R$ 5,00 a R$ 9,00, conforme o bairro"), os nomes das áreas, o pedido mínimo e o tempo de cada área.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'A IA do WhatsApp recebe os mesmos números, mais as formas de pagamento aceitas, e não chuta a taxa de um bairro nem responde o que não está cadastrado: diz que vai confirmar com a equipe.',
+      },
+      {
+        tag: 'novo',
+        text: 'Assistente de IA › A IA volta a responder: escolha de 30 minutos a 3 dias, ou "Só quando a equipe devolver". Antes eram 12 horas fixas.',
+      },
+      {
+        tag: 'novo',
+        text: 'Assistente de IA › Com a equipe: as conversas em que a IA chamou alguém, com a última mensagem do cliente e o botão Devolver para a IA.',
+      },
+      {
+        tag: 'novo',
+        text: 'O cliente volta ao atendimento automático mandando "menu" (dá para desligar). A mensagem de chamar a equipe já avisa isso.',
+      },
+      {
+        tag: 'correção',
+        text: 'Site › Criar meu restaurante no celular: a conversa fica presa à tela, só ela rola e o campo de resposta fica colado no teclado. Antes a página rolava inteira, o campo ficava solto no meio e o iPhone dava zoom ao tocar no campo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'No celular, o teclado não abre sozinho ao entrar na conversa de criar, e a última mensagem continua à vista quando ele abre.',
+      },
+    ],
+  },
+  {
     version: '0.282.0',
     date: '2026-11-28',
     title: 'Criar o restaurante conversando, com o cardápio de verdade ao lado',

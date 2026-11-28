@@ -1274,6 +1274,28 @@ describe('IA que atende o cliente (configurada pelo gerente)', () => {
     expect(await agent.handle({ ...msg, text: 'oi?' })).toBeNull();
     const n = (await get('adminA', '/chat/notices').expect(200)).body;
     expect(n[0].title).toContain('Cliente pediu atendimento no WhatsApp: Maria');
+    expect(n[0].body).toContain('Devolver para a IA');
+    // Com a equipe: aparece na lista e a equipe devolve para a IA (0.283).
+    const list = (await get('adminA', '/ai-agent/handoffs').expect(200)).body as {
+      phone: string;
+      name: string;
+      lastMessage: string;
+    }[];
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ name: 'Maria', lastMessage: 'quero um atendente' });
+    expect((await get('adminB', '/ai-agent/handoffs').expect(200)).body).toEqual([]);
+    await send('adminB', 'post', `/ai-agent/handoffs/${list[0].phone}/release`, {}).expect(404);
+    await send('adminA', 'post', `/ai-agent/handoffs/${list[0].phone}/release`, {}).expect(200);
+    expect((await get('adminA', '/ai-agent/handoffs').expect(200)).body).toEqual([]);
+    expect(await agent.handle({ ...msg, text: 'oi?' })).not.toBeNull();
+    // O cliente também volta sozinho mandando "menu" (ajuste ligado por padrão).
+    await agent.handle({ ...msg, text: 'quero um atendente' });
+    expect(await agent.handle({ ...msg, text: 'oi?' })).toBeNull();
+    expect(await agent.handle({ ...msg, text: 'menu' })).not.toBeNull();
+    // Tempo configurável: "só quando a equipe devolver" é aceito; 5 minutos não.
+    await send('adminA', 'put', '/ai-agent', { handoffMinutes: 0 }).expect(200);
+    await send('adminA', 'put', '/ai-agent', { handoffMinutes: 5 }).expect(400);
+    await send('adminA', 'put', '/ai-agent', { handoffMinutes: 720 }).expect(200);
     const usage = await ownerQuery<{ n: number }>(
       `SELECT count(*)::int AS n FROM ai_usage WHERE tenant_id = $1 AND user_id IS NULL`,
       [fx.tenantA],

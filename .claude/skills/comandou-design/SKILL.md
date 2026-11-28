@@ -290,6 +290,12 @@ exceções, só no site:
   <item>", "Está certo, continuar", "Depois", "Seu nome", "E-mail", "CNPJ ou CPF", "Criar meu
   restaurante", "está no ar!", `.st-phone`, `.st-build__go`, `.stc-menu`, `.stc-phone__screen`,
   `.st-cred` e `.st-cred__pass`: não troque sem mudar o teste.
+  **Celular (0.283, pedido do David):** até 960px a página é um aplicativo preso à tela
+  (`.stc` fixo, só `.stc-thread` rola, `.stc-reply` colado embaixo; `html.stc-open` trava a página
+  de trás) e com o teclado aberto ela ocupa só a parte visível (`--cm-vvh`/`--cm-vvtop`; `.stc`
+  está no `CHAT` de `viewport.ts`). Campo com letra menor que 16px no toque faz o iPhone dar zoom
+  e a caixa sair pelos lados: em `.stc` todo campo é 16px no `pointer: coarse`. O campo da
+  conversa não abre o teclado sozinho no toque (cobria as primeiras mensagens).
 - **Lanchonete de demonstração** (`/demo`, `DemoStore.tsx`, `demo.css` com prefixo `dm-`): o
   cardápio no jeito do cardápio de verdade e, ao lado (no celular, aba Cozinha), o painel da
   cozinha. Pedido da pessoa com contorno laranja e anel que pisca só a opacidade; nada de escala

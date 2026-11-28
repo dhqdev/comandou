@@ -806,6 +806,16 @@ const AI_SECTIONS: StaticEntry[] = [
     to: '/assistente-ia?foco=secao-ia-menu',
     perms: ['settings:manage'],
   },
+  {
+    id: 'c-ia-equipe',
+    group: 'Seções',
+    title: 'Conversas com a equipe (devolver para a IA)',
+    hint: 'Assistente de IA',
+    words: 'atendente pessoa humano devolver voltar ia whatsapp pausada quieta equipe',
+    icon: 'ai',
+    to: '/assistente-ia?foco=secao-ia-equipe',
+    perms: ['settings:manage'],
+  },
 ];
 
 const SHORTCUTS: StaticEntry[] = [

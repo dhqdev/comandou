@@ -124,6 +124,20 @@ menu** (`ai_agent_settings.menu_mode`, padrão ligado; migração 0132).
 - **Menu principal** (o que o dono ligou): Fazer um pedido, Acompanhar meu pedido, Ver o cardápio
   (arquivos do cardápio ou a lista em texto), Reservar uma mesa (conversa com a IA), Horários e
   endereço, Falar com uma pessoa (passa para a equipe).
+- **Horários e endereço (0.283)**: tudo vem do banco, nada da IA. Aberto/fechado, horário e
+  endereço de `tenant_store_settings`; taxa, pedido mínimo e tempo de `chat/delivery-facts.ts`, que
+  usa as **áreas ativas de Entregas** (`delivery_zones`) quando existem (faixa "de R$ X a R$ Y,
+  conforme o bairro" e os nomes das áreas) e a taxa fixa da Loja online quando não (o mesmo que o
+  pedido cobra em `wa-order.service.ts › quote`); formas de pagamento de `ai_agent_settings.pay_methods`.
+  A IA (pergunta livre) recebe os mesmos números no prompt, mais as formas de pagamento, e a regra
+  de não chutar taxa de bairro nem o que não está lá.
+- **Volta da equipe para a IA (0.283, migração 0135)**: depois de `[[ATENDENTE]]` ou da opção
+  Falar com uma pessoa, a IA fica quieta pelo tempo de `ai_agent_settings.handoff_minutes`
+  (30 min a 3 dias na tela; 0 = só quando a equipe devolver, com teto de 30 dias). A conversa
+  aparece em Assistente de IA › **Com a equipe** (`GET /ai-agent/handoffs`), com **Devolver para a
+  IA** (`POST /ai-agent/handoffs/:phone/release`). Com `handoff_menu_return` (padrão ligado), o
+  cliente volta sozinho mandando `menu`, e a mensagem de chamar a equipe já avisa. As mensagens que
+  a equipe manda pelo celular da loja não chegam à API (o gateway descarta as da própria conta).
 - **Pedido**: cadastro (achado pelo número da conversa, DDD + 8 últimos; sem cadastro: cadastrar
   só com o nome por `CustomersService.staffCreate`, telefone já confirmado, ou pedir sem cadastro),
   entrega ou retirada, endereço (salvos ou novo "Rua, número, bairro", achado no mapa pelo
@@ -228,7 +242,7 @@ servidor lê e tira antes de enviar.
 
 | Marca | O que o servidor faz |
 | --- | --- |
-| `[[ATENDENTE]]` | Passa para a equipe (aviso no chat) e a IA fica quieta 12 h nessa conversa. |
+| `[[ATENDENTE]]` | Passa para a equipe (aviso no chat) e a IA fica quieta nessa conversa pelo tempo do ajuste (`handoff_minutes`, padrão 12 h), até a equipe devolver ou o cliente mandar `menu`. |
 | `[[CARDAPIO]]` | Manda os arquivos do cardápio que o restaurante subiu (`ai_menu_files`: PDF até 10 MB ou fotos JPEG/PNG até 3 MB, até 10 arquivos e 20 MB), na ordem, depois do texto. Sem arquivo, o prompt nem oferece mandar cardápio. O sistema **não gera** PDF de cardápio. |
 | `[[CALENDARIO_PDF]]` | Gera o PDF do calendário de reservas (dias e horários livres) e manda depois do texto. |
 | `[[RESERVAR data=… hora=… pessoas=… nome="…" obs="…"]]` | Confere o horário com as regras de reserva (`ReservationsService.checkWhatsApp`) e manda o resumo pedindo **SIM**. Nada é gravado ainda. |

@@ -4,6 +4,24 @@
  * Só entra no prompt o que o gerente deixou a IA ver.
  */
 
+import {
+  areasText,
+  deliveryFacts,
+  etaText,
+  feeText,
+  minOrderText,
+  type DeliveryFacts,
+} from './delivery-facts';
+
+/** Nome de cada forma de pagamento (as mesmas do menu do WhatsApp). */
+const PAY_NAMES = {
+  pix: 'Pix',
+  cash: 'Dinheiro',
+  credit: 'Cartão de crédito',
+  debit: 'Cartão de débito',
+  voucher: 'Vale-refeição',
+} as const;
+
 export type AgentTone = 'friendly' | 'formal' | 'fun';
 export type AgentReplyWhen = 'always' | 'open';
 
@@ -48,6 +66,13 @@ export interface AgentSettings {
   freeChat: boolean;
   /** Opção "Horários e endereço" no menu. */
   showInfo: boolean;
+  /**
+   * Depois de chamar alguém da equipe, a IA fica quieta nessa conversa por estes minutos
+   * (0 = só volta quando a equipe devolver na tela, com teto de 30 dias).
+   */
+  handoffMinutes: number;
+  /** O cliente volta para o atendimento automático mandando `menu`. */
+  handoffMenuReturn: boolean;
 }
 
 export const AGENT_DEFAULTS: AgentSettings = {
@@ -77,6 +102,8 @@ export const AGENT_DEFAULTS: AgentSettings = {
   sendTracking: false,
   freeChat: true,
   showInfo: true,
+  handoffMinutes: 720,
+  handoffMenuReturn: true,
 };
 
 /**
@@ -255,6 +282,8 @@ export interface AgentStore {
   address: string | null;
   /** Horário de funcionamento já em texto ("seg 18:00–23:00; ter …"). */
   hours: string | null;
+  /** Taxa, mínimo e tempo de verdade (com as áreas de entrega, se houver). */
+  delivery?: DeliveryFacts;
 }
 
 const TONES: Record<AgentTone, string> = {
@@ -377,15 +406,38 @@ export function customerPrompt(o: {
     Boolean,
   );
   if (modes.length) storeLines.push(`Atende por: ${modes.join(' e ')}.`);
+  const d =
+    st.delivery ??
+    deliveryFacts(
+      {
+        deliveryFee: st.deliveryFee,
+        minOrder: st.minOrder,
+        etaMin: st.etaMin,
+        etaMax: st.etaMax,
+        acceptsPickup: st.acceptsPickup,
+      },
+      [],
+    );
+  const cents = (c: number) => brl(c / 100);
   if (st.acceptsDelivery) {
-    if (st.deliveryFee && Number(st.deliveryFee) > 0)
-      storeLines.push(`Taxa de entrega a partir de ${brl(st.deliveryFee)} (varia pelo bairro).`);
-    if (st.etaMin && st.etaMax)
-      storeLines.push(`Tempo de entrega: ${st.etaMin} a ${st.etaMax} minutos.`);
+    storeLines.push(`Taxa de entrega: ${feeText(d, cents)}.`);
+    const areas = areasText(d);
+    if (areas)
+      storeLines.push(
+        `Entrega só nestas áreas: ${areas}. A taxa exata sai depois do endereço, no pedido; não chute o valor de um bairro.`,
+      );
+    const eta = etaText(d);
+    if (eta) storeLines.push(`Tempo de entrega: ${eta}.`);
   }
-  if (st.minOrder && Number(st.minOrder) > 0)
-    storeLines.push(`Pedido mínimo: ${brl(st.minOrder)}.`);
+  const min = minOrderText(d, cents);
+  if (min) storeLines.push(`Pedido mínimo: ${min}.`);
+  storeLines.push(
+    `Formas de pagamento aceitas: ${s.payMethods.map((m) => PAY_NAMES[m]).join(', ')}.`,
+  );
   if (st.address) storeLines.push(`Endereço: ${st.address}.`);
+  storeLines.push(
+    'Taxa, tempo, mínimo, horário, endereço e pagamento: use só o que está acima. Outra informação da casa (estacionamento, couvert, taxa de serviço, troco…) só se estiver em "Sobre a casa"; se não estiver, diga que vai confirmar com a equipe.',
+  );
 
   return `Você é ${name}, atendente virtual do restaurante "${o.tenantName}" no WhatsApp. Você conversa com clientes.
 

@@ -40,6 +40,7 @@ import {
   stripForeignLinks,
 } from './agent-guard';
 import { dayLabel, pdfFileName, renderCalendarPdf } from './agent-pdfs';
+import { deliveryFacts, type ZoneFact } from './delivery-facts';
 import {
   AGENT_DEFAULTS,
   DEFAULT_HANDOFF,
@@ -110,8 +111,20 @@ interface MenuFileRow {
 
 /** Telefone fictício do teste do gerente (não reserva nada). */
 const TEST_PHONE = '11900000000';
-/** A IA fica quieta nesta conversa por este tempo depois de chamar alguém da equipe. */
-const HANDOFF_PAUSE_HOURS = 12;
+/** "Só quando a equipe devolver" (handoff_minutes = 0): teto para a IA não sumir de vez. */
+const HANDOFF_MANUAL_MINUTES = 30 * 24 * 60;
+/** "menu" sozinho (com ou sem ponto): o cliente pede o atendimento automático de volta. */
+const MENU_WORD = /^\s*[`*_]?menu[`*_]?\s*[.!]?\s*$/i;
+
+/** "por 12 horas", "por 30 minutos", "até a equipe devolver a conversa". */
+export function handoffWait(minutes: number): string {
+  if (!minutes) return 'até a equipe devolver a conversa em Assistente de IA';
+  if (minutes < 60) return `por ${minutes} minutos`;
+  const h = minutes / 60;
+  if (h < 48)
+    return `por ${Number.isInteger(h) ? h : h.toFixed(1).replace('.', ',')} hora${h === 1 ? '' : 's'}`;
+  return `por ${Math.round(h / 24)} dias`;
+}
 /** Teto de tokens de cada resposta ao cliente (mensagem de WhatsApp é curta). */
 const MAX_REPLY_TOKENS = 600;
 
@@ -122,7 +135,8 @@ const SETTINGS_COLS = `whatsapp_enabled AS "whatsappEnabled", agent_name AS "age
   take_orders AS "takeOrders", order_status AS "orderStatus", offer_signup AS "offerSignup",
   guest_orders AS "guestOrders", order_delivery AS "orderDelivery", order_pickup AS "orderPickup",
   pay_methods AS "payMethods", understand_text AS "understandText", item_notes AS "itemNotes",
-  send_tracking AS "sendTracking", free_chat AS "freeChat", show_info AS "showInfo"`;
+  send_tracking AS "sendTracking", free_chat AS "freeChat", show_info AS "showInfo",
+  handoff_minutes AS "handoffMinutes", handoff_menu_return AS "handoffMenuReturn"`;
 
 const COLUMN: Record<keyof AgentSettings, string> = {
   whatsappEnabled: 'whatsapp_enabled',
@@ -151,6 +165,8 @@ const COLUMN: Record<keyof AgentSettings, string> = {
   sendTracking: 'send_tracking',
   freeChat: 'free_chat',
   showInfo: 'show_info',
+  handoffMinutes: 'handoff_minutes',
+  handoffMenuReturn: 'handoff_menu_return',
 };
 
 /** Mensagem recebida no WhatsApp do restaurante (entregue pelo gateway). */
@@ -329,6 +345,56 @@ export class AiAgentService implements OnModuleInit {
     };
   }
 
+  /**
+   * Conversas do WhatsApp que estão com a equipe (a IA chamou alguém e está quieta nelas): quem,
+   * desde quando, até quando e a última mensagem do cliente antes de chamar.
+   */
+  handoffs(ctx: Ctx) {
+    return this.db.withTenant(ctx, (tx) =>
+      q<{
+        phone: string;
+        name: string | null;
+        since: Date | null;
+        until: Date;
+        lastMessage: string | null;
+      }>(
+        tx,
+        `SELECT c.phone, c.name, c.handoff_at AS since, c.paused_until AS until,
+                (SELECT left(m.content, 200) FROM ai_customer_messages m
+                  WHERE m.phone = c.phone AND m.role = 'user'
+                  ORDER BY m.created_at DESC LIMIT 1) AS "lastMessage"
+           FROM ai_customer_chats c
+          WHERE c.paused_until > now() AND c.phone <> $1
+          ORDER BY c.handoff_at DESC NULLS LAST, c.last_at DESC
+          LIMIT 100`,
+        [TEST_PHONE],
+      ),
+    );
+  }
+
+  /** A equipe terminou: a IA volta a responder nessa conversa na próxima mensagem do cliente. */
+  async releaseHandoff(ctx: Ctx, phone: string) {
+    await this.db.withTenant(ctx, async (tx) => {
+      const r = await one<{ phone: string }>(
+        tx,
+        `UPDATE ai_customer_chats SET paused_until = NULL, handoff_at = NULL
+          WHERE phone = $1 AND paused_until > now() RETURNING phone`,
+        [phone],
+      );
+      if (!r) throw new NotFoundException('Esta conversa já voltou para a IA');
+      await this.audit.record(tx, {
+        tenantId: ctx.tenantId,
+        actorUserId: ctx.userId,
+        action: 'ai_agent.handoff_released',
+        entity: 'ai_customer_chat',
+        entityId: ctx.tenantId,
+        data: { phone: `…${phone.slice(-4)}` },
+        ip: ctx.ip,
+      });
+    });
+    return { ok: true };
+  }
+
   async save(ctx: Ctx, patch: Partial<AgentSettings>) {
     const keys = (Object.keys(patch) as (keyof AgentSettings)[]).filter(
       (k) => COLUMN[k] && patch[k] !== undefined,
@@ -464,6 +530,14 @@ export class AiAgentService implements OnModuleInit {
                                'America/Sao_Paulo') AS tz) z
          LEFT JOIN tenant_store_settings s ON true`,
     );
+    // Áreas de entrega ativas (tela Entregas): com elas, a taxa, o mínimo e o tempo são os de cada
+    // área, os mesmos que o pedido cobra (wa-order quote / ZonesService.quoteIn).
+    const zones = await q<ZoneFact>(
+      tx,
+      `SELECT name, fee::text, min_order::text AS "minOrder", eta_min AS "etaMin",
+              eta_max AS "etaMax"
+         FROM delivery_zones WHERE active ORDER BY position, created_at`,
+    );
     const enabled = s?.enabled ?? true;
     const hours = s?.hours ?? [];
     const openNow =
@@ -479,6 +553,16 @@ export class AiAgentService implements OnModuleInit {
       etaMax: s?.eta_max ?? null,
       address: s?.address ?? null,
       hours: s?.hours_enabled ? hoursText(hours) : null,
+      delivery: deliveryFacts(
+        {
+          deliveryFee: s?.delivery_fee ?? null,
+          minOrder: s?.min_order ?? null,
+          etaMin: s?.eta_min ?? null,
+          etaMax: s?.eta_max ?? null,
+          acceptsPickup: s?.accepts_pickup ?? true,
+        },
+        zones,
+      ),
       tz: s?.tz ?? 'America/Sao_Paulo',
     };
   }
@@ -960,7 +1044,17 @@ export class AiAgentService implements OnModuleInit {
                    CASE WHEN flow_until > now() THEN flow END AS flow`,
         [ctx.tenantId, phone, name],
       );
-      if (chat!.paused || chat!.blocked) return null;
+      if (chat!.blocked) return null;
+      if (chat!.paused) {
+        // Com a equipe: a IA fica quieta. O cliente pede o automático de volta com "menu" (se o
+        // gerente deixou); a equipe devolve pela tela Assistente de IA › Com a equipe.
+        if (!settings.handoffMenuReturn || !MENU_WORD.test(text)) return null;
+        await q(
+          tx,
+          `UPDATE ai_customer_chats SET paused_until = NULL, handoff_at = NULL WHERE phone = $1`,
+          [phone],
+        );
+      }
       // Ritmo: mensagens demais deste número (robô, spam) ficam sem resposta da IA.
       const rate = await one<{ min: number; hour: number }>(
         tx,
@@ -1120,7 +1214,14 @@ export class AiAgentService implements OnModuleInit {
       phone,
       reply,
       tokens,
-      out.handoff ? { known, text } : undefined,
+      out.handoff
+        ? {
+            known,
+            text,
+            minutes: settings.handoffMinutes,
+            menuReturn: settings.handoffMenuReturn && settings.menuMode,
+          }
+        : undefined,
     );
     void this.remember(ctx, ai, phone).catch((e) =>
       this.logger.warn(`Resumo da conversa falhou (${ctx.tenantId}): ${(e as Error).message}`),
@@ -1236,6 +1337,8 @@ export class AiAgentService implements OnModuleInit {
         reply: await this.say(ctx, m.phone, settings.handoffMessage?.trim() || DEFAULT_HANDOFF, 0, {
           known: m.known,
           text: m.text,
+          minutes: settings.handoffMinutes,
+          menuReturn: settings.handoffMenuReturn,
         }),
       };
     if (!out.text) return { reply: null };
@@ -1294,6 +1397,7 @@ export class AiAgentService implements OnModuleInit {
         eta: st.etaMin && st.etaMax ? `${st.etaMin} a ${st.etaMax} min` : null,
         address: st.address,
         hours: st.hours,
+        delivery: st.delivery,
         reservations,
         menuFiles: files?.n ?? 0,
         tz: st.tz,
@@ -1351,8 +1455,10 @@ export class AiAgentService implements OnModuleInit {
     phone: string,
     text: string,
     tokens: number,
-    handoff?: { known: string | null; text: string },
+    handoff?: { known: string | null; text: string; minutes: number; menuReturn: boolean },
   ): Promise<AgentReply> {
+    if (handoff?.menuReturn && !/`?menu`?/i.test(text))
+      text = `${text}\n\n${quote('Quer voltar ao atendimento automático? Mande `menu`.')}`;
     const managers = await this.db.withTenant(ctx, async (tx) => {
       await q(
         tx,
@@ -1363,14 +1469,21 @@ export class AiAgentService implements OnModuleInit {
       if (!handoff) return [];
       await q(
         tx,
-        `UPDATE ai_customer_chats SET paused_until = now() + interval '${HANDOFF_PAUSE_HOURS} hours',
+        `UPDATE ai_customer_chats
+            SET paused_until = now() + make_interval(mins => $2), handoff_at = now(),
                 pending = NULL, pending_until = NULL
           WHERE phone = $1`,
-        [phone],
+        [phone, handoff.minutes || HANDOFF_MANUAL_MINUTES],
       );
+      const back = [
+        'em Assistente de IA › Com a equipe (Devolver para a IA)',
+        handoff.menuReturn ? 'ou quando o cliente mandar "menu"' : null,
+      ]
+        .filter(Boolean)
+        .join(' ');
       return this.notifyTeam(tx, ctx, {
         title: `Cliente pediu atendimento no WhatsApp${handoff.known ? `: ${handoff.known}` : ''}`,
-        body: `Responda pelo WhatsApp da loja (${phone}). A IA fica quieta nessa conversa por ${HANDOFF_PAUSE_HOURS} horas. Última mensagem: "${handoff.text.slice(0, 160)}"`,
+        body: `Responda pelo WhatsApp da loja (${phone}). A IA fica quieta nessa conversa ${handoffWait(handoff.minutes)}. Ela volta antes ${back}. Última mensagem: "${handoff.text.slice(0, 160)}"`,
       });
     });
     if (managers.length)

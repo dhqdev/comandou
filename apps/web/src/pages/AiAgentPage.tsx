@@ -8,6 +8,7 @@ import {
   MessageCircle,
   RotateCcw,
   Search,
+  UserRound,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import {
 import { api } from '../lib/api';
 import { downloadFile } from '../lib/download';
 import { mediaUrl } from '../lib/media';
+import { SelectField } from '../features/forms';
 import { WaText } from '../features/wa-text';
 import '../app/home.css';
 import './ai-agent.css';
@@ -66,7 +68,23 @@ export interface AgentSettings {
   sendTracking: boolean;
   freeChat: boolean;
   showInfo: boolean;
+  /** Minutos que a IA fica quieta depois de chamar a equipe (0 = só quando a equipe devolver). */
+  handoffMinutes: number;
+  /** O cliente volta para o atendimento automático mandando "menu". */
+  handoffMenuReturn: boolean;
 }
+
+/** Quanto tempo a IA fica quieta depois de chamar alguém da equipe. */
+const HANDOFF_TIMES = [
+  { value: 30, label: '30 minutos' },
+  { value: 60, label: '1 hora' },
+  { value: 120, label: '2 horas' },
+  { value: 240, label: '4 horas' },
+  { value: 720, label: '12 horas' },
+  { value: 1440, label: '24 horas' },
+  { value: 4320, label: '3 dias' },
+  { value: 0, label: 'Só quando a equipe devolver' },
+];
 
 interface Overview {
   settings: AgentSettings;
@@ -142,7 +160,10 @@ const HELP: HelpDict = {
     example: 'Não prometer horário exato de entrega.\nNão falar de outros restaurantes.',
   },
   'Quando precisar de uma pessoa': {
-    text: 'O que a IA responde quando o cliente escolhe falar com uma pessoa, reclama ou ela não sabe a resposta. Depois disso ela fica quieta nessa conversa por 12 horas e avisa a equipe no chat.',
+    text: 'O que a IA responde quando o cliente escolhe falar com uma pessoa, reclama ou ela não sabe a resposta. Depois disso ela avisa a equipe no chat e fica quieta nessa conversa pelo tempo de "A IA volta a responder".',
+  },
+  'A IA volta a responder': {
+    text: 'Quanto tempo a IA fica quieta numa conversa depois de chamar a equipe. Antes disso, a equipe devolve a conversa no cartão Com a equipe (botão Devolver para a IA). Em "Só quando a equipe devolver", ela espera o botão (no máximo 30 dias).',
   },
 };
 
@@ -559,11 +580,35 @@ export function AiAgentPage() {
             <TextField
               label="Quando precisar de uma pessoa"
               placeholder="Vou chamar alguém da nossa equipe para continuar com você, só um instante."
-              hint="A IA responde isso, avisa a equipe no chat e fica quieta na conversa por 12 horas."
+              hint="A IA responde isso, avisa a equipe no chat e fica quieta na conversa até voltar."
               wrapClass="cm-form__wide"
               maxLength={300}
               {...text('handoffMessage')}
             />
+            <SelectField
+              label="A IA volta a responder"
+              value={String(form.handoffMinutes)}
+              onChange={(e) => set('handoffMinutes')(Number(e.target.value))}
+            >
+              {[
+                ...HANDOFF_TIMES,
+                ...(HANDOFF_TIMES.some((t) => t.value === form.handoffMinutes)
+                  ? []
+                  : [{ value: form.handoffMinutes, label: `${form.handoffMinutes} minutos` }]),
+              ].map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.value ? `Depois de ${t.label}` : t.label}
+                </option>
+              ))}
+            </SelectField>
+            <div className="cm-field ai-handoff-menu">
+              <Toggle
+                label="Cliente volta mandando menu"
+                hint="Se o cliente mandar menu, a IA volta na hora e mostra as opções. A mensagem de chamar a equipe já avisa isso."
+                checked={form.handoffMenuReturn}
+                onChange={set('handoffMenuReturn')}
+              />
+            </div>
           </div>
           <p className="cm-hint ai-never">
             Sempre: fala só do que está liberado no cardápio, não inventa preço nem promoção, não dá
@@ -592,6 +637,7 @@ export function AiAgentPage() {
         )}
       </form>
 
+      <HandoffsCard />
       <MenuCard />
       <MenuFilesCard />
     </HelpScope>
@@ -753,6 +799,112 @@ const sizeText = (n: number) =>
  * O cardápio que a IA manda no WhatsApp: o próprio arquivo do restaurante (PDF ou fotos), na
  * ordem em que foi enviado. Sem arquivo, a opção "Ver o cardápio" manda a lista em texto.
  */
+interface Handoff {
+  phone: string;
+  name: string | null;
+  since: string | null;
+  until: string;
+  lastMessage: string | null;
+}
+
+const fmtPhone = (p: string) =>
+  p.length === 13 && p.startsWith('55')
+    ? `(${p.slice(2, 4)}) ${p.slice(4, 9)}-${p.slice(9)}`
+    : p.length === 11
+      ? `(${p.slice(0, 2)}) ${p.slice(2, 7)}-${p.slice(7)}`
+      : p;
+const hhmm = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+/**
+ * Conversas do WhatsApp que a IA passou para a equipe: a equipe responde pelo celular da loja e,
+ * quando terminar, devolve aqui (ou o tempo do ajuste passa, ou o cliente manda "menu").
+ */
+function HandoffsCard() {
+  const toast = useToast();
+  const [list, setList] = useState<Handoff[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = () =>
+    api<Handoff[]>('/ai-agent/handoffs')
+      .then(setList)
+      .catch(() => setList((l) => l ?? []));
+  useEffect(() => {
+    void load();
+    const t = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load();
+    }, 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  async function release(h: Handoff) {
+    setBusy(h.phone);
+    try {
+      await api(`/ai-agent/handoffs/${h.phone}/release`, { method: 'POST' });
+      toast('Conversa devolvida para a IA', 'success');
+    } catch (e) {
+      toast((e as Error).message, 'danger');
+    } finally {
+      setBusy(null);
+      void load();
+    }
+  }
+
+  return (
+    <Card
+      searchId="secao-ia-equipe"
+      title="Com a equipe"
+      actions={list && list.length > 0 ? <Badge tone="warning">{list.length}</Badge> : undefined}
+    >
+      <p className="cm-hint" style={{ marginTop: 0 }}>
+        Conversas em que a IA chamou alguém da equipe e está quieta. Responda pelo WhatsApp da loja
+        e, quando terminar, toque em Devolver para a IA.
+      </p>
+      {!list ? (
+        <Skeleton />
+      ) : list.length === 0 ? (
+        <EmptyState
+          icon={<UserRound size={20} />}
+          title="Nenhuma conversa com a equipe"
+          description="Quando o cliente pedir uma pessoa, a conversa aparece aqui."
+        />
+      ) : (
+        <ul className="ai-handoffs">
+          {list.map((h) => (
+            <li key={h.phone}>
+              <span className="ai-handoffs__who">
+                <strong>{h.name || fmtPhone(h.phone)}</strong>
+                <small>
+                  {h.name ? `${fmtPhone(h.phone)} · ` : ''}
+                  {h.since ? `desde ${hhmm(h.since)} · ` : ''}
+                  {/* Só a equipe devolve: o teto de 30 dias não é um horário de verdade. */}
+                  {Date.parse(h.until) - Date.now() > 8 * 86_400_000
+                    ? 'espera a equipe devolver'
+                    : `IA volta ${hhmm(h.until)}`}
+                </small>
+                {h.lastMessage && <span className="ai-handoffs__msg">“{h.lastMessage}”</span>}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                icon={<Bot size={16} />}
+                loading={busy === h.phone}
+                onClick={() => release(h)}
+              >
+                Devolver para a IA
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 function MenuFilesCard() {
   const toast = useToast();
   const [files, setFiles] = useState<MenuFile[] | null>(null);

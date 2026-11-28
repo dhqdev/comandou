@@ -131,7 +131,7 @@ const SCREENS: { path: string; name: string; perms: string[]; text: string }[] =
     path: '/assistente-ia',
     name: 'Assistente de IA',
     perms: ['settings:manage'],
-    text: 'o gerente configura a IA que atende os clientes no WhatsApp: ligar o atendimento, nome, jeito de falar, boas-vindas, sobre a casa, o que ela não deve fazer, o que ela pode fazer (mostrar preços, sugerir itens, mandar o link do cardápio, fazer e cancelar reservas com o SIM do cliente, mandar o arquivo do cardápio e o calendário de reservas), quais itens do cardápio ela pode oferecer, os arquivos do cardápio e um teste da conversa como se fosse o cliente. Quando a IA chama a equipe, chega um aviso e ela fica quieta naquela conversa por um tempo.',
+    text: 'o gerente configura a IA que atende os clientes no WhatsApp: ligar o atendimento, nome, jeito de falar, boas-vindas, sobre a casa, o que ela não deve fazer, o que ela pode fazer (mostrar preços, sugerir itens, mandar o link do cardápio, fazer e cancelar reservas com o SIM do cliente, mandar o arquivo do cardápio e o calendário de reservas), quais itens do cardápio ela pode oferecer, os arquivos do cardápio e um teste da conversa como se fosse o cliente. Quando a IA chama a equipe, chega um aviso e ela fica quieta naquela conversa pelo tempo do ajuste "A IA volta a responder" (de 30 minutos a 3 dias, ou só quando a equipe devolver); a conversa aparece no cartão Com a equipe, com o botão Devolver para a IA, e o cliente também volta ao automático mandando "menu" (se o ajuste estiver ligado). Taxa, tempo e pedido mínimo da opção Horários e endereço saem da Loja online ou das áreas de Entregas, os mesmos que o pedido cobra.',
   },
   {
     path: '/integracoes',

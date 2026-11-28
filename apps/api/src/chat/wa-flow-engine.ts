@@ -1,4 +1,5 @@
 import { orderStatusText } from './ai-agent-prompt';
+import { areasText, etaText, feeText, minOrderText, type DeliveryFacts } from './delivery-facts';
 import {
   addressLine,
   addToCart,
@@ -70,9 +71,23 @@ export interface FlowStore {
   eta: string | null;
   address: string | null;
   hours: string | null;
+  /** Taxa, mínimo e tempo de verdade (com as áreas de entrega, se houver). */
+  delivery?: DeliveryFacts;
   reservations: boolean;
   menuFiles: number;
 }
+
+/** Taxa e afins do jeito que o pedido cobra; sem `delivery` (testes), só os campos da loja. */
+const factsOf = (st: FlowStore): DeliveryFacts =>
+  st.delivery ?? {
+    feeMin: st.deliveryFee,
+    feeMax: st.deliveryFee,
+    minOrderMin: st.minOrder,
+    minOrderMax: st.minOrder,
+    etaMin: null,
+    etaMax: null,
+    areas: [],
+  };
 
 export interface FlowOrder {
   number: number;
@@ -355,12 +370,17 @@ ${out.text}`,
       Boolean,
     );
     if (modes.length) lines.push('', modes.join(' · '));
-    if (st.acceptsDelivery && st.deliveryFee > 0)
-      lines.push(
-        `Taxa de entrega a partir de ${b(money(st.deliveryFee))} ${i('(varia pelo bairro)')}`,
-      );
-    if (st.eta) lines.push(`Tempo de entrega: ${st.eta}`);
-    if (st.minOrder > 0) lines.push(`Pedido mínimo: ${money(st.minOrder)}`);
+    // Tudo do mesmo lugar que cobra o pedido: taxa fixa da loja ou a de cada área de entrega.
+    const d = factsOf(st);
+    if (st.acceptsDelivery) {
+      lines.push(`Taxa de entrega: ${b(feeText(d, money))}`);
+      const areas = areasText(d);
+      if (areas) lines.push(`Entregamos em: ${areas}`);
+      const eta = etaText(d) ?? st.eta;
+      if (eta) lines.push(`Tempo de entrega: ${eta}`);
+    }
+    const min = minOrderText(d, money);
+    if (min) lines.push(`Pedido mínimo: ${min}`);
     lines.push(
       '',
       `💳 ${this.d.settings.payMethods.map((m) => PAY_LABEL[m]).join(', ')}`,
@@ -708,7 +728,9 @@ ${out.text}`,
   // ------------------------------------------------------------------ entrega ou retirada
 
   private modeScreen(f: Flow, st: FlowStore): FlowOut {
-    const del = `🛵 Entrega${st.deliveryFee > 0 || st.eta ? ` ${i(`(${[st.deliveryFee > 0 ? `taxa a partir de ${money(st.deliveryFee)}` : null, st.eta].filter(Boolean).join(' · ')})`)}` : ''}`;
+    const d = factsOf(st);
+    const fee = d.feeMax > 0 ? `taxa ${feeText(d, money)}` : 'entrega grátis';
+    const del = `🛵 Entrega ${i(`(${[fee, etaText(d) ?? st.eta].filter(Boolean).join(' · ')})`)}`;
     const pick = `🏃 Retirar na loja${st.address ? ` ${i(`(${clean(st.address).slice(0, 60)})`)}` : ''}`;
     return {
       text: [`Como você prefere receber?`, '', options([del, pick]), BACK_LINE].join('\n'),
