@@ -2,7 +2,7 @@ import { Printer } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Modal, useToast, Skeleton } from '../design-system';
 import { api } from '../lib/api';
-import { paperCss } from '../lib/pos-device';
+import { NO_PRINT_APP, paperCss, printVia } from '../lib/pos-device';
 import { PaperText, paperHtml } from './PaperText';
 
 export type ReceiptTarget = {
@@ -32,8 +32,9 @@ function browserPrint(text: string, logoUrl?: string | null) {
 }
 
 /**
- * Imprime o comprovante na hora, sem prévia: manda para o app de impressão se estiver ligado,
- * senão abre a impressora do navegador. Devolve onde foi parar, para o aviso da tela.
+ * Imprime o comprovante na hora, sem prévia: manda para o app de impressão se estiver ligado.
+ * Sem o app, só abre a janela do navegador se este aparelho imprime por ela (Conta › Este
+ * aparelho › Impressão); senão avisa (0.285: nada de janela do sistema abrindo sozinha).
  */
 export async function printReceiptNow(target: ReceiptTarget): Promise<'agent' | 'browser'> {
   const base = `/${target.kind === 'tab' ? 'tabs' : 'orders'}/${target.id}`;
@@ -42,6 +43,7 @@ export async function printReceiptNow(target: ReceiptTarget): Promise<'agent' | 
     `${base}/${delivery ? 'delivery-slip' : 'receipt'}`,
   );
   if (!data.agent) {
+    if (printVia() !== 'browser') throw new Error(NO_PRINT_APP);
     browserPrint(data.text, data.logoUrl);
     return 'browser';
   }
@@ -121,7 +123,7 @@ export function ReceiptPreview({
             Fechar
           </Button>
           <Button icon={<Printer size={16} />} loading={busy} disabled={!data} onClick={print}>
-            Imprimir
+            {data && !data.agent ? 'Imprimir pelo navegador' : 'Imprimir'}
           </Button>
         </>
       }
@@ -129,7 +131,7 @@ export function ReceiptPreview({
       <p className="cm-hint">
         Pré-visualização, nada foi impresso ainda.{' '}
         {data && !data.agent
-          ? 'Sem o app de impressão ligado, o Imprimir usa a impressora do navegador.'
+          ? 'Sem o app de impressão ligado no restaurante, este botão abre a janela do navegador. Para sair direto na impressora, sem janela, ligue o Comandou Impressão no computador do caixa (Sistema › Impressão).'
           : 'O formato vem de Impressão > Modelos de impressão.'}
       </p>
       {error ? (

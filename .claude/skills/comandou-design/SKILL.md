@@ -97,6 +97,12 @@ cartão de quem é com o nível, "Vou receber" grande em `--cm-brand-700` com a 
 
 ## Nova venda (PDV, F2)
 
+**0.285 (pedido do David):** entre a grade de produtos e os Itens do pedido há uma alça
+(`features/sale-split.tsx`, `.nsale__split`): arrastar muda a divisão (variáveis
+`--nsale-grid-fr`/`--nsale-items-fr` na `.nsale__main`), os atalhos **Mais produtos** / **Mais itens**
+levam ao mínimo/máximo (tocar de novo volta a 1/3) e o tamanho fica no aparelho (`cm-nsale-split`).
+Some no celular (≤860px). O 2/3 e 1/3 abaixo é o ponto de partida.
+
 `features/NewSaleModal.tsx` + `features/sale-extras.css` (prefixo `nsale`; 0.254.1, pedido do
 David): a janela ocupa quase a tela toda (`calc(100vw - 24px)`, só uma margem fina). Na coluna da
 esquerda a **grade de produtos fica com 2/3 da altura que sobra e os itens do pedido com 1/3**
@@ -187,6 +193,13 @@ branco) e Clássico (preto, quadrado, sem desenho). Mudou o cartão? Confira que
 (desenho de fundo nunca entra no quadro branco do código).
 
 ## Modais e formulários
+
+- **Uma rolagem só (0.285):** a janela é uma coluna (cabeçalho e rodapé fixos, `.cm-modal__body` com
+  `flex: 1; min-height: 0`), então o rodapé nunca é cortado com zoom ou tela baixa. Nada dentro do
+  corpo tem caixa própria rolando (a lista de mesas da Nova reserva perdeu o `max-height`); o que
+  ainda rolar por dentro passa a rolagem para a janela no fim (`overscroll-behavior: auto`).
+- **Menu lateral que cabe (0.285):** com um grupo aberto, `rail-fit.ts` aperta as linhas
+  (`data-fit="1"|"2"` na `.cm-rail`) só quando os tópicos não cabem na altura.
 
 - Janela abre **perto de quem abriu** (`liquid.ts`): no computador e no tablet sai de dentro do botão e fica ao lado dele (botão à direita, janela à direita; embaixo se couber) e volta para ele ao fechar; no celular a folha cresce do botão. Use sempre `Modal`/`Sheet`/`useLiquidDialog`: não posicione janela na mão nem com `margin: auto` fixo.
 - Campos soltos no corpo do `Modal` ou dentro de `<div className="cm-form">` seguem o padrão sozinhos: **rótulo em cima do campo**; no notebook (≥901px, mouse) o modal abre **mais largo** e os campos se distribuem em até **3 colunas**. Em notebook largo (≥1100px, mouse) as janelas `lg`/`xl` abrem bem mais largas (1120/1360px) e os formulários vão a **4 colunas**: o David quer janela **deitada**, sem rolar a não ser que precise. Blocos que cabem lado a lado (ex.: PIS/COFINS e Outros no padrão fiscal, `.fi-pair`) ficam lado a lado.

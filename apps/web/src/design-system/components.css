@@ -1066,6 +1066,27 @@ input[type='radio'] {
   border-top: 1px solid var(--cm-border);
   background: var(--cm-surface);
 }
+/* Cabeçalho e rodapé fixos e o corpo rola no espaço que sobra (0.285): com o zoom do navegador
+   em 110% ou numa tela baixa, a altura fixa do corpo (100dvh − 150/180px) passava da janela e o
+   rodapé com os botões era cortado, encostando na borda de baixo (janela da Mesa). */
+.cm-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.cm-modal > .cm-card__header,
+.cm-modal > .cm-modal__footer {
+  flex-shrink: 0;
+}
+.cm-modal > .cm-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+/* Rolagem dentro da janela que chega ao fim passa a rolar a janela (0.285, David: "quando eu
+   chegar até o final ele já scrolle o outro"): nada aqui dentro prende a rolagem. */
+.cm-modal .cm-modal__body * {
+  overscroll-behavior: auto;
+}
 /* No celular o modal vira uma folha que sobe de baixo (mesmo padrão do Planejai): alça em cima,
    título sem risco, rolagem só no corpo e um rodapé fixo com os botões grandes. O botão
    principal ocupa o espaço que sobra; Cancelar e afins ficam do tamanho do texto ao lado.

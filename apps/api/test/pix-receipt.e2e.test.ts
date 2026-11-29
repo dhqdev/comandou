@@ -413,6 +413,8 @@ describe('Pix pelo cardápio com comprovante', () => {
     expect(after.balance).toBe(
       after.orders.find((x: { id: string }) => x.id === o2.id).balance as string,
     );
+    // O caixa recebe o resto com a cozinha pronta (0.285).
+    await post('cashierA', `/orders/${o2.id}/status`, { to: 'ready' }).expect(201);
     await post(
       'cashierA',
       `/tabs/${o.tabId}/payments`,

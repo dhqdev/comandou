@@ -1,3 +1,4 @@
+import { assertKitchenDone } from './kitchen-guard';
 import {
   ConflictException,
   Injectable,
@@ -351,6 +352,9 @@ export class TabsService {
         await assertNoTabOnlinePending(tx, id);
         // Algum pedido da mesa sendo pago (ou já pago) pelo app, avulso, fora da conta da mesa.
         for (const o of orders) await assertNoOrderOnlinePending(tx, o);
+        // Cozinha ainda preparando: a conta só se recebe com tudo pronto (kitchen-guard.ts). Depois
+        // dos avisos do Pix e do PagBank, que dizem mais ao caixa (o cliente já está pagando).
+        assertKitchenDone(orders);
         const balance = orders.reduce((s, o) => s + toCents(o.total) - toCents(o.paid_amount), 0);
         let remaining = toCents(b.amount);
         if (remaining <= 0) throw new UnprocessableEntityException('Valor deve ser maior que zero');

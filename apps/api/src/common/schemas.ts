@@ -62,6 +62,8 @@ export const FiadoIn = z.object({
   name: z.string().trim().min(1, 'Informe quem está devendo').max(80),
   phone: z.string().trim().min(8, 'Informe o WhatsApp de quem deve').max(25),
   dueAt: z.string().datetime({ offset: true }),
+  /** Cliente escolhido na lista (0.285): o pedido fica no cadastro dele. */
+  customerId: uuid.optional(),
 });
 
 export const CreateOrder = z.object({

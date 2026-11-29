@@ -273,6 +273,11 @@ describe('Agenda', () => {
       });
       expect(r.body.event.charge).toMatchObject({ phone: '5511912345678', sentAt: null });
       expect(r.body.event.order).toMatchObject({ id: orderId, balance: '51.80' });
+      // O compromisso diz quanto receber, de quem, o WhatsApp e os itens (0.285).
+      expect(r.body.event.notes).toMatch(
+        /^Receber R\$ 51,80 de João da Silva \(\(11\) 91234-5678\), pedido #\d+\./,
+      );
+      expect(r.body.event.notes).toMatch(/Itens: \d+× /);
       fiadoEv = r.body.event.id;
       const setup = (await call('get', 'adminA', '/agenda/setup').expect(200)).body;
       const tag = setup.tags.find((t: { name: string }) => t.name === 'Fiado');

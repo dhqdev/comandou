@@ -842,6 +842,44 @@
       min-height: 34px;
     }
   }
+  /* Grupo aberto que não cabe na altura (0.285, rail-fit.ts): as linhas apertam em dois passos
+     até todos os tópicos caberem sem rolar. Só quando precisa; com espaço, fica o tamanho normal. */
+  .cm-frame .cm-rail[data-fit] .cm-rail__item {
+    min-height: 34px;
+  }
+  .cm-frame .cm-rail[data-fit] .cm-rail__item:has(.cm-rail__profile) {
+    min-height: 42px;
+  }
+  .cm-frame .cm-rail[data-fit] .cm-rail__section {
+    padding-top: 8px;
+    padding-bottom: 3px;
+  }
+  .cm-frame .cm-rail[data-fit] .cm-rail__section[data-first] {
+    padding-top: 2px;
+  }
+  .cm-frame .cm-rail[data-fit] .cm-rail__subitem {
+    min-height: 30px;
+  }
+  .cm-frame .cm-rail[data-fit] .cm-rail__sub {
+    margin-bottom: 4px;
+  }
+  .cm-frame .cm-rail[data-fit='2'] .cm-rail__item {
+    min-height: 30px;
+    font-size: 0.9375rem;
+  }
+  .cm-frame .cm-rail[data-fit='2'] .cm-rail__icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  .cm-frame .cm-rail[data-fit='2'] .cm-rail__subitem {
+    min-height: 28px;
+    font-size: 0.875rem;
+  }
+  .cm-frame .cm-rail[data-fit='2'] .cm-rail__section {
+    padding-top: 6px;
+    padding-bottom: 2px;
+    font-size: 0.75rem;
+  }
 }
 
 /* ---------------------------------------------------------------- submenu que escorre da barra */

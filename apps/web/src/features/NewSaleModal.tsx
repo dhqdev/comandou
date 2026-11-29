@@ -45,6 +45,7 @@ import { CustomerPicker, type OrderCustomer } from './CustomerPicker';
 import { perkQuote, SalePerks, type SalePerk } from './SalePerks';
 import type { PinReward } from './CustomerPin';
 import { WeighForm } from './WeighForm';
+import { SaleSplit, splitVars, useSaleSplit } from './sale-split';
 import { groupNeed } from '../waiter/item-editor';
 import { addDays, dayKey, joinLocal } from '../pages/agenda/agenda-utils';
 import type { DiningTable, MenuCategory, MenuProduct, Order } from '../lib/types';
@@ -137,6 +138,8 @@ export function NewSaleModal({
   const [cat, setCat] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
+  const mainRef = useRef<HTMLDivElement>(null);
+  const split = useSaleSplit();
   const [picking, setPicking] = useState<MenuProduct | null>(null);
   /** Item por peso esperando o peso da balança (com os complementos já escolhidos). */
   const [weighing, setWeighing] = useState<{
@@ -486,7 +489,7 @@ export function NewSaleModal({
         }
       }}
     >
-      <div className="nsale__main">
+      <div className="nsale__main" ref={mainRef} style={splitVars(split.share)}>
         <header className="nsale__head">
           <span className="nsale__icon" aria-hidden>
             <ReceiptText size={20} />
@@ -605,6 +608,8 @@ export function NewSaleModal({
             ))
           )}
         </div>
+
+        <SaleSplit main={mainRef} share={split.share} setShare={split.setShare} />
 
         <section className="nsale__items" aria-label="Itens do pedido">
           <header className="nsale__items-head">
@@ -750,7 +755,13 @@ export function NewSaleModal({
             <span className="nsale__label">
               <User size={16} aria-hidden /> Cliente
             </span>
-            <CustomerPicker value={customer} onChange={setCustomer} />
+            {/* Fiado: o cliente é escolhido no próprio quadro do fiado, logo abaixo. */}
+            {!fiado && <CustomerPicker value={customer} onChange={setCustomer} />}
+            {fiado && (
+              <p className="cm-hint">
+                {customer.name ? customer.name : 'Escolha o cliente no quadro do fiado.'}
+              </p>
+            )}
             {canPerks && (
               <SalePerks
                 customer={customer}
@@ -759,15 +770,17 @@ export function NewSaleModal({
                 onPerk={choosePerk}
               />
             )}
-            {!customer.id && (channel === 'delivery' || channel === 'pickup' || customer.phone) && (
-              <TextField
-                label="Telefone"
-                value={customer.phone}
-                onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
-                maxLength={30}
-                inputMode="tel"
-              />
-            )}
+            {!fiado &&
+              !customer.id &&
+              (channel === 'delivery' || channel === 'pickup' || customer.phone) && (
+                <TextField
+                  label="Telefone"
+                  value={customer.phone}
+                  onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
+                  maxLength={30}
+                  inputMode="tel"
+                />
+              )}
           </div>
 
           <div className="nsale__group">
@@ -808,12 +821,18 @@ export function NewSaleModal({
             </div>
             {fiado && (
               <div className="nsale__fiado">
-                <TextField
-                  label="Quem está devendo"
-                  value={fiado.name || customer.name}
-                  maxLength={80}
-                  onChange={(e) => setFiado({ ...fiado, name: e.target.value })}
-                />
+                {/* Quem deve: o cliente do cadastro (traz o nome e o WhatsApp) ou um nome escrito
+                    (0.285, David: "uma opção para escolher o cliente"). */}
+                <div className="cm-field">
+                  <span className="cm-label">Quem está devendo</span>
+                  <CustomerPicker
+                    value={customer}
+                    onChange={(c) => {
+                      setCustomer(c);
+                      setFiado({ ...fiado, name: '', phone: '' });
+                    }}
+                  />
+                </div>
                 <TextField
                   label="WhatsApp de quem deve"
                   type="tel"

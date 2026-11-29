@@ -15,6 +15,7 @@ export type PaperWidth = '58' | '80';
 
 const MODE_KEY = 'cm-pos-mode';
 const PAPER_KEY = 'cm-paper-width';
+const PRINT_KEY = 'cm-print-via';
 
 /** Fabricantes e modelos de Smart POS que aparecem no "user agent" do Android. */
 const POS_UA =
@@ -39,6 +40,30 @@ function write(key: string, value: string) {
     /* sem armazenamento: vale só até recarregar */
   }
 }
+
+/**
+ * Como este aparelho imprime (0.285, David: "não quero que as telas fiquem abrindo a página de
+ * impressora do sistema para selecionar, tem que ser automático"):
+ * - `app`: pelo app Comandou Impressão, sem janela nenhuma. Sem o app ligado no restaurante, a
+ *   impressão automática (fechar e imprimir, cozinha) avisa em vez de abrir a janela do navegador;
+ * - `browser`: pela janela de impressão do navegador (maquininha e tablet, que não têm o app).
+ * Padrão: maquininha imprime pelo navegador (a impressora embutida é a do Android); o resto, pelo app.
+ */
+export type PrintVia = 'app' | 'browser';
+
+export function printVia(): PrintVia {
+  const v = read(PRINT_KEY);
+  if (v === 'app' || v === 'browser') return v;
+  return posActive() ? 'browser' : 'app';
+}
+
+export function setPrintVia(v: PrintVia) {
+  write(PRINT_KEY, v);
+}
+
+/** Aviso quando a impressão automática não tem o app para onde ir. */
+export const NO_PRINT_APP =
+  'Nenhum app de impressão ligado neste restaurante. Abra o Comandou Impressão no computador do caixa (Sistema › Impressão) ou, para usar a janela do navegador, escolha em Conta › Este aparelho › Impressão.';
 
 export function posMode(): PosMode {
   const v = read(MODE_KEY);

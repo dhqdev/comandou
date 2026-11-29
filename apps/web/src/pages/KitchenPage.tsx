@@ -59,6 +59,7 @@ import {
   type KdsPrefs,
 } from '../kitchen/kds-prefs';
 import { printTicket } from '../kitchen/print-ticket';
+import { NO_PRINT_APP, printVia } from '../lib/pos-device';
 import { api } from '../lib/api';
 import { mediaUrl } from '../lib/media';
 import { useDebounced, useRealtime } from '../lib/realtime';
@@ -373,6 +374,9 @@ export function KitchenPage({
         if (prefs.printVia === 'printer') return toast((e as Error).message, 'danger');
       }
     }
+    // Automático sem o app de impressão: a janela do navegador só abre se a cozinha escolheu
+    // "Navegador" (ou o aparelho imprime por ela). Nada de janela do sistema abrindo sozinha (0.285).
+    if (prefs.printVia === 'auto' && printVia() !== 'browser') return toast(NO_PRINT_APP, 'danger');
     printTicket({
       kitchen: kitchenName && kitchenName !== 'Todas' ? kitchenName : 'Cozinha',
       number: o.number,

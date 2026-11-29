@@ -56,6 +56,12 @@ Lembrete com horário que já passou, ao salvar, não sai (fica marcado como res
    o nome e o WhatsApp. Arrastar para outro dia muda a cobrança junto.
 6. Fiados em aberto: Pedidos › Concluídos em aberto (como o "a receber") e a tag Fiado na agenda.
 
+**0.285:** quem deve pode ser escolhido no cadastro de clientes (Nova venda › Fiado: o campo
+"Quem está devendo" é a busca de clientes; Vender fiado do pedido: campo Cliente em cima), que traz o
+nome e o WhatsApp e liga o pedido ao cliente (`customerId` no `POST /orders/:id/fiado`). O
+compromisso na agenda diz quanto receber, de quem, o WhatsApp e os itens (`fiadoNotes`). Pedido
+fiado ou pago inteiro não aceita mais desconto ou acréscimo (`OrdersService.adjust`).
+
 ## Onde fica
 
 | Caminho | O que é |

@@ -38,8 +38,11 @@
      fotos é sempre maior que a lista de itens. Os mínimos garantem uma fileira de fotos e a
      lista visível; se a tela (ou o zoom) não deixa caber, a coluna rola em vez de esmagar. */
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'head' 'search' 'cats' 'grid' 'items';
-  grid-template-rows: auto auto auto minmax(200px, 2fr) minmax(150px, 1fr);
+  grid-template-areas: 'head' 'search' 'cats' 'grid' 'split' 'items';
+  /* A divisão produtos : itens vem da alça (sale-split.tsx: --nsale-grid-fr / --nsale-items-fr). */
+  grid-template-rows:
+    auto auto auto minmax(160px, var(--nsale-grid-fr, 2fr)) auto
+    minmax(120px, var(--nsale-items-fr, 1fr));
   gap: var(--cm-space-3);
   padding: var(--cm-space-5);
   overflow-y: auto;
@@ -59,6 +62,78 @@
 }
 .nsale__items {
   grid-area: items;
+}
+
+/* Alça entre os produtos e os itens (0.285): uma linha com o puxador no meio e os atalhos
+   Mais produtos / Mais itens. Segurar e arrastar muda a altura das duas partes. */
+.nsale__split {
+  grid-area: split;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cm-space-2);
+  min-height: 28px;
+  margin-block: -4px;
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.nsale__split::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: var(--cm-border-strong);
+}
+.nsale__split:focus-visible::before,
+.nsale__split:hover::before {
+  height: 2px;
+  background: var(--cm-brand-500);
+}
+.nsale__split-grip {
+  position: relative;
+  width: 44px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--cm-text-subtle);
+  opacity: 0.55;
+  transition: opacity var(--cm-dur) var(--cm-ease);
+}
+.nsale__split:hover .nsale__split-grip,
+.nsale__split:focus-visible .nsale__split-grip {
+  opacity: 1;
+}
+.nsale__split-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface);
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color var(--cm-dur) var(--cm-ease),
+    border-color var(--cm-dur) var(--cm-ease),
+    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.nsale__split-btn:hover {
+  color: var(--cm-text);
+}
+.nsale__split-btn:active {
+  transform: scale(0.96);
+}
+.nsale__split-btn[aria-pressed='true'] {
+  border-color: var(--cm-brand-500);
+  color: var(--cm-brand-700);
 }
 
 /* Cabeçalho */
@@ -794,8 +869,10 @@
   }
   .nsale__main {
     grid-template-columns: minmax(200px, 360px) minmax(0, 1fr);
-    grid-template-areas: 'head head' 'search cats' 'grid grid' 'items items';
-    grid-template-rows: auto auto minmax(140px, 2.4fr) minmax(100px, 1fr);
+    grid-template-areas: 'head head' 'search cats' 'grid grid' 'split split' 'items items';
+    grid-template-rows:
+      auto auto minmax(120px, var(--nsale-grid-fr, 2.4fr)) auto
+      minmax(96px, var(--nsale-items-fr, 1fr));
     gap: 10px var(--cm-space-3);
     padding: 14px 16px;
   }
@@ -871,6 +948,10 @@
 /* Celular / tablet em pé: tela cheia, uma coluna só que rola inteira; total e botão presos
    embaixo (acima do teclado e da área segura). */
 @media (max-width: 860px) {
+  /* Celular e tablet em pé: a tela rola inteira, sem alça de tamanho. */
+  .nsale__split {
+    display: none;
+  }
   .nsale {
     width: 100vw;
     height: var(--cm-vvh, 100dvh);

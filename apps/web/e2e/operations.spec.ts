@@ -192,6 +192,11 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   dialog = page.getByRole('dialog').filter({ hasText: `Mesa M${tag}` });
   await settled(page);
   await expect(dialog.locator('.tabm-due')).toContainText('R$ 40,00');
+  // Cozinha ainda preparando: a conta espera (0.285) e o "Marcar pronto" da janela libera.
+  await expect(dialog.getByRole('button', { name: /^Receber R\$ 40,00/ })).toBeDisabled();
+  await expect(dialog.locator('.tabm-kitchen')).toContainText('Falta a cozinha terminar');
+  await dialog.getByRole('button', { name: 'Marcar pronto' }).click();
+  await expect(dialog.locator('.tabm-kitchen')).toBeHidden();
   await dialog.getByRole('button', { name: /^Receber R\$ 40,00/ }).click();
   const tabPay = page.getByRole('dialog').filter({ hasText: 'Receber — comanda' });
   await pickCaixa(tabPay, tag);
@@ -205,30 +210,8 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   await expect(page.getByRole('dialog', { name: /^Receber — comanda/ })).toBeHidden();
   await expect(dialog.getByRole('button', { name: 'Fechar conta' })).toBeEnabled();
   await dialog.getByRole('button', { name: 'Fechar conta' }).click();
-  // Fechar a conta pergunta antes (total e pago); a API recusa com pedido em produção.
-  let confirmClose = page.getByRole('dialog', { name: /^Fechar a conta da comanda/ });
-  await confirmClose.getByRole('button', { name: 'Fechar conta' }).click();
-  await expect(page.getByText(/há 1 pedido\(s\) ainda em produção/i)).toBeVisible();
-  await confirmClose.getByRole('button', { name: 'Cancelar' }).click();
-  await expect(confirmClose).toBeHidden();
-  await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
-
-  await nav(page, 'Cozinha');
-  await page
-    .locator('.kds-card', { hasText: `Mesa M${tag}` })
-    .getByRole('button', { name: 'Tudo pronto' })
-    .click();
-  await expect(
-    page.locator('section[aria-label="Pronto"] .kds-card', { hasText: `Mesa M${tag}` }),
-  ).toBeVisible();
-  await nav(page, 'Salão');
-  // Com parte já paga, a mesa aparece como "em pagamento".
-  await page
-    .getByRole('button', { name: new RegExp(`Mesa M${tag} (ocupada|em pagamento)`) })
-    .click();
-  dialog = page.getByRole('dialog').filter({ hasText: `Mesa M${tag}` });
-  await dialog.getByRole('button', { name: 'Fechar conta' }).click();
-  confirmClose = page.getByRole('dialog', { name: /^Fechar a conta da comanda/ });
+  // Fechar a conta pergunta antes (total e pago).
+  const confirmClose = page.getByRole('dialog', { name: /^Fechar a conta da comanda/ });
   await confirmClose.getByRole('button', { name: 'Fechar conta' }).click();
   await expect(page.getByText(/Conta da comanda \d+ fechada/)).toBeVisible();
   // Depois de fechar, abre a prévia do comprovante de fechamento.

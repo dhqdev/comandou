@@ -104,11 +104,11 @@ export type NewTenantInput = Omit<z.infer<typeof NewTenant>, 'timezone' | 'sendA
 
 /** Excluir restaurante: basta confirmar no painel. Backup final só se pedido. */
 export const DeleteTenant = z.object({
-  /** Código do autenticador, pedido sempre (mesmo em navegador confiável): exclusão não volta. */
-  code: z
-    .string()
-    .trim()
-    .regex(/^[0-9]{6}$/, 'Digite os 6 números do autenticador'),
+  /**
+   * Não é mais pedido (0.285, David: "quando eu for apagar um restaurante não quero ter que
+   * autenticar nada"): o login do painel já pede o autenticador. Aceito e ignorado (tela antiga).
+   */
+  code: z.string().trim().max(12).optional(),
   confirm: z.string().trim().max(60).optional(),
   reason: z.string().trim().max(300).optional(),
   backup: z.boolean().optional(),

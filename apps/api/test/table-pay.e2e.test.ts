@@ -444,7 +444,9 @@ describe('Conta da mesa pelo PagBank', () => {
     await pay.sweep();
     const b = (await guest(ip).get(`/store/table/${t.table.id}/bill`).expect(200)).body;
     expect(b.online).toMatchObject({ status: 'expired', pix: null });
-    // A mesa paga com o garçom.
+    // A mesa paga com o garçom (com a cozinha pronta: 0.285).
+    for (const id of t.orderIds)
+      await post('adminA', `/orders/${id}/status`, { to: 'ready' }).expect(201);
     await post(
       'cashierA',
       `/tabs/${t.tabId}/payments`,

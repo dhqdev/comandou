@@ -994,6 +994,34 @@
   font-size: var(--cm-text-sm);
   color: var(--cm-text-muted);
 }
+/* Pedido ainda na cozinha (0.285): a conta espera, com o atalho de marcar pronto. */
+.tabm-kitchen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 10px;
+  margin-top: var(--cm-space-3);
+  padding: 12px;
+  border: 1px solid color-mix(in oklab, var(--cm-warning) 45%, transparent);
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in oklab, var(--cm-warning) 10%, var(--cm-surface));
+  font-size: var(--cm-text-sm);
+  line-height: 1.4;
+}
+.tabm-kitchen > svg {
+  margin-top: 1px;
+  color: var(--cm-warning);
+}
+.tabm-kitchen strong {
+  display: block;
+  color: var(--cm-text);
+}
+.tabm-kitchen span {
+  color: var(--cm-text-muted);
+}
+.tabm-kitchen .cm-btn {
+  grid-column: 2;
+  justify-self: start;
+}
 
 /* De onde vem o valor: linhas rótulo/valor, o total com linha em cima. */
 .tabm-lines {

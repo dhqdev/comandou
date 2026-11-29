@@ -38,6 +38,48 @@ export interface FiadoInput {
   name: string;
   phone: string;
   dueAt: string;
+  /** Cliente do cadastro (opcional): o pedido passa a ser dele, se ainda não tem cliente. */
+  customerId?: string;
+}
+
+/** "(11) 91234-5678" a partir do número guardado com o 55. */
+function showPhone(p: string) {
+  const d = p.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  if (d.length < 10) return p;
+  const split = d.length === 11 ? 7 : 6;
+  return `(${d.slice(0, 2)}) ${d.slice(2, split)}-${d.slice(split)}`;
+}
+
+const brlText = (cents: number) =>
+  `R$ ${(cents / 100)
+    .toFixed(2)
+    .replace('.', ',')
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+
+/**
+ * O que vai no compromisso do fiado na Agenda pessoal (0.285, David: "coloque na agenda sobre
+ * esse recebimento e tudo mais"): quanto falta, de quem, o WhatsApp e os itens do pedido.
+ */
+export function fiadoNotes(f: {
+  number: number;
+  name: string;
+  phone: string;
+  balanceCents: number;
+  items: { name: string; quantity: number }[];
+}) {
+  const items = f.items
+    .slice(0, 8)
+    .map((i) => `${i.quantity}× ${i.name}`)
+    .join(', ');
+  const more = f.items.length > 8 ? ` e mais ${f.items.length - 8}` : '';
+  return [
+    `Receber ${brlText(f.balanceCents)} de ${f.name} (${showPhone(f.phone)}), pedido #${f.number}.`,
+    items ? `Itens: ${items}${more}.` : '',
+    'A mensagem de cobrança vai para o WhatsApp do cliente no horário do compromisso, se ainda faltar pagar. Recebeu? Lance o pagamento no pedido.',
+  ]
+    .filter(Boolean)
+    .join('\n')
+    .slice(0, 2000);
 }
 
 /** Tag criada sozinha na agenda de quem vende fiado. */
@@ -315,6 +357,20 @@ export class AgendaService implements OnApplicationBootstrap, OnModuleDestroy {
       if (o.status === 'cancelled') throw new ConflictException('Pedido cancelado não vira fiado');
       const balance = toCents(o.total) - toCents(o.paid_amount);
       if (balance <= 0) throw new ConflictException('Este pedido já está pago');
+      if (b.customerId) {
+        const c = await one(tx, `SELECT 1 FROM customers WHERE id = $1`, [b.customerId]);
+        if (!c) throw new NotFoundException('Cliente não encontrado');
+        await tx.$client.query(
+          `UPDATE orders SET customer_id = COALESCE(customer_id, $2) WHERE id = $1`,
+          [o.id, b.customerId],
+        );
+      }
+      const items = await q<{ name: string; quantity: number }>(
+        tx,
+        `SELECT name, quantity::float8 AS quantity FROM order_items
+          WHERE order_id = $1 AND status <> 'cancelled' ORDER BY created_at, id`,
+        [o.id],
+      );
       await tx.$client.query(
         `UPDATE orders SET fiado_name = $2, fiado_phone = $3, fiado_due_at = $4,
                 fiado_at = COALESCE(fiado_at, now()), fiado_by = COALESCE(fiado_by, $5),
@@ -324,7 +380,7 @@ export class AgendaService implements OnApplicationBootstrap, OnModuleDestroy {
       );
       const tagId = await this.fiadoTag(tx, ctx);
       const title = `Fiado · ${name} · #${o.number}`.slice(0, 120);
-      const notes = `Cobrança do pedido #${o.number}. A mensagem vai para o WhatsApp do cliente no horário do compromisso, se ainda faltar pagar.`;
+      const notes = fiadoNotes({ number: o.number, name, phone, balanceCents: balance, items });
       const ends = new Date(due.getTime() + 30 * 60_000);
       const charge = this.remindFields(due.toISOString());
       // Um compromisso por pedido: na agenda de quem marcou primeiro.
@@ -338,9 +394,9 @@ export class AgendaService implements OnApplicationBootstrap, OnModuleDestroy {
             tx,
             `UPDATE agenda_events SET title = $2, starts_at = $3, ends_at = $4, all_day = false,
                     done = false, charge_name = $5, charge_phone = $6, charge_at = $7,
-                    charge_sent_at = $8, charge_error = NULL
+                    charge_sent_at = $8, charge_error = NULL, notes = $9
               WHERE id = $1 RETURNING ${EVENT_COLS}`,
-            [cur.id, title, due, ends, name, phone, charge.at, charge.done],
+            [cur.id, title, due, ends, name, phone, charge.at, charge.done, notes],
           )
         : await one<EventRow>(
             tx,

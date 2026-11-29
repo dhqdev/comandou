@@ -1,3 +1,4 @@
+import { assertKitchenDone } from '../tables/kitchen-guard';
 import {
   ConflictException,
   ForbiddenException,
@@ -763,6 +764,8 @@ export class CashService {
         await this.lockSession(tx, b.cashSessionId, 'SHARE');
         const o = await this.orders.lock(tx, orderId);
         await assertNoPixPending(tx, o);
+        // Pedido da mesa/comanda ainda na cozinha não se recebe (kitchen-guard.ts).
+        assertKitchenDone([o]);
         if (b.taxDocument)
           await tx.$client.query(`UPDATE orders SET tax_document = $2 WHERE id = $1`, [
             o.id,

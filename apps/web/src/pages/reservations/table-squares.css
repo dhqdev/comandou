@@ -1,13 +1,12 @@
 /* Mesas da reserva em quadradinhos (0.275): o mesmo desenho da Mesa da Nova venda do PDV
    (.nsale__tbl em sale-extras.css). Mudou um, mude o outro. */
+/* Sem rolagem própria (0.285, David: "apenas um scroll"): as mesas crescem dentro da janela e
+   só o corpo dela rola. Antes era uma caixa de 340px rolando dentro da janela que também rolava. */
 .tsq {
   display: grid;
   gap: var(--cm-space-3);
-  max-height: 340px;
-  overflow-y: auto;
   padding: 2px;
   margin: -2px;
-  overscroll-behavior: contain;
 }
 .tsq__area {
   display: grid;

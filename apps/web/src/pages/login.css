@@ -362,6 +362,22 @@
 .pinpad__key--ok:disabled {
   opacity: 0;
 }
+/* Tablet (PWA) e tela baixa (0.285, David: "diminuir um pouco o teclado no PWA do tablet, está
+   ocupando bastante espaço"): teclas de 60px, ainda acima dos 44px de toque. */
+@media (pointer: coarse) and (min-width: 600px), (max-height: 820px) {
+  .pinpad {
+    margin-top: var(--cm-space-5);
+  }
+  .pinpad__keys {
+    grid-template-columns: repeat(3, 60px);
+    gap: 10px 18px;
+  }
+  .pinpad__key {
+    width: 60px;
+    height: 60px;
+    font-size: 24px;
+  }
+}
 @keyframes pin-shake {
   0%,
   100% {

@@ -5,6 +5,15 @@ Guia para quem mantém o Comandou no ar. Comandos rodam no manager do Swarm, com
 
 ## Rotina
 
+**Regras do caixa e do salão (0.285):** a conta da mesa/comanda só se recebe com a cozinha
+terminada (`tables/kitchen-guard.ts`: 409 `kitchen_pending` no `POST /tabs/:id/payments` e no
+`POST /orders/:id/payments` de pedido de comanda; balcão, entrega e o cliente pagando pelo celular
+ficam de fora). A janela da mesa mostra "Falta a cozinha terminar" e o botão Marcar pronto. Pedido
+pago inteiro ou fiado não aceita desconto/acréscimo. Impressão por aparelho (Conta › Este aparelho
+› Impressão, `printVia` em `lib/pos-device.ts`): no computador, só pelo app Comandou Impressão (sem
+o app, avisa em vez de abrir a janela do sistema); maquininha e tablet, pela janela do navegador.
+Excluir restaurante no Super Admin não pede mais o código do autenticador.
+
 | Quando | O quê | Como |
 | --- | --- | --- |
 | Antes do primeiro deploy | Checagem do servidor, DNS, Traefik e segredos | `scripts/preflight.sh` |

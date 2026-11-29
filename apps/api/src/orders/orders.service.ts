@@ -1685,6 +1685,16 @@ export class OrdersService {
       const o = await this.lock(tx, id);
       if (o.status === 'completed' || o.status === 'cancelled')
         throw new ConflictException('Pedido encerrado');
+      // Conta já fechada (0.285, David): pago inteiro ou vendido fiado não muda mais de valor.
+      // Precisou? Estorne o pagamento (ou receba o fiado) e ajuste antes de cobrar de novo.
+      if (toCents(o.paid_amount) > 0 && toCents(o.paid_amount) >= toCents(o.total))
+        throw new ConflictException(
+          'Pedido já pago: desconto e acréscimo só antes de receber. Estorne o pagamento para mudar.',
+        );
+      if (await one(tx, `SELECT 1 FROM orders o WHERE o.id = $1 AND ${ON_ACCOUNT_SQL}`, [id]))
+        throw new ConflictException(
+          'Pedido vendido fiado: a conta já foi fechada, sem desconto ou acréscimo.',
+        );
       assertNotAppOrder(o, 'mudar valores');
       await this.assertNoLiveFiscalDocument(tx, o.id, 'mudar o valor');
       const subtotal = toCents(o.subtotal);

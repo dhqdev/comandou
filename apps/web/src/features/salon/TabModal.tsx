@@ -1,5 +1,13 @@
 import { toCents, qtyLabel } from '@comandou/shared';
-import { ArrowRightLeft, BellRing, CircleCheck, Plus, ReceiptText, Wallet } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  BellRing,
+  ChefHat,
+  CircleCheck,
+  Plus,
+  ReceiptText,
+  Wallet,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, EmptyState, Modal, useToast, Skeleton } from '../../design-system';
 import { useCan } from '../../app/auth';
@@ -54,6 +62,7 @@ export function TabModal({
   const canPay = useCan('payments:create');
   const canOperate = useCan('tables:operate');
   const canManage = useCan('orders:manage');
+  const canReady = useCan('orders:write');
   const [tab, setTab] = useState<Tab | null>(null);
   /** Taxa de serviço padrão do salão (Configurações), para religar numa comanda sem taxa. */
   const [defaultFee, setDefaultFee] = useState<string>('0.00');
@@ -117,6 +126,38 @@ export function TabModal({
     )
       void load();
   }, load);
+
+  /**
+   * Cozinha terminada à mão (0.285): a conta só se recebe com tudo pronto, e quem não usa a tela
+   * da cozinha marca aqui. Passa por Em produção quando o pedido ainda é Novo.
+   */
+  async function markReady(list: NonNullable<Tab['orders']>) {
+    setBusy(true);
+    try {
+      for (const o of list) {
+        let version = o.version;
+        if (o.status === 'new') {
+          const r = await api<{ version: number }>(`/orders/${o.id}/status`, {
+            method: 'POST',
+            json: { to: 'in_production', expectedVersion: version },
+          });
+          version = r.version;
+        }
+        await api(`/orders/${o.id}/status`, {
+          method: 'POST',
+          json: { to: 'ready', expectedVersion: version },
+        });
+      }
+      toast(list.length === 1 ? 'Pedido pronto' : 'Pedidos prontos', 'success');
+      await load();
+      onChanged();
+    } catch (e) {
+      toast((e as Error).message, 'danger');
+      void load();
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function close(target: Tab | null = tab) {
     if (!target) return;
@@ -208,6 +249,12 @@ export function TabModal({
   const feeCents = toCents(tab?.serviceFee ?? '0');
   const paidCents = toCents(tab?.paid ?? '0');
   const parts = tab?.billSplitParts ?? 0;
+  // Pedido ainda na cozinha: a conta não se recebe nem fecha (a API também barra, 0.285).
+  const cooking = open
+    ? orders.filter((o) => ['new', 'in_production', 'cancel_requested'].includes(o.status))
+    : [];
+  const kitchenWait = cooking.length > 0;
+  const waitWhat = owes ? 'A conta se recebe' : 'A conta fecha';
   // Rodapé fixo (padrão das folhas): lançar mais e a ação principal (receber ou fechar a conta).
   const footer =
     !tab || !open ? undefined : (
@@ -231,6 +278,15 @@ export function TabModal({
               onClick={() => setReviewPix({ reject: false })}
             >
               Conferir Pix {pix ? brl(pix.amount) : ''}
+            </Button>
+          ) : kitchenWait ? (
+            <Button
+              size="lg"
+              icon={owes ? <Wallet size={18} /> : <CircleCheck size={18} />}
+              disabled
+              title="Falta a cozinha terminar. Marque os pedidos como prontos."
+            >
+              {owes ? `Receber ${brl(tab.balance)}` : 'Fechar conta'}
             </Button>
           ) : owes ? (
             <Button size="lg" icon={<Wallet size={18} />} onClick={() => setPaying(true)}>
@@ -338,6 +394,27 @@ export function TabModal({
                         )} por pessoa.`
                       : 'Ao receber, dá para dividir entre as pessoas.'}
                   </span>
+                )}
+                {kitchenWait && (
+                  <div className="tabm-kitchen" role="status">
+                    <ChefHat size={18} aria-hidden />
+                    <span>
+                      <strong>Falta a cozinha terminar</strong>
+                      {cooking.length === 1
+                        ? `O pedido #${cooking[0]!.number} ainda está na cozinha (${ORDER_STATUS_LABELS[cooking[0]!.status as keyof typeof ORDER_STATUS_LABELS] ?? cooking[0]!.status}). ${waitWhat} quando estiver pronto.`
+                        : `Os pedidos ${cooking.map((o) => `#${o.number}`).join(', ')} ainda estão na cozinha. ${waitWhat} quando tudo estiver pronto.`}
+                    </span>
+                    {canReady && cooking.every((o) => o.status !== 'cancel_requested') && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={busy}
+                        onClick={() => void markReady(cooking)}
+                      >
+                        Marcar {cooking.length === 1 ? 'pronto' : 'prontos'}
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
               <dl className="tabm-lines">

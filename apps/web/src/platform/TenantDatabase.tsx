@@ -1,7 +1,7 @@
 import { ArrowRightLeft, Copy, Database, RotateCcw, Trash2, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Alert, Modal, Select, Spinner, TextField, useToast, Skeleton } from '../design-system';
+import { Alert, Modal, Select, Spinner, useToast, Skeleton } from '../design-system';
 import { dateTime } from '../features/format';
 import { api } from '../lib/api';
 import { useLoad } from './OverviewPages';
@@ -402,8 +402,8 @@ export function DatabasePanel({
 }
 
 /**
- * Excluir restaurante: pede o código do autenticador (mesmo em navegador confiável, porque não
- * dá para desfazer) e já vem com "Guardar um backup final" marcado quando o backup está ligado.
+ * Excluir restaurante: confirmar na janela basta (sem o código do autenticador desde a 0.285,
+ * pedido do David) e já vem com "Guardar um backup final" marcado quando o backup está ligado.
  * Não pede para suspender antes (entrar na fila de exclusão já tira o restaurante do ar).
  * Usado no menu do topo do restaurante e na aba Banco de dados.
  */
@@ -422,11 +422,7 @@ export function DeleteTenantModal({
   const settings = useLoad<BackupSettings>(open ? '/platform/backups/settings' : null);
   const backupReady = !!settings.data?.enabled && !!settings.data?.configured;
   const [backup, setBackup] = useState(false);
-  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (open) setCode('');
-  }, [open]);
   useEffect(() => {
     if (open) setBackup(backupReady);
   }, [open, backupReady]);
@@ -437,7 +433,7 @@ export function DeleteTenantModal({
     try {
       const r = await api<TenantDetail>(`/platform/tenants/${t.id}/delete`, {
         method: 'POST',
-        json: { backup, code },
+        json: { backup },
       });
       toast('Excluindo o restaurante', 'success');
       onChanged(r);
@@ -461,7 +457,7 @@ export function DeleteTenantModal({
           </button>
           <button
             className="adm-action adm-action--danger"
-            disabled={busy || !can || code.length !== 6}
+            disabled={busy || !can}
             onClick={() => void remove()}
           >
             <Trash2 size={14} /> Excluir de vez
@@ -496,15 +492,6 @@ export function DeleteTenantModal({
               </span>
             </span>
           </label>
-          <TextField
-            label="Código do autenticador"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            hint="Os 6 números do aplicativo, pedidos sempre que você exclui um restaurante."
-          />
         </>
       )}
     </Modal>

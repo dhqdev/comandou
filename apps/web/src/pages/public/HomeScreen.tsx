@@ -72,7 +72,14 @@ function useOpenProduct() {
   const navigate = useNavigate();
   return (p: PublicProduct, card?: HTMLElement | null) => {
     const img = card?.querySelector<HTMLElement>('.ph');
-    if (img) setMorph(p.id, img.getBoundingClientRect());
+    // O cartão inteiro abre (e fecha de volta nele): guarda onde ele e a foto estavam.
+    if (img)
+      setMorph(
+        p.id,
+        img.getBoundingClientRect(),
+        card?.getBoundingClientRect() ?? null,
+        card ? parseFloat(getComputedStyle(card).borderTopLeftRadius) || 18 : 18,
+      );
     navigate(`/pedir/produto/${p.id}`);
   };
 }

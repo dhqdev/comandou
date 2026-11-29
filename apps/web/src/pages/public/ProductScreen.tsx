@@ -15,7 +15,7 @@ import { brl } from '../../lib/money';
 import type { MenuGroup } from '../../lib/types';
 import { SearchArt } from './art';
 import { useStore } from './context';
-import { reducedMotion, takeMorph } from './morph';
+import { closeTarget, flipFrom, insetFor, reducedMotion, takeMorph } from './morph';
 import { ProductGallery } from './ProductGallery';
 import { ProductReviews, RatingChip } from './ProductReviews';
 import { optionNamesOf } from './store';
@@ -89,25 +89,34 @@ export function ProductScreen() {
     return () => io.disconnect();
   }, [seen]);
 
-  // A foto do cartão "cresce" até virar a foto grande, com a mola do sistema (sem pulo). Sem
+  // O cartão abre (morph.ts): a tela nasce recortada no formato do cartão e cresce até a tela
+  // toda, enquanto a foto do cartão vira a foto grande, com a mola do sistema (sem pulo). Sem
   // cartão de origem (link direto), a foto entra com um leve zoom.
   useLayoutEffect(() => {
     const from = takeMorph(id);
     const el = hero.current;
+    const pg = page.current;
     if (!el || reducedMotion() || !el.animate) return;
     const easing = springEase('--cm-spring-smooth', 'cubic-bezier(.32,.72,0,1)');
     const to = el.getBoundingClientRect();
     if (from && to.width) {
       el.animate(
         [
-          {
-            transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`,
-            borderRadius: '18px',
-          },
+          { transform: flipFrom(from.photo, to), borderRadius: `${from.radius}px` },
           { transform: 'none', borderRadius: '0px' },
         ],
         { duration: 300, easing },
       );
+      if (from.card && pg?.animate) {
+        const box = pg.getBoundingClientRect();
+        pg.animate(
+          [
+            { clipPath: insetFor(box, from.card, from.radius) },
+            { clipPath: 'inset(0px 0px 0px 0px round 0px)' },
+          ],
+          { duration: 300, easing },
+        );
+      }
     } else {
       el.animate(
         [
@@ -130,6 +139,38 @@ export function ProductScreen() {
     const el = page.current;
     if (!el?.animate || reducedMotion() || leaving.current) return back();
     leaving.current = true;
+    // Abriu de um cartão: fecha de volta nele (a tela encolhe até o cartão e a foto volta para a
+    // foto dele); o cardápio reaparece com o cartão no mesmo lugar.
+    const target = closeTarget(id);
+    let gone = false;
+    const once = () => {
+      if (gone) return;
+      gone = true;
+      back();
+    };
+    const photo = hero.current;
+    if (target?.card && photo?.animate) {
+      const easing = 'cubic-bezier(.4,0,.2,1)';
+      const box = el.getBoundingClientRect();
+      const now = photo.getBoundingClientRect();
+      photo.animate(
+        [
+          { transform: 'none', borderRadius: '0px' },
+          { transform: flipFrom(target.photo, now), borderRadius: `${target.radius}px` },
+        ],
+        { duration: 240, easing, fill: 'forwards' },
+      );
+      el.animate(
+        [
+          { clipPath: 'inset(0px 0px 0px 0px round 0px)' },
+          { clipPath: insetFor(box, target.card, target.radius) },
+        ],
+        { duration: 240, easing, fill: 'forwards' },
+      ).onfinish = once;
+      // Aba escondida no meio (a animação para): volta mesmo assim.
+      window.setTimeout(once, 600);
+      return;
+    }
     el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(24px)' }], {
       duration: 160,
       easing: 'cubic-bezier(.4,0,1,1)',

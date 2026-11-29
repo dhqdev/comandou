@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { brl } from '../lib/money';
 import type { Order } from '../lib/types';
 import { addDays, dayKey, hhmm, joinLocal } from '../pages/agenda/agenda-utils';
+import { CustomerPicker, type OrderCustomer } from './CustomerPicker';
 
 /** Número guardado com o 55 do Brasil ("5511912345678") volta para o campo sem ele. */
 export function localPhone(p?: string | null) {
@@ -38,6 +39,16 @@ export function FiadoForm({
   const due = initialDue(order);
   const [name, setName] = useState(order.fiadoName ?? order.customerName ?? '');
   const [phone, setPhone] = useState(localPhone(order.fiadoPhone ?? order.customerPhone));
+  // Cliente do cadastro (0.285, David: "uma opção para escolher o cliente, que já tem os dados
+  // dele"): escolher preenche quem deve e o WhatsApp, e o pedido fica no cadastro dele.
+  const [customer, setCustomer] = useState<OrderCustomer>({ id: null, name: '', phone: '' });
+  const pick = (c: OrderCustomer) => {
+    setCustomer(c);
+    if (c.id) {
+      setName(c.name);
+      if (c.phone) setPhone(localPhone(c.phone));
+    }
+  };
   const [day, setDay] = useState(dayKey(due));
   const [time, setTime] = useState(hhmm(due));
   const [busy, setBusy] = useState(false);
@@ -64,7 +75,12 @@ export function FiadoForm({
     try {
       const r = await api<{ order: Order; whatsappReady: boolean }>(`/orders/${order.id}/fiado`, {
         method: 'POST',
-        json: { name: name.trim(), phone, dueAt: when.toISOString() },
+        json: {
+          name: name.trim(),
+          phone,
+          dueAt: when.toISOString(),
+          ...(customer.id ? { customerId: customer.id } : {}),
+        },
       });
       toast(
         r.whatsappReady
@@ -87,11 +103,15 @@ export function FiadoForm({
         (se ele ainda não tiver pago).
       </p>
       {error && <Alert tone="danger">{error}</Alert>}
+      <div className="cm-field">
+        <span className="cm-label">Cliente</span>
+        <CustomerPicker value={customer} onChange={pick} />
+        <span className="cm-hint">Escolha da lista para trazer o nome e o WhatsApp dele.</span>
+      </div>
       <TextField
         label="Quem está devendo"
         value={name}
         maxLength={80}
-        autoFocus
         onChange={(e) => setName(e.target.value)}
       />
       <TextField

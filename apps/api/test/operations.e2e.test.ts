@@ -798,11 +798,28 @@ describe('Salão: mesas, comandas, transferência e divisão de conta', () => {
     await post('waiterA', `/tabs/${tabId}/name`, { customerName: 'x'.repeat(81) }).expect(400);
   });
 
-  it('divide a conta em 3 partes, fecha só depois de pago e pronto', async () => {
+  it('divide a conta em 3 partes, recebe só com a cozinha pronta e fecha', async () => {
     const tab = (await get('cashierA', `/tabs/${tabId}`).expect(200)).body;
     expect(tab.balance).toBe('93.70');
     const parts = splitCents(toCents(tab.balance), 3).map(fromCents);
     expect(parts).toEqual(['31.24', '31.23', '31.23']);
+    // Cozinha ainda preparando: a conta não se recebe (0.285), nem pela comanda nem pelo pedido.
+    const cooking = await post(
+      'cashierA',
+      `/tabs/${tabId}/payments`,
+      { cashSessionId: session.id, method: 'pix', amount: parts[0] },
+      key(),
+    ).expect(409);
+    expect(cooking.body.code).toBe('kitchen_pending');
+    expect(cooking.body.message).toMatch(/ainda (está|estão) na cozinha/);
+    await post(
+      'cashierA',
+      `/orders/${tab.orders[0].id}/payments`,
+      { cashSessionId: session.id, method: 'pix', amount: '1.00' },
+      key(),
+    ).expect(409);
+    for (const o of tab.orders)
+      await post('kitchenA', `/kitchen/orders/${o.id}/bump`, { to: 'ready' }).expect(201);
     await post(
       'cashierA',
       `/tabs/${tabId}/payments`,
@@ -826,10 +843,6 @@ describe('Salão: mesas, comandas, transferência e divisão de conta', () => {
     const paid = (await get('cashierA', `/tabs/${tabId}`).expect(200)).body;
     expect(paid.balance).toBe('0.00');
     expect(paid.paid).toBe('93.70');
-    // Pedidos ainda na cozinha → não fecha.
-    await post('cashierA', `/tabs/${tabId}/close`).expect(409);
-    for (const o of paid.orders)
-      await post('kitchenA', `/kitchen/orders/${o.id}/bump`, { to: 'ready' }).expect(201);
     const closed = await post('cashierA', `/tabs/${tabId}/close`).expect(201);
     expect(closed.body.status).toBe('closed');
     expect(closed.body.orders.every((o: { status: string }) => o.status === 'completed')).toBe(
@@ -857,6 +870,7 @@ describe('Salão: mesas, comandas, transferência e divisão de conta', () => {
         items: [{ productId: fx.prodA, quantity: 1, optionIds: [byName(sizeGroup, 'Duplo')] }],
       }).expect(201)
     ).body;
+    await post('kitchenA', `/kitchen/orders/${o2.id}/bump`, { to: 'ready' }).expect(201);
     const r = await post(
       'cashierA',
       `/tabs/${o1.tabId}/payments`,

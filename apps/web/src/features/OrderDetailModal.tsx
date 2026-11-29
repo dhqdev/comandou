@@ -336,10 +336,18 @@ export function OrderDetailModal({
     ['awaiting', 'new', 'in_production', 'ready', 'dispatched'].includes(order.status);
   const canCloseBill = canReceive && !receiveOnDelivery && !pixLocked;
   const leadIsStep = !canCloseBill && !canSend;
+  // Pago inteiro ou vendido fiado: a conta fechou, sem desconto ou acréscimo (0.285; a API barra).
+  const settled =
+    !!order &&
+    (!!order.fiadoAt ||
+      !!order.receivableAt ||
+      (toCents(order.paidAmount ?? '0') > 0 &&
+        toCents(order.paidAmount ?? '0') >= toCents(order.total)));
   const canAdjust =
     !!order &&
     !isApp &&
     !pixLocked &&
+    !settled &&
     !['completed', 'cancelled', 'awaiting'].includes(order.status);
   // Editar itens: pedido aceito que ainda não saiu nem fechou (o servidor confere o resto).
   const canManage = useCan('orders:manage');

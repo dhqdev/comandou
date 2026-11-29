@@ -20,6 +20,59 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.285.0',
+    date: '2026-11-29',
+    title: 'Conta da mesa só com a cozinha pronta, fiado com cliente e menu que cabe na tela',
+    summary:
+      'A conta da mesa só se recebe com a cozinha terminada, pedido pago ou fiado não muda mais de valor e o fiado escolhe o cliente do cadastro. O menu lateral mostra todos os tópicos, as janelas rolam numa coisa só, a Nova venda divide produtos e itens como você quiser, a impressão não abre mais a janela do sistema sozinha e o item do cardápio abre e fecha no próprio cartão.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Salão: dava para receber a conta da mesa com o pedido ainda na cozinha (ficava Pago e Novo). Agora a janela da mesa avisa "Falta a cozinha terminar", o Receber espera e o botão Marcar pronto resolve para quem não usa a tela da cozinha. Vale também para receber o pedido da mesa sozinho.',
+      },
+      {
+        tag: 'correção',
+        text: 'Pedido já pago ou vendido fiado não mostra mais Desconto ou acréscimo (e o sistema recusa): a conta já foi fechada. Para mudar, estorne o pagamento antes.',
+      },
+      {
+        tag: 'novo',
+        text: 'Fiado: escolha o cliente do cadastro (traz o nome e o WhatsApp) na Nova venda e no Vender fiado do pedido. O compromisso na Agenda pessoal agora diz quanto receber, de quem, o WhatsApp e os itens.',
+      },
+      {
+        tag: 'novo',
+        text: 'Nova venda: alça entre os produtos e os Itens do pedido para arrastar, com os atalhos Mais produtos e Mais itens. O tamanho fica guardado no aparelho.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Menu lateral: com um grupo aberto, as linhas apertam só o necessário para todos os tópicos caberem sem rolar (notebook e zoom do navegador).',
+      },
+      {
+        tag: 'correção',
+        text: 'Janelas (como a da Mesa) com o zoom do navegador ou tela baixa: o rodapé com os botões não fica mais cortado na borda de baixo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Janelas com uma lista que rolava dentro (Nova reserva): agora é uma rolagem só, e o que rola por dentro continua a janela ao chegar no fim.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Impressão: novo ajuste em Conta › Este aparelho › Impressão. No computador, pelo app Comandou Impressão, sem janela; sem o app ligado, o fechar e imprimir e a cozinha avisam em vez de abrir a janela de impressão do sistema. Maquininha e tablet seguem pela janela do navegador.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cardápio do cliente: o item abre a partir do próprio cartão (a tela cresce do cartão até ocupar tudo) e, ao fechar, encolhe de volta para o mesmo cartão.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet: teclado do PIN do garçom e do entregador menor. Telas conferidas no tablet deitado e em pé.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Super Admin: excluir restaurante não pede mais o código do autenticador (a janela de confirmar continua).',
+      },
+    ],
+  },
+  {
     version: '0.284.0',
     date: '2026-11-28',
     title: 'Site do restaurante mais bonito, nome certo e fotos dos itens na criação',

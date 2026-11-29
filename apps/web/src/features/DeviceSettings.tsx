@@ -7,10 +7,13 @@ import {
   paperWidth,
   posActive,
   posMode,
+  printVia,
   setPaperWidth,
   setPosMode,
+  setPrintVia,
   type PaperWidth,
   type PosMode,
+  type PrintVia,
 } from '../lib/pos-device';
 
 /**
@@ -20,6 +23,7 @@ import {
 export function DeviceSettings() {
   const [mode, setMode] = useState<PosMode>(posMode);
   const [paper, setPaper] = useState<PaperWidth>(paperWidth);
+  const [via, setVia] = useState<PrintVia>(printVia);
   const detected = looksLikePos();
   const active = posActive(mode);
 
@@ -67,8 +71,9 @@ export function DeviceSettings() {
             onChange={(v) => {
               setMode(v);
               setPosMode(v);
-              // Sem escolha de bobina salva, a largura acompanha o modo.
+              // Sem escolha de bobina salva, a largura acompanha o modo (e a impressão também).
               setPaper(paperWidth());
+              setVia(printVia());
             }}
             options={[
               { value: 'auto', label: 'Automático' },
@@ -80,6 +85,28 @@ export function DeviceSettings() {
             {active
               ? 'Ligado: botões e campos maiores para o dedo e telas mais leves.'
               : 'Desligado: visual normal.'}
+          </small>
+        </div>
+        <div className="device-settings__row">
+          <span className="cm-label">
+            <Printer size={16} aria-hidden /> Impressão
+          </span>
+          <Segmented
+            label="Como este aparelho imprime"
+            value={via}
+            onChange={(v) => {
+              setVia(v);
+              setPrintVia(v);
+            }}
+            options={[
+              { value: 'app', label: 'App de impressão (automático)' },
+              { value: 'browser', label: 'Janela do navegador' },
+            ]}
+          />
+          <small className="device-settings__hint">
+            {via === 'app'
+              ? 'Comprovantes e comandas vão direto para a impressora pelo app Comandou Impressão, sem abrir janela. Sem o app ligado, o sistema avisa em vez de abrir a janela do navegador.'
+              : 'Abre a janela de impressão do navegador (maquininha e tablet). No computador, para o Chrome imprimir direto na impressora padrão sem perguntar, abra-o com a opção --kiosk-printing no atalho.'}
           </small>
         </div>
         <div className="device-settings__row">

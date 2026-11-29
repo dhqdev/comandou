@@ -22,6 +22,7 @@ import {
 import { matchPath, NavLink, useLocation, useNavigate } from 'react-router';
 import { useGlider } from './glider';
 import { canAnimate, useLiquidDialog } from './liquid';
+import { fitRail } from './rail-fit';
 import { inViewTransition } from './transition';
 import './app-frame.css';
 
@@ -341,6 +342,29 @@ export function AppFrame({
       ro?.disconnect();
     };
   }, [itemCount]);
+
+  // Grupo aberto que não cabe: aperta as linhas até todos os tópicos caberem (rail-fit.ts). Mede
+  // antes de pintar (o grupo ainda está abrindo, a conta usa a altura final) e de novo quando a
+  // janela muda de tamanho. Se nem apertando couber, traz o grupo aberto inteiro à vista.
+  useLayoutEffect(() => {
+    const aside = railEl.current;
+    fitRail(aside, expanded);
+    const onResize = () => fitRail(railEl.current, expanded);
+    window.addEventListener('resize', onResize);
+    const nav = rail.ref.current;
+    const settle = (e: TransitionEvent) => {
+      if (e.propertyName !== 'grid-template-rows' || !nav) return;
+      fitRail(railEl.current, expanded);
+      const opened = nav.querySelector<HTMLElement>('.cm-rail__group[data-open]');
+      if (opened && nav.scrollHeight > nav.clientHeight + 1)
+        opened.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    nav?.addEventListener('transitionend', settle);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      nav?.removeEventListener('transitionend', settle);
+    };
+  }, [group, expanded, itemCount]);
 
   // Tela atual escondida na parte que rola (ex.: abriu direto em Auditoria): traz o item à vista.
   const railShown = useRef(false);

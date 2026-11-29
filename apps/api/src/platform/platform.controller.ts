@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   HttpCode,
   NotFoundException,
@@ -433,11 +432,8 @@ export class PlatformController {
     @Body(new ZodPipe(DeleteTenant)) b: z.infer<typeof DeleteTenant>,
     @Req() req: Request,
   ) {
-    // Sessão aberta num aparelho perdido não basta para apagar um cliente: pede o autenticador.
-    if (!(await this.auth.confirmCode(req.platformAdmin!.id, b.code))) {
-      await this.databases.deleteDenied(id, actor(req));
-      throw new ForbiddenException('Código do autenticador inválido ou já usado');
-    }
+    // Sem código do autenticador desde a 0.285 (pedido do David): a janela de confirmar basta e
+    // a exclusão fica na auditoria (platform.tenant.delete) com quem pediu.
     await this.databases.remove(id, b, actor(req));
     return this.svc.tenant(id);
   }
