@@ -1299,11 +1299,18 @@ label.stc-item__photo[data-sending]::after {
   outline: none;
 }
 
-/* ---------------------------------------------------------------- loja sendo montada */
+/* ---------------------------------------------------------------- loja sendo construída */
+/* O panda constrói a loja (BuildScene.tsx): etapa 1 tijolos, 2 porta e vitrine, 3 toldo (de
+   escada), 4 o guindaste desce o letreiro; data-done acende, abre a porta e festeja. Posição com
+   a propriedade `translate` (transição) e o balanço com `transform` (animação), sem brigar. */
 .stc-scene {
   --stc-store: var(--cm-brand-600);
+  --shop-w: 216px;
+  --shop-l: -72px;
+  --wood: #a86b32;
+  --steel: #f2b705;
   position: relative;
-  height: 196px;
+  height: 228px;
   overflow: hidden;
   border-radius: 16px;
   background: color-mix(in oklab, var(--stc-store) 7%, var(--cm-surface-muted));
@@ -1312,9 +1319,23 @@ label.stc-item__photo[data-sending]::after {
   position: absolute;
   inset: 0;
 }
+.stc-scene__sun {
+  position: absolute;
+  top: 18px;
+  left: 12%;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffd36b;
+  box-shadow: 0 0 0 7px color-mix(in oklab, #ffd36b 30%, transparent);
+  transition: transform 0.6s var(--cm-spring, ease);
+}
+.stc-scene[data-done] .stc-scene__sun {
+  transform: scale(1.25);
+}
 .stc-scene__cloud {
   position: absolute;
-  top: 22px;
+  top: 26px;
   left: -60px;
   width: 54px;
   height: 16px;
@@ -1326,7 +1347,7 @@ label.stc-item__photo[data-sending]::after {
   animation: stc-cloud 16s linear infinite;
 }
 .stc-scene__cloud--b {
-  top: 48px;
+  top: 56px;
   transform: scale(0.7);
   animation-duration: 22s;
   animation-delay: -9s;
@@ -1336,94 +1357,97 @@ label.stc-item__photo[data-sending]::after {
     transform: translateX(0);
   }
   to {
-    transform: translateX(640px);
+    transform: translateX(760px);
   }
 }
 .stc-scene__ground {
   position: absolute;
   inset: auto 0 0;
-  height: 22px;
+  height: 24px;
   background: color-mix(in oklab, var(--stc-store) 14%, var(--cm-surface));
   border-top: 1px solid var(--cm-border);
 }
 .stc-scene__shop {
   position: absolute;
-  bottom: 22px;
+  bottom: 24px;
   left: 50%;
-  width: 216px;
-  margin-left: -72px;
+  width: var(--shop-w);
+  margin-left: var(--shop-l);
 }
-/* Parede: sobe do chão (etapa 1). */
-.stc-scene__wall {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  height: 78px;
-  padding: 0 16px;
-  border-radius: 4px 4px 0 0;
-  background: var(--cm-surface);
-  box-shadow: inset 0 0 0 1px var(--cm-border-strong);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 0.5s var(--cm-spring, ease);
+
+/* Guindaste: torre e braço amarelos; vai embora quando a loja fica pronta. */
+.stc-scene__crane {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: translate 0.9s cubic-bezier(0.5, 0, 0.75, 0) 0.9s;
 }
-.stc-scene[data-stage='1'] .stc-scene__wall,
-.stc-scene[data-stage='2'] .stc-scene__wall,
-.stc-scene[data-stage='3'] .stc-scene__wall,
-.stc-scene[data-stage='4'] .stc-scene__wall {
+.stc-scene[data-done] .stc-scene__crane {
+  translate: 340px 0;
+}
+.stc-scene__mast {
+  position: absolute;
+  bottom: 0;
+  left: calc(100% + 22px);
+  width: 8px;
+  height: 198px;
+  border-radius: 2px;
+  background: var(--steel);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--steel) 60%, #000);
+}
+.stc-scene__jib {
+  position: absolute;
+  bottom: 192px;
+  left: calc(50% - 22px);
+  right: -46px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--steel);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--steel) 60%, #000);
+}
+/* Contrapeso na ponta do braço. */
+.stc-scene__jib::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 2px;
+  width: 16px;
+  height: 12px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--steel) 45%, #333);
+}
+/* Cabo do braço até o letreiro: cresce enquanto ele desce e recolhe no fim. */
+.stc-scene__cable {
+  position: absolute;
+  bottom: 140px;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 52px;
+  background: #4b4b4b;
+  transform: scaleY(0.3);
+  transform-origin: top;
+  transition: transform 0.8s cubic-bezier(0.45, 0, 0.3, 1);
+}
+.stc-scene[data-stage='4'] .stc-scene__cable {
   transform: scaleY(1);
 }
-.stc-scene__window {
-  width: 50px;
-  height: 36px;
-  margin-bottom: 18px;
-  border-radius: 4px;
-  background: var(--cm-surface-muted);
-  box-shadow: inset 0 0 0 1px var(--cm-border-strong);
-  transition: background-color 0.4s var(--cm-ease);
+.stc-scene[data-done] .stc-scene__cable {
+  transform: scaleY(0);
+  transition-delay: 0.2s;
 }
-.stc-scene__door {
-  width: 34px;
-  height: 54px;
-  border-radius: 4px 4px 0 0;
-  background: color-mix(in oklab, var(--stc-store) 70%, #000);
-}
-/* Vitrine acesa no fim (etapa 4). */
-.stc-scene[data-stage='4'] .stc-scene__window {
-  background: color-mix(in oklab, #ffd36b 70%, var(--cm-surface));
-}
-/* Toldo: as listras caem uma a uma (etapa 2). */
-.stc-scene__awning {
-  display: flex;
-  height: 22px;
-  margin: 0 -8px;
-}
-.stc-scene__awning i {
-  flex: 1;
-  border-radius: 0 0 8px 8px;
-  background: var(--stc-store);
-  transform: translateY(-120px);
-  transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
-  transition-delay: calc(var(--i) * 45ms);
-}
-.stc-scene__awning i:nth-child(even) {
-  background: color-mix(in oklab, var(--stc-store) 12%, #fff);
-}
-.stc-scene[data-stage='2'] .stc-scene__awning i,
-.stc-scene[data-stage='3'] .stc-scene__awning i,
-.stc-scene[data-stage='4'] .stc-scene__awning i {
-  transform: none;
-}
-/* Letreiro com o nome (etapa 3). */
+
+/* Letreiro com o nome: pendurado no guindaste, balançando, até descer no lugar (etapa 4). */
 .stc-scene__sign {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   width: max-content;
   max-width: 100%;
-  margin: 0 auto 6px;
-  padding: 4px 10px;
+  height: 28px;
+  margin: 0 auto 8px;
+  padding: 0 10px;
   border-radius: 8px;
   background: var(--cm-surface);
   box-shadow:
@@ -1433,8 +1457,30 @@ label.stc-item__photo[data-sending]::after {
   font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
-  transform: translateY(-160px) rotate(-8deg);
-  transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+  translate: 0 -36px;
+  transform-origin: 50% -6px;
+  animation: stc-dangle 2.2s ease-in-out infinite;
+  transition: translate 0.8s cubic-bezier(0.45, 0, 0.3, 1);
+}
+.stc-scene[data-stage='4'] .stc-scene__sign {
+  translate: 0 0;
+  animation: stc-settle 1s ease-out both;
+}
+.stc-scene[data-done] .stc-scene__sign {
+  animation: stc-swing 1.2s ease-in-out 0.3s 2;
+}
+.stc-scene__hook {
+  position: absolute;
+  top: -7px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border: 2px solid #4b4b4b;
+  border-radius: 50%;
+  transition: transform 0.3s var(--cm-ease);
+}
+.stc-scene[data-done] .stc-scene__hook {
+  transform: scale(0);
 }
 .stc-scene__sign img {
   width: 18px;
@@ -1446,12 +1492,28 @@ label.stc-item__photo[data-sending]::after {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.stc-scene[data-stage='3'] .stc-scene__sign,
-.stc-scene[data-stage='4'] .stc-scene__sign {
-  transform: none;
+@keyframes stc-dangle {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
 }
-.stc-scene[data-done] .stc-scene__sign {
-  animation: stc-swing 1.2s ease-in-out 2;
+@keyframes stc-settle {
+  0% {
+    transform: rotate(4deg);
+  }
+  40% {
+    transform: rotate(-3deg);
+  }
+  70% {
+    transform: rotate(1.5deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
 }
 @keyframes stc-swing {
   0%,
@@ -1465,27 +1527,287 @@ label.stc-item__photo[data-sending]::after {
     transform: rotate(3deg);
   }
 }
-/* O panda trabalha na frente da loja e pula quando fica pronta. */
-.stc-scene__panda {
+
+/* Toldo: as listras caem uma a uma (etapa 3). */
+.stc-scene__awning {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 22px;
+  margin: 0 -8px;
+}
+.stc-scene__awning i {
+  flex: 1;
+  border-radius: 0 0 8px 8px;
+  background: var(--stc-store);
+  transform: translateY(-160px);
+  transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
+  transition-delay: calc(var(--i) * 70ms);
+}
+.stc-scene__awning i:nth-child(even) {
+  background: color-mix(in oklab, var(--stc-store) 12%, #fff);
+}
+.stc-scene[data-stage='3'] .stc-scene__awning i,
+.stc-scene[data-stage='4'] .stc-scene__awning i {
+  transform: none;
+}
+
+/* Parede: o contorno tracejado da planta e os tijolos subindo de baixo para cima (etapa 1). */
+.stc-scene__wall {
+  position: relative;
+  height: 82px;
+  border-radius: 4px 4px 0 0;
+  outline: 1.5px dashed color-mix(in oklab, var(--stc-store) 45%, transparent);
+  outline-offset: -1px;
+  transition: background-color 0.5s var(--cm-ease) 1s;
+}
+.stc-scene:not([data-stage='0']) .stc-scene__wall {
+  outline-color: transparent;
+  background: color-mix(in oklab, var(--stc-store) 10%, var(--cm-surface));
+}
+.stc-scene__bricks {
   position: absolute;
-  bottom: 14px;
-  left: calc(50% - 160px);
+  inset: 0;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  gap: 2px;
+  padding: 2px;
+}
+.stc-scene__row {
+  display: flex;
+  gap: 2px;
+}
+.stc-scene__row i {
+  flex: 1;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--stc-store) 24%, var(--cm-surface));
+  transform: translateY(-40px) scale(0);
+  transition: transform 0.32s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition-delay: var(--d, 0ms);
+}
+.stc-scene__row:nth-child(odd) i:first-child,
+.stc-scene__row:nth-child(odd) i:last-child {
+  flex: 0.5;
+}
+.stc-scene:not([data-stage='0']) .stc-scene__row i {
+  transform: none;
+}
+/* Porta e vitrines: aparecem com mola (etapa 2), acendem e a porta abre no fim. */
+.stc-scene__front {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+.stc-scene__window {
+  width: 50px;
+  height: 34px;
+  margin-bottom: 22px;
+  border-radius: 4px;
+  background: color-mix(in oklab, #bfe0f5 75%, var(--cm-surface));
+  box-shadow:
+    inset 0 0 0 3px var(--cm-surface),
+    0 0 0 1px var(--cm-border-strong);
+  transform: scale(0);
+  transition:
+    transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1),
+    background-color 0.4s var(--cm-ease);
+}
+.stc-scene__window:last-child {
+  transition-delay: 0.35s, 0s;
+}
+.stc-scene__door {
+  position: relative;
+  width: 34px;
+  height: 56px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in oklab, #ffd36b 75%, var(--cm-surface));
+  box-shadow: 0 0 0 2px var(--cm-surface);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) 0.18s;
+}
+.stc-scene__leaf {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--stc-store) 70%, #000);
+  transform-origin: left;
+  transition: transform 0.6s var(--cm-spring, ease) 0.4s;
+}
+.stc-scene__leaf::after {
+  content: '';
+  position: absolute;
+  top: 28px;
+  right: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffd36b;
+}
+.stc-scene[data-stage='2'] :is(.stc-scene__window, .stc-scene__door),
+.stc-scene[data-stage='3'] :is(.stc-scene__window, .stc-scene__door),
+.stc-scene[data-stage='4'] :is(.stc-scene__window, .stc-scene__door) {
+  transform: none;
+}
+.stc-scene[data-done] .stc-scene__window {
+  background: color-mix(in oklab, #ffd36b 72%, var(--cm-surface));
+}
+.stc-scene[data-done] .stc-scene__leaf {
+  transform: scaleX(0.2);
+}
+
+/* Escada encostada na parede: chega para o toldo e sai no fim. */
+.stc-scene__ladder {
+  position: absolute;
+  bottom: 0;
+  left: -30px;
+  width: 22px;
+  height: 116px;
+  border-inline: 3px solid var(--wood);
+  transform: translateY(150px) rotate(9deg);
+  transform-origin: bottom;
+  transition: transform 0.55s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.stc-scene__ladder i,
+.stc-scene__ladder::before,
+.stc-scene__ladder::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 3px;
+  background: var(--wood);
+  box-shadow:
+    0 22px 0 var(--wood),
+    0 44px 0 var(--wood);
+}
+.stc-scene__ladder::before {
+  top: 8px;
+}
+.stc-scene__ladder i {
+  top: 74px;
+  box-shadow: 0 22px 0 var(--wood);
+}
+.stc-scene__ladder::after {
+  display: none;
+}
+.stc-scene[data-stage='3'] .stc-scene__ladder,
+.stc-scene[data-stage='4'] .stc-scene__ladder {
+  transform: rotate(9deg);
+}
+.stc-scene[data-done] .stc-scene__ladder {
+  transform: translateY(150px) rotate(9deg);
+}
+
+/* Poeira quando cada parte assenta. */
+.stc-scene__puffs {
+  position: absolute;
+  inset: auto 0 -4px;
+  height: 0;
+}
+.stc-scene[data-stage='3'] .stc-scene__puffs {
+  bottom: 78px;
+}
+.stc-scene[data-stage='4'] .stc-scene__puffs {
+  bottom: 104px;
+}
+.stc-scene__puffs i {
+  position: absolute;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cm-surface);
+  box-shadow: 0 0 0 1px var(--cm-border);
+  transform: scale(0);
+  animation: stc-puff 0.9s ease-out both;
+}
+.stc-scene__puffs i:nth-child(1) {
+  left: 2%;
+  animation-delay: 0.25s;
+}
+.stc-scene__puffs i:nth-child(2) {
+  left: 30%;
+  animation-delay: 0.4s;
+}
+.stc-scene__puffs i:nth-child(3) {
+  left: 62%;
+  animation-delay: 0.3s;
+}
+.stc-scene__puffs i:nth-child(4) {
+  left: 88%;
+  animation-delay: 0.5s;
+}
+@keyframes stc-puff {
+  0% {
+    transform: translate(0, 0) scale(0);
+  }
+  35% {
+    transform: translate(-4px, -8px) scale(1);
+  }
+  100% {
+    transform: translate(-10px, -22px) scale(0);
+  }
+}
+
+/* O panda de capacete e martelo: anda até cada parte da obra, martela e festeja. */
+.stc-scene__worker {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  z-index: 2;
   line-height: 0;
-  animation: stc-busy 1.4s ease-in-out infinite;
+  translate: calc(var(--shop-l) - 330px) 0;
+  transition: translate 0.8s cubic-bezier(0.45, 0, 0.3, 1);
 }
-.stc-scene[data-done] .stc-scene__panda {
-  animation: stc-hop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 3;
+.stc-scene[data-stage='1'] .stc-scene__worker {
+  translate: calc(var(--shop-l) - 92px) 0;
 }
-@keyframes stc-busy {
+.stc-scene[data-stage='2'] .stc-scene__worker {
+  translate: calc(var(--shop-l) - 86px) 0;
+}
+.stc-scene[data-stage='3'] .stc-scene__worker {
+  translate: calc(var(--shop-l) - 82px) -62px;
+}
+.stc-scene[data-stage='4'] .stc-scene__worker {
+  translate: calc(var(--shop-l) - 104px) 0;
+}
+.stc-scene[data-done] .stc-scene__worker {
+  translate: calc(var(--shop-l) - 96px) 0;
+}
+.stc-scene__bob {
+  position: relative;
+}
+.stc-scene__bob[data-walk] {
+  animation: stc-walk 0.27s ease-in-out infinite;
+}
+.stc-scene__bob[data-work] {
+  animation: stc-nod 0.55s ease-in-out infinite;
+}
+.stc-scene[data-done] .stc-scene__bob {
+  animation:
+    stc-hop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 3,
+    stc-sway 2.8s ease-in-out 2.1s infinite;
+}
+@keyframes stc-walk {
   0%,
   100% {
-    transform: translateX(0) rotate(0);
+    transform: translateY(0) rotate(-3deg);
   }
-  25% {
-    transform: translateX(6px) rotate(3deg);
+  50% {
+    transform: translateY(-6px) rotate(3deg);
   }
-  75% {
-    transform: translateX(-4px) rotate(-3deg);
+}
+@keyframes stc-nod {
+  0%,
+  45%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  58% {
+    transform: translateY(2px) rotate(3deg);
   }
 }
 @keyframes stc-hop {
@@ -1497,21 +1819,171 @@ label.stc-item__photo[data-sending]::after {
     transform: translateY(0) scale(1.08, 0.92);
   }
   55% {
-    transform: translateY(-26px) scale(0.96, 1.05);
+    transform: translateY(-28px) scale(0.96, 1.05);
   }
 }
-/* Confete do "está no ar": cai uma vez, cada pedaço com o seu caminho. */
-.stc-scene__confetti i {
-  --x: calc((var(--i) - 9) * 18px);
+@keyframes stc-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+/* Capacete de obra entre as orelhas; no fim ele joga para cima e pega de novo. */
+.stc-scene__hat {
   position: absolute;
-  top: -12px;
+  top: 4px;
+  left: 19px;
+  width: 36px;
+  height: 17px;
+  border-radius: 18px 18px 3px 3px;
+  background: var(--steel);
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--steel) 70%, #000);
+}
+.stc-scene__hat::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 13px;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in oklab, var(--steel) 55%, #fff);
+}
+.stc-scene__hat::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  bottom: -3px;
+  left: -6px;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--steel) 85%, #000);
+}
+.stc-scene[data-done] .stc-scene__hat {
+  animation: stc-toss 1s cubic-bezier(0.3, 0.6, 0.4, 1) 0.2s both;
+}
+@keyframes stc-toss {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  45% {
+    transform: translateY(-46px) rotate(-200deg);
+  }
+  80% {
+    transform: translateY(2px) rotate(-360deg);
+  }
+}
+/* Martelo na pata: gira em volta da pata; trabalhando, bate a cada 0,55 s. */
+.stc-scene__tool {
+  position: absolute;
+  top: 48px;
+  left: 60px;
+  width: 0;
+  height: 0;
+  transform: rotate(18deg);
+  transition: transform 0.3s var(--cm-ease);
+}
+.stc-scene__hammer {
+  position: absolute;
+  bottom: 0;
+  left: -2px;
+  width: 4px;
+  height: 30px;
+  border-radius: 2px;
+  background: var(--wood);
+}
+.stc-scene__hammer::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -8px;
+  width: 20px;
+  height: 9px;
+  border-radius: 2px;
+  background: #6b7280;
+  box-shadow: inset 0 -2px 0 #4b5563;
+}
+.stc-scene__paw {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cm-mascot-ink, #1a1613);
+}
+.stc-scene__bob[data-work] .stc-scene__tool {
+  animation: stc-hammer 0.55s ease-in infinite;
+}
+.stc-scene[data-done] .stc-scene__tool {
+  transform: rotate(-24deg);
+  animation: stc-cheer 0.7s ease-in-out 3;
+}
+@keyframes stc-hammer {
+  0%,
+  100% {
+    transform: rotate(-38deg);
+  }
+  55% {
+    transform: rotate(78deg);
+  }
+  64% {
+    transform: rotate(64deg);
+  }
+}
+@keyframes stc-cheer {
+  0%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  50% {
+    transform: rotate(-60deg);
+  }
+}
+/* Faísca onde o martelo bate. */
+.stc-scene__spark {
+  position: absolute;
+  top: 28px;
+  left: 82px;
+  width: 18px;
+  height: 18px;
+  background: #ffc21a;
+  clip-path: polygon(50% 0, 61% 35%, 100% 50%, 61% 65%, 50% 100%, 39% 65%, 0 50%, 39% 35%);
+  transform: scale(0);
+}
+.stc-scene__bob[data-work] .stc-scene__spark {
+  animation: stc-spark 0.55s ease-out infinite;
+}
+@keyframes stc-spark {
+  0%,
+  52% {
+    transform: scale(0) rotate(0);
+  }
+  60% {
+    transform: scale(1.25) rotate(25deg);
+  }
+  80%,
+  100% {
+    transform: scale(0) rotate(45deg);
+  }
+}
+
+/* Confete do "está no ar": cai uma vez, atravessa a cena e some por baixo. */
+.stc-scene__confetti i {
+  --x: calc((var(--i) - 11) * 15px);
+  position: absolute;
+  top: -14px;
   left: 50%;
   width: 7px;
   height: 11px;
   border-radius: 2px;
   background: var(--stc-store);
   transform: translate(var(--x), 0) rotate(0);
-  animation: stc-confetti 1.8s cubic-bezier(0.25, 0.6, 0.4, 1) both;
+  animation: stc-confetti 2s cubic-bezier(0.25, 0.6, 0.4, 1) both;
   animation-delay: var(--d, 0ms);
 }
 .stc-scene__confetti i:nth-child(3n) {
@@ -1524,7 +1996,7 @@ label.stc-item__photo[data-sending]::after {
 }
 @keyframes stc-confetti {
   to {
-    transform: translate(calc(var(--x) * 1.3), 200px) rotate(540deg);
+    transform: translate(calc(var(--x) * 1.4), 270px) rotate(600deg);
   }
 }
 
@@ -1534,12 +2006,15 @@ label.stc-item__photo[data-sending]::after {
 }
 
 @media (max-width: 560px) {
-  .stc-scene__shop {
-    width: 184px;
-    margin-left: -64px;
+  .stc-scene {
+    --shop-w: 184px;
+    --shop-l: -56px;
   }
-  .stc-scene__panda {
-    left: calc(50% - 132px);
+  .stc-scene__mast {
+    left: calc(100% + 14px);
+  }
+  .stc-scene__jib {
+    right: -30px;
   }
   .stc-map__canvas {
     height: 220px;
@@ -1556,19 +2031,13 @@ label.stc-item__photo[data-sending]::after {
   .stc-pin__drop,
   .stc-pin__ring,
   .stc-tables__t,
-  .stc-scene__cloud,
-  .stc-scene__panda,
-  .stc-scene[data-done] .stc-scene__panda,
-  .stc-scene[data-done] .stc-scene__sign,
-  .stc-scene__confetti i {
-    animation: none;
+  .stc-scene *,
+  .stc-scene[data-done] * {
+    animation: none !important;
+    transition: none !important;
   }
-  .stc-scene__wall,
-  .stc-scene__awning i,
-  .stc-scene__sign {
-    transition: none;
-  }
-  .stc-scene__confetti {
+  .stc-scene__confetti,
+  .stc-scene__puffs {
     display: none;
   }
 }

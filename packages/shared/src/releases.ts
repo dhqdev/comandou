@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.286.1',
+    date: '2026-11-30',
+    title: 'O panda constrói a loja na criação',
+    summary:
+      'Enquanto o restaurante é criado, o panda de capacete constrói a loja de verdade: martela os tijolos, põe porta e vitrine, sobe a escada para o toldo e vê o guindaste descer o letreiro com o nome.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Criação pelo site: o panda chega de capacete e martelo, martela a parede tijolo por tijolo (com faísca e poeira), põe a porta e as vitrines, sobe a escada para o toldo e olha o guindaste baixar o letreiro com o nome da loja. No fim, acende as luzes, abre a porta, joga o capacete para cima e solta confete. A obra leva uns 6 segundos e o "está no ar" aparece quando ela termina.',
+      },
+    ],
+  },
+  {
     version: '0.286.0',
     date: '2026-11-30',
     title: 'Criar o restaurante com fotos, mapa, mesas e logo com IA',

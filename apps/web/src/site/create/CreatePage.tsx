@@ -35,7 +35,7 @@ import '../../features/onboarding/onboarding.css';
 import { goTo } from '../fx';
 import { loadSiteConfig, type SiteConfig } from '../host';
 import { parseItems, slugPreview } from '../site-data';
-import { BuildScene } from './BuildScene';
+import { BuildScene, useBuildBeat } from './BuildScene';
 import {
   composeFile,
   FILE_ACCEPT,
@@ -310,7 +310,6 @@ export function CreatePage() {
   // Criação.
   const [created, setCreated] = useState<Created | null>(null);
   const [state, setState] = useState<'creating' | 'ready' | 'failed' | 'slow'>('creating');
-  const [tick, setTick] = useState(0);
   const [reachable, setReachable] = useState(false);
   const [contract, setContract] = useState<ContractState | null>(null);
   const [copied, setCopied] = useState(false);
@@ -1020,7 +1019,6 @@ export function CreatePage() {
       });
       push('me', 'Criar meu restaurante');
       setState('creating');
-      setTick(0);
       setReachable(false);
       setContract(null);
       setCreated(c);
@@ -1045,7 +1043,6 @@ export function CreatePage() {
     const poll = async () => {
       if (!alive) return;
       n++;
-      setTick((t) => t + 1);
       try {
         const r = await fetch(`/api/v1/public/site/trials/${created.token}`, {
           headers: { Accept: 'application/json' },
@@ -1179,8 +1176,14 @@ export function CreatePage() {
       : step === 'failed'
         ? ORDER.indexOf('creating')
         : Math.max(0, ORDER.indexOf(step));
+  // A obra do panda anda no seu ritmo e só mostra o "está no ar" quando acabou de construir.
+  const { beat, built } = useBuildBeat(!!created && state !== 'failed', state === 'ready');
   const phase =
-    created && state === 'ready' ? 'ready' : created && state === 'failed' ? 'failed' : null;
+    created && state === 'ready' && built
+      ? 'ready'
+      : created && state === 'failed'
+        ? 'failed'
+        : null;
 
   const composer = (hint: string, onSend: () => void, extra?: ReactNode) => (
     <form
@@ -1841,110 +1844,119 @@ export function CreatePage() {
               </form>
             )}
 
-            {created && !phase && (
-              <div className="onb-card stc-card">
+            {created && phase !== 'failed' && (
+              <div className={`onb-card stc-card${phase === 'ready' ? ' stc-ready' : ''}`}>
                 <BuildScene
                   name={name}
-                  stage={Math.min(BUILD_STEPS.length, Math.floor(tick / 2) + 1)}
+                  beat={beat}
+                  done={phase === 'ready'}
                   color={brand.color}
                   logo={shownLogo}
                 />
-                <strong className="stc-card__title">Criando {name || 'o seu restaurante'}</strong>
-                <ol className="stc-build" aria-live="polite">
-                  {BUILD_STEPS.map((s, i) => {
-                    const now = Math.min(BUILD_STEPS.length - 1, Math.floor(tick / 2));
-                    return (
-                      <li key={s} className={i < now ? 'is-done' : i === now ? 'is-now' : ''}>
-                        <span>
-                          {i < now ? (
-                            <Check size={13} strokeWidth={3} />
-                          ) : i === now ? (
-                            <Spinner inline label="" />
-                          ) : null}
-                        </span>
-                        {s}
-                      </li>
-                    );
-                  })}
-                  {state === 'slow' && (
-                    <li className="stc-build__slow">
-                      Está demorando mais que o normal. Pode fechar: o login chega no seu e-mail.
-                    </li>
-                  )}
-                </ol>
-              </div>
-            )}
-
-            {phase === 'ready' && created && (
-              <div className="onb-card stc-card stc-ready">
-                <BuildScene name={name} stage={4} done color={brand.color} logo={shownLogo} />
-                <strong className="stc-card__title">
-                  🎉 {name || 'Seu restaurante'} está no ar!
-                </strong>
-                <p>
-                  {created.emailOn
-                    ? `Mandei o login para ${created.email}.`
-                    : 'Guarde esses dados: eles aparecem só agora.'}{' '}
-                  Ao entrar, eu já deixo o cardápio, o logo, as cores e tudo o que combinamos
-                  aplicados.
-                </p>
-                <dl className="st-cred">
-                  <div>
-                    <dt>Endereço</dt>
-                    <dd>{created.url.replace(/^https?:\/\//, '')}</dd>
-                  </div>
-                  <div>
-                    <dt>Login</dt>
-                    <dd>{created.email}</dd>
-                  </div>
-                  <div>
-                    <dt>Senha</dt>
-                    <dd className="st-cred__pass">{created.password}</dd>
-                  </div>
-                </dl>
-                {contract && (
-                  <div className="st-contract" data-signed={contract.signed || undefined}>
-                    <FileSignature size={22} aria-hidden className="st-contract__ic" />
-                    <div className="st-contract__text">
-                      <strong>
-                        {contract.signed
-                          ? 'Contrato assinado'
-                          : contract.url
-                            ? 'Seu contrato está pronto'
-                            : contract.loading
-                              ? 'Gerando o contrato'
-                              : 'Contrato do teste'}
-                      </strong>
-                      <span>
-                        {contract.signed
-                          ? 'Recebemos a sua assinatura. A via final chega por e-mail.'
-                          : contract.url
-                            ? 'Leia e assine pelo celular ou computador. Leva um minuto.'
-                            : contract.loading
-                              ? 'Gerando o contrato…'
-                              : (contract.reason ?? 'O contrato chega por e-mail.')}
-                      </span>
-                    </div>
-                    {contract.url && !contract.signed && (
-                      <a
-                        className="cm-btn cm-btn--secondary"
-                        href={contract.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Assinar contrato
-                      </a>
+                {phase === 'ready' ? (
+                  <>
+                    <strong className="stc-card__title">
+                      🎉 {name || 'Seu restaurante'} está no ar!
+                    </strong>
+                    <p>
+                      {created.emailOn
+                        ? `Mandei o login para ${created.email}.`
+                        : 'Guarde esses dados: eles aparecem só agora.'}{' '}
+                      Ao entrar, eu já deixo o cardápio, o logo, as cores e tudo o que combinamos
+                      aplicados.
+                    </p>
+                    <dl className="st-cred">
+                      <div>
+                        <dt>Endereço</dt>
+                        <dd>{created.url.replace(/^https?:\/\//, '')}</dd>
+                      </div>
+                      <div>
+                        <dt>Login</dt>
+                        <dd>{created.email}</dd>
+                      </div>
+                      <div>
+                        <dt>Senha</dt>
+                        <dd className="st-cred__pass">{created.password}</dd>
+                      </div>
+                    </dl>
+                    {contract && (
+                      <div className="st-contract" data-signed={contract.signed || undefined}>
+                        <FileSignature size={22} aria-hidden className="st-contract__ic" />
+                        <div className="st-contract__text">
+                          <strong>
+                            {contract.signed
+                              ? 'Contrato assinado'
+                              : contract.url
+                                ? 'Seu contrato está pronto'
+                                : contract.loading
+                                  ? 'Gerando o contrato'
+                                  : 'Contrato do teste'}
+                          </strong>
+                          <span>
+                            {contract.signed
+                              ? 'Recebemos a sua assinatura. A via final chega por e-mail.'
+                              : contract.url
+                                ? 'Leia e assine pelo celular ou computador. Leva um minuto.'
+                                : contract.loading
+                                  ? 'Gerando o contrato…'
+                                  : (contract.reason ?? 'O contrato chega por e-mail.')}
+                          </span>
+                        </div>
+                        {contract.url && !contract.signed && (
+                          <a
+                            className="cm-btn cm-btn--secondary"
+                            href={contract.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Assinar contrato
+                          </a>
+                        )}
+                      </div>
                     )}
-                  </div>
+                    <div className="stc-ready__foot">
+                      <Button
+                        variant="secondary"
+                        icon={<Copy size={15} />}
+                        onClick={() => void copy()}
+                      >
+                        {copied ? 'Copiado' : 'Copiar login'}
+                      </Button>
+                      <Button size="lg" onClick={enter} loading={!reachable}>
+                        {reachable ? 'Abrir meu restaurante' : 'Preparando o endereço'}
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <strong className="stc-card__title">
+                      Criando {name || 'o seu restaurante'}
+                    </strong>
+                    <ol className="stc-build" aria-live="polite">
+                      {BUILD_STEPS.map((s, i) => {
+                        const now = Math.min(BUILD_STEPS.length - 1, Math.max(0, beat - 1));
+                        return (
+                          <li key={s} className={i < now ? 'is-done' : i === now ? 'is-now' : ''}>
+                            <span>
+                              {i < now ? (
+                                <Check size={13} strokeWidth={3} />
+                              ) : i === now ? (
+                                <Spinner inline label="" />
+                              ) : null}
+                            </span>
+                            {s}
+                          </li>
+                        );
+                      })}
+                      {state === 'slow' && (
+                        <li className="stc-build__slow">
+                          Está demorando mais que o normal. Pode fechar: o login chega no seu
+                          e-mail.
+                        </li>
+                      )}
+                    </ol>
+                  </>
                 )}
-                <div className="stc-ready__foot">
-                  <Button variant="secondary" icon={<Copy size={15} />} onClick={() => void copy()}>
-                    {copied ? 'Copiado' : 'Copiar login'}
-                  </Button>
-                  <Button size="lg" onClick={enter} loading={!reachable}>
-                    {reachable ? 'Abrir meu restaurante' : 'Preparando o endereço'}
-                  </Button>
-                </div>
               </div>
             )}
 
