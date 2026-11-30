@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.287.0',
+    date: '2026-11-30',
+    title: 'Receber em dinheiro e fechar a conta sem internet',
+    summary:
+      'Se a internet cair, o caixa continua: dá para receber em dinheiro e fechar a conta da mesa. Fica guardado no aparelho e sobe sozinho quando a conexão voltar, sem cobrar duas vezes.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Sem internet, a janela de receber deixa só Dinheiro e avisa que o valor fica no aparelho. A comanda já aparece paga e, ao fechar a conta, a mesa fica livre no Salão e no PDV.',
+      },
+      {
+        tag: 'novo',
+        text: 'Fechar a conta de um pedido do balcão em dinheiro também funciona sem internet. O troco aparece na hora.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Quando a conexão volta, o pagamento e o fechamento sobem na ordem, com a mesma chave do pagamento: se o envio repetir, o servidor não cobra de novo. O que o servidor recusar (por exemplo, caixa fechado nesse meio tempo) aparece na faixa para revisar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cartão, Pix, desconto e acréscimo continuam precisando de internet, e a tela diz isso antes de mandar qualquer parte.',
+      },
+    ],
+  },
+  {
     version: '0.286.0',
     date: '2026-11-30',
     title: 'Criar o restaurante com fotos, mapa, mesas e logo com IA',

@@ -6,6 +6,7 @@ import {
   isOfflineResult,
   needsInternet,
   offlineSnapshot,
+  versionsIn,
   ping,
   remap,
   resetOfflineForTests,
@@ -37,14 +38,22 @@ afterEach(() => {
 });
 
 describe('o que funciona sem internet', () => {
-  it('cadastros vão para a fila; dinheiro, nota e login precisam de internet', () => {
+  it('cadastros vão para a fila; cartão, Pix, caixa, nota e login precisam de internet', () => {
     expect(needsInternet('POST', '/orders')).toBeNull();
     expect(needsInternet('PATCH', '/customers/1')).toBeNull();
     expect(needsInternet('POST', '/kitchen/items/1/ready')).toBeNull();
-    expect(needsInternet('POST', '/orders/1/payments')).toMatch(/Pagamentos/);
-    expect(needsInternet('POST', '/tabs/1/payments')).toMatch(/Pagamentos/);
+    expect(needsInternet('POST', '/orders/1/payments')).toMatch(/só dá para receber em dinheiro/);
+    expect(needsInternet('POST', '/tabs/1/payments', undefined, { method: 'pix' })).toMatch(
+      /dinheiro/,
+    );
+    expect(needsInternet('POST', '/tabs/1/payments', undefined, { method: 'credit' })).toMatch(
+      /dinheiro/,
+    );
     expect(needsInternet('POST', '/orders/1/pix-receipts/2/approve')).toMatch(/Pix/);
-    expect(needsInternet('POST', '/tabs/1/close')).toMatch(/conta/);
+    expect(needsInternet('POST', '/orders/1/refunds', undefined, { method: 'cash' })).toMatch(
+      /Pagamentos/,
+    );
+    expect(needsInternet('POST', '/tabs/1/pay/pix')).toMatch(/conta/);
     expect(needsInternet('POST', '/cash/sessions')).toMatch(/caixa/);
     expect(needsInternet('POST', '/orders/1/nfce')).toMatch(/nota fiscal/);
     expect(needsInternet('POST', '/auth/login')).toMatch(/Entrar/);
@@ -85,12 +94,66 @@ describe('gravação sem internet', () => {
     expect(offlineSnapshot().pending[0]!.headers['X-Comandou-Op']).toBeTruthy();
   });
 
-  it('pagamento sem internet não entra na fila', async () => {
+  it('pagamento sem internet só entra na fila em dinheiro', async () => {
     setOnline(false);
     await expect(
-      api('/orders/1/payments', { method: 'POST', json: { amount: '10.00' } }),
-    ).rejects.toBeInstanceOf(ApiError);
+      api('/orders/1/payments', { method: 'POST', json: { method: 'pix', amount: '10.00' } }),
+    ).rejects.toMatchObject({ status: 0, message: expect.stringMatching(/dinheiro/) });
     expect(offlineSnapshot().pending).toHaveLength(0);
+
+    const r = await api('/tabs/t1/payments', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': 'idem-1' },
+      json: { method: 'cash', amount: '10.00', cashSessionId: 's1' },
+    });
+    expect(isOfflineResult(r)).toBe(true);
+    await api('/tabs/t1/close', { method: 'POST' });
+    const queued = offlineSnapshot().pending;
+    expect(queued.map((o) => o.path)).toEqual(['/tabs/t1/payments', '/tabs/t1/close']);
+    // A chave do pagamento vai junto: o servidor não cobra duas vezes se o envio repetir.
+    expect(queued[0]!.headers['Idempotency-Key']).toBe('idem-1');
+  });
+
+  it('comanda paga e fechada sem internet já aparece assim nas telas', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    const tab = { id: 't1', status: 'open', total: '50.00', paid: '0.00', balance: '50.00' };
+    const mesa = { id: 'm1', tabId: 't1', tabNumber: 7, tabTotal: '50.00', tabPaid: '0.00' };
+    const pedido = {
+      id: 'o1',
+      paidAmount: '0.00',
+      balance: '30.00',
+      paymentStatus: 'unpaid',
+      version: 2,
+    };
+    fetchMock
+      .mockResolvedValueOnce(json(tab))
+      .mockResolvedValueOnce(json([tab]))
+      .mockResolvedValueOnce(json([mesa]))
+      .mockResolvedValueOnce(json(pedido));
+    await api('/tabs/t1');
+    await api('/tabs?status=open');
+    await api('/tables');
+    await api('/orders/o1');
+    await new Promise((r) => setTimeout(r, 0));
+
+    setOnline(false);
+    await api('/tabs/t1/payments', { method: 'POST', json: { method: 'cash', amount: '20.00' } });
+    expect(await api('/tabs/t1')).toMatchObject({ paid: '20.00', balance: '30.00' });
+    expect(await api('/tables')).toEqual([{ ...mesa, tabPaid: '20.00' }]);
+    await api('/tabs/t1/payments', { method: 'POST', json: { method: 'cash', amount: '30.00' } });
+    await api('/tabs/t1/close', { method: 'POST' });
+    expect(await api('/tabs/t1')).toMatchObject({ status: 'closed', balance: '0.00' });
+    expect(await api('/tabs?status=open')).toEqual([]);
+    expect(await api('/tables')).toEqual([
+      expect.objectContaining({ id: 'm1', tabId: null, tabNumber: null }),
+    ]);
+
+    await api('/orders/o1/payments', { method: 'POST', json: { method: 'cash', amount: '30.00' } });
+    expect(await api('/orders/o1')).toMatchObject({
+      paidAmount: '30.00',
+      balance: '0.00',
+      paymentStatus: 'paid',
+    });
   });
 
   it('rede caiu no meio do envio: entra na fila com a mesma chave que já foi tentada', async () => {
@@ -317,6 +380,54 @@ describe('recusas em cadeia e conflitos', () => {
     setSender(async () => ({ status: 409, body: { message: 'O pedido mudou' } }));
     await flushOutbox();
     expect(offlineSnapshot().failed[0]!.error).toBe('Conflito: O pedido mudou');
+  });
+});
+
+describe('dinheiro sem internet ao sincronizar', () => {
+  it('concluir salvo depois do pagamento leva a versão que o pagamento deixou', async () => {
+    setOnline(false);
+    await api('/orders/o1/payments', {
+      method: 'POST',
+      json: { method: 'cash', amount: '30.00', cashSessionId: 's1' },
+    });
+    await api('/orders/o1/status', {
+      method: 'POST',
+      json: { to: 'completed', expectedVersion: 2 },
+    });
+    setOnline(true);
+    const sent: unknown[] = [];
+    setSender(async (op) => {
+      sent.push(op.json);
+      if (op.path.endsWith('/payments'))
+        return {
+          status: 201,
+          body: { payment: {}, change: '0.00', order: { id: 'o1', version: 3 } },
+        };
+      return { status: 200, body: { id: 'o1', version: 4 } };
+    });
+    await flushOutbox();
+    expect(sent[1]).toEqual({ to: 'completed', expectedVersion: 3 });
+    expect(offlineSnapshot().pending).toHaveLength(0);
+  });
+
+  it('acha as versões novas no pedido e nos pedidos da comanda', () => {
+    expect(versionsIn({ id: 'a', version: 2 })).toEqual([['a', 2]]);
+    expect(versionsIn({ order: { id: 'b', version: 5 } })).toEqual([['b', 5]]);
+    expect(
+      versionsIn({
+        tab: {
+          id: 't',
+          orders: [
+            { id: 'c', version: 1 },
+            { id: 'd', version: 9 },
+          ],
+        },
+      }),
+    ).toEqual([
+      ['c', 1],
+      ['d', 9],
+    ]);
+    expect(versionsIn(undefined)).toEqual([]);
   });
 });
 

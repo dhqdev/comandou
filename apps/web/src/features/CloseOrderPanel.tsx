@@ -15,6 +15,7 @@ import { Alert, Button, HelpScope, Select, TextField, useToast } from '../design
 import { useCan } from '../app/auth';
 import { api, ApiError } from '../lib/api';
 import { newIdempotencyKey } from '../lib/idempotency';
+import { CASH_ONLY, isOfflineResult, offlineEnabled, reachable } from '../lib/offline';
 import type { Order } from '../lib/types';
 import {
   centsOf,
@@ -234,6 +235,21 @@ export function CloseOrderPanel({
 
   async function finish(print = false) {
     if (!valid) return;
+    // Sem internet (modo offline): dinheiro vai para a fila; o resto precisa da conexão. Confere
+    // antes de mandar qualquer parte, para não ficar metade recebida.
+    if (offlineEnabled() && !reachable()) {
+      if (changedValues) {
+        setError('Sem internet: desconto, acréscimo e taxa de entrega só mudam com a conexão.');
+        return;
+      }
+      if (
+        when === 'now' &&
+        rows.some((r, i) => !r.done && (plan.applied[i] ?? 0) > 0 && r.method !== 'cash')
+      ) {
+        setError(CASH_ONLY);
+        return;
+      }
+    }
     setBusy(true);
     setError(null);
     let current: Order = order;
@@ -290,7 +306,7 @@ export function CloseOrderPanel({
         when === 'later' ||
         (canComplete && order.channel !== 'delivery' && toCents(current.balance) === 0);
       if (complete) {
-        current = await api<Order>(`/orders/${order.id}/status`, {
+        const done = await api<Order>(`/orders/${order.id}/status`, {
           method: 'POST',
           json: {
             to: 'completed',
@@ -299,6 +315,8 @@ export function CloseOrderPanel({
             receivable: when === 'later' || undefined,
           },
         });
+        // Sem internet a resposta é provisória: o pedido da tela só muda de situação.
+        current = isOfflineResult(done) ? { ...current, status: 'completed' } : done;
       }
       // Fechar a conta já conclui: sem o clique a mais em "Concluir". O painel some e o aviso
       // (com o troco) aparece no pedido. "Fechar e imprimir" imprime o comprovante direto (app de
@@ -325,7 +343,7 @@ export function CloseOrderPanel({
       onDone(current);
     } catch (e) {
       setError(
-        e instanceof ApiError && e.status === 0
+        e instanceof ApiError && e.status === 0 && !offlineEnabled()
           ? 'Sem conexão. O que não apareceu como pago NÃO foi confirmado. Tente de novo: não haverá cobrança duplicada.'
           : (e as Error).message,
       );

@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, HelpScope, Modal, TextField, useToast, Select } from '../design-system';
 import { api, ApiError } from '../lib/api';
 import { newIdempotencyKey } from '../lib/idempotency';
+import { isOfflineResult, offlineEnabled, useOffline } from '../lib/offline';
 import { brl, parseBrlInput } from '../lib/money';
 import type { CashSession } from '../lib/types';
 import { PAYMENT_METHOD_LABELS } from './format';
@@ -144,7 +145,13 @@ export function PaymentModal({
 }) {
   const toast = useToast();
   const { sessions, sessionId, choose } = useOpenSessions(open);
+  // Sem internet (modo offline): só dinheiro vai para a fila; o resto espera a conexão.
+  const net = useOffline();
+  const cashOnly = net.enabled && !net.online;
   const [method, setMethod] = useState<PaymentMethod>('pix');
+  useEffect(() => {
+    if (open && cashOnly) setMethod('cash');
+  }, [open, cashOnly]);
   const [amount, setAmount] = useState(brInput(target.balance));
   const [tendered, setTendered] = useState('');
   /** Saldo quando a janela abriu: a divisão é feita sobre ele, mesmo com o salão atualizando. */
@@ -248,11 +255,18 @@ export function PaymentModal({
         },
       });
       const cents = toCents(parsed);
-      const troco = toCents(res.change) > 0 ? ` Troco: ${brl(res.change)}` : '';
+      // Sem internet o servidor não respondeu: o troco é a conta da própria tela.
+      const offline = isOfflineResult(res);
+      const changeCents = offline ? Math.max(change, 0) : toCents(res.change);
+      const troco = changeCents > 0 ? ` Troco: ${brl(fromCents(changeCents))}` : '';
       const left = remainingCents - cents;
       if (parts <= 1 || left <= 0) {
         toast(
-          parts > 1 ? `Conta dividida recebida.${troco}` : `Pagamento confirmado.${troco}`,
+          offline
+            ? `Recebido em dinheiro neste aparelho. Sobe para a nuvem quando a internet voltar.${troco}`
+            : parts > 1
+              ? `Conta dividida recebida.${troco}`
+              : `Pagamento confirmado.${troco}`,
           'success',
         );
         onPaid();
@@ -265,7 +279,7 @@ export function PaymentModal({
       goTo(next, nextIdx);
     } catch (e) {
       setError(
-        e instanceof ApiError && e.status === 0
+        e instanceof ApiError && e.status === 0 && !offlineEnabled()
           ? 'Sem conexão. O pagamento NÃO foi confirmado. Tente de novo: não haverá cobrança duplicada.'
           : (e as Error).message,
       );
@@ -292,6 +306,7 @@ export function PaymentModal({
               disabled={
                 !parsed ||
                 !sessionId ||
+                (cashOnly && method !== 'cash') ||
                 !!taxError ||
                 toCents(parsed) <= 0 ||
                 toCents(parsed) > remainingCents ||
@@ -359,6 +374,12 @@ export function PaymentModal({
               ))}
             </ol>
           )}
+          {cashOnly && (
+            <Alert tone="warning">
+              Sem internet: só dá para receber em dinheiro. Fica guardado neste aparelho e sobe para
+              a nuvem quando a conexão voltar.
+            </Alert>
+          )}
           <div className="chips" role="radiogroup" aria-label="Forma de pagamento">
             {PAYMENT_METHODS.map((m) => (
               <button
@@ -366,6 +387,7 @@ export function PaymentModal({
                 className="chip"
                 role="radio"
                 aria-checked={method === m}
+                disabled={cashOnly && m !== 'cash'}
                 onClick={() => setMethod(m)}
               >
                 {PAYMENT_METHOD_LABELS[m]}
