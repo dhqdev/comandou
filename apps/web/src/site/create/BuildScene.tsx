@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { LivePanda, type PandaMood } from '../../design-system';
 
 /**
- * A loja sendo construída pelo panda enquanto o restaurante é criado (0.286; 0.286.1, pedido do
+ * A loja sendo construída pelo panda enquanto o restaurante é criado (0.286; 0.287.1, pedido do
  * David: "deixe essa parte bem mais animada como se o rosto dele estivesse realmente construindo
  * o restaurante"). O panda chega de capacete, martela os tijolos da parede subindo, põe porta e
  * vitrine, sobe a escada para o toldo e olha o guindaste descer o letreiro com o nome. Pronto:
