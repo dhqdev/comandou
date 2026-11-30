@@ -1,4 +1,4 @@
-import { ChevronDown, Plus, Trash2 } from 'lucide-react';
+import { Camera, ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { fromBr } from './create-api';
 
@@ -15,6 +15,10 @@ export interface EditItem {
   /** Como a pessoa digita ("24,90"). */
   price: string;
   imageUrl: string | null;
+  /** Foto escolhida na conversa e já guardada no rascunho (`foto:<id>`, 0.286). */
+  photo?: string | null;
+  /** A foto está subindo. */
+  sending?: boolean;
   stock?: { qty: number; min: number } | null;
 }
 export interface EditCat {
@@ -33,10 +37,13 @@ export const missingPrice = (cats: EditCat[]) =>
 export function MenuEditor({
   cats,
   onChange,
+  onPhoto,
   disabled,
 }: {
   cats: EditCat[];
   onChange: (cats: EditCat[]) => void;
+  /** Foto escolhida para um item (0.286: "dar a opção de colocar as fotos do item"). */
+  onPhoto?: (itemKey: string, file: File) => void;
   disabled?: boolean;
 }) {
   // Abertas: a primeira categoria e as que a pessoa abriu.
@@ -141,13 +148,30 @@ export function MenuEditor({
                   const priced = !!fromBr(i.price);
                   return (
                     <li key={i.key} className="stc-item" data-noprice={!priced || undefined}>
-                      <span className="stc-item__photo" aria-hidden>
+                      <label
+                        className="stc-item__photo"
+                        data-empty={!i.imageUrl || undefined}
+                        data-sending={i.sending || undefined}
+                        title={i.imageUrl ? 'Trocar a foto' : 'Pôr foto'}
+                      >
                         {i.imageUrl ? (
                           <img src={i.imageUrl} alt="" loading="lazy" />
                         ) : (
-                          (i.name.trim()[0] ?? '·').toUpperCase()
+                          <Camera size={18} aria-hidden />
                         )}
-                      </span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="cm-sr-only"
+                          aria-label={`${i.imageUrl ? 'Trocar a foto' : 'Pôr foto'} de ${i.name || 'item'}`}
+                          disabled={disabled || !onPhoto}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = '';
+                            if (f) onPhoto?.(i.key, f);
+                          }}
+                        />
+                      </label>
                       <div className="stc-item__fields">
                         <input
                           id={`it-${i.key}`}

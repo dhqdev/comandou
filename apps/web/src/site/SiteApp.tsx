@@ -43,7 +43,8 @@ import { Builder } from './Builder';
 import { goTo, RollIn, RollingValue, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
 import { useReadingBar, useScrollProgress, useSmoothScroll } from './motion';
-import { Shuffle, ShuffleWords } from './Shuffle';
+import { RollWords } from './RollWords';
+import { Shuffle } from './Shuffle';
 import {
   APP_FEATURES,
   APP_HUE,
@@ -680,42 +681,32 @@ function Landing() {
         {/* Topo centralizado (0.285.2, pedido do dono): sem o celular ao lado, a barra de criar
             é a peça do meio da tela. */}
         <section className="st-hero">
+          <p className="st-hero__pill">
+            <Sparkles size={14} aria-hidden />
+            {config?.ai ? 'A IA monta a sua loja com você' : 'Cardápio, PDV e cozinha num lugar só'}
+          </p>
           <h1 className="st-h1">
             <span className="cm-sr-only">Seu restaurante no ar em minutos.</span>
             <span className="st-h1__vis" aria-hidden>
               <span className="st-h1__row st-h1__swap">
-                <ShuffleWords words={HERO_WORDS} sr={false} />
+                <RollWords words={HERO_WORDS} />
               </span>
               <span className="st-h1__row">
-                <Shuffle text="no ar" trigger="mount" delay={260} hover={false} sr={false} />{' '}
-                <span className="st-h1__soft">
-                  <Shuffle text="em minutos." trigger="mount" delay={380} sr={false} />
-                </span>
+                no ar <span className="st-h1__soft">em minutos.</span>
               </span>
             </span>
           </h1>
           <p className="st-lead">
-            Cardápio online, PDV, salão, cozinha, caixa e os pedidos do iFood num sistema só.{' '}
-            {config?.ai ? (
-              <span className="st-lead__ai">
-                <Sparkles size={16} aria-hidden /> Mande o que tiver (link, cardápio, logo, CNPJ) e
-                a IA monta a loja.
-              </span>
-            ) : (
-              'Mande o seu link ou os itens com o preço e o Comandou monta o resto.'
-            )}
+            Cardápio online, PDV, cozinha e caixa num sistema só.{' '}
+            {config?.ai
+              ? 'Mande o link, o cardápio ou o logo e a IA monta tudo.'
+              : 'Mande o seu link ou os itens com o preço e o Comandou monta o resto.'}
           </p>
           <Builder config={config} />
           <ul className="st-hero__facts">
-            <li>
-              <Check size={15} aria-hidden /> {free}, sem cartão
-            </li>
-            <li>
-              <Check size={15} aria-hidden /> Sem limite de pedidos
-            </li>
-            <li>
-              <Check size={15} aria-hidden /> Funciona sem internet
-            </li>
+            <li>{free}, sem cartão</li>
+            <li>Sem limite de pedidos</li>
+            <li>Funciona sem internet</li>
           </ul>
         </section>
 

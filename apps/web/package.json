@@ -1,6 +1,6 @@
 {
   "name": "@comandou/web",
-  "version": "0.285.3",
+  "version": "0.286.0",
   "private": true,
   "type": "module",
   "description": "Frontend React (PWA) do Comandou.",

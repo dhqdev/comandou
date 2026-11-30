@@ -252,3 +252,128 @@ export async function logoColors(src: string): Promise<string[]> {
     .slice(0, 2)
     .map((x) => `#${hex(x.r / x.n)}${hex(x.g / x.n)}${hex(x.b / x.n)}`);
 }
+
+const RAW_HEADERS = { Accept: 'application/json', 'X-Comandou-Request': '1' };
+const asDataUrl = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(new Error('Não consegui abrir a imagem'));
+    r.readAsDataURL(blob);
+  });
+
+/**
+ * Foto de um item escolhida na conversa (0.286): reduzida aqui (lado maior 720 px, WebP) para a
+ * prévia mostrar na hora e enviada ao rascunho. Devolve a imagem e a referência que vai no
+ * combinado do cadastro (`foto:<id>`), com o token do rascunho (novo, se ainda não havia).
+ */
+export async function itemPhoto(file: File): Promise<{ url: string; blob: Blob }> {
+  if (!file.type.startsWith('image/')) throw new Error('Mande uma foto (JPG, PNG ou WebP)');
+  const { blob } = await shrinkImage(file, 720);
+  return { url: await asDataUrl(blob), blob };
+}
+export async function sendPhoto(
+  blob: Blob,
+  o: { session: string; claim?: string | null },
+): Promise<{ claim: string; photo: string }> {
+  const q = new URLSearchParams({ sessao: o.session });
+  if (o.claim) q.set('rascunho', o.claim);
+  return answer(
+    await fetch(`/api/v1/public/site/compose/photo?${q}`, {
+      method: 'POST',
+      headers: { ...RAW_HEADERS, 'Content-Type': blob.type || 'image/webp' },
+      body: blob,
+    }),
+  );
+}
+
+/**
+ * O logo redesenhado pela IA (0.286): manda o logo escolhido agora (data URL) ou nada, para a IA
+ * usar o logo que já tirou do que a pessoa mandou.
+ */
+export async function polishLogo(
+  logo: string | null,
+  o: { session: string; claim?: string | null; name?: string },
+): Promise<{ claim: string; photo: string; url: string }> {
+  const q = new URLSearchParams({ sessao: o.session });
+  if (o.claim) q.set('rascunho', o.claim);
+  if (o.name) q.set('nome', o.name.slice(0, 80));
+  const inline = logo && /^data:(image\/(?:png|jpeg|webp));base64,/.exec(logo);
+  const body = inline ? await (await fetch(logo!)).blob() : null;
+  return answer(
+    await fetch(`/api/v1/public/site/logo?${q}`, {
+      method: 'POST',
+      headers: body ? { ...RAW_HEADERS, 'Content-Type': inline![1]! } : RAW_HEADERS,
+      body,
+    }),
+  );
+}
+
+export interface CepAddress {
+  cep: string;
+  street: string;
+  district: string;
+  city: string;
+  state: string;
+}
+/** Endereço pelo CEP (null = não existe). */
+export async function findCep(cep: string): Promise<CepAddress | null> {
+  const r = await fetch(`/api/v1/public/site/cep/${cep.replace(/\D/g, '')}`, {
+    headers: RAW_HEADERS,
+  });
+  if (r.status === 404) return null;
+  return answer<CepAddress>(r);
+}
+
+export interface Spot {
+  lat: number;
+  lng: number;
+  label: string;
+  precision: 'house' | 'street' | 'district' | 'city' | 'store';
+}
+/** O ponto do endereço no mapa: a casa, a rua, o bairro ou a cidade (null = marcar no mapa). */
+export async function locateAddress(a: {
+  street?: string;
+  number?: string;
+  district?: string;
+  city?: string;
+  state?: string;
+  cep?: string;
+}): Promise<Spot | null> {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(a)) if (v?.trim()) q.set(k, v.trim());
+  const r = await fetch(`/api/v1/public/site/locate?${q}`, { headers: RAW_HEADERS });
+  return (await answer<{ found: Spot | null }>(r)).found;
+}
+
+/** "01304001" → "01304-001". */
+export function maskCep(v: string) {
+  const d = v.replace(/\D/g, '').slice(0, 8);
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+}
+
+/**
+ * Endereço escrito de uma vez ("Rua Augusta, 1200 - Consolação, São Paulo") em partes, para o
+ * mapa achar: rua, número, bairro e cidade.
+ */
+export function splitAddress(text: string): {
+  street: string;
+  number: string;
+  district: string;
+  city: string;
+} {
+  const parts = text
+    .split(/\s*[,;]\s*|\s+-\s+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  let street = parts.shift() ?? '';
+  let number = '';
+  const inline = /^(.*?)\s+(?:n[ºo°.]?\s*)?(\d+[a-z]?)$/i.exec(street);
+  if (inline) {
+    street = inline[1]!;
+    number = inline[2]!;
+  } else if (parts[0] && /^(?:n[ºo°.]?\s*)?\d+[a-z]?$/i.test(parts[0]))
+    number = parts.shift()!.replace(/^n[ºo°.]?\s*/i, '');
+  const [district = '', city = ''] = parts;
+  return { street, number, district, city: city.replace(/\/[A-Z]{2}$/i, '') };
+}

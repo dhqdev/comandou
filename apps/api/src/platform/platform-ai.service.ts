@@ -132,6 +132,7 @@ const SOURCE_LABEL: Record<string, string> = {
   photo_tune: 'Melhorar a foto do item',
   photo_clean: 'Foto do item com fundo limpo',
   photo_create: 'Foto do item criada pela IA',
+  logo_polish: 'Logo da loja melhorado pela IA',
   menu_model: 'Item em 3D pela foto (desativado)',
   print_template: 'Modelo de impressão',
 };

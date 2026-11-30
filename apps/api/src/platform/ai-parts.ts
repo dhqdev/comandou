@@ -15,8 +15,8 @@ export const AI_PARTS: readonly AiPartDef[] = [
   { key: 'print', label: 'Modelo de impressão', sources: ['print_template'] },
   {
     key: 'photos',
-    label: 'Fotos dos itens',
-    sources: ['photo_tune', 'photo_clean', 'photo_create', 'menu_photo'],
+    label: 'Fotos dos itens e logo',
+    sources: ['photo_tune', 'photo_clean', 'photo_create', 'menu_photo', 'logo_polish'],
   },
   {
     key: 'setup',
@@ -37,6 +37,7 @@ export const TENANT_SOURCE_LABEL: Record<string, string> = {
   photo_clean: 'Foto com fundo limpo',
   photo_create: 'Foto criada pela IA',
   menu_photo: 'Foto do item na importação',
+  logo_polish: 'Logo melhorado pela IA',
   // Saiu na 0.272 (o 3D dos itens foi retirado): só para o uso antigo ter nome em "Outros".
   menu_model: 'Item em 3D pela foto (desativado)',
   menu_import: 'Importar o cardápio',

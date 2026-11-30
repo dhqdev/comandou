@@ -120,11 +120,68 @@ html.lenis {
     min-height: min(880px, calc(100svh - 76px));
   }
 }
+/*
+ * Topo mais limpo (0.286, pedido do David: "deixe o topo da landing page mais bonita e
+ * minimalista"): uma pílula discreta, o título com a palavra que rola (RollWords, sem as letras
+ * embaralhadas), uma frase curta em cinza e os fatos numa linha só, sem ícones.
+ */
+.st-hero__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 22px;
+  padding: 6px 14px 6px 12px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface);
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 500;
+  animation: st-rise 0.6s var(--cm-spring) 0.1s both;
+}
+.st-hero__pill svg {
+  color: var(--cm-brand-600);
+}
 .st-h1 {
-  font-size: clamp(2rem, 8.6vw, 4.5rem);
+  font-size: clamp(2.1rem, 8.2vw, 4.75rem);
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.05em;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+/* A palavra que troca: a nova sobe por baixo e a antiga sai por cima, recortadas pela linha. */
+.st-roll {
+  display: inline-grid;
+  overflow: hidden;
+  padding: 0 0.04em 0.1em;
+  margin-bottom: -0.1em;
+  vertical-align: bottom;
+}
+.st-roll__w {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.st-roll__w--in:not([data-first]) {
+  animation: st-roll-in 0.62s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.st-roll__w--out {
+  animation: st-roll-out 0.62s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+@keyframes st-roll-in {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes st-roll-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-110%);
+  }
 }
 .st-h1__vis,
 .st-h1__row {
@@ -137,20 +194,13 @@ html.lenis {
   color: var(--cm-gray-400);
 }
 .st-lead {
-  max-width: 640px;
+  max-width: 520px;
   margin-top: 22px !important;
   font-size: clamp(1.0625rem, 1.5vw, 1.1875rem);
   line-height: 1.55;
   color: var(--cm-text-muted);
   text-wrap: balance;
   animation: st-rise 0.6s var(--cm-spring) 0.35s both;
-}
-.st-lead__ai {
-  display: inline;
-}
-.st-lead__ai svg {
-  vertical-align: -2px;
-  margin-right: 2px;
 }
 
 /*
@@ -194,7 +244,7 @@ html.lenis {
   z-index: 0;
   inset: 6% -6% -32%;
   pointer-events: none;
-  opacity: 0.7;
+  opacity: 0.4;
   transform: scale(0.95);
   transition:
     opacity 0.45s var(--cm-ease),
@@ -234,7 +284,7 @@ html.lenis {
 }
 .st-hero .st-build:focus-within .st-build__halo,
 .st-hero .st-build[data-ready] .st-build__halo {
-  opacity: 1;
+  opacity: 0.8;
   transform: scale(1.02);
 }
 .st-hero .st-build[data-drag] .st-build__halo {
@@ -279,8 +329,8 @@ html.lenis {
     var(--cm-brand-500) 350deg,
     transparent 360deg
   );
-  filter: drop-shadow(0 0 5px color-mix(in oklab, var(--cm-brand-500) 50%, transparent));
-  animation: st-beam 6.5s linear infinite;
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--cm-brand-500) 35%, transparent));
+  animation: st-beam 8s linear infinite;
   will-change: transform;
 }
 @keyframes st-beam {
@@ -369,8 +419,8 @@ html.lenis {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px 22px;
-  margin: 26px 0 0;
+  gap: 6px 0;
+  margin: 24px 0 0;
   padding: 0 4px;
   list-style: none;
   font-size: var(--cm-text-sm);
@@ -380,10 +430,15 @@ html.lenis {
 .st-hero__facts li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
 }
-.st-hero__facts svg {
-  color: var(--cm-success);
+.st-hero__facts li + li::before {
+  content: '';
+  width: 3px;
+  height: 3px;
+  margin: 0 12px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
 }
 
 @media (max-width: 620px) {
@@ -417,9 +472,15 @@ html.lenis {
     width: 52px;
     height: 52px;
   }
+  .st-hero__pill {
+    margin-bottom: 18px;
+  }
   .st-hero__facts {
     flex-direction: column;
     align-items: center;
+  }
+  .st-hero__facts li + li::before {
+    content: none;
   }
 }
 
@@ -1323,6 +1384,9 @@ html.lenis {
 /* ---------------------------------------------------------------- reduzir movimento */
 @media (prefers-reduced-motion: reduce) {
   .st-lead,
+  .st-hero__pill,
+  .st-roll__w--in,
+  .st-roll__w--out,
   .st-hero .st-build,
   .st-hero__facts,
   .st-build__beam,

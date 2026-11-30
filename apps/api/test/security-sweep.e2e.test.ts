@@ -179,8 +179,12 @@ const OPEN_WITHOUT_TENANT = [
   'GET /api/v1/public/plans',
   'GET /api/v1/public/site',
   'POST /api/v1/public/site/ai',
+  'GET /api/v1/public/site/cep/:cep', // endereço pelo CEP na conversa de criar (30 por minuto)
   'POST /api/v1/public/site/compose', // campo único: limite por IP, tokens do site com IA e rascunho de 3 h
   'POST /api/v1/public/site/compose/file', // foto ou PDF do campo único (3 MB, assinatura conferida)
+  'POST /api/v1/public/site/compose/photo', // foto do item (600 KB, assinatura conferida, 150 por rascunho)
+  'GET /api/v1/public/site/locate', // ponto do restaurante no mapa da criação (12 por minuto)
+  'POST /api/v1/public/site/logo', // logo refeito pela IA: rascunho de 3 h, 3 por rascunho, 5 por 10 min
   'POST /api/v1/public/site/menu', // foto ou PDF do cardápio: limite por IP e tokens do site com IA
   'POST /api/v1/public/site/preview',
   'POST /api/v1/public/site/stock', // só com o token do rascunho; uma vez por item

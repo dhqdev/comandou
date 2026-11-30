@@ -1,6 +1,6 @@
 {
   "name": "@comandou/api",
-  "version": "0.285.3",
+  "version": "0.286.0",
   "private": true,
   "description": "API NestJS do Comandou (monólito modular).",
   "scripts": {

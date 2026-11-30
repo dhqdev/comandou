@@ -20,6 +20,47 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.286.0',
+    date: '2026-11-30',
+    title: 'Criar o restaurante com fotos, mapa, mesas e logo com IA',
+    summary:
+      'Na conversa de criar pelo site dá para pôr a foto de cada item, achar o endereço pelo CEP e ver a loja no mapa, configurar as mesas do salão e deixar o logo mais bonito com IA. A prévia do celular agora é o cardápio de verdade, e o topo do site ficou mais limpo.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Fotos dos itens na criação: cada item do cardápio tem uma câmera para pôr a foto. A foto aparece na prévia na hora e entra no cardápio quando o restaurante é criado.',
+      },
+      {
+        tag: 'novo',
+        text: 'Endereço pelo CEP: se o endereço não for o certo, a pessoa digita o CEP, o sistema acha a rua e pergunta só o número. Depois mostra a loja no mapa com o pino, que dá para arrastar até a porta. O ponto vai para Entregas já marcado.',
+      },
+      {
+        tag: 'novo',
+        text: 'Mesas no salão: ao escolher que tem mesa, a pessoa diz quantas mesas, quantos lugares, a taxa de serviço e se o garçom leva o pedido ou o cliente busca no balcão. As mesas já nascem criadas, com o QR Code de cada uma.',
+      },
+      {
+        tag: 'novo',
+        text: 'Logo com IA: o logo enviado ganha uma versão mais bonita feita pela IA, lado a lado com o original para escolher. Depois dá para melhorar de novo em Loja online › Aparência, no botão Melhorar com IA.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'A prévia do celular ao lado da conversa é uma réplica do cardápio que o cliente vai abrir: mesma largura de celular, mesma ordem das categorias e dos itens, conta, conversa e cartão da mesa.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Mais vida enquanto cria: o panda do Comandou acompanha a conversa com expressões, e na hora de criar a loja vai sendo montada (parede, toldo, letreiro com o nome, porta e vitrine) até soltar confete. Com "reduzir movimento", fica parado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Topo do site mais limpo: um selo pequeno, o título com o tipo de restaurante trocando devagar, uma frase curta e as vantagens numa linha só.',
+      },
+      {
+        tag: 'correção',
+        text: 'Itens e categorias criados pela conferência do cardápio agora ficam na ordem em que vieram, em vez de embaralhar.',
+      },
+    ],
+  },
+  {
     version: '0.285.3',
     date: '2026-11-30',
     title: 'Acompanhamento do pedido numa tela só no celular',

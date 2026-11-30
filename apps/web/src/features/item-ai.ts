@@ -218,3 +218,11 @@ export async function photoCreate(name: string, description?: string | null): Pr
   }
   return res.blob();
 }
+
+/** Logo da loja redesenhado pela IA (Loja online › Capa e logo, 0.286). Volta o logo novo. */
+export const logoPolish = (logo: Blob, store: string) =>
+  sendPhoto(
+    `/catalog-ai/logo?loja=${encodeURIComponent(store.slice(0, 80))}`,
+    logo,
+    'blob',
+  ) as Promise<Blob>;

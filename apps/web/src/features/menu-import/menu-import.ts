@@ -266,6 +266,10 @@ export async function saveDrafts(
   const failed: SaveResult['failed'] = [];
   const savedKeys: string[] = [];
   let stopped: string | null = null;
+  // A ordem em que o cardápio foi lido (ou conferido) vale no cardápio: categoria nova entra
+  // depois das que já existem e cada item na ordem da lista (sem isso tudo ficava por nome).
+  let nextCat = existing.length;
+  const inCat = new Map<string, number>();
   for (const d of ready) {
     // Foto do próprio item (recortada do cardápio, do link ou criada pela IA). Falhou: entra sem.
     let itemImage = imageId;
@@ -281,14 +285,20 @@ export async function saveDrafts(
       const catName = d.category.trim() || 'Cardápio';
       let categoryId = byName.get(nameKey(catName));
       if (!categoryId) {
-        const c = await api<Category>('/categories', { method: 'POST', json: { name: catName } });
+        const c = await api<Category>('/categories', {
+          method: 'POST',
+          json: { name: catName, position: Math.min(nextCat++, 10_000) },
+        });
         categoryId = c.id;
         byName.set(nameKey(catName), c.id);
       }
+      const at = inCat.get(categoryId) ?? 0;
+      inCat.set(categoryId, at + 1);
       const product = await api<Pick<Product, 'id'>>('/products', {
         method: 'POST',
         json: {
           categoryId,
+          position: Math.min(at, 10_000),
           name: d.name.trim(),
           description: d.description.trim() || undefined,
           price: draftPrice(d.price),

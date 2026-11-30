@@ -215,6 +215,10 @@ interface SiteSetup {
   tables: boolean;
   etaMin: number | null;
   etaMax: number | null;
+  /** Ponto confirmado no mapa da conversa (0.286). */
+  location?: { lat: number; lng: number } | null;
+  /** Mesas combinadas na conversa (0.286). */
+  tableSetup?: { count: number; seats: number; serviceFee: number; selfPickup: boolean } | null;
   confirmedAt: string;
 }
 

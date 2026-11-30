@@ -7,11 +7,13 @@ const color = z
   .regex(/^#[0-9a-fA-F]{6}$/)
   .transform((v) => v.toLowerCase())
   .nullable();
-/** Foto do item: link de fora (o sistema baixa ao aplicar) ou a imagem anexada. */
+/** Foto enviada na conversa e guardada no servidor (`site_creation_photos`, 0.286). */
+export const PHOTO_REF = /^foto:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+/** Foto do item: link de fora (o sistema baixa ao aplicar) ou a foto enviada na conversa. */
 const imageRef = z
   .string()
   .max(2048)
-  .refine((v) => /^https?:\/\//i.test(v), 'Foto inválida')
+  .refine((v) => /^https?:\/\//i.test(v) || PHOTO_REF.test(v), 'Foto inválida')
   .nullable();
 const money = z
   .string()
@@ -59,7 +61,9 @@ export const SetupBody = z.object({
       .max(200_000)
       .refine(
         (v) =>
-          /^https:\/\//i.test(v) || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v),
+          /^https:\/\//i.test(v) ||
+          PHOTO_REF.test(v) ||
+          /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v),
         'Logo inválido',
       )
       .nullable(),
@@ -70,8 +74,41 @@ export const SetupBody = z.object({
       .transform((v) => v || null)
       .nullable(),
     address: z.string().trim().max(300).nullable(),
+    /** Achados pelo CEP e confirmados no mapa da conversa (0.286): o endereço não é procurado de novo. */
+    cep: z
+      .string()
+      .transform(digits)
+      .refine((v) => v === '' || v.length === 8, 'CEP com 8 números')
+      .transform((v) => v || null)
+      .nullable()
+      .optional(),
+    city: z.string().trim().max(80).nullable().optional(),
+    state: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^([A-Z]{2})?$/)
+      .transform((v) => v || null)
+      .nullable()
+      .optional(),
+    location: z
+      .object({ lat: z.number().min(-34).max(6), lng: z.number().min(-75).max(-28) })
+      .nullable()
+      .optional(),
   }),
   sell: z.object({ delivery: z.boolean(), pickup: z.boolean(), tables: z.boolean() }),
+  /** Mesas do salão combinadas na conversa (0.286): quantas, lugares, taxa e quem leva o pedido. */
+  tables: z
+    .object({
+      count: z.number().int().min(1).max(200),
+      seats: z.number().int().min(1).max(20),
+      /** Taxa de serviço em % (0 = sem taxa). */
+      serviceFee: z.number().min(0).max(20),
+      /** O cliente busca o pedido no balcão (sem garçom levar à mesa). */
+      selfPickup: z.boolean(),
+    })
+    .nullable()
+    .optional(),
   eta: z
     .object({ min: z.number().int().min(5).max(240), max: z.number().int().min(5).max(300) })
     .nullable(),

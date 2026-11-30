@@ -1,6 +1,6 @@
 import { Smartphone, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Mascot } from '../../design-system';
+import { LivePanda } from '../../design-system';
 import {
   STORE_PREVIEW_MSG,
   STORE_PREVIEW_READY,
@@ -54,23 +54,73 @@ function useWide() {
   return wide;
 }
 
-function Frame({ data, label }: { data: StorePreviewData; label: string }) {
+/** Largura de um celular comum: a prévia desenha nela e encolhe para caber na moldura. */
+const PHONE_W = 390;
+
+/**
+ * A tela da moldura com o tamanho de um celular de verdade (390 px de largura), encolhida para
+ * caber: o cardápio quebra as linhas, as colunas e o menu de baixo igual ao do cliente (0.286,
+ * pedido do David: "o cardápio do lado precisa ser idêntico ao que ele vai acessar").
+ */
+function usePhoneScale(on: boolean) {
+  const view = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ scale: number; height: number } | null>(null);
+  useEffect(() => {
+    const el = view.current;
+    if (!on || !el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (!w || !h) return;
+      const scale = Math.min(1, w / PHONE_W);
+      setBox({ scale, height: Math.round(h / scale) });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [on]);
+  return { view, box: on ? box : null };
+}
+
+function Frame({
+  data,
+  label,
+  device,
+}: {
+  data: StorePreviewData;
+  label: string;
+  /** Na moldura de celular (computador): desenha em 390 px e encolhe. */
+  device?: boolean;
+}) {
   const { frame, ready } = useFrame(data);
+  const { view, box } = usePhoneScale(!!device);
   return (
     <div className="stc-phone">
       <span className="stc-phone__notch" aria-hidden />
-      {!ready && (
-        <span className="stc-phone__wait" aria-hidden>
-          <Mascot size={44} />
-        </span>
-      )}
-      <iframe
-        ref={frame}
-        src={STORE_PREVIEW_URL}
-        title={label}
-        className="stc-phone__screen"
-        data-ready={ready || undefined}
-      />
+      <div ref={view} className="stc-phone__view">
+        {!ready && (
+          <span className="stc-phone__wait" aria-hidden>
+            <LivePanda size={56} mood="thinking" />
+          </span>
+        )}
+        <iframe
+          ref={frame}
+          src={STORE_PREVIEW_URL}
+          title={label}
+          className="stc-phone__screen"
+          data-ready={ready || undefined}
+          style={
+            box
+              ? {
+                  width: PHONE_W,
+                  height: box.height,
+                  transform: `scale(${box.scale})`,
+                }
+              : undefined
+          }
+        />
+      </div>
     </div>
   );
 }
@@ -101,12 +151,12 @@ export function StorePreview({
               <p className="stc-side__label">
                 <span className="stc-live" aria-hidden /> Assim o cliente vê
               </p>
-              <Frame data={data} label="Prévia do cardápio da sua loja" />
+              <Frame data={data} label="Prévia do cardápio da sua loja" device />
               <p className="stc-side__hint">{hint}</p>
             </>
           ) : (
             <div className="stc-side__empty">
-              <Mascot size={72} />
+              <LivePanda size={84} mood="happy" />
               <strong>Sua loja aparece aqui</strong>
               <span>
                 Mande o cardápio, o link ou o logo na conversa e eu monto o cardápio de verdade, do

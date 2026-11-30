@@ -32,6 +32,10 @@ export interface StorePreviewData {
   accentColor: string | null;
   delivery: boolean;
   pickup: boolean;
+  /** Mesas no salão (o cardápio de verdade mostra o que é de mesa quando há mesas). */
+  tables?: boolean;
+  city?: string | null;
+  state?: string | null;
   etaMin: number;
   etaMax: number;
   categories: { name: string; items: StorePreviewItem[] }[];
@@ -46,7 +50,12 @@ const slugOf = (s: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 40) || 'seu-restaurante';
 
-/** O cardápio público (o mesmo formato que a API devolve em GET /store) a partir da conversa. */
+/**
+ * O cardápio público (o mesmo formato que a API devolve em GET /store) a partir da conversa.
+ * Réplica do que o restaurante recém-criado mostra (0.286, pedido do David: "é uma réplica do que
+ * o cliente vai ver"): tema que segue o aparelho, conta do cliente e conversa ligadas, cardápio na
+ * ordem da conversa. Mudou o padrão de uma loja nova? Mude aqui também.
+ */
 export function previewMenu(d: StorePreviewData): PublicMenu {
   let n = 0;
   return {
@@ -57,14 +66,14 @@ export function previewMenu(d: StorePreviewData): PublicMenu {
       address: d.address,
       whatsapp: d.whatsapp,
       waOrder: null,
-      city: null,
-      state: null,
+      city: d.city ?? null,
+      state: d.state ?? null,
       coverUrl: d.coverUrl,
       logoUrl: d.logoUrl,
     },
     store: {
       isOpen: true,
-      schedule: null,
+      schedule: { closesAt: null, opensAt: null },
       acceptsDelivery: d.delivery,
       acceptsPickup: d.pickup || !d.delivery,
       deliveryFee: '0.00',
@@ -72,18 +81,20 @@ export function previewMenu(d: StorePreviewData): PublicMenu {
       etaMin: d.etaMin,
       etaMax: d.etaMax,
       deliveryZones: false,
-      tables: false,
+      tables: !!d.tables,
     },
     table: null,
     pix: null,
     onlinePay: null,
     mode: 'online',
     appearance: {
-      theme: 'light',
+      theme: 'auto',
       headline: null,
       featuredTitle: null,
-      accountsEnabled: false,
-      chatEnabled: false,
+      accountsEnabled: true,
+      tableAccount: true,
+      tableCoupons: true,
+      chatEnabled: true,
     },
     loyalty: null,
     coupons: 0,

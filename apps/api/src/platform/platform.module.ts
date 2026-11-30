@@ -37,6 +37,7 @@ import { PlatformSitesService } from './platform-sites.service';
 import { GatewayClient } from '../messaging/gateway.client';
 import { PlatformKitchenService } from './platform-kitchen.service';
 import { CepService } from '../store/cep.service';
+import { GeocoderService } from '../delivery/geocoder.service';
 import { PlatformChannelsService } from './platform-channels.service';
 import { PlatformCacheService } from './platform-cache.service';
 
@@ -78,6 +79,8 @@ import { PlatformCacheService } from './platform-cache.service';
     PlatformSitesService,
     PlatformKitchenService,
     CepService,
+    // Mapa da conversa de criar no site (0.286): acha o restaurante pelo CEP e pelo número.
+    GeocoderService,
     PlatformChannelsService,
     PlatformCacheService,
     GatewayClient,

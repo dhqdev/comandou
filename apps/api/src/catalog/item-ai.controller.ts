@@ -84,4 +84,28 @@ export class ItemAiController {
     res.setHeader('Content-Length', String(img.body.length));
     res.end(img.body);
   }
+
+  /**
+   * Logo da loja redesenhado pela IA (Loja online › Capa e logo › Melhorar com IA). Corpo: o
+   * logo atual; devolve o logo novo, que a tela só grava se a pessoa escolher.
+   */
+  @Post('catalog-ai/logo')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 4 } })
+  @RequirePermission('settings:manage')
+  async logo(
+    @Body() body: unknown,
+    @Headers('content-type') type: string | undefined,
+    @Query('loja') store: string | undefined,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const img = await this.service.logoPolish(ctxOf(t, u, req), body, mimeOf(type), store ?? '');
+    res.setHeader('Content-Type', img.mime);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Length', String(img.body.length));
+    res.end(img.body);
+  }
 }

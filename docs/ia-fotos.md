@@ -42,7 +42,15 @@ Super Admin › Tokens de IA › Chaves e assistente › **Fotos do cardápio**:
 função e escolhe os dois modelos (`platform_ai_settings.photo_ai_enabled`, `vision_model`,
 `image_model`; migração 0121; o restaurante lê por `app_ai_config()`). Tudo desconta dos tokens
 do restaurante, como o resto da IA, e aparece no cartão do restaurante (aba Uso dos restaurantes)
-na parte **Fotos dos itens** (`photo_tune`, `photo_clean`, `photo_create`, `menu_photo`).
+na parte **Fotos dos itens e logo** (`photo_tune`, `photo_clean`, `photo_create`, `menu_photo`,
+`logo_polish`).
+
+**Logo com IA (0.286):** Loja online › Aparência › **Melhorar com IA** (`features/LogoAi.tsx`)
+manda o logo para `POST /catalog-ai/logo` (`ItemAiService.logoPolish`, `settings:manage`, 4 por
+minuto), que refaz o logo pelo modelo de imagem com o pedido de `assets/ai/melhorar-logo.md`
+(`{{nome}}` = nome da loja) e grava `logo_polish`. A janela mostra antes e depois; "Usar o novo"
+sobe como o logo da loja. Na criação pelo site, o mesmo pedido roda em
+`POST /public/site/logo`, pago pela chave do sistema (etapa `logo`, ver `docs/site.md`).
 
 **Imagem sem tokens na resposta (0.266.0):** a API de imagens do OpenRouter às vezes devolve só
 `usage.cost` (ou nada). Como o limite do mês é contado em tokens, a foto saía de graça.

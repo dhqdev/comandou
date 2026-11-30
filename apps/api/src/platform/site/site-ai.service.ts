@@ -20,16 +20,19 @@ import {
   metaContent,
   pageForModel,
 } from '../../chat/store-import';
+import { shrink } from '../../birthdays/birthday-image';
+import { aiPrompt, logoPrompt } from '../../catalog/ai-prompts';
 import { sniff } from '../../common/file-sniff';
 import { mapsPlaceName } from '../../common/maps-link';
 import { safeFetch, SafeFetchError } from '../../common/safe-fetch';
 import { ENV, Env } from '../../config/env';
+import { decodeImage, encodeWebp } from '../../store/media-thumbs';
 import type { KeyKind } from '../ai-keys';
 import { PlatformDb, platformAudit } from '../platform-db.service';
 import type { Actor } from '../platform.service';
 import { creationKey, recordCreation } from './creation-ai';
 import { cropMenuPhotos } from './menu-photos';
-import type { SetupInput } from './site.schemas';
+import { PHOTO_REF, type SetupInput } from './site.schemas';
 import {
   applyStock,
   COMPOSE_PROMPT,
@@ -62,6 +65,12 @@ export const MENU_FILE_TYPES = new Set([
   'image/png',
   'application/pdf',
 ]);
+/** Foto do item mandada na conversa (já reduzida pelo navegador). */
+export const CREATION_PHOTO_MAX = 600 * 1024;
+const PHOTO_TYPES = new Set(['image/webp', 'image/jpeg', 'image/png']);
+/** Fotos de itens e logos refeitos pela IA que cabem num rascunho da conversa. */
+const MAX_PHOTOS = 150;
+const MAX_LOGOS = 3;
 /** Sessão do visitante no site (número aleatório da aba): junta os rascunhos de uma criação. */
 export const SiteSession = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
 
@@ -702,6 +711,171 @@ export class SiteAiService {
     return { claim, kind: o.kind ?? null, ...publicCompose(g!.draft) };
   }
 
+  // ------------------------------------------------------------------ fotos e logo da conversa
+  /**
+   * O rascunho da conversa onde a foto entra: o que já existe (pelo `claim`) ou um novo e vazio
+   * (conta no limite por visitante), para a pessoa poder pôr as fotos antes de falar com a IA.
+   */
+  private async photoDraft(claim: string | undefined, session: string | undefined, ip?: string) {
+    if (!this.db.enabled) throw new ServiceUnavailableException('Criação indisponível agora');
+    if (claim) return { id: (await this.composeRow(claim)).id, claim };
+    await this.perIp(await this.row(), ip);
+    const token = randomBytes(24).toString('base64url');
+    const empty: SiteDraft = {
+      store: { ...EMPTY_IMPORTED_STORE },
+      categories: [],
+      tagline: null,
+      suggested: false,
+      parts: 0,
+      files: [],
+    };
+    const [g] = await this.db.query<{ id: string }>(
+      `INSERT INTO site_ai_generations (source_kind, source_value, from_panel, ip, model, prompt_tokens,
+                                        completion_tokens, cost_usd, status, error, draft, items,
+                                        claim_hash, session)
+       VALUES ('compose', 'foto', false, $1, 'conversa', 0, 0, 0, 'ok', NULL, $2, 0, $3, $4)
+       RETURNING id`,
+      [ip ?? null, JSON.stringify(empty), hash(token), session ?? null],
+    );
+    return { id: g!.id, claim: token };
+  }
+
+  private async countPhotos(generationId: string, kind: 'item' | 'logo') {
+    const [{ n }] = await this.db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM site_creation_photos WHERE generation_id = $1 AND kind = $2`,
+      [generationId, kind],
+    );
+    return n;
+  }
+
+  private async keepPhoto(generationId: string, kind: 'item' | 'logo', mime: string, data: Buffer) {
+    const [p] = await this.db.query<{ id: string }>(
+      `INSERT INTO site_creation_photos (generation_id, kind, mime, data) VALUES ($1, $2, $3, $4)
+       RETURNING id`,
+      [generationId, kind, mime, data],
+    );
+    return `foto:${p!.id}`;
+  }
+
+  /**
+   * Foto de um item do cardápio, escolhida na conversa de criar (0.286). O navegador já reduz
+   * (até 600 KB); fica guardada no rascunho e o combinado do cadastro aponta para ela.
+   */
+  async addPhoto(
+    file: unknown,
+    mime: string,
+    ip: string | undefined,
+    opts: { claim?: string; session?: string } = {},
+  ) {
+    if (
+      !Buffer.isBuffer(file) ||
+      file.length === 0 ||
+      file.length > CREATION_PHOTO_MAX ||
+      !PHOTO_TYPES.has(mime) ||
+      sniff(file) !== mime
+    )
+      throw new UnprocessableEntityException('Envie uma foto JPG, PNG ou WebP de até 600 KB');
+    const d = await this.photoDraft(opts.claim, opts.session, ip);
+    if ((await this.countPhotos(d.id, 'item')) >= MAX_PHOTOS)
+      throw new UnprocessableEntityException(
+        'Já são muitas fotos por aqui. As outras você põe depois, no cardápio.',
+      );
+    return { claim: d.claim, photo: await this.keepPhoto(d.id, 'item', mime, file) };
+  }
+
+  /** O logo que a IA já tirou do que a pessoa mandou (imagem guardada ou link). */
+  private async draftLogo(generationId: string): Promise<{ mime: string; bytes: Buffer } | null> {
+    const [g] = await this.db.query<{ logo: string | null }>(
+      `SELECT draft->'store'->>'logoUrl' AS logo FROM site_ai_generations WHERE id = $1`,
+      [generationId],
+    );
+    const url = g?.logo ?? '';
+    const inline = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(url);
+    if (inline) return { mime: inline[1]!, bytes: Buffer.from(inline[2]!, 'base64') };
+    if (!/^https?:\/\//i.test(url)) return null;
+    try {
+      const page = await safeFetch(url, { maxBytes: MENU_FILE_MAX, timeoutMs: 10_000 });
+      const mime = sniff(page.body);
+      return mime && PHOTO_TYPES.has(mime) ? { mime, bytes: page.body } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * "Usa a IA para deixar a logo mais bonita" (pedido do David, 0.286): a IA de imagem redesenha
+   * o logo da conversa (o enviado agora ou o que já está no rascunho) mais limpo e nítido, sem
+   * trocar a marca (pedido em assets/ai/melhorar-logo.md). Paga pela chave da criação, até 3 por
+   * rascunho. Devolve a referência para o combinado e a imagem para a tela mostrar.
+   */
+  async polishLogo(
+    file: unknown,
+    mime: string,
+    ip: string | undefined,
+    opts: { claim?: string; session?: string; name?: string } = {},
+  ) {
+    let input: { mime: string; bytes: Buffer } | null = null;
+    if (Buffer.isBuffer(file) && file.length > 0) {
+      if (file.length > MENU_FILE_MAX || !PHOTO_TYPES.has(mime) || sniff(file) !== mime)
+        throw new UnprocessableEntityException('Envie o logo em JPG, PNG ou WebP de até 3 MB');
+      input = { mime, bytes: file };
+    }
+    await this.open();
+    const d = await this.photoDraft(opts.claim, opts.session, ip);
+    input ??= await this.draftLogo(d.id);
+    if (!input) throw new UnprocessableEntityException('Mande o logo para a IA deixar mais bonito');
+    if ((await this.countPhotos(d.id, 'logo')) >= MAX_LOGOS)
+      throw new HttpException(
+        {
+          statusCode: 429,
+          code: 'logo_limit',
+          message: 'O logo já foi refeito algumas vezes. Escolha um dos que apareceram.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    const key = (await this.key())!;
+    const [m] = await this.db.query<{ image_model: string }>(
+      `SELECT image_model FROM platform_ai_settings WHERE id`,
+    );
+    const client = new OpenRouterClient(this.env.OPENROUTER_BASE_URL, key.key);
+    const prompt = logoPrompt(aiPrompt('melhorar-logo'), opts.name);
+    const dataUrl = `data:${input.mime};base64,${input.bytes.toString('base64')}`;
+    let model = m!.image_model;
+    let r: Awaited<ReturnType<OpenRouterClient['editImage']>>;
+    try {
+      try {
+        r = await client.editImage(model, prompt, dataUrl);
+      } catch (e) {
+        if (!(e instanceof OpenRouterError) || ![400, 404, 405, 422].includes(e.status)) throw e;
+        model = this.env.AI_IMAGE_MODEL;
+        r = await client.image(model, prompt, { input: dataUrl });
+      }
+    } catch (e) {
+      this.logger.warn(`logo do site falhou: ${(e as Error).message.slice(0, 300)}`);
+      throw new ServiceUnavailableException('A IA não conseguiu refazer o logo agora');
+    }
+    await recordCreation(this.db, {
+      step: 'logo',
+      ref: 'Logo',
+      model,
+      usage: r.usage,
+      key: key.kind,
+      generationId: d.id,
+    }).catch(() => undefined);
+    const out = sniff(r.bytes);
+    if (!out || !PHOTO_TYPES.has(out))
+      throw new ServiceUnavailableException('A IA devolveu um logo que não deu para ler');
+    // O logo fica pequeno e leve (WebP de até 512 px), como o resto da conversa.
+    const px = await decodeImage(out, r.bytes);
+    const small = shrink(px.width, px.height, px.data, 512);
+    const webp = await encodeWebp(small.width, small.height, small.data, 88);
+    return {
+      claim: d.claim,
+      photo: await this.keepPhoto(d.id, 'logo', 'image/webp', webp),
+      url: `data:image/webp;base64,${webp.toString('base64')}`,
+    };
+  }
+
   // ------------------------------------------------------------------ gerar
   /** O que a IA vai ler: a página do site, o lugar do Maps ou o texto do dono. */
   private async input(
@@ -905,6 +1079,25 @@ export class SiteAiService {
       const photos = new Map<string, string>();
       for (const cat of base.categories)
         for (const it of cat.items) if (it.imageUrl) photos.set(nameKey(it.name), it.imageUrl);
+      // Fotos mandadas na conversa (`foto:<id>`, só as deste rascunho) viram a própria imagem.
+      const refs = [
+        s.store.logoUrl,
+        ...s.categories.flatMap((cat) => cat.items.map((it) => it.imageUrl)),
+      ]
+        .map((v) => (v ? PHOTO_REF.exec(v)?.[1] : undefined))
+        .filter((v): v is string => !!v);
+      const sent = new Map<string, string>();
+      if (generationId && refs.length) {
+        const got = await c.query<{ id: string; mime: string; data: Buffer }>(
+          `SELECT id, mime, data FROM site_creation_photos
+            WHERE generation_id = $1 AND id = ANY($2::uuid[])`,
+          [generationId, [...new Set(refs)]],
+        );
+        for (const p of got.rows)
+          sent.set(`foto:${p.id}`, `data:${p.mime};base64,${p.data.toString('base64')}`);
+      }
+      const image = (v: string | null | undefined) =>
+        v && PHOTO_REF.test(v) ? (sent.get(v) ?? null) : v;
       const draft: SiteDraft & { setup: Record<string, unknown> } = {
         ...base,
         suggested: false,
@@ -914,7 +1107,7 @@ export class SiteAiService {
             name: it.name,
             description: it.description,
             price: it.price,
-            imageUrl: it.imageUrl ?? photos.get(nameKey(it.name)) ?? null,
+            imageUrl: image(it.imageUrl) ?? photos.get(nameKey(it.name)) ?? null,
             ...(it.stock !== undefined ? { stock: it.stock } : {}),
           })),
         })),
@@ -922,9 +1115,12 @@ export class SiteAiService {
           ...base.store,
           brandColor: s.store.brandColor ?? base.store.brandColor,
           accentColor: s.store.accentColor ?? base.store.accentColor,
-          logoUrl: s.store.logoUrl ?? base.store.logoUrl,
+          logoUrl: image(s.store.logoUrl) ?? base.store.logoUrl,
           whatsapp: s.store.whatsapp ?? base.store.whatsapp,
           address: s.store.address ?? base.store.address,
+          cep: s.store.cep ?? base.store.cep,
+          city: s.store.city ?? base.store.city,
+          state: s.store.state ?? base.store.state,
         },
         setup: {
           delivery: s.sell.delivery,
@@ -932,6 +1128,10 @@ export class SiteAiService {
           tables: s.sell.tables,
           etaMin: s.eta?.min ?? null,
           etaMax: s.eta ? Math.max(s.eta.min, s.eta.max) : null,
+          // Ponto confirmado no mapa da conversa: o primeiro acesso não procura o endereço de novo.
+          location: s.store.location ?? null,
+          // Mesas do salão (0.286): quantas, lugares, taxa de serviço e quem leva o pedido.
+          tableSetup: s.sell.tables && s.tables ? s.tables : null,
           confirmedAt: new Date().toISOString(),
         },
       };

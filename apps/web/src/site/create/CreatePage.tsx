@@ -5,40 +5,79 @@ import {
   Copy,
   FileSignature,
   FileText,
+  MapPin,
   Paperclip,
+  Sparkles,
   Upload,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Button, Mascot, Spinner, TextField } from '../../design-system';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  Alert,
+  Button,
+  LivePanda,
+  Mascot,
+  Spinner,
+  TextField,
+  type PandaMood,
+} from '../../design-system';
 import type { StorePreviewData } from '../../lib/store-preview';
 import '../../features/onboarding/onboarding.css';
 import { goTo } from '../fx';
 import { loadSiteConfig, type SiteConfig } from '../host';
 import { parseItems, slugPreview } from '../site-data';
+import { BuildScene } from './BuildScene';
 import {
   composeFile,
   FILE_ACCEPT,
+  findCep,
   fromBr,
   isPdf,
+  itemPhoto,
   linksOf,
+  locateAddress,
   logoColors,
+  maskCep,
   maskDocument,
   maskPhone,
   MAX_FILES,
+  polishLogo,
   post,
+  sendPhoto,
   shortLink,
   siteSession,
   smallLogo,
+  splitAddress,
   toBr,
   type Composed,
   type ContractState,
   type Created,
+  type Spot,
 } from './create-api';
 import { takeHandoff } from './handoff';
-import { countItems, MenuEditor, missingPrice, newKey, type EditCat } from './MenuEditor';
+import {
+  countItems,
+  MenuEditor,
+  missingPrice,
+  newKey,
+  type EditCat,
+  type EditItem,
+} from './MenuEditor';
 import { StorePreview } from './StorePreview';
+import { TABLES_DEFAULT, TablesCard, tablesLine, type TableSetup } from './TablesCard';
 import './create.css';
+
+// O mapa (Leaflet) só carrega quando a conversa chega no endereço.
+const PlaceMap = lazy(() => import('./PlaceMap'));
 
 /**
  * Criar o restaurante em forma de conversa, desde o começo (0.282, pedido do David: "desde o
@@ -58,8 +97,12 @@ type Step =
   | 'more'
   | 'brand'
   | 'sell'
+  | 'tables'
   | 'whats'
   | 'address'
+  | 'number'
+  | 'street'
+  | 'map'
   | 'eta'
   | 'owner'
   | 'creating'
@@ -71,8 +114,10 @@ const ORDER: Step[] = [
   'menu',
   'brand',
   'sell',
+  'tables',
   'whats',
   'address',
+  'map',
   'eta',
   'owner',
   'creating',
@@ -109,6 +154,15 @@ const BUILD_STEPS = [
   'Criando o seu login',
   'Abrindo as portas',
 ];
+
+/** Zoom do mapa pelo que a busca achou (a casa, a rua, o bairro, a cidade). */
+const MAP_ZOOM: Record<Spot['precision'], number> = {
+  house: 17,
+  street: 17,
+  district: 15,
+  city: 13,
+  store: 13,
+};
 
 const STORE_KEY = 'cm:trial';
 const EMAIL = /^\S+@\S+\.\S+$/;
@@ -211,6 +265,26 @@ export function CreatePage() {
   const [sell, setSell] = useState<Set<SellKey>>(new Set(['delivery', 'pickup']));
   const [whats, setWhats] = useState('');
   const [address, setAddress] = useState('');
+  // Endereço pelo CEP e o ponto no mapa (0.286).
+  const [addr, setAddr] = useState<{
+    cep: string;
+    street: string;
+    number: string;
+    district: string;
+  }>({ cep: '', street: '', number: '', district: '' });
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [located, setLocated] = useState<{ lat: number; lng: number } | null>(null);
+  const [tables, setTables] = useState<TableSetup>(TABLES_DEFAULT);
+  // Logo refeito pela IA (0.286): o original segue em `brand.logo`.
+  const [polish, setPolish] = useState<{
+    from: string;
+    state: 'working' | 'done' | 'failed';
+    url?: string;
+    photo?: string;
+    use: boolean;
+  } | null>(null);
+  // Humor do panda do topo por um instante (comemora cada confirmação).
+  const [cheer, setCheer] = useState<PandaMood | null>(null);
   const [eta, setEta] = useState<[number, number] | null>(null);
   const [owner, setOwner] = useState<Owner>({
     name: '',
@@ -249,10 +323,20 @@ export function CreatePage() {
   const picker = useRef<HTMLInputElement>(null);
   const logoPicker = useRef<HTMLInputElement>(null);
   const started = useRef(false);
+  // Rascunho começado por uma foto ou pelo logo antes de a IA ler algo (sem `result` ainda).
+  const draftClaim = useRef<string | null>(null);
+  // Fotos dos itens sobem uma de cada vez (a primeira pode criar o rascunho).
+  const photoQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const claimNow = () => result?.claim ?? draftClaim.current;
 
   const push = useCallback((from: Msg['from'], t: string, f?: string[]) => {
     logLen.current++;
     setLog((cur) => [...cur, { id: ++seq.current, from, text: t, ...(f ? { files: f } : {}) }]);
+    // Cada resposta da pessoa: o panda do topo comemora por um instante.
+    if (from === 'me' && !reduced()) {
+      setCheer('joy');
+      timers.current.push(window.setTimeout(() => setCheer(null), 1400));
+    }
   }, []);
 
   /** O mascote fala as frases em sequência e libera a resposta do passo. */
@@ -306,18 +390,27 @@ export function CreatePage() {
     const ro = new ResizeObserver(() => {
       if (atEnd) el.scrollTop = el.scrollHeight;
     });
+    // O que cresce depois de aparecer (o mapa que carrega, a foto, a cena da loja) também
+    // mantém quem estava no fim vendo o fim.
+    const watch = () => {
+      for (const c of Array.from(el.children)) ro.observe(c);
+    };
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(watch);
     el.addEventListener('scroll', onScroll, { passive: true });
     ro.observe(el);
+    watch();
+    mo?.observe(el, { childList: true });
     return () => {
       el.removeEventListener('scroll', onScroll);
       ro.disconnect();
+      mo?.disconnect();
     };
   }, []);
 
   // Acompanha o fim da conversa.
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end', behavior: reduced() ? 'auto' : 'smooth' });
-  }, [log.length, typing, step, reading]);
+  }, [log.length, typing, step, reading, polish?.state, spot]);
 
   // Sair da página no meio perde a conversa: o navegador pergunta antes.
   const dirty = log.length > 2 && !created;
@@ -379,7 +472,7 @@ export function CreatePage() {
 
   /** Manda o texto e os arquivos para a IA, um de cada vez, e soma no rascunho. */
   const send = async (t: string, list: File[]): Promise<Composed | null> => {
-    let claim = result?.claim;
+    let claim = result?.claim ?? draftClaim.current ?? undefined;
     let last: Composed | null = null;
     let failed: string | null = null;
     // Primeiro os arquivos: o texto costuma falar deles ("o nome está no PDF").
@@ -537,6 +630,7 @@ export function CreatePage() {
               ...(lead ? [lead] : []),
               `Montei o seu cardápio com ${n} ${n === 1 ? 'item' : 'itens'}. Ele já aparece ao lado, do jeito que o cliente vai ver.`,
               'Confira os nomes e os preços e mude o que quiser. Pode tirar, pôr item e mudar a descrição.',
+              'Toque na câmera de cada item para pôr a foto dele.',
             ],
         'menu',
       );
@@ -560,6 +654,14 @@ export function CreatePage() {
       'brand',
     );
   const askSell = () => say(['Como você vende? Pode marcar mais de um.'], 'sell');
+  const askTables = () =>
+    say(
+      [
+        'Vamos montar o salão. Quantas mesas você tem?',
+        'Escolha também os lugares, a taxa de serviço e quem leva o pedido à mesa.',
+      ],
+      'tables',
+    );
   const askWhats = () =>
     say(
       [
@@ -571,16 +673,19 @@ export function CreatePage() {
     );
   const askAddress = () =>
     say(
-      [address ? `A loja fica em "${address}"?` : 'E o endereço da loja? Rua, número e bairro.'],
+      address
+        ? [`A loja fica em "${address}"?`, 'Se não for, me diga o CEP que eu acho a rua.']
+        : ['E o endereço da loja? Me diga o CEP que eu acho a rua e mostro no mapa.'],
       'address',
     );
-  const askEta = () =>
+  const askEta = (lead: string[] = []) =>
     sell.has('delivery') || sell.has('pickup')
-      ? say(['Quanto tempo leva, em média, para um pedido ficar pronto?'], 'eta')
-      : askOwner();
-  const askOwner = () =>
+      ? say([...lead, 'Quanto tempo leva, em média, para um pedido ficar pronto?'], 'eta')
+      : askOwner(lead);
+  const askOwner = (lead: string[] = []) =>
     say(
       [
+        ...lead,
         'Ficou ótimo! Por último, os seus dados para o login.',
         `O e-mail recebe a senha${config?.trialDays ? ` e o teste vale ${config.trialDays} dias, sem cartão` : ''}.`,
       ],
@@ -628,6 +733,11 @@ export function CreatePage() {
         .map((s) => s.label)
         .join(', '),
     );
+    if (sell.has('tables')) return askTables();
+    askWhats();
+  };
+  const tablesDone = () => {
+    push('me', tablesLine(tables));
     askWhats();
   };
   const whatsDone = (v: string | null) => {
@@ -642,6 +752,111 @@ export function CreatePage() {
     if (v !== null) setAddress(v);
     setAnswer('');
     push('me', v === null ? 'Depois eu coloco' : v || address);
+    askEta();
+  };
+
+  /**
+   * Procura o ponto no mapa e mostra o mapa na conversa (0.286, pedido do David: "o chat disse
+   * que não encontrou o endereço... preciso que ele encontre de qualquer maneira"). Sem ponto:
+   * tenta só a cidade; sem nada, o endereço fica guardado e o mapa é marcado depois.
+   */
+  const findOnMap = async (
+    q: { street?: string; number?: string; district?: string; cep?: string },
+    full: string,
+  ) => {
+    touched.current.address = true;
+    setAddress(full);
+    setLocated(null);
+    setReading('Procurando no mapa');
+    const city = place.city ?? undefined;
+    const state = place.state ?? undefined;
+    let found: Spot | null = null;
+    try {
+      found = await locateAddress({ ...q, city, state });
+      if (!found && (q.cep || (city && q.street)))
+        found = await locateAddress({ street: q.street, cep: q.cep, city, state });
+    } catch {
+      found = null;
+    }
+    setReading(null);
+    setSpot(found);
+    if (!found)
+      return askEta([
+        'Não consegui achar esse endereço no mapa agora.',
+        'Guardei do jeito que você escreveu. Depois você marca a loja no mapa em Entregas.',
+      ]);
+    say(
+      [
+        found.precision === 'house'
+          ? 'Achei! Sua loja fica aqui:'
+          : 'Achei a rua. Arraste o pino até a porta da loja, se precisar:',
+      ],
+      'map',
+    );
+  };
+  const cepDone = async (raw: string) => {
+    const cep = raw.replace(/\D/g, '');
+    if (cep.length !== 8) return;
+    setAnswer('');
+    push('me', maskCep(cep));
+    setReading('Procurando o CEP');
+    let a: Awaited<ReturnType<typeof findCep>> = null;
+    try {
+      a = await findCep(cep);
+    } catch {
+      a = null;
+    }
+    setReading(null);
+    if (!a)
+      return say(
+        ['Não achei esse CEP. Escreva a rua, o número, o bairro e a cidade que eu procuro.'],
+        'street',
+      );
+    setAddr({ cep, street: a.street, number: '', district: a.district });
+    setPlace({ city: a.city || place.city, state: a.state || place.state });
+    if (!a.street)
+      return say(
+        [`Esse CEP é de ${a.city}/${a.state}. Qual é a rua e o número da loja?`],
+        'street',
+      );
+    say(
+      [
+        `Achei: ${a.street}${a.district ? `, ${a.district}` : ''}, ${a.city}/${a.state}.`,
+        'Qual é o número?',
+      ],
+      'number',
+    );
+  };
+  const numberDone = (v: string | null) => {
+    const number = (v ?? '').trim().slice(0, 12);
+    setAnswer('');
+    push('me', number || 'Sem número');
+    setAddr((x) => ({ ...x, number }));
+    const full = `${addr.street}${number ? `, ${number}` : ''}${addr.district ? ` - ${addr.district}` : ''}`;
+    void findOnMap({ street: addr.street, number, district: addr.district, cep: addr.cep }, full);
+  };
+  const streetDone = (v: string | null) => {
+    if (v === null) return addressDone(null);
+    const text = v.trim();
+    if (text.length < 4) return;
+    setAnswer('');
+    push('me', text);
+    const p = splitAddress(text);
+    if (p.city) setPlace((cur) => ({ ...cur, city: p.city }));
+    void findOnMap(
+      { street: p.street, number: p.number, district: p.district },
+      text.slice(0, 300),
+    );
+  };
+  /** "Sim, é aí": o endereço que a IA achou vai para o mapa. */
+  const addressKnown = () => {
+    push('me', 'Sim, é aí');
+    const p = splitAddress(address);
+    void findOnMap({ ...p, cep: addr.cep || undefined }, address);
+  };
+  const mapDone = () => {
+    if (spot) setLocated(located ?? { lat: spot.lat, lng: spot.lng });
+    push('me', 'Sim, é aqui');
     askEta();
   };
   const etaDone = (e: [number, number]) => {
@@ -662,6 +877,75 @@ export function CreatePage() {
     setAnswer('');
   };
 
+  // ---------------------------------------------------------------- fotos e logo
+
+  const patchItem = (key: string, patch: Partial<EditItem>) =>
+    setCats((cur) =>
+      cur.map((c) => ({
+        ...c,
+        items: c.items.map((i) => (i.key === key ? { ...i, ...patch } : i)),
+      })),
+    );
+
+  /** Foto de um item: aparece na hora (prévia) e sobe para o rascunho em seguida. */
+  const addPhoto = async (key: string, file: File) => {
+    setError(null);
+    let shot: Awaited<ReturnType<typeof itemPhoto>>;
+    try {
+      shot = await itemPhoto(file);
+    } catch {
+      return setError('Não consegui abrir essa foto. Tente um JPG ou PNG.');
+    }
+    touched.current.menu = true;
+    patchItem(key, { imageUrl: shot.url, photo: null, sending: true });
+    const up = photoQueue.current.then(async () => {
+      try {
+        const r = await sendPhoto(shot.blob, { session, claim: claimNow() });
+        draftClaim.current ??= r.claim;
+        patchItem(key, { photo: r.photo, sending: false });
+      } catch (e) {
+        patchItem(key, { sending: false });
+        setError(
+          e instanceof TypeError
+            ? 'Sem conexão: a foto aparece aqui, mas não foi guardada.'
+            : (e as Error).message,
+        );
+      }
+    });
+    photoQueue.current = up;
+  };
+
+  /**
+   * Logo mais bonito com a IA (0.286, pedido do David): assim que a conversa chega no logo, a IA
+   * redesenha o que veio (o enviado agora ou o que ela achou) e a pessoa escolhe entre os dois.
+   */
+  const polishNow = useCallback(
+    async (logo: string, own: boolean) => {
+      setPolish({ from: logo, state: 'working', use: false });
+      try {
+        const r = await polishLogo(own ? logo : null, {
+          session,
+          claim: result?.claim ?? draftClaim.current,
+          name,
+        });
+        draftClaim.current ??= r.claim;
+        setPolish((p) =>
+          p?.from === logo
+            ? { from: logo, state: 'done', url: r.url, photo: r.photo, use: true }
+            : p,
+        );
+      } catch {
+        setPolish((p) => (p?.from === logo ? { from: logo, state: 'failed', use: false } : p));
+      }
+    },
+    [session, result?.claim, name],
+  );
+  useEffect(() => {
+    if (step !== 'brand' || !config?.ai || !brand.logo || polish?.from === brand.logo) return;
+    void polishNow(brand.logo, brand.own);
+  }, [step, config?.ai, brand.logo, brand.own, polish?.from, polishNow]);
+  const shownLogo = polish?.use && polish.url ? polish.url : brand.logo;
+
   // ---------------------------------------------------------------- criar
 
   const ownerIssues = {
@@ -679,6 +963,9 @@ export function CreatePage() {
     setBusy(true);
     setError(null);
     try {
+      // Foto ainda subindo: espera terminar (vai junto no combinado).
+      await photoQueue.current;
+      const claim = claimNow();
       const doc = owner.document.replace(/\D/g, '');
       const phone = whats.replace(/\D/g, '');
       const c = await post<Created>('trials', {
@@ -693,7 +980,7 @@ export function CreatePage() {
         source: firstText
           ? { kind: 'compose', value: firstText.slice(0, 6000) }
           : { kind: 'none', value: '' },
-        ...(result ? { aiSite: result.claim } : {}),
+        ...(claim ? { aiSite: claim } : {}),
         session,
         setup: {
           categories: cats
@@ -705,6 +992,7 @@ export function CreatePage() {
                   name: i.name.trim().slice(0, 120),
                   description: i.description.trim().slice(0, 400) || null,
                   price: fromBr(i.price),
+                  ...(i.photo ? { imageUrl: i.photo } : {}),
                   ...(i.stock !== undefined ? { stock: i.stock } : {}),
                 })),
             }))
@@ -712,15 +1000,20 @@ export function CreatePage() {
           store: {
             brandColor: brand.color,
             accentColor: brand.accent,
-            logoUrl: brand.own ? brand.logo : null,
+            logoUrl: polish?.use && polish.photo ? polish.photo : brand.own ? brand.logo : null,
             whatsapp: phone.length >= 10 ? phone : null,
             address: address.trim() || null,
+            cep: addr.cep || null,
+            city: place.city,
+            state: place.state,
+            location: located,
           },
           sell: {
             delivery: sell.has('delivery'),
             pickup: sell.has('pickup'),
             tables: sell.has('tables'),
           },
+          tables: sell.has('tables') ? tables : null,
           eta: eta ? { min: eta[0], max: eta[1] } : null,
         },
         company: owner.company,
@@ -846,15 +1139,19 @@ export function CreatePage() {
     if (!name && !cats.length && !result) return null;
     return {
       name: name || 'Seu restaurante',
-      about: result?.site.tagline ?? result?.site.about ?? null,
+      // O mesmo texto que o primeiro acesso grava em "Sobre a loja".
+      about: result?.site.about ?? result?.site.tagline ?? null,
       address: address || null,
       whatsapp: whats || null,
-      logoUrl: brand.logo,
+      logoUrl: shownLogo,
       coverUrl: result?.site.coverUrl ?? null,
       brandColor: brand.color,
       accentColor: brand.accent,
       delivery: sell.has('delivery'),
       pickup: sell.has('pickup'),
+      tables: sell.has('tables'),
+      city: place.city,
+      state: place.state,
       etaMin: eta?.[0] ?? 30,
       etaMax: eta?.[1] ?? 45,
       categories: cats.map((c) => ({
@@ -869,7 +1166,7 @@ export function CreatePage() {
           })),
       })),
     };
-  }, [name, cats, result, address, whats, brand, sell, eta]);
+  }, [name, cats, result, address, whats, brand, shownLogo, sell, eta, place]);
 
   // ---------------------------------------------------------------- tela
 
@@ -983,7 +1280,7 @@ export function CreatePage() {
   const input = (
     placeholder: string,
     done: (v: string | null) => void,
-    o: { tel?: boolean; value: string },
+    o: { tel?: boolean; value: string; skip?: string; mode?: 'numeric' },
   ) => (
     <form
       className="onb-input"
@@ -995,7 +1292,7 @@ export function CreatePage() {
       <input
         autoFocus
         type={o.tel ? 'tel' : 'text'}
-        inputMode={o.tel ? 'tel' : undefined}
+        inputMode={o.tel ? 'tel' : o.mode}
         aria-label={placeholder}
         placeholder={o.value || placeholder}
         value={answer}
@@ -1003,7 +1300,7 @@ export function CreatePage() {
         onChange={(e) => setAnswer(o.tel ? maskPhone(e.target.value) : e.target.value)}
       />
       <button type="button" className="onb-skip" onClick={() => done(null)}>
-        Depois
+        {o.skip ?? 'Depois'}
       </button>
       <button
         type="submit"
@@ -1136,16 +1433,80 @@ export function CreatePage() {
         {input('(11) 99999-9999', whatsDone, { tel: true, value: whats })}
       </>
     );
+  else if (at === 'tables')
+    reply = (
+      <div className="onb-choices">
+        <Button onClick={tablesDone}>Continuar</Button>
+      </div>
+    );
   else if (at === 'address')
     reply = (
       <>
-        {address && !answer && (
-          <div className="onb-choices stc-confirm">
-            <Button onClick={() => addressDone(address)}>Sim, é aí</Button>
-          </div>
-        )}
-        {input('Rua, número e bairro', addressDone, { value: address })}
+        <div className="onb-choices stc-confirm">
+          {address && !answer && <Button onClick={addressKnown}>Sim, é aí</Button>}
+          <button
+            type="button"
+            className="onb-chip"
+            onClick={() => {
+              push('me', 'Não sei o CEP');
+              say(['Sem problema. Escreva a rua, o número, o bairro e a cidade.'], 'street');
+            }}
+          >
+            Não sei o CEP
+          </button>
+        </div>
+        <form
+          className="onb-input"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void cepDone(answer);
+          }}
+        >
+          <input
+            autoFocus
+            inputMode="numeric"
+            autoComplete="postal-code"
+            aria-label="CEP da loja"
+            placeholder="CEP da loja (00000-000)"
+            value={answer}
+            maxLength={9}
+            onChange={(e) => setAnswer(maskCep(e.target.value))}
+          />
+          <button type="button" className="onb-skip" onClick={() => addressDone(null)}>
+            Depois
+          </button>
+          <button
+            type="submit"
+            className="onb-send"
+            aria-label="Procurar o CEP"
+            disabled={answer.replace(/\D/g, '').length !== 8}
+          >
+            <ArrowUp size={16} aria-hidden />
+          </button>
+        </form>
       </>
+    );
+  else if (at === 'number')
+    reply = input('Número', numberDone, { value: '', skip: 'Sem número', mode: 'numeric' });
+  else if (at === 'street')
+    reply = input('Rua, número, bairro e cidade', streetDone, { value: '' });
+  else if (at === 'map')
+    reply = (
+      <div className="onb-choices">
+        <Button icon={<MapPin size={15} />} onClick={mapDone}>
+          Sim, é aqui
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            push('me', 'Mudar o endereço');
+            setSpot(null);
+            say(['Tudo bem. Qual é o CEP da loja?'], 'address');
+          }}
+        >
+          Mudar o endereço
+        </Button>
+      </div>
     );
   else if (at === 'eta')
     reply = (
@@ -1188,10 +1549,26 @@ export function CreatePage() {
             goTo('/');
           }}
         >
-          <Mascot size={32} badge />
+          <LivePanda
+            size={34}
+            badge
+            mood={
+              phase === 'ready'
+                ? 'joy'
+                : (cheer ?? (reading ? 'thinking' : typing ? 'talking' : 'idle'))
+            }
+          />
           <span>
             <strong>Comandou</strong>
-            <small>Criando o seu restaurante</small>
+            <small>
+              {reading
+                ? `${reading}…`
+                : typing
+                  ? 'Escrevendo…'
+                  : phase === 'ready'
+                    ? 'Seu restaurante está no ar'
+                    : 'Criando o seu restaurante'}
+            </small>
           </span>
         </a>
         {slug && (
@@ -1239,25 +1616,84 @@ export function CreatePage() {
                     touched.current.menu = true;
                     setCats(c);
                   }}
+                  onPhoto={(key, f) => void addPhoto(key, f)}
                 />
               </div>
             )}
 
             {at === 'brand' && (
               <div className="onb-card stc-card stc-brandcard">
-                <button
-                  type="button"
-                  className="stc-logo"
-                  onClick={() => logoPicker.current?.click()}
-                  aria-label={brand.logo ? 'Trocar o logo' : 'Mandar o logo'}
-                >
-                  {brand.logo ? (
-                    <img src={brand.logo} alt="Logo" />
-                  ) : (
-                    <Upload size={22} aria-hidden />
+                <div className="stc-logos" data-polish={polish?.state}>
+                  <button
+                    type="button"
+                    className="stc-logo"
+                    aria-pressed={polish?.state === 'done' ? !polish.use : undefined}
+                    data-working={polish?.state === 'working' || undefined}
+                    onClick={() =>
+                      polish?.state === 'done'
+                        ? setPolish({ ...polish, use: false })
+                        : logoPicker.current?.click()
+                    }
+                    aria-label={
+                      polish?.state === 'done'
+                        ? 'Usar o logo original'
+                        : brand.logo
+                          ? 'Trocar o logo'
+                          : 'Mandar o logo'
+                    }
+                  >
+                    {brand.logo ? (
+                      <img src={brand.logo} alt="Logo" />
+                    ) : (
+                      <Upload size={22} aria-hidden />
+                    )}
+                    <small>
+                      {polish?.state === 'done'
+                        ? 'Original'
+                        : brand.logo
+                          ? 'Trocar'
+                          : 'Mandar logo'}
+                    </small>
+                    {polish?.state === 'working' && (
+                      <span className="stc-logo__magic" aria-hidden>
+                        <i />
+                        <Sparkles size={16} />
+                      </span>
+                    )}
+                  </button>
+                  {polish?.state === 'done' && polish.url && (
+                    <button
+                      type="button"
+                      className="stc-logo stc-logo--ai"
+                      aria-pressed={polish.use}
+                      aria-label="Usar o logo melhorado pela IA"
+                      onClick={() => setPolish({ ...polish, use: true })}
+                    >
+                      <img src={polish.url} alt="Logo melhorado pela IA" />
+                      <small>
+                        <Sparkles size={12} aria-hidden /> Com IA
+                      </small>
+                    </button>
                   )}
-                  <small>{brand.logo ? 'Trocar' : 'Mandar logo'}</small>
-                </button>
+                </div>
+                {polish && (
+                  <p className="stc-logos__note" aria-live="polite">
+                    {polish.state === 'working'
+                      ? 'Deixando o seu logo mais bonito…'
+                      : polish.state === 'done'
+                        ? 'Fiz uma versão mais nítida do seu logo. Toque para escolher.'
+                        : 'Não deu para melhorar o logo agora. Fica o original.'}
+                    {polish.state === 'done' && (
+                      <button
+                        type="button"
+                        className="stc-logos__swap"
+                        onClick={() => logoPicker.current?.click()}
+                      >
+                        Mandar outro
+                      </button>
+                    )}
+                  </p>
+                )}
                 <input
                   ref={logoPicker}
                   type="file"
@@ -1306,6 +1742,32 @@ export function CreatePage() {
                     </label>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {at === 'tables' && (
+              <div className="onb-card stc-card">
+                <TablesCard value={tables} onChange={setTables} />
+              </div>
+            )}
+
+            {spot && (at === 'map' || step === 'map') && (
+              <div className="onb-card stc-card stc-map">
+                <Suspense fallback={<div className="stc-map__canvas" />}>
+                  <PlaceMap
+                    point={located ?? spot}
+                    zoom={MAP_ZOOM[spot.precision]}
+                    onMove={(lat, lng) => setLocated({ lat, lng })}
+                  />
+                </Suspense>
+                <p className="stc-map__label">
+                  <MapPin size={15} aria-hidden />
+                  <span>
+                    <strong>{name || 'Sua loja'}</strong>
+                    {address}
+                    {place.city ? ` · ${place.city}${place.state ? `/${place.state}` : ''}` : ''}
+                  </span>
+                </p>
               </div>
             )}
 
@@ -1381,6 +1843,12 @@ export function CreatePage() {
 
             {created && !phase && (
               <div className="onb-card stc-card">
+                <BuildScene
+                  name={name}
+                  stage={Math.min(BUILD_STEPS.length, Math.floor(tick / 2) + 1)}
+                  color={brand.color}
+                  logo={shownLogo}
+                />
                 <strong className="stc-card__title">Criando {name || 'o seu restaurante'}</strong>
                 <ol className="stc-build" aria-live="polite">
                   {BUILD_STEPS.map((s, i) => {
@@ -1409,6 +1877,7 @@ export function CreatePage() {
 
             {phase === 'ready' && created && (
               <div className="onb-card stc-card stc-ready">
+                <BuildScene name={name} stage={4} done color={brand.color} logo={shownLogo} />
                 <strong className="stc-card__title">
                   🎉 {name || 'Seu restaurante'} está no ar!
                 </strong>
@@ -1499,14 +1968,21 @@ export function CreatePage() {
 
             {(typing || reading) && (
               <div className="onb-msg onb-msg--bot" aria-label="Comandou está escrevendo">
-                {log[log.length - 1]?.from === 'bot' ? (
-                  <span className="onb-msg__gap" />
-                ) : (
-                  <Mascot size={36} badge className="onb-msg__avatar" />
-                )}
+                <LivePanda
+                  size={36}
+                  badge
+                  mood={reading ? 'thinking' : 'talking'}
+                  className="onb-msg__avatar stc-live-avatar"
+                />
                 {reading ? (
                   <p className="stc-reading">
-                    <Spinner inline label="" /> {reading}…
+                    <span className="stc-reading__doc" aria-hidden>
+                      <i />
+                      <i />
+                      <i />
+                      <b />
+                    </span>
+                    {reading}…
                   </p>
                 ) : (
                   <p className="onb-typing">

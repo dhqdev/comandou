@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromBr, maskDocument, toBr } from './create-api';
+import { fromBr, maskCep, maskDocument, splitAddress, toBr } from './create-api';
 import { nameFromReply } from './CreatePage';
 
 describe('conversa de criar (0.282)', () => {
@@ -18,5 +18,25 @@ describe('conversa de criar (0.282)', () => {
     expect(fromBr('')).toBeNull();
     expect(toBr('7.50')).toBe('7,50');
     expect(maskDocument('11222333000181')).toBe('11.222.333/0001-81');
+  });
+
+  it('separa o endereço escrito de uma vez para achar no mapa (0.286)', () => {
+    expect(splitAddress('Rua Augusta, 1200 - Consolação, São Paulo')).toEqual({
+      street: 'Rua Augusta',
+      number: '1200',
+      district: 'Consolação',
+      city: 'São Paulo',
+    });
+    expect(splitAddress('Av. Paulista 900, Bela Vista')).toEqual({
+      street: 'Av. Paulista',
+      number: '900',
+      district: 'Bela Vista',
+      city: '',
+    });
+    expect(splitAddress('Rua das Flores, nº 45')).toMatchObject({
+      street: 'Rua das Flores',
+      number: '45',
+    });
+    expect(maskCep('01304001')).toBe('01304-001');
   });
 });

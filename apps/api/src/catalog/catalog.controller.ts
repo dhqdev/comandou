@@ -103,6 +103,8 @@ const ProductCreate = z.object({
   description: z.string().trim().max(1000).optional(),
   price: money,
   imageId: z.string().uuid().nullable().optional(),
+  /** Ordem dentro da categoria (a importação do cardápio guarda a ordem em que leu). */
+  position: z.number().int().min(0).max(10_000).optional(),
   featured: z.boolean().optional(),
   badge: z
     .string()
@@ -319,6 +321,7 @@ export class CatalogController {
           // Sem cozinha informada, o item vai para a cozinha da categoria.
           sectorId: body.sectorId === undefined ? cat.sectorId : body.sectorId,
           imageId: body.imageId ?? null,
+          position: body.position ?? 0,
           featured: body.featured ?? false,
           badge: body.badge ?? null,
           ncm: body.ncm ?? null,

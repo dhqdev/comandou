@@ -32,7 +32,7 @@ function registerStoreRoutes() {
     isOpen: true,
     acceptsDelivery: data?.delivery ?? true,
     acceptsPickup: (data?.pickup ?? true) || !data?.delivery,
-    schedule: null,
+    schedule: { closesAt: null, opensAt: null },
   }));
   on('GET', '/store/branding', () => ({
     brandColor: data?.brandColor ?? null,
@@ -45,6 +45,9 @@ function registerStoreRoutes() {
   }));
   on('GET', '/store/account', () => ({ customer: null, addresses: [] }));
   on('GET', '/store/loyalty', () => ({ enabled: false }));
+  // Conta do cliente e conversa ligadas, como na loja nova: nada para mostrar ainda.
+  on('GET', '/store/chat/unread', () => ({ unread: 0, hasChat: false }));
+  on('GET', '/store/coupons', () => []);
   on('POST', '/store/pixel', () => new Reply(204));
   on(
     'POST',

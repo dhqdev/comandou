@@ -199,6 +199,48 @@ fica com o primeiro nome que vê. Agora:
   pelo nome (`pages/public/food-glyph.ts`: "X-Bacon" → 🍔, "Bebidas" → 🥤; sem palavra de
   comida, as iniciais como antes), no lugar do quadrado em branco da categoria.
 
+### Fotos, CEP e mapa, mesas, logo com IA e o panda (0.286)
+
+Pedido do David: pôr as fotos dos itens durante a criação; "o cardápio que aparece do lado em
+formato de celular … é uma réplica do que o cliente vai ver"; achar o endereço de qualquer jeito
+pelo CEP e mostrar o mapa; quantidade e configurações das mesas; mais animação com o panda; logo
+mais bonito com IA e trocar depois nas configurações.
+
+- **Foto de cada item** (`MenuEditor.tsx`, câmera no item): a página reduz a foto
+  (`itemPhoto` em `create-api.ts`, 720px), mostra na hora e manda para
+  `POST /public/site/compose/photo` (`SiteAiService.addPhoto`): fica em `site_creation_photos`
+  (migração 0136, só o painel lê; até 600 KB, 150 por rascunho) e volta `foto:<id>`. Sem rascunho
+  ainda, o servidor cria um rascunho vazio e devolve o `claim`. No `setup`, `saveSetup` troca
+  `foto:<id>` pela imagem, **só do mesmo rascunho**.
+- **Prévia = cardápio real**: a moldura mostra o `StoreApp` em 390px (largura de celular) e
+  encolhe com `transform: scale` no computador (`StorePreview.tsx`, `usePhoneScale`). O
+  `previewMenu` liga o que a loja nova vai ter (conta, conversa, mesa), e o servidor de mentira
+  (`sandbox/store-preview.tsx`) responde conversa e cupons vazios. A ordem das categorias e dos
+  itens é a da conversa e segue igual na loja criada (`saveDrafts` grava `position`).
+- **Endereço pelo CEP**: se o endereço lido não estiver certo, a conversa pede o CEP
+  (`GET /public/site/cep/:cep`, `CepService`), mostra a rua e pergunta só o número (ou "Sem
+  número"); sem CEP, a rua. Depois `GET /public/site/locate` (`GeocoderService.locate`) acha o
+  ponto e o cartão do mapa (`PlaceMap.tsx`, Leaflet carregado só ali) mostra o pino caindo; dá
+  para arrastar ou tocar no mapa. O ponto vai em `store.location` e o primeiro acesso usa ele
+  (sem geocodificar de novo). Não achou: guarda o endereço escrito e segue.
+- **Mesas** (`TablesCard.tsx`): ao marcar "Mesas no salão", quantas mesas (1 a 200), lugares,
+  taxa de serviço e quem leva o pedido. Vai em `setup.tableSetup`; o primeiro acesso
+  (`createTables` em `OnboardingChat.tsx`) chama `POST /tables/bulk`, grava a taxa em
+  `PATCH /salon/settings` e `tableSelfPickup` na loja, só se ainda não houver mesas.
+- **Logo com IA**: chegou o logo, a página pede `POST /public/site/logo` (`polishLogo`, pedido em
+  `assets/ai/melhorar-logo.md`, modelo de imagem do Super Admin, pago pela chave do sistema na
+  etapa `logo` de `CREATION_STEPS`). O cartão mostra Original × Com IA e a pessoa escolhe; falhou
+  ou passou do limite (5 a cada 10 minutos por IP), fica o original sem travar a conversa. Depois,
+  em Loja online › Aparência, o botão **Melhorar com IA** (`features/LogoAi.tsx`,
+  `POST /catalog-ai/logo`, fonte `logo_polish` na parte "Fotos dos itens e logo").
+- **Panda e a loja subindo**: o panda do topo e do "digitando" muda de expressão com a conversa;
+  ao criar, `BuildScene.tsx` monta a fachada (parede, toldo, letreiro com o nome e o logo, porta
+  e vitrine) e solta confete no fim. Só `transform` (a vitrine acende pela cor de fundo); com
+  "reduzir movimento" fica parado.
+- **Conversa no celular rola até o fim** também quando algo cresce depois de aparecer (mapa,
+  foto, cena): o `ResizeObserver` olha cada balão. Cartão direto na conversa nunca leva
+  `overflow: hidden`/`clip` (na grade de altura fixa ele vira linha de altura 0 e cobre o fim).
+
 ## Página do restaurante (`<endereço>/site`, refeita na 0.284)
 
 Pedido do David: "quando criar o site dele é pra ficar um site mais profissional e bonito… mais

@@ -33,6 +33,7 @@ import { AppContentPanel } from '../features/AppContentPanel';
 import { BrandingCard } from '../features/BrandingCard';
 import { CouponsPanel } from '../features/CouponsPanel';
 import { ImagePicker } from '../features/ImagePicker';
+import { LogoAi } from '../features/LogoAi';
 import { LoyaltyPanel } from '../features/LoyaltyPanel';
 import { SlideTabs } from '../features/SlideTabs';
 import { StoreSettingsCard } from '../features/StoreSettingsCard';
@@ -103,6 +104,7 @@ function AppearanceTab({
   canManage: boolean;
 }) {
   const toast = useToast();
+  const { me } = useAuth();
   const [s, setS] = useState<StoreSettings | null>(null);
   const [form, setForm] = useState({
     headline: '',
@@ -169,6 +171,12 @@ function AppearanceTab({
               value={s.logoImageId}
               disabled={!canManage || busy}
               onChange={(id) => save({ logoImageId: id }, id ? 'Logo salvo' : 'Logo removido')}
+            />
+            <LogoAi
+              logoId={s.logoImageId}
+              store={me?.tenant.name ?? ''}
+              disabled={!canManage || busy}
+              onUse={(id) => save({ logoImageId: id }, 'Logo novo salvo')}
             />
           </div>
         </div>

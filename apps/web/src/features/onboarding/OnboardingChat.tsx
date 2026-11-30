@@ -17,6 +17,7 @@ import {
   trialAuto,
   type ApplyResult,
   type Signup,
+  type SiteSetup,
 } from './quick-start';
 import './onboarding.css';
 
@@ -86,6 +87,34 @@ const ETAS: [number, number][] = [
 ];
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Mesas combinadas na criação pelo site (0.286): cria as que faltam (mesas 1 a N), a taxa de
+ * serviço e quem leva o pedido. Restaurante que já tem mesas fica com as dele. Devolve quantas
+ * mesas criou (0 se não deu: a pessoa cria em Salão › Mesas).
+ */
+async function createTables(
+  t: NonNullable<SiteSetup['tableSetup']>,
+  status: (s: { label: string }) => void,
+): Promise<number> {
+  status({ label: 'Montando as mesas do salão' });
+  try {
+    if (t.serviceFee > 0)
+      await api('/salon/settings', {
+        method: 'PATCH',
+        json: { serviceFeePercent: String(Math.min(30, t.serviceFee)) },
+      }).catch(() => undefined);
+    const have = await api<unknown[]>('/tables').catch(() => []);
+    if (have.length) return 0;
+    const made = await api<unknown[]>('/tables/bulk', {
+      method: 'POST',
+      json: { count: t.count, seats: t.seats },
+    });
+    return made.length;
+  } catch {
+    return 0;
+  }
+}
 
 /** O combinado do site já foi aplicado (ou começou) neste navegador. */
 const trialSiteSeen = () => {
@@ -298,10 +327,13 @@ export function OnboardingChat({
       if (!got) throw new Error('não achei o combinado do site');
       setAuto({ label: 'Preparando o logo e as fotos' });
       const store = await storeDraft(got.reading.store, [], sg);
-      const r = await applyAll(store, got.reading.drafts, (label, done, total) =>
-        setAuto({ label, done, total }),
-      );
       const s = got.setup;
+      const r = await applyAll(
+        store,
+        got.reading.drafts,
+        (label, done, total) => setAuto({ label, done, total }),
+        s.location ?? null,
+      );
       const patch: Partial<StoreSettings> = {
         acceptsDelivery: s.delivery,
         acceptsPickup: s.pickup || !s.delivery,
@@ -310,14 +342,18 @@ export function OnboardingChat({
         patch.etaMin = s.etaMin;
         patch.etaMax = Math.max(s.etaMin, s.etaMax);
       }
+      const t = s.tables ? s.tableSetup : null;
+      if (t) patch.tableSelfPickup = t.selfPickup;
       setAuto({ label: 'Ajustando entrega e retirada' });
       await api('/store/settings', { method: 'PATCH', json: patch }).catch(() => undefined);
+      const tables = t ? await createTables(t, setAuto) : 0;
       setAuto(null);
       const done = [
         r.created && (r.created === 1 ? '1 item no cardápio' : `${r.created} itens no cardápio`),
         r.saved.identity && 'logo e cores',
         r.saved.whatsapp && 'WhatsApp',
         r.saved.address && 'endereço',
+        tables && (tables === 1 ? '1 mesa no salão' : `${tables} mesas no salão`),
       ].filter(Boolean) as string[];
       push(
         'bot',

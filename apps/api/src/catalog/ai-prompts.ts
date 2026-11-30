@@ -7,7 +7,7 @@ import { join } from 'node:path';
  */
 export const AI_PROMPTS_DIR = join(__dirname, '..', '..', 'assets', 'ai');
 
-export type PromptFile = 'melhorar-foto' | 'criar-foto';
+export type PromptFile = 'melhorar-foto' | 'criar-foto' | 'melhorar-logo';
 
 const cache = new Map<PromptFile, string>();
 
@@ -73,4 +73,20 @@ export function createPrompt(md: string, item: string, description: string): str
       .trim()
       .slice(0, 240) || 'sem descrição';
   return body.replaceAll('{{item}}', itemName(item)).replaceAll('{{descricao}}', desc);
+}
+
+/**
+ * Pedido do logo redesenhado (melhorar-logo.md): o texto depois da linha "---", com o nome do
+ * restaurante limpo (sem aspas nem quebras) no lugar da marca.
+ */
+export function logoPrompt(md: string, store: string | null | undefined): string {
+  const cut = md.indexOf('\n---\n');
+  const body = (cut >= 0 ? md.slice(cut + 5) : md).trim();
+  const name =
+    (store ?? '')
+      .replace(/["\n\r]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80) || 'o restaurante';
+  return body.replace(/\s*\n\s*/g, ' ').replaceAll('{{nome}}', name);
 }

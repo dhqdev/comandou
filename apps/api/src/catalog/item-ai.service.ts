@@ -15,7 +15,14 @@ import { DatabaseService } from '../database/database.service';
 import { AI_KEY_CONTEXT } from '../chat/ai.service';
 import { loadAiQuota, recordAiUsage, type AiConfig } from '../chat/ai-quota';
 import { OpenRouterClient, OpenRouterError } from '../chat/openrouter';
-import { aiPrompt, cleanPrompt, createPrompt, itemName, photoPrompts } from './ai-prompts';
+import {
+  aiPrompt,
+  cleanPrompt,
+  createPrompt,
+  itemName,
+  logoPrompt,
+  photoPrompts,
+} from './ai-prompts';
 import { jsonOf, readTips, type PhotoTips } from './item-ai';
 
 /** Foto mandada pelo navegador (já reduzida): até 3 MB. */
@@ -219,6 +226,45 @@ export class ItemAiService {
     const out = sniff(r.bytes);
     if (!out || !PHOTO_TYPES.has(out))
       throw new ServiceUnavailableException('A IA devolveu uma foto que não deu para ler');
+    return { mime: out, body: r.bytes };
+  }
+
+  /**
+   * "Melhorar com IA" do logo (Loja online › Capa e logo, 0.286): a IA de imagem redesenha o
+   * mesmo logo mais limpo e nítido (o pedido está no melhorar-logo.md). Mesmo interruptor e
+   * modelo das fotos dos itens. Não grava: a tela mostra o antes e o depois e, se a pessoa
+   * gostar, envia como um logo qualquer.
+   */
+  async logoPolish(ctx: Ctx, body: unknown, mime: string, store: string) {
+    const file = this.checkPhoto(body, mime);
+    const { c, client } = await this.ready(ctx);
+    const prompt = logoPrompt(aiPrompt('melhorar-logo'), store);
+    const input = `data:${mime};base64,${file.toString('base64')}`;
+    let model = c.image_model;
+    let r: Awaited<ReturnType<OpenRouterClient['editImage']>>;
+    try {
+      try {
+        r = await client.editImage(model, prompt, input);
+      } catch (e) {
+        if (!(e instanceof OpenRouterError) || ![400, 404, 405, 422].includes(e.status)) throw e;
+        this.logger.warn(`logo pela API de imagens recusado (${e.message}); tentando o outro`);
+        model = this.env.AI_IMAGE_MODEL;
+        r = await client.image(model, prompt, { input });
+      }
+    } catch (e) {
+      this.logger.warn(`logo melhorado pela IA falhou: ${(e as Error).message}`);
+      throw new ServiceUnavailableException(
+        e instanceof OpenRouterError && e.status === 402
+          ? 'A IA está sem saldo agora. Fale com o suporte do Comandou.'
+          : 'A IA não conseguiu refazer o logo agora. Tente de novo em instantes.',
+      );
+    }
+    await this.db.withCentral(ctx, (tx) =>
+      recordAiUsage(tx, { userId: ctx.userId, model, usage: r.usage, source: 'logo_polish' }),
+    );
+    const out = sniff(r.bytes);
+    if (!out || !PHOTO_TYPES.has(out))
+      throw new ServiceUnavailableException('A IA devolveu um logo que não deu para ler');
     return { mime: out, body: r.bytes };
   }
 }

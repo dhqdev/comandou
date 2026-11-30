@@ -96,6 +96,10 @@ export interface SiteSetup {
   tables: boolean;
   etaMin: number | null;
   etaMax: number | null;
+  /** Ponto confirmado no mapa da conversa (0.286): não procura o endereço de novo. */
+  location?: { lat: number; lng: number } | null;
+  /** Mesas combinadas na conversa (0.286). */
+  tableSetup?: { count: number; seats: number; serviceFee: number; selfPickup: boolean } | null;
 }
 
 export const loadSignup = () => api<Signup>('/menu-import/signup').catch(() => null);
@@ -578,6 +582,8 @@ export async function applyAll(
   d: StoreDraft,
   drafts: DraftItem[],
   onStep: (label: string, done?: number, total?: number) => void,
+  /** Ponto já confirmado no mapa (criação pelo site): grava sem procurar o endereço. */
+  known?: { lat: number; lng: number } | null,
 ): Promise<ApplyResult> {
   const warnings: string[] = [];
   const patch: Omit<Partial<StoreSettings>, 'storeLat' | 'storeLng'> & {
@@ -613,7 +619,11 @@ export async function applyAll(
 
   // Ponto da loja no mapa: entregas (taxa por distância) e o QR da mesa usam.
   let location = false;
-  if (patch.address) {
+  if (known) {
+    patch.storeLat = known.lat;
+    patch.storeLng = known.lng;
+    location = true;
+  } else if (patch.address) {
     onStep('Achando a loja no mapa');
     const q = [patch.address, patch.city, patch.state].filter(Boolean).join(', ');
     const hit = await api<{ lat: number; lng: number }[]>(`/geocode?q=${encodeURIComponent(q)}`)

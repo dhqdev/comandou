@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Header,
+  NotFoundException,
   Headers,
   Inject,
   HttpCode,
@@ -20,6 +21,8 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { Public, SkipTenant } from '../../common/decorators';
 import { ENV, Env } from '../../config/env';
+import { GeocoderService } from '../../delivery/geocoder.service';
+import { CepService } from '../../store/cep.service';
 import { classifyHost } from '../../tenancy/host';
 import { clientIp } from '../../common/throttle-tracker';
 import { ZodPipe } from '../../common/zod.pipe';
@@ -45,6 +48,26 @@ import {
 } from './site-ai.service';
 
 const actor = (req: Request): Actor => ({ admin: req.platformAdmin!, ip: req.ip });
+const mimeOf = (type: string | undefined) => (type ?? '').split(';')[0]!.trim().toLowerCase();
+
+const field = (max: number) => z.string().trim().max(max).optional();
+/** Endereço que a pessoa confirmou na conversa de criar (CEP, rua, número, bairro, cidade). */
+const LocateQuery = z.object({
+  street: field(120),
+  number: field(12),
+  district: field(80),
+  city: field(80),
+  state: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
+  cep: z
+    .string()
+    .regex(/^[0-9]{5}-?[0-9]{3}$/)
+    .optional(),
+});
 
 /** Prévia de e-mail aberta como página no painel: só imagem e estilo, nenhum script. */
 const EMAIL_PREVIEW_CSP =
@@ -61,6 +84,8 @@ export class PublicSiteController {
   constructor(
     private readonly svc: SiteService,
     private readonly ai: SiteAiService,
+    private readonly cep: CepService,
+    private readonly geocoder: GeocoderService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -161,6 +186,86 @@ export class PublicSiteController {
       session: SiteSession.safeParse(session).success ? session : undefined,
       name: typeof name === 'string' ? name.slice(0, 120) : undefined,
     });
+  }
+
+  /**
+   * Foto de um item do cardápio escolhida na conversa de criar (0.286; já reduzida pelo
+   * navegador, até 600 KB). `rascunho`: o token da conversa; sem ele começa um rascunho vazio.
+   */
+  @Post('compose/photo')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 600_000, limit: 160 } })
+  composePhoto(
+    @Body() body: unknown,
+    @Headers('content-type') type: string | undefined,
+    @Query('rascunho') claim: string | undefined,
+    @Query('sessao') session: string | undefined,
+    @Req() req: Request,
+  ) {
+    if (claim !== undefined && !/^[A-Za-z0-9_-]{32}$/.test(claim))
+      throw new UnprocessableEntityException('Rascunho inválido');
+    return this.ai.addPhoto(body, mimeOf(type), clientIp(req) || undefined, {
+      claim,
+      session: SiteSession.safeParse(session).success ? session : undefined,
+    });
+  }
+
+  /**
+   * Logo da conversa redesenhado pela IA (0.286). Corpo: o logo escolhido agora (foto até 3 MB)
+   * ou vazio, para usar o que a IA já tirou do que a pessoa mandou. Até 3 por rascunho.
+   */
+  @Post('logo')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 600_000, limit: 5 } })
+  logo(
+    @Body() body: unknown,
+    @Headers('content-type') type: string | undefined,
+    @Query('rascunho') claim: string | undefined,
+    @Query('sessao') session: string | undefined,
+    @Query('nome') name: string | undefined,
+    @Req() req: Request,
+  ) {
+    if (claim !== undefined && !/^[A-Za-z0-9_-]{32}$/.test(claim))
+      throw new UnprocessableEntityException('Rascunho inválido');
+    return this.ai.polishLogo(body, mimeOf(type), clientIp(req) || undefined, {
+      claim,
+      session: SiteSession.safeParse(session).success ? session : undefined,
+      name: typeof name === 'string' ? name.slice(0, 80) : undefined,
+    });
+  }
+
+  /** Endereço pelo CEP na conversa de criar (rua, bairro, cidade e UF). 404 se não existe. */
+  @Get('cep/:cep')
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  async cepLookup(@Param('cep') raw: string) {
+    if (!/^[0-9]{5}-?[0-9]{3}$/.test(raw))
+      throw new UnprocessableEntityException('CEP com 8 dígitos');
+    const a = await this.cep.lookup(raw);
+    if (!a) throw new NotFoundException('CEP não encontrado');
+    return a;
+  }
+
+  /**
+   * O ponto do restaurante no mapa da conversa de criar (0.286): a casa, a rua, o bairro ou a
+   * cidade, o que achar primeiro (null = a pessoa marca no mapa). A pessoa confirma o pino e o
+   * primeiro acesso não procura de novo.
+   */
+  @Get('locate')
+  @Throttle({ default: { ttl: 60_000, limit: 12 } })
+  async locate(@Query(new ZodPipe(LocateQuery)) q: z.infer<typeof LocateQuery>) {
+    if (!q.street && !q.cep) throw new UnprocessableEntityException('Diga a rua ou o CEP');
+    const found = await this.geocoder.locate(
+      {
+        street: q.street ?? '',
+        number: q.number,
+        district: q.district,
+        city: q.city,
+        state: q.state,
+        cep: q.cep,
+      },
+      { city: q.city ?? null, state: q.state ?? null },
+    );
+    return { found };
   }
 
   /** Cada IP tenta no máximo 6 cadastros por hora (além do limite por dia do painel). */

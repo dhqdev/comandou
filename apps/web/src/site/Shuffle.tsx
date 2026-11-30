@@ -7,7 +7,7 @@
  * busca e testes leem a frase inteira); o desenho que anima é `aria-hidden`. Com "reduzir
  * movimento", fica parado.
  */
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { calmMotion } from './motion';
 
 /**
@@ -211,48 +211,5 @@ export function Shuffle({
         ))}
       </span>
     </span>
-  );
-}
-
-/**
- * Palavras que trocam com o Shuffle (o título do topo: "Seu restaurante", "Sua lanchonete"...).
- * Cada troca embaralha as letras até a palavra nova. Para quando a aba some; com "reduzir
- * movimento", fica só a primeira.
- */
-export function ShuffleWords({
-  words,
-  every = 3000,
-  className = '',
-  sr = true,
-}: {
-  words: string[];
-  every?: number;
-  className?: string;
-  sr?: boolean;
-}) {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (calmMotion() || words.length < 2) return;
-    const t = window.setInterval(() => {
-      if (!document.hidden) setI((n) => (n + 1) % words.length);
-    }, every);
-    return () => window.clearInterval(t);
-  }, [words.length, every]);
-  const word = words[i] ?? words[0] ?? '';
-  const first = i === 0;
-  return (
-    <Shuffle
-      key={word}
-      text={word}
-      className={`st-shuffle--words ${className}`}
-      trigger="mount"
-      hover={false}
-      shuffleTimes={first ? 1 : 3}
-      duration={first ? 420 : 560}
-      stagger={26}
-      charset={first ? '' : 'abcdefghijklmnopqrstuvwxyz'}
-      delay={first ? 150 : 0}
-      sr={sr}
-    />
   );
 }

@@ -635,13 +635,21 @@
   background: #121212;
   transform: translateX(-50%);
 }
+.stc-phone__view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 36px;
+  background: #fff;
+}
 .stc-phone__screen {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
-  border-radius: 36px;
   background: #fff;
+  transform-origin: 0 0;
   opacity: 0;
   transition: opacity var(--cm-dur-slow) var(--cm-ease);
 }
@@ -650,10 +658,10 @@
 }
 .stc-phone__wait {
   position: absolute;
-  inset: 11px;
+  inset: 0;
+  z-index: 1;
   display: grid;
   place-items: center;
-  border-radius: 36px;
   background: #fff;
 }
 
@@ -717,9 +725,7 @@
 .stc-sheet .stc-phone__notch {
   display: none;
 }
-.stc-sheet .stc-phone__screen,
-.stc-sheet .stc-phone__wait {
-  inset: 0;
+.stc-sheet .stc-phone__view {
   border-radius: 0;
 }
 
@@ -880,4 +886,689 @@ html.cm-kb-open .stc-peek {
 .stc-compose__text:focus-visible {
   outline: none;
   box-shadow: none;
+}
+
+/* =================================================================== 0.286
+   Pedido do David: fotos dos itens, mapa pelo CEP, mesas, logo com IA e o panda animado.
+   Laços só com transform (o Safari do iPhone esmaecia a tela com opacidade em laço); entradas
+   únicas podem usar opacidade. Com "reduzir movimento", tudo parado (bloco no fim). */
+
+/* ---------------------------------------------------------------- foto do item */
+label.stc-item__photo {
+  position: relative;
+  cursor: pointer;
+  transition: transform var(--cm-spring-snappy-dur, 0.2s) var(--cm-spring-snappy, ease);
+}
+label.stc-item__photo:active {
+  transform: scale(0.96);
+}
+label.stc-item__photo[data-empty] {
+  border: 1.5px dashed color-mix(in oklab, var(--cm-brand-500) 40%, var(--cm-border-strong));
+  background: var(--cm-surface);
+}
+label.stc-item__photo:hover {
+  background: color-mix(in oklab, var(--cm-brand-500) 10%, var(--cm-surface));
+}
+label.stc-item__photo:focus-within {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: 2px;
+}
+.stc-item__photo img {
+  animation: stc-pop 0.32s var(--cm-spring, ease) both;
+}
+/* Subindo: uma faixa clara passa por cima da foto. */
+label.stc-item__photo[data-sending]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 55%) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: stc-sweep 1.1s ease-in-out infinite;
+}
+@keyframes stc-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes stc-pop {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* ---------------------------------------------------------------- logo com IA */
+.stc-logos {
+  display: flex;
+  gap: 12px;
+}
+.stc-logo[aria-pressed] {
+  border-style: solid;
+  border-color: var(--cm-border-strong);
+  transition:
+    border-color 0.2s var(--cm-ease),
+    transform var(--cm-spring-snappy-dur, 0.2s) var(--cm-spring-snappy, ease);
+}
+.stc-logo[aria-pressed='true'] {
+  border-color: var(--cm-brand-500);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cm-brand-500) 22%, transparent);
+}
+.stc-logo:active {
+  transform: scale(0.97);
+}
+.stc-logo--ai {
+  animation: stc-pop 0.36s var(--cm-spring, ease) both;
+}
+.stc-logo--ai small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: color-mix(in oklab, var(--cm-brand-600) 88%, transparent);
+}
+/* A IA "pintando": um brilho passa pelo logo e a estrelinha gira. */
+.stc-logo__magic {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--cm-brand-600);
+  pointer-events: none;
+}
+.stc-logo__magic i {
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    color-mix(in oklab, var(--cm-brand-200) 70%, transparent) 46%,
+    rgb(255 255 255 / 80%) 50%,
+    color-mix(in oklab, var(--cm-brand-200) 70%, transparent) 54%,
+    transparent 70%
+  );
+  transform: translateX(-70%);
+  animation: stc-paint 1.6s ease-in-out infinite;
+}
+.stc-logo__magic svg {
+  position: relative;
+  animation: stc-twirl 1.6s var(--cm-spring, ease) infinite;
+}
+@keyframes stc-paint {
+  to {
+    transform: translateX(70%);
+  }
+}
+@keyframes stc-twirl {
+  0% {
+    transform: rotate(0) scale(0.8);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.15);
+  }
+  100% {
+    transform: rotate(360deg) scale(0.8);
+  }
+}
+.stc-logos__note {
+  flex-basis: 100%;
+  margin: -6px 0 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.stc-logos__swap {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- lendo / procurando */
+.stc-reading__doc {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  align-content: center;
+  gap: 3px;
+  width: 22px;
+  height: 26px;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 1.5px solid var(--cm-border-strong);
+  border-radius: 5px;
+  background: var(--cm-surface);
+}
+.stc-reading__doc i {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cm-gray-300, var(--cm-border-strong));
+}
+.stc-reading__doc i:nth-child(2) {
+  width: 70%;
+}
+.stc-reading__doc b {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--cm-brand-500);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--cm-brand-500) 60%, transparent);
+  animation: stc-scan 1.2s ease-in-out infinite alternate;
+}
+@keyframes stc-scan {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(20px);
+  }
+}
+
+/* ---------------------------------------------------------------- mapa */
+/* O cartão não recorta nada (overflow fica visível): na conversa do celular (grade de altura
+   fixa) item com overflow hidden ou clip vira linha de altura 0 e o mapa ficava por cima do fim
+   da conversa. Quem arredonda é o próprio mapa (o Leaflet já recorta por dentro). */
+.stc-map {
+  gap: 0;
+  padding: 0;
+}
+.stc-map__canvas {
+  height: 240px;
+  border-radius: 17px 17px 0 0;
+  background: var(--cm-surface-muted);
+}
+.stc-map__label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--cm-border);
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.stc-map__label svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--cm-brand-600);
+}
+.stc-map__label strong {
+  display: block;
+  color: var(--cm-text);
+}
+.stc-pin {
+  background: none;
+  border: 0;
+}
+.stc-pin__drop {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--cm-brand-600);
+  box-shadow: 0 6px 14px -4px rgb(0 0 0 / 45%);
+  transform: rotate(-45deg);
+  transform-origin: 50% 50%;
+  animation: stc-pin-drop 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.stc-pin__head {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
+.stc-pin__ring {
+  position: absolute;
+  left: 8px;
+  bottom: 0;
+  width: 20px;
+  height: 8px;
+  border: 2px solid color-mix(in oklab, var(--cm-brand-600) 70%, transparent);
+  border-radius: 50%;
+  animation: stc-pin-ring 1.8s ease-out 0.6s infinite;
+}
+@keyframes stc-pin-drop {
+  from {
+    transform: translateY(-60px) rotate(-45deg);
+  }
+  to {
+    transform: translateY(0) rotate(-45deg);
+  }
+}
+@keyframes stc-pin-ring {
+  from {
+    transform: scale(0.4);
+    border-color: color-mix(in oklab, var(--cm-brand-600) 70%, transparent);
+  }
+  to {
+    transform: scale(2.4);
+    border-color: transparent;
+  }
+}
+
+/* ---------------------------------------------------------------- mesas */
+.stc-tables {
+  display: grid;
+  gap: 14px;
+}
+.stc-tables__plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 18px 14px;
+  padding: 18px 16px;
+  border-radius: 14px;
+  background: var(--cm-surface-muted);
+}
+.stc-tables__t {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  margin: auto;
+  animation: stc-pop 0.3s var(--cm-spring, ease) both;
+}
+.stc-tables__t[data-seats='6'] {
+  width: 40px;
+}
+.stc-tables__t b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--cm-surface);
+  box-shadow: inset 0 0 0 1px var(--cm-border-strong);
+  color: var(--cm-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* Cadeiras em volta (2, 4 ou 6 lugares). */
+.stc-tables__t i {
+  position: absolute;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--cm-text) 22%, transparent);
+}
+.stc-tables__t i[data-side^='t'],
+.stc-tables__t i[data-side^='b'] {
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 4px;
+}
+.stc-tables__t i[data-side^='t'] {
+  top: -7px;
+}
+.stc-tables__t i[data-side^='b'] {
+  bottom: -7px;
+}
+.stc-tables__t i[data-side$='1'] {
+  left: calc(30% - 6px);
+}
+.stc-tables__t i[data-side$='2'] {
+  left: calc(70% - 6px);
+}
+.stc-tables__t i[data-side='l'],
+.stc-tables__t i[data-side='r'] {
+  top: calc(50% - 6px);
+  width: 4px;
+  height: 12px;
+}
+.stc-tables__t i[data-side='l'] {
+  left: -7px;
+}
+.stc-tables__t i[data-side='r'] {
+  right: -7px;
+}
+.stc-tables__more {
+  display: grid;
+  place-items: center;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+}
+.stc-tables__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.stc-tables__label {
+  color: var(--cm-text);
+  font-weight: 600;
+}
+.stc-tables__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stc-tables__hint {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.stc-step {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-input-bg, var(--cm-surface));
+}
+.stc-step button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--cm-radius-full);
+  background: none;
+  color: var(--cm-text);
+  cursor: pointer;
+}
+.stc-step button:disabled {
+  color: var(--cm-text-subtle, var(--cm-text-muted));
+  cursor: default;
+}
+.stc-step button:not(:disabled):active {
+  transform: scale(0.94);
+}
+.stc-step input {
+  width: 48px;
+  border: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.stc-step input:focus {
+  outline: none;
+}
+
+/* ---------------------------------------------------------------- loja sendo montada */
+.stc-scene {
+  --stc-store: var(--cm-brand-600);
+  position: relative;
+  height: 196px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--stc-store) 7%, var(--cm-surface-muted));
+}
+.stc-scene__sky {
+  position: absolute;
+  inset: 0;
+}
+.stc-scene__cloud {
+  position: absolute;
+  top: 22px;
+  left: -60px;
+  width: 54px;
+  height: 16px;
+  border-radius: 99px;
+  background: var(--cm-surface);
+  box-shadow:
+    14px -8px 0 2px var(--cm-surface),
+    30px -2px 0 0 var(--cm-surface);
+  animation: stc-cloud 16s linear infinite;
+}
+.stc-scene__cloud--b {
+  top: 48px;
+  transform: scale(0.7);
+  animation-duration: 22s;
+  animation-delay: -9s;
+}
+@keyframes stc-cloud {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(640px);
+  }
+}
+.stc-scene__ground {
+  position: absolute;
+  inset: auto 0 0;
+  height: 22px;
+  background: color-mix(in oklab, var(--stc-store) 14%, var(--cm-surface));
+  border-top: 1px solid var(--cm-border);
+}
+.stc-scene__shop {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  width: 216px;
+  margin-left: -72px;
+}
+/* Parede: sobe do chão (etapa 1). */
+.stc-scene__wall {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 78px;
+  padding: 0 16px;
+  border-radius: 4px 4px 0 0;
+  background: var(--cm-surface);
+  box-shadow: inset 0 0 0 1px var(--cm-border-strong);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.5s var(--cm-spring, ease);
+}
+.stc-scene[data-stage='1'] .stc-scene__wall,
+.stc-scene[data-stage='2'] .stc-scene__wall,
+.stc-scene[data-stage='3'] .stc-scene__wall,
+.stc-scene[data-stage='4'] .stc-scene__wall {
+  transform: scaleY(1);
+}
+.stc-scene__window {
+  width: 50px;
+  height: 36px;
+  margin-bottom: 18px;
+  border-radius: 4px;
+  background: var(--cm-surface-muted);
+  box-shadow: inset 0 0 0 1px var(--cm-border-strong);
+  transition: background-color 0.4s var(--cm-ease);
+}
+.stc-scene__door {
+  width: 34px;
+  height: 54px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in oklab, var(--stc-store) 70%, #000);
+}
+/* Vitrine acesa no fim (etapa 4). */
+.stc-scene[data-stage='4'] .stc-scene__window {
+  background: color-mix(in oklab, #ffd36b 70%, var(--cm-surface));
+}
+/* Toldo: as listras caem uma a uma (etapa 2). */
+.stc-scene__awning {
+  display: flex;
+  height: 22px;
+  margin: 0 -8px;
+}
+.stc-scene__awning i {
+  flex: 1;
+  border-radius: 0 0 8px 8px;
+  background: var(--stc-store);
+  transform: translateY(-120px);
+  transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
+  transition-delay: calc(var(--i) * 45ms);
+}
+.stc-scene__awning i:nth-child(even) {
+  background: color-mix(in oklab, var(--stc-store) 12%, #fff);
+}
+.stc-scene[data-stage='2'] .stc-scene__awning i,
+.stc-scene[data-stage='3'] .stc-scene__awning i,
+.stc-scene[data-stage='4'] .stc-scene__awning i {
+  transform: none;
+}
+/* Letreiro com o nome (etapa 3). */
+.stc-scene__sign {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--cm-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--cm-border-strong),
+    0 6px 14px -8px rgb(0 0 0 / 30%);
+  color: var(--cm-text);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translateY(-160px) rotate(-8deg);
+  transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.stc-scene__sign img {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.stc-scene__sign span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stc-scene[data-stage='3'] .stc-scene__sign,
+.stc-scene[data-stage='4'] .stc-scene__sign {
+  transform: none;
+}
+.stc-scene[data-done] .stc-scene__sign {
+  animation: stc-swing 1.2s ease-in-out 2;
+}
+@keyframes stc-swing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-4deg);
+  }
+  70% {
+    transform: rotate(3deg);
+  }
+}
+/* O panda trabalha na frente da loja e pula quando fica pronta. */
+.stc-scene__panda {
+  position: absolute;
+  bottom: 14px;
+  left: calc(50% - 160px);
+  line-height: 0;
+  animation: stc-busy 1.4s ease-in-out infinite;
+}
+.stc-scene[data-done] .stc-scene__panda {
+  animation: stc-hop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 3;
+}
+@keyframes stc-busy {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  25% {
+    transform: translateX(6px) rotate(3deg);
+  }
+  75% {
+    transform: translateX(-4px) rotate(-3deg);
+  }
+}
+@keyframes stc-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(0) scale(1.08, 0.92);
+  }
+  55% {
+    transform: translateY(-26px) scale(0.96, 1.05);
+  }
+}
+/* Confete do "está no ar": cai uma vez, cada pedaço com o seu caminho. */
+.stc-scene__confetti i {
+  --x: calc((var(--i) - 9) * 18px);
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--stc-store);
+  transform: translate(var(--x), 0) rotate(0);
+  animation: stc-confetti 1.8s cubic-bezier(0.25, 0.6, 0.4, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.stc-scene__confetti i:nth-child(3n) {
+  background: #f2b705;
+}
+.stc-scene__confetti i:nth-child(3n + 1) {
+  background: var(--cm-success, #16a34a);
+  width: 9px;
+  height: 7px;
+}
+@keyframes stc-confetti {
+  to {
+    transform: translate(calc(var(--x) * 1.3), 200px) rotate(540deg);
+  }
+}
+
+/* Panda vivo no avatar do "digitando" (mesmo tamanho do desenho parado). */
+.stc-live-avatar {
+  flex: none;
+}
+
+@media (max-width: 560px) {
+  .stc-scene__shop {
+    width: 184px;
+    margin-left: -64px;
+  }
+  .stc-scene__panda {
+    left: calc(50% - 132px);
+  }
+  .stc-map__canvas {
+    height: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stc-item__photo img,
+  label.stc-item__photo[data-sending]::after,
+  .stc-logo--ai,
+  .stc-logo__magic i,
+  .stc-logo__magic svg,
+  .stc-reading__doc b,
+  .stc-pin__drop,
+  .stc-pin__ring,
+  .stc-tables__t,
+  .stc-scene__cloud,
+  .stc-scene__panda,
+  .stc-scene[data-done] .stc-scene__panda,
+  .stc-scene[data-done] .stc-scene__sign,
+  .stc-scene__confetti i {
+    animation: none;
+  }
+  .stc-scene__wall,
+  .stc-scene__awning i,
+  .stc-scene__sign {
+    transition: none;
+  }
+  .stc-scene__confetti {
+    display: none;
+  }
 }

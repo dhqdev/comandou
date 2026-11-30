@@ -1177,17 +1177,6 @@ html:has(.st) {
     transform: translateY(18px);
   }
 }
-.st-lead__ai {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--cm-text);
-  font-weight: 600;
-}
-.st-lead__ai svg {
-  color: var(--cm-brand-600);
-  animation: st-twinkle 2.4s ease-in-out infinite;
-}
 @keyframes st-twinkle {
   0%,
   100% {
