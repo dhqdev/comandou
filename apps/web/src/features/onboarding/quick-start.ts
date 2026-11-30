@@ -107,6 +107,13 @@ export const loadSignup = () => api<Signup>('/menu-import/signup').catch(() => n
 /** Os primeiros passos já começaram sozinhos neste navegador (uma vez só). */
 export const TRIAL_SITE_KEY = 'cm:trial-site';
 export const TRIAL_IMPORT_KEY = 'cm:trial-import';
+/**
+ * Marca "já aplicado" deste teste no navegador. Vai com a data do teste: o mesmo endereço criado
+ * de novo (apagou e criou outra vez com o mesmo nome) é outro teste e aplica de novo (0.287.1:
+ * a marca antiga fazia o restaurante novo cair nas perguntas dos primeiros passos).
+ */
+export const trialSeenKey = (base: string, signup: Signup | null) =>
+  signup?.trial?.trialEndsAt ? `${base}:${signup.trial.trialEndsAt}` : base;
 
 /**
  * Teste criado pelo site: o que os primeiros passos vão abrir sozinhos. "site" é a loja que a IA
@@ -123,10 +130,10 @@ export function trialAuto(signup: Signup | null, aiOn: boolean): 'site' | 'text'
       return false;
     }
   };
-  if (t.aiSite) return seen(TRIAL_SITE_KEY) ? null : 'site';
+  if (t.aiSite) return seen(trialSeenKey(TRIAL_SITE_KEY, signup)) ? null : 'site';
   if (t.sourceKind === 'none' || !t.sourceValue) return null;
   if (!aiOn && t.sourceKind !== 'text') return null;
-  if (seen(TRIAL_IMPORT_KEY)) return null;
+  if (seen(trialSeenKey(TRIAL_IMPORT_KEY, signup))) return null;
   return t.sourceKind === 'text' ? 'text' : 'link';
 }
 
@@ -433,13 +440,17 @@ export async function readSiteDraft(current: Reading | null): Promise<Reading | 
 }
 
 /** O combinado na conversa do site: a loja e o cardápio conferidos, e como vende. */
-export async function readSiteSetup(): Promise<{ reading: Reading; setup: SiteSetup } | null> {
+export async function readSiteSetup(): Promise<{
+  reading: Reading;
+  setup: SiteSetup | null;
+} | null> {
   const [r, inMenu] = await Promise.all([
     api<ReadResult & { found: boolean; setup?: SiteSetup | null }>('/menu-import/site-draft'),
     existingNames(),
   ]);
-  if (!r.found || !r.setup) return null;
-  return { reading: await combine(null, r, inMenu, null), setup: r.setup };
+  // Sem o combinado (falhou ao guardar), aplica o que a IA montou no site do mesmo jeito.
+  if (!r.found) return null;
+  return { reading: await combine(null, r, inMenu, null), setup: r.setup ?? null };
 }
 
 /** Lê o cardápio escrito pela pessoa (um item por linha, com o preço). */

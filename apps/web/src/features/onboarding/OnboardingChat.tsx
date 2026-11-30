@@ -14,6 +14,7 @@ import {
   readSiteSetup,
   storeDraft,
   TRIAL_SITE_KEY,
+  trialSeenKey,
   trialAuto,
   type ApplyResult,
   type Signup,
@@ -117,9 +118,9 @@ async function createTables(
 }
 
 /** O combinado do site já foi aplicado (ou começou) neste navegador. */
-const trialSiteSeen = () => {
+const trialSiteSeen = (sg: Signup) => {
   try {
-    return !!localStorage.getItem(TRIAL_SITE_KEY);
+    return !!localStorage.getItem(trialSeenKey(TRIAL_SITE_KEY, sg));
   } catch {
     return false;
   }
@@ -241,9 +242,19 @@ export function OnboardingChat({
     void Promise.all([loadSignup(), api<StoreSettings>('/store/settings').catch(() => null)]).then(
       async ([sg, st]) => {
         setSignup(sg);
-        // Criado pela conversa do comandou.com: aplica o combinado, sem perguntar de novo.
-        if (canImport && sg?.trial?.setup && !trialSiteSeen()) {
-          void applySetup(sg);
+        // Criado pela conversa do comandou.com: tudo foi perguntado lá (0.287.1, pedido do David:
+        // "faça todas as perguntas direto naquela primeira conversa"). Aqui só aplica, sem
+        // apresentação nem perguntas; já aplicado, só lembra onde ajustar.
+        if (canImport && sg?.trial && (sg.trial.setup || sg.trial.aiSite)) {
+          if (!trialSiteSeen(sg)) void applySetup(sg);
+          else
+            say(
+              [
+                `Oi, ${first}! ${tenantName} já está com tudo o que você combinou comigo no comandou.com.`,
+                'Para mudar alguma coisa, use Cardápio, Loja online e Ajustes.',
+              ],
+              'end',
+            );
           return;
         }
         greet();
@@ -309,7 +320,7 @@ export function OnboardingChat({
    */
   const applySetup = async (sg: Signup) => {
     try {
-      localStorage.setItem(TRIAL_SITE_KEY, '1');
+      localStorage.setItem(trialSeenKey(TRIAL_SITE_KEY, sg), '1');
     } catch {
       /* navegação privada: aplica mesmo assim */
     }
@@ -332,20 +343,20 @@ export function OnboardingChat({
         store,
         got.reading.drafts,
         (label, done, total) => setAuto({ label, done, total }),
-        s.location ?? null,
+        s?.location ?? null,
       );
-      const patch: Partial<StoreSettings> = {
-        acceptsDelivery: s.delivery,
-        acceptsPickup: s.pickup || !s.delivery,
-      };
-      if (s.etaMin && s.etaMax) {
+      const patch: Partial<StoreSettings> = s
+        ? { acceptsDelivery: s.delivery, acceptsPickup: s.pickup || !s.delivery }
+        : {};
+      if (s?.etaMin && s.etaMax) {
         patch.etaMin = s.etaMin;
         patch.etaMax = Math.max(s.etaMin, s.etaMax);
       }
-      const t = s.tables ? s.tableSetup : null;
+      const t = s?.tables ? s.tableSetup : null;
       if (t) patch.tableSelfPickup = t.selfPickup;
       setAuto({ label: 'Ajustando entrega e retirada' });
-      await api('/store/settings', { method: 'PATCH', json: patch }).catch(() => undefined);
+      if (Object.keys(patch).length)
+        await api('/store/settings', { method: 'PATCH', json: patch }).catch(() => undefined);
       const tables = t ? await createTables(t, setAuto) : 0;
       setAuto(null);
       const done = [
@@ -371,14 +382,19 @@ export function OnboardingChat({
       void finish();
     } catch {
       setAuto(null);
-      // A conferência de sempre abre com o que a IA montou no site.
+      // Sem voltar para as perguntas: a próxima vez que abrir, tenta aplicar de novo.
       try {
-        localStorage.removeItem(TRIAL_SITE_KEY);
+        localStorage.removeItem(trialSeenKey(TRIAL_SITE_KEY, sg));
       } catch {
         /* segue */
       }
-      push('bot', 'Não consegui aplicar tudo sozinho. Vamos conferir juntos, é rapidinho.');
-      askMenu();
+      say(
+        [
+          'Não consegui aplicar tudo sozinho agora.',
+          'Feche e abra os Primeiros passos de novo que eu tento outra vez. Se preferir, ajuste direto em Cardápio e Loja online.',
+        ],
+        'end',
+      );
     }
   };
 

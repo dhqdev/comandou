@@ -37,6 +37,7 @@ import {
   trialAuto,
   TRIAL_IMPORT_KEY,
   TRIAL_SITE_KEY,
+  trialSeenKey,
   type ApplyResult,
   type Reading,
   type Signup,
@@ -159,7 +160,10 @@ export function QuickStart({
     if (!what) return;
     auto.current = true;
     try {
-      localStorage.setItem(what === 'site' ? TRIAL_SITE_KEY : TRIAL_IMPORT_KEY, '1');
+      localStorage.setItem(
+        trialSeenKey(what === 'site' ? TRIAL_SITE_KEY : TRIAL_IMPORT_KEY, signup),
+        '1',
+      );
     } catch {
       /* navegação privada: abre mesmo assim */
     }

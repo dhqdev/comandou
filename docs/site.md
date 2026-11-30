@@ -239,6 +239,12 @@ mais bonito com IA e trocar depois nas configurações.
   no ar" quando a obra acabou e o restaurante ficou pronto; criação e pronto são o mesmo cartão,
   para a cena não recomeçar. Já pronto ao abrir (recarregou) ou com "reduzir movimento": aparece
   pronta.
+- **Sem perguntas depois (0.287.2, pedido do David: "faça todas as perguntas direto naquela
+  primeira conversa"):** restaurante criado pelo site (`trial.setup` ou `trial.aiSite`) nunca
+  vê a apresentação nem as perguntas dos Primeiros passos. Aplica sozinho (sem o combinado, aplica
+  o rascunho do site); falhou, avisa e tenta de novo na próxima abertura. A marca de "já
+  aplicado" no navegador leva a data do teste (`trialSeenKey`), porque o mesmo endereço criado de
+  novo é outro teste.
 - **Panda e a loja subindo**: o panda do topo e do "digitando" muda de expressão com a conversa;
   ao criar, `BuildScene.tsx` monta a fachada (parede, toldo, letreiro com o nome e o logo, porta
   e vitrine) e solta confete no fim. Só `transform` (a vitrine acende pela cor de fundo); com

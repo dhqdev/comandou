@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.287.2',
+    date: '2026-11-30',
+    title: 'Sem perguntas de novo depois de criar pelo site',
+    summary:
+      'Quem cria o restaurante pela conversa do comandou.com não passa mais pela apresentação dos Primeiros passos: ao entrar, o sistema só aplica o que foi combinado e mostra o resultado.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Restaurante criado de novo com o mesmo nome (apagou e criou outra vez) caía nas perguntas dos Primeiros passos, porque o navegador lembrava do anterior. Agora cada teste aplica o seu próprio combinado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Restaurante criado pelo site nunca volta para as perguntas: se faltar o combinado, aplica o que a IA montou no site; se algo falhar, avisa e tenta de novo na próxima vez, sem refazer a conversa. Abrir os Primeiros passos depois só lembra onde ajustar.',
+      },
+    ],
+  },
+  {
     version: '0.287.1',
     date: '2026-11-30',
     title: 'O panda constrói a loja na criação',
