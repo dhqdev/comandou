@@ -1,0 +1,123 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { Builder } from './Builder';
+import type { SiteConfig } from './host';
+
+const CONFIG: SiteConfig = {
+  site: true,
+  signup: true,
+  trialDays: 20,
+  demoUrl: null,
+  salesContact: '',
+  ai: true,
+};
+
+beforeAll(() => {
+  // O jsdom não tem matchMedia; "reduzir movimento" ligado deixa o panda e o campo parados.
+  window.matchMedia ??= ((query: string) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+});
+
+/** O CSS do site sem comentários, com o corpo de cada @keyframes e o de "reduzir movimento". */
+function siteCss() {
+  const css = ['site.css', 'landing.css']
+    .map((f) => readFileSync(join(__dirname, f), 'utf8'))
+    .join('\n')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const block = (at: number) => {
+    const open = css.indexOf('{', at);
+    let depth = 0;
+    for (let j = open; j < css.length; j++) {
+      if (css[j] === '{') depth++;
+      else if (css[j] === '}' && --depth === 0) return css.slice(open + 1, j);
+    }
+    return '';
+  };
+  const at = (name: string) => css.indexOf(`@keyframes ${name} {`);
+  const keyframes = (name: string) => (at(name) < 0 ? '' : block(at(name)));
+  const reduce = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)/g)]
+    .map((m) => block(m.index))
+    .join('\n');
+  return { css, keyframes, reduce };
+}
+
+/*
+ * Topo do site (0.285.2, pedido do dono): sem o celular ao lado, a barra de criar fica no meio e
+ * ganha os efeitos (luz no contorno, halo, brilho no botão e o panda espiando).
+ */
+describe('Barra de criar do topo do site', () => {
+  afterEach(cleanup);
+
+  it('fica pronta (contorno aceso, brilho no botão) só com algo para mandar', () => {
+    const { container } = render(<Builder config={CONFIG} />);
+    const bar = container.querySelector('.st-build')!;
+    const field = screen.getByLabelText('Conte sobre o seu restaurante');
+    expect(bar).not.toHaveAttribute('data-ready');
+    expect(screen.getByRole('button', { name: /Criar meu restaurante/ })).toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: 'Pastel de carne 12' } });
+    expect(bar).toHaveAttribute('data-ready');
+    expect(screen.getByRole('button', { name: /Criar com IA/ })).toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: '   ' } });
+    expect(bar).not.toHaveAttribute('data-ready');
+  });
+
+  it('o panda espia atrás da barra, fica feliz com o anexo e dorme com o cadastro fechado', () => {
+    const { container, unmount } = render(<Builder config={CONFIG} />);
+    const panda = () => container.querySelector('.st-build__peek svg');
+    expect(panda()).toHaveAttribute('data-mood', 'idle');
+    const input = container.querySelector<HTMLInputElement>('input[type=file]')!;
+    fireEvent.change(input, {
+      target: { files: [new File(['x'], 'cardapio.png', { type: 'image/png' })] },
+    });
+    expect(screen.getByText('Foto')).toBeInTheDocument();
+    expect(container.querySelector('.st-build')).toHaveAttribute('data-ready');
+    expect(panda()).toHaveAttribute('data-mood', 'happy');
+    unmount();
+
+    const closed = render(<Builder config={{ ...CONFIG, signup: false }} />);
+    expect(closed.container.querySelector('.st-build__peek svg')).toHaveAttribute(
+      'data-mood',
+      'sleep',
+    );
+    expect(screen.getByLabelText('Conte sobre o seu restaurante')).toBeDisabled();
+  });
+
+  it('os efeitos só mexem em transform (a luz é um ângulo registrado) e param quando precisa', () => {
+    const { css, keyframes, reduce } = siteCss();
+    expect(css).toMatch(/@property --st-beam\s*{[^}]*syntax:\s*'<angle>'/);
+    // Em laço, nada de opacidade (no iPhone o Safari esmaecia a tela inteira): só transform e o
+    // ângulo da luz.
+    for (const name of ['st-beam', 'st-halo', 'st-shine', 'st-twinkle']) {
+      const props = [...keyframes(name).matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
+      expect(props.length, name).toBeGreaterThan(0);
+      expect(
+        props.every((p) => p === 'transform' || p === '--st-beam'),
+        name,
+      ).toBe(true);
+    }
+    // Com "reduzir movimento", tudo parado.
+    for (const sel of [
+      '.st-build__beam',
+      '.st-build__halo::before',
+      '.st-hero .st-build__go::after',
+      '.st-build__spark',
+    ])
+      expect(reduce, sel).toContain(sel);
+    // Fora da tela, pausado.
+    expect(css).toMatch(
+      /\.st-build\[data-off\] \.st-build__beam,[\s\S]*?animation-play-state:\s*paused/,
+    );
+  });
+});

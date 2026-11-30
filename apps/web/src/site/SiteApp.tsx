@@ -34,24 +34,15 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from 'react';
-import {
-  applyTheme,
-  Button,
-  LivePanda,
-  Mascot,
-  Modal,
-  type ButtonProps,
-  type PandaMood,
-} from '../design-system';
+import { applyTheme, Button, LivePanda, Mascot, Modal, type ButtonProps } from '../design-system';
 import { lazyPage } from '../lib/lazy-page';
 import { SANDBOX_MSG, sandboxScreenOf, SITE_MSG } from '../lib/sandbox';
 import { brl } from '../lib/money';
 import { contactHref, INCLUDED_IN_ALL, type PublicPlan } from '../pages/pricing-data';
-import { Builder, FIRST_LOOK } from './Builder';
+import { Builder } from './Builder';
 import { goTo, RollIn, RollingValue, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
 import { useReadingBar, useScrollProgress, useSmoothScroll } from './motion';
-import { PhoneMock, type Look } from './PhoneMock';
 import { Shuffle, ShuffleWords } from './Shuffle';
 import {
   APP_FEATURES,
@@ -85,8 +76,8 @@ const DemoStore = lazyPage(
 
 /**
  * Site público do Comandou (comandou.com). Minimalista, com movimento de propósito: os títulos
- * com o Shuffle do React Bits, o celular do topo com o cardápio de uma lanchonete de verdade e a
- * lanchonete de demonstração (/demo) para testar na hora.
+ * com o Shuffle do React Bits, a barra de criar no meio do topo (com luz no contorno e o panda
+ * espiando) e a lanchonete de demonstração (/demo) para testar na hora.
  * Tudo com os tokens do sistema; com "reduzir movimento" ligado, a página fica parada.
  */
 export function SiteApp() {
@@ -204,27 +195,6 @@ function SectionHead({ title, text, center }: { title: string; text?: string; ce
         <Shuffle text={title} />
       </h2>
       {text && <p>{text}</p>}
-    </div>
-  );
-}
-
-/**
- * O celular da loja no topo (mostra os itens que a pessoa escreve no campo). Sem os cartões de
- * pedidos e vendas flutuando nem o giro com o mouse (0.282, David: "tira essas animações do lado"):
- * a loja de verdade aparece na conversa de criar, ao lado.
- */
-function Stage({ look, mood }: { look: Look; mood: PandaMood }) {
-  return (
-    <div className="st-stage st-stage--still">
-      <div className="st-stage__world">
-        <span className="st-stage__floor" aria-hidden />
-        <div className="st-stage__phone">
-          <div className="st-stage__peek">
-            <LivePanda size={84} mood={mood} title="Panda do Comandou" />
-          </div>
-          <PhoneMock look={look} />
-        </div>
-      </div>
     </div>
   );
 }
@@ -607,8 +577,6 @@ function NavLink({ href, label, onPick }: { href: string; label: string; onPick?
 function Landing() {
   const [config, setConfig] = useState<SiteConfig | null>(null);
   const [plan, setPlan] = useState<PublicPlan | null>(null);
-  const [look, setLook] = useState<Look>(FIRST_LOOK);
-  const [mood, setMood] = useState<PandaMood>('idle');
   const [enter, setEnter] = useState(false);
   const [menu, setMenu] = useState(false);
   // Menu solto: depois de rolar um pouco, fica mais compacto e com sombra.
@@ -619,11 +587,9 @@ function Landing() {
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
-  const calm = useRef<number | undefined>(undefined);
   useReveal();
   useSmoothScroll();
   const bar = useReadingBar<HTMLElement>();
-  const hero = useScrollProgress<HTMLElement>('leave');
 
   useEffect(() => {
     document.title = 'Comandou · Seu restaurante no ar em minutos';
@@ -642,14 +608,6 @@ function Landing() {
       })
       .catch(() => undefined);
   }, []);
-
-  // O panda reage (achou o site, a IA montou, criou o restaurante) e volta ao normal sozinho.
-  const react = (m: PandaMood) => {
-    window.clearTimeout(calm.current);
-    setMood(m);
-    if (m !== 'idle' && m !== 'thinking')
-      calm.current = window.setTimeout(() => setMood('idle'), 2600);
-  };
 
   // Os dias de teste vêm do plano (Super Admin › Planos): o mesmo tempo do sistema todo.
   const days = config?.trialDays ?? 0;
@@ -719,49 +677,46 @@ function Landing() {
       </header>
 
       <main id="topo">
-        <section className="st-hero" ref={hero}>
-          <div className="st-hero__text">
-            <h1 className="st-h1">
-              <span className="cm-sr-only">Seu restaurante no ar em minutos.</span>
-              <span className="st-h1__vis" aria-hidden>
-                <span className="st-h1__row st-h1__swap">
-                  <ShuffleWords words={HERO_WORDS} sr={false} />
-                </span>
-                <span className="st-h1__row">
-                  <Shuffle text="no ar" trigger="mount" delay={260} hover={false} sr={false} />{' '}
-                  <span className="st-h1__soft">
-                    <Shuffle text="em minutos." trigger="mount" delay={380} sr={false} />
-                  </span>
+        {/* Topo centralizado (0.285.2, pedido do dono): sem o celular ao lado, a barra de criar
+            é a peça do meio da tela. */}
+        <section className="st-hero">
+          <h1 className="st-h1">
+            <span className="cm-sr-only">Seu restaurante no ar em minutos.</span>
+            <span className="st-h1__vis" aria-hidden>
+              <span className="st-h1__row st-h1__swap">
+                <ShuffleWords words={HERO_WORDS} sr={false} />
+              </span>
+              <span className="st-h1__row">
+                <Shuffle text="no ar" trigger="mount" delay={260} hover={false} sr={false} />{' '}
+                <span className="st-h1__soft">
+                  <Shuffle text="em minutos." trigger="mount" delay={380} sr={false} />
                 </span>
               </span>
-            </h1>
-            <p className="st-lead">
-              Cardápio online, PDV, salão, cozinha, caixa e os pedidos do iFood num sistema só.{' '}
-              {config?.ai ? (
-                <span className="st-lead__ai">
-                  <Sparkles size={16} aria-hidden /> Mande o que tiver (link, cardápio, logo, CNPJ)
-                  e a IA monta a loja.
-                </span>
-              ) : (
-                'Mande o seu link ou os itens com o preço e o Comandou monta o resto.'
-              )}
-            </p>
-            <Builder config={config} onLook={setLook} onMood={react} />
-            <ul className="st-hero__facts">
-              <li>
-                <Check size={15} aria-hidden /> {free}, sem cartão
-              </li>
-              <li>
-                <Check size={15} aria-hidden /> Sem limite de pedidos
-              </li>
-              <li>
-                <Check size={15} aria-hidden /> Funciona sem internet
-              </li>
-            </ul>
-          </div>
-          <div className="st-hero__art">
-            <Stage look={look} mood={mood} />
-          </div>
+            </span>
+          </h1>
+          <p className="st-lead">
+            Cardápio online, PDV, salão, cozinha, caixa e os pedidos do iFood num sistema só.{' '}
+            {config?.ai ? (
+              <span className="st-lead__ai">
+                <Sparkles size={16} aria-hidden /> Mande o que tiver (link, cardápio, logo, CNPJ) e
+                a IA monta a loja.
+              </span>
+            ) : (
+              'Mande o seu link ou os itens com o preço e o Comandou monta o resto.'
+            )}
+          </p>
+          <Builder config={config} />
+          <ul className="st-hero__facts">
+            <li>
+              <Check size={15} aria-hidden /> {free}, sem cartão
+            </li>
+            <li>
+              <Check size={15} aria-hidden /> Sem limite de pedidos
+            </li>
+            <li>
+              <Check size={15} aria-hidden /> Funciona sem internet
+            </li>
+          </ul>
         </section>
 
         <section

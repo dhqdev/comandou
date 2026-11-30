@@ -286,78 +286,13 @@ export const APP_ORDERS: {
   },
 ];
 
-/**
- * Pedidos que chegam no quadro do topo do site, um de cada canal, em roda: mesa, balcão,
- * cardápio online e aplicativos caindo no mesmo lugar.
- */
-export const HERO_ORDERS: { ch: string; hue: Hue; n: string; items: string; total: number }[] = [
-  { ch: 'iFood', hue: 'rose', n: '7421', items: '2× Smash duplo, Batata', total: 71.8 },
-  { ch: 'Mesa 4', hue: 'blue', n: '128', items: 'Combo Clássico, Limonada', total: 54.9 },
-  { ch: 'Cardápio online', hue: 'teal', n: '129', items: 'Fumaça (o da casa)', total: 38.9 },
-  { ch: '99Food', hue: 'amber', n: '3108', items: '3× Smash duplo', total: 98.7 },
-  { ch: 'Balcão', hue: 'slate', n: '130', items: 'Batata frita, Refri', total: 25 },
-  { ch: 'Keeta', hue: 'green', n: '5530', items: 'Combo Fumaça', total: 49.9 },
-  { ch: 'Mesa 7', hue: 'blue', n: '131', items: '2× Fumaça, 2× Limonada', total: 101.8 },
-  { ch: 'Rappi', hue: 'violet', n: '9914', items: 'Smash duplo', total: 32.9 },
-];
-
+/** Item escrito pela pessoa ("X-Burger 28,90"): nome e, quando veio, o preço. */
 export interface MockItem {
   name: string;
-  desc?: string;
   price?: string;
-  photo?: string;
-  /** Selo pequeno em cima da foto ("Mais pedido"). */
-  badge?: string;
 }
 
-/**
- * Loja de exemplo do celular do topo (antes de a pessoa colar o link dela): a Fumaça Burger, a
- * mesma da lanchonete de demonstração (/demo), com as fotos de verdade (public/site/food).
- */
-export const SAMPLE_STORE = {
-  name: 'Fumaça Burger & Co.',
-  tagline: 'Burger na brasa, do jeito certo',
-  logo: '/site/food/logo.webp',
-  cover: '/site/food/capa-sm.webp',
-  chips: ['Mais pedidos', 'Burgers', 'Porções', 'Shakes'],
-};
-
-/** Cardápio de exemplo do celular do topo. Os dois primeiros vão em destaque, com foto grande. */
-export const SAMPLE_ITEMS: MockItem[] = [
-  {
-    name: 'Smash duplo',
-    desc: 'Dois smash de 90 g, cheddar derretido e picles',
-    price: '36,90',
-    photo: '/site/food/burger-smash-sm.webp',
-    badge: 'Mais pedido',
-  },
-  {
-    name: 'Fumaça (o da casa)',
-    desc: 'Blend de 160 g na brasa, cheddar e bacon',
-    price: '44,90',
-    photo: '/site/food/burger-fumaca-sm.webp',
-  },
-  {
-    name: 'Batata com cheddar e bacon',
-    desc: 'Cheddar cremoso e farofa de bacon',
-    price: '34,90',
-    photo: '/site/food/porcao-cheddar-bacon-sm.webp',
-  },
-  {
-    name: 'Milk-shake de chocolate',
-    desc: 'Chocolate belga batido na hora, 400 ml',
-    price: '22,90',
-    photo: '/site/food/shake-chocolate-sm.webp',
-  },
-  {
-    name: 'Brownie com sorvete',
-    desc: 'Quentinho, com sorvete de creme e calda',
-    price: '26,90',
-    photo: '/site/food/sobremesa-brownie-sorvete-sm.webp',
-  },
-];
-
-/** "X-Burger 28,90" por linha vira item com preço (a prévia do celular enquanto a pessoa digita). */
+/** "X-Burger 28,90" por linha vira item com preço (conversa de criar sem IA, `/criar`). */
 export function parseItems(text: string, max = 6): MockItem[] {
   return text
     .split(/\n|;/)

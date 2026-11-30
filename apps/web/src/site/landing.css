@@ -100,16 +100,28 @@ html.lenis {
 }
 
 /* ---------------------------------------------------------------- topo */
+/*
+ * Topo no meio (0.285.2, pedido do dono: "tirar completamente o celular... deixar no centro a
+ * barra de envio... efeitos bem bonitos, ela será o centro do início do site"): título, frase e a
+ * barra de criar centralizados, sem o celular ao lado.
+ */
 .st-hero {
-  display: grid;
-  gap: clamp(40px, 6vw, 72px);
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   width: min(100% - 2 * var(--st-pad), var(--st-max));
   margin: 0 auto;
-  padding: clamp(48px, 7vw, 88px) 0 clamp(24px, 4vw, 48px);
+  padding: clamp(40px, 7vw, 80px) 0 clamp(28px, 4vw, 56px);
+  text-align: center;
+}
+@media (min-width: 761px) and (min-height: 700px) {
+  .st-hero {
+    min-height: min(880px, calc(100svh - 76px));
+  }
 }
 .st-h1 {
-  font-size: clamp(2.5rem, 5.2vw, 4.1rem);
+  font-size: clamp(2rem, 8.6vw, 4.5rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.05em;
@@ -125,11 +137,12 @@ html.lenis {
   color: var(--cm-gray-400);
 }
 .st-lead {
-  max-width: 540px;
+  max-width: 640px;
   margin-top: 22px !important;
   font-size: clamp(1.0625rem, 1.5vw, 1.1875rem);
   line-height: 1.55;
   color: var(--cm-text-muted);
+  text-wrap: balance;
   animation: st-rise 0.6s var(--cm-spring) 0.35s both;
 }
 .st-lead__ai {
@@ -140,63 +153,224 @@ html.lenis {
   margin-right: 2px;
 }
 
-/* A barra de criar: um quadro só com a escolha em cima e o campo com o botão numa linha. */
+/*
+ * A barra de criar, peça central do topo e a única do site com luz no contorno e halo (exceção
+ * pedida pelo dono na 0.285.2; não leve para outros cartões). Camadas, de trás para a frente: o halo laranja
+ * embaixo, o panda espiando, a moldura com a luz que dá a volta e o campo. A luz é um ângulo
+ * registrado (`--st-beam`) numa camada só dela; o halo, o panda e o brilho do botão só mexem em
+ * transform e opacity. Com foco, com algo escrito ou arrastando arquivo (`data-ready`,
+ * `data-drag`), o contorno inteiro esquenta, o halo acende e o panda sobe um pouco. Fora da tela
+ * tudo para (`data-off`); com "reduzir movimento", fica parado.
+ */
+@property --st-beam {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --st-ring {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgb(24 24 27 / 12%);
+}
 .st-hero .st-build {
-  width: min(100%, 600px);
-  margin-top: 32px;
-  padding: 8px;
-  border: 1px solid var(--cm-border-strong);
-  border-radius: 20px;
-  background: var(--cm-surface);
+  --st-ring: color-mix(in oklab, var(--cm-brand-500) 16%, var(--cm-border-strong));
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 760px);
+  margin-top: clamp(44px, 5.5vw, 56px);
   text-align: left;
-  box-shadow:
-    0 1px 0 rgb(24 24 27 / 3%),
-    0 24px 48px -32px rgb(24 24 27 / 35%);
-  transition:
-    border-color var(--cm-dur) var(--cm-ease),
-    box-shadow var(--cm-dur) var(--cm-ease);
+  transition: --st-ring 0.4s var(--cm-ease);
   animation: st-rise 0.6s var(--cm-spring) 0.5s both;
 }
-.st-hero .st-build:focus-within {
-  border-color: var(--cm-brand-500);
+.st-hero .st-build:focus-within,
+.st-hero .st-build[data-ready],
+.st-hero .st-build[data-drag] {
+  --st-ring: color-mix(in oklab, var(--cm-brand-400) 58%, transparent);
+}
+
+/* Halo: luz laranja difusa atrás e embaixo da barra, que respira devagar. */
+.st-build__halo {
+  position: absolute;
+  z-index: 0;
+  inset: 6% -6% -32%;
+  pointer-events: none;
+  opacity: 0.7;
+  transform: scale(0.95);
+  transition:
+    opacity 0.45s var(--cm-ease),
+    transform 0.6s var(--cm-spring-smooth);
+}
+.st-build__halo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      closest-side at 26% 58%,
+      color-mix(in oklab, var(--cm-brand-300) 58%, transparent),
+      color-mix(in oklab, var(--cm-brand-300) 22%, transparent) 50%,
+      transparent
+    ),
+    radial-gradient(
+      closest-side at 74% 54%,
+      color-mix(in oklab, var(--cm-brand-500) 42%, transparent),
+      color-mix(in oklab, var(--cm-brand-500) 14%, transparent) 50%,
+      transparent
+    ),
+    radial-gradient(
+      closest-side at 50% 66%,
+      color-mix(in oklab, var(--cm-brand-200) 85%, transparent),
+      transparent
+    );
+  animation: st-halo 7s ease-in-out infinite alternate;
+}
+@keyframes st-halo {
+  from {
+    transform: translate3d(-2.5%, 0, 0) scale(0.97, 0.92);
+  }
+  to {
+    transform: translate3d(2.5%, -4%, 0) scale(1.03, 1.06);
+  }
+}
+.st-hero .st-build:focus-within .st-build__halo,
+.st-hero .st-build[data-ready] .st-build__halo {
+  opacity: 1;
+  transform: scale(1.02);
+}
+.st-hero .st-build[data-drag] .st-build__halo {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+/* O panda espia por trás da barra (a moldura cobre o resto dele) e sobe um pouco com o foco. */
+.st-build__peek {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: clamp(22px, 6%, 48px);
+  line-height: 0;
+  transform: translateY(-66%);
+  transition: transform 0.45s var(--cm-spring);
+}
+.st-hero .st-build:focus-within .st-build__peek,
+.st-hero .st-build[data-ready] .st-build__peek {
+  transform: translateY(-76%);
+}
+
+/* Moldura: a linha fina da barra (`--st-ring`) com a luz que dá a volta por cima. */
+.st-build__frame {
+  position: relative;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: 24px;
+  background: var(--st-ring);
   box-shadow:
-    var(--cm-focus),
-    0 24px 48px -32px rgb(24 24 27 / 35%);
+    0 1px 2px rgb(24 24 27 / 4%),
+    0 30px 60px -34px color-mix(in oklab, var(--cm-brand-900) 34%, transparent);
 }
-.st-hero .st-build__form {
-  gap: 8px;
-  margin-top: 8px;
+.st-build__beam {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--st-beam, 0deg),
+    transparent 0deg 228deg,
+    color-mix(in oklab, var(--cm-brand-300) 55%, transparent) 300deg,
+    var(--cm-brand-500) 350deg,
+    transparent 360deg
+  );
+  filter: drop-shadow(0 0 5px color-mix(in oklab, var(--cm-brand-500) 50%, transparent));
+  animation: st-beam 6.5s linear infinite;
+  will-change: transform;
 }
-.st-hero .st-input {
-  height: 54px;
-  border-color: transparent;
-  border-radius: 13px;
-  background: var(--cm-surface-muted);
+@keyframes st-beam {
+  to {
+    --st-beam: 360deg;
+  }
 }
-.st-hero .st-input:focus {
-  border-color: transparent;
-  box-shadow: none;
+.st-build__in {
+  position: relative;
+  border-radius: 22.5px;
   background: var(--cm-surface);
 }
-.st-hero .st-input--area {
-  min-height: 112px;
-  resize: none;
+
+/* O campo dentro da moldura: sem linha nem sombra próprias (a moldura já tem). */
+.st-hero .st-compose {
+  padding: 12px 12px 8px;
+  border: 0;
+  border-radius: 22.5px 22.5px 0 0;
+  background: transparent;
+  box-shadow: none;
+}
+.st-hero .st-compose:focus-within,
+.st-compose__text:focus-visible {
+  box-shadow: none;
+}
+.st-hero .st-compose__text {
+  min-height: 88px;
+  padding: 6px 8px;
+  font-size: 1.125rem;
+  caret-color: var(--cm-brand-600);
+}
+@supports (field-sizing: content) {
+  .st-hero .st-compose__text {
+    resize: none;
+  }
+}
+.st-hero .st-compose__drop {
+  border-radius: 20px;
 }
 .st-hero .st-build__go {
-  align-self: flex-end;
-  min-height: 54px;
-  border-radius: 13px;
+  overflow: hidden;
+  min-height: 48px;
+  border-radius: 14px;
 }
 .st-hero .st-build__under {
   min-height: 0;
   margin: 0;
-  padding: 10px 8px 4px;
+  padding: 0 20px 14px;
 }
+
+/* Com o que mandar, um brilho passa pelo botão de tempos em tempos e a estrelinha pisca. */
+.st-hero .st-build__go::after {
+  content: '';
+  position: absolute;
+  inset: -2px auto -2px 0;
+  width: 46%;
+  background: linear-gradient(100deg, transparent 12%, rgb(255 255 255 / 42%) 50%, transparent 88%);
+  transform: translateX(-130%) skewX(-18deg);
+  pointer-events: none;
+}
+.st-hero .st-build[data-ready] .st-build__go:not(:disabled)::after {
+  animation: st-shine 3.4s cubic-bezier(0.45, 0, 0.25, 1) 0.3s infinite;
+}
+@keyframes st-shine {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  36%,
+  100% {
+    transform: translateX(330%) skewX(-18deg);
+  }
+}
+.st-build__spark {
+  animation: st-twinkle 2.4s ease-in-out infinite;
+}
+
+/* Fora da tela, nada anima. */
+.st-build[data-off] .st-build__beam,
+.st-build[data-off] .st-build__halo::before,
+.st-build[data-off] .st-build__go::after,
+.st-build[data-off] .st-build__spark {
+  animation-play-state: paused;
+}
+
 .st-hero__facts {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px 22px;
-  margin: 22px 0 0;
+  margin: 26px 0 0;
   padding: 0 4px;
   list-style: none;
   font-size: var(--cm-text-sm);
@@ -212,137 +386,44 @@ html.lenis {
   color: var(--cm-success);
 }
 
-/* ---------------------------------------------------------------- palco 3D do topo */
-.st-hero__art {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  animation: st-fade 0.8s var(--cm-ease) 0.2s both;
+@media (max-width: 620px) {
+  .st-hero .st-build {
+    margin-top: 44px;
+  }
+  .st-build__frame {
+    border-radius: 20px;
+  }
+  .st-build__in {
+    border-radius: 18.5px;
+  }
+  .st-hero .st-compose {
+    padding: 10px 10px 6px;
+    border-radius: 18.5px 18.5px 0 0;
+  }
+  .st-hero .st-compose__text {
+    min-height: 76px;
+    font-size: 1.0625rem;
+  }
+  .st-hero .st-build__under {
+    padding: 0 16px 12px;
+  }
+  .st-build__halo {
+    inset: 8% -3% -20%;
+  }
+  .st-build__peek {
+    right: 18px;
+  }
+  .st-build__peek svg {
+    width: 52px;
+    height: 52px;
+  }
+  .st-hero__facts {
+    flex-direction: column;
+    align-items: center;
+  }
 }
-.st-stage {
-  --tx: 0;
-  --ty: 0;
-  position: relative;
-  width: 100%;
-  max-width: 560px;
-  height: 660px;
-  perspective: 1600px;
-  perspective-origin: 50% 40%;
-}
-.st-stage__world {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform: rotateX(calc(8deg - var(--ty) * 5deg)) rotateY(calc(-14deg + var(--tx) * 9deg))
-    rotateZ(1deg) translateY(calc(var(--p, 0) * -40px));
-  will-change: transform;
-}
-/* Um disco bem claro atrás e a sombra no chão dão o lugar onde o celular está. */
-.st-stage__world::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  width: 460px;
-  height: 460px;
-  margin: -230px 0 0 -230px;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--cm-brand-500) 7%, var(--cm-surface));
-  border: 1px solid color-mix(in oklab, var(--cm-brand-500) 12%, transparent);
-  transform: translateZ(-160px);
-}
-.st-stage__floor {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  width: 300px;
-  height: 46px;
-  margin-left: -170px;
-  border-radius: 50%;
-  background: rgb(24 24 27 / 22%);
-  filter: blur(22px);
-  transform: translateZ(-40px);
-}
-.st-stage__phone {
-  position: absolute;
-  left: 32%;
-  top: 22px;
-  margin-left: -150px;
-  transform: translateZ(0);
-  transform-style: preserve-3d;
-}
-.st-stage__phone .st-phone {
-  width: 300px;
-  box-shadow:
-    0 0 0 1px #2a2a2e,
-    inset 0 0 0 1.5px #3a3a40,
-    0 50px 80px -40px rgb(24 24 27 / 55%);
-}
-.st-stage__peek {
-  position: absolute;
-  top: -50px;
-  left: 50%;
-  margin-left: -44px;
-  transform: translateZ(-30px);
-}
-/* Cartões que flutuam na frente do celular, cada um numa camada (translateZ) e num ritmo. */
-.st-live,
-.st-stage__chip {
-  position: absolute;
-  transform-style: preserve-3d;
-}
-.st-live {
-  right: -72px;
-  top: 214px;
-  width: 248px;
-  display: grid;
-  gap: 12px;
-  transform: translateZ(110px);
-}
-.st-live__card,
-.st-stage__chip {
-  border: 1px solid var(--cm-border);
-  border-radius: 18px;
-  background: var(--cm-surface);
-  box-shadow:
-    0 1px 2px rgb(24 24 27 / 5%),
-    0 30px 50px -28px rgb(24 24 27 / 38%);
-}
-.st-live__card {
-  overflow: hidden;
-  animation: st-float 6s ease-in-out infinite;
-}
-.st-live__day {
-  display: grid;
-  gap: 2px;
-  padding: 14px 16px;
-  transform: translateZ(40px);
-  animation-duration: 7s;
-  animation-delay: -2s;
-}
-.st-live__day > span {
-  font-size: var(--cm-text-xs);
-  color: var(--cm-text-subtle);
-}
-.st-live__day strong {
-  font-size: 1.5rem;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  animation: st-up 0.3s var(--cm-spring) both;
-}
-.st-live__day small {
-  font-size: var(--cm-text-xs);
-  color: var(--cm-text-muted);
-}
-.st-live__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--cm-border);
-  font-size: var(--cm-text-sm);
-}
-.st-live__bar span,
+
+/* "Ao vivo" com a bolinha que pulsa (fila dos aplicativos). */
 .st-live-dot {
   display: inline-flex;
   align-items: center;
@@ -350,7 +431,6 @@ html.lenis {
   font-size: var(--cm-text-xs);
   color: var(--cm-text-muted);
 }
-.st-live__bar i,
 .st-live-dot i {
   width: 7px;
   height: 7px;
@@ -361,159 +441,6 @@ html.lenis {
 @keyframes st-pulse {
   50% {
     transform: scale(0.6);
-  }
-}
-.st-live ul {
-  position: relative;
-  height: 186px;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  list-style: none;
-}
-.st-live li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--cm-border);
-  background: var(--cm-surface);
-}
-.st-live li.is-new {
-  animation: st-in-row 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes st-in-row {
-  from {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
-}
-.st-live__ch {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--cm-text-sm);
-  font-weight: 600;
-}
-.st-live__ch::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--hue);
-}
-.st-live__st {
-  justify-self: end;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-}
-.st-live__st[data-tone='new'] {
-  background: var(--cm-brand-50);
-  color: var(--cm-brand-700);
-}
-.st-live__st[data-tone='cook'] {
-  background: var(--cm-warning-bg);
-  color: var(--cm-warning);
-}
-.st-live__st[data-tone='ready'] {
-  background: var(--cm-success-bg);
-  color: var(--cm-success);
-}
-.st-live__items {
-  font-size: var(--cm-text-xs);
-  color: var(--cm-text-subtle);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.st-live__val {
-  font-size: var(--cm-text-sm);
-  font-variant-numeric: tabular-nums;
-}
-.st-stage__chip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px 10px 10px;
-  animation: st-float 5.5s ease-in-out -1s infinite;
-}
-.st-stage__chip--pix {
-  left: -6px;
-  top: 108px;
-  transform: translateZ(150px);
-}
-.st-stage__chip span:last-child {
-  display: grid;
-}
-.st-stage__chip strong {
-  font-size: var(--cm-text-sm);
-}
-.st-stage__chip small {
-  font-size: var(--cm-text-xs);
-  color: var(--cm-text-subtle);
-}
-.st-stage__ok {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--cm-success-bg);
-  color: var(--cm-success);
-}
-
-@media (min-width: 1080px) {
-  .st-hero {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    min-height: min(820px, calc(100svh - 80px));
-  }
-}
-@media (max-width: 1079px) {
-  .st-hero {
-    text-align: center;
-  }
-  .st-h1 {
-    font-size: clamp(1.9rem, 9.2vw, 4.1rem);
-  }
-  .st-hero__text {
-    display: grid;
-    justify-items: center;
-  }
-  .st-hero .st-build {
-    margin-inline: auto;
-  }
-  .st-hero__facts {
-    justify-content: center;
-  }
-}
-@media (max-width: 620px) {
-  .st-stage {
-    height: 668px;
-    max-width: 380px;
-  }
-  .st-stage__world {
-    transform: rotateX(8deg) rotateY(-10deg) translateY(calc(var(--p, 0) * -30px));
-  }
-  .st-stage__world::before {
-    width: 340px;
-    height: 340px;
-    margin: -170px 0 0 -170px;
-  }
-  .st-stage__phone {
-    left: 50%;
-    margin-left: -136px;
-  }
-  .st-stage__phone .st-phone {
-    width: 272px;
-  }
-  .st-live {
-    display: none;
-  }
-  .st-stage__chip--pix {
-    left: 10px;
-    top: 70px;
   }
 }
 
@@ -1398,14 +1325,19 @@ html.lenis {
   .st-lead,
   .st-hero .st-build,
   .st-hero__facts,
-  .st-hero__art,
-  .st-live__card,
-  .st-stage__chip,
+  .st-build__beam,
+  .st-build__halo::before,
+  .st-hero .st-build__go::after,
+  .st-build__spark,
   .st-end__panda,
-  .st-live__bar i,
   .st-live-dot i,
   .st-tour__view img {
     animation: none;
+  }
+  .st-hero .st-build,
+  .st-build__halo,
+  .st-build__peek {
+    transition: none;
   }
   .st-tour__frame {
     transform: none;
@@ -1418,9 +1350,6 @@ html.lenis {
     opacity: 1;
     transform: none;
     transition: none;
-  }
-  .st-phone__scan {
-    display: none;
   }
 }
 
@@ -1476,20 +1405,4 @@ button.st-tour__open {
   .st-tour__expand {
     display: none;
   }
-}
-
-/* Campo único dentro do quadro do topo: o quadro já tem a linha e o foco (sem moldura dupla). */
-.st-hero .st-compose {
-  padding: 6px 6px 2px;
-  border: 0;
-  box-shadow: none;
-}
-.st-hero .st-compose:focus-within {
-  box-shadow: none;
-}
-.st-compose__text:focus-visible {
-  box-shadow: none;
-}
-.st-hero .st-build__under {
-  padding: 0 8px 6px;
 }

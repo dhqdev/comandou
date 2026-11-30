@@ -268,23 +268,29 @@ exceções, só no site:
   elementos 3D")**: muito espaço, linha fina no lugar de cartão (módulos numa grade de linhas
   `st-mods`, passos com números ligados por uma linha, perguntas e preço com linha fina), título
   grande e escuro com a segunda parte em cinza (`.st-h1__soft`, `--cm-gray-400`) e laranja só no
-  botão principal e no passo 1. O 3D tem dois lugares e só esses: o **palco do topo** (`Stage`,
-  celular da loja e os cartões "Pedidos agora", vendas do dia e "Pix aprovado" em camadas com
-  `translateZ`, girando de leve com o mouse por `useTilt`; no celular só o celular e o Pix, este
-  em cima da capa) e a **moldura das telas do sistema**, que chega deitada (`rotateX` pelo `--p`).
+  botão principal e no passo 1. O 3D tem um lugar só: a **moldura das telas do sistema**, que
+  chega deitada (`rotateX` pelo `--p`); o palco do topo com o celular saiu na 0.285.2.
   Desde a 0.277 essa moldura tem o **sistema de exemplo para clicar** (`/experimente` num iframe
   encolhido, `.st-tour__view`; sem troca automática de aba): o botão "Clique para mexer" cobre o
   exemplo até o primeiro clique (a rolagem da página não fica presa nele) e, no celular, a foto da
   tela com "Abrir e mexer no sistema" abre o exemplo em tela cheia. Nada de "Demonstração" no menu.
   O **Prato em 3D** saiu na 0.272 junto com o 3D dos itens do cardápio. Nada de three.js
-  nem biblioteca nova para 3D. Cartão flutuante do palco balança com a propriedade `translate` (a
-  `transform` é a camada 3D).
-- **Celular do topo = cardápio de dar fome (0.253, pedido do dono)**: a loja de exemplo é a Fumaça
-  Burger com as fotos de verdade (`SAMPLE_STORE`/`SAMPLE_ITEMS`, fotos em `public/site/food`):
-  capa, logo redonda que sobe na capa (o nome fica embaixo dela, nunca em cima da foto), categorias
-  com a escolhida em preto, dois destaques com foto grande e o resto em linhas; a sacola tem um anel
-  branco que esconde o que rola por baixo. Mexeu no cartão de criar (link, Maps, itens, nome), o
-  celular vira a loja da pessoa.
+  nem biblioteca nova para 3D.
+- **Topo no meio, barra de criar no centro (0.285.2, pedido do dono: "tirar completamente o
+  celular... deixar no centro a barra de envio... efeitos bem bonitos, ela será o centro do início
+  do site")**: título, frase, a barra (`Builder.tsx`) e os três vistos, tudo centralizado; nada ao
+  lado (não volte com celular, palco ou cartões flutuando). **Exceção pedida ao "sem gradiente e
+  sem brilho", só nessa barra** (não leve para outro cartão): uma luz laranja dá a volta no
+  contorno (`conic-gradient` com o ângulo `--st-beam` registrado por `@property`, numa camada só
+  dela, `.st-build__beam`, com `drop-shadow` laranja), um halo laranja de `radial-gradient` sem
+  `blur` respira embaixo (`.st-build__halo`, só `transform` no laço) e o panda (`LivePanda`)
+  espia por trás, com a moldura cobrindo o resto dele (`.st-build__peek`; dorme com o cadastro
+  fechado, fica feliz com anexo). Com foco, com algo para mandar (`data-ready`) ou arrastando
+  arquivo (`data-drag`): o contorno inteiro esquenta (`--st-ring`, cor registrada com
+  transição), o halo acende, o panda sobe um pouco e um brilho passa pelo botão de tempos em tempos
+  (`.st-build__go::after`, a estrelinha pisca). Fora da tela tudo pausa (`data-off`, posto por
+  `IntersectionObserver`); com "reduzir movimento", parado. Nada em laço mexe em opacidade (o
+  teste `site/Builder.test.tsx` confere os `@keyframes`, o "reduzir movimento" e a pausa).
 - **Efeitos que entraram na 0.253** (pedido do dono: "veja os efeitos do React Bits e do Uiverse,
   minimalista e mais legal"), cada um num lugar só: **Shuffle** do React Bits nos títulos
   (`Shuffle.tsx`, sem GSAP; toca ao chegar e de novo com o mouse em cima; o título do topo troca a
@@ -294,7 +300,8 @@ exceções, só no site:
   módulos (só as linhas acendem, nunca o cartão), **leque de fotos** no convite da lanchonete,
   **exemplos que se escrevem** no campo do site vazio e a **pílula que desliza** em Site/Maps/
   Descrever. Continuam fora: faíscas no clique, botão que segue o mouse, holofote no cartão
-  inteiro, borda com luz, frase que acende palavra por palavra e faixa que passa sozinha.
+  inteiro, borda com luz (a única exceção é a barra de criar do topo, 0.285.2), frase que acende
+  palavra por palavra e faixa que passa sozinha.
 - **Sem fundo escuro no site**: o estúdio escuro do Prato em 3D saiu na 0.272; o site segue
   claro, sem tema escuro.
 - **Criar o restaurante** (0.282): página `/criar` em conversa (`site/create/`, prefixo `stc-`,

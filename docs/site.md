@@ -9,27 +9,32 @@ dono cria o próprio restaurante de teste.
 Minimalista desde a 0.245: muito espaço, linha fina no lugar de cartão, título grande e escuro com
 a segunda parte em cinza e laranja só na ação principal. Na 0.253 (pedido do dono: "minimalista,
 mais legal e bonito", com os efeitos do React Bits e do Uiverse) ganhou o Shuffle nos títulos, o
-cardápio de verdade no celular do topo e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
+cardápio de verdade no celular do topo (saiu na 0.285.2, quando a barra de criar foi para o meio)
+e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
 
 | Arquivo | O que é |
 | --- | --- |
 | `SiteApp.tsx` | Rota do site (`/` e `/demo`, sem o roteador do app: `useSitePath` e `SiteLink` de `fx.tsx`) e as seções do topo ao rodapé. |
-| `Builder.tsx` + `create/CreatePage.tsx` | O campo do topo (texto, links, fotos e PDF) e a conversa de criar em `/criar` (0.282), com o cardápio de verdade ao lado. |
-| `PhoneMock.tsx` | O celular do topo: a loja de exemplo (Fumaça Burger, `SAMPLE_STORE`/`SAMPLE_ITEMS` de `site-data.ts`) ou o que a pessoa digita. |
+| `Builder.tsx` + `create/CreatePage.tsx` | A barra de criar no meio do topo (texto, links, fotos e PDF, com a luz no contorno, o halo e o panda espiando) e a conversa de criar em `/criar` (0.282), com o cardápio de verdade ao lado. |
 | `Shuffle.tsx` | Shuffle do React Bits (MIT + Commons Clause, créditos no arquivo), passado do GSAP para Web Animations. |
 | `DemoStore.tsx` + `demo-data.ts` + `demo.css` | A lanchonete de demonstração (`/demo`), num arquivo à parte que só baixa quando alguém abre. |
 | `../sandbox/` + `../lib/sandbox.ts` | O sistema de exemplo (`/experimente`, seção abaixo): o app da equipe com um servidor de mentira no navegador. |
 | `fx.tsx` | Número que rola (`RollingValue`, `RollIn`) e a navegação entre o site e a `/demo`. |
-| `site.css` / `landing.css` | Menu, cartão de criar, janela de criar, celular e efeitos / as seções. |
+| `site.css` / `landing.css` | Menu, campo de criar e efeitos / o topo com a barra de criar e as seções. |
 
-- **Topo**: o título troca a primeira linha ("Seu restaurante", "Sua lanchonete", "Sua pizzaria"…,
-  `HERO_WORDS`) com o Shuffle; o texto de verdade fica num `cm-sr-only` (leitor de tela, busca e
-  o teste e2e leem "Seu restaurante no ar em minutos."). À direita o **palco 3D** (`Stage`): o
-  celular com a loja de exemplo (capa, logo, categorias, dois destaques com foto grande e
-  linhas), o cartão "Pedidos agora" (um pedido de um canal diferente a cada 3,4 s), as vendas do
-  dia rolando como contador e o "Pix aprovado", em camadas (`translateZ`), girando de leve com o
-  mouse (`useTilt`). Enquanto
-  a pessoa mexe (link, Maps, itens digitados, nome), o celular vira a loja dela.
+- **Topo** (no meio desde a 0.285.2, pedido do dono: "tirar completamente o celular... deixar no
+  centro a barra de envio... efeitos bem bonitos"): título, frase e a **barra de criar**
+  centralizados, sem o celular ao lado. O título troca a primeira linha ("Seu restaurante", "Sua
+  lanchonete", "Sua pizzaria"…, `HERO_WORDS`) com o Shuffle; o texto de verdade fica num
+  `cm-sr-only` (leitor de tela, busca e o teste e2e leem "Seu restaurante no ar em minutos."). A
+  barra (`Builder.tsx`, estilos no topo de `landing.css`) é a peça central e a única do site com
+  luz no contorno e halo: uma luz laranja dá a volta no contorno (ângulo `--st-beam` registrado com `@property`,
+  numa camada só dela), um halo laranja respira embaixo, o panda (`LivePanda`) espia por trás da
+  barra e, com foco ou com algo para mandar (`data-ready`) ou arrastando arquivo (`data-drag`), o
+  contorno inteiro esquenta, o halo acende, o panda sobe um pouco e um brilho passa pelo botão.
+  Fora da tela tudo pausa (`data-off`, por `IntersectionObserver`); com "reduzir movimento", fica
+  parado. O teste `Builder.test.tsx` confere que os efeitos só mexem em `transform` (ou no
+  ângulo) e que param.
 - **Seções, em ordem**: a faixa "Recebe os pedidos de" (nomes com Shuffle), **O sistema** (o
   sistema de exemplo numa moldura que se endireita com a rolagem), **Módulos** (grade de linhas
   finas; uma luz fraca segue o mouse e acende só as linhas por perto), **Aplicativos**, **três passos**,
@@ -107,8 +112,8 @@ clipe, colando (Ctrl+V) ou arrastando. Cada envio manda só o que é novo:
 
 As partes somam num rascunho `site_ai_generations.source_kind = 'compose'` (`mergeCompose`: loja
 que faltava, itens novos, sugestão sai quando chega cardápio de verdade) com o CNPJ/CPF (dígitos
-conferidos) e a razão social em `draft.legal`. O celular mostra a loja; o estoque sugerido vem do
-`/public/site/stock` de sempre. Sem IA, o texto segue o caminho antigo (link do site/Maps ou itens
+conferidos) e a razão social em `draft.legal`. A loja aparece na prévia da conversa de criar; o
+estoque sugerido vem do `/public/site/stock` de sempre. Sem IA, o texto segue o caminho antigo (link do site/Maps ou itens
 escritos). Gasto por etapa: `conversa` e `anexo` em `CREATION_STEPS`.
 
 ### Contrato na criação
@@ -168,7 +173,8 @@ opção de modificar"; "tira essas animações do lado".
   e aplicam sozinhos, sem perguntar (`applySetup` em `OnboardingChat.tsx`: `readSiteSetup` →
   `storeDraft` → `applyAll` → entrega/retirada e tempo), com o andamento na tela. Falhou: volta
   para a conferência de sempre.
-- A página inicial não tem mais os cartões de pedidos e vendas flutuando nem o giro do celular.
+- A página inicial não tem mais os cartões de pedidos e vendas flutuando nem o giro do celular
+  e, desde a 0.285.2, nem o celular: a barra de criar fica no meio do topo.
 
 O e2e `site.spec.ts` faz o caminho inteiro: escreve no campo, a conversa, a prévia de verdade
 (com o preço mudando), cria e entra no restaurante, conferindo "Tudo aplicado".
@@ -303,8 +309,8 @@ Sem envio configurado, o código continua só pelo WhatsApp da loja (ou a equipe
 ## Site com IA
 
 Com uma chave do OpenRouter, o site monta a loja do restaurante com IA na hora em que a pessoa
-cola o link do site, do Google Maps ou descreve o cardápio. O celular do topo mostra a IA
-trabalhando e, em seguida, a loja dela: nome, frase de abertura, cores, categorias e itens (com
+cola o link do site, do Google Maps ou descreve o cardápio. A conversa de criar (`/criar`) mostra
+a IA lendo e, ao lado, a loja dela: nome, frase de abertura, cores, categorias e itens (com
 descrição). Lugar sem cardápio (só o Maps) ganha itens sugeridos, sempre sem preço.
 
 - **Só liga com chave.** Sem chave, desligado ou com o limite esgotado, o site funciona como

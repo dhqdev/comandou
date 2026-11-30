@@ -10,33 +10,24 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
-import { Button, type PandaMood } from '../design-system';
-import { FILE_ACCEPT, isPdf, LINK_RE, linksOf, MAX_FILES, shortLink } from './create/create-api';
+import { Button, LivePanda, type PandaMood } from '../design-system';
+import { FILE_ACCEPT, isPdf, linksOf, MAX_FILES, shortLink } from './create/create-api';
 import { handOff } from './create/handoff';
 import { goTo } from './fx';
 import type { SiteConfig } from './host';
 import { calmMotion } from './motion';
-import type { Look } from './PhoneMock';
-import { parseItems, SAMPLE_ITEMS, SAMPLE_STORE } from './site-data';
 
 /**
- * Campo da página inicial (0.282): a pessoa escreve, cola links e anexa fotos e PDF do restaurante
- * e, ao mandar, vai para a conversa de criar (/criar), que já começa lendo tudo. Lá a IA pergunta
- * o que é cada coisa e o restaurante nasce pronto. Aqui o celular ao lado só mostra os itens que
- * a pessoa escreve (sem IA).
+ * Barra de criar do topo do site (0.282): a pessoa escreve, cola links e anexa fotos e PDF do
+ * restaurante e, ao mandar, vai para a conversa de criar (/criar), que já começa lendo tudo. Lá a
+ * IA pergunta o que é cada coisa e o restaurante nasce pronto.
+ *
+ * Desde a 0.285.2 é a peça do meio da primeira tela, sem o celular ao lado (pedido do dono:
+ * "deixar no centro a barra de envio... efeitos bem bonitos"): contorno com uma luz laranja que dá
+ * a volta, halo suave embaixo, os dois mais fortes com o foco e quando já tem o que mandar, brilho
+ * que passa no botão e o panda espiando atrás da barra. Fora da tela os efeitos param; com
+ * "reduzir movimento", tudo parado.
  */
-
-/** A loja de exemplo do celular, antes de a pessoa mexer em qualquer coisa. */
-export const FIRST_LOOK: Look = {
-  name: SAMPLE_STORE.name,
-  color: null,
-  icon: SAMPLE_STORE.logo,
-  cover: SAMPLE_STORE.cover,
-  items: SAMPLE_ITEMS,
-  typed: false,
-  tagline: SAMPLE_STORE.tagline,
-  chips: SAMPLE_STORE.chips,
-};
 
 /** Exemplos que o campo escreve sozinho enquanto está vazio. */
 const EXAMPLES = [
@@ -96,6 +87,19 @@ function useTypedPlaceholder(
   }, [ref, phrases, active]);
 }
 
+/** Fora da tela, a luz do contorno, o halo e o brilho do botão param (`data-off`). */
+function usePauseOffscreen(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e) el.toggleAttribute('data-off', !e.isIntersecting);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+}
+
 const linkIcon = (u: string) =>
   /maps\.app\.goo\.gl|google\.[a-z.]+\/maps|goo\.gl\/maps/i.test(u)
     ? MapPin
@@ -105,43 +109,34 @@ const linkIcon = (u: string) =>
         ? Link2
         : Globe;
 
-export function Builder({
-  config,
-  onLook,
-  onMood,
-}: {
-  config: SiteConfig | null;
-  onLook: (l: Look) => void;
-  onMood: (m: PandaMood) => void;
-}) {
+export function Builder({ config }: { config: SiteConfig | null }) {
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [drag, setDrag] = useState(false);
+  const [mood, setMood] = useState<PandaMood>('idle');
+  const root = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  useTypedPlaceholder(field, EXAMPLES, !text && !files.length);
+  const calm = useRef<number | undefined>(undefined);
+  const closed = config && !config.signup;
+  useTypedPlaceholder(field, EXAMPLES, !text && !files.length && !closed);
+  usePauseOffscreen(root);
 
-  // Links não viram itens no celular (só as linhas com o preço).
-  const typedItems = useMemo(() => parseItems(text.replace(LINK_RE, '')), [text]);
   const links = useMemo(() => linksOf(text), [text]);
-  useEffect(() => {
-    if (!typedItems.length) return onLook(FIRST_LOOK);
-    onLook({
-      name: 'Seu restaurante',
-      color: null,
-      icon: null,
-      cover: null,
-      items: typedItems,
-      typed: true,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typedItems]);
+
+  // O panda reage (chegou foto ou PDF) e volta ao normal sozinho.
+  const react = (m: PandaMood) => {
+    window.clearTimeout(calm.current);
+    setMood(m);
+    calm.current = window.setTimeout(() => setMood('idle'), 2600);
+  };
+  useEffect(() => () => window.clearTimeout(calm.current), []);
 
   const addFiles = (list: FileList | File[]) => {
     const picked = Array.from(list).filter((f) => isPdf(f) || f.type.startsWith('image/'));
     if (!picked.length) return;
     setFiles((cur) => [...cur, ...picked].slice(0, MAX_FILES));
-    onMood('happy');
+    react('happy');
   };
 
   /** Vai para a conversa de criar levando o que já foi escrito e anexado. */
@@ -150,7 +145,6 @@ export function Builder({
     goTo('/criar');
   };
 
-  const closed = config && !config.signup;
   const has = !!text.trim() || files.length > 0;
 
   const onDrop = (e: DragEvent) => {
@@ -160,120 +154,135 @@ export function Builder({
   };
 
   return (
-    <div className="st-build" id="criar">
-      <form
-        className="st-compose"
-        data-drag={drag || undefined}
-        onSubmit={(e) => {
-          e.preventDefault();
-          start();
-        }}
-        onDragOver={(e) => {
-          if (!e.dataTransfer.types.includes('Files')) return;
-          e.preventDefault();
-          setDrag(true);
-        }}
-        onDragLeave={() => setDrag(false)}
-        onDrop={onDrop}
-      >
-        <textarea
-          ref={field}
-          className="st-compose__text"
-          aria-label="Conte sobre o seu restaurante"
-          rows={3}
-          maxLength={6000}
-          placeholder={EXAMPLES[0]}
-          value={text}
-          disabled={!!closed}
-          onChange={(e) => setText(e.target.value)}
-          onPaste={(e) => {
-            if (e.clipboardData.files.length) {
-              e.preventDefault();
-              addFiles(e.clipboardData.files);
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    <div
+      ref={root}
+      className="st-build"
+      id="criar"
+      data-ready={has || undefined}
+      data-drag={drag || undefined}
+    >
+      <span className="st-build__halo" aria-hidden />
+      <span className="st-build__peek">
+        <LivePanda size={64} mood={closed ? 'sleep' : mood} />
+      </span>
+      <div className="st-build__frame">
+        <span className="st-build__beam" aria-hidden />
+        <div className="st-build__in">
+          <form
+            className="st-compose"
+            onSubmit={(e) => {
               e.preventDefault();
               start();
-            }
-          }}
-        />
-        {(files.length > 0 || links.length > 0) && (
-          <div className="st-compose__chips" aria-label="O que vai junto">
-            {links.map((l) => {
-              const Ic = linkIcon(l);
-              return (
-                <span key={l} className="st-chip">
-                  <Ic size={14} aria-hidden />
-                  {shortLink(l)}
-                </span>
-              );
-            })}
-            {files.map((f, i) => (
-              <span key={`${f.name}-${i}`} className="st-att" title={f.name}>
-                <span className="st-att__pdf">
-                  <FileText size={18} aria-hidden />
-                </span>
-                <span className="st-att__label">{isPdf(f) ? 'PDF' : 'Foto'}</span>
-                <button
-                  type="button"
-                  className="st-att__x"
-                  aria-label={`Tirar ${f.name}`}
-                  onClick={() => setFiles((cur) => cur.filter((_, k) => k !== i))}
-                >
-                  <X size={12} aria-hidden />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="st-compose__bar">
-          <input
-            ref={picker}
-            type="file"
-            hidden
-            multiple
-            accept={FILE_ACCEPT}
-            onChange={(e) => {
-              if (e.target.files) addFiles(e.target.files);
-              e.target.value = '';
             }}
-          />
-          <button
-            type="button"
-            className="st-compose__attach"
-            aria-label="Anexar foto ou PDF"
-            title="Anexar foto ou PDF (logo, cardápio, fachada, cartão do CNPJ)"
-            disabled={!!closed || files.length >= MAX_FILES || !config?.ai}
-            onClick={() => picker.current?.click()}
+            onDragOver={(e) => {
+              if (!e.dataTransfer.types.includes('Files')) return;
+              e.preventDefault();
+              setDrag(true);
+            }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={onDrop}
           >
-            <Paperclip size={18} aria-hidden />
-          </button>
-          <span className="st-compose__hint">
-            {config?.ai
-              ? 'Texto, links, fotos e PDF. Tudo junto ou aos poucos.'
-              : 'Cole o link do site ou escreva os itens com o preço.'}
-          </span>
-          <Button type="submit" size="lg" className="st-build__go st-press" disabled={!!closed}>
-            {config?.ai && has ? 'Criar com IA' : 'Criar meu restaurante'}
-            {config?.ai && has ? (
-              <Sparkles size={17} aria-hidden />
-            ) : (
-              <ArrowRight size={18} aria-hidden className="st-arrow__i" />
+            <textarea
+              ref={field}
+              className="st-compose__text"
+              aria-label="Conte sobre o seu restaurante"
+              rows={3}
+              maxLength={6000}
+              placeholder={EXAMPLES[0]}
+              value={text}
+              disabled={!!closed}
+              onChange={(e) => setText(e.target.value)}
+              onPaste={(e) => {
+                if (e.clipboardData.files.length) {
+                  e.preventDefault();
+                  addFiles(e.clipboardData.files);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  start();
+                }
+              }}
+            />
+            {(files.length > 0 || links.length > 0) && (
+              <div className="st-compose__chips" aria-label="O que vai junto">
+                {links.map((l) => {
+                  const Ic = linkIcon(l);
+                  return (
+                    <span key={l} className="st-chip">
+                      <Ic size={14} aria-hidden />
+                      {shortLink(l)}
+                    </span>
+                  );
+                })}
+                {files.map((f, i) => (
+                  <span key={`${f.name}-${i}`} className="st-att" title={f.name}>
+                    <span className="st-att__pdf">
+                      <FileText size={18} aria-hidden />
+                    </span>
+                    <span className="st-att__label">{isPdf(f) ? 'PDF' : 'Foto'}</span>
+                    <button
+                      type="button"
+                      className="st-att__x"
+                      aria-label={`Tirar ${f.name}`}
+                      onClick={() => setFiles((cur) => cur.filter((_, k) => k !== i))}
+                    >
+                      <X size={12} aria-hidden />
+                    </button>
+                  </span>
+                ))}
+              </div>
             )}
-          </Button>
+            <div className="st-compose__bar">
+              <input
+                ref={picker}
+                type="file"
+                hidden
+                multiple
+                accept={FILE_ACCEPT}
+                onChange={(e) => {
+                  if (e.target.files) addFiles(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                className="st-compose__attach"
+                aria-label="Anexar foto ou PDF"
+                title="Anexar foto ou PDF (logo, cardápio, fachada, cartão do CNPJ)"
+                disabled={!!closed || files.length >= MAX_FILES || !config?.ai}
+                onClick={() => picker.current?.click()}
+              >
+                <Paperclip size={18} aria-hidden />
+              </button>
+              <span className="st-compose__hint">
+                {config?.ai
+                  ? 'Texto, links, fotos e PDF. Tudo junto ou aos poucos.'
+                  : 'Cole o link do site ou escreva os itens com o preço.'}
+              </span>
+              <Button type="submit" size="lg" className="st-build__go st-press" disabled={!!closed}>
+                {config?.ai && has ? 'Criar com IA' : 'Criar meu restaurante'}
+                {config?.ai && has ? (
+                  <Sparkles size={17} aria-hidden className="st-build__spark" />
+                ) : (
+                  <ArrowRight size={18} aria-hidden className="st-arrow__i" />
+                )}
+              </Button>
+            </div>
+            {drag && <div className="st-compose__drop">Solte aqui as fotos ou o PDF</div>}
+          </form>
+          <div className="st-build__under">
+            {closed ? (
+              <span>O cadastro pelo site está fechado no momento. Fale com a gente.</span>
+            ) : (
+              <span>
+                Ex.: o site ou o Instagram, o link do Google Maps, a foto do cardápio, o logo e o
+                CNPJ.
+              </span>
+            )}
+          </div>
         </div>
-        {drag && <div className="st-compose__drop">Solte aqui as fotos ou o PDF</div>}
-      </form>
-      <div className="st-build__under">
-        {closed ? (
-          <span>O cadastro pelo site está fechado no momento. Fale com a gente.</span>
-        ) : (
-          <span>
-            Ex.: o site ou o Instagram, o link do Google Maps, a foto do cardápio, o logo e o CNPJ.
-          </span>
-        )}
       </div>
     </div>
   );

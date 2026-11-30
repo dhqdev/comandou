@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test';
 import { emailField, expectNoHorizontalScroll, passwordField } from './nav';
 
 /**
- * Site público (domínio base): a página abre, o celular acompanha o que a pessoa descreve e a
- * conversa de criar (0.282, página /criar) monta o cardápio com a prévia de verdade ao lado,
- * pergunta cada coisa e cria o restaurante de teste, mostrando o endereço, o login e a senha.
+ * Site público (domínio base): a página abre com a barra de criar no meio do topo, o que a pessoa
+ * escreve ali segue para a conversa de criar (0.282, página /criar), que monta o cardápio com a
+ * prévia de verdade ao lado, pergunta cada coisa e cria o restaurante de teste, mostrando o
+ * endereço, o login e a senha.
  */
 test('site: descreve os itens e cria o restaurante de teste', async ({ page, baseURL }, info) => {
   // A conversa tem vários passos antes de criar (cada resposta do mascote leva um instante).
@@ -16,12 +17,13 @@ test('site: descreve os itens e cria o restaurante de teste', async ({ page, bas
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Seu restaurante no ar');
   await expectNoHorizontalScroll(page, ['/']);
 
-  // Campo da página inicial: o celular do topo mostra os itens digitados, com o preço.
+  // Barra de criar no meio do topo (sem o celular ao lado desde a 0.285.2): com o que mandar, ela
+  // fica pronta (contorno aceso e brilho no botão).
+  await expect(page.locator('.st-phone')).toHaveCount(0);
   await page
     .getByLabel('Conte sobre o seu restaurante')
     .fill('Pastel de carne 12\nCaldo de cana 8,50');
-  await expect(page.locator('.st-phone')).toContainText('Pastel de carne');
-  await expect(page.locator('.st-phone')).toContainText('R$ 8,50');
+  await expect(page.locator('.st-build')).toHaveAttribute('data-ready', 'true');
 
   // Mandar leva para a conversa, que já começa com o que foi escrito.
   await page.locator('.st-build__go').click();

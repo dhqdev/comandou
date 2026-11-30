@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.285.2',
+    date: '2026-11-30',
+    title: 'Site com a barra de criar no meio do topo',
+    summary:
+      'O começo do site ficou centralizado: o celular de exemplo saiu e a barra onde a pessoa manda o que tem do restaurante virou a peça do meio, com uma luz laranja que dá a volta no contorno, um brilho suave embaixo e o panda espiando.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Site: título, frase e a barra de criar no centro da primeira tela, sem o celular ao lado, no computador e no celular.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Barra de criar: uma luz laranja dá a volta no contorno; ao escrever, anexar ou arrastar um arquivo, o contorno inteiro acende, o brilho embaixo fica mais forte e um reflexo passa pelo botão. O panda espia por trás da barra e fica feliz quando chega foto ou PDF. Com "reduzir movimento" ligado no aparelho, tudo fica parado.',
+      },
+    ],
+  },
+  {
     version: '0.285.1',
     date: '2026-11-29',
     title: 'Foto do item que abre e fecha e o Cancelar pedido de volta',
