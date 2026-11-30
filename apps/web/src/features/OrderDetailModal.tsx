@@ -42,7 +42,14 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { mapsPlaceUrl } from './nav-apps';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Link } from 'react-router';
 import {
   ItemThumb,
@@ -501,7 +508,13 @@ export function OrderDetailModal({
         aria-label="Ações do pedido"
       >
         {toolGroups.map((g) => (
-          <div key={g.label} className="od-tools__group" role="group" aria-label={g.label}>
+          <div
+            key={g.label}
+            className="od-tools__group"
+            role="group"
+            aria-label={g.label}
+            style={{ '--n': g.items.length } as CSSProperties}
+          >
             {g.items.map((a) => (
               <button
                 key={a.label}

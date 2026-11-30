@@ -810,8 +810,12 @@ button.od-fact__link {
    barra arredondada com botões de ícone num círculo (tom próprio pelo data-hue) e o nome embaixo,
    em grupos separados por um traço vertical: Impressão, Cobrança e Cancelar (vermelho). Se não
    couber, a barra corre de lado; no celular, com a ponta esmaecida. */
+/* Nada some para fora (0.285.1, David: "era pra aparecer o cancelar pedido, mas está
+   escondido"): os botões dividem a largura e, sem espaço, o grupo seguinte desce para outra
+   linha. Antes a barra rolava de lado com a barra de rolagem escondida e o Cancelar ficava fora. */
 .od-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: 6px;
   min-width: 0;
@@ -819,15 +823,15 @@ button.od-fact__link {
   border: 1px solid var(--cm-border);
   border-radius: var(--cm-radius-lg, 14px);
   background: var(--cm-surface-muted);
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 .od-tools::-webkit-scrollbar {
   display: none;
 }
+/* Cada grupo pede espaço pelo número de botões (--n, no OrderDetailModal): encolhem juntos. */
 .od-tools__group {
   display: flex;
-  flex: 1 0 auto;
+  flex: var(--n, 1) 1 calc(var(--n, 1) * 64px);
+  min-width: 0;
   justify-content: space-evenly;
   gap: 2px;
 }
@@ -841,8 +845,11 @@ button.od-fact__link {
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
-  width: 78px;
-  padding: 6px 4px 4px;
+  /* Base pequena: a barra cabe numa linha encolhendo os botões; só quebra quando nem assim. */
+  flex: 1 1 64px;
+  min-width: 60px;
+  max-width: 88px;
+  padding: 6px 2px 4px;
   border: 0;
   border-radius: var(--cm-radius-md);
   background: none;
@@ -920,6 +927,8 @@ button.od-fact__link {
   justify-content: flex-start;
   gap: 12px;
   width: auto;
+  min-width: 0;
+  max-width: none;
   min-height: 60px;
   padding: 10px 14px;
   border: 1px solid color-mix(in oklab, var(--hue, var(--cm-text-muted)) 24%, var(--cm-border));

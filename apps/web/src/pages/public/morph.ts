@@ -1,28 +1,25 @@
 /**
- * O item do cardápio que abre e fecha de verdade (0.285, David: "quero que as animações de
- * expandir e diminuir o item sejam mais realistas, que realmente ele abra e feche o item").
- *
- * Ao tocar no cartão, ele guarda onde estavam o cartão inteiro, a foto e o arredondado. A tela do
- * produto nasce recortada no formato do cartão (clip-path) e cresce até a tela toda, com a foto
- * saindo da foto do cartão (FLIP). Ao fechar, faz o caminho de volta até o mesmo cartão e só então
- * volta ao cardápio, que reaparece com o cartão no lugar. Só transform e clip-path (sem piscar a
- * opacidade da página no iPhone); com "reduzir movimento", nada anima.
+ * A foto do item que abre e fecha (0.285.1, David: "o efeito de abrir e fechar no cardápio tem
+ * que ser só na foto, de uma maneira mais bonita"). Ao tocar no cartão, ele guarda onde a foto
+ * estava e o arredondado dela. A tela do produto mostra a foto grande saindo exatamente da foto
+ * do cartão: cresce com o mesmo enquadramento (escala por igual + recorte, sem esticar a imagem) e
+ * os cantos vão de arredondados a retos. A folha com o nome e as opções sobe depois (CSS). Ao
+ * fechar, a folha desce e a foto volta para o lugar da foto do cartão, e só então o cardápio
+ * reaparece, com o cartão ali. Só transform e clip-path numa foto (leve, sem travar).
  */
 export interface MorphFrom {
-  /** Foto do cartão. */
+  /** Foto do cartão, na tela. */
   photo: DOMRect;
-  /** O cartão inteiro (sem ele, só a foto cresce, como antes). */
-  card: DOMRect | null;
-  /** Arredondado do cartão, em px. */
+  /** Arredondado da foto do cartão, em px. */
   radius: number;
 }
 
 let pending: { id: string; from: MorphFrom; at: number } | null = null;
-/** De onde o produto aberto agora veio, para fechar de volta no mesmo cartão. */
+/** De onde o produto aberto agora veio, para fechar de volta na mesma foto. */
 let opened: { id: string; from: MorphFrom } | null = null;
 
-export function setMorph(id: string, photo: DOMRect, card: DOMRect | null = null, radius = 18) {
-  pending = { id, from: { photo, card, radius }, at: Date.now() };
+export function setMorph(id: string, photo: DOMRect, radius = 12) {
+  pending = { id, from: { photo, radius }, at: Date.now() };
 }
 
 export function takeMorph(id: string): MorphFrom | null {
@@ -30,13 +27,13 @@ export function takeMorph(id: string): MorphFrom | null {
   pending = null;
   const from = p && p.id === id && Date.now() - p.at < 1000 ? p.from : null;
   // Abrir de novo o mesmo produto sem cartão (efeito rodando duas vezes, voltar e avançar) mantém
-  // o cartão de onde ele veio; outro produto aberto por link esquece.
+  // a foto de onde ele veio; outro produto aberto por link esquece.
   if (from) opened = { id, from };
   else if (opened?.id !== id) opened = null;
   return from;
 }
 
-/** Para onde fechar: o cartão de onde o produto abriu (null = abriu por link, só some). */
+/** Para onde fechar: a foto do cartão de onde o produto abriu (null = abriu por link). */
 export function closeTarget(id: string): MorphFrom | null {
   return opened && opened.id === id ? opened.from : null;
 }
@@ -44,16 +41,29 @@ export function closeTarget(id: string): MorphFrom | null {
 export const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-/** Recorte (inset) do elemento `box` que deixa à vista só o retângulo `r` da tela. */
-export function insetFor(box: DOMRect, r: DOMRect, radius: number) {
-  const top = Math.max(0, r.top - box.top);
-  const left = Math.max(0, r.left - box.left);
-  const right = Math.max(0, box.right - r.right);
-  const bottom = Math.max(0, box.bottom - r.bottom);
-  return `inset(${top}px ${right}px ${bottom}px ${left}px round ${radius}px)`;
+type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+
+/**
+ * Quadro da foto grande (`to`, com transform-origin no canto de cima à esquerda) desenhado no
+ * lugar e no formato da foto do cartão (`from`): escala por igual até cobrir a foto do cartão e
+ * recorta o meio no tamanho dela, como o `object-fit: cover` dos dois faz com a mesma imagem.
+ */
+export function photoFrame(from: Box, to: Box, radius: number) {
+  const s = Math.max(from.width / to.width, from.height / to.height);
+  const ix = Math.max(0, (to.width - from.width / s) / 2);
+  const iy = Math.max(0, (to.height - from.height / s) / 2);
+  const tx = from.left - to.left - ix * s;
+  const ty = from.top - to.top - iy * s;
+  const r = (radius / s).toFixed(2);
+  const n = (v: number) => Number(v.toFixed(2));
+  return {
+    transform: `translate(${n(tx)}px, ${n(ty)}px) scale(${n(s * 10000) / 10000})`,
+    clipPath: `inset(${n(iy)}px ${n(ix)}px ${n(iy)}px ${n(ix)}px round ${r}px)`,
+  };
 }
 
-/** Leva o retângulo `from` até `to` (translate + scale), para a foto. */
-export function flipFrom(from: DOMRect, to: DOMRect) {
-  return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
-}
+/** O quadro final da foto grande (inteira, com o arredondado dela). */
+export const photoRest = (radius: number) => ({
+  transform: 'none',
+  clipPath: `inset(0px 0px 0px 0px round ${radius}px)`,
+});

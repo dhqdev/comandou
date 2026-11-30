@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.285.1',
+    date: '2026-11-29',
+    title: 'Foto do item que abre e fecha e o Cancelar pedido de volta',
+    summary:
+      'No cardápio do cliente, abrir e fechar o item anima só a foto, saindo e voltando para a foto do cartão, sem piscar nem travar. No pedido do PDV, todos os botões da barra aparecem, inclusive o Cancelar pedido.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Cardápio do cliente: ao abrir o item a tela piscava e o efeito não aparecia, e ao fechar travava mostrando o nome e a descrição. Agora só a foto anima: cresce a partir da foto do cartão, com o mesmo enquadramento e os cantos se ajeitando, e a folha com o nome sobe depois; ao fechar, a folha desce e a foto volta para o cartão.',
+      },
+      {
+        tag: 'correção',
+        text: 'Pedido no PDV: com Desconto, Receber agora e Vender fiado na barra, o Cancelar pedido ficava escondido fora da tela. Agora os botões dividem a largura e, se precisar, descem para uma segunda linha.',
+      },
+    ],
+  },
+  {
     version: '0.285.0',
     date: '2026-11-29',
     title: 'Conta da mesa só com a cozinha pronta, fiado com cliente e menu que cabe na tela',

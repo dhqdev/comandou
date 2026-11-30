@@ -15,7 +15,7 @@ import { brl } from '../../lib/money';
 import type { MenuGroup } from '../../lib/types';
 import { SearchArt } from './art';
 import { useStore } from './context';
-import { closeTarget, flipFrom, insetFor, reducedMotion, takeMorph } from './morph';
+import { closeTarget, photoFrame, photoRest, reducedMotion, takeMorph } from './morph';
 import { ProductGallery } from './ProductGallery';
 import { ProductReviews, RatingChip } from './ProductReviews';
 import { optionNamesOf } from './store';
@@ -89,84 +89,70 @@ export function ProductScreen() {
     return () => io.disconnect();
   }, [seen]);
 
-  // O cartão abre (morph.ts): a tela nasce recortada no formato do cartão e cresce até a tela
-  // toda, enquanto a foto do cartão vira a foto grande, com a mola do sistema (sem pulo). Sem
-  // cartão de origem (link direto), a foto entra com um leve zoom.
+  // A foto abre a partir da foto do cartão (morph.ts): cresce com o mesmo enquadramento e os
+  // cantos vão de arredondados a retos, com a mola do sistema; a folha com o nome sobe depois
+  // (CSS). Sem cartão de origem (link direto), a foto entra com um leve zoom.
   useLayoutEffect(() => {
     const from = takeMorph(id);
     const el = hero.current;
-    const pg = page.current;
     if (!el || reducedMotion() || !el.animate) return;
+    // A tela do produto começa no topo. O cardápio só volta a página para cima depois deste
+    // efeito; medir antes disso deixava a foto no lugar errado (piscava e não animava).
+    if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
     const easing = springEase('--cm-spring-smooth', 'cubic-bezier(.32,.72,0,1)');
     const to = el.getBoundingClientRect();
-    if (from && to.width) {
-      el.animate(
-        [
-          { transform: flipFrom(from.photo, to), borderRadius: `${from.radius}px` },
-          { transform: 'none', borderRadius: '0px' },
-        ],
-        { duration: 300, easing },
-      );
-      if (from.card && pg?.animate) {
-        const box = pg.getBoundingClientRect();
-        pg.animate(
-          [
-            { clipPath: insetFor(box, from.card, from.radius) },
-            { clipPath: 'inset(0px 0px 0px 0px round 0px)' },
-          ],
-          { duration: 300, easing },
-        );
-      }
+    const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+    if (from && to.width && to.height) {
+      el.animate([photoFrame(from.photo, to, from.radius), photoRest(radius)], {
+        duration: 320,
+        easing,
+      });
     } else {
       el.animate(
         [
           { opacity: 0, transform: 'scale(1.04)' },
           { opacity: 1, transform: 'none' },
         ],
-        {
-          duration: 260,
-          easing,
-        },
+        { duration: 260, easing },
       );
     }
   }, [id]);
 
-  // Fechar: a tela desce um pouco e some (rápido), e só então volta.
+  // Fechar: a folha desce e a foto volta para a foto do cartão de onde abriu; só então o
+  // cardápio reaparece, com o cartão no lugar. Sem cartão (link direto), a tela desce e some.
   const leaving = useRef(false);
   const back = () =>
     window.history.state?.idx > 0 ? navigate(-1) : navigate('/pedir', { replace: true });
-  const close = () => {
+  const close = (toCard = true) => {
     const el = page.current;
     if (!el?.animate || reducedMotion() || leaving.current) return back();
     leaving.current = true;
-    // Abriu de um cartão: fecha de volta nele (a tela encolhe até o cartão e a foto volta para a
-    // foto dele); o cardápio reaparece com o cartão no mesmo lugar.
-    const target = closeTarget(id);
     let gone = false;
     const once = () => {
       if (gone) return;
       gone = true;
       back();
     };
+    const target = toCard ? closeTarget(id) : null;
     const photo = hero.current;
-    if (target?.card && photo?.animate) {
-      const easing = 'cubic-bezier(.4,0,.2,1)';
-      const box = el.getBoundingClientRect();
-      const now = photo.getBoundingClientRect();
-      photo.animate(
-        [
-          { transform: 'none', borderRadius: '0px' },
-          { transform: flipFrom(target.photo, now), borderRadius: `${target.radius}px` },
-        ],
-        { duration: 240, easing, fill: 'forwards' },
-      );
-      el.animate(
-        [
-          { clipPath: 'inset(0px 0px 0px 0px round 0px)' },
-          { clipPath: insetFor(box, target.card, target.radius) },
-        ],
-        { duration: 240, easing, fill: 'forwards' },
-      ).onfinish = once;
+    const now = photo?.getBoundingClientRect();
+    if (target && photo?.animate && now?.width && now.height) {
+      const ease = 'cubic-bezier(.4,0,.2,1)';
+      const radius = parseFloat(getComputedStyle(photo).borderTopLeftRadius) || 0;
+      // Folha, barra de cima e botões saem antes, para sobrar só a foto voltando.
+      for (const part of el.querySelectorAll<HTMLElement>(
+        '.pdp__panel, .pdp__bar, .pdp__topbar, .addbar',
+      ))
+        part.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(32px)' }], {
+          duration: 150,
+          easing: 'cubic-bezier(.4,0,1,1)',
+          fill: 'forwards',
+        });
+      photo.animate([photoRest(radius), photoFrame(target.photo, now, target.radius)], {
+        duration: 260,
+        easing: ease,
+        fill: 'forwards',
+      }).onfinish = once;
       // Aba escondida no meio (a animação para): volta mesmo assim.
       window.setTimeout(once, 600);
       return;
@@ -175,7 +161,7 @@ export function ProductScreen() {
       duration: 160,
       easing: 'cubic-bezier(.4,0,1,1)',
       fill: 'forwards',
-    }).onfinish = back;
+    }).onfinish = once;
   };
 
   // Puxar para baixo no topo fecha a tela, como uma folha (só no toque, sem atrapalhar a rolagem).
@@ -309,7 +295,8 @@ export function ProductScreen() {
       hero.current,
       true,
     );
-    close();
+    // A foto já voa para a sacola: a tela só some (sem voltar para o cartão).
+    close(false);
   }
 
   async function share() {
@@ -330,7 +317,7 @@ export function ProductScreen() {
           className="iconbtn pdp__bar-close"
           aria-label="Fechar"
           tabIndex={compact ? 0 : -1}
-          onClick={close}
+          onClick={() => close()}
         >
           <ChevronDown size={22} />
         </button>
@@ -347,7 +334,7 @@ export function ProductScreen() {
             type="button"
             className="iconbtn iconbtn--glass"
             aria-label="Fechar"
-            onClick={close}
+            onClick={() => close()}
           >
             <ChevronDown size={22} className="pdp__ic-sheet" />
             <ChevronLeft size={22} className="pdp__ic-page" />
