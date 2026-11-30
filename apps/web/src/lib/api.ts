@@ -85,7 +85,7 @@ export async function api<T>(
   const queueable =
     offline &&
     !reading &&
-    needsInternet(method, path, json === undefined ? rest.body : undefined) === null;
+    needsInternet(method, path, json === undefined ? rest.body : undefined, json) === null;
   const opKey = queueable ? (headerOf(headers, OP_HEADER) ?? newOpKey()) : undefined;
 
   const whenOffline = async (): Promise<T> => {
@@ -99,7 +99,7 @@ export async function api<T>(
     }
     const why =
       offline && !reading
-        ? needsInternet(method, path, json === undefined ? rest.body : undefined)
+        ? needsInternet(method, path, json === undefined ? rest.body : undefined, json)
         : null;
     throw new ApiError(0, why ? `Sem conexão. ${why}` : 'Sem conexão com o servidor');
   };

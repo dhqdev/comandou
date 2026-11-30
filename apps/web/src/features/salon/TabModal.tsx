@@ -25,6 +25,7 @@ import {
   time,
 } from '../format';
 import { api } from '../../lib/api';
+import { isOfflineResult } from '../../lib/offline';
 import { brl } from '../../lib/money';
 import { useRealtime } from '../../lib/realtime';
 import type { DiningTable, Tab } from '../../lib/types';
@@ -163,10 +164,20 @@ export function TabModal({
     if (!target) return;
     setBusy(true);
     try {
-      await api(`/tabs/${target.id}/close`, { method: 'POST' });
+      const res = await api(`/tabs/${target.id}/close`, { method: 'POST' });
       setConfirming(false);
-      toast(`Conta da comanda ${target.number} fechada`, 'success');
       onChanged();
+      // Sem internet: fechada neste aparelho (a fila sobe depois). O comprovante sai do servidor,
+      // então a janela só fecha e a mesa já aparece livre (offline-overlay.ts).
+      if (isOfflineResult(res)) {
+        toast(
+          `Conta da comanda ${target.number} fechada neste aparelho. Sobe para a nuvem quando a internet voltar.`,
+          'success',
+        );
+        onClose();
+        return;
+      }
+      toast(`Conta da comanda ${target.number} fechada`, 'success');
       setReceipt({ afterClose: true });
     } catch (e) {
       toast((e as Error).message, 'danger');

@@ -233,7 +233,7 @@ mais bonito com IA e trocar depois nas configurações.
   ou passou do limite (5 a cada 10 minutos por IP), fica o original sem travar a conversa. Depois,
   em Loja online › Aparência, o botão **Melhorar com IA** (`features/LogoAi.tsx`,
   `POST /catalog-ai/logo`, fonte `logo_polish` na parte "Fotos dos itens e logo").
-- **O panda constrói a loja (0.286.1, pedido do David: "como se ele estivesse realmente
+- **O panda constrói a loja (0.287.1, pedido do David: "como se ele estivesse realmente
   construindo"):** `useBuildBeat` (em `BuildScene.tsx`) anda a obra sozinho (~1,4 s por etapa:
   tijolos, porta e vitrines, toldo de escada, letreiro descendo do guindaste) e só libera o "está
   no ar" quando a obra acabou e o restaurante ficou pronto; criação e pronto são o mesmo cartão,

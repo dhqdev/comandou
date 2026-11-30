@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { newIdempotencyKey } from './idempotency';
+import { PAYMENT_PATH, TAB_CLOSE_PATH, withPending } from './offline-overlay';
 import { offlineStore } from './offline-store';
 import { inSandbox } from './sandbox';
 
@@ -13,7 +14,11 @@ import { inSandbox } from './sandbox';
  * para a nuvem, na ordem, quando a conexão volta. Cada item leva a chave `X-Comandou-Op`: se a
  * rede cair depois do servidor gravar, o reenvio devolve a mesma resposta em vez de duplicar.
  *
- * O que precisa do servidor na hora (pagamento, caixa, nota fiscal, WhatsApp, login, fotos,
+ * Dinheiro: receber em dinheiro (pedido ou comanda) e fechar a conta da comanda entram na fila
+ * (0.287). A tela já mostra pago e a mesa livre (offline-overlay.ts) e o servidor confere tudo de
+ * novo ao subir; a chave `Idempotency-Key` do pagamento vai junto e não deixa cobrar duas vezes.
+ *
+ * O que precisa do servidor na hora (cartão, Pix, caixa, nota fiscal, WhatsApp, login, fotos,
  * impressão, painel da plataforma) não entra na fila: mostra que precisa de internet.
  *
  * Só liga com um funcionário logado (enableOffline): o cardápio do cliente e os links públicos
@@ -103,12 +108,28 @@ const NEEDS_SERVER: { re: RegExp; why: string }[] = [
   },
 ];
 
-/** null = pode ir para a fila; senão, o motivo para mostrar à pessoa. */
-export function needsInternet(method: string, path: string, body?: unknown): string | null {
+/** Sem internet, o recebimento vai para a fila só em dinheiro. */
+export const CASH_ONLY =
+  'Agora só dá para receber em dinheiro: cartão, Pix e as outras formas precisam de internet.';
+
+/**
+ * null = pode ir para a fila; senão, o motivo para mostrar à pessoa. `body` é o corpo cru
+ * (arquivo); `json`, o corpo que a tela mandou (a forma de pagamento sai dele).
+ */
+export function needsInternet(
+  method: string,
+  path: string,
+  body?: unknown,
+  json?: unknown,
+): string | null {
   const m = method.toUpperCase();
   if (m === 'GET' || m === 'HEAD') return null;
   if (body !== undefined && typeof body !== 'string')
     return 'Enviar fotos e arquivos precisa de internet.';
+  const clean = path.split('?')[0]!;
+  if (m === 'POST' && PAYMENT_PATH.test(clean))
+    return (json as { method?: unknown } | undefined)?.method === 'cash' ? null : CASH_ONLY;
+  if (m === 'POST' && TAB_CLOSE_PATH.test(clean)) return null;
   for (const r of NEEDS_SERVER) if (r.re.test(path)) return r.why;
   return null;
 }
@@ -365,7 +386,9 @@ export async function cachedRead<T>(path: string): Promise<{ body: T } | null> {
     cachedAt = cachedAt === null ? hit.at : Math.min(cachedAt, hit.at);
     notify();
   }
-  return { body: hit.body as T };
+  // Dinheiro recebido e conta fechada que ainda estão na fila já aparecem na tela.
+  const queued = ops.filter((o) => mine(o) && o.status === 'pending');
+  return { body: withPending(path, hit.body, queued) as T };
 }
 
 /** Sessão guardada: o app abre sem internet direto nas telas, sem pedir login. */
@@ -627,6 +650,23 @@ async function carryVersion(after: QueuedOp, id: string, version: number) {
   }
 }
 
+/**
+ * Registros com versão nova na resposta: o próprio (`{ id, version }`), o pedido do pagamento
+ * (`{ order }`) e os pedidos da comanda paga (`{ tab: { orders } }`).
+ */
+export function versionsIn(body: unknown): [string, number][] {
+  const out: [string, number][] = [];
+  const add = (x: unknown) => {
+    const r = x as { id?: unknown; version?: unknown } | null | undefined;
+    if (r && typeof r.id === 'string' && typeof r.version === 'number') out.push([r.id, r.version]);
+  };
+  const b = body as { order?: unknown; tab?: { orders?: unknown } } | null | undefined;
+  add(b);
+  add(b?.order);
+  if (Array.isArray(b?.tab?.orders)) b.tab.orders.forEach(add);
+  return out;
+}
+
 /** Saiu sem resposta clara: guarda o corpo enviado para repetir igual. */
 async function markSent(original: QueuedOp, op: QueuedOp) {
   if (original.sent) return;
@@ -722,13 +762,12 @@ async function runFlush() {
       }
       if (res.status < 502) markServerUp();
       if (res.status >= 200 && res.status < 300) {
-        const out = res.body as { id?: unknown; version?: unknown } | undefined;
-        if (typeof out?.id === 'string') {
-          await rememberId(tempId(original), out.id);
-          if (typeof out.version === 'number') {
-            versions.set(out.id, out.version);
-            await carryVersion(original, out.id, out.version);
-          }
+        const out = res.body as { id?: unknown } | undefined;
+        if (typeof out?.id === 'string') await rememberId(tempId(original), out.id);
+        // O pagamento muda a versão do pedido: "concluir" salvo depois dele leva a nova.
+        for (const [id, version] of versionsIn(res.body)) {
+          versions.set(id, version);
+          await carryVersion(original, id, version);
         }
         await offlineStore().delete('outbox', original.id);
         ops = ops.filter((o) => o.id !== original.id);
