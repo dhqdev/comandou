@@ -25,7 +25,7 @@ import {
   XCircle,
   Clock3,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Bone } from '../../design-system';
 import { CustomerLiveMap, DeliveryCode, type CustomerCourier } from '../../features/CustomerTrack';
@@ -171,6 +171,21 @@ const HERO: Record<
 const atTable = (o: Pick<PublicOrder, 'tableLabel'>) =>
   o.tableLabel ? `Mesa ${o.tableLabel}` : 'sua mesa';
 
+/** Celular (o "phone" do cardápio) e celular baixo, como no public.css. */
+const PHONE = '(max-width: 699px)';
+const SHORT_PHONE = '(max-width: 699px) and (max-height: 760px)';
+function useMedia(q: string) {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia?.(q);
+      m?.addEventListener?.('change', cb);
+      return () => m?.removeEventListener?.('change', cb);
+    },
+    () => !!window.matchMedia?.(q).matches,
+    () => false,
+  );
+}
+
 /** Pedido já buscado antes de abrir a tela (vindo da confirmação): abre pronto, sem piscar. */
 const warm = new Map<string, PublicOrder>();
 export function prefetchOrder(token: string) {
@@ -198,6 +213,10 @@ export function PublicOrderPage() {
   const [gone, setGone] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [picking, setPicking] = useState(false);
+  // Celular: o resumo mostra 2 itens e "+ N itens" quando o pedido é grande (tudo numa tela só).
+  const [allItems, setAllItems] = useState(false);
+  const isPhone = useMedia(PHONE);
+  const short = useMedia(SHORT_PHONE);
 
   const load = useCallback(async () => {
     try {
@@ -328,6 +347,10 @@ export function PublicOrderPage() {
   const phone = o.restaurant.whatsapp?.replace(/\D/g, '');
 
   const live = o.step !== 'completed' && o.step !== 'cancelled';
+  // Celular: 2 itens (1 no celular baixo) e "+ N itens"; abre todos com um toque.
+  const keep = short ? 1 : 2;
+  const fold = isPhone && !allItems && o.items.length > keep + 1;
+  const shownItems = fold ? o.items.slice(0, keep) : o.items;
 
   /*
    * Celular: uma coluna (status, código, mapa, resumo, ações). Notebook (public.css): o status e o
@@ -389,7 +412,7 @@ export function PublicOrderPage() {
                   <Icon size={28} />
                 </span>
               )}
-              <div className="track__head">
+              <div className="track__head" key={o.step}>
                 <span className="cm-hint">Pedido #{o.number}</span>
                 <h1>
                   {o.step === 'ready' && o.channel === 'table' && o.selfPickup
@@ -411,7 +434,12 @@ export function PublicOrderPage() {
                         : 'todo';
                   const at = o.timeline[s.key];
                   return (
-                    <li key={s.key} className="step" data-state={state}>
+                    <li
+                      key={s.key}
+                      className="step"
+                      data-state={state}
+                      style={{ ['--i' as string]: i }}
+                    >
                       <span className="step__dot">{state === 'done' && <Check size={14} />}</span>
                       <span className="step__label">
                         {s.label}
@@ -435,7 +463,11 @@ export function PublicOrderPage() {
               </button>
             )}
 
-            {live && <p className="track__live">Esta página se atualiza sozinha</p>}
+            {live && (
+              <p className="track__live" title="Esta página se atualiza sozinha">
+                <span>Esta página se atualiza sozinha</span>
+              </p>
+            )}
           </section>
 
           {error && <p className="form-error">{error}</p>}
@@ -461,7 +493,7 @@ export function PublicOrderPage() {
           <section className="track__card track__sum">
             <h2>Resumo</h2>
             <ul className="track__items">
-              {o.items.map((i, n) => {
+              {shownItems.map((i, n) => {
                 const body = (
                   <>
                     <Photo src={i.imageUrl} alt={i.name} className="track__photo" w={320} />
@@ -492,6 +524,11 @@ export function PublicOrderPage() {
                 );
               })}
             </ul>
+            {fold && (
+              <button type="button" className="track__more" onClick={() => setAllItems(true)}>
+                + {o.items.length - keep} {o.items.length - keep === 1 ? 'item' : 'itens'}
+              </button>
+            )}
             <dl className="sum">
               <dt>Subtotal</dt>
               <dd>{brl(o.subtotal)}</dd>

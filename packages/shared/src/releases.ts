@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.285.3',
+    date: '2026-11-30',
+    title: 'Acompanhamento do pedido numa tela só no celular',
+    summary:
+      'No celular, a tela do pedido cabe inteira sem rolar: status com o desenho ao lado, etapas numa linha, resumo enxuto e os botões presos embaixo, com movimentos leves.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Acompanhamento do pedido no celular: o desenho fica ao lado do status, as etapas viram uma linha com as bolinhas ligadas, o resumo mostra até 2 itens com "+ N itens" e os botões Falar com a loja e Fazer outro pedido ficam lado a lado no pé da tela. Tudo cabe sem rolar, também no iPhone SE.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Movimento na tela do pedido: os cartões chegam subindo de leve, o visto de cada etapa aparece e a linha se desenha até a próxima, a etapa de agora tem um anel que pulsa e o presente dos pontos balança. Nada pisca, e com "reduzir movimento" fica tudo parado.',
+      },
+      {
+        tag: 'correção',
+        text: 'O ícone do presente dos pontos no resumo do pedido não aparecia (faltava a cor da loja no fundo).',
+      },
+    ],
+  },
+  {
     version: '0.285.2',
     date: '2026-11-30',
     title: 'Site com a barra de criar no meio do topo',
