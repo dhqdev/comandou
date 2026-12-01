@@ -33,7 +33,7 @@ import { ENV, Env } from '../config/env';
 import { DatabaseService, Tx } from '../database/database.service';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 import { GatewayClient } from '../messaging/gateway.client';
-import { MessagingService, normalizePhone } from '../messaging/messaging.service';
+import { normalizePhone } from '../messaging/messaging.service';
 import { WhatsAppUnavailableError } from '../messaging/whatsapp.client';
 import { PlanService } from '../plans/plan.service';
 import { PlatformDb } from '../platform/platform-db.service';
@@ -124,7 +124,6 @@ export class BirthdaysService implements OnModuleInit, OnApplicationBootstrap, O
     private readonly db: DatabaseService,
     private readonly platformDb: PlatformDb,
     private readonly queue: QueueService,
-    private readonly messaging: MessagingService,
     private readonly gateway: GatewayClient,
     private readonly loyalty: LoyaltyService,
     private readonly plans: PlanService,

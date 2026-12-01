@@ -40,12 +40,6 @@ function writeLocal(key: string, value: string) {
   }
 }
 
-/** Para testes: esquece o que já leu. */
-export function resetUserPrefs() {
-  loading = null;
-  listeners.clear();
-}
-
 /**
  * Uma preferência de texto com valores conhecidos. `legacyKey`: chave antiga do navegador, lida
  * enquanto a conta ainda não tem a preferência (quem já tinha escolhido não perde a escolha).

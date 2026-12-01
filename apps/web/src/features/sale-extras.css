@@ -64,78 +64,6 @@
   grid-area: items;
 }
 
-/* Alça entre os produtos e os itens (0.285): uma linha com o puxador no meio e os atalhos
-   Mais produtos / Mais itens. Segurar e arrastar muda a altura das duas partes. */
-.nsale__split {
-  grid-area: split;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--cm-space-2);
-  min-height: 28px;
-  margin-block: -4px;
-  cursor: row-resize;
-  touch-action: none;
-  user-select: none;
-  outline: none;
-}
-.nsale__split::before {
-  content: '';
-  position: absolute;
-  inset: 50% 0 auto;
-  height: 1px;
-  background: var(--cm-border-strong);
-}
-.nsale__split:focus-visible::before,
-.nsale__split:hover::before {
-  height: 2px;
-  background: var(--cm-brand-500);
-}
-.nsale__split-grip {
-  position: relative;
-  width: 44px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--cm-text-subtle);
-  opacity: 0.55;
-  transition: opacity var(--cm-dur) var(--cm-ease);
-}
-.nsale__split:hover .nsale__split-grip,
-.nsale__split:focus-visible .nsale__split-grip {
-  opacity: 1;
-}
-.nsale__split-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 10px;
-  border: 1px solid var(--cm-border-strong);
-  border-radius: var(--cm-radius-full);
-  background: var(--cm-surface);
-  color: var(--cm-text-muted);
-  font: inherit;
-  font-size: var(--cm-text-xs);
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    color var(--cm-dur) var(--cm-ease),
-    border-color var(--cm-dur) var(--cm-ease),
-    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
-}
-.nsale__split-btn:hover {
-  color: var(--cm-text);
-}
-.nsale__split-btn:active {
-  transform: scale(0.96);
-}
-.nsale__split-btn[aria-pressed='true'] {
-  border-color: var(--cm-brand-500);
-  color: var(--cm-brand-700);
-}
-
 /* Cabeçalho */
 .nsale__head {
   display: flex;
@@ -951,10 +879,6 @@
 /* Celular / tablet em pé: tela cheia, uma coluna só que rola inteira; total e botão presos
    embaixo (acima do teclado e da área segura). */
 @media (max-width: 860px) {
-  /* Celular e tablet em pé: a tela rola inteira, sem alça de tamanho. */
-  .nsale__split {
-    display: none;
-  }
   .nsale {
     width: 100vw;
     height: var(--cm-vvh, 100dvh);
@@ -1461,9 +1385,6 @@
  * Os itens do pedido saem de baixo da grade e ficam no painel da direita (entre o tipo de
  * atendimento e o total): a grade de produtos ganha a altura toda e a alça de tamanho sai. */
 @media (min-width: 641px) {
-  .nsale__split {
-    display: none;
-  }
   .nsale__main {
     grid-template-areas: 'head' 'search' 'cats' 'grid';
     grid-template-rows: auto auto auto minmax(0, 1fr);

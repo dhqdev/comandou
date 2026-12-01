@@ -351,9 +351,8 @@ O site (`apps/web/src/site`) vende o sistema, então tem mais movimento que as t
 regras acima continuam valendo (tokens, laranja só no principal, nada passa de 300 ms) com estas
 exceções, só no site:
 
-- **Sempre claro.** Sem botão de tema: `applyTheme('light')` roda ao carregar `SiteApp.tsx` e
-  `BookingPublic.tsx` (sem gravar escolha, para não mudar o app do restaurante). Página nova do
-  site faz o mesmo.
+- **Sempre claro.** Sem botão de tema: `applyTheme('light')` roda ao carregar `SiteApp.tsx` (sem
+  gravar escolha, para não mudar o app do restaurante). Página nova do site faz o mesmo.
 - **Menu solto.** `.st-nav` é uma pílula flutuante (sticky, afastada do topo e das laterais),
   compacta e com sombra depois de rolar (`is-scrolled`); abaixo de 1080 px vira o botão de menu com
   a folha `.st-nav__sheet`. É o único lugar do site com fundo translúcido.

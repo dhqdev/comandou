@@ -18,24 +18,6 @@ export interface PublicPlan {
   featured?: boolean;
 }
 
-const n = (v: number) => v.toLocaleString('pt-BR');
-
-export const limitLabel = (v: number | null, unit: string) =>
-  v === null ? `${unit[0]!.toUpperCase()}${unit.slice(1)} sem limite` : `Até ${n(v)} ${unit}`;
-
-/** Destaques do cartão: os escritos no Super Admin; sem eles, os limites e extras do plano. */
-export function planBullets(p: PublicPlan): string[] {
-  if (p.highlights && p.highlights.length) return p.highlights;
-  return [
-    limitLabel(p.maxUsers, 'pessoas na equipe'),
-    limitLabel(p.maxProducts, 'produtos'),
-    limitLabel(p.maxOrdersMonth, 'pedidos por mês'),
-    ...(p.featureFiscal ? ['Nota fiscal (NFC-e)'] : []),
-    ...(p.featureWhatsapp ? ['Avisos no WhatsApp'] : []),
-    ...(p.featureCustomDomain ? ['Domínio próprio'] : []),
-  ];
-}
-
 /** O que o Comandou inclui (o sistema inteiro, para qualquer restaurante). */
 export const INCLUDED_IN_ALL = [
   'PDV e caixa',

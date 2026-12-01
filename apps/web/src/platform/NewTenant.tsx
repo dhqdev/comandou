@@ -97,19 +97,6 @@ export function profileErrors(f: ProfileForm): Partial<Record<keyof ProfileForm,
   return e;
 }
 
-/** Bloco do formulário com título (as seções do modal). */
-function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <fieldset className="adm-fieldset">
-      <legend className="adm-fieldset__title">
-        {title}
-        {hint && <span className="adm-fieldset__hint">{hint}</span>}
-      </legend>
-      <div className="adm-form">{children}</div>
-    </fieldset>
-  );
-}
-
 function SelectBox({
   label,
   value,

@@ -51,7 +51,6 @@ import {
   readSiteDraft,
   SITE_PROMPT,
   stockTargets,
-  type SiteAiKind,
   type SiteDraft,
 } from './site-ai';
 

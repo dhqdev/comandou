@@ -15,8 +15,6 @@ export const IFOOD_REVIEW_PATHS = {
 /** Até 50 por página (acima disso o iFood devolve 400) e no máximo 10 páginas por leitura. */
 export const IFOOD_REVIEW_PAGE_SIZE = 50;
 export const IFOOD_REVIEW_MAX_PAGES = 10;
-export const REVIEW_REPLY_MIN = 10;
-export const REVIEW_REPLY_MAX = 300;
 
 const obj = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};

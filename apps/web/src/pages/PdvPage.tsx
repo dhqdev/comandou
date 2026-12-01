@@ -1,6 +1,5 @@
 import { CHANNEL_LABELS, type OrderChannel, type OrderStatus, qtyLabel } from '@comandou/shared';
 import {
-  ArrowRight,
   Bike,
   CalendarClock,
   Check,

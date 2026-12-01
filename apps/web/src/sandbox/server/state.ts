@@ -388,20 +388,8 @@ const LAST = [
   'Barbosa',
   'Teixeira',
 ];
-const STREETS = [
-  'Rua Vergueiro',
-  'Rua Domingos de Morais',
-  'Rua Joaquim Távora',
-  'Rua França Pinto',
-  'Rua Humberto I',
-  'Rua Machado de Assis',
-  'Rua Áurea',
-  'Rua Pelotas',
-];
 export const personName = () => `${pick(FIRST)} ${pick(LAST)}`;
 const phone = () => `(11) 9${Math.floor(1000 + rand() * 8999)}-${Math.floor(1000 + rand() * 8999)}`;
-const address = () =>
-  `${pick(STREETS)}, ${Math.floor(30 + rand() * 1900)} - Vila Mariana, São Paulo`;
 
 export const customers: CustomerRow[] = Array.from({ length: 18 }, (_, i) => {
   const name = i === 0 ? 'Ana Almeida' : i === 1 ? 'Bruno Hashimoto' : personName();

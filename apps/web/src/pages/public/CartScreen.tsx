@@ -58,7 +58,7 @@ import {
   tableServiceFee,
   useStored,
 } from './store';
-import { minOrderOf, useChannel } from './Shell';
+import { useChannel } from './Shell';
 import { Field, Photo, ScreenHeader, Stepper, Switch, MenuLink } from './ui';
 
 /** Mapa do endereço (Leaflet): só carrega nas lojas com áreas de entrega. */
@@ -221,7 +221,6 @@ export function CartScreen() {
   const typedOk = !!(customer.street.trim() && customer.number.trim() && customer.district.trim());
   // Com áreas no mapa, o endereço só vale depois de achar o ponto dentro de uma área.
   const pinOk = !zones || !!pinned?.quote.covered;
-  const addressOk = channel !== 'delivery' || ((!!chosen || typedOk) && pinOk);
   // Pix pelo cardápio: o cliente paga agora pelo QR Code e anexa o comprovante. Na mesa também,
   // se quiser (senão paga no fim, com o garçom).
   // Pagamento pelo app (PagBank conectado), na entrega e na retirada: cartão de crédito agora e

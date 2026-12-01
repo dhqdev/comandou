@@ -2,14 +2,13 @@ import type {
   BackupSettings,
   Overview,
   PendingContract,
-  ServerService,
   ServerStatus,
   SitesReport,
   UpdateInfo,
 } from './types';
 import type { CredentialItem } from './credentials/KeyInUse';
 import { ago, levelFor, type Level } from './ui';
-import { finished, serviceLevel, servicesWithProblem } from './service-health';
+import { serviceLevel, servicesWithProblem } from './service-health';
 
 /**
  * Leituras da tela Status do Super Admin, sem React (testadas em status-alerts.test.ts): o que
@@ -18,8 +17,6 @@ import { finished, serviceLevel, servicesWithProblem } from './service-health';
 
 // Situação de cada serviço: a mesma regra de Infraestrutura › Servidor (service-health.ts).
 export { serviceLevel };
-/** Serviço de execução única (migração) que já terminou bem: 0 rodando é o esperado. */
-export const finishedService = finished;
 /** Serviços com problema de verdade (o migrate que terminou bem e o desligado não contam). */
 export const badServices = servicesWithProblem;
 

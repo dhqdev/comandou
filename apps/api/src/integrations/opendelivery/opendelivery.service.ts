@@ -33,7 +33,6 @@ export type OdChannel = (typeof OD_CHANNELS)[number];
 const CUSTOM_SYNC_MS = 60_000;
 /** Canais em que o restaurante liga a loja pelo código do aplicativo (Open Delivery e Rappi). */
 export const CONNECT_CHANNELS = [...OD_CHANNELS, 'rappi'] as const;
-export type ConnectChannel = (typeof CONNECT_CHANNELS)[number];
 const NUMERIC_STORE = new Set<string>(['keeta', '99food', 'rappi']);
 
 /** O que ligar a loja precisa do adaptador (Open Delivery e Rappi implementam). */

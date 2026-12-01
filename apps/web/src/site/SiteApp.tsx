@@ -39,7 +39,7 @@ import { SANDBOX_MSG, sandboxScreenOf, SITE_MSG } from '../lib/sandbox';
 import { brl } from '../lib/money';
 import { contactHref, INCLUDED_IN_ALL, type PublicPlan } from '../pages/pricing-data';
 import { Builder } from './Builder';
-import { goTo, RollIn, RollingValue, SiteLink, useSitePath } from './fx';
+import { goTo, RollIn, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
 import { useReadingBar, useScrollProgress, useSmoothScroll } from './motion';
 import { RollWords } from './RollWords';

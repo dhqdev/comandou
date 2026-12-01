@@ -1,10 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-  OnModuleInit,
-} from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service';
 import { ensureMenus } from '../../catalog/menus.controller';
 import { nextItemCode } from '../../catalog/item-code';
@@ -74,7 +68,6 @@ const MENU = `SELECT id, active, ifood_connection_id, ifood_sync_status, ifood_d
  */
 @Injectable()
 export class IfoodCatalogService implements OnModuleInit {
-  private readonly logger = new Logger('IfoodCatalog');
   private readonly stockTimers = new Map<string, NodeJS.Timeout>();
 
   constructor(

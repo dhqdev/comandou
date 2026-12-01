@@ -44,7 +44,7 @@ test('garçom no celular: PIN, pedido na mesa e comanda', async ({ page, browser
   await enterPanel(page, EMAIL, PASSWORD);
   const table = await apiPost<{ id: string }>(page, '/tables', { label: `M${tag}` });
   const cats = await (await page.request.get('/api/v1/categories')).json();
-  const product = await apiPost<{ id: string }>(page, '/products', {
+  await apiPost<{ id: string }>(page, '/products', {
     categoryId: cats[0].id,
     name: `Suco de laranja natural com hortelã ${tag}`,
     price: '12.50',

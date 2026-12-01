@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.299.2',
+    date: '2026-12-01',
+    title: 'Comprovante do Pix em tamanho grande e limpeza do código',
+    summary:
+      'O botão "Ver em tamanho grande" do comprovante do Pix volta a abrir a imagem, e o sistema ficou mais leve por dentro, sem código e imagens que não eram mais usados.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Conferir o Pix: tocar na foto do comprovante ou em "Ver em tamanho grande" abre o comprovante por cima da tela, com o botão Baixar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Limpeza interna: saíram funções, constantes, importações e imagens sem uso (telas escuras antigas do site e ícones do painel que ninguém usava). Nada muda no uso do sistema.',
+      },
+    ],
+  },
+  {
     version: '0.299.1',
     date: '2026-12-01',
     title: 'Salvar sempre à vista na Impressão',

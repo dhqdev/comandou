@@ -3,28 +3,6 @@ import { Navigate, useLocation } from 'react-router';
 /** Endereço de acesso do garçom (/garcom; /garçom também funciona). */
 export const WAITER_PATH = '/garcom';
 
-/** /garcom ou /garçom, com ou sem barra no fim (o navegador manda o "ç" codificado). */
-export function isWaiterPath(pathname: string): boolean {
-  let p = pathname;
-  try {
-    p = decodeURIComponent(pathname);
-  } catch {
-    // endereço malformado: compara como veio
-  }
-  return /^\/gar[cç]om\/?$/i.test(p);
-}
-
-/** Telas de dentro do app do garçom (/garcom/mesas, /garcom/pedido/…). */
-export function isWaiterAppPath(pathname: string): boolean {
-  let p = pathname;
-  try {
-    p = decodeURIComponent(pathname);
-  } catch {
-    // endereço malformado: compara como veio
-  }
-  return /^\/gar[cç]om\//i.test(p);
-}
-
 export const waiterLink = () => `${window.location.origin}${WAITER_PATH}`;
 
 /**

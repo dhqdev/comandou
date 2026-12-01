@@ -17,7 +17,6 @@ export const VM_ACTIONS = [
 ] as const;
 export type VmAction = (typeof VM_ACTIONS)[number];
 export const VM_CLEAN = ['apt', 'journal', 'logs', 'ram'] as const;
-export type VmClean = (typeof VM_CLEAN)[number];
 
 export interface VmJob {
   id: string;

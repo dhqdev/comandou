@@ -21,7 +21,6 @@ import {
   type RappiOrder,
 } from './rappi-order';
 
-export const RAPPI_CREDENTIAL = 'rappi:app';
 /** Pedido guardado na memória entre a busca e a entrada no Comandou (só dura alguns minutos). */
 const CACHE_MS = 15 * 60_000;
 const CACHE_MAX = 2000;

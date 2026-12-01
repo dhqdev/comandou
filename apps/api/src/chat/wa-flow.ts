@@ -7,7 +7,6 @@
  */
 
 export type PayMethod = 'pix' | 'cash' | 'credit' | 'debit' | 'voucher';
-export const PAY_METHODS: PayMethod[] = ['pix', 'cash', 'credit', 'debit', 'voucher'];
 export const PAY_LABEL: Record<PayMethod, string> = {
   pix: 'Pix',
   cash: 'Dinheiro',

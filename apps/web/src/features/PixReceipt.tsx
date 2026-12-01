@@ -444,6 +444,10 @@ export function PixReceiptReview({
           </div>
         )}
       </div>
+      <ReceiptFileModal
+        file={zoom ? receiptFile(order.id, receipt, `Comprovante do pedido ${order.number}`) : null}
+        onClose={() => setZoom(false)}
+      />
     </div>
   );
 }

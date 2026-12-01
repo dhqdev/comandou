@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, UnprocessableEntityException } from '@nestjs/common';
+import { Inject, Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import type { QueryResultRow } from 'pg';
 import { z } from 'zod';
@@ -66,7 +66,6 @@ const env2 = (v: string) => (v === 'production' ? 'produção' : 'sandbox');
  */
 @Injectable()
 export class PlatformCredentialsService {
-  private readonly logger = new Logger('Credenciais');
   /** Separado para os testes trocarem a internet por uma função. */
   fetcher: typeof fetch = (...a) => fetch(...a);
 

@@ -18,7 +18,6 @@ import { menuPathOf } from './social-home';
  * cardápio montava as fotos em "carregando" e todas piscavam (sumiam e voltavam) de uma vez.
  */
 const shown = new Set<string>();
-export const photoShown = (src: string) => shown.has(src);
 
 /**
  * Foto com proporção fixa, carregamento preguiçoso, fade-in e plano B com iniciais. Pede a

@@ -4,7 +4,6 @@ import {
   channelChangeNotice,
   channelPath,
   statusForEvent,
-  toCents,
   type ChannelAction,
   type ChannelEventKind,
   type ExternalOrder,
@@ -66,8 +65,6 @@ const CONFIRMS: Partial<Record<ChannelEventKind, ChannelAction[]>> = {
 export function inboxBackoffSeconds(attempts: number) {
   return Math.min(900, 10 * 2 ** Math.max(0, attempts - 1));
 }
-
-class Unavailable extends Error {}
 
 /**
  * Caixa de entrada: cada evento do canal é gravado cru no banco do restaurante (uma vez só, pelo

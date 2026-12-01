@@ -23,7 +23,6 @@ import {
   sessions,
   startOfDay,
   tables,
-  tabs,
   totalOf,
   USER_NAME,
 } from './state';
@@ -538,6 +537,3 @@ export function seedDay() {
     notes: 'Cliente pediu para cancelar: endereço errado',
   });
 }
-
-/** Comandas já fechadas não aparecem no Salão; só as abertas contam. */
-export const openTabs = () => tabs.filter((t) => t.status === 'open');

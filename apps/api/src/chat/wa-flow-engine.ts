@@ -5,7 +5,6 @@ import {
   addToCart,
   amount,
   b,
-  cartCount,
   cartText,
   catsText,
   changeText,
@@ -1318,6 +1317,3 @@ ${out.text}`,
 }
 
 const BACK_LINE = `${num(0)} Voltar`;
-
-/** Para testes e para a tela: o resumo da sacola numa linha. */
-export const cartSummary = (f: Flow) => `${cartCount(f.cart)} itens · ${money(subtotal(f.cart))}`;

@@ -35,8 +35,6 @@ export interface OutgoingMail {
 
 export type ProviderConfig = { provider: 'resend'; apiKey: string };
 
-export type ProviderName = ProviderConfig['provider'];
-
 /** `permanent`: tentar de novo não adianta (endereço recusado, domínio sem liberação, chave errada). */
 export class MailSendError extends Error {
   constructor(

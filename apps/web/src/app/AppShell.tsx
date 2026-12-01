@@ -41,7 +41,7 @@ import {
 } from 'lucide-react';
 import { lazy, ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
 import { PageLoading } from './PageLoading';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import {
   AppFrame,
   Badge,
@@ -366,7 +366,6 @@ export function AppShell() {
   const [tourOpen, setTourOpen] = useState(false);
   const [onbOpen, setOnbOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
   const perms = me?.permissions;
   const allowed = useCallback(
     (list?: string[]) => !list || list.some((p) => perms?.includes(p)),

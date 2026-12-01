@@ -111,15 +111,7 @@ export function dayLabel(iso: string) {
   });
 }
 
-export const dayKey = (iso: string) => new Date(iso).toDateString();
-
 export const fmtInt = (n: number) => new Intl.NumberFormat('pt-BR').format(Math.round(n));
-
-/** Emojis do seletor do campo de mensagem. */
-export const EMOJIS =
-  '😀 😂 😊 😍 🤩 😎 🤔 😅 😴 😢 😡 🙏 👍 👎 👏 🙌 💪 👀 ✅ ❌ ⚠️ 🔥 🎉 ❤️ 🍕 🍔 🍟 🌭 🥗 🍝 🍣 🍰 ☕ 🍺 🥤 🧾 🛵 ⏰ 📦 🧑‍🍳 🍽️ 💰'.split(
-    ' ',
-  );
 
 /**
  * Botão de enviar: tocar nele não tira o foco do campo. No celular o teclado fica aberto entre

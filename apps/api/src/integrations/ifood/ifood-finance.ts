@@ -12,8 +12,7 @@ export const IFOOD_FINANCE_PATHS = {
   settlements: (m: string) => `/financial/v3.0/merchants/${encodeURIComponent(m)}/settlements`,
 } as const;
 
-/** Janela máxima de vendas por chamada (o iFood aceita 8 dias) e páginas por leitura. */
-export const IFOOD_SALES_MAX_DAYS = 8;
+/** Páginas de vendas por leitura. */
 export const IFOOD_SALES_MAX_PAGES = 20;
 
 const obj = (v: unknown): Record<string, unknown> =>

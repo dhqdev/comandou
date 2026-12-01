@@ -245,7 +245,6 @@ export class PlatformController {
     private readonly migrations: PlatformMigrationsService,
     private readonly receiver: PlatformReceiveService,
     private readonly versions: PlatformVersionsService,
-    private readonly auth: PlatformAuthService,
     private readonly cache: PlatformCacheService,
   ) {}
 

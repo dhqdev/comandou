@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Route, Routes, unstable_HistoryRouter as HistoryRouter, useLocation } from 'react-router';
+import { Route, Routes, unstable_HistoryRouter as HistoryRouter } from 'react-router';
 import { appHistory, ScreenDrawn, ToastProvider } from '../design-system';
 import { TenantBrand } from './TenantBrand';
 import { AppLoading } from './PageLoading';

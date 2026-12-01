@@ -99,6 +99,3 @@ export function emojiCount(text: string): number {
     ? seg.length
     : 0;
 }
-
-/** Mensagem só com emojis (até 3) aparece grande, sem balão. */
-export const emojiOnly = (text: string): boolean => emojiCount(text) > 0;

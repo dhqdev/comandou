@@ -16,8 +16,6 @@ import './ticket-chat.css';
 export const hour = (iso: string) =>
   new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-const dayKey = (iso: string) => new Date(iso).toDateString();
-
 /** "Hoje", "Ontem" ou "30 de setembro" (com o ano quando não é o deste ano). */
 export function dayLabel(iso: string, now = new Date()) {
   const d = new Date(iso);

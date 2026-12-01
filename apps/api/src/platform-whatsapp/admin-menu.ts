@@ -171,8 +171,6 @@ export function findingsHeadline(list: Finding[]): string {
 
 /* ------------------------------------------------------------------ telas */
 
-export const FOOTER_MAIN = '_0 = menu · ajuda = comandos_';
-
 export function mainMenu(name: string, tenant: string | null): string {
   return [
     `*Comandou · Super Admin*`,

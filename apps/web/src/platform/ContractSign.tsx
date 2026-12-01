@@ -7,10 +7,6 @@ import { maskDocument } from './NewTenant';
 import type { ContractContent, ContractGeo, PublicContract } from './types';
 import './contract-sign.css';
 
-/** O link de assinatura é admin.<base>/assinar/<token>. */
-export const signToken = (path = window.location.pathname) =>
-  /^\/assinar\/([A-Za-z0-9_-]{30,60})\/?$/.exec(path)?.[1] ?? null;
-
 const fmtDate = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
 /**

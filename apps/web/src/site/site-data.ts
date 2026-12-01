@@ -9,7 +9,7 @@ export interface TourTab {
   text: string;
 }
 
-/** Telas de verdade do sistema (public/site/<key>-light|dark.webp), tiradas da demonstração. */
+/** Telas de verdade do sistema (public/site/<key>-light.webp), tiradas da demonstração. */
 export const TOUR: TourTab[] = [
   {
     key: 'pdv',

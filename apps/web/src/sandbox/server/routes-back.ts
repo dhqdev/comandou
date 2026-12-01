@@ -42,7 +42,6 @@ import {
 /** Retaguarda do exemplo: cadastro do cardápio, estoque e entregas (com os motoboys andando). */
 
 const notFound = () => fail(404, 'Não encontrado');
-const today = () => new Date().toISOString().slice(0, 10);
 const dayAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10);
 
 // ------------------------------------------------------------------------------- estoque
@@ -1073,5 +1072,3 @@ export function registerBack() {
     }
   }, 4000);
 }
-
-export const day = { today, dayAgo };
