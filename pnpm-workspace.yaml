@@ -20,3 +20,5 @@ overrides:
   'serialize-javascript@<7.1.3': ^7.1.3
   'glob@>=9.0.0 <14.0.2': ^14.0.2
   'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  # GHSA-v775-f652-7rv6 (vem pelo @nestjs/platform-socket.io > socket.io).
+  'engine.io@<6.6.12': ^6.6.12

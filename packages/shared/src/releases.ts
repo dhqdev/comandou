@@ -92,6 +92,10 @@ export const RELEASES: readonly Release[] = [
         tag: 'correção',
         text: 'Site: a palavra que troca no título não fica mais embaralhada com a anterior por meio segundo.',
       },
+      {
+        tag: 'segurança',
+        text: 'Bibliotecas do navegador e do tempo real atualizadas para versões sem as falhas conhecidas (React Router e Engine.IO).',
+      },
     ],
   },
   {
