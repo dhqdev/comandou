@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.298.0',
+    date: '2026-12-01',
+    title: 'Tudo do notebook também no iPad e no celular',
+    summary:
+      'O trilho do iPad mostra mais áreas quando cabe, a Nova venda não corta mais no iPad em pé e o Caixa, o Salão, os Chamados e os Recebimentos ganharam no iPad e no celular o que só o notebook tinha.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'iPad: o trilho da esquerda mostra Entregas, Reservas, Estoque e Fiscal quando há espaço (todas no iPad em pé), na mesma ordem do menu do notebook; o que não couber continua no Menu.',
+      },
+      {
+        tag: 'correção',
+        text: 'Nova venda no iPad em pé: o painel da direita (cliente e tipo de atendimento) não passa mais da borda e Delivery e Retirada aparecem com o nome inteiro.',
+      },
+      {
+        tag: 'novo',
+        text: 'Caixa no iPad e no celular: tocar numa venda abre o pedido (reimprimir, emitir NFC-e), as sessões anteriores aparecem em lista e, com mais de um terminal, dá para ver todos os caixas.',
+      },
+      {
+        tag: 'novo',
+        text: 'Salão no iPad e no celular: as abas Delivery e Para levar, como no notebook, com o botão de novo pedido e os filtros Na cozinha, Prontos e Em rota.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Chamados e Recebimentos do estoque em lista no celular e no tablet, com o detalhe ao lado no iPad deitado; WhatsApp no iPad com conexão e mensagens lado a lado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Menu do iPad sem o "Suas abas · Trocar", que é só das abas do celular.',
+      },
+    ],
+  },
+  {
     version: '0.297.0',
     date: '2026-12-01',
     title: 'Equipe no turno, fila para outra impressora e toques revisados no celular',

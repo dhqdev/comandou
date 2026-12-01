@@ -69,9 +69,12 @@ passos ficam como estão.
   uma bolinha quando mesa chama/pede conta/manda Pix (`features/nav-counts.ts`). As duas abas do
   meio são da pessoa: **segurar** abre "Trocar aba" (`onTabHold`, guardado em `cm-tabs:<usuário>`).
   A tela `/mais` chama **Menu** (ícone de três traços).
-- **Tablet:** trilho de 88 px (`TabletTrail`, `.cm-trail`): logo, Vender (60 × 48 laranja), Hoje,
-  Pedidos, Salão, Cozinha, Caixa, Cardápio e Menu no pé; item 76 × 62 com o ícone num fundo de
-  52 × 30 tingido quando ativo. O que não está no trilho mora no Menu. Detalhe abre num painel ao
+- **Tablet:** trilho de 88 px (`TabletTrail`, `.cm-trail`): logo, Vender (60 × 48 laranja), as
+  telas e Menu no pé; item 76 × 62 com o ícone num fundo de 52 × 30 tingido quando ativo. Hoje,
+  Pedidos, Salão, Cozinha, Caixa e Cardápio sempre; com altura sobrando entram Entregas, Reservas,
+  Estoque e Fiscal (`TRAIL` em ordem de preferência no `AppShell`, `trailFit` em `rail-fit.ts`:
+  220 px de moldura + 64 por tela, sem rolar), mostradas na ordem do menu do notebook. O que não
+  coube mora no Menu; o "Suas abas · Trocar" do Menu é só do celular (`tabsCard`). Detalhe abre num painel ao
   lado da lista (`SplitView` + `DetailPanel`, linha aberta com contorno laranja de 2 px), sem
   animação de troca; folha só para escolha rápida.
 - **Notebook:** o menu lateral de sempre, **sem mudança** (só PDV, Nova venda e Salão mudam).
@@ -897,6 +900,24 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   sempre numa `Sheet` (celular e tablet em pé; a ação da ficha fecha a folha antes de abrir a
   janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
   `e2e/nav.ts` abrem a ficha nos dois jeitos.
+
+## Tudo do notebook no iPad e no celular (0.298, pedido do David)
+
+"Tudo o que tem no notebook tem que ter no iPad e no celular, só nas proporções mais adequadas."
+Tela, aba ou ação nova no notebook já nasce com o caminho no tablet e no celular (pode morar no
+detalhe, numa folha ou no Menu, mas tem que existir). Conferência: abrir todas as telas nos três
+tamanhos e comparar links e botões (o que muda é o jeito de mostrar, não o que dá para fazer).
+
+- **Caixa:** no celular e no tablet a linha do tempo é lista (`CashMoves`, 64 px; venda e estorno
+  abrem o pedido, que tem Imprimir e NFC-e), as Sessões recentes são `ListRow` e o "Este terminal /
+  Todos os caixas" aparece quando há mais de um terminal.
+- **Salão:** Mesas, Comandas, Delivery e Para levar ("Levar" no celular) no seletor de cima,
+  cada uma do tamanho do nome; o número das Mesas é o das ocupadas, como no notebook.
+- **Nova venda no iPad em pé:** painel da direita com no mínimo 340 px e uma coluna que encolhe
+  (`minmax(0, 1fr)`); campo de busca com `width: 100%` para não empurrar o painel.
+- **Chamados e Recebimentos:** lista em linhas (`ListRow`) e, de 861 px, o chamado ou o
+  recebimento abre ao lado (`embedded`, sem o voltar). **WhatsApp** no iPad deitado: conexão e
+  mensagens lado a lado, avisos embaixo.
 
 ## Revisão do celular e itens com API (0.297)
 

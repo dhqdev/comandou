@@ -306,8 +306,23 @@ const AREA_HINT: Record<string, string> = {
  * troca) e, sem escolha, saem desta ordem pelo que a função dela pode ver.
  */
 const TAB_PREFERENCE = ['/', '/pedidos', '/mesas', '/cozinha', '/caixa', '/entregas', '/cardapio'];
-/** Trilho do tablet (88 px): o dia a dia; o resto mora no Menu. */
-const TRAIL = ['/', '/pedidos', '/mesas', '/cozinha', '/caixa', '/cardapio'];
+/**
+ * Trilho do tablet (88 px), em ordem de preferência: as seis do dia a dia sempre; com altura
+ * sobrando (iPad em pé), entram Entregas, Reservas, Estoque e Fiscal. Aparecem na ordem do menu
+ * do notebook; o que não coube mora no Menu.
+ */
+const TRAIL = [
+  '/',
+  '/pedidos',
+  '/mesas',
+  '/cozinha',
+  '/caixa',
+  '/cardapio',
+  '/entregas',
+  '/reservas',
+  '/estoque',
+  '/fiscal',
+];
 
 const tabsKey = (userId: string) => `cm-tabs:${userId}`;
 function readTabPicks(userId: string | undefined): string[] | null {

@@ -1191,9 +1191,12 @@
   .salon-phone__icon:active {
     background: color-mix(in oklab, var(--cm-text) 8%, transparent);
   }
+  /* Mesas, Comandas, Delivery e Levar numa linha: cada uma do tamanho do nome, dividindo a sobra. */
   .salon-phone__seg .cm-seg__item {
-    flex: 1 1 0;
+    flex: 1 1 auto;
+    gap: 4px;
     min-height: 44px;
+    padding-inline: 8px;
     font-size: var(--cm-text-md);
     font-weight: 600;
   }
@@ -1457,7 +1460,7 @@
     min-height: 112px;
   }
   .salon[data-phone] .salon-phone__seg {
-    max-width: 320px;
+    max-width: 560px;
   }
   .salon-split .cm-frame__back {
     display: none;
@@ -1520,4 +1523,19 @@
 .tbl[data-selected] {
   outline: 2px solid var(--cm-brand-500);
   outline-offset: 2px;
+}
+
+/* Celular: as quatro abas do Salão numa linha, com o texto um ponto menor (e mais um no celular
+ * estreito, de 360 px). */
+@media (max-width: 640px) {
+  .salon-phone__seg .cm-seg__item {
+    gap: 3px;
+    padding-inline: 4px;
+    font-size: var(--cm-text-sm);
+  }
+}
+@media (max-width: 370px) {
+  .salon-phone__seg .cm-seg__item {
+    font-size: var(--cm-text-xs);
+  }
 }

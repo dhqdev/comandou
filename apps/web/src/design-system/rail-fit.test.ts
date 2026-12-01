@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentHeight, pickLevel } from './rail-fit';
+import { contentHeight, pickLevel, trailFit } from './rail-fit';
 
 describe('menu lateral que cabe na tela (0.285)', () => {
   it('aperta só o necessário e solta quando volta a caber', () => {
@@ -34,5 +34,17 @@ describe('altura do conteúdo do menu (0.288.1)', () => {
       nav.append(kid);
     }
     expect(contentHeight(nav)).toBe(400);
+  });
+});
+
+describe('trilho do tablet com as telas que cabem (0.298)', () => {
+  it('mostra mais telas quanto mais alta a tela, nunca menos que as do dia a dia', () => {
+    // iPad Air em pé (1180) e deitado (820); iPad de 10" deitado (768); iPad mini deitado (744).
+    expect(trailFit(1180)).toBe(15);
+    expect(trailFit(820)).toBe(9);
+    expect(trailFit(768)).toBe(8);
+    expect(trailFit(744)).toBe(8);
+    // Janela baixa (teclado aberto, tela dividida): as seis de sempre, o trilho rola.
+    expect(trailFit(500)).toBe(6);
   });
 });

@@ -10,6 +10,10 @@ import {
   Skeleton,
   TextField,
   useToast,
+  ListRow,
+  TABLET_MQ,
+  useDevice,
+  useMedia,
 } from '../../design-system';
 import { useCan } from '../../app/auth';
 import {
@@ -88,6 +92,35 @@ export function ReceiptsSection() {
   });
   const shown = lv.visible ?? [];
   const total = shown.reduce((s, r) => s + Math.round(Number(r.total) * 100), 0);
+  // Celular e tablet (redesenho de 30/11): um recebimento por linha; no tablet deitado, o
+  // recebimento tocado abre ao lado da lista.
+  const device = useDevice();
+  const compact = device !== 'desktop';
+  const tablet = useMedia(TABLET_MQ);
+  const wide = useMedia('(min-width: 861px)');
+  const split = compact && tablet && wide;
+  const [sel, setSel] = useState<string | null>(null);
+  const picked = split ? (shown.find((r) => r.id === sel) ?? shown[0] ?? null) : null;
+  const rowsView = (
+    <div className="cm-list st-rec-rows">
+      {shown.map((r) => (
+        <ListRow
+          key={r.id}
+          title={r.supplier ?? 'Sem fornecedor'}
+          sub={[
+            r.code,
+            fmtDate(r.receivedOn),
+            `${r.linesCount} ${r.linesCount === 1 ? 'item' : 'itens'}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          side={<span className="cm-money st-rec-rows__total">{brl(r.total)}</span>}
+          selected={picked?.id === r.id}
+          onOpen={() => (split ? setSel(r.id) : navigate(`/estoque/recebimento/${r.id}`))}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <div className="st-page">
@@ -131,6 +164,19 @@ export function ReceiptsSection() {
             title="Nada por aqui"
             description="Nenhum recebimento com esses filtros."
           />
+        ) : split ? (
+          <div className="cm-psplit">
+            <div className="cm-psplit__list">{rowsView}</div>
+            <div className="cm-psplit__panel">
+              {picked && (
+                <div className="st-rec-panel">
+                  <ReceiptDetail key={picked.id} id={picked.id} embedded />
+                </div>
+              )}
+            </div>
+          </div>
+        ) : compact ? (
+          <div className="st-rec-list">{rowsView}</div>
         ) : (
           <ListTable>
             <table className="cm-table cm-table--click lv-table st-table">
@@ -487,8 +533,9 @@ export function ReceiptForm() {
 }
 
 /** Um recebimento já lançado (somente leitura: correções são feitas por perda ou contagem). */
-export function ReceiptDetail() {
-  const { id = '' } = useParams();
+export function ReceiptDetail({ id: given, embedded }: { id?: string; embedded?: boolean } = {}) {
+  const routeParams = useParams();
+  const id = given ?? routeParams.id ?? '';
   const [r, setR] = useState<StockReceipt | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -500,11 +547,19 @@ export function ReceiptDetail() {
     <div className="st-page">
       <div className="mn-crumbs">
         <div className="mn-crumbs__path">
-          <Link to="/estoque/recebimento" className="mn-crumbs__back">
-            <ArrowLeft size={16} aria-hidden /> Recebimento
-          </Link>
-          <span aria-hidden>/</span>
-          <h1>{r?.code ?? 'Recebimento'}</h1>
+          {!embedded && (
+            <>
+              <Link to="/estoque/recebimento" className="mn-crumbs__back">
+                <ArrowLeft size={16} aria-hidden /> Recebimento
+              </Link>
+              <span aria-hidden>/</span>
+            </>
+          )}
+          {embedded ? (
+            <h2>{r?.supplier ?? r?.code ?? 'Recebimento'}</h2>
+          ) : (
+            <h1>{r?.code ?? 'Recebimento'}</h1>
+          )}
         </div>
       </div>
       {error && <Alert tone="danger">{error}</Alert>}

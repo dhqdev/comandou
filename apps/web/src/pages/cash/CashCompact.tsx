@@ -1,5 +1,5 @@
 import { fromCents, toCents } from '@comandou/shared';
-import { ArrowDownCircle, ArrowUpCircle, Lock } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, ChevronRight, Lock } from 'lucide-react';
 import { Button } from '../../design-system';
 import { brl } from '../../lib/money';
 import type { CashSession, CashTimeline, CashTimelineEvent } from '../../lib/types';
@@ -13,8 +13,14 @@ const SERIES = [
   { key: 'cash', label: 'Dinheiro' },
 ] as const;
 
-const hhmm = (iso: string) =>
-  new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const hhmm = (iso: string) => {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  // Sessão de outro dia (aberta pelo histórico): a data vem junto.
+  return d.toDateString() === new Date().toDateString()
+    ? time
+    : `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${time}`;
+};
 const sum = (e: CashTimelineEvent) =>
   Object.values(e.amounts).reduce((t, v) => t + toCents(v ?? '0'), 0);
 const KIND: Record<CashTimelineEvent['kind'], string> = {
@@ -41,6 +47,7 @@ export function CashCompact({
   onWithdraw,
   onClose,
   onAll,
+  onOpenOrder,
 }: {
   session: CashSession;
   timeline: CashTimeline;
@@ -52,6 +59,8 @@ export function CashCompact({
   onClose(): void;
   /** Ver todos os movimentos (a linha do tempo completa). */
   onAll(): void;
+  /** Tocar numa venda abre o pedido (imprimir, NFC-e…), como a referência na tabela do notebook. */
+  onOpenOrder?: (id: string) => void;
 }) {
   const t = timeline.totals;
   const sales = timeline.events.filter((e) => e.kind === 'sale' || e.kind === 'refund');
@@ -109,28 +118,7 @@ export function CashCompact({
           </button>
         )}
       </header>
-      <ul className="ccx__moves">
-        {list.map((e) => {
-          const v = sum(e);
-          const out = e.kind === 'withdrawal' || e.kind === 'refund';
-          return (
-            <li key={e.id}>
-              <span className="ccx__mv">
-                <b>
-                  {KIND[e.kind]}
-                  {e.orderNumber ? ` #${e.orderNumber}` : ''}
-                </b>
-                <span>{[hhmm(e.at), e.createdByName, e.note].filter(Boolean).join(' · ')}</span>
-              </span>
-              <span className="ccx__val cm-money" data-out={out || undefined}>
-                {out ? '−' : ''}
-                {brl(fromCents(Math.abs(v)))}
-              </span>
-            </li>
-          );
-        })}
-        {list.length === 0 && <li className="ccx__none">Nenhum movimento ainda</li>}
-      </ul>
+      <CashMoves events={list} onOpenOrder={onOpenOrder} />
     </section>
   );
 
@@ -199,3 +187,81 @@ export function CashCompact({
     </div>
   );
 }
+
+/**
+ * Movimentos do caixa em lista (celular e tablet): o que a tabela do notebook mostra, em linhas
+ * de 64 px. Venda e estorno abrem o pedido; com vários caixas, o nome do terminal vem na linha.
+ */
+export function CashMoves({
+  events,
+  onOpenOrder,
+  showRegister,
+}: {
+  events: CashTimelineEvent[];
+  onOpenOrder?: (id: string) => void;
+  showRegister?: boolean;
+}) {
+  return (
+    <ul className="ccx__moves">
+      {events.map((e) => {
+        const v = sum(e);
+        const out = e.kind === 'withdrawal' || e.kind === 'refund';
+        const body = (
+          <>
+            <span className="ccx__mv">
+              <b>
+                {KIND[e.kind]}
+                {e.orderNumber ? ` #${e.orderNumber}` : ''}
+              </b>
+              <span>
+                {[
+                  hhmm(e.at),
+                  showRegister ? e.registerName : null,
+                  e.createdByName,
+                  e.note,
+                  e.fiscal ? `NFC-e ${FISCAL[e.fiscal.status] ?? e.fiscal.status}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </span>
+            <span className="ccx__val cm-money" data-out={out || undefined}>
+              {out ? '−' : ''}
+              {brl(fromCents(Math.abs(v)))}
+            </span>
+          </>
+        );
+        return (
+          <li key={e.id}>
+            {e.orderId && onOpenOrder ? (
+              <button
+                type="button"
+                className="ccx__open"
+                aria-label={`Abrir o pedido ${e.orderNumber ?? ''}`.trim()}
+                onClick={() => onOpenOrder(e.orderId!)}
+              >
+                {body}
+                <ChevronRight size={18} className="ccx__chev" aria-hidden />
+              </button>
+            ) : (
+              body
+            )}
+          </li>
+        );
+      })}
+      {events.length === 0 && <li className="ccx__none">Nenhum movimento ainda</li>}
+    </ul>
+  );
+}
+
+const FISCAL: Record<string, string> = {
+  draft: 'em rascunho',
+  pending: 'enviando',
+  processing: 'enviando',
+  authorized: 'autorizada',
+  rejected: 'rejeitada',
+  error: 'com erro',
+  cancelling: 'cancelando',
+  cancelled: 'cancelada',
+  discarded: 'descartada',
+};

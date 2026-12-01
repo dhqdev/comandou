@@ -770,12 +770,15 @@
   min-height: 0;
   overflow-y: auto;
   display: grid;
+  /* Uma coluna que encolhe: o campo de cliente não empurra o painel para fora (iPad em pé). */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--cm-space-5);
   padding: var(--cm-space-4) var(--cm-space-5);
 }
 .nsale__group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--cm-space-3);
 }
 .nsale__label {
@@ -1492,7 +1495,8 @@
   }
   .nsale[open] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) min(440px, 40vw);
+    /* Em pé, o painel não fica abaixo de 340px: os cinco atendimentos cabem com o nome inteiro. */
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 40vw, 440px);
     gap: 0;
     overflow: hidden;
     background: var(--cm-bg);

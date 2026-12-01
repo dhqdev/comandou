@@ -16,9 +16,13 @@ import {
   Alert,
   Button,
   EmptyState,
+  ListRow,
   Modal,
   Select,
+  TABLET_MQ,
   TextField,
+  useDevice,
+  useMedia,
   useToast,
   Skeleton,
 } from '../design-system';
@@ -71,6 +75,14 @@ export function TicketsPage() {
 
 function TicketList() {
   const nav = useNavigate();
+  // Celular e tablet (redesenho de 30/11): um chamado por linha com a etapa; no tablet deitado,
+  // o chamado tocado abre ao lado da lista. A conversa continua no Suporte (Falar no chat).
+  const device = useDevice();
+  const compact = device !== 'desktop';
+  const tablet = useMedia(TABLET_MQ);
+  const wide = useMedia('(min-width: 861px)');
+  const split = compact && tablet && wide;
+  const [sel, setSel] = useState<string | null>(null);
   const [list, setList] = useState<Item[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -131,8 +143,17 @@ function TicketList() {
           }
         />
       )}
-      {board.length > 0 && <ClientBoard items={board} onOpen={(t) => nav(`/chamados/${t.id}`)} />}
-      {closed.length > 0 && (
+      {compact && list && list.length > 0 ? (
+        <TicketRowsView
+          items={[...board, ...closed]}
+          split={split}
+          selected={sel}
+          onOpen={(t) => (split ? setSel(t.id) : nav(`/chamados/${t.id}`))}
+        />
+      ) : (
+        board.length > 0 && <ClientBoard items={board} onOpen={(t) => nav(`/chamados/${t.id}`)} />
+      )}
+      {!compact && closed.length > 0 && (
         <>
           <h2 className="tk-block__label" style={{ margin: '8px 0 0' }}>
             Cancelados e recusados
@@ -216,6 +237,72 @@ function ClientBoard({ items, onOpen }: { items: Item[]; onOpen: (t: Item) => vo
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * Chamados no celular e no tablet: os em andamento primeiro (da etapa mais nova), depois os
+ * resolvidos e os que saíram; uma linha com o título, o código e a etapa. Tablet deitado: o
+ * chamado aberto ao lado (TicketView embedded).
+ */
+function TicketRowsView({
+  items,
+  split,
+  selected,
+  onOpen,
+}: {
+  items: Item[];
+  split: boolean;
+  selected: string | null;
+  onOpen: (t: Item) => void;
+}) {
+  const open = items.filter((t) => !t.done);
+  const done = items.filter((t) => t.done);
+  const picked = split ? (items.find((t) => t.id === selected) ?? items[0] ?? null) : null;
+  const row = (t: Item) => (
+    <ListRow
+      key={t.id}
+      icon={<KindIcon kind={t.kind} />}
+      title={t.title}
+      sub={`${t.code} · ${kindLabel(t.kind)} · ${when(t.updatedAt)}`}
+      side={
+        <>
+          {t.unread > 0 && <span className="tk-unread">{t.unread}</span>}
+          <StatusPill label={t.statusLabel} step={t.step} done={t.done} />
+        </>
+      }
+      selected={picked?.id === t.id}
+      onOpen={() => onOpen(t)}
+    />
+  );
+  const lists = (
+    <div className="tk-rows">
+      {open.length > 0 && (
+        <>
+          <h2 className="cm-list__title">Em andamento</h2>
+          <div className="cm-list">{open.map(row)}</div>
+        </>
+      )}
+      {done.length > 0 && (
+        <>
+          <h2 className="cm-list__title">Encerrados</h2>
+          <div className="cm-list">{done.map(row)}</div>
+        </>
+      )}
+    </div>
+  );
+  if (!split) return lists;
+  return (
+    <div className="cm-psplit tk-split">
+      <div className="cm-psplit__list">{lists}</div>
+      <div className="cm-psplit__panel">
+        {picked && (
+          <div className="tk-panel">
+            <TicketView key={picked.id} id={picked.id} embedded />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -396,7 +483,7 @@ const STEP_HINTS = [
   'Pronto! Já está no sistema.',
 ];
 
-function TicketView({ id }: { id: string }) {
+function TicketView({ id, embedded }: { id: string; embedded?: boolean }) {
   const nav = useNavigate();
   const toast = useToast();
   const [t, setT] = useState<Detail | null>(null);
@@ -443,20 +530,22 @@ function TicketView({ id }: { id: string }) {
   return (
     <div className="tkv">
       <header className="tkv__head">
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<ArrowLeft size={16} />}
-          onClick={() => nav('/chamados')}
-        >
-          Chamados
-        </Button>
+        {!embedded && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<ArrowLeft size={16} />}
+            onClick={() => nav('/chamados')}
+          >
+            Chamados
+          </Button>
+        )}
         <div className="tkv__title">
           <span className="tkv__eyebrow">
             <KindIcon kind={t.kind} /> {kindLabel(t.kind)} ·{' '}
             <span className="tk-code">{t.code}</span>
           </span>
-          <h1>{t.title}</h1>
+          {embedded ? <h2>{t.title}</h2> : <h1>{t.title}</h1>}
         </div>
       </header>
 

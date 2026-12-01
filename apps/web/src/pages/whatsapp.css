@@ -298,3 +298,31 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Conexão, avisos e mensagens numa coluna; no tablet, conexão e mensagens lado a lado e os
+   avisos embaixo, na largura toda (0.298). */
+.wa-page {
+  display: grid;
+  gap: var(--cm-space-4);
+  min-width: 0;
+}
+.wa-page > * {
+  display: grid;
+  min-width: 0;
+}
+@media (min-width: 901px) and (max-width: 1400px) and (pointer: coarse) {
+  .wa-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'conn msgs' 'notices notices';
+    align-items: start;
+  }
+  .wa-page__conn {
+    grid-area: conn;
+  }
+  .wa-page__msgs {
+    grid-area: msgs;
+  }
+  .wa-page__notices {
+    grid-area: notices;
+  }
+}

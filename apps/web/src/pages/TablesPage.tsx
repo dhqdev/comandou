@@ -178,9 +178,6 @@ export function TablesPage() {
     }
   }
 
-  useEffect(() => {
-    if (compact && (view === 'delivery' || view === 'pickup')) setViewState('tables');
-  }, [compact, view]);
   useLinkParam('comanda', setTabId);
   useLinkParam('editar', () => canSetup && setEditor(true));
   useLinkParam('acao', (a) => {
@@ -405,11 +402,19 @@ export function TablesPage() {
           label="Salão"
           block
           className="salon-phone__seg"
-          value={view === 'tabs' ? 'tabs' : 'tables'}
+          value={view}
           onChange={setView}
+          // As quatro do notebook; no celular, "Levar" para caber numa linha.
           options={[
-            { value: 'tables', label: 'Mesas', count: tables?.length ?? 0 },
+            // Como no notebook: o número das Mesas é o das ocupadas.
+            { value: 'tables', label: 'Mesas', count: counts.busy + counts.paying },
             { value: 'tabs', label: 'Comandas', count: tabs.length },
+            { value: 'delivery', label: 'Delivery', count: byChannel('delivery').length },
+            {
+              value: 'pickup',
+              label: phone ? 'Levar' : 'Para levar',
+              count: byChannel('pickup').length,
+            },
           ]}
         />
       )}

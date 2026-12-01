@@ -25,6 +25,7 @@ import { Link } from 'react-router';
 import {
   Alert,
   Badge,
+  ListRow,
   Button,
   Card,
   EmptyState,
@@ -38,7 +39,7 @@ import {
   TABLET_MQ,
   useMedia,
 } from '../design-system';
-import { CashCompact } from './cash/CashCompact';
+import { CashCompact, CashMoves } from './cash/CashCompact';
 import { useCan } from '../app/auth';
 import { OrderDetailModal } from '../features/OrderDetailModal';
 import { dateTime, PAYMENT_METHOD_LABELS } from '../features/format';
@@ -252,6 +253,8 @@ export function CashPage() {
       BASE_METHODS.includes(m) || (timeline?.events ?? []).some((e) => toCents(e.amounts[m]) !== 0),
   );
   const multi = shown.length > 1 || (scope === 'all' && !viewing);
+  // Celular e tablet: a tabela vira lista e as sessões viram linhas (mesmas informações).
+  const touch = phoneCash || tabletCash;
   const t = timeline?.totals;
 
   let headline: string;
@@ -302,8 +305,9 @@ export function CashPage() {
             <Button variant="secondary" onClick={() => setViewing(null)}>
               Voltar ao caixa atual
             </Button>
-          ) : (
+          ) : touch && registers.length < 2 ? null : (
             <Segmented
+              className="cash-scope"
               label="Quais caixas mostrar"
               value={scope}
               onChange={setScope}
@@ -386,6 +390,7 @@ export function CashPage() {
           onWithdraw={() => setMov('withdrawal')}
           onClose={() => setClosing(true)}
           onAll={() => setAllMoves(true)}
+          onOpenOrder={setOrderId}
         />
       )}
       {t && (
@@ -480,6 +485,12 @@ export function CashPage() {
           />
         ) : timeline.events.length === 0 ? (
           <EmptyState title="Nenhum caixa aberto" />
+        ) : touch ? (
+          <CashMoves
+            events={[...timeline.events].sort((a, b) => b.at.localeCompare(a.at))}
+            onOpenOrder={setOrderId}
+            showRegister={multi}
+          />
         ) : (
           <div className="cash-timeline__scroll">
             <table className="cm-table cash-table">
@@ -583,6 +594,34 @@ export function CashPage() {
       <Card title="Sessões recentes" bodyless>
         {history.length === 0 ? (
           <EmptyState title="Nenhuma sessão" />
+        ) : touch ? (
+          <div className="cm-list cash-sessions">
+            {history.map((s) => (
+              <ListRow
+                key={s.id}
+                searchId={`sessao-${s.id}`}
+                selected={viewing === s.id}
+                title={`Sessão ${s.number}`}
+                meta={s.registerName}
+                sub={[
+                  `${dateTime(s.openedAt)}${s.closedAt ? ` até ${dateTime(s.closedAt)}` : ''}`,
+                  s.openedByName,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                side={
+                  s.status === 'open' ? (
+                    <Badge tone="success">Aberta</Badge>
+                  ) : s.difference !== null ? (
+                    <DiffValue value={s.difference} />
+                  ) : (
+                    <Badge tone="neutral">Fechada</Badge>
+                  )
+                }
+                onOpen={() => setViewing(s.id)}
+              />
+            ))}
+          </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table className="cm-table cm-table--click">

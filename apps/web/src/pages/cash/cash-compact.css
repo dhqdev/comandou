@@ -163,6 +163,35 @@
 .ccx__val[data-out] {
   color: var(--cm-text);
 }
+/* Venda e estorno abrem o pedido: a linha inteira é o botão. */
+.ccx__moves li:has(> .ccx__open) {
+  padding: 0;
+}
+.ccx__open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px 10px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ccx__open:active {
+  background: var(--cm-surface-muted);
+}
+.ccx__open:focus-visible {
+  outline: none;
+  box-shadow: inset var(--cm-focus);
+}
+.ccx__chev {
+  flex: none;
+  color: var(--cm-text-subtle);
+}
 .ccx__none {
   color: var(--cm-text-muted);
 }
@@ -199,7 +228,10 @@
 }
 /* No celular e no tablet o resumo antigo, a tabela e os botões do topo saem. */
 /* (o Abrir caixa fica: sem caixa aberto a doca não tem o que mostrar) */
-.cash-head:has(~ .ccx) .cash-head__actions > :not([data-search-id='botao-abrir-caixa']),
+/* (e o Este terminal / Todos os caixas, quando há mais de um terminal) */
+.cash-head:has(~ .ccx)
+  .cash-head__actions
+  > :not([data-search-id='botao-abrir-caixa'], .cash-scope),
 .ccx ~ .cash-summary,
 .ccx ~ .cash-timeline {
   display: none;

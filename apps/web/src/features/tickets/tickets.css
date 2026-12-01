@@ -1128,3 +1128,35 @@ button.tk-chip {
 .tk-usage__foot {
   margin: 0;
 }
+
+/* =============================================================== celular e tablet (0.298)
+ * Um chamado por linha (em andamento e encerrados) e, no tablet deitado, o chamado aberto ao
+ * lado da lista (cm-psplit + TicketView embedded). A conversa segue no Suporte. */
+.tk-rows {
+  display: grid;
+  gap: 10px;
+}
+.tk-rows .cm-row__icon svg {
+  width: 18px;
+  height: 18px;
+}
+.tk-split {
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  overflow: clip;
+}
+.tk-split .cm-psplit__list {
+  padding: var(--cm-space-4);
+}
+.tk-panel {
+  padding: var(--cm-space-4);
+}
+/* No painel a coluna da direita do chamado desce para baixo (o painel é estreito). */
+.tk-panel .tkv__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tk-panel .tkv__title h2 {
+  margin: 0;
+  font-size: var(--cm-text-xl);
+}

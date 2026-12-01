@@ -26,7 +26,7 @@ import { useDevice } from './devices';
 import { useGlider } from './glider';
 import { useScreenStack } from './screen-stack';
 import { canAnimate, useLiquidDialog } from './liquid';
-import { fitRail } from './rail-fit';
+import { fitRail, trailFit } from './rail-fit';
 import { inViewTransition } from './transition';
 import './app-frame.css';
 
@@ -336,8 +336,23 @@ export function AppFrame({
   // Celular: tela que não está nas abas de baixo (aberta pelo "Mais") ganha a seta de voltar no topo.
   const navigate = useNavigate();
   const device = useDevice();
+  // Trilho do tablet: `trail` vem em ordem de preferência; entram as que cabem na altura da tela
+  // e aparecem na ordem do menu do notebook. O resto mora no Menu.
+  const [frameH, setFrameH] = useState(() =>
+    typeof window === 'undefined' ? 900 : window.innerHeight,
+  );
+  const hasTrail = !!trail;
+  useEffect(() => {
+    if (!hasTrail) return;
+    const on = () => setFrameH(window.innerHeight);
+    on();
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, [hasTrail]);
+  const trailPick = trail?.slice(0, trailFit(frameH));
+  const trailKeys = trailPick && all.filter((i) => trailPick.includes(i.key)).map((i) => i.key);
   // No tablet, o que fica à vista é o trilho; no celular, as abas de baixo.
-  const shown = device === 'tablet' && trail ? trail : tabs;
+  const shown = device === 'tablet' && trailKeys ? trailKeys : tabs;
   const isTabPath = (p: string) =>
     p === FRAME_MENU_PATH || all.some((i) => shown.includes(i.key) && itemActive(p, i));
   const onTabScreen = all.some((i) => shown.includes(i.key) && itemActive(pathname, i));
@@ -707,10 +722,12 @@ export function AppFrame({
         {footer.length > 0 && <div className="cm-rail__foot">{footer.map(railItem)}</div>}
       </aside>
 
-      {trail && (
+      {trailKeys && (
         <TabletTrail
           brand={brandCompact ?? brand}
-          items={trail.map((k) => all.find((i) => i.key === k)).filter((i): i is FrameItem => !!i)}
+          items={trailKeys
+            .map((k) => all.find((i) => i.key === k))
+            .filter((i): i is FrameItem => !!i)}
           pathname={pathname}
           onMenu={onMenu || (!onTabScreen && device === 'tablet')}
           menuLabel={menuLabel}
@@ -789,6 +806,8 @@ export function AppFrame({
               footer={footer.filter((i) => !shown.includes(i.key))}
               title={menuLabel}
               areas={menuAreas}
+              // "Suas abas · Trocar" é das abas do celular; o trilho do tablet não se troca.
+              tabsCard={device !== 'tablet'}
               account={account}
               actions={moreActions}
               actionsTitle={moreActionsTitle}
@@ -1093,7 +1112,10 @@ function FrameMenu({
   bySection,
   title = 'Mais',
   areas,
+  tabsCard = true,
 }: {
+  /** Mostra o "Suas abas · Trocar" (só no celular). */
+  tabsCard?: boolean;
   /**
    * Tela Menu do app da equipe (redesenho de 30/11): uma área por bloco, com a situação dentro;
    * as subtelas (Itens, Famílias…) moram dentro da área. Mostra também "Suas abas · Trocar".
@@ -1232,7 +1254,7 @@ function FrameMenu({
           )}
         </section>
       )}
-      {areas && (
+      {areas && tabsCard && (
         <section className="cm-menu__tabs" style={{ '--i': i++ } as CSSProperties}>
           <span>
             Suas abas: <b>{areas.tabs}</b>

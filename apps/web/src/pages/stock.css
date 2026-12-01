@@ -1293,3 +1293,26 @@ button.st-kpi:active {
     border-bottom: 1px solid var(--cm-border);
   }
 }
+
+/* Movimentações › Entrada no celular e tablet (0.298): um recebimento por linha; no tablet
+   deitado, o recebimento aberto ao lado. */
+.st-rec-list {
+  padding: var(--cm-space-3) var(--cm-space-4) var(--cm-space-4);
+}
+.st-rec-rows__total {
+  color: var(--cm-text);
+  font-size: var(--cm-text-md);
+  font-weight: 700;
+}
+.cm-psplit__panel .st-rec-panel {
+  padding: var(--cm-space-4);
+}
+.st-rec-panel .mn-crumbs h2 {
+  margin: 0;
+  font-size: var(--cm-text-xl);
+}
+@media (max-width: 640px) {
+  .st-rec-list {
+    padding: var(--cm-space-3);
+  }
+}

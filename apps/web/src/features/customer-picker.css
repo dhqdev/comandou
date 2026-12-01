@@ -26,6 +26,8 @@
 .cpick__search input {
   flex: 1;
   min-width: 0;
+  /* Sem largura própria: o campo cabe em painéis estreitos (Nova venda no iPad em pé). */
+  width: 100%;
   border: 0;
   outline: 0;
   background: none;

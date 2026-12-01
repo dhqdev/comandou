@@ -144,9 +144,19 @@ export function WhatsAppPage() {
           </Button>
         </Alert>
       )}
-      <ConnectionCard s={s} />
-      <NoticesCard s={s} busy={busy} save={save} error={error} />
-      <MessagesCard />
+      {/* Tablet (redesenho de 30/11): a conexão e as mensagens lado a lado, os avisos embaixo;
+          no notebook e no celular, a ordem de sempre (uma coluna). */}
+      <div className="wa-page">
+        <div className="wa-page__conn">
+          <ConnectionCard s={s} />
+        </div>
+        <div className="wa-page__notices">
+          <NoticesCard s={s} busy={busy} save={save} error={error} />
+        </div>
+        <div className="wa-page__msgs">
+          <MessagesCard />
+        </div>
+      </div>
     </>
   );
 }

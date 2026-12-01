@@ -77,3 +77,14 @@ export function fitRail(aside: HTMLElement | null, expanded: boolean) {
   });
   set(level);
 }
+
+/**
+ * Trilho do tablet (0.298, David: "não tem mais abas no iPad? ele tem só algumas?"): quantas telas
+ * cabem entre o Vender e o Menu sem rolar. Logo, Vender, Menu e as margens somam ~220 px; cada
+ * tela, 64 (62 do item + 2 de espaço). Nunca menos que `min` (as do dia a dia ficam sempre).
+ */
+export const TRAIL_CHROME_H = 220;
+export const TRAIL_ITEM_H = 64;
+export function trailFit(height: number, min = 6): number {
+  return Math.max(min, Math.floor((height - TRAIL_CHROME_H) / TRAIL_ITEM_H));
+}
