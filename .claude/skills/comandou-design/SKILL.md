@@ -898,6 +898,21 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
   `e2e/nav.ts` abrem a ficha nos dois jeitos.
 
+## Revisão do celular e itens com API (0.297)
+
+- **Toque:** com `pointer: coarse`, `cm-seg__item`, `slide-tabs__tab`, `kds-tab`, `rp-chip`, a
+  busca/ordem das listas (`--cm-touch`) e os botões do Salão crescem para 44/48 px; pílulas
+  pequenas (`lv-chip`, `rv-tag`, `wa-chip`, `ai-pay__chip`, `pv-add-btn`, `kds-card__print`,
+  `link-btn`) mantêm o desenho e ganham área de toque invisível (`::after` com `inset: -7px -3px`,
+  em `components.css`; pílula nova pequena entra nessa lista). Ícones do topo: 44 × 44.
+- **Um laranja por tela:** Fiscal › Configuração (Ligar emissão é `secondary`) e Impressão (Baixar
+  só é primário com o hero no topo, sem computador).
+- **Equipe:** "No turno agora" = `workingSince` (primeiro uso do dia, de `staff_workdays`, no
+  `GET /users`) e visto nas últimas 4 h; "Fora do turno" o resto.
+- **Impressão:** `POST /printing/jobs/retarget` (`from`, `to`, `printing:manage`) muda o destino do
+  que ainda está na fila (`queued`, sem computador); o aviso de impressora desligada mostra "Mandar
+  para a <impressora ligada>" (`queueMoves`: a principal ligada, senão a primeira ligada).
+
 ## Loja online, Impressão e Inventário (0.296)
 
 - **Loja online, celular:** sem as abas; a `StoreStatus` e as seções em lista (`STORE_SECTIONS`:

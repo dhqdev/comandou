@@ -301,6 +301,17 @@ function seenText(iso: string | null, now = new Date()) {
     ? `visto às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
     : `visto em ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
 }
+const hm = (iso: string) =>
+  new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+/**
+ * No turno agora: começou hoje (workingSince, dia trabalhado) e mexeu no sistema nas últimas 4
+ * horas. Sem o dado do dia (API antiga), vale ter sido vista hoje.
+ */
+const onShift = (m: Member, now = Date.now()) => {
+  if (m.workingSince === undefined) return seenToday(m);
+  if (!m.workingSince || !m.lastSeenAt) return false;
+  return now - new Date(m.lastSeenAt).getTime() < 4 * 3_600_000;
+};
 const seenToday = (m: Member, now = new Date()) => {
   if (!m.lastSeenAt) return false;
   const d = new Date(m.lastSeenAt);
@@ -333,8 +344,8 @@ function TeamRows({
 }) {
   const on = members.filter((m) => m.status === 'active');
   const groups: [string, Member[]][] = [
-    ['Entraram hoje', on.filter((m) => seenToday(m))],
-    ['Não entraram hoje', on.filter((m) => !seenToday(m))],
+    ['No turno agora', on.filter((m) => onShift(m))],
+    ['Fora do turno', on.filter((m) => !onShift(m))],
     ['Desativados', members.filter((m) => m.status !== 'active')],
   ];
   const row = (m: Member) => {
@@ -352,7 +363,11 @@ function TeamRows({
         meta={self ? 'você' : undefined}
         // Com o "Criar PIN" na linha, o que tem a receber desce para a linha de apoio (à direita
         // não sobrava lugar para o nome no celular).
-        sub={[ROLE_LABELS[role], seenText(m.lastSeenAt), needsPin ? owed : null]
+        sub={[
+          ROLE_LABELS[role],
+          onShift(m) && m.workingSince ? `desde ${hm(m.workingSince)}` : seenText(m.lastSeenAt),
+          needsPin ? owed : null,
+        ]
           .filter(Boolean)
           .join(' · ')}
         side={
@@ -377,8 +392,8 @@ function TeamRows({
   return (
     <div className="team-rows">
       <p className="team-rows__sum">
-        {groups[0][1].length} {groups[0][1].length === 1 ? 'entrou hoje' : 'entraram hoje'} ·{' '}
-        {on.length} {on.length === 1 ? 'pessoa ativa' : 'pessoas ativas'}
+        {groups[0][1].length} no turno agora · {on.length}{' '}
+        {on.length === 1 ? 'pessoa na equipe' : 'pessoas na equipe'}
       </p>
       {groups
         .filter(([, list]) => list.length > 0)

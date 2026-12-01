@@ -198,10 +198,23 @@ export function PrintingPage() {
           agents={agents}
           queued={queuedCount}
           onTest={() => void testPrint()}
+          onMove={async (m) => {
+            const r = await call<{ moved: number }>('/printing/jobs/retarget', {
+              from: m.from,
+              to: m.to,
+            });
+            if (r)
+              toast(
+                r.moved
+                  ? `${r.moved} ${r.moved === 1 ? 'comanda foi' : 'comandas foram'} para a ${m.toLabel}`
+                  : `Nada esperando na ${m.fromLabel}`,
+                'success',
+              );
+          }}
         />
       )}
 
-      {needsApp && <DownloadHero online={false} onConnect={() => setConnectOpen(true)} />}
+      {needsApp && <DownloadHero online={false} first onConnect={() => setConnectOpen(true)} />}
 
       {/* Tablet (redesenho de 30/11): impressoras e fila lado a lado (print-pair). */}
       <div className="print-pair">
@@ -349,13 +362,17 @@ function StatusPanel({
   queued,
   off,
   onTest,
+  onMove,
 }: {
   state: Exclude<PrintHealthState, 'none'>;
   off: string[];
   agents: PrintAgent[];
   queued: number;
   onTest: () => void;
+  /** Mandar a fila da impressora desligada para uma ligada (redesenho de 30/11). */
+  onMove: (m: QueueMove) => void;
 }) {
+  const moves = queueMoves(agents);
   const active = agents.filter((a) => a.active);
   const online = active.filter((a) => a.online);
   const names = (list: PrintAgent[]) => list.map((a) => a.name).join(', ');
@@ -397,8 +414,39 @@ function StatusPanel({
           Imprimir teste
         </Button>
       )}
+      {state === 'printer-off' &&
+        moves.map((m) => (
+          <Button key={`${m.from}>${m.to}`} variant="secondary" size="sm" onClick={() => onMove(m)}>
+            Mandar para a {m.toLabel}
+          </Button>
+        ))}
     </section>
   );
+}
+
+/** Para onde mandar a fila de uma impressora desligada: uma ligada (de preferência a principal). */
+export interface QueueMove {
+  from: string;
+  to: string;
+  fromLabel: string;
+  toLabel: string;
+}
+function queueMoves(agents: PrintAgent[]): QueueMove[] {
+  const online = agents.filter((a) => a.active && a.online);
+  const printers = online.flatMap((a) => a.printers ?? []);
+  const okOnes = printers.filter((p) => p.state !== 'off' && p.kind !== 'none');
+  // A principal (sem destino) recebe o que não tem impressora própria: "Caixa" cai nela.
+  const dest = okOnes.find((p) => p.target === null) ?? okOnes[0];
+  if (!dest) return [];
+  return printers
+    .filter((p) => p.state === 'off' && p.target)
+    .map((p) => ({
+      from: p.target!,
+      to: dest.target ?? 'Caixa',
+      fromLabel: p.label,
+      toLabel: dest.label,
+    }))
+    .filter((m) => m.from !== m.to);
 }
 
 function AgentRow({
@@ -1302,7 +1350,16 @@ function HistoryModal({
 }
 
 /** Cartão de topo: baixar o aplicativo (sistema do visitante em destaque) e os 3 passos. */
-function DownloadHero({ online, onConnect }: { online: boolean; onConnect: () => void }) {
+function DownloadHero({
+  online,
+  onConnect,
+  first,
+}: {
+  online: boolean;
+  onConnect: () => void;
+  /** Ainda não há computador: o hero vem no topo e o Baixar é o botão principal. */
+  first?: boolean;
+}) {
   const [os] = useState<DesktopOs>(() => detectOs());
   const main = PRINT_AGENT_DOWNLOADS[os];
   const others = (Object.keys(PRINT_AGENT_DOWNLOADS) as DesktopOs[]).filter((o) => o !== os);
@@ -1324,7 +1381,13 @@ function DownloadHero({ online, onConnect }: { online: boolean; onConnect: () =>
             Bluetooth ou serial, e também com impressora comum (jato de tinta ou laser).
           </p>
           <div className="print-hero__actions">
-            <a className="cm-btn cm-btn--primary cm-btn--lg" href={downloadUrl(os)} download>
+            {/* Laranja só quando ainda não há computador (o hero fica no topo, é a ação da tela);
+                com o app instalado, o Salvar do modelo é o principal (um laranja por tela). */}
+            <a
+              className={`cm-btn cm-btn--${first ? 'primary' : 'secondary'} cm-btn--lg`}
+              href={downloadUrl(os)}
+              download
+            >
               <Download size={18} /> Baixar para {main.label}
             </a>
             <Button

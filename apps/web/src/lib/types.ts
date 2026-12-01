@@ -643,6 +643,8 @@ export interface Member {
   status: 'active' | 'revoked';
   createdAt: string;
   lastSeenAt: string | null;
+  /** Primeira vez que usou o sistema hoje, no fuso do restaurante (null = ainda não hoje). */
+  workingSince?: string | null;
   /** A mesma conta também entra em outro restaurante: só a pessoa troca a senha. */
   sharedAccount: boolean;
   /** Garçom ou entregador com PIN para entrar. */

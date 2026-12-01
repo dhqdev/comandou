@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.297.0',
+    date: '2026-12-01',
+    title: 'Equipe no turno, fila para outra impressora e toques revisados no celular',
+    summary:
+      'A Equipe mostra quem está no turno agora e desde que horas; a Impressão manda a fila da impressora desligada para uma ligada; e uma revisão de todas as telas no celular deixou os toques com 44 px e um botão laranja por tela.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Equipe no celular e no tablet: "No turno agora" com a hora em que a pessoa começou o dia ("Garçom · desde 18:00") e "Fora do turno" com quando foi vista.',
+      },
+      {
+        tag: 'novo',
+        text: 'Impressão: com uma impressora desligada, o botão "Mandar para a <outra impressora>" passa para ela as comandas que ainda esperam na fila.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Revisão no celular: seletores, abas, busca e ordem das listas, abas da Cozinha, períodos dos Relatórios e botões do Salão com 44 px (48 no tablet); filtros e etiquetas pequenas com área de toque maior em volta.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Um botão laranja por tela: na Configuração do Fiscal o Ligar emissão virou botão comum (o Salvar é o principal) e na Impressão o Baixar só é laranja enquanto não há computador conectado.',
+      },
+    ],
+  },
+  {
     version: '0.296.0',
     date: '2026-12-01',
     title: 'Loja online em lista no celular e prévia ao lado no iPad',

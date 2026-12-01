@@ -120,8 +120,15 @@ describe('Equipe (usuários e papéis)', () => {
   it('só o administrador gerencia a equipe', async () => {
     await get('waiterA', '/users').expect(403);
     await get('cashierA', '/users').expect(403);
-    const list = (await get('adminA', '/users').expect(200)).body as { email: string }[];
+    const list = (await get('adminA', '/users').expect(200)).body as {
+      email: string;
+      workingSince: string | null;
+    }[];
     expect(list.map((u) => u.email)).toContain('garcom@bo-a.test');
+    // Quem já usou o sistema hoje tem a hora em que começou (o "desde 17:30" da Equipe).
+    expect(list.some((u) => u.workingSince && !Number.isNaN(Date.parse(u.workingSince)))).toBe(
+      true,
+    );
     // Restaurante B não vê a equipe de A.
     const listB = (await get('adminB', '/users').expect(200)).body as { email: string }[];
     expect(listB.map((u) => u.email)).not.toContain('garcom@bo-a.test');
@@ -1281,6 +1288,28 @@ describe('Impressão (agente local e fila)', () => {
     const c = (await agentPost(agentToken, '/claim', {}).expect(200)).body.jobs as { id: string }[];
     expect(c.map((j) => j.id)).not.toContain(t.id);
     expect((await post('adminB', '/printing/jobs/discard', {}).expect(200)).body.discarded).toBe(0);
+  });
+
+  it('manda a fila de uma impressora desligada para outra (só o que ainda espera)', async () => {
+    const k = (await post('adminA', '/printing/test', { target: 'Forno' }).expect(201)).body as {
+      id: string;
+    };
+    await post('cashierA', '/printing/jobs/retarget', { from: 'Forno', to: 'Caixa' }).expect(403);
+    // Restaurante B não mexe na fila de A.
+    expect(
+      (await post('adminB', '/printing/jobs/retarget', { from: 'Forno', to: 'Caixa' }).expect(200))
+        .body.moved,
+    ).toBe(0);
+    const r = (
+      await post('adminA', '/printing/jobs/retarget', { from: 'Forno', to: 'Caixa' }).expect(200)
+    ).body;
+    expect(r.moved).toBe(1);
+    const [row] = await ownerQuery<{ target: string }>(
+      'SELECT target FROM print_jobs WHERE id = $1',
+      [k.id],
+    );
+    expect(row?.target).toBe('Caixa');
+    await post('adminA', '/printing/jobs/discard', { ids: [k.id] }).expect(200);
   });
 
   it('conferência de delivery mostra taxa de entrega, troco e observações', async () => {

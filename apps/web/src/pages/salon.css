@@ -719,7 +719,7 @@
   }
   .salon .page-head .actions-row > .cm-btn {
     min-width: 0;
-    min-height: 40px;
+    min-height: var(--cm-touch);
     padding-inline: 4px;
     font-size: var(--cm-text-xs);
     white-space: normal;

@@ -969,3 +969,10 @@
     gap: 10px;
   }
 }
+
+/* Toque (0.297): abas da cozinha com 44 px no celular e 48 px no tablet. */
+@media (pointer: coarse) {
+  .kds-tab {
+    height: var(--cm-control);
+  }
+}

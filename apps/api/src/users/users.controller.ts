@@ -67,6 +67,13 @@ const SetMemberPassword = z.object({ password });
 const MEMBER_SELECT = `
   SELECT u.id, u.name, u.email, m.role, m.status, m.created_at AS "createdAt",
          (SELECT max(s.last_seen_at) FROM sessions s WHERE s.user_id = u.id) AS "lastSeenAt",
+         -- Primeira vez que a pessoa usou o sistema hoje (no fuso do restaurante): o "desde 17:30"
+         -- da Equipe no celular. Sai de staff_workdays, a mesma tabela dos dias trabalhados.
+         (SELECT w.first_at FROM staff_workdays w
+           WHERE w.tenant_id = m.tenant_id AND w.user_id = u.id
+             AND w.day = (now() AT TIME ZONE COALESCE(
+                   (SELECT t.timezone FROM tenants t WHERE t.id = m.tenant_id),
+                   'America/Sao_Paulo'))::date) AS "workingSince",
          app_member_account_shared(u.id) AS "sharedAccount",
          (m.pin_hash IS NOT NULL) AS "hasPin",
          CASE WHEN m.pin_hash IS NOT NULL THEN coalesce(m.pin_digits, 4) END AS "pinDigits"

@@ -2301,3 +2301,51 @@ input[type='radio'] {
 .switch input:focus-visible + .switch__track {
   box-shadow: var(--cm-focus);
 }
+
+/* Seletor (Segmented) no toque: cada opção com 44 px no celular e 48 px no tablet (0.297). */
+@media (pointer: coarse) {
+  .cm-seg__item {
+    min-height: var(--cm-control);
+  }
+}
+
+/* Toque, celular e tablet (0.297, redesenho de 30/11: nenhum toque menor que 44 px no celular nem
+   48 px no tablet). Abas deslizantes e botões de ícone crescem; pílulas pequenas (filtros,
+   etiquetas, chips) mantêm o desenho e ganham uma área de toque invisível em volta. */
+@media (pointer: coarse) {
+  .slide-tabs__tab {
+    min-height: var(--cm-control);
+  }
+  .cm-theme-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  :is(
+    .lv-chip,
+    .lv-add,
+    .lv-clear,
+    .rv-tag,
+    .wa-chip,
+    .ai-pay__chip,
+    .pv-add-btn,
+    .kds-card__print,
+    .link-btn
+  ) {
+    position: relative;
+  }
+  :is(
+    .lv-chip,
+    .lv-add,
+    .lv-clear,
+    .rv-tag,
+    .wa-chip,
+    .ai-pay__chip,
+    .pv-add-btn,
+    .kds-card__print,
+    .link-btn
+  )::after {
+    content: '';
+    position: absolute;
+    inset: -7px -3px;
+  }
+}

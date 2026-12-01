@@ -539,20 +539,20 @@
     padding: 0 8px;
   }
   .lv-bar .lv-search .cm-input {
-    min-height: 40px;
-    height: 40px;
+    min-height: var(--cm-touch);
+    height: var(--cm-touch);
     font-size: 16px; /* 16px: o iPhone não dá zoom ao tocar */
   }
   .lv-sort,
   .lv-sort__dir {
-    height: 40px;
+    height: var(--cm-touch);
   }
   .lv-sort__dir {
     width: 34px;
   }
   .lv-sort select.cm-input.lv-sort__field {
-    min-height: 40px;
-    height: 40px;
+    min-height: var(--cm-touch);
+    height: var(--cm-touch);
     width: 96px;
     max-width: 96px;
     padding-right: 24px;

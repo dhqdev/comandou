@@ -62,6 +62,10 @@ const DeleteJobs = z
   })
   .refine((b) => !!b.ids !== !!b.statuses, { message: 'Informe ids ou statuses' });
 const Target = z.object({ target: z.string().trim().min(1).max(60) });
+const Retarget = z.object({
+  from: z.string().trim().min(1).max(60),
+  to: z.string().trim().min(1).max(60),
+});
 const PrintOrder = z.object({ kind: z.enum(['kitchen', 'receipt', 'delivery']) });
 const Claim = z.object({
   limit: z.number().int().min(1).max(20).default(5),
@@ -641,6 +645,32 @@ export class PrintingController {
     );
     if (rows.length) this.realtime.publish(t.id, { type: 'print.changed' });
     return { requeued: rows.length };
+  }
+
+  /**
+   * Manda para outra impressora o que ainda espera na fila de uma (ex.: a da cozinha desligou,
+   * a do caixa imprime as comandas). Só o que está na fila e ainda não saiu: o que já foi pego
+   * pelo computador fica onde está. Volta para o fim da fila (queued_at), como o requeue.
+   */
+  @Post('printing/jobs/retarget')
+  @HttpCode(200)
+  @RequirePermission('printing:manage')
+  async retarget(
+    @Body(new ZodPipe(Retarget)) b: z.infer<typeof Retarget>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    if (b.from === b.to) return { moved: 0 };
+    const rows = await this.db.withTenant(ctxOf(t, u), (tx) =>
+      q(
+        tx,
+        `UPDATE print_jobs SET target = $2, queued_at = now(), retry_at = NULL
+          WHERE status = 'queued' AND claimed_by IS NULL AND target = $1 RETURNING id`,
+        [b.from, b.to],
+      ),
+    );
+    if (rows.length) this.realtime.publish(t.id, { type: 'print.changed' });
+    return { moved: rows.length };
   }
 
   /**

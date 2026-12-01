@@ -1150,3 +1150,10 @@
 .rp-split .cm-psplit__panel > .rd {
   padding: var(--cm-space-4);
 }
+
+/* Toque (0.297): os períodos do relatório (Hoje, 7 dias…) com 44 px no celular, 48 no tablet. */
+@media (pointer: coarse) {
+  .rp-chip {
+    height: var(--cm-control);
+  }
+}

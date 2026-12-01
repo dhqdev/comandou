@@ -323,7 +323,8 @@ function StatusCard({
           )}
           <Button
             size="sm"
-            variant={s.enabled ? 'secondary' : 'primary'}
+            // Um laranja por tela: o Salvar da configuração é o principal.
+            variant="secondary"
             loading={busy}
             disabled={!s.enabled && !ready}
             title={!s.enabled && !ready ? 'Complete os passos acima' : undefined}
