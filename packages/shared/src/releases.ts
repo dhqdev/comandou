@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.288.2',
+    date: '2026-12-01',
+    title: 'Sistema de exemplo do site volta a abrir',
+    summary:
+      'Na página do Comandou, o sistema de exemplo voltou a abrir para clicar, também no Expandir, e o topo ficou mais limpo.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Site: quem já tinha visitado a página via "A conexão com comandou.com foi recusada" no sistema de exemplo e no Expandir. O aplicativo guardado no navegador respondia a página do exemplo no lugar do servidor, sem a permissão de aparecer dentro do site.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Site: topo mais minimalista, com título mais leve, uma frase só, a barra de criar mais calma (sem a linha de exemplos embaixo) e os três vistos numa linha.',
+      },
+      {
+        tag: 'correção',
+        text: 'Site: a palavra que troca no título não fica mais embaralhada com a anterior por meio segundo.',
+      },
+    ],
+  },
+  {
     version: '0.288.1',
     date: '2026-12-01',
     title: 'Menu lateral abre sem tremer',

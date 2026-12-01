@@ -19,7 +19,6 @@ import {
   QrCode,
   Receipt,
   ShoppingBag,
-  Sparkles,
   Store,
   Users,
   Wallet,
@@ -682,7 +681,7 @@ function Landing() {
             é a peça do meio da tela. */}
         <section className="st-hero">
           <p className="st-hero__pill">
-            <Sparkles size={14} aria-hidden />
+            <i aria-hidden />
             {config?.ai ? 'A IA monta a sua loja com você' : 'Cardápio, PDV e cozinha num lugar só'}
           </p>
           <h1 className="st-h1">
@@ -697,16 +696,24 @@ function Landing() {
             </span>
           </h1>
           <p className="st-lead">
-            Cardápio online, PDV, cozinha e caixa num sistema só.{' '}
             {config?.ai
-              ? 'Mande o link, o cardápio ou o logo e a IA monta tudo.'
-              : 'Mande o seu link ou os itens com o preço e o Comandou monta o resto.'}
+              ? 'Mande o link, a foto do cardápio ou o logo. A IA monta o cardápio, o PDV e a cozinha.'
+              : 'Cardápio online, PDV, cozinha e caixa num sistema só.'}
           </p>
           <Builder config={config} />
           <ul className="st-hero__facts">
-            <li>{free}, sem cartão</li>
-            <li>Sem limite de pedidos</li>
-            <li>Funciona sem internet</li>
+            <li>
+              <Check size={14} aria-hidden />
+              {free}, sem cartão
+            </li>
+            <li>
+              <Check size={14} aria-hidden />
+              Sem limite de pedidos
+            </li>
+            <li>
+              <Check size={14} aria-hidden />
+              Funciona sem internet
+            </li>
           </ul>
         </section>
 

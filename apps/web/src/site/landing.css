@@ -112,12 +112,12 @@ html.lenis {
   justify-content: center;
   width: min(100% - 2 * var(--st-pad), var(--st-max));
   margin: 0 auto;
-  padding: clamp(40px, 7vw, 80px) 0 clamp(28px, 4vw, 56px);
+  padding: clamp(48px, 8vw, 96px) 0 clamp(32px, 4vw, 56px);
   text-align: center;
 }
 @media (min-width: 761px) and (min-height: 700px) {
   .st-hero {
-    min-height: min(880px, calc(100svh - 76px));
+    min-height: min(820px, calc(100svh - 76px));
   }
 }
 /*
@@ -128,25 +128,30 @@ html.lenis {
 .st-hero__pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin: 0 0 22px;
-  padding: 6px 14px 6px 12px;
+  gap: 8px;
+  margin: 0 0 28px;
+  padding: 5px 12px 5px 10px;
   border: 1px solid var(--cm-border);
   border-radius: var(--cm-radius-full);
   background: var(--cm-surface);
   color: var(--cm-text-muted);
-  font-size: var(--cm-text-sm);
+  font-size: 0.8125rem;
   font-weight: 500;
   animation: st-rise 0.6s var(--cm-spring) 0.1s both;
 }
-.st-hero__pill svg {
-  color: var(--cm-brand-600);
+/* Bolinha da marca no lugar do ícone (0.288.2): mais calmo. */
+.st-hero__pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cm-brand-500);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cm-brand-500) 16%, transparent);
 }
 .st-h1 {
-  font-size: clamp(2.1rem, 8.2vw, 4.75rem);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.055em;
+  font-size: clamp(2.05rem, 7.6vw, 4.5rem);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 /* A palavra que troca: a nova sobe por baixo e a antiga sai por cima, recortadas pela linha. */
@@ -161,11 +166,15 @@ html.lenis {
   grid-area: 1 / 1;
   white-space: nowrap;
 }
+/*
+ * As duas andam juntas, com a mesma curva (0.288.2): antes a que saía começava devagar e ficava
+ * quase meio segundo em cima da que entrava, as duas palavras embaralhadas na mesma linha.
+ */
 .st-roll__w--in:not([data-first]) {
-  animation: st-roll-in 0.62s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  animation: st-roll-in 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .st-roll__w--out {
-  animation: st-roll-out 0.62s cubic-bezier(0.5, 0, 0.75, 0) both;
+  animation: st-roll-out 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes st-roll-in {
   from {
@@ -194,9 +203,9 @@ html.lenis {
   color: var(--cm-gray-400);
 }
 .st-lead {
-  max-width: 520px;
-  margin-top: 22px !important;
-  font-size: clamp(1.0625rem, 1.5vw, 1.1875rem);
+  max-width: 470px;
+  margin-top: 20px !important;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
   line-height: 1.55;
   color: var(--cm-text-muted);
   text-wrap: balance;
@@ -226,8 +235,8 @@ html.lenis {
   --st-ring: color-mix(in oklab, var(--cm-brand-500) 16%, var(--cm-border-strong));
   position: relative;
   isolation: isolate;
-  width: min(100%, 760px);
-  margin-top: clamp(44px, 5.5vw, 56px);
+  width: min(100%, 680px);
+  margin-top: clamp(40px, 5vw, 52px);
   text-align: left;
   transition: --st-ring 0.4s var(--cm-ease);
   animation: st-rise 0.6s var(--cm-spring) 0.5s both;
@@ -244,7 +253,7 @@ html.lenis {
   z-index: 0;
   inset: 6% -6% -32%;
   pointer-events: none;
-  opacity: 0.4;
+  opacity: 0.22;
   transform: scale(0.95);
   transition:
     opacity 0.45s var(--cm-ease),
@@ -284,7 +293,7 @@ html.lenis {
 }
 .st-hero .st-build:focus-within .st-build__halo,
 .st-hero .st-build[data-ready] .st-build__halo {
-  opacity: 0.8;
+  opacity: 0.55;
   transform: scale(1.02);
 }
 .st-hero .st-build[data-drag] .st-build__halo {
@@ -316,7 +325,7 @@ html.lenis {
   background: var(--st-ring);
   box-shadow:
     0 1px 2px rgb(24 24 27 / 4%),
-    0 30px 60px -34px color-mix(in oklab, var(--cm-brand-900) 34%, transparent);
+    0 24px 48px -32px rgb(24 24 27 / 22%);
 }
 .st-build__beam {
   position: absolute;
@@ -346,9 +355,9 @@ html.lenis {
 
 /* O campo dentro da moldura: sem linha nem sombra próprias (a moldura já tem). */
 .st-hero .st-compose {
-  padding: 12px 12px 8px;
+  padding: 12px 12px 12px;
   border: 0;
-  border-radius: 22.5px 22.5px 0 0;
+  border-radius: 22.5px;
   background: transparent;
   box-shadow: none;
 }
@@ -357,9 +366,9 @@ html.lenis {
   box-shadow: none;
 }
 .st-hero .st-compose__text {
-  min-height: 88px;
+  min-height: 72px;
   padding: 6px 8px;
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   caret-color: var(--cm-brand-600);
 }
 @supports (field-sizing: content) {
@@ -379,6 +388,8 @@ html.lenis {
   min-height: 0;
   margin: 0;
   padding: 0 20px 14px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
 }
 
 /* Com o que mandar, um brilho passa pelo botão de tempos em tempos e a estrelinha pisca. */
@@ -419,8 +430,8 @@ html.lenis {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 0;
-  margin: 24px 0 0;
+  gap: 8px 22px;
+  margin: 26px 0 0;
   padding: 0 4px;
   list-style: none;
   font-size: var(--cm-text-sm);
@@ -430,15 +441,10 @@ html.lenis {
 .st-hero__facts li {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
 }
-.st-hero__facts li + li::before {
-  content: '';
-  width: 3px;
-  height: 3px;
-  margin: 0 12px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.6;
+.st-hero__facts svg {
+  color: var(--cm-text-subtle);
 }
 
 @media (max-width: 620px) {
@@ -452,12 +458,12 @@ html.lenis {
     border-radius: 18.5px;
   }
   .st-hero .st-compose {
-    padding: 10px 10px 6px;
-    border-radius: 18.5px 18.5px 0 0;
+    padding: 10px;
+    border-radius: 18.5px;
   }
   .st-hero .st-compose__text {
-    min-height: 76px;
-    font-size: 1.0625rem;
+    min-height: 64px;
+    font-size: 1rem;
   }
   .st-hero .st-build__under {
     padding: 0 16px 12px;
@@ -473,14 +479,17 @@ html.lenis {
     height: 52px;
   }
   .st-hero__pill {
-    margin-bottom: 18px;
+    margin-bottom: 22px;
+  }
+  .st-h1 {
+    font-size: clamp(2rem, 9.4vw, 2.6rem);
+  }
+  .st-lead {
+    max-width: 340px;
   }
   .st-hero__facts {
-    flex-direction: column;
-    align-items: center;
-  }
-  .st-hero__facts li + li::before {
-    content: none;
+    gap: 8px 16px;
+    font-size: 0.8125rem;
   }
 }
 

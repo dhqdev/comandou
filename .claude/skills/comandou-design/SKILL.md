@@ -39,7 +39,11 @@ Visual de **sistema de trabalho**: sóbrio, limpo e confortável para turnos lon
   filho. A cena da loja (`BuildScene`) e o pino do mapa só com transform; o panda aqui é de
   propósito (quem fala é o Comandou). Topo do site (0.286): selo pequeno, título com o tipo de
   casa rolando (`RollWords.tsx`, só transform, o H1 de verdade fica em `sr-only`) e as vantagens
-  numa linha com pontinhos (coluna sem pontos até 620px).
+  numa linha com pontinhos (coluna sem pontos até 620px). **0.288.2 (pedido do David: "mais bonita
+  e minimalista"):** pílula com bolinha da marca (sem ícone), título 650, uma frase só, barra de
+  criar mais estreita (680px) com halo e sombra mais fracos e sem a linha "Ex.:" embaixo, e as
+  vantagens com visto cinza numa linha (quebra no celular). As duas palavras do `RollWords` andam
+  juntas com a mesma curva (a de saída nunca pode começar devagar: ficavam embaralhadas).
 
 - **Panda só de reserva** (pedido do David, 0.231.3): nas telas do restaurante e do cliente dele,
   onde ia o panda vai a logo do restaurante: `StoreMark` (`design-system/store-mark.tsx`, favicon da
