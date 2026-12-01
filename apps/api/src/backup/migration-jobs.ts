@@ -2,7 +2,7 @@ import { createWriteStream } from 'node:fs';
 import { mkdtemp, open as openFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Pool } from 'pg';
-import { RELEASES } from '@comandou/shared';
+import { RELEASES } from '@comandou/shared/releases';
 import { open as openSecret } from '../common/secret-box';
 import { migrate } from '../database/migrator';
 import {

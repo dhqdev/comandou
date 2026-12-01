@@ -1,4 +1,4 @@
-import { CURRENT_RELEASE } from '@comandou/shared';
+import { CURRENT_RELEASE } from '@comandou/shared/releases';
 import { describe, expect, it } from 'vitest';
 
 describe('versão mostrada no app', () => {

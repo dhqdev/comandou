@@ -7,7 +7,8 @@ import {
   PayloadTooLargeException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { RELEASES, validateTenantSlug } from '@comandou/shared';
+import { validateTenantSlug } from '@comandou/shared';
+import { RELEASES } from '@comandou/shared/releases';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { ENV, Env } from '../config/env';

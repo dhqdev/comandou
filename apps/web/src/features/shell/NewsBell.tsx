@@ -1,6 +1,6 @@
-import { RELEASES, type ReleaseTag } from '@comandou/shared';
+import type { Release, ReleaseTag } from '@comandou/shared';
 import { Bell, BellDot } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Badge, Button, Sheet } from '../../design-system';
 import { markNewsSeen, newsExpiresAt, recentNews, useNow, useSeenNews } from '../../lib/news';
@@ -16,6 +16,29 @@ const TAG_TONE: Record<ReleaseTag, 'brand' | 'info' | 'success' | 'warning'> = {
 
 const dayFmt = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
+
+/**
+ * O histórico inteiro de Novidades é pesado (centenas de versões) e o sininho só usa as dos
+ * últimos 2 dias: a lista vem num arquivo à parte, baixado depois da primeira tela.
+ */
+let loaded: readonly Release[] | null = null;
+function useReleases(): readonly Release[] {
+  const [list, setList] = useState(loaded);
+  useEffect(() => {
+    if (loaded) return;
+    let alive = true;
+    import('@comandou/shared/releases')
+      .then((m) => {
+        loaded = m.RELEASES;
+        if (alive) setList(loaded);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return list ?? [];
+}
 
 function leftText(ms: number): string {
   const h = Math.max(1, Math.round(ms / 3_600_000));
@@ -34,7 +57,8 @@ export function NewsBell() {
   const seen = useSeenNews();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const items = recentNews(RELEASES, now);
+  const releases = useReleases();
+  const items = recentNews(releases, now);
   const unread = items.filter((r) => !seen.includes(r.version)).length;
   const label = unread
     ? `${unread} ${unread === 1 ? 'novidade nova' : 'novidades novas'}`
@@ -44,7 +68,7 @@ export function NewsBell() {
     setOpen(true);
     if (items.length) {
       markNewsSeen(items.map((r) => r.version));
-      if (items[0] === RELEASES[0]) markReleasesSeen();
+      if (items[0] === releases[0]) markReleasesSeen();
     }
   };
 

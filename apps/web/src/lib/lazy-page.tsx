@@ -53,3 +53,13 @@ export function preloadPages(pages: { preload: () => Promise<void> }[]): () => v
   const id = window.setTimeout(run, 1500);
   return () => window.clearTimeout(id);
 }
+
+/**
+ * Janela que só baixa o código quando abre pela primeira vez: `true` a partir da primeira vez que
+ * `open` fica ligado (e continua, para a janela animar ao fechar e reabrir sem baixar de novo).
+ */
+export function useOpenedOnce(open: boolean): boolean {
+  const [once, setOnce] = useState(open);
+  if (open && !once) setOnce(true);
+  return once || open;
+}

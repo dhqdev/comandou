@@ -9,21 +9,46 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  lazy,
+  ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useLocation } from 'react-router';
 import { BRAND_CACHED_EVENT, cachedBranding, LivePanda, useToast } from '../../design-system';
 import { useRealtimeEvents } from '../../lib/realtime';
 import { useAuth } from '../../app/auth';
 import { api } from '../../lib/api';
 import { chatApi, Conversation, Person } from './chat-api';
-import { ConversationView } from './ConversationView';
-import { HelpTab } from './HelpTab';
-import { ConversationList, NewConversation, PeopleList } from './Lists';
-import { AiTab, MuralTab, NoticesTab } from './Tabs';
-import { CustomersInbox, useSupportUnread } from '../store-chat/SupportInbox';
+import { useSupportUnread } from '../store-chat/SupportInbox';
 import type { ChatTicket } from '../store-chat/chat-media';
 import { Avatar } from './util';
 import './chat.css';
+
+/*
+ * O que aparece com o painel aberto (conversas, mural, IA, suporte, clientes) só baixa quando a
+ * pessoa abre o chat: o selo de não lidas e os avisos continuam valendo desde a primeira tela.
+ */
+const ConversationView = lazy(() =>
+  import('./ConversationView').then((m) => ({ default: m.ConversationView })),
+);
+const HelpTab = lazy(() => import('./HelpTab').then((m) => ({ default: m.HelpTab })));
+const ConversationList = lazy(() =>
+  import('./Lists').then((m) => ({ default: m.ConversationList })),
+);
+const NewConversation = lazy(() => import('./Lists').then((m) => ({ default: m.NewConversation })));
+const PeopleList = lazy(() => import('./Lists').then((m) => ({ default: m.PeopleList })));
+const AiTab = lazy(() => import('./Tabs').then((m) => ({ default: m.AiTab })));
+const MuralTab = lazy(() => import('./Tabs').then((m) => ({ default: m.MuralTab })));
+const NoticesTab = lazy(() => import('./Tabs').then((m) => ({ default: m.NoticesTab })));
+const CustomersInbox = lazy(() =>
+  import('../store-chat/SupportInbox').then((m) => ({ default: m.CustomersInbox })),
+);
 
 type Tab = 'conversas' | 'pessoas' | 'mural' | 'ia' | 'avisos' | 'clientes' | 'suporte';
 /** Outras telas abrem o chat disparando este evento (detail: { tab }). */
@@ -489,12 +514,14 @@ export function TeamChat({
             </button>
           </header>
           <div className="tc-panel__body tc-panel__body--solo">
-            <AiTab
-              screen={pathname}
-              onNavigate={() => {
-                if (window.matchMedia?.('(max-width: 640px)').matches) setOpen(false);
-              }}
-            />
+            <Suspense fallback={null}>
+              <AiTab
+                screen={pathname}
+                onNavigate={() => {
+                  if (window.matchMedia?.('(max-width: 640px)').matches) setOpen(false);
+                }}
+              />
+            </Suspense>
           </div>
         </div>
       )}
@@ -549,71 +576,74 @@ export function TeamChat({
                 </button>
               ))}
             </nav>
-            {listTab ? (
-              <div className="tc-split">
-                <div className="tc-split__side">{side}</div>
-                <div className="tc-split__main">
-                  {selected ? (
-                    <ConversationView
-                      key={selected}
-                      id={selected}
-                      me={myId}
-                      people={people}
-                      pollMs={pollMs}
-                      focusMessage={focusMsg}
-                      onBack={() => setSelected(null)}
-                      onLeft={() => {
-                        setSelected(null);
-                        void loadConvs();
-                      }}
-                      onChanged={() => {
-                        void loadConvs();
-                        void loadSummary();
-                      }}
-                    />
-                  ) : (
-                    <div className="tc-placeholder">
-                      <EmptyIcon />
-                      <p>Escolha uma conversa ou comece uma nova.</p>
-                      <small>Fale com a equipe sem sair da tela em que você está.</small>
-                    </div>
-                  )}
+            <Suspense fallback={null}>
+              {listTab ? (
+                <div className="tc-split">
+                  <div className="tc-split__side">{side}</div>
+                  <div className="tc-split__main">
+                    {selected ? (
+                      <ConversationView
+                        key={selected}
+                        id={selected}
+                        me={myId}
+                        people={people}
+                        pollMs={pollMs}
+                        focusMessage={focusMsg}
+                        onBack={() => setSelected(null)}
+                        onLeft={() => {
+                          setSelected(null);
+                          void loadConvs();
+                        }}
+                        onChanged={() => {
+                          void loadConvs();
+                          void loadSummary();
+                        }}
+                      />
+                    ) : (
+                      <div className="tc-placeholder">
+                        <EmptyIcon />
+                        <p>Escolha uma conversa ou comece uma nova.</p>
+                        <small>Fale com a equipe sem sair da tela em que você está.</small>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ) : tab === 'mural' ? (
-              <MuralTab
-                me={myId}
-                myName={me?.user.name ?? null}
-                canPin={!!me.permissions.includes('settings:manage')}
-                pollMs={pollMs}
-              />
-            ) : tab === 'ia' ? (
-              <AiTab
-                screen={pathname}
-                // Link do assistente para uma tela: no celular (ou com o chat ampliado) o painel
-                // cobre a tela, então fecha para a pessoa ver onde chegou.
-                onNavigate={() => {
-                  if (expanded || window.matchMedia?.('(max-width: 640px)').matches) setOpen(false);
-                }}
-              />
-            ) : tab === 'clientes' && canCustomers ? (
-              <CustomersInbox />
-            ) : tab === 'suporte' && canHelp ? (
-              <HelpTab
-                pollMs={pollMs}
-                onRead={() => setHelp((h) => ({ ...h, unread: 0 }))}
-                ticket={helpTicket}
-                onTicket={() => {
-                  if (window.matchMedia?.('(max-width: 640px)').matches) setOpen(false);
-                }}
-              />
-            ) : (
-              <NoticesTab
-                onOpenConversation={openConversation}
-                onOpenMural={() => setTab('mural')}
-                onChanged={() => void loadSummary()}
-              />
-            )}
+              ) : tab === 'mural' ? (
+                <MuralTab
+                  me={myId}
+                  myName={me?.user.name ?? null}
+                  canPin={!!me.permissions.includes('settings:manage')}
+                  pollMs={pollMs}
+                />
+              ) : tab === 'ia' ? (
+                <AiTab
+                  screen={pathname}
+                  // Link do assistente para uma tela: no celular (ou com o chat ampliado) o painel
+                  // cobre a tela, então fecha para a pessoa ver onde chegou.
+                  onNavigate={() => {
+                    if (expanded || window.matchMedia?.('(max-width: 640px)').matches)
+                      setOpen(false);
+                  }}
+                />
+              ) : tab === 'clientes' && canCustomers ? (
+                <CustomersInbox />
+              ) : tab === 'suporte' && canHelp ? (
+                <HelpTab
+                  pollMs={pollMs}
+                  onRead={() => setHelp((h) => ({ ...h, unread: 0 }))}
+                  ticket={helpTicket}
+                  onTicket={() => {
+                    if (window.matchMedia?.('(max-width: 640px)').matches) setOpen(false);
+                  }}
+                />
+              ) : (
+                <NoticesTab
+                  onOpenConversation={openConversation}
+                  onOpenMural={() => setTab('mural')}
+                  onChanged={() => void loadSummary()}
+                />
+              )}
+            </Suspense>
           </div>
         </div>
       )}

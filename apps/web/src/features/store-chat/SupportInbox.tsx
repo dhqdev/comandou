@@ -10,17 +10,30 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useAuth, useCan } from '../../app/auth';
 import { cachedBranding, useToast, Skeleton } from '../../design-system';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
 import { playSound } from '../../lib/sounds';
-import { OrderDetailModal } from '../orders/OrderDetailModal';
+import { useOpenedOnce } from '../../lib/lazy-page';
 import { SidePanel } from '../ui/SidePanel';
 import { SlideTabs } from '../ui/SlideTabs';
 import { ChatMessage, ChatPane, mergeMessages } from './ChatKit';
 import './support-inbox.css';
+
+/** Detalhe do pedido citado na conversa: pesado (edição, pagamento), só baixa ao abrir. */
+const OrderDetailModal = lazy(() =>
+  import('../orders/OrderDetailModal').then((m) => ({ default: m.OrderDetailModal })),
+);
 
 /* ------------------------------------------------------------------ estado global */
 
@@ -131,6 +144,7 @@ function Conversation({
   const [d, setD] = useState<Detail | null>(null);
   const [typing, setTyping] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
+  const orderMounted = useOpenedOnce(!!orderId);
   const timer = useRef<number | undefined>(undefined);
 
   // onChanged pode mudar a cada desenho de quem está em volta. Guardado num ref, ele não refaz o
@@ -316,7 +330,11 @@ function Conversation({
         placeholder={`Responder ${c.name.split(' ')[0]}`}
         empty={<p className="sinbox__hint">Nenhuma mensagem ainda.</p>}
       />
-      <OrderDetailModal variant="modal" orderId={orderId} onClose={() => setOrderId(null)} />
+      {orderMounted && (
+        <Suspense fallback={null}>
+          <OrderDetailModal variant="modal" orderId={orderId} onClose={() => setOrderId(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }

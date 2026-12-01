@@ -65,12 +65,8 @@ import {
   SupportChatHost,
   useSupportUnread,
 } from '../features/store-chat/SupportInbox';
-import { WelcomeTour, markTourSeen, tourSeen } from '../features/tour/WelcomeTour';
-import {
-  OnboardingChat,
-  markOnboardingSeen,
-  onboardingSeen,
-} from '../features/onboarding/OnboardingChat';
+import { markTourSeen, tourSeen } from '../features/tour/tour-seen';
+import { markOnboardingSeen, onboardingSeen } from '../features/onboarding/onboarding-seen';
 import { api } from '../lib/api';
 import { PageTourHost } from '../features/tour/PageTour';
 import { useSearchSpotlight } from '../lib/deep-link';
@@ -80,7 +76,7 @@ import { ConnectionSignal } from '../features/shell/ConnectionSignal';
 import { OfflineBanner } from './OfflineBanner';
 import { TableServiceAlerts } from '../features/salon/TableCalls';
 import { useHasUnseenRelease } from '../lib/releases';
-import { ChangePasswordModal } from '../pages/team/TeamPage';
+import { useOpenedOnce } from '../lib/lazy-page';
 import { useInstallApp } from './InstallApp';
 import { useAuth } from './auth';
 import type { AccountTools } from './account-tools';
@@ -339,6 +335,19 @@ function readTabPicks(userId: string | undefined): string[] | null {
 const NewSaleModal = lazy(() =>
   import('../features/orders/NewSaleModal').then((m) => ({ default: m.NewSaleModal })),
 );
+/**
+ * Janelas que quase nunca abrem: baixam só na primeira vez (o app abre mais rápido sem elas).
+ * Apresentação e primeiros passos aparecem uma vez por pessoa; a senha, quando ela pede.
+ */
+const WelcomeTour = lazy(() =>
+  import('../features/tour/WelcomeTour').then((m) => ({ default: m.WelcomeTour })),
+);
+const OnboardingChat = lazy(() =>
+  import('../features/onboarding/OnboardingChat').then((m) => ({ default: m.OnboardingChat })),
+);
+const ChangePasswordModal = lazy(() =>
+  import('../pages/team/TeamPage').then((m) => ({ default: m.ChangePasswordModal })),
+);
 /** Avisa as telas que uma venda nova entrou (o PDV, a lista de pedidos e o Salão recarregam). */
 export const SALE_CREATED_EVENT = 'cm:sale-created';
 
@@ -365,6 +374,9 @@ export function AppShell() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [onbOpen, setOnbOpen] = useState(false);
+  const pwMounted = useOpenedOnce(pwOpen);
+  const tourMounted = useOpenedOnce(tourOpen);
+  const onbMounted = useOpenedOnce(onbOpen);
   const location = useLocation();
   const perms = me?.permissions;
   const allowed = useCallback(
@@ -712,33 +724,41 @@ export function AppShell() {
           })}
         </div>
       </Sheet>
-      <ChangePasswordModal open={pwOpen} onClose={() => setPwOpen(false)} />
+      {pwMounted && (
+        <Suspense fallback={null}>
+          <ChangePasswordModal open={pwOpen} onClose={() => setPwOpen(false)} />
+        </Suspense>
+      )}
       {install.modal}
       {!demo && <SupportChatHost />}
-      {me && !demo && (
-        <OnboardingChat
-          open={onbOpen}
-          onClose={closeOnboarding}
-          onTour={() => {
-            closeOnboarding();
-            setTourOpen(true);
-          }}
-          userName={me.user.name}
-          tenantName={me.tenant.name}
-          canImport={me.permissions.includes('catalog:write')}
-        />
+      {me && !demo && onbMounted && (
+        <Suspense fallback={null}>
+          <OnboardingChat
+            open={onbOpen}
+            onClose={closeOnboarding}
+            onTour={() => {
+              closeOnboarding();
+              setTourOpen(true);
+            }}
+            userName={me.user.name}
+            tenantName={me.tenant.name}
+            canImport={me.permissions.includes('catalog:write')}
+          />
+        </Suspense>
       )}
-      {me && !demo && (
-        <WelcomeTour
-          open={tourOpen}
-          onClose={() => setTourOpen(false)}
-          tenantId={me.tenant.id}
-          userId={me.user.id}
-          userName={me.user.name}
-          tenantName={me.tenant.name}
-          items={tourItems}
-          tabs={tabs}
-        />
+      {me && !demo && tourMounted && (
+        <Suspense fallback={null}>
+          <WelcomeTour
+            open={tourOpen}
+            onClose={() => setTourOpen(false)}
+            tenantId={me.tenant.id}
+            userId={me.user.id}
+            userName={me.user.name}
+            tenantName={me.tenant.name}
+            items={tourItems}
+            tabs={tabs}
+          />
+        </Suspense>
       )}
       {me && !demo && <PageTourHost items={tourItems} tabs={tabs} />}
       <GlobalSearch

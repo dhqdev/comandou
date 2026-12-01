@@ -29,7 +29,7 @@ import {
 } from './close-math';
 import { PAYMENT_METHOD_LABELS } from '../ui/format';
 import { PAYMENT_FISCAL_HELP } from '../help/fiscal-help';
-import { useOpenSessions } from './PaymentModal';
+import { useOpenSessions } from './open-sessions';
 import { printReceiptNow } from '../printing/ReceiptPreview';
 import { SidePanel } from '../ui/SidePanel';
 import './close-order.css';

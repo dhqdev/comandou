@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FrameItem } from '../../design-system';
 import { GuidedTour } from './GuidedTour';
 import { WELCOME_STOPS, welcomeEnds } from './tours';
+import { markTourSeen, tourSeen } from './tour-seen';
+
+export { markTourSeen, tourSeen };
 
 /**
  * Apresentação do primeiro acesso, em forma de tour guiado: passa pelas telas de verdade e
@@ -11,25 +14,6 @@ import { WELCOME_STOPS, welcomeEnds } from './tours';
  * pessoa pode abrir). Fica marcada como vista neste aparelho, por usuário; dá para rever em
  * Conta › Rever apresentação. O roteiro fica em tour/tours.tsx.
  */
-
-const storageKey = (tenantId: string, userId: string) => `cm-tour:${tenantId}:${userId}`;
-
-export function tourSeen(tenantId: string, userId: string) {
-  try {
-    return localStorage.getItem(storageKey(tenantId, userId)) === 'done';
-  } catch {
-    // Sem armazenamento não dá para lembrar: melhor não mostrar a cada recarga.
-    return true;
-  }
-}
-
-export function markTourSeen(tenantId: string, userId: string) {
-  try {
-    localStorage.setItem(storageKey(tenantId, userId), 'done');
-  } catch {
-    /* sem armazenamento */
-  }
-}
 
 const PHONE = '(max-width: 640px)';
 

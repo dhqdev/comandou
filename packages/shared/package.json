@@ -1,18 +1,31 @@
 {
   "name": "@comandou/shared",
-  "version": "0.299.3",
+  "version": "0.299.4",
   "private": true,
   "description": "Regras e contratos compartilhados entre API e Web (dinheiro, identificadores, papéis).",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "releases": [
+        "./dist/esm/releases.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/esm/index.d.ts",
       "import": "./dist/esm/index.js",
       "require": "./dist/cjs/index.js"
+    },
+    "./releases": {
+      "types": "./dist/esm/releases.d.ts",
+      "import": "./dist/esm/releases.js",
+      "require": "./dist/cjs/releases.js"
     }
   },
+  "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist/cjs/package.json','{\\\"type\\\":\\\"commonjs\\\"}')\"",
     "typecheck": "tsc -p tsconfig.esm.json --noEmit",

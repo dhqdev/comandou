@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RELEASES } from '@comandou/shared';
+import { RELEASES } from '@comandou/shared/releases';
 import { PlatformDb } from '../platform/platform-db.service';
 import { PlatformBackupService } from '../platform/platform-backup.service';
 import { PlatformDatabasesService } from '../platform/platform-databases.service';

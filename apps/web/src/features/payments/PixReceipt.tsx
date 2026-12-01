@@ -19,7 +19,7 @@ import { brl } from '../../lib/money';
 import type { Order, PixReceipt } from '../../lib/types';
 import { dateTime, time } from '../ui/format';
 import { SelectField } from '../ui/forms';
-import { useOpenSessions } from './PaymentModal';
+import { useOpenSessions } from './open-sessions';
 import './pix.css';
 
 export const pixReceiptUrl = (orderId: string, receiptId: string) =>

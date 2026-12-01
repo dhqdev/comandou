@@ -1,6 +1,5 @@
 import {
   type AppPlace,
-  CURRENT_RELEASE,
   FIX_HINTS,
   FOCUS_TARGETS,
   focusHref,
@@ -10,7 +9,6 @@ import {
   linkPlaces,
   pathAllowed,
   placesFor,
-  RELEASES,
   ROLE_LABELS,
   roleHas,
   SEARCH_KIND_NAME,
@@ -18,6 +16,7 @@ import {
   type Role,
   type SearchHit,
 } from '@comandou/shared';
+import { CURRENT_RELEASE, RELEASES } from '@comandou/shared/releases';
 import type { Problem } from './ai-problems';
 
 /**

@@ -2,7 +2,9 @@ export * from './money';
 export * from './tenant';
 export * from './roles';
 export * from './orders';
-export * from './releases';
+// O histórico de Novidades é pesado: os valores vêm de '@comandou/shared/releases' (o app web
+// baixa à parte); daqui saem só os tipos.
+export type { Release, ReleaseNote, ReleaseTag } from './releases';
 export * from './plans';
 export * from './waiter';
 export * from './courier-pay';

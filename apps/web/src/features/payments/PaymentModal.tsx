@@ -16,44 +16,13 @@ import { api, ApiError } from '../../lib/api';
 import { newIdempotencyKey } from '../../lib/idempotency';
 import { isOfflineResult, offlineEnabled, useOffline } from '../../lib/offline';
 import { brl, parseBrlInput } from '../../lib/money';
-import type { CashSession } from '../../lib/types';
 import { PAYMENT_METHOD_LABELS } from '../ui/format';
 import { PAYMENT_FISCAL_HELP } from '../help/fiscal-help';
+import { useOpenSessions } from './open-sessions';
 
-const SESSION_KEY = 'pm.cashSession';
 const brInput = (v: string) => v.replace('.', ',');
 
-/** Sessão de caixa escolhida neste dispositivo (só conveniência local; o servidor valida). */
-export function useOpenSessions(open: boolean) {
-  const [sessions, setSessions] = useState<CashSession[] | null>(null);
-  const [sessionId, setSessionId] = useState<string>(() => {
-    try {
-      return sessionStorage.getItem(SESSION_KEY) ?? '';
-    } catch {
-      return '';
-    }
-  });
-  useEffect(() => {
-    if (!open) return;
-    api<CashSession[]>('/cash/sessions?status=open')
-      .then((s) => {
-        setSessions(s);
-        setSessionId((cur) => (s.some((x) => x.id === cur) ? cur : (s[0]?.id ?? '')));
-      })
-      .catch(() => setSessions([]));
-  }, [open]);
-  const choose = (id: string) => {
-    setSessionId(id);
-    try {
-      sessionStorage.setItem(SESSION_KEY, id);
-    } catch {
-      /* armazenamento indisponível */
-    }
-  };
-  return { sessions, sessionId, choose };
-}
-
-/** Uma parte da conta dividida: quanto é e, depois de recebida, como foi paga. */
+/** Sessão de caixa escolhida neste dio é e, depois de recebida, como foi paga. */
 interface Part {
   cents: number;
   paid?: PaymentMethod;

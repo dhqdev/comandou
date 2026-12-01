@@ -21,6 +21,9 @@ import {
   type SiteSetup,
 } from './quick-start';
 import './onboarding.css';
+import { markOnboardingSeen, onboardingSeen } from './onboarding-seen';
+
+export { markOnboardingSeen, onboardingSeen };
 
 /**
  * Primeiros passos em forma de conversa: o mascote pergunta, a pessoa responde tocando ou
@@ -32,23 +35,6 @@ import './onboarding.css';
  * com as respostas guardadas. Abre sozinho no primeiro acesso de quem administra uma loja ainda
  * sem itens; dá para rever em Conta.
  */
-
-const key = (tenantId: string, userId: string) => `cm-tour:inicio:${tenantId}:${userId}`;
-
-export function onboardingSeen(tenantId: string, userId: string) {
-  try {
-    return localStorage.getItem(key(tenantId, userId)) === 'done';
-  } catch {
-    return true;
-  }
-}
-export function markOnboardingSeen(tenantId: string, userId: string) {
-  try {
-    localStorage.setItem(key(tenantId, userId), 'done');
-  } catch {
-    /* sem armazenamento */
-  }
-}
 
 type Step = 'hello' | 'auto' | 'has-menu' | 'menu' | 'sell' | 'whats' | 'address' | 'eta' | 'end';
 const ORDER: Step[] = [

@@ -92,7 +92,7 @@ import {
 import { CloseOrderPanel } from '../payments/CloseOrderPanel';
 import { FiadoForm, localPhone } from '../payments/FiadoDialog';
 import { OnlineCharges } from '../payments/OnlineCharges';
-import { useOpenSessions } from '../payments/PaymentModal';
+import { useOpenSessions } from '../payments/open-sessions';
 import {
   PixReceiptChip,
   PixReceiptReview,

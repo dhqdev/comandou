@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { RELEASES } from '@comandou/shared';
+import { RELEASES } from '@comandou/shared/releases';
 import { createHash, randomBytes } from 'node:crypto';
 import { hashPassword } from '../auth/password';
 import type { PoolClient } from 'pg';

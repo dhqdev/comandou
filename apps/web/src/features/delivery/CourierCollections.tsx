@@ -9,7 +9,7 @@ import { useRealtime } from '../../lib/realtime';
 import type { CourierCollection, Delivery } from '../../lib/types';
 import { PAYMENT_METHOD_LABELS } from '../ui/format';
 import { SelectField } from '../ui/forms';
-import { useOpenSessions } from '../payments/PaymentModal';
+import { useOpenSessions } from '../payments/open-sessions';
 
 const METHODS: PaymentMethod[] = ['cash', 'pix', 'debit', 'credit', 'voucher', 'other'];
 

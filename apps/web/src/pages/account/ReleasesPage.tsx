@@ -1,5 +1,5 @@
-import { RELEASES, type ReleaseTag } from '@comandou/shared';
-import {} from 'lucide-react';
+import type { ReleaseTag } from '@comandou/shared';
+import { RELEASES } from '@comandou/shared/releases';
 import { useEffect } from 'react';
 import { Badge, Card } from '../../design-system';
 import { markReleasesSeen } from '../../lib/releases';

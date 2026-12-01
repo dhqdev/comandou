@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.299.4',
+    date: '2026-12-01',
+    title: 'Sistema abre mais rápido',
+    summary:
+      'O app da equipe, o do garçom, o da cozinha e o do entregador baixam cerca de metade do que baixavam para abrir a primeira tela. Janelas que quase nunca abrem só carregam quando você toca nelas.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Abertura do sistema: de cerca de 600 KB para 300 KB antes da primeira tela no painel, e de 630 KB para 330 a 370 KB no garçom e na cozinha. Em internet fraca, a tela aparece bem antes.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O histórico de Novidades, o chat da equipe, os tutoriais, os primeiros passos e a troca de senha carregam só quando abertos; o sininho mostra as novidades logo depois da tela abrir.',
+      },
+    ],
+  },
+  {
     version: '0.299.3',
     date: '2026-12-01',
     title: 'Código do app organizado por área',

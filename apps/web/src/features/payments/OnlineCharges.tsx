@@ -5,7 +5,7 @@ import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import type { Order } from '../../lib/types';
 import { dateTime } from '../ui/format';
-import { useOpenSessions } from './PaymentModal';
+import { useOpenSessions } from './open-sessions';
 
 const TONE: Record<OnlineChargeStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
   paid: 'success',

@@ -9,7 +9,7 @@ import { brl } from '../../lib/money';
 import { useRealtime } from '../../lib/realtime';
 import { playSound } from '../../lib/sounds';
 import { SelectField } from '../ui/forms';
-import { useOpenSessions } from '../payments/PaymentModal';
+import { useOpenSessions } from '../payments/open-sessions';
 import { dateTime } from '../ui/format';
 import './table-calls.css';
 

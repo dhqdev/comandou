@@ -49,7 +49,7 @@ financeiro, nota fiscal, WhatsApp e o painel Super Admin (`admin.<domínio>`), m
 | `apps/web/src/lib/offline.ts` + `offline-overlay.ts` + `app/OfflineBanner.tsx` | **Modo offline** (funcionário logado): leituras guardadas no aparelho, gravações numa fila com `X-Comandou-Op` (servidor: `common/op-replay.interceptor.ts`). O que não pode ir para a fila: `NEEDS_SERVER` em `offline.ts`. **Dinheiro sem internet (0.287):** recebimento em dinheiro e fechar a conta da comanda entram na fila (`needsInternet` olha o `method` do corpo; outras formas dão `CASH_ONLY`) e a tela vê o efeito por `withPending` (comanda, mesa, pedido). Escrita nova que vale sem internet e muda outra leitura: regra em `withPending` + teste em `offline.test.ts`. Guia: `docs/architecture.md` (Offline). |
 | `apps/web/index.html` + `public/boot.js` | Abertura do app: esqueleto `#cm-boot` já no HTML e a vigia que conserta o app instalado quando um arquivo de `/assets/` não chega (limpa cache e service worker, recarrega uma vez, depois mostra "Tentar de novo"). Script novo no `<head>` tem que ser arquivo em `public/` (a CSP não deixa script no HTML) e entrar em `includeAssets` do `vite.config.ts`. No `/pedir` o esqueleto é o da loja (`.cm-msk`, igual ao `app/MenuSkeleton.tsx`: mudou um, mude o outro, o teste confere) e o `boot.js` já pede o `/store`; o último cardápio fica no aparelho (`lib/menu-boot.ts`). Mudou o formato da tela inicial do cardápio? Ajuste o esqueleto junto. **Versão nova (0.265):** `app/UpdatePrompt.tsx` atualiza sozinho, sem aviso nem botão (espera parar de digitar e fechar o `dialog` aberto, faixa `cm-autoupdate`, `freshReload`, uma tentativa por build com `claimReload`); nunca volte a pôr aviso "Atualizar". No Super Admin o clique em Atualizar fecha a janela na hora e mostra a `ProgressBar` (design-system). Guia: `docs/architecture.md` (PWA). |
 | `apps/api/src/store/media-thumbs.ts` + `MediaController` (`store.controller.ts`) + `apps/web/src/lib/media-size.ts` | **Fotos (0.262.1):** `GET /media/<id>` serve a original; `?w=320\|640` a miniatura (lado maior), montada uma vez em WebAssembly (`@jsquash` webp/jpeg/png, reduzida pela média da área, gravada em WebP) e guardada em `media_thumbs` (migração 0126). Uma de cada vez (`ThumbQueue`); fila cheia ou imagem que não abre serve a original com `max-age=300`. Fotos servidas ficam na memória do processo (`MediaMemory`, 64 MB) e não ocupam vaga de transação da loja. **Foto em cartão, grade ou lista pede a miniatura:** `mediaUrl(id, 640)`/`sizedMedia(src, 320)`; `Photo` do cardápio já pede 640 (passe `w="full"` só na foto grande: galeria do produto, capa); `ItemThumb` já pede 320. Original só onde a foto aparece grande. |
-| `packages/shared` | Regras comuns e `releases.ts` (tela Novidades). |
+| `packages/shared` | Regras comuns e `releases.ts` (tela Novidades, importado por `@comandou/shared/releases`). |
 | `infrastructure/` | Dockerfiles, Nginx, Traefik, Swarm, CrowdSec, monitoramento. |
 | `docs/` | Arquitetura, ADRs, operação, segurança, auditorias, guias (site, e-mail, contratos, cobrança, financeiro). |
 
@@ -68,6 +68,23 @@ financeiro, nota fiscal, WhatsApp e o painel Super Admin (`admin.<domínio>`), m
 - Peça genérica de visual (botão, modal, tokens) continua em `design-system/`; conta pura sem tela
   em `lib/` ou em `packages/shared`.
 - Teste junto do arquivo (`x.test.ts` ao lado de `x.ts`).
+
+## App leve na abertura (0.299.4)
+
+Antes da 1ª tela o app da equipe baixava ~600 KB (gzip); hoje ~300 KB. Para não voltar:
+- `@comandou/shared` tem `"sideEffects": false`: o que só uma tela usa não entra no arquivo de
+  abertura. Não ponha código com efeito ao importar (registrar algo, mexer em `window`) no shared.
+- O histórico de Novidades (`releases.ts`) não sai pelo índice do shared, só os tipos. Valores:
+  `import { RELEASES } from '@comandou/shared/releases'` (API e telas). O sininho (`NewsBell`)
+  baixa a lista depois da 1ª tela.
+- Janela que quase nunca abre (tour, primeiros passos, senha, detalhe do pedido dentro de outra
+  tela, painel do chat) entra por `lazy()` e só monta na primeira abertura com
+  `useOpenedOnce(open)` de `lib/lazy-page.tsx`. Funções pequenas que a moldura usa (ex.:
+  `tourSeen`, `onboardingSeen`, `useOpenSessions`) ficam em arquivo leve separado
+  (`tour-seen.ts`, `onboarding-seen.ts`, `payments/open-sessions.ts`), nunca importadas do
+  componente pesado.
+- Para medir: `vite build --manifest` e somar o gzip do `index.html` + o pedaço da área
+  (StaffApp, WaiterApp, KitchenApp…) com tudo que ele importa sem `import()`.
 
 ## Regras que quebram o CI se esquecer
 
