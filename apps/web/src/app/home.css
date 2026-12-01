@@ -742,58 +742,7 @@
   border-color: var(--cm-brand-500);
 }
 
-/* Interruptor */
-.switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-.switch input {
-  position: absolute;
-  opacity: 0;
-}
-.switch__track {
-  position: relative;
-  width: 38px;
-  height: 22px;
-  flex: none;
-  border-radius: var(--cm-radius-full);
-  background: var(--cm-border-strong);
-  transition: background 0.2s;
-}
-.switch__track::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 18%),
-    0 2px 6px rgb(0 0 0 / 10%);
-  /* a bolinha corre com mola e, segurando o dedo, estica como no iPhone */
-  transition:
-    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy),
-    width 0.18s var(--cm-ease);
-}
-.switch:active input:not(:disabled) + .switch__track::after {
-  width: 21px;
-}
-.switch:active input:checked:not(:disabled) + .switch__track::after {
-  transform: translateX(11px);
-}
-.switch input:checked + .switch__track {
-  background: var(--cm-brand-600);
-}
-.switch input:checked + .switch__track::after {
-  transform: translateX(16px);
-}
-.switch input:focus-visible + .switch__track {
-  box-shadow: var(--cm-focus);
-}
+/* Interruptor (.switch): mora em design-system/components.css desde a 0.290 (outras telas usam). */
 
 /* Quadro: quatro colunas com contorno fino; a cor da coluna fica só no contador do título. */
 .board {

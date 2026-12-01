@@ -20,6 +20,47 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.290.0',
+    date: '2026-12-01',
+    title: 'Estoque e Fiscal no novo jeito do celular e do iPad',
+    summary:
+      'Estoque e Fiscal ganham o desenho do app da equipe no celular e no iPad: telas da área em pílulas, o que precisa de você em cima, uma linha por insumo ou nota e, no iPad deitado, o detalhe ao lado da lista. E uma revisão de padrão em todas as telas.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Estoque no celular e no iPad: Insumos, Movimentações, Fichas técnicas e Inventário em pílulas no topo; o que está acabando vem primeiro, com quantos dias ainda dura; um insumo por linha; Contar, Perda e Entrada na barra de baixo do celular.',
+      },
+      {
+        tag: 'novo',
+        text: 'Fiscal no celular e no iPad: NFC-e, NF-e, Recebidas e as outras telas em pílulas, a situação da emissão numa linha, "Precisa de você" com as notas recusadas (Corrigir) e as que esperam a SEFAZ, o dia em três números, uma nota por linha e o aviso do certificado perto de vencer.',
+      },
+      {
+        tag: 'novo',
+        text: 'iPad deitado: o insumo e a nota fiscal abrem num painel ao lado da lista, sem cobrir a lista.',
+      },
+      {
+        tag: 'correção',
+        text: 'Os liga/desliga (Loja online, Cardápio, Cozinha, Clientes, Mesas e outras telas) apareciam como caixinha de marcar quando a tela era aberta direto, sem passar pelo PDV.',
+      },
+      {
+        tag: 'correção',
+        text: 'Clientes no celular: os botões Aniversários e Pedido LGPD não cobrem mais a aba "Sem pedido".',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Topo do celular: com a conexão e a impressão em ordem, as barrinhas e a impressora saem do topo e sobra lugar para o nome da tela; com problema, elas voltam. Novidades passou a mostrar o nome no topo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Toques maiores no celular e no tablet: abas das listas com 44 px e os botões pequenos do Fiscal (Configuração, Padrões, Inutilização e Recebidas) no tamanho do dedo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Loja online com um botão laranja só (o Abrir cardápio virou botão comum) e a bolinha de Aberta/Fechada nas cores do tema, também no escuro. Estoque: números do topo em 2 × 2 no iPad em pé e "~86 dias" sem quebrar a linha.',
+      },
+    ],
+  },
+  {
     version: '0.289.1',
     date: '2026-12-01',
     title: 'Cardápio do cliente mais bonito no iPad e no notebook',

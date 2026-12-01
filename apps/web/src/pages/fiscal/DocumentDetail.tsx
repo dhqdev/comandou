@@ -74,8 +74,9 @@ interface CustomerHit {
 }
 
 /** Detalhe da nota: venda, motivo da recusa, destinatário, itens com o padrão fiscal e ações. */
-export function DocumentDetail() {
-  const { id = '' } = useParams();
+export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?: boolean } = {}) {
+  const params = useParams();
+  const id = given ?? params.id ?? '';
   const navigate = useNavigate();
   const toast = useToast();
   const canEmit = useCan('fiscal:emit');
@@ -236,12 +237,15 @@ export function DocumentDetail() {
 
   return (
     <HelpScope dict={DOC_HELP}>
-      <div className="fi-page">
+      <div className="fi-page" data-embedded={embedded || undefined}>
         <FiscalHead
+          embedded={embedded}
           back={
-            <Link to={listPath} className="fi-back">
-              <ArrowLeft size={14} /> {KIND_LABEL[doc.kind]}
-            </Link>
+            embedded ? undefined : (
+              <Link to={listPath} className="fi-back">
+                <ArrowLeft size={14} /> {KIND_LABEL[doc.kind]}
+              </Link>
+            )
           }
           title={
             <span className="fi-title">

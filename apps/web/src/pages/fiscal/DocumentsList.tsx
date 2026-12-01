@@ -1,7 +1,19 @@
-import { FileText, RefreshCw, Search } from 'lucide-react';
+import { CloudOff, FileText, FileX2, RefreshCw, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Badge, Button, Card, EmptyState, Skeleton } from '../../design-system';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ListRow,
+  NeedsYou,
+  Skeleton,
+  TABLET_MQ,
+  useDevice,
+  useMedia,
+  type NeedItem,
+} from '../../design-system';
 import {
   fold,
   ListTable,
@@ -15,6 +27,8 @@ import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useDebounced, useRealtime } from '../../lib/realtime';
 import type { FiscalDocument, FiscalKind } from '../../lib/types';
+import { DocumentDetail } from './DocumentDetail';
+import { fiscalDay, fiscalNeeds, whenShort } from './fiscal-day';
 import {
   CHANNEL_LABEL,
   docTitle,
@@ -115,6 +129,46 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
   });
   const shown = lv.visible ?? [];
   const label = kind === 'nfe' ? 'NF-e' : 'NFC-e';
+  // Celular e tablet (redesenho de 30/11): o que precisa de você em cima, o dia em três números e
+  // uma nota por linha com a situação escrita. No tablet deitado, a nota abre no painel ao lado.
+  const device = useDevice();
+  const compact = device !== 'desktop';
+  const tablet = useMedia(TABLET_MQ);
+  const wide = useMedia('(min-width: 861px)');
+  const split = compact && tablet && wide;
+  const [sel, setSel] = useState<string | null>(null);
+  const picked = split ? (shown.find((d) => d.id === sel) ?? shown[0] ?? null) : null;
+  const open = (d: FiscalDocument) => (split ? setSel(d.id) : navigate(`/fiscal/nota/${d.id}`));
+  const needs = useMemo(() => fiscalNeeds(docs ?? [], label), [docs, label]);
+  const day = useMemo(() => fiscalDay(docs ?? []), [docs]);
+  const rows = (
+    <div className="cm-list fi-rows">
+      {shown.map((d) => (
+        <ListRow
+          key={d.id}
+          className="fi-lrow"
+          title={`${label} ${d.number ?? 'sem número'}`}
+          meta={`#${d.orderNumber}`}
+          sub={[
+            CHANNEL_LABEL[d.orderChannel] ?? d.orderChannel,
+            whenShort(d.authorizedAt ?? d.createdAt),
+            d.recipientName ?? 'Consumidor',
+            d.environment === 'homologacao' ? 'teste' : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          side={
+            <>
+              <span className="cm-money fi-lrow__value">{brl(d.total)}</span>
+              <StatusBadge status={d.status} />
+            </>
+          }
+          selected={picked?.id === d.id}
+          onOpen={() => open(d)}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <div className="fi-page">
@@ -122,15 +176,51 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
         title={label}
         error={error}
         actions={
-          <Button variant="ghost" icon={<RefreshCw size={16} />} onClick={() => void load()}>
-            Atualizar
-          </Button>
+          // No celular e no tablet a lista já se atualiza sozinha (tempo real): sem o botão.
+          !compact && (
+            <Button variant="ghost" icon={<RefreshCw size={16} />} onClick={() => void load()}>
+              Atualizar
+            </Button>
+          )
         }
       >
         {kind === 'nfe'
           ? 'Nota fiscal de produto (modelo 55), com o cliente identificado: CNPJ, endereço e inscrição estadual. Abra pelo detalhe de um pedido pago (botão "NF-e"), confira o rascunho e emita.'
           : 'Cupom fiscal do consumidor (modelo 65), emitido a partir dos pedidos pagos. Recusou? Abra a nota, veja o motivo em palavras simples, corrija e reemita.'}
       </FiscalHead>
+      {compact && docs && docs.length > 0 && (
+        <>
+          <NeedsYou
+            items={needs.map((n): NeedItem => ({
+              key: n.key,
+              icon: n.kind === 'fix' ? <FileX2 /> : <CloudOff />,
+              tone: n.kind === 'fix' ? 'danger' : 'warning',
+              title: n.title,
+              sub: n.sub,
+              action: (
+                <Button variant="secondary" onClick={() => open(n.doc)}>
+                  {n.label}
+                </Button>
+              ),
+            }))}
+            empty="Nenhuma nota recusada ou esperando"
+          />
+          <dl className="fi-day" aria-label="Hoje">
+            <div>
+              <dt>{day.count === 1 ? 'emitida hoje' : 'emitidas hoje'}</dt>
+              <dd>{day.count}</dd>
+            </div>
+            <div>
+              <dt>em notas</dt>
+              <dd className="cm-money">{brl(day.total)}</dd>
+            </div>
+            <div>
+              <dt>em contingência</dt>
+              <dd>{day.contingency}</dd>
+            </div>
+          </dl>
+        </>
+      )}
       <Card bodyless>
         <ListToolbar
           lv={lv}
@@ -158,6 +248,15 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
             title="Nada por aqui"
             description="Nenhuma nota com esses filtros."
           />
+        ) : split ? (
+          <div className="cm-psplit">
+            <div className="cm-psplit__list">{rows}</div>
+            <div className="cm-psplit__panel fi-panel">
+              {picked && <DocumentDetail key={picked.id} id={picked.id} embedded />}
+            </div>
+          </div>
+        ) : compact ? (
+          rows
         ) : (
           <ListTable>
             <table className="cm-table lv-table fi-table">

@@ -519,16 +519,16 @@
   height: 10px;
   flex: none;
   border-radius: 50%;
-  background: var(--cm-text-faint, #9ca3af);
+  background: var(--cm-text-subtle);
 }
 .os-status[data-open='true'] .os-status__dot {
-  background: var(--cm-success-500, #16a34a);
+  background: var(--cm-success);
 }
 @media (max-width: 640px) {
   .os-status {
     grid-template-columns: 1fr;
   }
-  .os-head__tools .cm-btn:not(.cm-btn--primary) {
+  .os-head__tools .cm-btn:not(.os-open-menu) {
     display: none;
   }
 }

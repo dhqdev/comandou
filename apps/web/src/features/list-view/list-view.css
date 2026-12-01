@@ -586,6 +586,29 @@
   }
 }
 
+/* Celular: os botões ao lado das abas (ex.: Aniversários e Pedido LGPD em Clientes) descem para
+   uma linha só deles; antes ficavam por cima da aba "Sem pedido". */
+@media (max-width: 640px) {
+  .lv-tabs:has(> .lv-tabs__actions) {
+    flex-wrap: wrap;
+  }
+  .lv-tabs:has(> .lv-tabs__actions) > .lv-tabs__list {
+    flex-basis: 100%;
+  }
+  .lv-tabs__actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    padding: 4px 0 10px;
+  }
+}
+
+/* Toque (celular e tablet, redesenho de 30/11): as abas da lista com 44 px de altura. */
+@media (pointer: coarse) {
+  .lv-tab > button[role='tab'] {
+    height: var(--cm-touch);
+  }
+}
+
 /* ------------------------------------------------------------------ filtro de data */
 .lv-pop--date .lv-pop__title {
   padding: 14px 16px 8px;

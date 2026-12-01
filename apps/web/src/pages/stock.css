@@ -11,7 +11,8 @@
    o quadro corta as que caem na borda (vale também quando os números quebram em duas linhas). */
 .st-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  /* 4 numa linha ou 2 × 2 (nunca 3 + 1 sozinho, como no tablet em pé). */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid var(--cm-border);
   border-radius: var(--cm-radius-md);
   background: var(--cm-surface);
@@ -190,6 +191,7 @@ button.st-kpi:active {
 }
 .st-days {
   font-weight: 600;
+  white-space: nowrap;
 }
 .st-days[data-tone='warning'] {
   color: var(--cm-warning);
@@ -560,6 +562,11 @@ button.st-kpi:active {
 /* ------------------------------------------------------------- telas menores */
 @media (max-width: 1024px) {
   .st-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .st-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -1171,4 +1178,78 @@ button.st-kpi:active {
   .st-dock > .cm-dock {
     z-index: 25;
   }
+}
+
+/* ===================================================== celular e tablet (0.290, redesenho 30/11)
+ * Pílulas das telas do Estoque em cima (StockAreas). No celular o nome da tela já está no topo:
+ * o "Estoque", o título e a frase saem (o título fica para o leitor de tela), e o Tutorial fica do
+ * tamanho do texto, ao lado da ação. */
+.st-page > .cm-areas {
+  margin-bottom: calc(var(--cm-space-2) * -1);
+}
+/* Com as pílulas à vista, o "Estoque" em cima do título sobra. */
+.st-page > .cm-areas ~ .st-head .st-head__eyebrow {
+  display: none;
+}
+@media (max-width: 640px) {
+  .st-head .st-head__eyebrow,
+  .st-head .page-sub {
+    display: none;
+  }
+  .st-head .page-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .st-head__actions > .tour-btn {
+    flex: 0 0 auto;
+  }
+}
+
+/* Insumos em linhas: nome, saldo e mínimo (ou custo) embaixo, quanto dura à direita. */
+.st-rows {
+  display: grid;
+  gap: 10px;
+  padding: var(--cm-space-3) var(--cm-space-4) var(--cm-space-4);
+}
+.st-row .cm-row__sub {
+  display: grid;
+  gap: 8px;
+  white-space: normal;
+}
+.st-row__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-row__text[data-neg] {
+  color: var(--cm-danger);
+}
+.st-row .st-level {
+  width: 100%;
+  height: 6px;
+}
+@media (max-width: 640px) {
+  .st-rows {
+    padding: var(--cm-space-3);
+  }
+}
+
+.cm-psplit__list .st-rows {
+  padding: 0;
+}
+.cm-psplit__panel .cm-panel__body {
+  padding: var(--cm-space-4) var(--cm-space-4) var(--cm-space-5);
+}
+.st-page[data-embedded] {
+  gap: var(--cm-space-4);
+}
+.st-page[data-embedded] .st-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.st-page[data-embedded] .st-bar {
+  flex-wrap: wrap;
 }

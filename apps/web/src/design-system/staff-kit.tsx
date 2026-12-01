@@ -1,5 +1,6 @@
 import { CheckCircle2 } from 'lucide-react';
 import { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import { Link } from 'react-router';
 import './staff-kit.css';
 
 /**
@@ -25,9 +26,11 @@ export function ListRow({
   value,
   chip,
   action,
+  side,
   onOpen,
   selected,
   className = '',
+  searchId,
 }: {
   icon?: ReactNode;
   tone?: RowTone;
@@ -41,9 +44,13 @@ export function ListRow({
   chip?: ReactNode;
   /** O próximo passo (um <Button> com nome). */
   action?: ReactNode;
+  /** Texto à direita que faz parte da linha (ex.: "dura ~2 dias"): tocar nele abre a linha. */
+  side?: ReactNode;
   onOpen?: () => void;
   selected?: boolean;
   className?: string;
+  /** `data-search-id` da linha (busca do topo e link do assistente piscam nela). */
+  searchId?: string;
 }) {
   const open = onOpen
     ? {
@@ -64,6 +71,7 @@ export function ListRow({
       className={`cm-row ${onOpen ? 'cm-row--open' : ''} ${className}`}
       data-selected={selected || undefined}
       aria-current={selected || undefined}
+      data-search-id={searchId}
       {...open}
     >
       {icon && (
@@ -84,6 +92,7 @@ export function ListRow({
           </span>
         )}
       </span>
+      {side && <span className="cm-row__side">{side}</span>}
       {action && (
         // O botão faz a ação sem abrir a linha.
         <span
@@ -236,5 +245,53 @@ export function DetailPanel({
       <div className="cm-panel__body">{children}</div>
       {footer && <footer className="cm-panel__foot">{footer}</footer>}
     </aside>
+  );
+}
+
+export interface AreaLink {
+  to: string;
+  label: string;
+  /** Também acende nestes endereços (ex.: o detalhe de uma nota dentro de NFC-e). */
+  also?: string[];
+  /** Número ao lado do nome (ex.: notas recebidas esperando ciência). */
+  count?: number;
+  end?: boolean;
+  /** Quem desenha já sabe se é a tela atual (ex.: um grupo de abas). */
+  active?: boolean;
+}
+
+/**
+ * Subtelas de uma área no celular e no tablet (redesenho de 30/11: "as subtelas moram dentro da
+ * área"): pílulas numa faixa que corre de lado, a da tela atual cheia. No notebook as subtelas
+ * ficam no menu lateral, então quem usa só desenha isto fora do notebook.
+ */
+export function AreaNav({
+  label,
+  links,
+  pathname,
+}: {
+  label: string;
+  links: AreaLink[];
+  pathname: string;
+}) {
+  const on = (l: AreaLink) =>
+    l.active ??
+    [l.to, ...(l.also ?? [])].some((p) =>
+      l.end && p === l.to ? pathname === p : pathname === p || pathname.startsWith(`${p}/`),
+    );
+  return (
+    <nav className="cm-areas" aria-label={label}>
+      {links.map((l) => (
+        <Link
+          key={l.to}
+          to={l.to}
+          className="cm-areas__item"
+          aria-current={on(l) ? 'page' : undefined}
+        >
+          {l.label}
+          {!!l.count && <span className="cm-areas__n">{l.count}</span>}
+        </Link>
+      ))}
+    </nav>
   );
 }

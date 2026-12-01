@@ -134,6 +134,28 @@
   background: var(--cm-success-bg);
   color: var(--cm-success);
 }
+/* Texto à direita da linha (ex.: "dura ~2 dias" no Estoque, o valor da nota no Fiscal). */
+.cm-row__side {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  max-width: 45%;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cm-row__side[data-tone='warning'],
+.cm-row__side [data-tone='warning'] {
+  color: var(--cm-warning);
+}
+.cm-row__side[data-tone='danger'],
+.cm-row__side [data-tone='danger'] {
+  color: var(--cm-danger);
+}
 .cm-row__action {
   flex: none;
   display: flex;
@@ -365,4 +387,129 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--cm-text-muted);
+}
+
+/* ---------------------------------------------------------------- lista em grupo */
+/* Linhas de uma seção num quadro só, com linha fina entre elas (Estoque, Fiscal). */
+.cm-list {
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--cm-surface);
+}
+.cm-list__title {
+  margin: 4px 0 -2px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+}
+.cm-list__title small {
+  font-size: inherit;
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------------- subtelas da área */
+.cm-areas {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--cm-space-4));
+  padding: 2px var(--cm-space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.cm-areas::-webkit-scrollbar {
+  display: none;
+}
+.cm-areas__item {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.cm-areas__item:active {
+  transform: scale(0.97);
+}
+.cm-areas__item[aria-current='page'] {
+  border-color: var(--cm-text);
+  background: var(--cm-text);
+  color: var(--cm-surface);
+}
+.cm-areas__item:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
+.cm-areas__n {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.cm-areas__item[aria-current='page'] .cm-areas__n {
+  background: color-mix(in oklab, var(--cm-surface) 22%, transparent);
+  color: var(--cm-surface);
+}
+@media (min-width: 641px) {
+  .cm-areas {
+    margin: 0;
+    padding: 2px 0;
+  }
+  .cm-areas__item {
+    min-height: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-areas__item {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- lista + painel na página */
+/* Tablet deitado, telas de retaguarda (Estoque, Fiscal): a lista à esquerda e o que foi tocado
+   no painel ao lado, preso enquanto a lista rola, sem cobrir a lista. */
+.cm-psplit {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  align-items: start;
+  border-top: 1px solid var(--cm-border);
+}
+.cm-psplit__list {
+  min-width: 0;
+  padding: var(--cm-space-3) var(--cm-space-3) var(--cm-space-4) var(--cm-space-4);
+}
+.cm-psplit__panel {
+  position: sticky;
+  top: 0;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(100dvh - 96px);
+  border-left: 1px solid var(--cm-border);
+}
+.cm-psplit__panel > * {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cm-psplit__panel > .cm-panel {
+  border-left: 0;
+  background: transparent;
 }

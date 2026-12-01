@@ -17,3 +17,11 @@
 .print-status[data-state='offline'] .print-status__dot {
   background: var(--cm-danger);
 }
+
+/* Celular (0.290): com a impressão em ordem, a impressora sai do topo das telas de dentro e sobra
+   lugar para o nome da tela; desligada ou sem impressora, ela fica com a bolinha da situação. */
+@media (max-width: 640px) {
+  .cm-frame__top .print-status[data-state='ok'] {
+    display: none;
+  }
+}

@@ -80,6 +80,24 @@ passos ficam como estão.
   o botão age sem abrir), `RowChip`, `Dock` (até 3 botões presos acima das abas, primário por
   último), `NeedsYou` ("Precisa de você", um botão por linha, "Tudo em dia" vazio), `SplitView` e
   `DetailPanel`. `Sheet` ganhou `subtitle` e `size` (`sm` ~390 px, `lg` até ~720 px).
+  **0.290:** `ListRow` ganhou `side` (texto à direita que faz parte da linha, ex.: "dura ~2 dias",
+  valor + situação da nota) e `searchId`; `AreaNav` (pílulas das **subtelas de uma área** no
+  celular e no tablet, a atual cheia em `--cm-text`, 44/48 px, corre de lado; no notebook as
+  subtelas ficam no submenu do menu lateral, então só desenhe fora do notebook com `useDevice()`);
+  `.cm-list` + `.cm-list__title` (linhas de uma seção num quadro só, título cinza semibold); e
+  `.cm-psplit` (tablet deitado em tela de retaguarda: lista de 420 px e o detalhe num painel preso
+  ao lado enquanto a página rola; usado no Estoque e no Fiscal com o detalhe de verdade em modo
+  `embedded`). Tela de retaguarda nova no celular/tablet: pílulas da área, uma linha por registro
+  (nunca a tabela virando cartões "rótulo: valor"), o que pede ação em `NeedsYou` e, no tablet
+  deitado, `cm-psplit`.
+- **Liga/desliga** (`.switch` + `.switch__track`): mora em `design-system/components.css` desde a
+  0.290. Antes ficava no `home.css` do PDV e toda tela aberta direto (Cardápio, Loja online,
+  Cozinha, Clientes…) mostrava a caixinha crua. Estilo que mais de uma tela usa vai no design
+  system, nunca no CSS de uma página.
+- **Topo das telas de dentro no celular** (0.290): `‹ nome da tela` e poucas ações. As barrinhas
+  da conexão e a impressora só aparecem com problema (`data-tone='good'`/`data-state='ok'` somem
+  até 640 px); tela que não está no menu entra em `pages` de um `FrameItem` (ex.: Novidades em
+  `ACCOUNT_PAGES`) para o topo ter o nome.
 - **Aviso (toast) no celular:** pílula escura de 44 px, frase curta (até ~36 letras), sai sozinha
   em 2,6 s; entra e sai só com transform. **Faixa sem internet** no celular: 30 px, uma linha
   (`OfflineBanner`, frase curta); a lógica de `lib/offline.ts` não muda.
@@ -848,6 +866,31 @@ Nada de botão de 30px nas telas do Estoque (`pages/stock.css`, seção "botões
   `nav-catalog.ts`, `tours.tsx`, `ai-guide.ts` e os textos "Estoque › …" juntos.
 - **Complemento sem estoque** (`stockOut` da opção): "Sem estoque" no PDV (`.picker__out`) e no
   garçom (`.wt-ie__opt-out`), "Esgotado" no cardápio do cliente; a opção fica desabilitada.
+- **Celular e tablet (0.290, desenho `docs/redesign` › Estoque):** as quatro telas
+  (`STOCK_GROUPS`) em pílulas no topo (`StockAreas`, dentro do `StockHead`); no celular o
+  "Estoque", o título e a frase saem (o título fica só para o leitor de tela, o nome está no topo).
+  Insumos é uma linha por insumo (`StockRows`: saldo · mínimo ou custo embaixo, barra do mínimo no
+  que está acabando, "dura ~N dias" à direita) e, sem filtro nem busca, **Acabando** vem primeiro e
+  depois "Demais insumos". As ações da linha saem: no celular Contar, Perda e **Entrada**
+  (primária, por último) ficam na doca de baixo e o Novo insumo vira `secondary`; Entrada/Perda/
+  Contar de um insumo ficam na tela dele (`.st-bar`). Tablet deitado: `cm-psplit` com
+  `ItemDetail embedded` no painel. Notebook: a tabela de sempre. Números do topo (`st-kpis`) são 4
+  numa linha ou 2 × 2 (nunca 3 + 1).
+
+## Fiscal (0.290, celular e tablet)
+
+Desenho `docs/redesign` › Fiscal. No notebook nada muda (tabela, submenu no menu lateral).
+- `FiscalHead` sem "voltar" (as listas) desenha fora do notebook as pílulas `FiscalAreas`
+  (NFC-e, NF-e, Recebidas, Inutilização e, com `fiscal:manage`, Padrões e Configuração), a linha
+  da situação (`fi-statusline`: bolinha verde em produção, âmbar em teste, cinza desligada;
+  "NFC-e em produção · emissão automática ligada") e o aviso do certificado A1 a 45 dias de
+  vencer (`Alert`). No celular o título e a frase saem como no Estoque.
+- NFC-e/NF-e: `NeedsYou` com recusada/erro (**Corrigir**) e contingência que a SEFAZ não recebeu
+  (**Ver**), regras puras em `fiscalNeeds`; o dia em três números (`fi-day`, `fiscalDay`:
+  emitidas hoje, em notas, em contingência); uma nota por linha (`fi-lrow`: "NFC-e 1204 · #18511",
+  venda · hora · cliente, valor e a situação à direita). Sem "Atualizar" (tempo real). Tablet
+  deitado: `cm-psplit` com `DocumentDetail embedded` (título `h2`, sem voltar nem Tutorial).
+- Toque: botões e os passos "O que falta para emitir" com 44/40 px em `pointer: coarse`.
 
 ## Antes de entregar
 
@@ -952,8 +995,8 @@ separados por traço vertical: Normal/Grande, negrito (travado na grande, que j�
 maiúsculas, alinhamento, o desenho da linha num `select` monoespaçado, subir/descer/duplicar/tirar
 e, no fim, Desfazer/Refazer; botão ligado = fundo laranja a 15% com texto `--cm-brand-700`. A
 **lista** (`pv-row`) tem alça de arrastar, ícone solto, nome + resumo de uma linha ("Não aparece
-neste pedido", "Escondido") e o olho. Liga/desliga das opções é o `pv-switch` próprio (não dependa
-do `.switch` do PDV, que mora em `home.css`). Nada de escolher fonte: a térmica tem uma letra só, e
+neste pedido", "Escondido") e o olho. Liga/desliga das opções é o `pv-switch` próprio (o
+`.switch` comum mora em `design-system/components.css` desde a 0.290). Nada de escolher fonte: a térmica tem uma letra só, e
 a tela diz isso no pé dos ajustes. Modelo feito no código abre no Visual como está (`VisualStart`:
 aviso azul, estilos prontos para começar, "Voltar aos blocos do visual" quando dá, e "Continuar no
 código").

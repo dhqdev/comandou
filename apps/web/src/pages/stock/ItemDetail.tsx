@@ -23,8 +23,9 @@ const PAGE = 20;
  * Um insumo (como o detalhe do estoque do PedidoJá): saldo e custo no topo e, nas abas, a
  * movimentação, os lotes com validade e a ficha de preparo (se é produzido na casa).
  */
-export function ItemDetail() {
-  const { id = '' } = useParams();
+export function ItemDetail({ id: given, embedded }: { id?: string; embedded?: boolean } = {}) {
+  const params = useParams();
+  const id = given ?? params.id ?? '';
   const canWrite = useCan('stock:write');
   const canReports = useCan('reports:read');
   const { items } = useStockItems();
@@ -67,18 +68,21 @@ export function ItemDetail() {
   const openLots = lots?.filter((l) => l.status === 'available').length ?? 0;
 
   return (
-    <div className="st-page">
-      <div className="mn-crumbs">
-        <div className="mn-crumbs__path">
-          <Link to="/estoque" className="mn-crumbs__back">
-            <ArrowLeft size={16} aria-hidden /> Insumos
-          </Link>
-          <span aria-hidden>/</span>
-          <h1>{item?.name ?? 'Insumo'}</h1>
-          {item && !item.active && <Badge>inativo</Badge>}
+    // No painel ao lado da lista (tablet), o nome já está no título do painel.
+    <div className="st-page" data-embedded={embedded || undefined}>
+      {!embedded && (
+        <div className="mn-crumbs">
+          <div className="mn-crumbs__path">
+            <Link to="/estoque" className="mn-crumbs__back">
+              <ArrowLeft size={16} aria-hidden /> Insumos
+            </Link>
+            <span aria-hidden>/</span>
+            <h1>{item?.name ?? 'Insumo'}</h1>
+            {item && !item.active && <Badge>inativo</Badge>}
+          </div>
+          {item && <span className="st-code">{item.code}</span>}
         </div>
-        {item && <span className="st-code">{item.code}</span>}
-      </div>
+      )}
       {error && <Alert tone="danger">{error}</Alert>}
       {!item ? (
         !error && <Skeleton height={240} />

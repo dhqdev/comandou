@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
-import { Alert } from '../../design-system';
+import { Alert, AreaNav, useDevice, type AreaLink } from '../../design-system';
 import { useAuth } from '../../app/auth';
 import { TourButton } from '../../features/tour/PageTour';
 import { api } from '../../lib/api';
@@ -140,8 +140,24 @@ function StockTabs() {
 }
 
 /**
+ * As quatro telas do Estoque em pílulas (celular e tablet, redesenho de 30/11): no notebook elas
+ * ficam no menu lateral; no celular e no tablet o menu não tem o submenu, então elas moram aqui.
+ */
+export function StockAreas() {
+  const { pathname } = useLocation();
+  const perms = useAuth().me?.permissions ?? [];
+  const links: AreaLink[] = STOCK_GROUPS.map((g) => {
+    const tabs = g.tabs.filter((t) => !t.perms || t.perms.some((p) => perms.includes(p)));
+    // A pílula acende em qualquer aba do grupo (e no cadastro do insumo).
+    return { to: tabs[0]!.to, label: g.title, active: tabs.some((t) => tabOn(pathname, t)) };
+  });
+  return <AreaNav label="Telas do Estoque" links={links} pathname={pathname} />;
+}
+
+/**
  * Cabeçalho de cada seção do Estoque: o nome e, logo embaixo, para que ela serve, em uma ou
- * duas frases. Ações (ex.: "Novo recebimento") ficam à direita.
+ * duas frases. Ações (ex.: "Novo recebimento") ficam à direita. No celular e no tablet, as telas
+ * do Estoque em pílulas em cima; no celular o nome e a frase saem (o nome já está no topo).
  */
 export function StockHead({
   title,
@@ -154,8 +170,10 @@ export function StockHead({
   actions?: ReactNode;
   error?: string | null;
 }) {
+  const device = useDevice();
   return (
     <>
+      {device !== 'desktop' && <StockAreas />}
       <div className="page-head st-head">
         <div>
           <span className="st-head__eyebrow">Estoque</span>

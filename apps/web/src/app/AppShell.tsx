@@ -37,6 +37,7 @@ import {
   Users,
   Wallet,
   MessagesSquare,
+  Sparkles,
 } from 'lucide-react';
 import { lazy, ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
 import { PageLoading } from './PageLoading';
@@ -274,6 +275,8 @@ const ACCOUNT_PAGES: (FrameLink & { perms?: string[] })[] = [
     icon: <Settings />,
     perms: ['settings:manage', 'orders:read'],
   },
+  // Sem estar aqui, o topo do celular ficava sem o nome da tela em Novidades.
+  { to: '/novidades', label: 'Novidades', icon: <Sparkles /> },
 ];
 
 /** O que cada área tem, numa linha, no bloco da tela Menu do celular (redesenho de 30/11). */

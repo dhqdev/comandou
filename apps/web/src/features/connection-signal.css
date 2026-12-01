@@ -136,3 +136,12 @@
     transition: none;
   }
 }
+
+/* Celular (0.290): o topo das telas de dentro é "‹ nome da tela" e poucas ações (redesenho de
+   30/11). Com a conexão boa, as barrinhas saem e sobra lugar para o nome da tela (antes ficava
+   "Notas re…", "Configur…"); com a conexão fraca ou caída elas voltam e chamam a atenção. */
+@media (max-width: 640px) {
+  .cm-frame__top [data-tone='good'].conn-signal {
+    display: none;
+  }
+}

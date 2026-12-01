@@ -34,13 +34,13 @@
   font-size: var(--cm-text-sm);
 }
 .ifd-summary--success {
-  color: var(--cm-success, #15803d);
+  color: var(--cm-success);
 }
 .ifd-summary--warning {
-  color: var(--cm-warning, #b45309);
+  color: var(--cm-warning);
 }
 .ifd-summary--danger {
-  color: var(--cm-danger, #b91c1c);
+  color: var(--cm-danger);
 }
 .ifd-link {
   justify-self: start;
@@ -103,7 +103,7 @@
 }
 .ifd-chip__x:hover {
   background: var(--cm-surface-muted);
-  color: var(--cm-danger, #b91c1c);
+  color: var(--cm-danger);
 }
 .ifd-steps {
   margin: 0;

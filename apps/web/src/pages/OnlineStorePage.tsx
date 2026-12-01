@@ -942,8 +942,9 @@ export function OnlineStorePage() {
           <Button variant="secondary" size="sm" icon={<Globe size={15} />} onClick={openSitePage}>
             Página do restaurante
           </Button>
+          {/* Abrir o cardápio não é a ação da tela (o laranja fica para o Salvar). */}
           <a
-            className="cm-btn cm-btn--primary cm-btn--sm"
+            className="cm-btn cm-btn--secondary cm-btn--sm os-open-menu"
             href="/pedir"
             target="_blank"
             rel="noreferrer"

@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { account, nav, enterPanel, expectNoHorizontalScroll } from './nav';
+import { account, nav, enterPanel, expectNoHorizontalScroll, isPhone } from './nav';
 
 /**
  * Fluxo da Etapa 4 no navegador: equipe → estoque com ficha técnica → delivery com
@@ -84,14 +84,21 @@ test('retaguarda: equipe, estoque, entrega com rastreio, financeiro e impressão
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nome').fill(`Pão ${tag}`);
   await dialog.getByRole('button', { name: 'Salvar' }).click();
-  const row = page.getByRole('row', { name: new RegExp(`Pão ${tag}`) });
+  // Celular: um insumo por linha (sem a tabela de ações); a entrada é feita na tela do insumo.
+  const phone = isPhone(page);
+  const row = phone
+    ? page.locator('.st-row', { hasText: `Pão ${tag}` })
+    : page.getByRole('row', { name: new RegExp(`Pão ${tag}`) });
   await expect(row).toBeVisible();
-  await row.getByRole('button', { name: 'Entrada' }).click();
+  if (phone) {
+    await row.click();
+    await page.locator('.st-bar').getByRole('button', { name: 'Entrada' }).click();
+  } else await row.getByRole('button', { name: 'Entrada' }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel(/^Quantidade/).fill('10');
   await dialog.getByLabel(/^Custo por/).fill('1,50');
   await dialog.getByRole('button', { name: 'Registrar' }).click();
-  await expect(row).toContainText('10 un');
+  await expect(phone ? page.locator('.st-facts') : row).toContainText('10 un');
 
   await nav(page, 'Fichas técnicas');
   await page.getByRole('searchbox', { name: 'Buscar ficha' }).fill(`Lanche ${tag}`);
@@ -159,7 +166,11 @@ test('retaguarda: equipe, estoque, entrega com rastreio, financeiro e impressão
 
   // A venda baixou o insumo
   await nav(page, 'Insumos');
-  await expect(page.getByRole('row', { name: new RegExp(`Pão ${tag}`) })).toContainText('9 un');
+  await expect(
+    phone
+      ? page.locator('.st-row', { hasText: `Pão ${tag}` })
+      : page.getByRole('row', { name: new RegExp(`Pão ${tag}`) }),
+  ).toContainText('9 un');
 
   // Financeiro: conta a pagar e baixa
   await nav(page, 'Financeiro');

@@ -346,13 +346,26 @@
 .fi-form .check-field {
   padding: var(--cm-space-2) var(--cm-space-3);
 }
-/* Celular: o campo volta ao tamanho de toque. */
+/* Celular e tablet: o campo e os botões voltam ao tamanho de toque (44 px; os botões de 30 px da
+   Configuração, Padrões, Inutilização e Recebidas ficavam pequenos para o dedo, 0.290). */
 @media (pointer: coarse) {
   .fi-page .cm-input,
   .fi-dense .cm-input,
   .fi-form .cm-input {
     min-height: var(--cm-touch);
     font-size: var(--cm-text-md);
+  }
+  .fi-page .cm-btn,
+  .fi-dense .cm-btn,
+  .fi-form .cm-btn {
+    min-height: var(--cm-touch);
+    font-size: var(--cm-text-sm);
+  }
+  /* "O que falta para emitir": os passos que levam ao campo também são toque. */
+  .fi-steps .fi-step {
+    height: 40px;
+    padding: 0 14px;
+    font-size: var(--cm-text-sm);
   }
 }
 
@@ -624,4 +637,125 @@
   max-width: 100%;
   min-height: 32px;
   font-size: var(--cm-text-xs);
+}
+
+/* ===================================================== celular e tablet (0.290, redesenho 30/11)
+ * Pílulas das telas do Fiscal (FiscalAreas), a situação da emissão numa linha e, na NFC-e/NF-e,
+ * "Precisa de você", o dia em três números e uma nota por linha. No celular o nome da tela já está
+ * no topo: o "Fiscal", o título e a frase saem da lista (o título fica para o leitor de tela). */
+.fi-page > .cm-areas {
+  margin-bottom: calc(var(--cm-space-1) * -1);
+}
+/* Com as pílulas à vista, o "Fiscal" em cima do título sobra. */
+.fi-page > .cm-areas ~ .fi-head .fi-head__eyebrow {
+  display: none;
+}
+.fi-statusline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.fi-statusline__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cm-text-subtle);
+}
+.fi-statusline[data-tone='ok'] .fi-statusline__dot {
+  background: var(--cm-success);
+}
+.fi-statusline[data-tone='test'] .fi-statusline__dot {
+  background: var(--cm-warning);
+}
+@media (max-width: 640px) {
+  .fi-head[data-list] .fi-head__eyebrow,
+  .fi-head[data-list] .page-sub {
+    display: none;
+  }
+  .fi-head[data-list] .page-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .fi-head[data-list] > div:first-child {
+    flex: 0 0 0;
+  }
+  .fi-head[data-list] .fi-head__actions > * {
+    flex: 0 0 auto;
+  }
+}
+
+/* O dia em três números, num quadro só com linha fina entre eles. */
+.fi-day {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+  overflow: hidden;
+}
+.fi-day > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 12px 16px;
+  min-width: 0;
+}
+.fi-day > div + div {
+  border-left: 1px solid var(--cm-border);
+}
+.fi-day dt {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  line-height: 1.3;
+}
+.fi-day dd {
+  margin: 0;
+  font-size: var(--cm-text-xl);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .fi-day > div {
+    padding: 12px;
+  }
+  .fi-day dd {
+    font-size: var(--cm-text-lg);
+  }
+}
+
+/* Uma nota por linha: número e pedido, venda · hora · cliente, valor e a situação à direita. */
+.fi-rows {
+  margin: var(--cm-space-3) var(--cm-space-4) var(--cm-space-4);
+}
+.cm-psplit__list > .fi-rows {
+  margin: 0;
+}
+.fi-lrow__value {
+  color: var(--cm-text);
+  font-size: var(--cm-text-md);
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .fi-rows {
+    margin: var(--cm-space-3);
+  }
+}
+
+/* A nota aberta no painel ao lado da lista (tablet deitado). */
+.fi-panel > .fi-page {
+  align-content: start;
+  padding: var(--cm-space-4) var(--cm-space-4) var(--cm-space-5);
+}
+.fi-panel > .fi-page .page-title {
+  font-size: var(--cm-text-xl);
 }

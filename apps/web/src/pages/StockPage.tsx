@@ -13,7 +13,20 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate } from 'react-router';
-import { Alert, Badge, Button, Card, Dock, EmptyState, Skeleton } from '../design-system';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  DetailPanel,
+  Dock,
+  EmptyState,
+  ListRow,
+  Skeleton,
+  TABLET_MQ,
+  useDevice,
+  useMedia,
+} from '../design-system';
 import { useCan } from '../app/auth';
 import {
   fold,
@@ -106,14 +119,17 @@ function Overview() {
       {canWrite && (
         <div className="st-dock">
           <Dock>
-            <Button variant="secondary" onClick={() => navigate('/estoque/recebimento/novo')}>
-              Entrada
+            <Button variant="secondary" onClick={() => navigate('/estoque/inventario')}>
+              Contar
             </Button>
             <Button variant="secondary" onClick={() => navigate('/estoque/saida')}>
               Perda
             </Button>
-            <Button variant="secondary" onClick={() => navigate('/estoque/inventario')}>
-              Contar
+            <Button
+              icon={<PackagePlus size={18} />}
+              onClick={() => navigate('/estoque/recebimento/novo')}
+            >
+              Entrada
             </Button>
           </Dock>
         </div>
@@ -306,6 +322,84 @@ const STOCK_SORTS: ListSort<StockItem>[] = [
   { key: 'counted', label: 'Última contagem', get: (i) => i.countedAt ?? '', asc: true },
 ];
 
+/** Quanto tempo o saldo dura no ritmo de uso ("dura ~2 dias"), com a cor da urgência. */
+function DaysLeft({ item }: { item: StockItem }) {
+  const days = coverageDays(item.quantity, item.dailyUsage);
+  if (days === null) return null;
+  return (
+    <span data-tone={days <= 3 ? 'danger' : days <= 7 ? 'warning' : undefined}>
+      {days === 0 ? 'acabou' : `dura ~${days} ${days === 1 ? 'dia' : 'dias'}`}
+    </span>
+  );
+}
+
+const isLow = (i: StockItem) => i.active && (i.low || toMilli(i.quantity) <= 0);
+
+/**
+ * Insumos no celular e no tablet (redesenho de 30/11): um por linha, com o saldo e o mínimo (ou o
+ * custo) embaixo do nome e quanto ainda dura à direita. Agrupado, o que está acabando vem primeiro.
+ */
+const daysOf = (i: StockItem) => coverageDays(i.quantity, i.dailyUsage) ?? 99999;
+/** O que está acabando, do que dura menos ao que dura mais. */
+const lowFirst = (items: StockItem[]) => items.filter(isLow).sort((a, b) => daysOf(a) - daysOf(b));
+
+function StockRows({
+  items,
+  grouped,
+  selected,
+  onOpen,
+}: {
+  items: StockItem[];
+  grouped: boolean;
+  selected: string | null;
+  onOpen(i: StockItem): void;
+}) {
+  const low = grouped ? lowFirst(items) : [];
+  const rest = grouped ? items.filter((i) => !isLow(i)) : items;
+  const row = (i: StockItem) => {
+    const neg = toMilli(i.quantity) < 0;
+    const qty = `${fmtQty(i.quantity)} ${i.unit}`;
+    const min = toMilli(i.minQuantity) > 0 ? `mínimo ${fmtQty(i.minQuantity)} ${i.unit}` : null;
+    const flag = !i.active ? 'inativo' : neg ? 'negativo' : null;
+    const sub = isLow(i)
+      ? [qty, min, flag].filter(Boolean).join(' · ')
+      : [qty, `${fmtCost(i.avgCost)}/${i.unit}`, flag].filter(Boolean).join(' · ');
+    return (
+      <ListRow
+        key={i.id}
+        searchId={`insumo-${i.id}`}
+        className="st-row"
+        title={i.name}
+        sub={
+          <>
+            <span className="st-row__text" data-neg={neg || undefined}>
+              {sub}
+            </span>
+            {isLow(i) && <LevelBar item={i} />}
+          </>
+        }
+        side={<DaysLeft item={i} />}
+        selected={selected === i.id}
+        onOpen={() => onOpen(i)}
+      />
+    );
+  };
+  return (
+    <div className="st-rows">
+      {low.length > 0 && (
+        <>
+          <h2 className="cm-list__title">Acabando</h2>
+          <div className="cm-list">{low.map(row)}</div>
+          <h2 className="cm-list__title">
+            Demais insumos <small>· {rest.length}</small>
+          </h2>
+        </>
+      )}
+      {rest.length > 0 && <div className="cm-list">{rest.map(row)}</div>}
+    </div>
+  );
+}
+
 function ItemsTab({
   items,
   canWrite,
@@ -320,6 +414,14 @@ function ItemsTab({
   const navigate = useNavigate();
   const [entry, setEntry] = useState<{ item: StockItem; kind: EntryKind } | null>(null);
   const [editing, setEditing] = useState<StockItem | 'new' | null>(null);
+  // Celular e tablet (redesenho de 30/11): um insumo por linha, sem a tabela de ações. No tablet
+  // deitado, o insumo tocado abre no painel ao lado da lista; em pé e no celular, na tela dele.
+  const device = useDevice();
+  const compact = device !== 'desktop';
+  const tablet = useMedia(TABLET_MQ);
+  const wide = useMedia('(min-width: 861px)');
+  const split = compact && tablet && wide;
+  const [sel, setSel] = useState<string | null>(null);
   useLinkParam('acao', (a) => a === 'insumo' && canWrite && setEditing('new'));
   const lv = useListView({
     id: 'estoque-insumos',
@@ -340,7 +442,16 @@ function ItemsTab({
     if (t) selectTab(t);
   }, [view]);
   const shown = lv.visible ?? [];
+  // Sem filtro nem busca, o que está acabando vem primeiro (com quantos dias ainda dura).
+  const grouped = compact && lv.tab?.id === 'all' && !lv.dirty && !lv.query.trim();
+  // Sem escolha, o painel abre o primeiro da lista como ela aparece (o que acaba primeiro).
+  const head = grouped ? (lowFirst(shown)[0] ?? shown[0]) : shown[0];
+  const picked = split ? (shown.find((i) => i.id === sel) ?? head ?? null) : null;
+  const open = (i: StockItem) => (split ? setSel(i.id) : navigate(`/estoque/insumos/${i.id}`));
 
+  const rows = (
+    <StockRows items={shown} grouped={grouped} selected={picked?.id ?? null} onOpen={open} />
+  );
   return (
     <Card
       title="Insumos"
@@ -348,6 +459,8 @@ function ItemsTab({
         canWrite && (
           <Button
             size="lg"
+            // No celular a ação principal é a Entrada da doca de baixo.
+            variant={device === 'phone' ? 'secondary' : 'primary'}
             icon={<Plus size={18} />}
             data-search-id="botao-novo-insumo"
             onClick={() => setEditing('new')}
@@ -376,6 +489,24 @@ function ItemsTab({
           title="Nada por aqui"
           description="Nenhum insumo com esses filtros."
         />
+      ) : split ? (
+        <div className="cm-psplit">
+          <div className="cm-psplit__list">{rows}</div>
+          <div className="cm-psplit__panel">
+            {picked && (
+              <DetailPanel
+                key={picked.id}
+                label={picked.name}
+                title={picked.name}
+                subtitle={[picked.code, picked.category].filter(Boolean).join(' · ')}
+              >
+                <ItemDetail id={picked.id} embedded />
+              </DetailPanel>
+            )}
+          </div>
+        </div>
+      ) : compact ? (
+        rows
       ) : (
         <ListTable>
           <table className="cm-table cm-table--click lv-table st-table">
