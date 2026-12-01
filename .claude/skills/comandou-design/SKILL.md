@@ -898,6 +898,17 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
   `e2e/nav.ts` abrem a ficha nos dois jeitos.
 
+## Loja online, Impressão e Inventário (0.296)
+
+- **Loja online, celular:** sem as abas; a `StoreStatus` e as seções em lista (`STORE_SECTIONS`:
+  nome e o que tem dentro), cada uma abrindo por dentro (`?secao=aparencia` etc.; o voltar do topo
+  volta para a lista). **901–1180 px:** a prévia do cardápio volta ao lado numa coluna de 300 px,
+  com o iframe em 390 px e `scale(0.718)` (o cardápio nunca é desenhado mais estreito).
+- **Impressão, tablet:** computadores e fila em `.print-pair` lado a lado.
+- **Inventário, tablet:** a contagem do grupo em duas colunas.
+- **Chamados:** coluna sem `border-top` colorido (faixa no topo é proibida); a cor fica na
+  bolinha.
+
 ## Cardápio no iPad, Reservas e Agenda no celular (0.295)
 
 - **Cardápio, tablet deitado:** `ItemsTab` vira `cm-psplit`: itens em `ListRow` (`mn-row`: foto

@@ -419,8 +419,9 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
+  /* Sem faixa colorida no topo (regra do padrão, 0.296): a cor da etapa fica só na bolinha do
+     título. */
   border: 1px solid var(--cm-border);
-  border-top: 3px solid var(--tk-c, var(--cm-border-strong));
   border-radius: var(--cm-radius-lg);
   background: var(--cm-surface);
   scroll-snap-align: start;

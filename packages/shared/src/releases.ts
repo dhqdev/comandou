@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.296.0',
+    date: '2026-12-01',
+    title: 'Loja online em lista no celular e prévia ao lado no iPad',
+    summary:
+      'Loja online com as seções em lista no celular e a prévia do cardápio ao lado no iPad deitado; Impressão com impressoras e fila lado a lado e o Inventário em duas colunas no tablet.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Loja online no celular: a situação da loja em cima e as seções em lista (Aparência, Banners, Cupons, Funcionamento, Pix…), cada uma abrindo por dentro.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Loja online no iPad deitado e no notebook pequeno: a prévia do cardápio volta ao lado das seções, em escala menor.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet: Impressão com os computadores e a fila lado a lado, e o Inventário com a contagem em duas colunas.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Chamados: as colunas não têm mais a faixa colorida no topo; a cor da etapa fica na bolinha do título.',
+      },
+    ],
+  },
+  {
     version: '0.295.0',
     date: '2026-12-01',
     title: 'Cardápio no iPad com o item ao lado, Reservas e Agenda com a semana no celular',

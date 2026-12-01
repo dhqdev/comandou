@@ -1232,3 +1232,16 @@ button.print-chip:focus-visible {
     min-height: var(--cm-touch);
   }
 }
+
+/* Impressoras e fila: uma embaixo da outra; no tablet, lado a lado (0.296). */
+.print-pair {
+  display: grid;
+  gap: var(--cm-space-4);
+  min-width: 0;
+}
+@media (min-width: 901px) and (max-width: 1400px) and (pointer: coarse) {
+  .print-pair {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+}

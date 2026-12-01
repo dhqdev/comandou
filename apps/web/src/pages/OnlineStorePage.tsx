@@ -2,6 +2,7 @@ import { toCents } from '@comandou/shared';
 import {
   ArrowDown,
   ArrowUp,
+  ChevronRight,
   Clapperboard,
   ExternalLink,
   Globe,
@@ -23,13 +24,16 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   Segmented,
   Select,
   TextField,
+  useDevice,
   useToast,
   Skeleton,
 } from '../design-system';
+import { useNavigate, useSearchParams } from 'react-router';
 import { AppContentPanel } from '../features/AppContentPanel';
 import { BrandingCard } from '../features/BrandingCard';
 import { CouponsPanel } from '../features/CouponsPanel';
@@ -843,11 +847,33 @@ function StoreStatus({ canManage, link }: { canManage: boolean; link: string }) 
   );
 }
 
+/** Seções da Loja online na lista do celular: nome e o que tem dentro. */
+const STORE_SECTIONS: [Tab, string, string][] = [
+  ['aparencia', 'Aparência', 'Cores, logo, letra e cantos'],
+  ['pagina', 'Página', 'O site do restaurante'],
+  ['banners', 'Banners', 'Fotos e vídeos do início'],
+  ['destaques', 'Destaques', 'Os queridinhos da casa'],
+  ['fidelidade', 'Fidelidade', 'Pontos, níveis e recompensas'],
+  ['cupons', 'Cupons', 'Descontos com código'],
+  ['app', 'App do cliente', 'Avisos, ajuda e sobre a loja'],
+  ['funcionamento', 'Funcionamento', 'Horários, entrega, retirada e mesa'],
+  ['pix', 'Pix', 'A chave Pix do checkout'],
+  ['pagamentos', 'Pagamentos', 'Pagamento online no cardápio'],
+];
+
 export function OnlineStorePage() {
   const { me } = useAuth();
   const toast = useToast();
   const canManage = !!me?.permissions.includes('settings:manage');
   const [tab, setTab] = useState<Tab>('aparencia');
+  // Celular (redesenho de 30/11): as seções em lista; cada uma abre por dentro (?secao=…), e o
+  // voltar do topo volta para a lista.
+  const phone = useDevice() === 'phone';
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const asked = params.get('secao') as Tab | null;
+  const phoneSection = phone && asked && STORE_SECTIONS.some(([v]) => v === asked) ? asked : null;
+  const current: Tab = phoneSection ?? tab;
   useLinkParam('aba', (v) => {
     if (
       [
@@ -905,25 +931,27 @@ export function OnlineStorePage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className="page-head" data-phone-index={(phone && !phoneSection) || undefined}>
         <h1 className="page-title cm-sr-only">Loja online</h1>
-        <SlideTabs
-          label="Seções da loja online"
-          value={tab}
-          onChange={(v) => setTab(v as Tab)}
-          tabs={[
-            { value: 'aparencia', label: 'Aparência' },
-            { value: 'pagina', label: 'Página' },
-            { value: 'banners', label: 'Banners' },
-            { value: 'destaques', label: 'Destaques' },
-            { value: 'fidelidade', label: 'Fidelidade' },
-            { value: 'cupons', label: 'Cupons' },
-            { value: 'app', label: 'App do cliente' },
-            { value: 'funcionamento', label: 'Funcionamento' },
-            { value: 'pix', label: 'Pix' },
-            { value: 'pagamentos', label: 'Pagamentos' },
-          ]}
-        />
+        {!phone && (
+          <SlideTabs
+            label="Seções da loja online"
+            value={tab}
+            onChange={(v) => setTab(v as Tab)}
+            tabs={[
+              { value: 'aparencia', label: 'Aparência' },
+              { value: 'pagina', label: 'Página' },
+              { value: 'banners', label: 'Banners' },
+              { value: 'destaques', label: 'Destaques' },
+              { value: 'fidelidade', label: 'Fidelidade' },
+              { value: 'cupons', label: 'Cupons' },
+              { value: 'app', label: 'App do cliente' },
+              { value: 'funcionamento', label: 'Funcionamento' },
+              { value: 'pix', label: 'Pix' },
+              { value: 'pagamentos', label: 'Pagamentos' },
+            ]}
+          />
+        )}
         <div className="actions-row os-head__tools">
           <TourButton tour="loja" />
           <Button
@@ -954,63 +982,77 @@ export function OnlineStorePage() {
         </div>
       </div>
       {!canManage && <Alert tone="info">Somente gerentes alteram a loja online.</Alert>}
-      <StoreStatus canManage={canManage} link={link} />
-      <div className="os-layout">
-        <div className="os-main">
-          <div className="os-panel" key={tab}>
-            {tab === 'aparencia' && (
-              <AppearanceTab onSaved={refresh} onDraft={onDraft} canManage={canManage} />
-            )}
-            {tab === 'pagina' && <SitePageCard canManage={canManage} />}
-            {tab === 'banners' && (
-              <BannersTab onSaved={refresh} products={sorted} categories={categories} />
-            )}
-            {tab === 'destaques' && (
-              <HighlightsTab
-                products={sorted}
-                categories={categories}
-                onChange={(p) => {
-                  setProducts((l) => l.map((x) => (x.id === p.id ? p : x)));
-                  refresh();
-                }}
-              />
-            )}
-            {tab === 'fidelidade' && (
-              <LoyaltyPanel canManage={canManage} products={sorted} onSaved={refresh} />
-            )}
-            {tab === 'cupons' && <CouponsPanel canManage={canManage} onSaved={refresh} />}
-            {tab === 'app' && <AppContentPanel canManage={canManage} products={sorted} />}
-            {tab === 'funcionamento' && <StoreSettingsCard canManage={canManage} />}
-            {tab === 'pix' && <PixSettingsCard canManage={canManage} />}
-            {tab === 'pagamentos' && <OnlinePaySettingsCard canManage={canManage} />}
-          </div>
+      {(!phone || !phoneSection) && <StoreStatus canManage={canManage} link={link} />}
+      {phone && !phoneSection ? (
+        <div className="cm-list os-sections">
+          {STORE_SECTIONS.map(([v, label, sub]) => (
+            <ListRow
+              key={v}
+              title={label}
+              sub={sub}
+              side={<ChevronRight size={18} aria-hidden />}
+              onOpen={() => navigate(`/loja-online?secao=${v}`)}
+            />
+          ))}
         </div>
-        <aside className="os-preview" aria-label="Prévia do cardápio">
-          <div className="os-preview__head">
-            <Smartphone size={16} /> Prévia
-            <Badge tone="success">ao vivo</Badge>
-            <Button
-              variant="ghost"
-              aria-label="Atualizar prévia"
-              icon={<RotateCw size={15} />}
-              onClick={refresh}
-            />
+      ) : (
+        <div className="os-layout">
+          <div className="os-main">
+            <div className="os-panel" key={current}>
+              {current === 'aparencia' && (
+                <AppearanceTab onSaved={refresh} onDraft={onDraft} canManage={canManage} />
+              )}
+              {current === 'pagina' && <SitePageCard canManage={canManage} />}
+              {current === 'banners' && (
+                <BannersTab onSaved={refresh} products={sorted} categories={categories} />
+              )}
+              {current === 'destaques' && (
+                <HighlightsTab
+                  products={sorted}
+                  categories={categories}
+                  onChange={(p) => {
+                    setProducts((l) => l.map((x) => (x.id === p.id ? p : x)));
+                    refresh();
+                  }}
+                />
+              )}
+              {current === 'fidelidade' && (
+                <LoyaltyPanel canManage={canManage} products={sorted} onSaved={refresh} />
+              )}
+              {current === 'cupons' && <CouponsPanel canManage={canManage} onSaved={refresh} />}
+              {current === 'app' && <AppContentPanel canManage={canManage} products={sorted} />}
+              {current === 'funcionamento' && <StoreSettingsCard canManage={canManage} />}
+              {current === 'pix' && <PixSettingsCard canManage={canManage} />}
+              {current === 'pagamentos' && <OnlinePaySettingsCard canManage={canManage} />}
+            </div>
           </div>
-          <div className="os-phone">
-            <iframe
-              ref={frame}
-              key={preview}
-              src="/pedir?previa=1"
-              title="Prévia do cardápio online"
-            />
-          </div>
-          <p className="cm-hint">
-            {products.some((p) => toCents(p.price) > 0)
-              ? 'A prévia se atualiza a cada alteração salva.'
-              : 'Cadastre produtos em Cardápio para eles aparecerem aqui.'}
-          </p>
-        </aside>
-      </div>
+          <aside className="os-preview" aria-label="Prévia do cardápio">
+            <div className="os-preview__head">
+              <Smartphone size={16} /> Prévia
+              <Badge tone="success">ao vivo</Badge>
+              <Button
+                variant="ghost"
+                aria-label="Atualizar prévia"
+                icon={<RotateCw size={15} />}
+                onClick={refresh}
+              />
+            </div>
+            <div className="os-phone">
+              <iframe
+                ref={frame}
+                key={preview}
+                src="/pedir?previa=1"
+                title="Prévia do cardápio online"
+              />
+            </div>
+            <p className="cm-hint">
+              {products.some((p) => toCents(p.price) > 0)
+                ? 'A prévia se atualiza a cada alteração salva.'
+                : 'Cadastre produtos em Cardápio para eles aparecerem aqui.'}
+            </p>
+          </aside>
+        </div>
+      )}
     </>
   );
 }

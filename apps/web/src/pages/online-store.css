@@ -579,3 +579,32 @@
   box-shadow: none;
   background: transparent;
 }
+
+/* Loja online no celular (0.296): as seções em lista; cada uma abre por dentro (?secao=). */
+.os-sections .cm-row__side {
+  color: var(--cm-text-subtle);
+}
+/* Tablet deitado e notebook pequeno (0.296): a prévia do cardápio volta ao lado, numa coluna de
+   300 px com o celular em escala (o cardápio segue desenhado em 390 px). */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .os-layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--cm-space-4);
+  }
+  .os-preview {
+    display: grid;
+  }
+  .os-phone {
+    width: 300px;
+    height: min(640px, calc(100vh - 220px));
+    min-height: 460px;
+    overflow: hidden;
+  }
+  .os-phone iframe {
+    width: 390px;
+    height: calc(100% / 0.718);
+    transform: scale(0.718);
+    transform-origin: 0 0;
+    border-radius: 47px;
+  }
+}

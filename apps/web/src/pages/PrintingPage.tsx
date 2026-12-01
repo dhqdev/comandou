@@ -203,97 +203,102 @@ export function PrintingPage() {
 
       {needsApp && <DownloadHero online={false} onConnect={() => setConnectOpen(true)} />}
 
-      <Card
-        searchId="secao-agentes"
-        title="Computadores conectados"
-        actions={
-          <div className="actions-row">
-            <TourButton tour="impressao" />
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Plus size={16} />}
-              onClick={() => setConnectOpen(true)}
-            >
-              Conectar computador
-            </Button>
-          </div>
-        }
-        bodyless
-      >
-        {agents === null ? (
-          <div className="cm-card__body">
-            <Skeleton />
-          </div>
-        ) : agents.length === 0 ? (
-          <div className="cm-card__body">
-            <EmptyState
-              icon={<Printer size={20} />}
-              title="Nenhum computador conectado"
-              description="Sem o aplicativo, os pedidos funcionam normalmente, só não imprimem."
-            />
-          </div>
-        ) : (
-          <ul className="print-agents">
-            {[...agents]
-              .sort(
-                (a, b) =>
-                  Number(b.active) - Number(a.active) || Number(b.online) - Number(a.online),
-              )
-              .map((a) => (
-                <AgentRow
-                  key={a.id}
-                  agent={a}
-                  onToken={async () => {
-                    const r = await call<{ token: string }>(`/printing/agents/${a.id}/token`);
-                    if (r) setSecret({ name: a.name, token: r.token });
-                  }}
-                  onToggle={() => call(`/printing/agents/${a.id}`, { active: !a.active }, 'PATCH')}
-                  onPurge={async () => {
-                    if (await call(`/printing/agents/${a.id}/purge`))
-                      toast(
-                        a.online
-                          ? `"${a.name}" vai apagar as comandas paradas na fila do Windows em até 30 segundos`
-                          : `"${a.name}" apaga as comandas paradas na fila do Windows quando voltar`,
-                        'success',
-                      );
-                  }}
-                  onDelete={async () => {
-                    if (
-                      !window.confirm(
-                        `Excluir "${a.name}"? O código dele para de funcionar e ele some da lista. O histórico de impressão fica.`,
+      {/* Tablet (redesenho de 30/11): impressoras e fila lado a lado (print-pair). */}
+      <div className="print-pair">
+        <Card
+          searchId="secao-agentes"
+          title="Computadores conectados"
+          actions={
+            <div className="actions-row">
+              <TourButton tour="impressao" />
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Plus size={16} />}
+                onClick={() => setConnectOpen(true)}
+              >
+                Conectar computador
+              </Button>
+            </div>
+          }
+          bodyless
+        >
+          {agents === null ? (
+            <div className="cm-card__body">
+              <Skeleton />
+            </div>
+          ) : agents.length === 0 ? (
+            <div className="cm-card__body">
+              <EmptyState
+                icon={<Printer size={20} />}
+                title="Nenhum computador conectado"
+                description="Sem o aplicativo, os pedidos funcionam normalmente, só não imprimem."
+              />
+            </div>
+          ) : (
+            <ul className="print-agents">
+              {[...agents]
+                .sort(
+                  (a, b) =>
+                    Number(b.active) - Number(a.active) || Number(b.online) - Number(a.online),
+                )
+                .map((a) => (
+                  <AgentRow
+                    key={a.id}
+                    agent={a}
+                    onToken={async () => {
+                      const r = await call<{ token: string }>(`/printing/agents/${a.id}/token`);
+                      if (r) setSecret({ name: a.name, token: r.token });
+                    }}
+                    onToggle={() =>
+                      call(`/printing/agents/${a.id}`, { active: !a.active }, 'PATCH')
+                    }
+                    onPurge={async () => {
+                      if (await call(`/printing/agents/${a.id}/purge`))
+                        toast(
+                          a.online
+                            ? `"${a.name}" vai apagar as comandas paradas na fila do Windows em até 30 segundos`
+                            : `"${a.name}" apaga as comandas paradas na fila do Windows quando voltar`,
+                          'success',
+                        );
+                    }}
+                    onDelete={async () => {
+                      if (
+                        !window.confirm(
+                          `Excluir "${a.name}"? O código dele para de funcionar e ele some da lista. O histórico de impressão fica.`,
+                        )
                       )
-                    )
-                      return;
-                    if (await call(`/printing/agents/${a.id}`, {}, 'DELETE'))
-                      toast(`"${a.name}" excluído`, 'success');
-                  }}
-                  onOpenPrinter={(printer) => setOpenPrinter({ agent: a, printer })}
-                />
-              ))}
-          </ul>
-        )}
-      </Card>
+                        return;
+                      if (await call(`/printing/agents/${a.id}`, {}, 'DELETE'))
+                        toast(`"${a.name}" excluído`, 'success');
+                    }}
+                    onOpenPrinter={(printer) => setOpenPrinter({ agent: a, printer })}
+                  />
+                ))}
+            </ul>
+          )}
+        </Card>
 
-      <PrintQueueCard
-        summary={summary}
-        agents={agents ?? []}
-        onPurge={(a) =>
-          void (async () => {
-            if (await call(`/printing/agents/${a.id}/purge`))
-              toast(
-                a.online
-                  ? `"${a.name}" apaga as comandas paradas na fila do Windows em instantes`
-                  : `"${a.name}" apaga as comandas paradas na fila do Windows quando voltar`,
-                'success',
-              );
-          })()
-        }
-        waitReason={WAIT_REASON[health.state]}
-        healthState={health.state}
-        onTest={() => void testPrint()}
-        onChanged={() => void load()}
-      />
+        <PrintQueueCard
+          summary={summary}
+          agents={agents ?? []}
+          onPurge={(a) =>
+            void (async () => {
+              if (await call(`/printing/agents/${a.id}/purge`))
+                toast(
+                  a.online
+                    ? `"${a.name}" apaga as comandas paradas na fila do Windows em instantes`
+                    : `"${a.name}" apaga as comandas paradas na fila do Windows quando voltar`,
+                  'success',
+                );
+            })()
+          }
+          waitReason={WAIT_REASON[health.state]}
+          healthState={health.state}
+          onTest={() => void testPrint()}
+          onChanged={() => void load()}
+        />
+      </div>
 
       {!needsApp && agents !== null && (
         <DownloadHero online={health.state === 'ok'} onConnect={() => setConnectOpen(true)} />

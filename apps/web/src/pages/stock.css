@@ -1265,3 +1265,31 @@ button.st-kpi:active {
     clip-path: inset(50%);
   }
 }
+
+/* Inventário no tablet (redesenho de 30/11, 0.296): a contagem em duas colunas, item por item,
+   com o título do grupo na largura toda. */
+@media (min-width: 901px) and (max-width: 1400px) and (pointer: coarse) {
+  .st-count__group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st-count__group > .st-count__title {
+    grid-column: 1 / -1;
+  }
+  .st-count__row {
+    grid-template-columns: minmax(0, 1fr) 120px;
+    padding: 10px var(--cm-space-4);
+  }
+  .st-count__row > .st-count__diff {
+    grid-column: 1 / -1;
+  }
+  .st-count__row:nth-of-type(odd) {
+    border-right: 1px solid var(--cm-border);
+  }
+  .st-count__row + .st-count__row {
+    border-top: 0;
+  }
+  .st-count__row {
+    border-bottom: 1px solid var(--cm-border);
+  }
+}
