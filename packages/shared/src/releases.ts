@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.294.0',
+    date: '2026-12-01',
+    title: 'Topo do celular limpo, toques maiores e atalhos no Financeiro',
+    summary:
+      'No celular, IA e Chat saíram do topo e moram no Menu, e o botão Tutorial saiu das telas. Botões e campos ficaram do tamanho do dedo (44 px no celular, 48 px no tablet), o Financeiro ganhou Pagar na linha e o botão Lançamento, e os Relatórios o Hoje/Semana/Mês.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Celular: IA e Chat saíram do topo das telas e ficam no Menu ("Perguntar à IA" e "Conversas", com o número de não lidas). O topo mostra o nome da tela inteiro.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Celular: o botão Tutorial saiu das telas (a apresentação continua em Conta › Rever apresentação).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Botões e campos com 44 px no celular e 48 px no tablet, também os pequenos; com mouse continua como estava.',
+      },
+      {
+        tag: 'novo',
+        text: 'Financeiro: Pagar ou Receber direto na linha dos próximos vencimentos e, no celular, o botão Lançamento preso embaixo.',
+      },
+      {
+        tag: 'novo',
+        text: 'Relatórios no celular e no tablet: Hoje, Semana ou Mês nos números do topo, com a comparação com o período anterior.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Menu do celular: Financeiro mostra as contas vencidas (em vermelho) e a Loja online se está aberta. Fiscal: a pílula Recebidas mostra quantas notas esperam a manifestação.',
+      },
+    ],
+  },
+  {
     version: '0.293.0',
     date: '2026-12-01',
     title: 'Ajustes, Impressão e Menu no novo jeito do celular e do iPad',

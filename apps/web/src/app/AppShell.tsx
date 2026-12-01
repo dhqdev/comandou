@@ -422,6 +422,8 @@ export function AppShell() {
     orders: allowed(['orders:read']),
     cash: allowed(['cash:operate', 'cash:close', 'reports:read']),
     stock: allowed(['stock:read']),
+    finance: allowed(['finance:read']),
+    store: allowed(['settings:manage']),
   });
   const main: FrameItem[] = MAIN.filter(can).map((i) => ({
     key: i.to,
@@ -452,6 +454,7 @@ export function AppShell() {
       icon: i.icon,
       badge: i.soon ? <Badge>em breve</Badge> : undefined,
       hint: AREA_HINT[i.to],
+      status: areaStatus[i.to],
     })),
   })).filter((g) => g.children.length > 0);
   // Abas do celular: Hoje (se a pessoa vê o PDV) + as duas do meio, escolhidas pela pessoa ou
@@ -585,6 +588,13 @@ export function AppShell() {
           demo
             ? []
             : [
+                // Celular (pedido do David, 0.294): o IA e o Chat saíram do topo; moram aqui.
+                {
+                  key: 'ia',
+                  label: 'Perguntar à IA',
+                  icon: <Sparkles />,
+                  onClick: () => openTeamChat('ia'),
+                },
                 {
                   key: 'conversas',
                   label: 'Conversas',

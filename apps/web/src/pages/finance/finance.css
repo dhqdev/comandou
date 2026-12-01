@@ -1080,3 +1080,50 @@ button.fin-insights__row:focus-visible {
     order: -1;
   }
 }
+
+/* Próximos vencimentos com Pagar/Receber na linha (0.294). */
+.fin-due > li:has(.fin-due__act) {
+  grid-template-columns: 64px minmax(0, 1fr) auto auto;
+}
+@media (max-width: 640px) {
+  .fin-due > li:has(.fin-due__act) {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    grid-template-areas: 'date main act' 'date amt act';
+    row-gap: 2px;
+  }
+  .fin-due > li:has(.fin-due__act) > .fin-due__date {
+    grid-area: date;
+  }
+  .fin-due > li:has(.fin-due__act) > .fin-due__main {
+    grid-area: main;
+  }
+  .fin-due > li:has(.fin-due__act) > .fin-due__amt {
+    grid-area: amt;
+  }
+  .fin-due > li:has(.fin-due__act) > .fin-due__act {
+    grid-area: act;
+  }
+}
+
+/* "+ Lançamento" preso embaixo à direita, acima das abas do celular (0.294). */
+.fin-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(env(safe-area-inset-bottom) + 96px);
+  z-index: 25;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--cm-radius-full);
+  box-shadow: var(--cm-shadow-lg);
+}
+.cm-frame__content:has(.fin-fab) {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 160px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fin-fab {
+    transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+  }
+  .fin-fab:active {
+    transform: scale(0.96);
+  }
+}

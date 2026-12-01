@@ -102,7 +102,12 @@ export function FinancePage() {
   });
   const toast = useToast();
   const canWrite = useCan('finance:write');
-  const compact = useDevice() !== 'desktop';
+  const device = useDevice();
+  const compact = device !== 'desktop';
+  const phone = device === 'phone';
+  const [settling, setSettling] = useState<FinanceEntry | null>(null);
+  const [overviewKey, setOverviewKey] = useState(0);
+  const [newEntry, setNewEntry] = useState(false);
   const [settings, setSettings] = useState<FinanceSettings | null>(null);
   const [offset, setOffset] = useState(0);
   const [editing, setEditing] = useState(false);
@@ -150,6 +155,7 @@ export function FinancePage() {
       )}
       {tab === 'overview' ? (
         <OverviewTab
+          key={overviewKey}
           period={period}
           previous={previous}
           today={settings?.today ?? todayIso()}
@@ -157,9 +163,10 @@ export function FinancePage() {
             setTab(t);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
+          onSettle={canWrite ? setSettling : undefined}
         />
       ) : tab === 'entries' ? (
-        <EntriesTab period={period} />
+        <EntriesTab period={period} startCreating={newEntry} onStarted={() => setNewEntry(false)} />
       ) : tab === 'closings' ? (
         <ClosingsTab period={period} onDailyCheck={setCheckDay} />
       ) : tab === 'apps' ? (
@@ -170,6 +177,30 @@ export function FinancePage() {
         <FlowTab period={period} previous={previous} today={settings?.today ?? todayIso()} />
       ) : (
         <DreTab period={period} previous={previous} />
+      )}
+      {settling && (
+        <SettleModal
+          entry={settling}
+          onClose={() => setSettling(null)}
+          onDone={() => {
+            setSettling(null);
+            setOverviewKey((k) => k + 1);
+            toast('Conta baixada', 'success');
+          }}
+        />
+      )}
+      {/* Celular: "+ Lançamento" preso embaixo, acima das abas (redesenho de 30/11). */}
+      {phone && canWrite && (
+        <Button
+          className="fin-fab"
+          icon={<Plus size={18} />}
+          onClick={() => {
+            setTab('entries');
+            setNewEntry(true);
+          }}
+        >
+          Lançamento
+        </Button>
       )}
       {checkDay && (
         <Modal
@@ -436,12 +467,26 @@ const monthTab = (p: FinanceMonth): ListTab => ({
   filters: { due: [`range:${p.from}:${p.to}`] },
 });
 
-function EntriesTab({ period }: { period: FinanceMonth | null }) {
+function EntriesTab({
+  period,
+  startCreating,
+  onStarted,
+}: {
+  period: FinanceMonth | null;
+  /** Abrir já o "Novo lançamento" (botão Lançamento do celular). */
+  startCreating?: boolean;
+  onStarted?: () => void;
+}) {
   const canWrite = useCan('finance:write');
   const [all, setAll] = useState<FinanceEntry[] | null>(null);
   const [summary, setSummary] = useState<FinanceSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  useEffect(() => {
+    if (!startCreating || !canWrite) return;
+    setCreating(true);
+    onStarted?.();
+  }, [startCreating, canWrite, onStarted]);
   const [settling, setSettling] = useState<FinanceEntry | null>(null);
   const [cancelling, setCancelling] = useState<FinanceEntry | null>(null);
   // "Do mês": contas que vencem no mês financeiro escolhido em cima.

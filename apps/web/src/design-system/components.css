@@ -37,6 +37,14 @@
   padding: 0 10px;
   font-size: var(--cm-text-xs);
 }
+/* No toque o botão pequeno também tem o tamanho do dedo (44 px no celular, 48 px no tablet). */
+@media (pointer: coarse) {
+  .cm-btn--sm {
+    min-height: var(--cm-control);
+    padding: 0 12px;
+    font-size: var(--cm-text-sm);
+  }
+}
 .cm-btn--lg {
   min-height: var(--cm-touch);
   padding: 0 var(--cm-space-5);

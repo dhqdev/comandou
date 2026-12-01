@@ -486,3 +486,17 @@ html:not(.cm-vt)::view-transition-new(root) {
 html:not(.cm-vt)::view-transition-old(root) {
   z-index: 1;
 }
+
+/* Toque (redesenho de 30/11, 0.294): botões e campos comuns com 44 px no celular e 48 px no
+   tablet (antes 38 px em todo lugar). Mouse continua com 38 px. */
+@media (pointer: coarse) {
+  :root {
+    --cm-control: 44px;
+  }
+}
+@media (min-width: 641px) and (pointer: coarse) {
+  :root {
+    --cm-control: 48px;
+    --cm-touch: 48px;
+  }
+}

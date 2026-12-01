@@ -66,11 +66,14 @@ export function OverviewTab({
   previous,
   today,
   onTab,
+  onSettle,
 }: {
   period: FinanceMonth | null;
   previous: FinanceMonth | null;
   today: string;
   onTab(tab: FinanceTabId): void;
+  /** Pagar ou receber a conta direto da linha dos próximos vencimentos (redesenho de 30/11). */
+  onSettle?: (e: FinanceEntry) => void;
 }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -492,6 +495,16 @@ export function OverviewTab({
                     {e.kind === 'payable' ? '−' : '+'}
                     {money(toCents(e.amount))}
                   </span>
+                  {onSettle && (
+                    <Button
+                      variant="secondary"
+                      className="fin-due__act"
+                      onClick={() => onSettle(e)}
+                      aria-label={`${e.kind === 'payable' ? 'Pagar' : 'Receber'} ${e.description}`}
+                    >
+                      {e.kind === 'payable' ? 'Pagar' : 'Receber'}
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>

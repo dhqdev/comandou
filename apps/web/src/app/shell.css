@@ -286,3 +286,11 @@
     display: none;
   }
 }
+
+/* Celular (pedido do David, 0.294): o botão Tutorial sai das telas (ocupava uma linha sozinho);
+   a apresentação continua em Conta › Rever apresentação. */
+@media (max-width: 640px) {
+  .tour-btn {
+    display: none !important;
+  }
+}

@@ -66,11 +66,17 @@ export function useAreaStatus({
   orders,
   cash,
   stock,
+  finance,
+  store,
 }: {
   enabled: boolean;
   orders: boolean;
   cash: boolean;
   stock: boolean;
+  /** Pode ver o Financeiro: "2 vencidas" em vermelho. */
+  finance?: boolean;
+  /** Pode mexer na Loja online: "Aberta" em verde ou "Fechada". */
+  store?: boolean;
 }): Record<string, AreaStatus> {
   const [out, setOut] = useState<Record<string, AreaStatus>>({});
   const load = useCallback(async () => {
@@ -104,9 +110,24 @@ export function useAreaStatus({
               : { text: 'Tudo acima do mínimo' };
           })
           .catch(() => undefined),
+      finance &&
+        api<{ status: string; overdue: boolean }[]>('/finance/entries')
+          .then((list) => {
+            const late = list.filter((e) => e.status === 'open' && e.overdue).length;
+            next['/financeiro'] = late
+              ? { text: `${late} ${late === 1 ? 'vencida' : 'vencidas'}`, tone: 'bad' }
+              : { text: 'Contas em dia' };
+          })
+          .catch(() => undefined),
+      store &&
+        api<{ isOpen: boolean }>('/store/settings')
+          .then((s) => {
+            next['/loja-online'] = s.isOpen ? { text: 'Aberta', tone: 'ok' } : { text: 'Fechada' };
+          })
+          .catch(() => undefined),
     ]);
     setOut(next);
-  }, [enabled, orders, cash, stock]);
+  }, [enabled, orders, cash, stock, finance, store]);
   const reload = useDebounced(() => void load(), 600);
   useEffect(() => {
     void load();

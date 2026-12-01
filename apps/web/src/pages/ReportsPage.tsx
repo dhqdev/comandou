@@ -332,12 +332,30 @@ const growthText = (g: number) =>
  * no Calendário.
  */
 function MonthSummary({ month, onMonth }: { month: string; onMonth(m: string): void }) {
+  const [span, setSpan] = useState<'today' | 'week' | 'month'>('month');
   const { error, sum } = useMonthCalendar(month);
   return (
     <section className="rp rp-summary" aria-label="Resumo do mês">
-      <MonthBar month={month} onMonth={onMonth} />
-      {error && <Alert tone="danger">{error}</Alert>}
-      {!sum ? (
+      <Segmented
+        label="Período"
+        block
+        value={span}
+        onChange={setSpan}
+        options={[
+          { value: 'today', label: 'Hoje' },
+          { value: 'week', label: 'Semana' },
+          { value: 'month', label: 'Mês' },
+        ]}
+      />
+      {span !== 'month' ? (
+        <SpanSummary span={span} />
+      ) : (
+        <>
+          <MonthBar month={month} onMonth={onMonth} />
+          {error && <Alert tone="danger">{error}</Alert>}
+        </>
+      )}
+      {span !== 'month' ? null : !sum ? (
         !error && <Skeleton height={140} />
       ) : (
         <div className="rp-kpis" data-count="4">
@@ -366,6 +384,65 @@ function MonthSummary({ month, onMonth }: { month: string; onMonth(m: string): v
         </div>
       )}
     </section>
+  );
+}
+
+/** Hoje ou os últimos 7 dias, contra o mesmo tanto de dias logo antes. */
+function SpanSummary({ span }: { span: 'today' | 'week' }) {
+  const [data, setData] = useState<{ now: Sales; before: Sales | null } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setData(null);
+    const days = span === 'today' ? 1 : 7;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - (days - 1));
+    const end = new Date();
+    const prevStart = new Date(start);
+    prevStart.setDate(prevStart.getDate() - days);
+    const q = (a: Date, b: Date) =>
+      `/reports/sales?from=${encodeURIComponent(a.toISOString())}&to=${encodeURIComponent(b.toISOString())}`;
+    Promise.all([
+      api<Sales>(q(start, end)),
+      // Mesmo pedaço do período anterior (ontem até esta hora, ou a semana de antes).
+      api<Sales>(q(prevStart, new Date(end.getTime() - days * 86_400_000))).catch(() => null),
+    ])
+      .then(([now, before]) => alive && (setData({ now, before }), setError(null)))
+      .catch((e) => alive && setError((e as Error).message));
+    return () => {
+      alive = false;
+    };
+  }, [span]);
+  if (error) return <Alert tone="danger">{error}</Alert>;
+  if (!data) return <Skeleton height={140} />;
+  const t = data.now.totals;
+  const revenue = toCents(t.revenue);
+  const profit = revenue - toCents(t.deliveryFees) - toCents(t.cost);
+  const prev = data.before ? toCents(data.before.totals.revenue) : 0;
+  const growth = prev ? ((revenue - prev) / prev) * 100 : null;
+  const against = span === 'today' ? 'ontem até esta hora' : 'semana anterior';
+  return (
+    <div className="rp-kpis" data-count="4">
+      <Kpi
+        label="Faturamento"
+        value={money(revenue)}
+        hint={
+          growth === null
+            ? `${t.orders} pedidos`
+            : `${growth >= 0 ? '+' : '−'}${Math.abs(growth).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% vs. ${against}`
+        }
+        tone={growth === null ? undefined : growth >= 0 ? 'up' : 'down'}
+      />
+      <Kpi
+        label="Lucro bruto"
+        value={money(profit)}
+        hint={`Margem ${pct(profit, revenue)}`}
+        tone={profit >= 0 ? 'up' : 'down'}
+      />
+      <Kpi label="Pedidos" value={String(t.orders)} hint={`${t.cancelled} cancelados`} />
+      <Kpi label="Ticket médio" value={money(toCents(t.averageTicket))} />
+    </div>
   );
 }
 

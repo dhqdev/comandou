@@ -1253,3 +1253,15 @@ button.st-kpi:active {
 .st-page[data-embedded] .st-bar {
   flex-wrap: wrap;
 }
+
+/* Celular (0.294): sem o Tutorial, o topo que só tinha ele vira só leitor de tela (o título
+   segue lá); não sobra faixa vazia entre as pílulas e as abas. */
+@media (max-width: 640px) {
+  .st-head:not(:has(.st-head__actions > :not(.tour-btn))) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

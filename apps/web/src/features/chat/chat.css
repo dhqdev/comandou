@@ -2872,3 +2872,11 @@
     transition: none !important;
   }
 }
+
+/* Celular (pedido do David, 0.294): IA e Chat saem do topo e moram nos blocos da tela Menu
+   ("Perguntar à IA" e "Conversas", com o número de não lidas); o topo fica com o nome da tela. */
+@media (max-width: 640px) {
+  .cm-frame__top .tc-top {
+    display: none;
+  }
+}

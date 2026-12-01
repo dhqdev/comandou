@@ -176,10 +176,25 @@ function CertificateNote({ until }: { until: string | null }) {
 function FiscalAreas() {
   const { pathname } = useLocation();
   const canManage = useCan('fiscal:manage');
+  // Notas de fornecedor esperando a manifestação: o número vai na pílula Recebidas.
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    let live = true;
+    api<{ rows: { manifestation: string | null; situation: string }[] }>('/fiscal/received')
+      .then(
+        (d) =>
+          live &&
+          setWaiting(d.rows.filter((r) => !r.manifestation && r.situation === 'autorizada').length),
+      )
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
   const links: AreaLink[] = [
     { to: '/fiscal/nfce', label: 'NFC-e' },
     { to: '/fiscal/nfe', label: 'NF-e' },
-    { to: '/fiscal/recebidas', label: 'Recebidas' },
+    { to: '/fiscal/recebidas', label: 'Recebidas', count: waiting },
     { to: '/fiscal/inutilizacao', label: 'Inutilização' },
     ...(canManage
       ? [

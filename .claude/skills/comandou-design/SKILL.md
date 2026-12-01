@@ -898,6 +898,18 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
   `e2e/nav.ts` abrem a ficha nos dois jeitos.
 
+## Decisões do David de 01/12 (0.294)
+
+- **Topo do celular:** IA e Chat **não** ficam no topo das telas (`.cm-frame__top .tc-top` some até
+  640 px); moram nos blocos da tela Menu, no grupo Conversas ("Perguntar à IA", "Conversas" com
+  o número, "Mensagens de clientes"). Sinal e impressora só aparecem com problema. O topo fica
+  com "‹ nome da tela", busca e sino.
+- **Tutorial:** some no celular (`.tour-btn` em `shell.css`); a apresentação fica em Conta ›
+  Rever apresentação. Topo de tela que só tinha o Tutorial vira só leitor de tela.
+- **Toque:** `--cm-control` é 44 px com `pointer: coarse` e 48 px no tablet (junto com
+  `--cm-touch`); `.cm-btn--sm` acompanha no toque. Com mouse, 38/30 px de sempre.
+- **Fechar o caixa às cegas:** o David ainda não decidiu; o fechamento segue como está.
+
 ## Ajustes, Impressão e Menu no celular e tablet (0.293)
 
 - **Ajustes** (`SettingsPage`): fora do notebook, `SettingsIndex` em três grupos (Restaurante,
