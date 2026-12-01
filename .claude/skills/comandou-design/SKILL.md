@@ -1105,6 +1105,12 @@ tempo real na prévia, não precisa aparecer a foto do cupom no chat"):**
   pequeno enquanto atualiza; erro no modelo deixa a última prévia boa apagada (opacidade fixa).
   Papel não salvo: bolinha âmbar na aba e ao lado do Salvar ("Não salvo: …"); Salvar só acende
   com mudança. Sem botão "Ver prévia".
+- **Barra do Salvar presa embaixo** (0.299.1, pedido do David): `.print-tpl__actions` é
+  `position: sticky` no pé do painel (acima da barra de abas no celular), cartão com sombra e
+  botões `lg`; com mudança não salva (`data-dirty`) fica âmbar (`--cm-warning-bg`) e o aviso em
+  negrito. A altura vai para `--tpl-bar-h` no `html` e o botão da IA sobe esse tanto. Teclado
+  aberto ou folha da IA aberta abaixo de 1100px: a barra volta a ser `static`. No celular,
+  Salvar e Voltar lado a lado e o aviso embaixo em letra pequena.
 - No computador largo (≥ 1100px) a tela abre espaço para a conversa (`html.tpl-ai-open` dá
   `padding-right` ao `.cm-frame__content`): a prévia nunca fica atrás dela. Abaixo disso é uma
   folha embaixo (46dvh, até 640px no tablet, centrada; botão para diminuir), a página ganha folga

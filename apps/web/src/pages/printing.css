@@ -222,11 +222,29 @@
 .print-tpl__vars code {
   overflow-wrap: anywhere;
 }
+/* Barra do Salvar (0.299.1, pedido do David): presa embaixo da tela em todo aparelho, acima da
+   barra de abas do celular e da folha da IA, para o Salvar estar sempre à vista. Com mudança não
+   salva ela fica âmbar e o aviso ganha força. */
 .print-tpl__actions {
+  position: sticky;
+  bottom: calc(var(--tabbar-h, 0px) + var(--tabbar-pad, 0px) + var(--cm-space-2));
+  z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--cm-space-2) var(--cm-space-3);
+  padding: var(--cm-space-3);
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-lg);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.print-tpl__actions[data-dirty] {
+  border-color: var(--cm-warning);
+  background: var(--cm-warning-bg);
 }
 .print-tpl__state {
   display: inline-flex;
@@ -234,6 +252,31 @@
   gap: 6px;
   color: var(--cm-text-muted);
   font-size: var(--cm-text-sm);
+}
+.print-tpl__actions[data-dirty] .print-tpl__state {
+  color: var(--cm-text);
+  font-weight: 600;
+}
+.print-tpl__actions[data-dirty] .print-tpl__dirty {
+  width: 10px;
+  height: 10px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cm-warning) 25%, transparent);
+}
+/* A linha que mudou na prévia rola para cima da barra, não para trás dela. */
+.cm-frame__panel:has(.print-tpl__actions) {
+  scroll-padding-bottom: calc(
+    var(--tpl-bar-h, 0px) + var(--tabbar-h, 0px) + var(--tabbar-pad, 0px) + var(--cm-space-4)
+  );
+}
+/* Teclado aberto no celular, ou a folha da IA aberta no tablet e no celular (ela tem o próprio
+   Salvar em cada mudança): a barra volta para o fim da página e não cobre o que se vê. */
+html.cm-kb-open .print-tpl__actions {
+  position: static;
+}
+@media (max-width: 1099px) {
+  html.tpl-ai-open .print-tpl__actions {
+    position: static;
+  }
 }
 /* Papel com mudança que ainda não foi salva: bolinha âmbar (na aba e ao lado do Salvar). */
 .print-tpl__dirty {
@@ -257,8 +300,24 @@
     padding: var(--cm-space-2);
     font-size: clamp(9px, calc((100vw - 96px) / 25.5), 12px);
   }
+  /* Celular: Salvar e Voltar lado a lado, o aviso embaixo, para a barra ficar baixa. */
+  .print-tpl__actions {
+    padding: var(--cm-space-2);
+  }
   .print-tpl__actions > .cm-btn {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: var(--cm-space-3);
+    white-space: nowrap;
+  }
+  .print-tpl__actions > .cm-btn:first-child {
+    flex-grow: 1.3;
+  }
+  .print-tpl__state {
+    flex-basis: 100%;
+    justify-content: center;
+    text-align: center;
+    font-size: var(--cm-text-xs);
   }
 }
 
@@ -275,6 +334,7 @@
   bottom: 20px;
 }
 .tpl-ai-fab {
+  bottom: calc(20px + var(--tpl-bar-h, 0px));
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -394,7 +454,7 @@
 @media (max-width: 860px) {
   .tpl-ai-fab {
     right: 12px;
-    bottom: calc(64px + 10px + env(safe-area-inset-bottom) * 0.3 + 12px);
+    bottom: calc(64px + 10px + env(safe-area-inset-bottom) * 0.3 + 12px + var(--tpl-bar-h, 0px));
   }
   .tpl-ai-dock {
     bottom: calc(64px + 10px + env(safe-area-inset-bottom) * 0.3 + 6px);

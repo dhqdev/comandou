@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.299.1',
+    date: '2026-12-01',
+    title: 'Salvar sempre à vista na Impressão',
+    summary:
+      'Na tela de Impressão o botão Salvar modelo fica preso embaixo da tela no computador, no tablet e no celular, maior e com destaque quando há mudança sem salvar.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Impressão: a barra com Salvar modelo e Voltar ao padrão acompanha a rolagem e fica sempre embaixo da tela (acima da barra de abas no celular), com botões maiores.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Impressão: com mudança não salva a barra fica âmbar e o aviso "Não salvo" aparece em destaque; o botão da IA sobe para não ficar em cima do Salvar.',
+      },
+    ],
+  },
+  {
     version: '0.299.0',
     date: '2026-12-01',
     title: 'Cardápio ao acrescentar item, mesas mais espaçadas e foto ainda mais bonita',

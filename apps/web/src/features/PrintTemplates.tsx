@@ -390,6 +390,24 @@ export function PrintTemplatesCard() {
     });
   }, [flash]);
 
+  // Barra do Salvar presa embaixo da tela: a altura dela vai para --tpl-bar-h, para o botão da IA
+  // ficar acima dela e a linha que mudou não parar atrás dela.
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const loaded = list !== null;
+  useEffect(() => {
+    const el = actionsRef.current;
+    const root = document.documentElement;
+    if (!el) return;
+    const put = () => root.style.setProperty('--tpl-bar-h', `${Math.round(el.offsetHeight)}px`);
+    put();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put);
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      root.style.removeProperty('--tpl-bar-h');
+    };
+  }, [loaded]);
+
   // Conversa aberta: a tela abre espaço para ela (ao lado no computador, embaixo no celular).
   useEffect(() => {
     const root = document.documentElement;
@@ -811,9 +829,14 @@ export function PrintTemplatesCard() {
             </Alert>
           )}
           {error && <Alert tone="danger">{error}</Alert>}
-          <div className="print-tpl__actions">
+          <div
+            ref={actionsRef}
+            className="print-tpl__actions"
+            data-dirty={dirty(kind) ? '' : undefined}
+          >
             <Button
-              icon={<Save size={16} />}
+              size="lg"
+              icon={<Save size={18} />}
               loading={busy === 'save'}
               disabled={!body.trim() || !dirty(kind) || lockEditor}
               onClick={() => void save()}
@@ -823,6 +846,7 @@ export function PrintTemplatesCard() {
             {cur?.body && (
               <Button
                 variant="ghost"
+                size="lg"
                 icon={<RotateCcw size={16} />}
                 loading={busy === 'reset'}
                 disabled={lockEditor}
