@@ -63,6 +63,7 @@ import { AtTableTile } from './AtTableTile';
 import { TableWelcome } from './TableWelcome';
 import { productGlyph } from './food-glyph';
 import { HeartButton, Photo, MenuLink } from './ui';
+import { socialHomeOn } from './social-home';
 
 /** Produto sem escolha obrigatória pode ir direto para a sacola pelo "+" (por peso abre o item). */
 const quickAddable = (p: PublicProduct) =>
@@ -927,6 +928,9 @@ export function HomeScreen() {
   const { menu, product, table, rules } = useStore();
   const layout = useLayout();
   const phone = layout === 'phone';
+  // Com o Início novo (0.289), este é o "Cardápio" do botão do meio: a saudação, a loja, os
+  // banners e os atalhos já estão no Início, então aqui fica só o título e os produtos.
+  const social = socialHomeOn(menu);
   const nav = useNavigationType();
   const open = useOpenProduct();
   const [search, setSearch] = useState('');
@@ -1021,7 +1025,14 @@ export function HomeScreen() {
     <>
       <div className="sf-hero">
         <div className="sf-wrap">
-          <AppTop onInfo={() => setSheet('info')} />
+          {social ? (
+            <header className="so-mhead">
+              <h1 className="so-mhead__title">Cardápio</h1>
+              <OpenBadge open={menu.store.isOpen} />
+            </header>
+          ) : (
+            <AppTop onInfo={() => setSheet('info')} />
+          )}
         </div>
         {/* Mesa do QR Code: boas-vindas e os passos (chamar o garçom, a conta). */}
         {table && phone && (
@@ -1079,7 +1090,7 @@ export function HomeScreen() {
         {chips && <CategoryChips sections={wheel} show={past} />}
       </div>
       {/* O banner (ou a capa da loja) vem antes dos grupos, como na vitrine de um app. */}
-      {!term && (
+      {!term && !social && (
         <div className="sf-wrap hm-banners">
           <Banners banners={menu.banners} cover={r.coverUrl} name={r.name} onPick={pickBanner} />
         </div>
@@ -1108,21 +1119,23 @@ export function HomeScreen() {
           </section>
         ) : (
           <>
-            <div className="sf-perks">
-              {/* Na mesa, os pedidos enviados ficam no bloco da mesa. */}
-              {recent[0] && !table && (
-                <Link className="ongoing" to={`/pedido/${recent[0].token}`}>
-                  <span className="ongoing__dot" aria-hidden />
-                  Pedido #{recent[0].number}
-                  <ChevronRight size={16} />
-                </Link>
-              )}
-              {!phone && table && <TableWelcome onInfo={() => setSheet('info')} />}
-              {/* Quem já está sentado na mesa não precisa reservar (store-rules.ts). */}
-              {rules.reservations && <ReserveCard />}
-              {/* Já no restaurante: lê o QR Code da mesa e pede para ela (sem entrega). */}
-              <AtTableTile />
-            </div>
+            {!social && (
+              <div className="sf-perks">
+                {/* Na mesa, os pedidos enviados ficam no bloco da mesa. */}
+                {recent[0] && !table && (
+                  <Link className="ongoing" to={`/pedido/${recent[0].token}`}>
+                    <span className="ongoing__dot" aria-hidden />
+                    Pedido #{recent[0].number}
+                    <ChevronRight size={16} />
+                  </Link>
+                )}
+                {!phone && table && <TableWelcome onInfo={() => setSheet('info')} />}
+                {/* Quem já está sentado na mesa não precisa reservar (store-rules.ts). */}
+                {rules.reservations && <ReserveCard />}
+                {/* Já no restaurante: lê o QR Code da mesa e pede para ela (sem entrega). */}
+                <AtTableTile />
+              </div>
+            )}
 
             {wheel.length === 0 ? (
               <div className="empty-state">

@@ -101,9 +101,16 @@
 }
 
 /* ---------------------------------------------------------------- Salão / Delivery */
-.so-modes {
+/* As duas abas dividem a largura (sem isso o indicador ficava curto num trilho largo). */
+.so-modes.slide-tabs {
+  display: flex;
   margin: 14px auto 0;
   width: min(100%, 320px);
+}
+.so-modes .slide-tabs__tab {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 38px;
 }
 
 /* ---------------------------------------------------------------- carrossel */
@@ -127,15 +134,31 @@
 .sf[data-layout='phone'] .so .banners--social .banner__sub {
   display: -webkit-box;
 }
-/* Tablet e notebook: o carrossel fica na coluna do conteúdo, com os cantos de sempre. */
+/* Tablet e notebook: o carrossel na coluna do conteúdo, com os cantos de sempre. */
 .sf:not([data-layout='phone']) .so .banners--social {
-  max-width: 1080px;
-  margin-inline: auto;
-  padding-inline: 16px;
+  margin-top: 0;
 }
-.sf:not([data-layout='phone']) .so .banners--social .banner {
+.sf[data-layout='tablet'] .so .banners--social .banner {
   aspect-ratio: 16 / 7;
-  max-height: 380px;
+  height: auto;
+  min-height: 0;
+  max-height: 420px;
+  padding: 26px 28px;
+}
+.sf[data-layout='desktop'] .so .banners--social .banner {
+  aspect-ratio: 16 / 10;
+  height: auto;
+  min-height: 380px;
+  max-height: 520px;
+  padding: 30px 32px;
+}
+.sf:not([data-layout='phone']) .so .banners--social .banner__title {
+  font-size: clamp(26px, 2.6vw, 36px);
+}
+.sf:not([data-layout='phone']) .so .banners--social .banner__sub {
+  display: -webkit-box;
+  max-width: 46ch;
+  font-size: var(--cm-text-md);
 }
 /* O vídeo nunca cresce no toque (ficaria pulando junto com o laço). */
 .banner:not(:disabled):hover .banner__video {
@@ -353,4 +376,130 @@
   display: flex;
   width: 100%;
   margin-top: 24px;
+}
+
+/* ---------------------------------------------------------------- tablet e notebook */
+/* Topo: saudação e o selo da loja numa linha (a conta fica no menu). */
+.sf:not([data-layout='phone']) .so-top {
+  padding-top: 24px;
+}
+.sf:not([data-layout='phone']) .so-top__hi {
+  font-size: 28px;
+}
+.so-hero {
+  margin-top: 18px;
+}
+.so-hero__side {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.so-hero__side > * {
+  margin: 0;
+}
+.so-hero__side .so-modes.slide-tabs {
+  width: 100%;
+  margin: 0;
+}
+/* Tablet em pé: carrossel em cima; embaixo, a loja e o Salão/Delivery lado a lado. */
+.sf[data-layout='tablet'] .so-hero__side {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-top: 16px;
+  align-items: center;
+}
+.sf[data-layout='tablet'] .so-hero__side > :not(.so-store, .so-modes) {
+  grid-column: 1 / -1;
+}
+.sf[data-layout='tablet'] .so-hero__side:not(:has(.so-modes)) .so-store {
+  grid-column: 1 / -1;
+}
+/* Notebook (e tablet deitado): carrossel grande à esquerda, a coluna da loja à direita. */
+.sf[data-layout='desktop'] .so-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 20px;
+  align-items: start;
+}
+.sf[data-layout='desktop'] .so-hero__side .so-quick {
+  grid-auto-flow: row;
+}
+.sf[data-layout='desktop'] .so-hero__side .so-quick__btn {
+  justify-content: flex-start;
+  padding-inline: 16px;
+  gap: 12px;
+}
+.sf[data-layout='desktop'] .so-hero__side .so-quick__btn + .so-quick__btn {
+  border-left: 0;
+  border-top: 1px solid var(--cm-border);
+}
+.sf[data-layout='desktop'] .so-hero__side .so-deliv {
+  justify-content: flex-start;
+  padding-inline: 4px;
+}
+.sf:not([data-layout='phone']) .so-body {
+  padding-top: 8px;
+}
+.sf:not([data-layout='phone']) .so-sec {
+  margin-top: 32px;
+}
+
+/* Os queridinhos: uma fileira cheia em cada tamanho (sem cartão sobrando sozinho). */
+.so-feat .pgrid > :nth-child(n + 5) {
+  display: none;
+}
+.sf[data-layout='tablet'] .so-feat .pgrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sf[data-layout='tablet'] .so-feat .pgrid > :nth-child(n + 4) {
+  display: none;
+}
+@media (min-width: 960px) {
+  .sf[data-layout='tablet'] .so-feat .pgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sf[data-layout='tablet'] .so-feat .pgrid > :nth-child(4) {
+    display: flex;
+  }
+}
+.sf[data-layout='desktop'] .so-feat .pgrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Categorias maiores, e o botão do cardápio do tamanho do texto, no meio. */
+.sf:not([data-layout='phone']) .so-cats {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 18px 14px;
+}
+.sf:not([data-layout='phone']) .so-cats .ctile__photo {
+  max-width: 104px;
+}
+.sf:not([data-layout='phone']) .so-cta {
+  width: fit-content;
+  min-width: 320px;
+  margin: 32px auto 0;
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------- cardápio (botão do meio) */
+.so-mhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 18px;
+}
+.so-mhead__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--cm-text);
+}
+.sf:not([data-layout='phone']) .so-mhead {
+  padding-top: 24px;
+}
+.sf:not([data-layout='phone']) .so-mhead__title {
+  font-size: 28px;
 }

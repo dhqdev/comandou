@@ -20,7 +20,7 @@ import { AtTableTile } from './AtTableTile';
 import { Banners, OpenBadge, ProductGrid, StoreInfo, useOpenProduct } from './HomeScreen';
 import { nextGoal, useLoyalty } from './LoyaltyScreens';
 import { ReserveCard } from './ReservationScreens';
-import { buildSections, requestJump, sectionGlyph, sectionPhoto } from './sections';
+import { buildSections, requestJump, sectionGlyph, sectionPhoto, useLayout } from './sections';
 import {
   bannersFor,
   greeting,
@@ -32,7 +32,6 @@ import {
 import { loyaltyUnit, type PublicBanner, recentOrders, seenNotices } from './store';
 import { track } from './pixel';
 import { Photo } from './ui';
-import './social.css';
 
 const MODE_KEY = 'cm-sf-home-mode';
 function savedMode() {
@@ -51,7 +50,7 @@ function saveMode(m: HomeMode) {
 }
 
 /** Topo: "Boa tarde, nome", a frase da loja, aberta/fechada, o sino e a conta. */
-function SocialTop() {
+function SocialTop({ phone }: { phone: boolean }) {
   const { menu, account, rules } = useStore();
   const me = account?.customer ?? null;
   const first = me?.name.trim().split(/\s+/)[0];
@@ -81,7 +80,8 @@ function SocialTop() {
             {fresh && <i className="hm-iconbtn__dot" aria-hidden />}
           </Link>
         )}
-        {rules.accountLogin && (
+        {/* No tablet e no notebook a conta já está no menu (barra do topo ou lateral). */}
+        {phone && rules.accountLogin && (
           <Link
             className="hm-iconbtn hm-iconbtn--me"
             to="/pedir/conta"
@@ -158,6 +158,7 @@ function PointsCard() {
  */
 export function SocialHome() {
   const { menu, rules, product } = useStore();
+  const phone = useLayout() === 'phone';
   const navigate = useNavigate();
   const open = useOpenProduct();
   const [info, setInfo] = useState(false);
@@ -200,98 +201,129 @@ export function SocialHome() {
       ? `Entrega ${brl(s.deliveryFee)}`
       : 'Entrega grátis';
 
-  return (
-    <div className="so" data-mode={mode}>
-      <div className="sf-wrap">
-        <SocialTop />
-        <button type="button" className="so-store" onClick={() => setInfo(true)}>
-          <Photo src={r.logoUrl} alt={r.name} className="so-store__logo" eager w={320} />
-          <span className="so-store__text">
-            <strong>{r.name}</strong>
-            <small>{r.address || 'Horários, entrega e retirada'}</small>
-          </span>
-          <ChevronRight size={18} aria-hidden />
-        </button>
-        {modes.length > 1 && (
-          <SlideTabs
-            className="so-modes"
-            label="Salão ou Delivery"
-            value={mode}
-            onChange={setMode}
-            tabs={[
-              { value: 'salao', label: 'Salão' },
-              { value: 'delivery', label: 'Delivery' },
-            ]}
-          />
+  const storeBtn = (
+    <button type="button" className="so-store" onClick={() => setInfo(true)}>
+      <Photo src={r.logoUrl} alt={r.name} className="so-store__logo" eager w={320} />
+      <span className="so-store__text">
+        <strong>{r.name}</strong>
+        <small>{r.address || 'Horários, entrega e retirada'}</small>
+      </span>
+      <ChevronRight size={18} aria-hidden />
+    </button>
+  );
+  const modeTabs = modes.length > 1 && (
+    <SlideTabs
+      className="so-modes"
+      label="Salão ou Delivery"
+      value={mode}
+      onChange={setMode}
+      tabs={[
+        { value: 'salao', label: 'Salão' },
+        { value: 'delivery', label: 'Delivery' },
+      ]}
+    />
+  );
+  const carousel = (
+    <Banners
+      className="banners--social"
+      banners={banners}
+      cover={r.coverUrl}
+      name={r.name}
+      onPick={pickBanner}
+    />
+  );
+  const quick = (
+    <>
+      <nav className="so-quick" aria-label="Atalhos">
+        {mode === 'salao' ? (
+          <>
+            {rules.reservations && <ReserveCard quick />}
+            <AtTableTile quick />
+            <Link className="so-quick__btn" to={menuPath}>
+              <UtensilsCrossed size={19} aria-hidden />
+              <span>Ver o cardápio</span>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link className="so-quick__btn" to={menuPath}>
+              <UtensilsCrossed size={19} aria-hidden />
+              <span>Pedir agora</span>
+            </Link>
+            <Link className="so-quick__btn" to="/pedir/pedidos">
+              <ReceiptText size={19} aria-hidden />
+              <span>Meus pedidos</span>
+            </Link>
+          </>
         )}
-      </div>
+      </nav>
 
-      <Banners
-        className="banners--social"
-        banners={banners}
-        cover={r.coverUrl}
-        name={r.name}
-        onPick={pickBanner}
-      />
-
-      <div className="sf-wrap so-body">
-        <nav className="so-quick" aria-label="Atalhos">
-          {mode === 'salao' ? (
+      {mode === 'delivery' && (s.acceptsDelivery || s.acceptsPickup) && (
+        <p className="so-deliv">
+          <Clock size={15} aria-hidden /> {s.etaMin}–{s.etaMax} min
+          {s.acceptsDelivery && (
             <>
-              {rules.reservations && <ReserveCard quick />}
-              <AtTableTile quick />
-              <Link className="so-quick__btn" to={menuPath}>
-                <UtensilsCrossed size={19} aria-hidden />
-                <span>Ver o cardápio</span>
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link className="so-quick__btn" to={menuPath}>
-                <UtensilsCrossed size={19} aria-hidden />
-                <span>Pedir agora</span>
-              </Link>
-              <Link className="so-quick__btn" to="/pedir/pedidos">
-                <ReceiptText size={19} aria-hidden />
-                <span>Meus pedidos</span>
-              </Link>
+              <i aria-hidden>·</i>
+              <Bike size={15} aria-hidden /> {fee}
             </>
           )}
-        </nav>
+          {!s.acceptsDelivery && s.acceptsPickup && (
+            <>
+              <i aria-hidden>·</i> Retirada no balcão
+            </>
+          )}
+        </p>
+      )}
 
-        {mode === 'delivery' && (s.acceptsDelivery || s.acceptsPickup) && (
-          <p className="so-deliv">
-            <Clock size={15} aria-hidden /> {s.etaMin}–{s.etaMax} min
-            {s.acceptsDelivery && (
-              <>
-                <i aria-hidden>·</i>
-                <Bike size={15} aria-hidden /> {fee}
-              </>
-            )}
-            {!s.acceptsDelivery && s.acceptsPickup && (
-              <>
-                <i aria-hidden>·</i> Retirada no balcão
-              </>
-            )}
-          </p>
-        )}
+      {recent[0] && (
+        <Link className="ongoing so-ongoing" to={`/pedido/${recent[0].token}`}>
+          <span className="ongoing__dot" aria-hidden />
+          Pedido #{recent[0].number}
+          <ChevronRight size={16} />
+        </Link>
+      )}
 
-        {recent[0] && (
-          <Link className="ongoing so-ongoing" to={`/pedido/${recent[0].token}`}>
-            <span className="ongoing__dot" aria-hidden />
-            Pedido #{recent[0].number}
-            <ChevronRight size={16} />
-          </Link>
-        )}
+      <PointsCard />
+    </>
+  );
 
-        <PointsCard />
+  return (
+    <div className="so" data-mode={mode}>
+      {phone ? (
+        <>
+          <div className="sf-wrap">
+            <SocialTop phone />
+            {storeBtn}
+            {modeTabs}
+          </div>
+          {carousel}
+          <div className="sf-wrap so-body">{quick}</div>
+        </>
+      ) : (
+        // Tablet e notebook: o carrossel grande à esquerda e, ao lado, a loja, o Salão/Delivery,
+        // os atalhos e os pontos numa coluna (no tablet em pé, a coluna desce para baixo dele).
+        <div className="sf-wrap">
+          <SocialTop phone={false} />
+          <div className="so-hero">
+            <div className="so-hero__media">{carousel}</div>
+            <div className="so-hero__side">
+              {storeBtn}
+              {modeTabs}
+              {quick}
+            </div>
+          </div>
+        </div>
+      )}
 
+      <div className="sf-wrap so-body">
         {popular && popular.products.length > 0 && (
           <section className="sec so-sec" aria-labelledby="so-popular">
             <h2 className="sec__title" id="so-popular">
               {popular.name}
             </h2>
-            <ProductGrid list={popular.products.slice(0, 4)} ranked={popular.id === '__popular'} />
+            <div className="so-feat">
+              <ProductGrid list={popular.products.slice(0, 8)} />
+            </div>
           </section>
         )}
 

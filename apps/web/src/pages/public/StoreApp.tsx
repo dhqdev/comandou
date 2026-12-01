@@ -73,6 +73,8 @@ import './storefront.css';
 import './shell.css';
 // Por último: o início do app (saudação, faixa da loja, grupos) e as telas novas da Conta.
 import './app.css';
+// O Início no estilo de app (0.289) e o título do Cardápio dele, depois de tudo.
+import './social.css';
 
 /*
  * Quem abre o cardápio baixa só o início e o produto. Sacola, pedidos, conversa e conta vêm em

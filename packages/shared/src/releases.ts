@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.289.1',
+    date: '2026-12-01',
+    title: 'Cardápio do cliente mais bonito no iPad e no notebook',
+    summary:
+      'O Início novo ganha um carrossel grande com a loja, o Salão/Delivery, os atalhos e os pontos ao lado no notebook e no iPad deitado; o cardápio aproveita melhor a largura.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Início no estilo de app no notebook e no iPad deitado: carrossel grande à esquerda e, numa coluna à direita, a loja, Salão/Delivery, os atalhos em lista e os pontos. No iPad em pé, a loja e o Salão/Delivery ficam lado a lado embaixo do carrossel.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Os queridinhos do Início mostram uma fileira cheia em cada tamanho (sem cartão sobrando sozinho), e o botão "Ver o cardápio completo" fica do tamanho do texto, no meio.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Com o Início novo ligado, o Cardápio do botão do meio abre direto no título, na busca e nos produtos, sem repetir a saudação, a loja e os banners do Início.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Notebook: cartões dos produtos maiores, preenchendo a linha inteira, e o cartão da loja ao lado do "Pedir pelo WhatsApp".',
+      },
+      {
+        tag: 'correção',
+        text: 'Abas Salão/Delivery e Entrega/Retirada dividem a largura toda; antes o indicador ficava curto num trilho largo.',
+      },
+    ],
+  },
+  {
     version: '0.289.0',
     date: '2026-12-01',
     title: 'Início do cardápio no jeito de app, com vídeo nos banners',

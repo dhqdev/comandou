@@ -1430,8 +1430,8 @@
   background: var(--sf-page);
 }
 .sf[data-layout='desktop'] .pgrid {
-  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(192px, 1fr));
+  gap: 16px;
 }
 .sf[data-layout='desktop'] .banner {
   aspect-ratio: auto;
@@ -1613,3 +1613,12 @@
 }
 
 /* Tela que ainda está chegando (só se tocou antes de ela baixar em segundo plano). */
+
+/* Entrega ou retirada na sacola ao lado: as duas abas dividem a largura (0.289.1). */
+.sf-cart > .slide-tabs {
+  display: flex;
+}
+.sf-cart > .slide-tabs .slide-tabs__tab {
+  flex: 1 1 0;
+  justify-content: center;
+}

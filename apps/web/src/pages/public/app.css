@@ -2033,3 +2033,13 @@ button.acct-tile {
     transition: none;
   }
 }
+
+/* Notebook: o cartão da loja e o "Pedir pelo WhatsApp" lado a lado (0.289.1), sem duas faixas
+   largas empilhadas antes da busca. Sem o WhatsApp, a loja ocupa a linha. */
+.sf[data-layout='desktop'] .hm-top {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sf[data-layout='desktop'] .hm-top > :not(.hm-store, .hm-wa),
+.sf[data-layout='desktop'] .hm-top:not(:has(.hm-wa)) .hm-store {
+  grid-column: 1 / -1;
+}
