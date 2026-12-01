@@ -484,21 +484,27 @@ lado do nome, dividindo a largura. Nada de ações no topo do pedido.
 **Fechar conta na própria janela (0.300, pedido do David: "não dá pra ser tudo na mesma aba?"):**
 o `CloseOrderPanel` (segundo painel por cima) saiu. `useCloseBill` (`features/payments/CloseBill.tsx`)
 devolve `form` (corpo) e `actions` (rodapé). Pedido com saldo e quem recebe: a coluna do
-dinheiro (`od-side`) mostra o cartão **Conta** (subtotal, taxa de serviço %, frete, desconto R$|%,
-já pago, total em 26 px) e o cartão **Pagamento** (Dividir − N + no canto, Receber agora | Deixar a
+dinheiro (`od-side`) mostra o cartão **Conta** (subtotal; taxa de serviço %, frete e desconto R$|%
+**lado a lado numa linha** com o rótulo pequeno em cima, `cb-adjust`, desconto embaixo quando a
+coluna é estreita; já pago; total em 26 px e, embaixo dele, a linha pequena `cb-mods` com quanto
+cada ajuste mexeu — 0.300.1, para caber sem rolar num notebook de ~785 px de altura útil) e o
+cartão **Pagamento** (Dividir − N + no canto, Receber agora | Deixar a
 receber, as 6 formas em botões, numa fileira com o ícone em cima quando o cartão passa de 400 px,
 "Valor recebido" grande na mesma linha do rótulo, notas do cliente no dinheiro — Exato, R$ 55,
-R$ 60, R$ 100 por `cashSuggestions` —, "+ Outra forma" e "+ CPF na nota" tracejados). Dividido ou
+R$ 60, R$ 100 por `cashSuggestions`, que pula passo menor que 2,5% do saldo e maior que o dobro
+(R$ 801,60 → 850/900/1.000) —, "+ Outra forma" e "+ CPF na nota" tracejados). Dividido ou
 com mais de uma forma, uma linha por parte ("Pessoa 1" na mesma linha com largura). O rodapé
-(`od-foot[data-pay]`) repete as colunas: embaixo do pedido a barra de ícones e, ao lado, os passos
-em pé (`od-foot__order`); embaixo da conta a situação (Valor certo verde, Falta/Passou vermelho,
+(`od-foot[data-pay]`) repete as colunas: embaixo do pedido a barra de ícones **sempre compacta**
+(nunca `od-tools--solo` com a conta à vista: os cartões grandes quebravam o Cancelar para outra
+linha) e, ao lado, os passos em pé (`od-foot__order`); embaixo da conta a situação (Valor certo verde, Falta/Passou vermelho,
 Troco âmbar) e **um** botão verde "Fechar conta | R$ X" + "Fechar e imprimir" (só o ícone no
 celular). Sem repetir: com a conta à vista saem o `od-sum`, o fato Pagamento, a observação vazia,
 "Desconto/Acréscimo" e "Receber agora"; pagamentos anteriores, histórico e impressões descem para
 baixo do pedido fechados (`od-extra`) e a nota fiscal só volta depois de pago. Pedido em análise e
 entrega que acerta na rua abrem a conta pelo botão (`payOpen`, com "Agora não"). Depois de fechar,
 o resultado (troco, comprovante) aparece no topo da coluna (`od-closed`), sem toast. A gaveta abre
-com `clamp(600px, 84vw, 1140px)` quando tem a conta; duas colunas a partir de 820 px de moldura
+com `clamp(600px, 84vw, 1140px)` quando tem a conta e segue larga depois de fechar
+(`data-closed`), sem encolher de repente; fiado não oferece "Deixar a receber"; duas colunas a partir de 820 px de moldura
 (notebook e tablet deitado), uma no tablet em pé e no celular (no celular a barra de ícones desce
 para o fim do corpo). Conta aberta por cima de outra janela continua sendo esta, nunca um painel.
 
@@ -932,7 +938,9 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   de lado; "Caixa aberto" curto, o nome do caixa no `title`); `NeedsYou limit={3}` (os três mais
   urgentes e "Ver mais N"); "Pedidos agora" com "Ver todos" e as etapas centradas (zero em cinza);
   "Vendas de hoje" num cartão simples (número grande, tendência em pílula e "N pedidos · ticket
-  médio" numa linha). Tempo longo em dias: `ageText` dá "4 d" depois de 24 h.
+  médio" numa linha). Tempo longo em dias: `ageText` dá "4 d" depois de 24 h. As vendas vêm de
+  `/reports/sales` com `from`/`to` em ISO com hora (meia-noite até agora, contra o mesmo trecho
+  da semana passada); só a data ("2026-12-01") a API recusa e o cartão ficava em "—" (0.300.1).
 
 ## Ajustes finos de 01/12 (0.299)
 

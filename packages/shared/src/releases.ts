@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.300.1',
+    date: '2026-12-01',
+    title: 'Fechar conta cabe na tela e vendas de hoje no celular',
+    summary:
+      'A conta do pedido ficou mais baixa e cabe sem rolar no notebook; a barra de ações não quebra mais em duas linhas; e as vendas de hoje voltam a aparecer na tela Hoje do celular e do tablet.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Fechar conta: a barra de ações (Imprimir pedido, Imprimir cozinha, Vender fiado, Cancelar pedido) fica sempre numa linha só; antes, em pedido pronto ou sem passo, o Cancelar caía para uma segunda linha.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Conta mais baixa: taxa de serviço, frete e desconto lado a lado numa linha, e embaixo do total uma linha pequena com quanto cada um mexeu. No notebook a conta e o pagamento cabem sem rolar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Notas do cliente no dinheiro mais úteis em conta grande: R$ 801,60 sugere R$ 850, R$ 900 e R$ 1.000 (não mais R$ 805).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Depois de fechar a conta a janela do pedido não encolhe de repente; e pedido vendido fiado não oferece "Deixar a receber".',
+      },
+      {
+        tag: 'correção',
+        text: 'Tela Hoje no celular e no tablet: "Vendas de hoje" mostrava só um traço. Agora traz o vendido até agora, a comparação com o mesmo dia da semana passada, os pedidos e o ticket médio.',
+      },
+    ],
+  },
+  {
     version: '0.300.0',
     date: '2026-12-01',
     title: 'Fechar conta na própria janela do pedido',

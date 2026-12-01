@@ -139,6 +139,8 @@ describe('fechar conta do pedido', () => {
     expect(cashSuggestions(5170)).toEqual([5500, 6000, 10000]);
     expect(cashSuggestions(2850)).toEqual([3000, 4000, 5000]);
     expect(cashSuggestions(10000)).toEqual([10500, 11000, 12000]);
+    expect(cashSuggestions(80160)).toEqual([85000, 90000, 100000]);
+    expect(cashSuggestions(19085)).toEqual([19500, 20000]);
     expect(cashSuggestions(0)).toEqual([]);
   });
 });

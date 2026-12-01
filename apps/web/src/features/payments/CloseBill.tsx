@@ -234,7 +234,8 @@ export function useCloseBill({
     order.status !== 'dispatched' &&
     canTransition(order.status, 'completed', order.channel);
   // Pedido já concluído (a receber) só recebe: não tem "deixar a receber" de novo.
-  const offerLater = !!order && canReceivable && order.status !== 'completed';
+  // Fiado já é conta para depois: também não oferece "deixar a receber".
+  const offerLater = !!order && canReceivable && order.status !== 'completed' && !order.fiadoAt;
   const laterBlocked = !canComplete ? 'Fica disponível quando o pedido estiver pronto.' : null;
 
   /**
@@ -435,6 +436,13 @@ export function useCloseBill({
                 ? { tone: 'warning', text: `Troco ${money(plan.change)}` }
                 : { tone: 'success', text: due > 0 ? 'Valor certo' : 'Nada a receber' };
 
+  /** O quanto cada ajuste mexeu no total, numa linha pequena embaixo dele. */
+  const mods = [
+    totals.surcharge > 0 && `+ ${money(totals.surcharge)} de taxa`,
+    totals.deliveryFee > 0 && `+ ${money(totals.deliveryFee)} de frete`,
+    totals.discount > 0 && `− ${money(totals.discount)} de desconto`,
+  ].filter((x): x is string => !!x);
+
   const form = (
     <div className="cb">
       <section className="cb-card" aria-labelledby={ids.sum}>
@@ -451,6 +459,9 @@ export function useCloseBill({
             </button>
           )}
         </header>
+        {/* Conta baixa (01/12, pedido do David: a coluna passava da tela): subtotal, os três
+            ajustes lado a lado (taxa, frete, desconto) e o total; o quanto cada ajuste mexeu vai
+            numa linha pequena embaixo do total. */}
         <dl className="cb-lines">
           <div className="cb-line">
             <dt>Subtotal</dt>
@@ -458,53 +469,43 @@ export function useCloseBill({
               <span className="cb-num">{money(subtotal)}</span>
             </dd>
           </div>
+        </dl>
+        <div className="cb-adjust" data-one={pickup || undefined}>
           {!pickup && (
             <>
-              <div className="cb-line">
-                <dt>
-                  <label htmlFor={ids.fee}>Taxa de serviço</label>
-                </dt>
-                <dd>
-                  <span className="cb-in" data-invalid={pct === null || undefined}>
-                    <input
-                      id={ids.fee}
-                      inputMode="decimal"
-                      value={feePct}
-                      disabled={!canAdjust || busy}
-                      aria-invalid={pct === null || undefined}
-                      onChange={(e) => adjust(setFeePct, e.target.value)}
-                    />
-                    <i aria-hidden>%</i>
-                  </span>
-                  <span className="cb-num">{money(totals.surcharge)}</span>
-                </dd>
+              <div className="cb-field">
+                <label htmlFor={ids.fee}>Taxa de serviço</label>
+                <span className="cb-in" data-invalid={pct === null || undefined}>
+                  <input
+                    id={ids.fee}
+                    inputMode="decimal"
+                    value={feePct}
+                    disabled={!canAdjust || busy}
+                    aria-invalid={pct === null || undefined}
+                    onChange={(e) => adjust(setFeePct, e.target.value)}
+                  />
+                  <i aria-hidden>%</i>
+                </span>
               </div>
-              <div className="cb-line">
-                <dt>
-                  <label htmlFor={ids.freight}>Frete</label>
-                </dt>
-                <dd>
-                  <span className="cb-in" data-invalid={freightC === null || undefined}>
-                    <i aria-hidden>R$</i>
-                    <input
-                      id={ids.freight}
-                      inputMode="decimal"
-                      value={freight}
-                      disabled={!canAdjust || busy}
-                      aria-invalid={freightC === null || undefined}
-                      onChange={(e) => adjust(setFreight, e.target.value)}
-                    />
-                  </span>
-                  <span className="cb-num">{money(totals.deliveryFee)}</span>
-                </dd>
+              <div className="cb-field">
+                <label htmlFor={ids.freight}>Frete</label>
+                <span className="cb-in" data-invalid={freightC === null || undefined}>
+                  <i aria-hidden>R$</i>
+                  <input
+                    id={ids.freight}
+                    inputMode="decimal"
+                    value={freight}
+                    disabled={!canAdjust || busy}
+                    aria-invalid={freightC === null || undefined}
+                    onChange={(e) => adjust(setFreight, e.target.value)}
+                  />
+                </span>
               </div>
             </>
           )}
-          <div className="cb-line">
-            <dt>
-              <label htmlFor={ids.disc}>Desconto</label>
-            </dt>
-            <dd>
+          <div className="cb-field cb-field--disc">
+            <label htmlFor={ids.disc}>Desconto</label>
+            <span className="cb-field__row">
               <span className="cb-unit" role="radiogroup" aria-label="Tipo de desconto">
                 {(['brl', 'pct'] as const).map((u) => (
                   <button
@@ -541,11 +542,10 @@ export function useCloseBill({
                   onChange={(e) => adjust(setDisc, e.target.value)}
                 />
               </span>
-              <span className="cb-num" data-good={totals.discount > 0 || undefined}>
-                − {money(totals.discount)}
-              </span>
-            </dd>
+            </span>
           </div>
+        </div>
+        <dl className="cb-lines">
           {paid > 0 && (
             <div className="cb-line">
               <dt>Já pago</dt>
@@ -563,6 +563,7 @@ export function useCloseBill({
             </dd>
           </div>
         </dl>
+        {mods.length > 0 && <p className="cb-mods">{mods.join(' · ')}</p>}
         {pickup && <p className="cb-hint">Retirada no balcão: sem taxa de serviço e sem frete.</p>}
         {frozen && (
           <p className="cb-hint">

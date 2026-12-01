@@ -538,7 +538,9 @@ export function OrderDetailModal({
       // Sem botões que decidem o pedido (fechado, cancelado, sem permissão), a barra ocupa a
       // largura toda com botões maiores, ícone ao lado do nome.
       <div
-        className={hasBar ? 'od-tools' : 'od-tools od-tools--solo'}
+        // Com a conta à vista a barra é sempre a compacta, numa linha (os cartões grandes da
+        // "solo" quebravam o Cancelar para uma segunda linha, 01/12).
+        className={hasBar || inlinePay ? 'od-tools' : 'od-tools od-tools--solo'}
         role="toolbar"
         aria-label="Ações do pedido"
       >
@@ -907,7 +909,12 @@ export function OrderDetailModal({
       ) : actionForm ? (
         actionForm
       ) : (
-        <div className="order-detail" data-pay={inlinePay || undefined}>
+        <div
+          className="order-detail"
+          data-pay={inlinePay || undefined}
+          // Conta fechada aqui: a janela segue larga até fechar (não encolhe de repente).
+          data-closed={(!!closeNote && !inlinePay) || undefined}
+        >
           {/* Gaveta larga (computador): o pedido à esquerda e o dinheiro à direita (ops.css). */}
           <div className="od-main">
             <div className="od-card">

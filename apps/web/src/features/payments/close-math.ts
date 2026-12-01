@@ -119,13 +119,16 @@ export function planPayments(rows: PayRow[], balance: number): PayPlan {
 
 /**
  * Notas que o cliente costuma entregar para pagar em dinheiro: o saldo arredondado para cima em
- * 5, 10, 20, 50, 100 e 200 reais, só os maiores que o saldo, os três primeiros (ex.: R$ 51,70 →
- * R$ 55, R$ 60 e R$ 100). Atalhos do "Valor recebido" no Fechar conta.
+ * 5, 10, 20, 50, 100, 200 e 500 reais, só os maiores que o saldo, até três (ex.: R$ 51,70 →
+ * R$ 55, R$ 60 e R$ 100). Pula passo miúdo demais (abaixo de 2,5% do saldo) e grande demais (acima
+ * do dobro): R$ 801,60 dá R$ 850, R$ 900 e R$ 1.000, nunca R$ 805; R$ 190,85 não sugere R$ 500.
+ * Atalhos do "Valor recebido" no Fechar conta.
  */
 export function cashSuggestions(balance: number): number[] {
   if (balance <= 0) return [];
   const out = new Set<number>();
-  for (const step of [500, 1000, 2000, 5000, 10000, 20000]) {
+  for (const step of [500, 1000, 2000, 5000, 10000, 20000, 50000]) {
+    if (step < balance / 40 || step > balance * 2) continue;
     const v = Math.ceil(balance / step) * step;
     out.add(v === balance ? v + step : v);
   }

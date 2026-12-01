@@ -46,8 +46,6 @@ const since = (iso: string) => {
   const m = minutesAgo(iso);
   return m < 1 ? 'agora' : `há ${m} min`;
 };
-const dayIso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 interface Sales {
   totals: { orders: number; revenue: string; averageTicket: string };
@@ -118,10 +116,20 @@ export function TodayPhone({
   const orderCount = orders?.length ?? 0;
   useEffect(() => {
     if (!canReports) return;
-    const d = new Date();
-    const past = new Date(d.getTime() - 7 * 86_400_000);
-    const q = (x: Date) => `/reports/sales?from=${dayIso(x)}&to=${dayIso(x)}`;
-    Promise.all([api<Sales>(q(d)), api<Sales>(q(past)).catch(() => null)])
+    // A API pede data com hora (ISO): hoje desde a meia-noite até agora, contra o mesmo trecho
+    // da semana passada. Com só a data ("2026-12-01") ela recusava e o cartão ficava em "—".
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date();
+    const week = 7 * 86_400_000;
+    const q = (a: Date, b: Date) =>
+      `/reports/sales?from=${encodeURIComponent(a.toISOString())}&to=${encodeURIComponent(b.toISOString())}`;
+    Promise.all([
+      api<Sales>(q(start, end)),
+      api<Sales>(q(new Date(start.getTime() - week), new Date(end.getTime() - week))).catch(
+        () => null,
+      ),
+    ])
       .then(([today, before]) => setSales({ today, before }))
       .catch(() => setSales(null));
   }, [canReports, orderCount]);

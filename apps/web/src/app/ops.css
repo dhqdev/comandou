@@ -2196,7 +2196,9 @@ button.pay-part {
    ações do pedido seguem embaixo do pedido. A janela abre mais larga para caber as duas colunas no
    notebook e no tablet deitado; no tablet em pé e no celular é uma coluna só. */
 @media (min-width: 1100px) {
-  .side-panel:has(> .side-panel__inner > .side-panel__body > .order-detail[data-pay]) {
+  .side-panel:has(
+    > .side-panel__inner > .side-panel__body > .order-detail:is([data-pay], [data-closed])
+  ) {
     width: clamp(600px, 84vw, 1140px);
   }
 }
