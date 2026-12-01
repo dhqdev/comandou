@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.288.1',
+    date: '2026-12-01',
+    title: 'Menu lateral abre sem tremer',
+    summary:
+      'Ao abrir um tópico do menu lateral (como Sistema), as linhas não encolhem mais por um instante para depois voltar ao tamanho normal.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Menu lateral: abrir um tópico com espaço sobrando na tela não aperta mais o menu inteiro no meio da animação. Ele só fica mais compacto quando os tópicos realmente não cabem.',
+      },
+    ],
+  },
+  {
     version: '0.288.0',
     date: '2026-11-30',
     title: 'Novo jeito do app no celular, no tablet e no notebook',
