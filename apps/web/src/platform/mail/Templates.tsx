@@ -1,7 +1,7 @@
 import { Monitor, Send, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, TextField, useToast, Skeleton } from '../../design-system';
-import { CheckField } from '../../features/forms';
+import { CheckField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { useLoad } from '../OverviewPages';
 import { Section } from '../ui';

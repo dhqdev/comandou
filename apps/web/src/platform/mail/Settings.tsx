@@ -1,7 +1,7 @@
 import { Send } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { Button, Card, TextField, useToast } from '../../design-system';
-import { CheckField } from '../../features/forms';
+import { CheckField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { KeyInUse } from '../credentials/KeyInUse';
 import { Section, Tag } from '../ui';

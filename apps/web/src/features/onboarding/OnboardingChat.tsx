@@ -4,9 +4,9 @@ import { useNavigate } from 'react-router';
 import { Button, Mascot } from '../../design-system';
 import { api } from '../../lib/api';
 import type { StoreSettings } from '../../lib/types';
-import { maskPhone } from '../CustomerPicker';
+import { maskPhone } from '../customers/CustomerPicker';
 import { importStatus } from '../menu-import/menu-import';
-import { createSitePage, openSitePage } from '../SitePageCard';
+import { createSitePage, openSitePage } from '../store/SitePageCard';
 import { QuickStart } from './QuickStart';
 import {
   applyAll,

@@ -12,7 +12,7 @@ import {
   useToast,
   Skeleton,
 } from '../design-system';
-import { CheckField } from '../features/forms';
+import { CheckField } from '../features/ui/forms';
 import { api } from '../lib/api';
 import { brl } from '../lib/money';
 import { useLoad } from './OverviewPages';

@@ -12,7 +12,7 @@ import {
   useToast,
   Skeleton,
 } from '../design-system';
-import { CheckField, SelectField } from '../features/forms';
+import { CheckField, SelectField } from '../features/ui/forms';
 import { api } from '../lib/api';
 import { useLoad } from './OverviewPages';
 import { KeyInUse } from './credentials/KeyInUse';

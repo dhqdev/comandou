@@ -28,7 +28,7 @@ Comandou ──► fila (mail_outbox) ──► Resend ──► cliente
 ## Esqueci minha senha (código por e-mail)
 
 Em toda tela de entrada há o link **Esqueci minha senha**, em três passos: e-mail → código de 6
-números → senha nova (`apps/web/src/pages/ForgotPassword.tsx`; abre direto com `/?nova-senha`).
+números → senha nova (`apps/web/src/pages/auth/ForgotPassword.tsx`; abre direto com `/?nova-senha`).
 
 - O código vem **no começo do assunto** (`482915 é o seu código do Comandou`) e na **linha de
   prévia** do e-mail: aparece na notificação do celular e na lista da caixa de entrada, dá para

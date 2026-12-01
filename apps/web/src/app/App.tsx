@@ -19,15 +19,15 @@ const StaffApp = lazyPage(
   (m) => m.StaffApp,
 );
 const TrackingPage = lazyPage(
-  () => import('../pages/TrackingPage'),
+  () => import('../pages/links/TrackingPage'),
   (m) => m.TrackingPage,
 );
 const CourierLinkPage = lazyPage(
-  () => import('../pages/CourierLinkPage'),
+  () => import('../pages/links/CourierLinkPage'),
   (m) => m.CourierLinkPage,
 );
 const TableLinkPage = lazyPage(
-  () => import('../pages/TableLinkPage'),
+  () => import('../pages/links/TableLinkPage'),
   (m) => m.TableLinkPage,
 );
 const PublicOrderPage = lazyPage(
@@ -39,15 +39,15 @@ const StoreApp = lazyPage(
   (m) => m.StoreApp,
 );
 const PricingPage = lazyPage(
-  () => import('../pages/PricingPage'),
+  () => import('../pages/pricing/PricingPage'),
   (m) => m.PricingPage,
 );
 const SupportEntryPage = lazyPage(
-  () => import('../pages/SupportEntryPage'),
+  () => import('../pages/auth/SupportEntryPage'),
   (m) => m.SupportEntryPage,
 );
 const EntryPage = lazyPage(
-  () => import('../pages/EntryPage'),
+  () => import('../pages/auth/EntryPage'),
   (m) => m.EntryPage,
 );
 const SiteApp = lazyPage(

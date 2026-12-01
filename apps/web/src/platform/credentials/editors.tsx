@@ -2,7 +2,7 @@ import { CheckCircle2, XCircle } from 'lucide-react';
 import { customOdId } from '@comandou/shared';
 import { FormEvent, ReactNode, useState } from 'react';
 import { Alert, Button, TextField, useToast, Skeleton } from '../../design-system';
-import { SelectField } from '../../features/forms';
+import { SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import type { AiOverview } from '../AiPage';

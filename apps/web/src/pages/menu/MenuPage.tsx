@@ -1,0 +1,70 @@
+import { Route, Routes, useLocation, useNavigate } from 'react-router';
+import { SlideTabs } from '../../features/ui/SlideTabs';
+import { TourButton } from '../../features/tour/PageTour';
+import { FamiliesTab } from './FamiliesTab';
+import { GroupsTab } from './GroupsTab';
+import { ItemEditor } from './ItemEditor';
+import { ItemsTab } from './ItemsTab';
+import { MenuEditor } from './MenuEditor';
+import { MenusTab } from './MenusTab';
+import './menu.css';
+
+type Section = 'itens' | 'familias' | 'complementos' | 'cardapios';
+const SECTIONS: { value: Section; label: string; sub: string }[] = [
+  {
+    value: 'itens',
+    label: 'Itens',
+    sub: 'Categorias e itens que aparecem no PDV, no garçom e no cardápio online.',
+  },
+  {
+    value: 'complementos',
+    label: 'Complementos',
+    sub: 'Grupos de adicionais, tamanhos, sabores e ingredientes para retirar.',
+  },
+  {
+    value: 'cardapios',
+    label: 'Cardápios',
+    sub: 'Quais itens e preços valem no salão e no delivery. Reajuste os preços de uma vez.',
+  },
+  {
+    value: 'familias',
+    label: 'Famílias',
+    sub: 'Só para os relatórios: juntam as vendas de itens parecidos. O cliente não vê.',
+  },
+];
+
+/** Cardápio: itens, famílias, grupos de complementos e os cardápios (Principal e Delivery). */
+export function MenuPage() {
+  return (
+    <Routes>
+      <Route path="itens/:id" element={<ItemEditor />} />
+      <Route path="cardapios/:id" element={<MenuEditor />} />
+      <Route path="*" element={<MenuSections />} />
+    </Routes>
+  );
+}
+
+function MenuSections() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const seg = pathname.split('/')[2] as Section | undefined;
+  const current = SECTIONS.find((s) => s.value === seg) ?? SECTIONS[0]!;
+  return (
+    <>
+      <div className="mn-head">
+        <h1 className="page-title cm-sr-only">Cardápio</h1>
+        <SlideTabs<Section>
+          label="Seções do cardápio"
+          tabs={SECTIONS.map(({ value, label, sub }) => ({ value, label, title: sub }))}
+          value={current.value}
+          onChange={(v) => navigate(v === 'itens' ? '/cardapio' : `/cardapio/${v}`)}
+        />
+        <TourButton tour="cardapio" />
+      </div>
+      {current.value === 'itens' && <ItemsTab />}
+      {current.value === 'familias' && <FamiliesTab />}
+      {current.value === 'complementos' && <GroupsTab />}
+      {current.value === 'cardapios' && <MenusTab />}
+    </>
+  );
+}

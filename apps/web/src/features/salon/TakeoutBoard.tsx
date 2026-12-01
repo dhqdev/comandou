@@ -2,7 +2,7 @@ import { Bike, MapPin, Phone, ShoppingBag } from 'lucide-react';
 import { Badge, EmptyState } from '../../design-system';
 import { brl } from '../../lib/money';
 import type { Order } from '../../lib/types';
-import { elapsed, minutesSince, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE } from '../format';
+import { elapsed, minutesSince, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE } from '../ui/format';
 
 export type TakeoutChannel = 'delivery' | 'pickup';
 export type TakeoutFilter = 'all' | 'kitchen' | 'ready' | 'route';

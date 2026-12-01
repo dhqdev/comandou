@@ -37,7 +37,7 @@ import { applyTheme, Button, LivePanda, Mascot, Modal, type ButtonProps } from '
 import { lazyPage } from '../lib/lazy-page';
 import { SANDBOX_MSG, sandboxScreenOf, SITE_MSG } from '../lib/sandbox';
 import { brl } from '../lib/money';
-import { contactHref, INCLUDED_IN_ALL, type PublicPlan } from '../pages/pricing-data';
+import { contactHref, INCLUDED_IN_ALL, type PublicPlan } from '../pages/pricing/pricing-data';
 import { Builder } from './Builder';
 import { goTo, RollIn, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';

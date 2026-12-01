@@ -12,7 +12,7 @@ import {
 import { CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Mascot } from '../../design-system';
-import { SlideTabs } from '../../features/SlideTabs';
+import { SlideTabs } from '../../features/ui/SlideTabs';
 import { brl } from '../../lib/money';
 import { CustomerAvatar } from './avatars';
 import { useStore } from './context';

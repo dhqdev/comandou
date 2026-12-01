@@ -4,7 +4,7 @@ import { FormEvent, ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router';
 import { Alert, Button, Select, TextField, useToast } from '../design-system';
 import { api } from '../lib/api';
-import { CepField } from '../features/CepField';
+import { CepField } from '../features/address/CepField';
 import { useLoad } from './OverviewPages';
 import { UFS, maskDocument, maskPhone, onlyDigits } from '../lib/br-format';
 

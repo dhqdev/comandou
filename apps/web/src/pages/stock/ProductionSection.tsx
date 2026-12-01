@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { Link } from 'react-router';
 import { Alert, Badge, Button, Card, EmptyState, TextField, useToast } from '../../design-system';
 import { useCan } from '../../app/auth';
-import { dateTime } from '../../features/format';
-import { fmtDate, fmtQty, parseQtyInput, SelectField, todayIso } from '../../features/forms';
-import { fmtCost, milliToQty, toMilli } from '../../features/stock-math';
+import { dateTime } from '../../features/ui/format';
+import { fmtDate, fmtQty, parseQtyInput, SelectField, todayIso } from '../../features/ui/forms';
+import { fmtCost, milliToQty, toMilli } from '../../features/stock/stock-math';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useRealtime } from '../../lib/realtime';

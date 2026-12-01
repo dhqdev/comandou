@@ -45,7 +45,7 @@ import {
 import { BIRTHDAY_MONTHS, scheduleText } from '@comandou/shared';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { clickPoint, Mascot, switchTheme, useTheme, useToast, Skeleton } from '../../design-system';
-import { SlideTabs } from '../../features/SlideTabs';
+import { SlideTabs } from '../../features/ui/SlideTabs';
 import { api, ApiError } from '../../lib/api';
 import { maskDocument, onlyDigits } from '../../lib/br-format';
 import { datedName, saveJson } from '../../lib/download';

@@ -11,7 +11,7 @@ import {
   RoleAvatar,
   type StaffDraft,
   type StaffPayout,
-} from '../features/staff-pay';
+} from '../features/staff/staff-pay';
 import { api } from '../lib/api';
 import { brl } from '../lib/money';
 import { useLiveData } from '../lib/realtime';

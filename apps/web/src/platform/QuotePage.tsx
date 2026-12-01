@@ -19,7 +19,7 @@ import {
   useToast,
   Skeleton,
 } from '../design-system';
-import { SelectField } from '../features/forms';
+import { SelectField } from '../features/ui/forms';
 import { api } from '../lib/api';
 import { downloadFile } from '../lib/download';
 import { brl, parseBrlInput } from '../lib/money';

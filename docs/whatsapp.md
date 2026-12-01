@@ -233,7 +233,7 @@ loja".
 
 ## IA que atende no WhatsApp
 
-O gerente liga em **Assistente de IA** (menu) (`apps/web/src/pages/AiAgentPage.tsx`); o
+O gerente liga em **Assistente de IA** (menu) (`apps/web/src/pages/ai/AiAgentPage.tsx`); o
 código fica em `apps/api/src/chat/` (`ai-agent.service.ts`, `ai-agent-prompt.ts`,
 `agent-guard.ts`, `agent-pdfs.ts`).
 

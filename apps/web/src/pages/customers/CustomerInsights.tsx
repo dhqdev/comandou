@@ -1,6 +1,6 @@
 import { formatBRL, toCents } from '@comandou/shared';
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { CHANNEL_LABELS, PAYMENT_METHOD_LABELS } from '../../features/format';
+import { CHANNEL_LABELS, PAYMENT_METHOD_LABELS } from '../../features/ui/format';
 import type { CustomerDetail } from '../../lib/types';
 
 /*

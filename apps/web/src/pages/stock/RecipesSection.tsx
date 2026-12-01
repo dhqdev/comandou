@@ -24,9 +24,9 @@ import {
   type ListSort,
   type ListTab,
 } from '../../features/list-view';
-import { fmtQty, parseQtyInput, SelectField } from '../../features/forms';
-import { fmtFactor, fmtPct } from '../../features/pricing';
-import { fmtCost, recipeStock, toMilli, type RecipeStock } from '../../features/stock-math';
+import { fmtQty, parseQtyInput, SelectField } from '../../features/ui/forms';
+import { fmtFactor, fmtPct } from '../../features/stock/pricing';
+import { fmtCost, recipeStock, toMilli, type RecipeStock } from '../../features/stock/stock-math';
 import { api, type Product } from '../../lib/api';
 import type { MenuGroup, PrepRecipeLine, RecipeLine, StockItem } from '../../lib/types';
 import { StockHead, useStockItems } from './common';

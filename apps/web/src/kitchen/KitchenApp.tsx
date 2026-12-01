@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { useAuth } from '../app/auth';
-import { KitchenPage } from '../pages/KitchenPage';
+import { KitchenPage } from '../pages/kitchen/KitchenPage';
 import { useOnline } from '../lib/connectivity';
 import { OfflineBanner } from '../app/OfflineBanner';
 import { useRealtimeStatus } from '../lib/realtime';

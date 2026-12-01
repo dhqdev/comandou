@@ -29,7 +29,7 @@ Venda no PDV ──► Caixa ──fechar──► Recebíveis (finance_settleme
 
 ## Pagamento da equipe (0.234)
 
-Equipe › **Pagamentos** (`features/staff-pay.tsx`, API `users/staff-pay.service.ts`, regra em
+Equipe › **Pagamentos** (`features/staff/staff-pay.tsx`, API `users/staff-pay.service.ts`, regra em
 `packages/shared/src/staff-pay.ts`) paga todo mundo menos o entregador, que segue no Acerto de
 Entregas (`courier-pay.service.ts`; o painel só mostra o que falta pagar a ele e leva ao Acerto).
 

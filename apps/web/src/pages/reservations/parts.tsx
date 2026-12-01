@@ -1,8 +1,12 @@
 import { Armchair, ChevronDown, Copy, MessageCircle, Phone, Smartphone, Users } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { Alert, Badge, Button, Modal, TextField, useToast } from '../../design-system';
-import { CustomerPicker, maskPhone, type OrderCustomer } from '../../features/CustomerPicker';
-import { SelectField } from '../../features/forms';
+import {
+  CustomerPicker,
+  maskPhone,
+  type OrderCustomer,
+} from '../../features/customers/CustomerPicker';
+import { SelectField } from '../../features/ui/forms';
 import { api, ApiError } from '../../lib/api';
 import { TableSquares } from './TableSquares';
 

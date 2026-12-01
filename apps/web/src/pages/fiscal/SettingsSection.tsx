@@ -14,8 +14,12 @@ import {
   useToast,
   Skeleton,
 } from '../../design-system';
-import { FiscalCompanySetup, fmtCnpj, saveFiscalCompany } from '../../features/FiscalCompanySetup';
-import { CheckField, Tabs } from '../../features/forms';
+import {
+  FiscalCompanySetup,
+  fmtCnpj,
+  saveFiscalCompany,
+} from '../../features/fiscal/FiscalCompanySetup';
+import { CheckField, Tabs } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import type { FiscalRulesResponse, FiscalSettings } from '../../lib/types';
 import { FiscalHead } from './common';

@@ -12,7 +12,7 @@ import {
   HelpScope,
   Skeleton,
 } from '../../design-system';
-import { SelectField } from '../../features/forms';
+import { SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import type { FiscalKind, FiscalVoid } from '../../lib/types';
 import { FiscalHead, fmtDateTime, KIND_LABEL } from './common';

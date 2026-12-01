@@ -31,8 +31,8 @@ import {
   Skeleton,
 } from '../../design-system';
 import { useCan } from '../../app/auth';
-import { SelectField } from '../../features/forms';
-import { StreetHits } from '../../features/StreetHits';
+import { SelectField } from '../../features/ui/forms';
+import { StreetHits } from '../../features/address/StreetHits';
 import { api } from '../../lib/api';
 import { useCepAutofill } from '../../lib/cep';
 import { brl } from '../../lib/money';

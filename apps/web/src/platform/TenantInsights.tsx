@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { brl } from '../lib/money';
 
 import { Alert, Skeleton } from '../design-system';
-import { dateTime } from '../features/format';
+import { dateTime } from '../features/ui/format';
 import { useLoad } from './OverviewPages';
 import { isOnline, ROLE } from './TenantOverview';
 import type { Consumption, KeyCount, TeamMember, TenantInsights } from './types';

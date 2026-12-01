@@ -18,7 +18,7 @@ import {
 } from '../../design-system';
 import { MenuImport } from '../../features/menu-import/MenuImport';
 import { useCan } from '../../app/auth';
-import { ImagePicker } from '../../features/ImagePicker';
+import { ImagePicker } from '../../features/media/ImagePicker';
 import {
   fold,
   ListTable,

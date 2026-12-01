@@ -3,7 +3,7 @@ import { Skeleton } from '../../design-system';
 import { ChevronRight, ReceiptText, UserRound } from 'lucide-react';
 import { CSSProperties, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { dateTime } from '../../features/format';
+import { dateTime } from '../../features/ui/format';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useStore } from './context';

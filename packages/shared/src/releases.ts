@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.299.3',
+    date: '2026-12-01',
+    title: 'Código do app organizado por área',
+    summary:
+      'Por dentro, cada tela e cada peça do app agora mora na pasta do seu assunto. Nada muda no uso do sistema; fica mais fácil e seguro mexer em cada parte.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Organização interna: telas em pastas por área (PDV, Estoque, Financeiro…) e peças compartilhadas agrupadas por assunto (pagamentos, pedidos, entregas, impressão…). As auditorias antigas foram para uma pasta própria da documentação.',
+      },
+    ],
+  },
+  {
     version: '0.299.2',
     date: '2026-12-01',
     title: 'Comprovante do Pix em tamanho grande e limpeza do código',

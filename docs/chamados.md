@@ -7,10 +7,10 @@ até abrir um PR em rascunho no GitHub, e o cliente vê o andamento a cada etapa
 
 ## Tela do restaurante
 
-- **Lista** (`pages/TicketsPage.tsx`): resumo no topo (em andamento, respostas novas, resolvidos) e
+- **Lista** (`pages/tickets/TicketsPage.tsx`): resumo no topo (em andamento, respostas novas, resolvidos) e
   o quadro com as seis etapas que o cliente vê. No celular o quadro vira lista e só mostra as
   etapas que têm chamado. Cancelados e recusados ficam numa lista embaixo.
-- **Chamado aberto** (`TicketView` em `pages/TicketsPage.tsx`, estilos em
+- **Chamado aberto** (`TicketView` em `pages/tickets/TicketsPage.tsx`, estilos em
   `features/tickets/ticket-chat.css`): **não tem conversa nem caixa de escrever** (desde a 0.158.1).
   No topo, a situação atual com a barra das seis etapas; depois **O que você contou** (descrição e
   anexos de abertura) e o **Histórico** (`features/tickets/TicketHistory.tsx`), do mais novo para o

@@ -2,7 +2,7 @@ import { fromCents, scheduleText, toCents } from '@comandou/shared';
 import { ChevronRight, Clock, HandPlatter, ShoppingBag, TicketPercent } from 'lucide-react';
 import { ReactNode, useEffect, useMemo, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import { SlideTabs } from '../../features/SlideTabs';
+import { SlideTabs } from '../../features/ui/SlideTabs';
 import { brl } from '../../lib/money';
 import { MotoboyArt, WaiterArt } from './art';
 import { useStore } from './context';

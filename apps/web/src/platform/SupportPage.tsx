@@ -14,7 +14,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useToast, Skeleton } from '../design-system';
-import { SlideTabs } from '../features/SlideTabs';
+import { SlideTabs } from '../features/ui/SlideTabs';
 import { ChatMessage, ChatPane, mergeMessages } from '../features/store-chat/ChatKit';
 import type { ChatTicket } from '../features/store-chat/chat-media';
 import { HelpMessage, HelpState, helpToKit } from '../features/store-chat/help-chat';

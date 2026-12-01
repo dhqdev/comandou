@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Alert, Button, Modal, TextField, useToast } from '../../design-system';
-import { fmtQty, parseQtyInput } from '../../features/forms';
+import { fmtQty, parseQtyInput } from '../../features/ui/forms';
 import { api, type Product, type ProductAvailability } from '../../lib/api';
 
 /**

@@ -8,7 +8,7 @@ import { tableIdFromQr } from './store';
 
 // A câmera só baixa quando o cliente toca (quem pede entrega nunca carrega o leitor).
 const QrScanner = lazy(() =>
-  import('../../features/QrScanner').then((m) => ({ default: m.QrScanner })),
+  import('../../features/ui/QrScanner').then((m) => ({ default: m.QrScanner })),
 );
 
 /**

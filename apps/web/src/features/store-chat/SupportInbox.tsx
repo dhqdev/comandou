@@ -16,9 +16,9 @@ import { cachedBranding, useToast, Skeleton } from '../../design-system';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
 import { playSound } from '../../lib/sounds';
-import { OrderDetailModal } from '../OrderDetailModal';
-import { SidePanel } from '../SidePanel';
-import { SlideTabs } from '../SlideTabs';
+import { OrderDetailModal } from '../orders/OrderDetailModal';
+import { SidePanel } from '../ui/SidePanel';
+import { SlideTabs } from '../ui/SlideTabs';
 import { ChatMessage, ChatPane, mergeMessages } from './ChatKit';
 import './support-inbox.css';
 

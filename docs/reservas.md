@@ -1,9 +1,9 @@
 # Reservas
 
-Tela da equipe em `apps/web/src/pages/ReservationsPage.tsx` (peças em `pages/reservations/parts.tsx`)
+Tela da equipe em `apps/web/src/pages/reservations/ReservationsPage.tsx` (peças em `pages/reservations/parts.tsx`)
 e API em `apps/api/src/reservations/`. A tela segue o jeito da Agenda (`pages/agenda/`): reaproveita
 as contas de data de `agenda-utils.ts` e as classes de `agenda.css`; o que é só das reservas fica em
-`pages/reservations.css`.
+`pages/reservations/reservations.css`.
 
 ## O que tem
 

@@ -26,7 +26,7 @@ import { ApiError } from '../../lib/api';
 import { useRealtimeEvents } from '../../lib/realtime';
 import { AiMessage, AiStatus, AiUsage, askAi, chatApi, Notice } from './chat-api';
 import { Markdown } from './markdown';
-import { MyPhoto } from '../MyPhoto';
+import { MyPhoto } from '../staff/MyPhoto';
 import { fmtInt, hhmm, keepFocus, shortWhen } from './util';
 
 export { MuralTab } from './Mural';

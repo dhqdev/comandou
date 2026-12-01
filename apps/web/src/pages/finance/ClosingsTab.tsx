@@ -13,8 +13,8 @@ import {
   Skeleton,
 } from '../../design-system';
 import { useCan } from '../../app/auth';
-import { PAYMENT_METHOD_LABELS } from '../../features/format';
-import { fmtDate } from '../../features/forms';
+import { PAYMENT_METHOD_LABELS } from '../../features/ui/format';
+import { fmtDate } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useLiveData } from '../../lib/realtime';

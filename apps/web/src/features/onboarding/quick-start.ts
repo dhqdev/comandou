@@ -2,7 +2,7 @@ import { BRAND_EVENT } from '../../design-system';
 import { api, ApiError } from '../../lib/api';
 import type { StoreHour, StoreSettings } from '../../lib/types';
 import { uploadImage } from '../../lib/media';
-import { maskPhone } from '../CustomerPicker';
+import { maskPhone } from '../customers/CustomerPicker';
 import {
   analyzeFile,
   existingNames,

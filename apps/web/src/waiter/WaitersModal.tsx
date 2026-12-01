@@ -21,10 +21,10 @@ import { useNavigate } from 'react-router';
 import { Alert, Button, EmptyState, Modal, TextField, useToast, Skeleton } from '../design-system';
 import { useCan } from '../app/auth';
 import { WAITER_PATH, waiterLink } from '../app/WaiterEntry';
-import { SlideTabs } from '../features/SlideTabs';
+import { SlideTabs } from '../features/ui/SlideTabs';
 import { api } from '../lib/api';
 import { brl } from '../lib/money';
-import { PinField, PinModal, PinReveal, pinFieldError } from '../features/StaffPin';
+import { PinField, PinModal, PinReveal, pinFieldError } from '../features/staff/StaffPin';
 import { Seal } from './common';
 import './waiter.css';
 

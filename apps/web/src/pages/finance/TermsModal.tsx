@@ -8,7 +8,7 @@ import {
 } from '@comandou/shared';
 import { useState } from 'react';
 import { Alert, Button, Modal } from '../../design-system';
-import { PAYMENT_METHOD_LABELS } from '../../features/format';
+import { PAYMENT_METHOD_LABELS } from '../../features/ui/format';
 import { api } from '../../lib/api';
 import type { FinanceSettings } from '../../lib/types';
 

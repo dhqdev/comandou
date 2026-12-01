@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { KeyInUse } from './credentials/KeyInUse';
 import { Bot, Gift, KeyRound, MinusCircle, RefreshCw, RotateCcw } from 'lucide-react';
 import { Alert, Button, Card, Segmented, TextField, useToast, Skeleton } from '../design-system';
-import { SidePanel } from '../features/SidePanel';
+import { SidePanel } from '../features/ui/SidePanel';
 import { api } from '../lib/api';
 import { useLoad } from './OverviewPages';
 import {

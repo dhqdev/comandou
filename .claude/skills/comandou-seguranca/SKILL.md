@@ -7,7 +7,7 @@ description: Checklist de segurança do Comandou (OWASP Top 10:2025, ASVS 5.0 e 
 
 Base: OWASP Top 10:2025, OWASP ASVS 5.0 (nível 2) e OWASP Top 10 para aplicações com LLM,
 traduzidos para as peças deste projeto. Histórico das revisões: `docs/security.md` e
-`docs/auditoria-2026-11.md`. Teste sempre em banco de teste ou local, **nunca em produção**.
+`docs/auditorias/auditoria-2026-11.md`. Teste sempre em banco de teste ou local, **nunca em produção**.
 
 ## Rodar a varredura
 

@@ -30,8 +30,8 @@ import { mediaUrl } from '../lib/media';
 import { brl, parseBrlInput } from '../lib/money';
 import type { DiningTable, MenuCategory, MenuProduct, Order, Tab } from '../lib/types';
 import { useWaiterStats, useWide, WaiterHead } from './common';
-import { AddressQuick } from '../features/AddressQuick';
-import { WeighForm } from '../features/WeighForm';
+import { AddressQuick } from '../features/address/AddressQuick';
+import { WeighForm } from '../features/orders/WeighForm';
 import { ItemEditor, type ItemDraft } from './ItemEditor';
 import { unitCents } from './item-editor';
 

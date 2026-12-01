@@ -23,7 +23,7 @@ import {
   type ListSort,
   type ListTab,
 } from '../../features/list-view';
-import { fmtDate, fmtQty, parseQtyInput, SelectField, todayIso } from '../../features/forms';
+import { fmtDate, fmtQty, parseQtyInput, SelectField, todayIso } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { useDebounced, useRealtime } from '../../lib/realtime';
 import type { StockItem, StockLot, StockLotStatus } from '../../lib/types';

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Modal, TextField, useToast } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { api } from '../../lib/api';
-import { SelectField } from '../../features/forms';
+import { SelectField } from '../../features/ui/forms';
 import { ifoodLabel, type IfoodConnection, type IfoodStatus } from './ifood';
 import type { MenuDef } from './menu-data';
 import './ifood.css';

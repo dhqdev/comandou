@@ -2,7 +2,7 @@ import { FormEvent, useState } from 'react';
 import { Alert, Button, TextField, useToast } from '../../design-system';
 import { useCepLookup } from '../../lib/cep';
 import { api } from '../../lib/api';
-import '../subscription.css';
+import './subscription.css';
 
 const onlyDigits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
 const fmtCardNumber = (v: string) => onlyDigits(v, 19).replace(/(\d{4})(?=\d)/g, '$1 ');

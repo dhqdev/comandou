@@ -14,7 +14,7 @@ import {
 } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { rowClick } from '../../features/list-view';
-import { CheckField } from '../../features/forms';
+import { CheckField } from '../../features/ui/forms';
 import { api, type Product } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
 import type { Family } from './menu-data';

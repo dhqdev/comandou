@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { SlideTabs } from '../../features/SlideTabs';
+import { SlideTabs } from '../../features/ui/SlideTabs';
 import { MotoboyArt, PickupArt, WaiterArt } from './art';
 import { CustomerAvatar } from './avatars';
 import { reducedMotion } from './morph';

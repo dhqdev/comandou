@@ -2,7 +2,7 @@ import { ArrowRightLeft, Database, Pencil, Plus, RefreshCw, Server, Trash2 } fro
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { Alert, Modal, Select, TextField, useToast, Skeleton } from '../design-system';
-import { dateTime } from '../features/format';
+import { dateTime } from '../features/ui/format';
 import { api } from '../lib/api';
 import { useLoad } from './OverviewPages';
 import { DB_STATUS } from './TenantDatabase';

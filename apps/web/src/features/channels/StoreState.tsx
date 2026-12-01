@@ -12,7 +12,7 @@ import { Link } from 'react-router';
 import { Button, TextField, useToast } from '../../design-system';
 import { api } from '../../lib/api';
 import { useDebounced, useRealtime } from '../../lib/realtime';
-import { SelectField } from '../forms';
+import { SelectField } from '../ui/forms';
 import './store-state.css';
 
 /** Situação de uma loja no aplicativo, como a API manda (Aplicativos de delivery e PDV). */

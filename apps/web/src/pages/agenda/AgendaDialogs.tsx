@@ -2,7 +2,7 @@ import { Check, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Alert, Button, Modal, TextField, useToast } from '../../design-system';
-import { CheckField } from '../../features/forms';
+import { CheckField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { AgendaSettings, AgendaTag, fmtPhone, TAG_COLORS } from './agenda-utils';
 

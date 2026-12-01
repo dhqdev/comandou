@@ -4,7 +4,7 @@ Desde a 0.252. Tudo no cadastro do item (Cardápio › Itens › item), para que
 
 ## Melhorar a foto
 
-Botão **Melhorar a foto** embaixo da foto do item (`apps/web/src/features/PhotoTune.tsx`).
+Botão **Melhorar a foto** embaixo da foto do item (`apps/web/src/features/media/PhotoTune.tsx`).
 
 1. O navegador reduz a foto (1024 px, JPEG) e manda para `POST /catalog-ai/photo/tips?item=<nome>`.
 2. O modelo de visão (o mais barato que lê imagem; padrão `google/gemini-2.5-flash-lite`) lê a
@@ -12,7 +12,7 @@ Botão **Melhorar a foto** embaixo da foto do item (`apps/web/src/features/Photo
    até 3 dicas para a próxima foto, retoque leve (`brightness`, `contrast`, `saturation`,
    `warmth`), um corte sugerido e se vale limpar o fundo. O servidor prende tudo em faixas seguras
    (`readTips` em `catalog/item-ai.ts`).
-3. O retoque é feito no próprio navegador (`tunePixels` de `features/item-ai.ts`, pixel a pixel:
+3. O retoque é feito no próprio navegador (`tunePixels` de `features/media/item-ai.ts`, pixel a pixel:
    o Safari não tem `ctx.filter`). A pessoa compara antes e depois arrastando a linha, muda a força
    e liga ou desliga o corte.
 4. **Fundo limpo com IA** (opcional): `POST /catalog-ai/photo/clean?item=<nome>` manda a foto para
@@ -45,7 +45,7 @@ do restaurante, como o resto da IA, e aparece no cartão do restaurante (aba Uso
 na parte **Fotos dos itens e logo** (`photo_tune`, `photo_clean`, `photo_create`, `menu_photo`,
 `logo_polish`).
 
-**Logo com IA (0.286):** Loja online › Aparência › **Melhorar com IA** (`features/LogoAi.tsx`)
+**Logo com IA (0.286):** Loja online › Aparência › **Melhorar com IA** (`features/media/LogoAi.tsx`)
 manda o logo para `POST /catalog-ai/logo` (`ItemAiService.logoPolish`, `settings:manage`, 4 por
 minuto), que refaz o logo pelo modelo de imagem com o pedido de `assets/ai/melhorar-logo.md`
 (`{{nome}}` = nome da loja) e grava `logo_polish`. A janela mostra antes e depois; "Usar o novo"

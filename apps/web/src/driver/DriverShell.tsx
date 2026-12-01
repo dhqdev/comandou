@@ -2,7 +2,7 @@ import { LogOut, MessagesSquare } from 'lucide-react';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { Alert, BRAND_CACHED_EVENT, cachedBranding, Skeleton } from '../design-system';
 import { openTeamChat, useChatUnread } from '../features/chat/TeamChat';
-import { SoundControl } from '../features/SoundControl';
+import { SoundControl } from '../features/shell/SoundControl';
 import { OfflineBanner } from '../app/OfflineBanner';
 import { DriverGate } from './DriverGate';
 import '../app/shell.css';

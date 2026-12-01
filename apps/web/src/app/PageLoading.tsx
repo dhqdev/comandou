@@ -1,5 +1,5 @@
 import { AppSkeleton, Skeleton } from '../design-system';
-import { isPublicPath } from '../features/FullscreenTab';
+import { isPublicPath } from '../features/shell/FullscreenTab';
 import { isMenuPath } from '../lib/menu-boot';
 import { MenuSkeleton } from './MenuSkeleton';
 

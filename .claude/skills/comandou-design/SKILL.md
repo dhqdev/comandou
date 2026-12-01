@@ -20,7 +20,7 @@ Visual de **sistema de trabalho**: sóbrio, limpo e confortável para turnos lon
 - **Tipografia:** Inter, títulos de seção pequenos e discretos, números tabulares; sem caixa alta em rótulos.
 - **Menu lateral (computador):** uma barra só, com o mesmo desenho aberta e recolhida. Aberta: 264px, itens de 42px com letra de 16px e ícone de 22px numa coluna de 24px, subitens de 15px, títulos de seção de 13px (maiores na 0.242, pedido do David); o painel encosta reto no menu e no topo (sem canto arredondado no encontro, pedido do David). Recolhida: 68px, **só os ícones, sem nome** (o ícone fica parado no mesmo lugar; recolher só estreita a barra e apaga os nomes), o painel mantém o canto de 18px. **Três jeitos** (`RailMode` em `app-frame.tsx`, 0.242, guardado em `cm-rail-mode`; `data-rail-mode` na moldura): `aberto` (fixa; abrir/fechar anima a coluna do conteúdo, `grid-template-columns`, 360 ms, `--rail-ease`), `mouse` (recolhida; **encostar o mouse abre por cima do conteúdo**, `data-peek`, sombra de camada solta, e sair fecha) e `fechado` (só ícones sempre; o mouse não abre, grupo abre o submenu ao lado, nome do item no `title`). A escolha é **só no botão do topo da barra** (`.cm-rail__toggle`, ao lado do nome): **cada clique passa para o próximo jeito** (aberto → mouse → fechado → aberto), **sem janela nem submenu** (pedido do David, 0.244.1); só o ícone gira no lugar (`.cm-rail__toggle-ic[data-spin]`, mola rápida, não anima ao abrir a tela) e mostra o jeito atual (`PanelLeft`/`PanelLeftDashed`/`PanelLeftClose`), com o próximo no `title`; no `fechado` ele aparece no lugar da logo ao encostar o mouse (ou pelo Tab). Nada de botão para isso no pé do menu (pedido do David). A coluna da barra é `minmax(0, 1fr)` e item, grupo e seção têm `min-width: 0`: sem isso o título da seção e os subitens escondidos alargavam a barra recolhida e, no clique num grupo, ela rolava de lado e sumia com os ícones. Grupos abrem embaixo deslizando (`.cm-rail__subwrap`, 0fr ↔ 1fr). Não troque o desenho entre aberta e recolhida (a animação depende de os itens serem os mesmos).
 - **Busca só "Pesquisar"** (0.244, pedido do David): todo campo de busca mostra só "Pesquisar". O que a busca encontra fica no `aria-label` (leitor de tela e e2e) e, quando ajuda, no `title` (dica ao parar o mouse). Lista: `ListToolbar` com `searchLabel` + `searchHint`; nunca volte com "Buscar: nº, cliente, telefone…" escrito no campo.
-- **Topo do app do restaurante (0.242):** sem número da versão (fica no pé da tela Conta) e sem o nome do restaurante (fica no menu aberto e no `title` da logo). A busca mostra só **"Pesquisar"** e o atalho Ctrl K (o que dá para achar aparece ao abrir). No celular (até 640px) o botão de tema também sai do topo (`.topbar__theme`; fica em Conta › Este aparelho), para sobrar espaço ao nome da tela. Sem botão de som no topo: os ajustes ficam em Conta › Este aparelho › **Sons de aviso** (`SoundSettings` de `features/SoundControl.tsx`); o botão de som (`SoundControl`) segue só na barra da cozinha e do entregador, e o PDV mantém o Silenciar.
+- **Topo do app do restaurante (0.242):** sem número da versão (fica no pé da tela Conta) e sem o nome do restaurante (fica no menu aberto e no `title` da logo). A busca mostra só **"Pesquisar"** e o atalho Ctrl K (o que dá para achar aparece ao abrir). No celular (até 640px) o botão de tema também sai do topo (`.topbar__theme`; fica em Conta › Este aparelho), para sobrar espaço ao nome da tela. Sem botão de som no topo: os ajustes ficam em Conta › Este aparelho › **Sons de aviso** (`SoundSettings` de `features/shell/SoundControl.tsx`); o botão de som (`SoundControl`) segue só na barra da cozinha e do entregador, e o PDV mantém o Silenciar.
 - **Campo que pisca ao chegar** (link do assistente de IA com `?foco=`, busca do topo e cartão de Credenciais): sempre o `.cm-spotlight` (`lib/spotlight.css`, importado por `lib/deep-link.ts`, por isso vale também no Super Admin), aplicado por `spotlight()`/`useSearchSpotlight`. Não crie outro efeito de destaque; elemento novo que deve piscar ganha `data-search-id`.
 - **Esqueleto nunca pisca a opacidade** (0.244): só o brilho que passa (`cm-sk-shine`, fundo), como o `.cm-bone`, o `.sk` do cardápio e o `.board__skeleton` do PDV. E esqueleto feito com elemento HTML no mesmo lugar do conteúdo leva `key` própria (ex.: `<main key="carregando">` × `<main key="pedido">` no `PublicOrderPage`), para o React montar a tela do zero. Era a tela do pedido piscando no iPhone: o `<div className="sk">` pulsava a opacidade (1 ↔ 0,5), o React o reaproveitava como o `.track` da página inteira (bloco → grade no meio da animação acelerada) e o Safari seguia pulsando tudo a 50%. Os testes do `PublicOrderPage.test.tsx` conferem as duas coisas.
 - **Sem selecionar a tela ao arrastar o mouse** (pedido do David, 0.251): `#root` tem `user-select: none` em `base.css` (e sem o menu de copiar ao segurar o dedo no iPhone, `-webkit-touch-callout: none`; foto não arrasta). Volta a selecionar só onde faz sentido copiar: campos, `contenteditable`, `pre`/`code`, `dd`, o texto dos balões de conversa (`.scx-text`, `.tc-ai__text`, recado e comentário do Mural) e qualquer coisa com `.cm-selectable` ou `data-selectable`. Texto novo que a pessoa vai querer copiar (código, chave Pix, link, número de pedido grande): ponha `.cm-selectable` nele.
@@ -28,7 +28,7 @@ Visual de **sistema de trabalho**: sóbrio, limpo e confortável para turnos lon
 - **Cardápio do cliente sem piscar ao voltar (0.254):** nada em laço anima `opacity` no cardápio (`pages/public/*.css` e `store-chat.css`): anel que cresce e some usa `border-color`/`background-color` até `transparent` + `transform` (`acct-pulse`, `sf-here-wave`, `tw-ring`), carimbo e folha do calendário encolhem até `scale(0)` (`art-stamp`, `art-rsv-*`); o teste `pages/public/motion.test.tsx` falha se voltar. Foto que já apareceu na visita volta na hora (`Photo` de `ui.tsx` guarda as já vistas e marca `data-instant`, sem o fade). Cartões e banners do início só entram com fade na primeira vez (`:root[data-sf-seen]`, posto pelo `useFirstViewOnly` da `HomeScreen`): voltar do item, buscar e filtrar não refazem a entrada. Animação que liga por atributo que já vem ligado (ex.: coração favoritado) só roda no toque (`data-pop` do `HeartButton`), nunca ao montar a lista. Sacola: a foto vira bolinha e voa em arco até a sacola à vista (`pages/public/fly-to-cart.ts`, 0.254.4: camadas `.fly` X / `.fly__y` arco / `.fly__lift` pegar / `.fly__disc` recorte e encolher, cada uma anima uma coisa; tempo, arco e tamanhos puros em `flightPlan`, testados; foto fora da tela sai do botão tocado; no máximo 4 no ar) e a sacola (`[data-cart-target][data-bump]`) recebe com `sf-land` (amassa e volta), o anel `sf-land-ring` (border-color até transparent) e o número com `sf-count`; `onLand` vem um pouco antes do fim do voo para casar e o total dá o pulinho `sf-tick` (inline-block + `sum-tick`). O ícone e o total são irmãos remontados pelo `bump`: cada um com a sua chave (`bag-${bump}` e `sum-${bump}`). Com a mesma `key={bump}` nos dois, o React deixava sacolas velhas na tela e a pílula mostrava "1 2 2" com dois itens (0.254.1).
 - **Carregamento é esqueleto** (pedido do David, 0.206): conteúdo que está chegando usa `Skeleton` (`design-system/skeleton.tsx`) no formato do que vem: `list` (padrão), `table`, `cards`, `grid` (produtos), `form`, `detail` (janela/gaveta), `board` (cozinha, chamados), `chat`, `page` e `qr`; formato próprio se monta com `Bone` (ex.: `MenuSkeleton` do cardápio). App inteiro abrindo: `AppSkeleton` (igual ao `#cm-boot` do `index.html`; mudou um, mude o outro). `Spinner` fica só para ação em andamento (entrar, salvar, enviar, buscar, abrir um link) e dentro de botão. Nunca "Carregando…" solto nem ícone girando no lugar de uma lista.
 - **Celular e PWA:** um campo por linha, alvo de toque 44px, folha que sobe de baixo (padrão Planejai: alça, rodapé fixo, botão principal ocupa o espaço que sobra). Com janela ou folha aberta (`dialog` modal) a página de trás não rola: `html:has(dialog[open]:modal)` em `base.css` e `installModalScrollLock` (`design-system/modal-scroll-lock.ts`) barram o arrasto que não tem o que rolar dentro da janela (pedido do David, 0.229). Folha nova feita sem `<dialog>` precisa do mesmo cuidado.
-- **App do cliente (0.256, pedido do David com prints de outro app só como ideia de layout; nada de marca, cor ou texto de lá):** início com a saudação, o nível e os pontos no topo, aviso de loja aberta/fechada com o horário, banner em cima das categorias em quadrados e o selo "Ganhe N pts" no cartão do item (sem a parte de entrega no início). Opções do item em cartões com a foto à esquerda (`.og__list[data-cards]`) e contador + / − (`.og__qty`) quando o grupo pode repetir. Conta em quadrados (`acct-tile`): 3 por linha no celular, sem a explicação (só o número de avisos), 4 com a explicação no tablet e no computador; Sair é o quadrado em vermelho. Cupom é um tíquete com recortes (`.cpn`), nunca cartão colorido cheio. Estilos novos ficam no fim de `pages/public/app.css` (carregado por último). Painel: classes `aa-*` em `features/app-admin.css`; cor de nível é dado da loja (`LEVEL_COLORS`), como as cores dos entregadores.
+- **App do cliente (0.256, pedido do David com prints de outro app só como ideia de layout; nada de marca, cor ou texto de lá):** início com a saudação, o nível e os pontos no topo, aviso de loja aberta/fechada com o horário, banner em cima das categorias em quadrados e o selo "Ganhe N pts" no cartão do item (sem a parte de entrega no início). Opções do item em cartões com a foto à esquerda (`.og__list[data-cards]`) e contador + / − (`.og__qty`) quando o grupo pode repetir. Conta em quadrados (`acct-tile`): 3 por linha no celular, sem a explicação (só o número de avisos), 4 com a explicação no tablet e no computador; Sair é o quadrado em vermelho. Cupom é um tíquete com recortes (`.cpn`), nunca cartão colorido cheio. Estilos novos ficam no fim de `pages/public/app.css` (carregado por último). Painel: classes `aa-*` em `features/loyalty/app-admin.css`; cor de nível é dado da loja (`LEVEL_COLORS`), como as cores dos entregadores.
 
 - **Início no estilo de app (0.289, cardápio social fase 1, pedido do David com prints de outro app só como ideia):** `SocialHome.tsx` + `social.css` (prefixo `so-`). "Bom dia, nome" em 22px com o selo da loja e a conta, cartão da loja com linha fina, `SlideTabs` Salão/Delivery centrado (até 320px), carrossel de ponta a ponta no celular (quadrado, sem canto; no tablet/notebook na coluna, 16:7), atalhos numa barra só de linha fina (`so-quick`, divididos por linha; três atalhos até 420px viram ícone em cima), Meus pontos em três números com linha fina (nunca cartão escuro ou colorido), destaques (4) e categorias em grade de 4. O Cardápio é o botão redondo do meio no menu de baixo (`.mnav__item[data-center]`, 52px na cor da loja, sobe 22px). Vídeo do banner (`BannerVideo`) toca só na tela e fica parado com movimento reduzido; nunca cresce no hover. **iPad e notebook (0.289.1):** no `desktop` (notebook e iPad deitado) o Início é `so-hero` em duas colunas (carrossel 16:10 à esquerda, coluna de 300–360px com loja, Salão/Delivery, atalhos em lista e pontos); no `tablet` (iPad em pé) o carrossel 16:7 em cima e a loja ao lado do Salão/Delivery embaixo. A conta sai do topo fora do celular (fica no menu). Os queridinhos (`.so-feat`) mostram uma fileira cheia: 4 no celular (2×2), 3 no tablet (4 a partir de 960px), 4 no notebook. Com o Início novo, o Cardápio (`HomeScreen`) troca o topo por `so-mhead` (título + selo) e não repete banners nem atalhos. `social.css` é importado no `StoreApp` depois do `app.css`. Abas Salão/Delivery e Entrega/Retirada da sacola dividem a largura (`flex: 1 1 0`).
 - **Topo do cardápio no celular (0.264.1, pedido do David; 0.265.2):** a primeira linha é só o **"Olá, nome"** (ou "Olá!"), em 22px, com o sino dos avisos à direita quando há aviso (linha de 44px com ou sem o sino); os pontos ficam na linha de baixo, de ponta a ponta (`.hm-hello` em grade, `.hm-hello__text` com `display: contents`), e o topo tem 18px em cima e 16px entre as partes. **Selo "Loja aberta" / "Loja fechada" no canto de cima, à direita, sem tempo de entrega** (0.270, pedido do David; celular, tablet e notebook): `OpenBadge` em `HomeScreen.tsx` (`.hm-open`, pílula de 32px no celular e 36px no resto, à esquerda do sino e da conta), verde com o pontinho e uma onda lenta (`hm-open-wave`, parada com movimento reduzido) quando aberta, cinza e parado quando fechada; vem de `menu.store.isOpen`, que o servidor já calcula com o horário e a pausa. Nunca volte a pôr o tempo ("35–50 min") no topo, nem a faixa larga `.hm-status` (saiu na 0.270): loja fechada também avisa na linha de baixo do cartão da loja (`.hm-store__closed`, lua + "Fechada. Abre…", em âmbar, no lugar do endereço), em todos os tamanhos; na mesa pausada, "Mesa X · chame o garçom". O tempo de entrega fica nas informações da loja e na sacola. No tablet e no notebook o cartão da loja ocupa a linha inteira embaixo do "Olá". **Sem busca nem filtro no celular**: a `.searchbar[data-bare]` fica só para as categorias em texto que grudam no topo (`cchips`) e a tela usa sempre `NO_FILTERS`; o esqueleto do `index.html` esconde a busca no celular. **Exceção pedida ao "sem gradiente":** o cartão da loja (`.hm-store`) tem o contorno fino (1px, sem sombra) em `conic-gradient` na cor da loja que gira devagar (`@property --hm-spin`, parado com movimento reduzido). Não leve esse efeito para outros cartões. Na faixa sem busca, a pílula das categorias presas (`.cchips__pill`) desce junto com a folga de cima (`top: 12px`); mudou a folga, mude a pílula. As pontas da faixa somem num degradê (`mask-image`). As fotos dos grupos (`.ctiles__track`) têm 6px de folga em cima e embaixo para o anel da categoria marcada não ser cortado. A prévia da Loja online (`?previa=1`) põe `data-previa` no `<html>` (em `main.tsx`) e some com a barra de rolagem (`base.css`).
@@ -66,7 +66,7 @@ passos ficam como estão.
   Vender é o botão laranja de 52 × 36 no meio (abre a Nova venda por cima de tudo, `sell` do
   `AppFrame`; quem não vende não tem). A aba ativa tem a pílula da marca a 12% só atrás do ícone
   (54 × 30), que corre com a mola rápida (280 ms). Pedidos mostra quantos estão em Análise e Salão
-  uma bolinha quando mesa chama/pede conta/manda Pix (`features/nav-counts.ts`). As duas abas do
+  uma bolinha quando mesa chama/pede conta/manda Pix (`features/shell/nav-counts.ts`). As duas abas do
   meio são da pessoa: **segurar** abre "Trocar aba" (`onTabHold`, guardado em `cm-tabs:<usuário>`).
   A tela `/mais` chama **Menu** (ícone de três traços).
 - **Tablet:** trilho de 88 px (`TabletTrail`, `.cm-trail`): logo, Vender (60 × 48 laranja), as
@@ -134,8 +134,8 @@ não volta.
 
 ## App do entregador (celular)
 
-`driver/DriverShell.tsx` + `features/DriverPanel.tsx` + `features/DriverTabs.tsx`, estilos em
-`features/driver-panel.css` (refeito na 0.222, pedido do David). Topo: ícone da loja (favicon,
+`driver/DriverShell.tsx` + `features/delivery/DriverPanel.tsx` + `features/delivery/DriverTabs.tsx`, estilos em
+`features/delivery/driver-panel.css` (refeito na 0.222, pedido do David). Topo: ícone da loja (favicon,
 senão o logo, senão a inicial na cor da marca; nunca o panda), "Olá, nome" + loja e só som e
 chat numa pílula (`courier-page__tools`); tema e **Sair da conta** ficam na aba Perfil (Este
 aparelho); o Sair só aparece no topo antes do painel abrir (`useDriverPanelMounted`). Abas
@@ -151,7 +151,7 @@ principal na largura toda e Não consegui (ghost) + Entreguei. Corrida encerrada
 
 ## Entregas › Entregadores
 
-`CouriersCard`/`CourierCard` em `pages/DeliveriesPage.tsx` (classes `dl-cour*` em
+`CouriersCard`/`CourierCard` em `pages/deliveries/DeliveriesPage.tsx` (classes `dl-cour*` em
 `deliveries.css`; 0.223, refeito na 0.227 a pedido do David): um cartão por entregador em grade
 (`minmax(300px)`), avatar cheio na cor do entregador (`--rider`, letra branca), nome inteiro e
 celular; linha da situação (pílula com bolinha, `data-state`: na rua laranja, disponível verde,
@@ -159,17 +159,17 @@ offline cinza, sem acesso âmbar, desativado cinza com o cartão apagado) + o qu
 quadro Hoje/Link/Acesso/Cor com linha fina (Cor = bolinhas `COURIER_COLORS`, a escolhida com anel)
 e um rodapé cinza com **só três ações** iguais: Copiar link, WhatsApp e Desativar (vermelho). Não
 volte com Novo link/Desligar link (pedido do David). Alterar senha (PIN) é um `link-btn` na linha
-Acesso, só para quem entra com login. A situação sai de `features/courier-status.ts`
+Acesso, só para quem entra com login. A situação sai de `features/delivery/courier-status.ts`
 (`courierState`, testado): disponível = app ou link aberto há até 2 min (`couriers.link_seen_at`/
 `app_seen_at`, migração 0109). A cor escolhida (`couriers.color`, 0110) vale em todo `colorOf`
 (mapa, Ao vivo e calendário do Acerto).
 
 ## Equipe (cartões, computador e celular)
 
-`MemberCard` em `pages/TeamPage.tsx` (classes `team-mc*` em `team.css`; celular na 0.228.3 e, a
+`MemberCard` em `pages/team/TeamPage.tsx` (classes `team-mc*` em `team.css`; celular na 0.228.3 e, a
 pedido do David, também no computador desde a 0.234: nada de tabela por linhas). Grade
 `minmax(320px)`, mesmo desenho dos cartões de Entregadores: **bolinha cheia na cor da função com
-o ícone do serviço em branco** (`RoleAvatar`, `ROLE_ICON`/`ROLE_COLOR` em `features/staff-pay.tsx`,
+o ícone do serviço em branco** (`RoleAvatar`, `ROLE_ICON`/`ROLE_COLOR` em `features/staff/staff-pay.tsx`,
 paleta dos entregadores: garçom laranja `HandPlatter`, cozinha vermelho `ChefHat`, caixa verde
 `Wallet`, balcão azul `Store`, entregador azul-petróleo `Bike`, gerente roxo `BriefcaseBusiness`,
 administrador âmbar `Crown`), nome e e-mail (ou "Entra só com o PIN"), a linha "**Papel** · o que
@@ -191,12 +191,12 @@ cartão de quem é com o nível, "Vou receber" grande em `--cm-brand-700` com a 
 ## Nova venda (PDV, F2)
 
 **0.285 (pedido do David):** entre a grade de produtos e os Itens do pedido há uma alça
-(`features/sale-split.tsx`, `.nsale__split`): arrastar muda a divisão (variáveis
+(`features/orders/sale-split.tsx`, `.nsale__split`): arrastar muda a divisão (variáveis
 `--nsale-grid-fr`/`--nsale-items-fr` na `.nsale__main`), os atalhos **Mais produtos** / **Mais itens**
 levam ao mínimo/máximo (tocar de novo volta a 1/3) e o tamanho fica no aparelho (`cm-nsale-split`).
 Some no celular (≤860px). O 2/3 e 1/3 abaixo é o ponto de partida.
 
-`features/NewSaleModal.tsx` + `features/sale-extras.css` (prefixo `nsale`; 0.254.1, pedido do
+`features/orders/NewSaleModal.tsx` + `features/orders/sale-extras.css` (prefixo `nsale`; 0.254.1, pedido do
 David): a janela ocupa quase a tela toda (`calc(100vw - 24px)`, só uma margem fina). Na coluna da
 esquerda a **grade de produtos fica com 2/3 da altura que sobra e os itens do pedido com 1/3**
 (`minmax(0, 2fr) minmax(150px, 1fr)`): as fotos são sempre maiores que a lista de itens. Produto é
@@ -227,7 +227,7 @@ Cada célula tem a classe da coluna (`nsale__c-*`): nunca posicione por `nth-chi
 
 ## Quadro de pedidos do PDV: modo Completo
 
-`FullOrderCard` em `pages/PdvPage.tsx` (classes `ocard*` em `app/home.css`; 0.254.6, pedido do
+`FullOrderCard` em `pages/pdv/PdvPage.tsx` (classes `ocard*` em `app/home.css`; 0.254.6, pedido do
 David: "mais bonito e com mais informações, bem identadas"). O Compacto continua o `hcard` (não
 mexa nele junto). O Completo é um cartão com partes separadas por linha fina: topo (ícone do tipo,
 número + etiquetas, "Delivery · 10:41" ou "Mesa 12 · 10:41", pílula do tempo, vermelha depois de
@@ -258,7 +258,7 @@ direto só quando não há opções.
 
 ## Avisos das mesas (0.235)
 
-Mesa chamando o garçom ou mandando o Pix da conta: `TableServiceAlerts` (`features/TableCalls.tsx`,
+Mesa chamando o garçom ou mandando o Pix da conta: `TableServiceAlerts` (`features/salon/TableCalls.tsx`,
 `table-calls.css`) é uma **faixa no topo** do conteúdo (banners do `AppShell` e do app do garçom),
 nunca um aviso flutuante por cima dos botões. Uma linha por aviso: bolinha com o ícone (sino
 balançando para o chamado), "Mesa X está chamando o garçom · há N min" e um botão `secondary`
@@ -338,7 +338,7 @@ branco) e Clássico (preto, quadrado, sem desenho). Mudou o cartão? Confira que
 ## Telas de entrada (AuthShell)
 
 Única exceção no sistema: atrás do login (restaurante, garçom, cozinha, entregas e Super Admin) roda
-o `LoginBackdrop` (`pages/LoginBackdrop.tsx`): `Particles` do React Bits
+o `LoginBackdrop` (`pages/auth/LoginBackdrop.tsx`): `Particles` do React Bits
 (`pages/reactbits/Particles.tsx`, passado do `ogl` para WebGL puro, sem dependência nova), poucos
 pontinhos na cor `--cm-brand-500` da loja e em `--cm-text-subtle`, com máscara que os afasta dos
 campos. O dono pediu **minimalista**: a aurora com grade e brilho (0.146) foi achada carregada e
@@ -502,7 +502,7 @@ ela era alargada e medida no lugar dele (0.202.1, pedido espremido no chat). Abe
 
 ## Janela da mesa (Salão e PDV)
 
-`features/salon/TabModal.tsx` (classes `tabm*` em `pages/salon.css`; 0.231.2, pedido do David:
+`features/salon/TabModal.tsx` (classes `tabm*` em `pages/tables/salon.css`; 0.231.2, pedido do David:
 "mais entendível e minimalista"). Título "Mesa X · comanda N · aberta às HH:MM" (no celular sem a
 hora). Com o contêiner `tabm` ≥ 720px, duas partes: **Pedidos** à esquerda (lista com linha fina,
 um pedido por bloco: número, hora e total na primeira linha, situação e pagamento com bolinha,
@@ -517,7 +517,7 @@ tela de receber, nunca um segundo botão "Receber / dividir".
 
 ## Personalizar salão (editor de mesas)
 
-`features/TableEditor.tsx` (`table-editor.css`, prefixo `te-`; refeito na 0.211.5 porque o David
+`features/salon/TableEditor.tsx` (`table-editor.css`, prefixo `te-`; refeito na 0.211.5 porque o David
 achou ruim a janela "Adicionar mesas" por cima do "Personalizar salão"). **Nunca janela em cima de
 janela:** a partir de 901px o corpo vira duas colunas (`.te[data-split]`): o salão à esquerda
 (números num quadro só `te-stats`, grupos por área com título cinza, cartões `te-card` com a
@@ -529,7 +529,7 @@ vermelho suave no fim do formulário, com confirmação no próprio painel.
 
 ## Clientes (lista e ficha)
 
-`pages/CustomersPage.tsx` + `pages/customers/` (`customers.css`, prefixo `cl-`; pedido do David na
+`pages/customers/CustomersPage.tsx` + `pages/customers/` (`customers.css`, prefixo `cl-`; pedido do David na
 0.201). Topo e ficha usam o quadro de números `cl-kpis` (um quadro só, linha fina entre os números,
 2 por linha no estreito). A lista tem a coluna **Mais pede** (`topItem` da API) e "há X dias" no
 último pedido. A ficha abre na `SidePanel` larga (74% a partir de 1100px)
@@ -566,7 +566,7 @@ dd/mm ·" na linha do cartão (`periodEnd`, 0.267).
 
 ## Conta (restaurante)
 
-Tocar no nome no pé do menu abre a **tela Conta** (`pages/AccountPage.tsx`, `account.css`, prefixo
+Tocar no nome no pé do menu abre a **tela Conta** (`pages/account/AccountPage.tsx`, `account.css`, prefixo
 `acc`), não um menuzinho (pedido do David na 0.175). Topo: cartão com avatar redondo
 (a foto do perfil, `MyPhoto`; sem foto, as iniciais em `--cm-brand-100`; tocar abre Meus dados), nome, e-mail, papel · restaurante. Embaixo, grupos com título cinza semibold
 (Seu restaurante, Ajuda e novidades, Este aparelho, Segurança) e **blocos grandes** `acc-card`:
@@ -581,7 +581,7 @@ linhas, sem seta). Sair é o botão largo vermelho de linha fina no fim. Bloco n
 
 **Uso de IA** (0.269, pedido do David): bloco `uso-ia` em Seu restaurante (situação = quanto do
 limite do mês já foi, bolinha âmbar a partir de 80% e vermelha no fim) que abre a tela
-`/conta/uso-ia` (`pages/AiUsagePage.tsx`, `ai-usage.css`, prefixo `aiu`): voltar para Conta,
+`/conta/uso-ia` (`pages/ai/AiUsagePage.tsx`, `ai-usage.css`, prefixo `aiu`): voltar para Conta,
 `Segmented` do período, cartão do limite com o número grande (`data-level` ok/warn/bad pelos tokens
 `--cm-warning`/`--cm-danger`) e a `Progress`, e os gráficos do Financeiro (`KpiStrip`, `HBars` das
 partes e das pessoas, `DayBars` com `format` de tokens; `charts.tsx` aceita `format`, o padrão segue
@@ -620,7 +620,7 @@ fiado no PDV (o dono pediu para tirar). Tag Fiado laranja `#E8710A`.
 
 ## Reservas
 
-`pages/ReservationsPage.tsx` (`reservations.css`, prefixo `rv-`), no jeito da Agenda pessoal, mas
+`pages/reservations/ReservationsPage.tsx` (`reservations.css`, prefixo `rv-`), no jeito da Agenda pessoal, mas
 **sem painel do lado** (0.264.3, pedido do David: "retire esse calendário pequeno de canto"; antes
 era só Nova reserva + minicalendário). A agenda ocupa a largura toda e o topo é a grade `rv-head`:
 linha 1 = Hoje (`ghost`), setas e o período à esquerda; à direita a busca (lupa que abre o campo
@@ -644,7 +644,7 @@ vira fileira rolável) e **Envios** (tabela `cm-table` com reenviar e cancelar).
 
 ## Esqueci minha senha (telas de entrada)
 
-`pages/ForgotPassword.tsx` dentro do `AuthShell`: três tracinhos de passo (`forgot__steps`),
+`pages/auth/ForgotPassword.tsx` dentro do `AuthShell`: três tracinhos de passo (`forgot__steps`),
 título visível curto (`forgot__head`), o código em 6 caixas (`otp`, colar e o preenchimento do
 celular espalham os números; erro treme e fica vermelho) e a força da senha (`forgot__meter`).
 O link "Esqueci minha senha" fica à direita, logo abaixo do campo da senha (`ForgotLink`).
@@ -790,7 +790,7 @@ situação (bolinha, "dentro das regras/perto do limite/fora das regras", chave 
 roteiro de homologação numa lista numerada (`adm-chs__step`: número em círculo, visto verde quando
 feito, abre o como fazer e a observação; o próximo passo já vem aberto).
 
-No restaurante (Aplicativos de delivery, `pages/IntegrationsPage.tsx`, `integrations.css`, refeita
+No restaurante (Aplicativos de delivery, `pages/integrations/IntegrationsPage.tsx`, `integrations.css`, refeita
 na 0.198.5 porque o David achou feia): números do topo num quadro só (`intg-overview`: recebendo,
 lojas, pausadas, falhas), grupo **Ligados** com um cartão largo por aplicativo com loja (`intg-ch`:
 cabeçalho `ChannelHead` = logo oficial `AppLogo` + nome + situação com bolinha embaixo, cada loja em `intg-store` com situação,
@@ -848,7 +848,7 @@ fecha o chat.
 
 ## Estoque (0.263, pedido do David: botões grandes)
 
-Nada de botão de 30px nas telas do Estoque (`pages/stock.css`, seção "botões grandes"):
+Nada de botão de 30px nas telas do Estoque (`pages/stock/stock.css`, seção "botões grandes"):
 
 - **Ações da linha** num `<td className="cm-num st-act">` com `<div className="st-actions">`: 38px
   no computador e 44px com `pointer: coarse` (vence o `.cm-table td .cm-btn` de 30px), ícone 16;
@@ -996,7 +996,7 @@ tamanhos e comparar links e botões (o que muda é o jeito de mostrar, não o qu
   gerente, a linha do cadeado "Só gerentes mudam estes cadastros" no lugar do aviso azul.
 - **Menu** (tela `/mais`): o bloco da área mostra a situação agora (`status` do `FrameItem`/
   `FrameLink`, `AreaStatus`: texto + bolinha `ok` verde, `warn` âmbar, `bad` vermelha) no lugar
-  da linha fixa (`hint`). Os números saem de `useAreaStatus` (`features/nav-counts.ts`), que só
+  da linha fixa (`hint`). Os números saem de `useAreaStatus` (`features/shell/nav-counts.ts`), que só
   busca com o Menu aberto fora do notebook e fora do exemplo do site. Área nova com situação: uma
   chamada ali e a chave do caminho.
 - **Impressão:** busca da fila só "Pesquisar" (o que acha no `title`/`aria-label`) e botões de
@@ -1081,8 +1081,8 @@ volte com o "VO" (iniciais de "Você") nem com o panda solto sem círculo.
 
 ## IA do layout de impressão (0.233; refeita na 0.274)
 
-Conversa no canto da tela, pedido do David (`features/PrintTemplates.tsx`, classes `tpl-ai-fab` e
-`tpl-ai-dock` em `pages/printing.css`). Fechada é uma pílula laranja "Montar o papel com IA" presa
+Conversa no canto da tela, pedido do David (`features/printing/PrintTemplates.tsx`, classes `tpl-ai-fab` e
+`tpl-ai-dock` em `pages/printing/printing.css`). Fechada é uma pílula laranja "Montar o papel com IA" presa
 no canto de baixo à direita (no celular, acima da barra de abas); aberta é uma janela solta de
 400px com cabeçalho (ícone, nome da IA, "Mudando: <papel>" e fechar), a conversa e o campo
 embaixo. Vai pelo `createPortal` no `body` (z 50: acima do conteúdo, abaixo das janelas). Nunca
@@ -1119,7 +1119,7 @@ tempo real na prévia, não precisa aparecer a foto do cupom no chat"):**
 
 ## Editor visual dos modelos de impressão (0.278)
 
-Pedido do David: "tipo um Canva para cada modelo" (`features/print-visual/VisualEditor.tsx`,
+Pedido do David: "tipo um Canva para cada modelo" (`features/printing/VisualEditor.tsx`,
 `print-visual.css`, prefixo `pv-`). A aba tem, na mesma linha, o `Segmented` dos papéis e o do
 jeito de editar (**Visual** | **Código**, um só para os quatro papéis). No Visual a área mede a si
 mesma (`container: pv`): **estilos prontos** numa faixa em cima (cartão com a miniatura do papel

@@ -15,7 +15,7 @@ import {
 } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { rowClick } from '../../features/list-view';
-import { SelectField } from '../../features/forms';
+import { SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
 import { kindWhere, MENU_KIND, type MenuDef } from './menu-data';

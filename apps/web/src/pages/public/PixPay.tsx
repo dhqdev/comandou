@@ -1,7 +1,7 @@
 import { PIX_KEY_TYPE_LABELS, type PixKeyType } from '@comandou/shared';
 import { Check, Copy, FileText, ImageUp, Loader2, RefreshCw } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { copyText, PixQr } from '../../features/PixQr';
+import { copyText, PixQr } from '../../features/payments/PixQr';
 import { ApiError } from '../../lib/api';
 import { brl } from '../../lib/money';
 import './pixpay.css';

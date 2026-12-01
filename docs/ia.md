@@ -145,7 +145,7 @@ ou o gerente fala com a Comandou".
 
 ## Onde ver o uso
 
-- **Restaurante: Conta › Uso de IA** (`/conta/uso-ia`, `pages/AiUsagePage.tsx`; administrador e
+- **Restaurante: Conta › Uso de IA** (`/conta/uso-ia`, `pages/ai/AiUsagePage.tsx`; administrador e
   gerente, `plan:read`): quanto do limite do mês já foi, tokens e vezes no período (este mês, mês
   passado ou desde o início), as partes do sistema que mais usam, quem mais usou ("Atendimento
   automático (WhatsApp)" quando não há pessoa) e os últimos 30 dias. Sem valores em dinheiro. A

@@ -21,7 +21,7 @@ import {
   type ListSort,
   type ListTab,
 } from '../../features/list-view';
-import { fmtQty, SelectField } from '../../features/forms';
+import { fmtQty, SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import type { StockFactor, StockItem, StockUnit } from '../../lib/types';
 import { StockHead, UNITS, useStockItems } from './common';

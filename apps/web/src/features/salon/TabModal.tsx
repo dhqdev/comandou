@@ -12,25 +12,25 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, DetailPanel, EmptyState, Modal, useToast, Skeleton } from '../../design-system';
 import { useCan } from '../../app/auth';
-import { NewSaleModal } from '../NewSaleModal';
-import { OrderDetailModal } from '../OrderDetailModal';
-import { PaymentModal } from '../PaymentModal';
-import { PixReceiptChip } from '../PixReceipt';
-import { TabPixHistory, TabPixPanel, TabReceiptModal, useTabReceipts } from '../TableCalls';
-import { ReceiptPreview } from '../ReceiptPreview';
+import { NewSaleModal } from '../orders/NewSaleModal';
+import { OrderDetailModal } from '../orders/OrderDetailModal';
+import { PaymentModal } from '../payments/PaymentModal';
+import { PixReceiptChip } from '../payments/PixReceipt';
+import { TabPixHistory, TabPixPanel, TabReceiptModal, useTabReceipts } from './TableCalls';
+import { ReceiptPreview } from '../printing/ReceiptPreview';
 import {
   ORDER_STATUS_LABELS,
   PAYMENT_STATUS_LABEL,
   PAYMENT_STATUS_TONE,
   STATUS_TONE,
   time,
-} from '../format';
+} from '../ui/format';
 import { api } from '../../lib/api';
 import { isOfflineResult } from '../../lib/offline';
 import { brl } from '../../lib/money';
 import { useRealtime } from '../../lib/realtime';
 import type { DiningTable, Tab } from '../../lib/types';
-import '../../pages/salon.css';
+import '../../pages/tables/salon.css';
 
 const pct = (v: string) => `${Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
 

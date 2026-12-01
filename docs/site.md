@@ -231,7 +231,7 @@ mais bonito com IA e trocar depois nas configurações.
   `assets/ai/melhorar-logo.md`, modelo de imagem do Super Admin, pago pela chave do sistema na
   etapa `logo` de `CREATION_STEPS`). O cartão mostra Original × Com IA e a pessoa escolhe; falhou
   ou passou do limite (5 a cada 10 minutos por IP), fica o original sem travar a conversa. Depois,
-  em Loja online › Aparência, o botão **Melhorar com IA** (`features/LogoAi.tsx`,
+  em Loja online › Aparência, o botão **Melhorar com IA** (`features/media/LogoAi.tsx`,
   `POST /catalog-ai/logo`, fonte `logo_polish` na parte "Fotos dos itens e logo").
 - **O panda constrói a loja (0.287.1, pedido do David: "como se ele estivesse realmente
   construindo"):** `useBuildBeat` (em `BuildScene.tsx`) anda a obra sozinho (~1,4 s por etapa:

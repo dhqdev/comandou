@@ -16,9 +16,9 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { Link } from 'react-router';
 import { useAuth } from '../../app/auth';
 import { Alert, Bone, Button, Segmented, Skeleton, Spinner, TextField } from '../../design-system';
-import { dateTime } from '../../features/format';
-import { SelectField } from '../../features/forms';
-import { SidePanel } from '../../features/SidePanel';
+import { dateTime } from '../../features/ui/format';
+import { SelectField } from '../../features/ui/forms';
+import { SidePanel } from '../../features/ui/SidePanel';
 import { api } from '../../lib/api';
 import { inDaysLabel } from '../../lib/birthday';
 import type { BirthdayOverview, BirthdaySettings } from '../../lib/types';

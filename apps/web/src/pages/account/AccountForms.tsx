@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useAuth } from '../../app/auth';
 import { Alert, Button, Modal, Select, TextField, useToast, Skeleton } from '../../design-system';
-import { MyPhotoField } from '../../features/MyPhoto';
+import { MyPhotoField } from '../../features/staff/MyPhoto';
 import { api } from '../../lib/api';
 import { UFS, maskDocument, maskPhone, onlyDigits } from '../../lib/br-format';
 

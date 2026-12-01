@@ -1,7 +1,13 @@
 import { MapPin, MessageCircle, MoreHorizontal, Navigation, Phone, Printer } from 'lucide-react';
 import { Button, DetailPanel, Sheet } from '../../design-system';
-import { PAYMENT_METHOD_LABELS } from '../../features/format';
-import { channelText, minutesAgo, nextStep, stageOf, STAGES } from '../../features/order-flow';
+import { PAYMENT_METHOD_LABELS } from '../../features/ui/format';
+import {
+  channelText,
+  minutesAgo,
+  nextStep,
+  stageOf,
+  STAGES,
+} from '../../features/orders/order-flow';
 import { maskPhone } from '../../lib/br-format';
 import { brl } from '../../lib/money';
 import type { Order } from '../../lib/types';

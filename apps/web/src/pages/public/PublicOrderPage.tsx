@@ -28,8 +28,12 @@ import {
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Bone } from '../../design-system';
-import { CustomerLiveMap, DeliveryCode, type CustomerCourier } from '../../features/CustomerTrack';
-import { time } from '../../features/format';
+import {
+  CustomerLiveMap,
+  DeliveryCode,
+  type CustomerCourier,
+} from '../../features/delivery/CustomerTrack';
+import { time } from '../../features/ui/format';
 import { api, ApiError } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { BagArt, CookingArt, MotoboyArt, OrdersArt, PickupArt } from './art';

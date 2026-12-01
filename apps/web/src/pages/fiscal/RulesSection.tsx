@@ -28,7 +28,7 @@ import {
   HelpTip,
   Skeleton,
 } from '../../design-system';
-import { CheckField, SelectField, Tabs } from '../../features/forms';
+import { CheckField, SelectField, Tabs } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import type { FiscalRule, FiscalRulesResponse, FiscalSettings } from '../../lib/types';
 import { FiscalHead } from './common';

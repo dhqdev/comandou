@@ -16,12 +16,12 @@ import {
   HelpTip,
 } from '../../design-system';
 import { useCan } from '../../app/auth';
-import { CheckField, fmtQty, parseQtyInput, SelectField, Tabs } from '../../features/forms';
-import { ImagePicker } from '../../features/ImagePicker';
-import { PhotoTuneButton } from '../../features/PhotoTune';
-import { ItemPhotosCard, ItemReviewsCard } from '../../features/ItemShowcaseCards';
-import { fmtFactor, fmtPct } from '../../features/pricing';
-import { fmtCost, recipeStock, toMilli, valueCents } from '../../features/stock-math';
+import { CheckField, fmtQty, parseQtyInput, SelectField, Tabs } from '../../features/ui/forms';
+import { ImagePicker } from '../../features/media/ImagePicker';
+import { PhotoTuneButton } from '../../features/media/PhotoTune';
+import { ItemPhotosCard, ItemReviewsCard } from '../../features/store/ItemShowcaseCards';
+import { fmtFactor, fmtPct } from '../../features/stock/pricing';
+import { fmtCost, recipeStock, toMilli, valueCents } from '../../features/stock/stock-math';
 import { api, type Category, type Product } from '../../lib/api';
 import { brl, parseBrlInput } from '../../lib/money';
 import type {
@@ -45,7 +45,7 @@ import {
   type MenuDef,
   type OptionGroup,
 } from './menu-data';
-import '../stock.css';
+import '../stock/stock.css';
 import { ITEM_HELP } from '../../features/help/menu-help';
 import { TourButton } from '../../features/tour/PageTour';
 

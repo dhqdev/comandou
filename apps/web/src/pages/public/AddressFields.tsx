@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { ReactNode, useEffect, useRef } from 'react';
-import { StreetHits } from '../../features/StreetHits';
+import { StreetHits } from '../../features/address/StreetHits';
 import { maskCep, useCepAutofill } from '../../lib/cep';
 import { Field } from './ui';
 

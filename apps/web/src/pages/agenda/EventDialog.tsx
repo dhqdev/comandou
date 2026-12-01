@@ -1,10 +1,10 @@
 import { BellRing, Check, HandCoins, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Alert, Button, Modal, TextField, useToast } from '../../design-system';
-import { CheckField, SelectField } from '../../features/forms';
+import { CheckField, SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
-import { localPhone } from '../../features/FiadoDialog';
+import { localPhone } from '../../features/payments/FiadoDialog';
 import {
   AgendaEvent,
   AgendaSettings,

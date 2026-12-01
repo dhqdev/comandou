@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { useAuth } from '../app/auth';
-import type { CourierEarningsData } from '../features/CourierEarnings';
-import { DriverPanel } from '../features/DriverPanel';
-import type { DriverData, HistoryPage } from '../features/DriverTabs';
+import type { CourierEarningsData } from '../features/delivery/CourierEarnings';
+import { DriverPanel } from '../features/delivery/DriverPanel';
+import type { DriverData, HistoryPage } from '../features/delivery/DriverTabs';
 import { api } from '../lib/api';
 import { useRealtime } from '../lib/realtime';
 import { useArrivalSound } from '../lib/sounds';

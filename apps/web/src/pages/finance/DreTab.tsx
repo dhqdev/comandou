@@ -11,7 +11,7 @@ import { Download } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Alert, Button, Card, Skeleton } from '../../design-system';
-import { fmtDate, Tabs } from '../../features/forms';
+import { fmtDate, Tabs } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useLiveData } from '../../lib/realtime';

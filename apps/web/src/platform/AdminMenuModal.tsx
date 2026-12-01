@@ -1,7 +1,7 @@
 import { Send, Trash2 } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Modal, Skeleton, TextField, useToast } from '../design-system';
-import { SelectField } from '../features/forms';
+import { SelectField } from '../features/ui/forms';
 import { api } from '../lib/api';
 import { formatPhone } from './wa-phone';
 

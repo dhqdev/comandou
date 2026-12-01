@@ -225,6 +225,9 @@ apps/
     db/migrations/    SQL versionado (tabelas, RLS, permissões)
     test/             testes de integração e ponta a ponta
   web/                React + PWA (restaurante, cardápio online e painel Super Admin), e2e/ com Playwright
+    src/pages/<área>/   telas do restaurante, uma pasta por área (pdv, stock, finance…)
+    src/features/<assunto>/  peças usadas por várias telas (payments, orders, delivery…)
+    src/design-system/  botões, modais e tokens; src/platform/ é o Super Admin, src/site/ o site
   whatsapp-gateway/   serviço separado do WhatsApp por QR Code
 packages/
   shared/             regras comuns: dinheiro, papéis e permissões, planos, Novidades
@@ -233,7 +236,7 @@ tools/
   load/               testes de carga
 infrastructure/       Dockerfiles, Nginx, Traefik, stack do Swarm, backups e alertas
 scripts/              instalação, checagem pré-produção, saúde
-docs/                 arquitetura, decisões (ADR), operação, deploy, testes
+docs/                 arquitetura, decisões (ADR), operação, deploy, testes; auditorias/ datadas
 ```
 
 ## Documentação
@@ -242,7 +245,7 @@ docs/                 arquitetura, decisões (ADR), operação, deploy, testes
 - [Desenvolvimento local](docs/development.md) · [Testes](docs/testing.md) · [Carga](docs/load-testing.md)
 - [Financeiro: fechamento, conciliação e DRE](docs/financeiro.md) · [Site público e teste grátis](docs/site.md) · [E-mail (Resend)](docs/email.md) · [Contratos](docs/contratos.md) · [Cobrança](docs/cobranca.md) · [WhatsApp com muitos restaurantes](docs/whatsapp.md) · [Agenda](docs/agenda.md) · [Reservas](docs/reservas.md) · [IA: modelos, assistente e uso](docs/ia.md) · [IA nas fotos dos itens](docs/ia-fotos.md)
 - [Aplicativos de delivery: como ligar e problemas comuns](docs/delivery-apps.md) · [Desenho dos canais (ADR 0015)](docs/decisions/0015-canais-de-delivery.md)
-- [Credenciais: todas as chaves e como conseguir](docs/credenciais.md) · [Instalação](docs/install.md) · [Deploy](docs/deploy.md) · [Operação](docs/operations.md) · [Backups e restauração](docs/backups.md) · [Segurança](docs/security.md) · [Auditoria de 2026-11](docs/auditoria-2026-11.md) · [Auditoria das integrações e da nota fiscal](docs/auditoria-integracoes-2026-11.md) · [Comparativo com os concorrentes](docs/comparativo-concorrentes.md) · [CrowdSec](docs/crowdsec.md)
+- [Credenciais: todas as chaves e como conseguir](docs/credenciais.md) · [Instalação](docs/install.md) · [Deploy](docs/deploy.md) · [Operação](docs/operations.md) · [Backups e restauração](docs/backups.md) · [Segurança](docs/security.md) · [Auditoria de 2026-11](docs/auditorias/auditoria-2026-11.md) · [Auditoria das integrações e da nota fiscal](docs/auditorias/auditoria-integracoes-2026-11.md) · [Comparativo com os concorrentes](docs/comparativo-concorrentes.md) · [CrowdSec](docs/crowdsec.md)
 
 ## Licença
 

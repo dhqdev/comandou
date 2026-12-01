@@ -2,7 +2,7 @@ import { PRICE_ADJUST_MAX, PRICE_ADJUST_MIN, type PriceRounding } from '@comando
 import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Modal, TextField, HelpScope } from '../../design-system';
-import { SelectField } from '../../features/forms';
+import { SelectField } from '../../features/ui/forms';
 import { MENUS_HELP } from '../../features/help/menu-help';
 import { api, type Category } from '../../lib/api';
 import { brl } from '../../lib/money';

@@ -52,8 +52,8 @@ import '../app/shell.css';
 import '../app/ops.css';
 import './admin.css';
 import { isStandalone, promptInstall } from './pwa';
-import { ForgotLink, ForgotPassword } from '../pages/ForgotPassword';
-import { AuthShell, deskFocus, PasswordField } from '../pages/AuthShell';
+import { ForgotLink, ForgotPassword } from '../pages/auth/ForgotPassword';
+import { AuthShell, deskFocus, PasswordField } from '../pages/auth/AuthShell';
 import { lazyPage, preloadPages } from '../lib/lazy-page';
 import { PageLoading } from '../app/PageLoading';
 

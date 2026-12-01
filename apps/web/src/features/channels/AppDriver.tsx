@@ -12,7 +12,7 @@ import { Button, TextField, useToast } from '../../design-system';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useDebounced, useRealtime } from '../../lib/realtime';
-import { SelectField } from '../forms';
+import { SelectField } from '../ui/forms';
 import './app-driver.css';
 
 /** Entregador do aplicativo para um pedido, como a API manda. */

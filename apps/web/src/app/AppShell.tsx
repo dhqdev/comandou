@@ -1,4 +1,4 @@
-import { BillingBanner } from '../features/BillingBanner';
+import { BillingBanner } from '../features/shell/BillingBanner';
 import {
   BarChart3,
   Briefcase,
@@ -54,10 +54,10 @@ import {
   setTheme,
   useDevice,
 } from '../design-system';
-import { useAreaStatus, useNavCounts } from '../features/nav-counts';
-import { GlobalSearch, GlobalSearchTrigger, useSearchHotkey } from '../features/GlobalSearch';
-import { NewsBell } from '../features/NewsBell';
-import { myPhotoUrl } from '../features/MyPhoto';
+import { useAreaStatus, useNavCounts } from '../features/shell/nav-counts';
+import { GlobalSearch, GlobalSearchTrigger, useSearchHotkey } from '../features/shell/GlobalSearch';
+import { NewsBell } from '../features/shell/NewsBell';
+import { myPhotoUrl } from '../features/staff/MyPhoto';
 import { openTeamChat, useChatUnread } from '../features/chat/TeamChat';
 import {
   openSupportInbox,
@@ -65,7 +65,7 @@ import {
   SupportChatHost,
   useSupportUnread,
 } from '../features/store-chat/SupportInbox';
-import { WelcomeTour, markTourSeen, tourSeen } from '../features/WelcomeTour';
+import { WelcomeTour, markTourSeen, tourSeen } from '../features/tour/WelcomeTour';
 import {
   OnboardingChat,
   markOnboardingSeen,
@@ -75,12 +75,12 @@ import { api } from '../lib/api';
 import { PageTourHost } from '../features/tour/PageTour';
 import { useSearchSpotlight } from '../lib/deep-link';
 import { rememberStaffApp } from '../lib/staff-app';
-import { PrintStatus } from '../features/PrintStatus';
-import { ConnectionSignal } from '../features/ConnectionSignal';
+import { PrintStatus } from '../features/printing/PrintStatus';
+import { ConnectionSignal } from '../features/shell/ConnectionSignal';
 import { OfflineBanner } from './OfflineBanner';
-import { TableServiceAlerts } from '../features/TableCalls';
+import { TableServiceAlerts } from '../features/salon/TableCalls';
 import { useHasUnseenRelease } from '../lib/releases';
-import { ChangePasswordModal } from '../pages/TeamPage';
+import { ChangePasswordModal } from '../pages/team/TeamPage';
 import { useInstallApp } from './InstallApp';
 import { useAuth } from './auth';
 import type { AccountTools } from './account-tools';
@@ -337,7 +337,7 @@ function readTabPicks(userId: string | undefined): string[] | null {
 
 /** Nova venda aberta pelo Vender das abas (carrega só no primeiro toque). */
 const NewSaleModal = lazy(() =>
-  import('../features/NewSaleModal').then((m) => ({ default: m.NewSaleModal })),
+  import('../features/orders/NewSaleModal').then((m) => ({ default: m.NewSaleModal })),
 );
 /** Avisa as telas que uma venda nova entrou (o PDV, a lista de pedidos e o Salão recarregam). */
 export const SALE_CREATED_EVENT = 'cm:sale-created';

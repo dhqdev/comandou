@@ -2,7 +2,7 @@ import { financeMonthName, toCents, type FinanceMonth } from '@comandou/shared';
 import { ChevronRight, LineChart } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, EmptyState, Segmented, Skeleton } from '../../design-system';
-import { fmtDate } from '../../features/forms';
+import { fmtDate } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { useLiveData } from '../../lib/realtime';
 import type { CashFlowDay, FinanceEntry, FinanceSummary } from '../../lib/types';

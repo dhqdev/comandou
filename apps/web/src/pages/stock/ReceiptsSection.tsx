@@ -26,7 +26,7 @@ import {
   type ListSort,
   type ListTab,
 } from '../../features/list-view';
-import { dateTime } from '../../features/format';
+import { dateTime } from '../../features/ui/format';
 import {
   fmtDate,
   fmtQty,
@@ -34,8 +34,8 @@ import {
   parseQtyInput,
   SelectField,
   todayIso,
-} from '../../features/forms';
-import { fmtCost } from '../../features/stock-math';
+} from '../../features/ui/forms';
+import { fmtCost } from '../../features/stock/stock-math';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useDebounced, useRealtime } from '../../lib/realtime';

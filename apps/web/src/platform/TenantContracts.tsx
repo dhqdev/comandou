@@ -16,9 +16,9 @@ import {
 } from 'lucide-react';
 import { FormEvent, useId, useState } from 'react';
 import { Alert, Button, Modal, TextField, useToast, Skeleton } from '../design-system';
-import { dateTime } from '../features/format';
+import { dateTime } from '../features/ui/format';
 import { api } from '../lib/api';
-import { addressLine, CepField } from '../features/CepField';
+import { addressLine, CepField } from '../features/address/CepField';
 import { brl, parseBrlInput } from '../lib/money';
 import { useLoad } from './OverviewPages';
 import { askGeo, SignaturePad } from './ContractSign';

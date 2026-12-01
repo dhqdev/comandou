@@ -3,7 +3,7 @@ import { RefreshCw, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, EmptyState, useToast, Skeleton } from '../../design-system';
 import { useCan } from '../../app/auth';
-import { fmtDate } from '../../features/forms';
+import { fmtDate } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useRealtime } from '../../lib/realtime';

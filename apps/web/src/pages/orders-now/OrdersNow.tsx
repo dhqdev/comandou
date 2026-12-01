@@ -13,7 +13,7 @@ import {
   useMedia,
   useToast,
 } from '../../design-system';
-import { OrderDetailModal } from '../../features/OrderDetailModal';
+import { OrderDetailModal } from '../../features/orders/OrderDetailModal';
 import {
   ageText,
   ageTone,
@@ -26,7 +26,7 @@ import {
   onBoard,
   STAGES,
   type StageKey,
-} from '../../features/order-flow';
+} from '../../features/orders/order-flow';
 import { OPEN_SEARCH_EVENT } from '../today/TodayPhone';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';

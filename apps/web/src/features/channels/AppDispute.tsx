@@ -12,7 +12,7 @@ import { Button, TextField, useToast } from '../../design-system';
 import { api } from '../../lib/api';
 import { brl, parseBrlInput } from '../../lib/money';
 import type { AppDispute } from '../../lib/types';
-import { SelectField } from '../forms';
+import { SelectField } from '../ui/forms';
 import { AcceptDeadline } from './AcceptDeadline';
 import './app-dispute.css';
 

@@ -14,13 +14,13 @@ import {
   Skeleton,
 } from '../design-system';
 import { mediaUrl } from '../lib/media';
-import { ORDER_STATUS_LABELS, STATUS_TONE, time } from '../features/format';
-import { sortTables } from '../features/table-state';
+import { ORDER_STATUS_LABELS, STATUS_TONE, time } from '../features/ui/format';
+import { sortTables } from '../features/salon/table-state';
 import { api } from '../lib/api';
 import { brl } from '../lib/money';
 import { useRealtime } from '../lib/realtime';
 import type { DiningTable, Order, Tab } from '../lib/types';
-import { SplitPicker } from '../features/PaymentModal';
+import { SplitPicker } from '../features/payments/PaymentModal';
 import '../app/ops.css';
 import { WaiterHead } from './common';
 

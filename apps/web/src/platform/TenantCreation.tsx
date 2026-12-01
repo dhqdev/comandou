@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Alert, Skeleton } from '../design-system';
-import { dateTime } from '../features/format';
+import { dateTime } from '../features/ui/format';
 import { useLoad } from './OverviewPages';
 import { Tag, Tile, levelFor } from './ui';
 

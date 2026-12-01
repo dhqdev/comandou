@@ -24,9 +24,9 @@ import {
   type ListSort,
   type ListTab,
 } from '../../features/list-view';
-import { dateTime } from '../../features/format';
-import { fmtQty, parseQtyInput, SelectField } from '../../features/forms';
-import { milliToQty, toMilli, valueCents } from '../../features/stock-math';
+import { dateTime } from '../../features/ui/format';
+import { fmtQty, parseQtyInput, SelectField } from '../../features/ui/forms';
+import { milliToQty, toMilli, valueCents } from '../../features/stock/stock-math';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useDebounced, useRealtime } from '../../lib/realtime';

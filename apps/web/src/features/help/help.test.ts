@@ -48,7 +48,7 @@ describe('ajuda dos campos', () => {
       ['pages/menu/MenusTab.tsx', menu.MENUS_HELP],
       ['pages/menu/MenuEditor.tsx', menu.MENUS_HELP],
       ['pages/fiscal/SettingsSection.tsx', fiscal.FISCAL_HELP],
-      ['features/FiscalCompanySetup.tsx', fiscal.FISCAL_HELP],
+      ['features/fiscal/FiscalCompanySetup.tsx', fiscal.FISCAL_HELP],
       ['pages/fiscal/RulesSection.tsx', fiscal.RULE_HELP],
       ['pages/fiscal/VoidsSection.tsx', fiscal.VOID_HELP],
       ['pages/fiscal/DocumentDetail.tsx', fiscal.DOC_HELP],

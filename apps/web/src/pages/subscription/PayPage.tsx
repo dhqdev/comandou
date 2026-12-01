@@ -6,7 +6,7 @@ import { useAuth, useCan } from '../../app/auth';
 import { Alert, Button, Skeleton, useToast } from '../../design-system';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
-import type { BillingView, Invoice, PayMethod } from '../PlanPage';
+import type { BillingView, Invoice, PayMethod } from './PlanPage';
 import { CardForm, type CardSaved } from './CardForm';
 import './pay.css';
 

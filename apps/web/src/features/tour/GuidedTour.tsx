@@ -3,7 +3,7 @@ import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 're
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router';
 import { Button, FrameItem, StoreMark } from '../../design-system';
-import '../welcome-tour.css';
+import './welcome-tour.css';
 
 /**
  * Motor do tour guiado: abre a tela de verdade, (se preciso) toca na aba certa, enquadra o

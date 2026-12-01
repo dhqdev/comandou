@@ -3,7 +3,7 @@
 Revisão da Etapa 7 (2026-10-22), feita sobre o código, a configuração e as dependências. Não
 houve teste de invasão por terceiros; recomendamos um antes de abrir para muitos clientes.
 
-> Revisão seguinte, com o e-mail próprio e a saída do n8n: [auditoria-2026-11.md](auditoria-2026-11.md).
+> Revisão seguinte, com o e-mail próprio e a saída do n8n: [auditoria-2026-11.md](auditorias/auditoria-2026-11.md).
 > Revisão com varredura automática de todas as rotas: [abaixo](#revisão-de-2026-11-18-0165).
 
 ## Como o sistema se protege

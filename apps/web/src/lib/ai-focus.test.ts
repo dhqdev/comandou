@@ -17,7 +17,7 @@ const SRC = join(__dirname, '..');
 const code = sources(SRC)
   .map((p) => readFileSync(p, 'utf8'))
   .join('\n');
-const account = readFileSync(join(SRC, 'pages', 'AccountPage.tsx'), 'utf8');
+const account = readFileSync(join(SRC, 'pages', 'account', 'AccountPage.tsx'), 'utf8');
 
 /** O id aparece num `data-search-id`, `searchId` ou `focusId` (ou é um bloco da Conta). */
 function exists(id: string): boolean {

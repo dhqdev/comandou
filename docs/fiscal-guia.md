@@ -143,7 +143,7 @@ e total grande):
   prévia boa apagada embaixo. Papel com mudança não salva ganha uma bolinha na aba; o Salvar só
   acende quando há o que salvar; **Voltar ao padrão** desfaz.
 - **Conversa com a IA** no canto da tela (botão "Montar o papel com IA" e "Montar com IA" no
-  cartão; `features/PrintTemplates.tsx`). Primeiro a pessoa escolhe o papel (Conferência, Via de
+  cartão; `features/printing/PrintTemplates.tsx`). Primeiro a pessoa escolhe o papel (Conferência, Via de
   entrega, Cozinha, Rodapé fiscal) e ele fica marcado na conversa; trocar a aba do editor troca o
   papel da conversa junto. A mudança aparece **só na aba Prévia**, com as linhas que mudaram
   piscando (`paper-diff.ts`); a conversa não repete o papel, e a mensagem traz **Salvar** e
@@ -222,4 +222,4 @@ como forma 20, crédito do Simples no CSOSN 101 e a taxa de serviço como base d
 
 Auditoria das integrações (0.198.1): nota parada em "processando" depois de reemitir uma NF-e,
 nota de homologação reaproveitada em produção e cupom impresso duas vezes foram corrigidos. Os
-pontos que seguem em aberto estão em [auditoria-integracoes-2026-11.md](auditoria-integracoes-2026-11.md).
+pontos que seguem em aberto estão em [auditoria-integracoes-2026-11.md](auditorias/auditoria-integracoes-2026-11.md).

@@ -11,9 +11,9 @@ import {
   TextField,
   useToast,
 } from '../../design-system';
-import { dateTime } from '../../features/format';
-import { parseCostInput } from '../../features/forms';
-import { fmtCost } from '../../features/stock-math';
+import { dateTime } from '../../features/ui/format';
+import { parseCostInput } from '../../features/ui/forms';
+import { fmtCost } from '../../features/stock/stock-math';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useDebounced, useRealtime } from '../../lib/realtime';

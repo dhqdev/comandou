@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Alert, Button, Modal, TextField, HelpScope } from '../../design-system';
-import { SelectField } from '../../features/forms';
+import { SelectField } from '../../features/ui/forms';
 import { CATEGORY_HELP } from '../../features/help/menu-help';
 import { api, type Category } from '../../lib/api';
 import type { Sector } from '../../lib/types';

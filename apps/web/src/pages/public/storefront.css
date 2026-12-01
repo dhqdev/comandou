@@ -3771,7 +3771,7 @@ html.sf-root {
   background: color-mix(in oklab, var(--cm-brand-800) 45%, var(--cm-surface-sunken));
 }
 
-/* Endereço com CEP: o resto (campo, lista de ruas) está em features/street-hits.css */
+/* Endereço com CEP: o resto (campo, lista de ruas) está em features/address/street-hits.css */
 .city-uf {
   display: grid;
   grid-template-columns: 1fr 72px;

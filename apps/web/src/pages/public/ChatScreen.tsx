@@ -13,7 +13,7 @@ import {
 import { FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { StoreMark, useToast, Skeleton } from '../../design-system';
-import { dateTime } from '../../features/format';
+import { dateTime } from '../../features/ui/format';
 import { ChatMessage, ChatPane, mergeMessages } from '../../features/store-chat/ChatKit';
 import { api, ApiError } from '../../lib/api';
 import { brl } from '../../lib/money';

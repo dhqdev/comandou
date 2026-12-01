@@ -25,7 +25,7 @@ import {
   useStoreIcon,
   type NeedItem,
 } from '../../design-system';
-import { NewsBell } from '../../features/NewsBell';
+import { NewsBell } from '../../features/shell/NewsBell';
 import {
   ageText,
   ageTone,
@@ -37,8 +37,8 @@ import {
   nextStep,
   onBoard,
   STAGES,
-} from '../../features/order-flow';
-import { useTabReceipts, useTableCalls, answerCall } from '../../features/TableCalls';
+} from '../../features/orders/order-flow';
+import { useTabReceipts, useTableCalls, answerCall } from '../../features/salon/TableCalls';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import type { CashSession, Order, StoreSettings } from '../../lib/types';

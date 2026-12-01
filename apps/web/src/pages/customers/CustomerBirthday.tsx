@@ -2,8 +2,8 @@ import { addLocalDays, BIRTHDAY_MONTHS, birthdayLabel } from '@comandou/shared';
 import { Cake, Gift } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, TextField } from '../../design-system';
-import { dateTime } from '../../features/format';
-import { SelectField } from '../../features/forms';
+import { dateTime } from '../../features/ui/format';
+import { SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import {
   birthdayForm,

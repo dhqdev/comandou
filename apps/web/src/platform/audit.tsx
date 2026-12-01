@@ -1,7 +1,7 @@
 import { SUBSCRIPTION_LABELS } from '@comandou/shared';
 import { useState } from 'react';
 import { Alert, Button, Modal, Skeleton } from '../design-system';
-import { dateTime } from '../features/format';
+import { dateTime } from '../features/ui/format';
 import { brl } from '../lib/money';
 import { useLoad } from './OverviewPages';
 import type { AuditRow, Plan } from './types';

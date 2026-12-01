@@ -7,7 +7,7 @@ import {
   parseCostInput,
   parseQtyInput,
   SelectField,
-} from '../../features/forms';
+} from '../../features/ui/forms';
 import {
   countStart,
   fmtCost,
@@ -15,7 +15,7 @@ import {
   toMilli,
   unitCostFromTotal,
   valueCents,
-} from '../../features/stock-math';
+} from '../../features/stock/stock-math';
 import { api } from '../../lib/api';
 import { parseBrlInput } from '../../lib/money';
 import type { StockItem, StockUnit } from '../../lib/types';

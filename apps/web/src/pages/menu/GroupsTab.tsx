@@ -15,9 +15,9 @@ import {
   HelpTip,
 } from '../../design-system';
 import { useCan } from '../../app/auth';
-import { ImagePicker } from '../../features/ImagePicker';
+import { ImagePicker } from '../../features/media/ImagePicker';
 import { rowClick } from '../../features/list-view';
-import { SelectField } from '../../features/forms';
+import { SelectField } from '../../features/ui/forms';
 import { api, type Product } from '../../lib/api';
 import { brl, parseBrlInput } from '../../lib/money';
 import { useRealtime } from '../../lib/realtime';

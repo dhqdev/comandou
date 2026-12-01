@@ -1,8 +1,8 @@
 import { useEffect, type ReactElement } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { Alert, AppSkeleton, StoreMark } from '../design-system';
-import { ComingSoonPage } from '../pages/ComingSoonPage';
-import { LoginPage } from '../pages/LoginPage';
+import { ComingSoonPage } from '../pages/common/ComingSoonPage';
+import { LoginPage } from '../pages/auth/LoginPage';
 import { AppShell } from './AppShell';
 import { AuthProvider, useAuth } from './auth';
 import { ROLE_HOME, ROUTE_PERMS } from './role-home';
@@ -18,11 +18,11 @@ import { inSandbox } from '../lib/sandbox';
  * separado no build.
  */
 const AccountPage = lazyPage(
-  () => import('../pages/AccountPage'),
+  () => import('../pages/account/AccountPage'),
   (m) => m.AccountPage,
 );
 const AiUsagePage = lazyPage(
-  () => import('../pages/AiUsagePage'),
+  () => import('../pages/ai/AiUsagePage'),
   (m) => m.AiUsagePage,
 );
 const AgendaPage = lazyPage(
@@ -30,31 +30,31 @@ const AgendaPage = lazyPage(
   (m) => m.AgendaPage,
 );
 const MenuPage = lazyPage(
-  () => import('../pages/MenuPage'),
+  () => import('../pages/menu/MenuPage'),
   (m) => m.MenuPage,
 );
 const TicketsPage = lazyPage(
-  () => import('../pages/TicketsPage'),
+  () => import('../pages/tickets/TicketsPage'),
   (m) => m.TicketsPage,
 );
 const CustomersPage = lazyPage(
-  () => import('../pages/CustomersPage'),
+  () => import('../pages/customers/CustomersPage'),
   (m) => m.CustomersPage,
 );
 const OnlineStorePage = lazyPage(
-  () => import('../pages/OnlineStorePage'),
+  () => import('../pages/online-store/OnlineStorePage'),
   (m) => m.OnlineStorePage,
 );
 const CashPage = lazyPage(
-  () => import('../pages/CashPage'),
+  () => import('../pages/cash/CashPage'),
   (m) => m.CashPage,
 );
 const DeliveriesPage = lazyPage(
-  () => import('../pages/DeliveriesPage'),
+  () => import('../pages/deliveries/DeliveriesPage'),
   (m) => m.DeliveriesPage,
 );
 const FinancePage = lazyPage(
-  () => import('../pages/FinancePage'),
+  () => import('../pages/finance/FinancePage'),
   (m) => m.FinancePage,
 );
 const FiscalPage = lazyPage(
@@ -62,43 +62,43 @@ const FiscalPage = lazyPage(
   (m) => m.FiscalPage,
 );
 const AiAgentPage = lazyPage(
-  () => import('../pages/AiAgentPage'),
+  () => import('../pages/ai/AiAgentPage'),
   (m) => m.AiAgentPage,
 );
 const WhatsAppPage = lazyPage(
-  () => import('../pages/WhatsAppPage'),
+  () => import('../pages/whatsapp/WhatsAppPage'),
   (m) => m.WhatsAppPage,
 );
 const IntegrationsPage = lazyPage(
-  () => import('../pages/IntegrationsPage'),
+  () => import('../pages/integrations/IntegrationsPage'),
   (m) => m.IntegrationsPage,
 );
 const PrintingPage = lazyPage(
-  () => import('../pages/PrintingPage'),
+  () => import('../pages/printing/PrintingPage'),
   (m) => m.PrintingPage,
 );
 const StockPage = lazyPage(
-  () => import('../pages/StockPage'),
+  () => import('../pages/stock/StockPage'),
   (m) => m.StockPage,
 );
 const TeamPage = lazyPage(
-  () => import('../pages/TeamPage'),
+  () => import('../pages/team/TeamPage'),
   (m) => m.TeamPage,
 );
 const KitchenPage = lazyPage(
-  () => import('../pages/KitchenPage'),
+  () => import('../pages/kitchen/KitchenPage'),
   (m) => m.KitchenPage,
 );
 const OrdersPage = lazyPage(
-  () => import('../pages/OrdersPage'),
+  () => import('../pages/orders/OrdersPage'),
   (m) => m.OrdersPage,
 );
 const PdvPage = lazyPage(
-  () => import('../pages/PdvPage'),
+  () => import('../pages/pdv/PdvPage'),
   (m) => m.PdvPage,
 );
 const PlanPage = lazyPage(
-  () => import('../pages/PlanPage'),
+  () => import('../pages/subscription/PlanPage'),
   (m) => m.PlanPage,
 );
 const PayPage = lazyPage(
@@ -106,23 +106,23 @@ const PayPage = lazyPage(
   (m) => m.PayPage,
 );
 const ReleasesPage = lazyPage(
-  () => import('../pages/ReleasesPage'),
+  () => import('../pages/account/ReleasesPage'),
   (m) => m.ReleasesPage,
 );
 const ReportsPage = lazyPage(
-  () => import('../pages/ReportsPage'),
+  () => import('../pages/reports/ReportsPage'),
   (m) => m.ReportsPage,
 );
 const ReservationsPage = lazyPage(
-  () => import('../pages/ReservationsPage'),
+  () => import('../pages/reservations/ReservationsPage'),
   (m) => m.ReservationsPage,
 );
 const SettingsPage = lazyPage(
-  () => import('../pages/SettingsPage'),
+  () => import('../pages/account/SettingsPage'),
   (m) => m.SettingsPage,
 );
 const TablesPage = lazyPage(
-  () => import('../pages/TablesPage'),
+  () => import('../pages/tables/TablesPage'),
   (m) => m.TablesPage,
 );
 const WaiterApp = lazyPage(
