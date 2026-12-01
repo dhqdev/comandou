@@ -7,10 +7,11 @@ import {
 } from '@comandou/shared';
 import { ChevronLeft, Heart, Minus, Plus, Trash2 } from 'lucide-react';
 import { ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { type MediaWidth, sizedMedia } from '../../lib/media-size';
 import { initials } from './store';
 import { useStore } from './context';
+import { menuPathOf } from './social-home';
 
 /**
  * Fotos que já apareceram nesta visita: voltam na hora, sem o fade de novo. Antes, cada volta ao
@@ -275,5 +276,15 @@ export function ScreenHeader({
       <h1>{title}</h1>
       <div className="screen-head__actions">{actions}</div>
     </header>
+  );
+}
+
+/** Link para o cardápio: `/pedir` ou, com o Início novo ligado, `/pedir/cardapio` (0.289). */
+export function MenuLink({ className, children }: { className?: string; children: ReactNode }) {
+  const { menu } = useStore();
+  return (
+    <Link className={className} to={menuPathOf(menu)}>
+      {children}
+    </Link>
   );
 }

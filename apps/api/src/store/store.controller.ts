@@ -284,6 +284,7 @@ const Settings = z
     tableSelfPickup: z.boolean(),
     tableAccount: z.boolean(),
     tableCoupons: z.boolean(),
+    socialHome: z.boolean(),
   })
   .partial()
   .refine((o) => Object.keys(o).length > 0, 'nada para atualizar');
@@ -305,6 +306,10 @@ const BannerFields = z.object({
   targetId: uuid.nullable(),
   active: z.boolean(),
   position: z.number().int().min(0).max(10_000),
+  videoId: uuid.nullable(),
+  startsAt: z.string().datetime({ offset: true }).nullable(),
+  endsAt: z.string().datetime({ offset: true }).nullable(),
+  audience: z.enum(['all', 'salao', 'delivery']),
 });
 const BannerCreate = BannerFields.partial().required({ title: true });
 const BannerUpdate = BannerFields.partial().refine(

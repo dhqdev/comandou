@@ -16,7 +16,7 @@ import {
   tableOrders,
 } from './store';
 import { OrdersArt } from './art';
-import { Photo } from './ui';
+import { Photo, MenuLink } from './ui';
 import './table-welcome.css';
 
 const TONE: Record<AccountOrder['step'], string> = {
@@ -98,9 +98,7 @@ function TableOrdersScreen() {
               <p>Escolha no cardápio e envie: o pedido aparece aqui com o andamento.</p>
             </>
           )}
-          <Link className="cta cta--inline" to="/pedir">
-            Ver o cardápio
-          </Link>
+          <MenuLink className="cta cta--inline">Ver o cardápio</MenuLink>
         </div>
       ) : (
         <>
@@ -172,9 +170,7 @@ function TableOrdersScreen() {
               </Link>
             )}
           </nav>
-          <Link className="cta cta--inline" to="/pedir">
-            Pedir mais
-          </Link>
+          <MenuLink className="cta cta--inline">Pedir mais</MenuLink>
         </>
       )}
     </div>
@@ -225,9 +221,7 @@ function OnlineOrdersScreen() {
             <OrdersArt live className="empty-state__art" />
             <strong>Nenhum pedido ainda</strong>
             <p>Quando você pedir com a conta aberta, o pedido aparece aqui.</p>
-            <Link className="cta cta--inline" to="/pedir">
-              Fazer um pedido
-            </Link>
+            <MenuLink className="cta cta--inline">Fazer um pedido</MenuLink>
           </div>
         ) : (
           <ul className="olist">

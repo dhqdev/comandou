@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.289.0',
+    date: '2026-12-01',
+    title: 'Início do cardápio no jeito de app, com vídeo nos banners',
+    summary:
+      'Primeira parte do cardápio social: um início com saudação, Salão ou Delivery, banners com foto ou vídeo, atalhos e os pontos do cliente, e o cardápio no botão do meio. Liga em Loja online › Funcionamento › Início do app do cliente.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Início no estilo de app (opcional): "Boa tarde, nome", a loja, a troca Salão/Delivery, o carrossel de ponta a ponta, os atalhos (reservar mesa, estou na mesa, pedir agora, meus pedidos), o pedido em andamento, Meus pontos, os destaques e as categorias.',
+      },
+      {
+        tag: 'novo',
+        text: 'Menu de baixo do Início novo: Início, Pedidos, o Cardápio no botão redondo do meio, Pontos e Você. O cardápio inteiro fica em /pedir/cardapio; na mesa (QR Code) o cardápio segue abrindo direto.',
+      },
+      {
+        tag: 'novo',
+        text: 'Banners com vídeo curto (MP4 ou MOV até 20 MB): toca sem som, em laço, só enquanto está na tela; a imagem do banner vira a capa enquanto carrega.',
+      },
+      {
+        tag: 'novo',
+        text: 'Banners com período no ar (começa e termina) e para quem aparecem no Início novo: todos, só Salão ou só Delivery.',
+      },
+    ],
+  },
+  {
     version: '0.288.0',
     date: '2026-11-30',
     title: 'Novo jeito do app no celular, no tablet e no notebook',

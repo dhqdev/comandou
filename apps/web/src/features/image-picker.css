@@ -20,10 +20,12 @@
   border-color: var(--cm-brand-500);
   color: var(--cm-brand-700);
 }
-.imgpick__btn:has(img) {
+.imgpick__btn:has(img),
+.imgpick__btn:has(video) {
   border-style: solid;
   border-color: var(--cm-border);
 }
+.imgpick__btn video,
 .imgpick__btn img {
   position: absolute;
   inset: 0;

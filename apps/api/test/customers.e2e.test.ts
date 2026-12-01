@@ -436,6 +436,83 @@ describe('Personalização do cardápio', () => {
     expect((await admin.get('/store/banners').expect(200)).body).toHaveLength(1);
   });
 
+  it('Início novo, banner com vídeo, período e para quem aparece (0.289)', async () => {
+    // Vídeo: MP4 de mentira (só o "ftyp" que a assinatura confere) e um arquivo qualquer.
+    const mp4 = Buffer.concat([
+      Buffer.from([0, 0, 0, 0x18]),
+      Buffer.from('ftypmp42'),
+      randomBytes(4000),
+    ]);
+    const up = (body: Buffer, type: string, who = staff.adminA, host = HOST_A) =>
+      http
+        .post('/api/v1/videos?w=1080&h=1080')
+        .set('Host', host)
+        .set('Cookie', who)
+        .set(CSRF)
+        .set('Content-Type', type)
+        .send(body);
+    expect((await up(Buffer.from('não é vídeo'), 'video/mp4')).status).toBe(422);
+    expect((await up(mp4, 'video/mp4', staff.waiterA)).status).toBe(403);
+    const v = await up(mp4, 'video/mp4');
+    expect(v.status).toBe(201);
+    expect(v.body.url).toBe(`/api/v1/videos/${v.body.id}`);
+
+    // Serve inteiro e em pedaços (o iPhone pede assim); outro restaurante não vê.
+    const whole = await http.get(v.body.url).set('Host', HOST_A).expect(200);
+    expect(whole.headers['content-type']).toBe('video/mp4');
+    expect(whole.headers['accept-ranges']).toBe('bytes');
+    expect(Number(whole.headers['content-length'])).toBe(mp4.length);
+    const part = await http
+      .get(v.body.url)
+      .set('Host', HOST_A)
+      .set('Range', 'bytes=4-11')
+      .expect(206);
+    expect(part.headers['content-range']).toBe(`bytes 4-11/${mp4.length}`);
+    expect(Buffer.from(part.body as Buffer).toString('ascii')).toBe('ftypmp42');
+    await http.get(v.body.url).set('Host', HOST_A).set('Range', `bytes=${mp4.length}-`).expect(416);
+    await http.get(v.body.url).set('Host', HOST_B).expect(404);
+
+    // Vídeo de outro restaurante não entra no banner.
+    const vb = await up(mp4, 'video/mp4', staff.adminB, HOST_B);
+    await admin.send('post', '/store/banners', { title: 'De B', videoId: vb.body.id }).expect(404);
+    await admin
+      .send('post', '/store/banners', {
+        title: 'Período ao contrário',
+        startsAt: '2030-01-02T00:00:00Z',
+        endsAt: '2030-01-01T00:00:00Z',
+      })
+      .expect(422);
+    const salao = await admin
+      .send('post', '/store/banners', {
+        title: 'Vídeo do salão',
+        videoId: v.body.id,
+        audience: 'salao',
+      })
+      .expect(201);
+    await admin
+      .send('post', '/store/banners', { title: 'Ainda não', startsAt: '2099-01-01T00:00:00Z' })
+      .expect(201);
+    await admin
+      .send('post', '/store/banners', { title: 'Já passou', endsAt: '2001-01-01T00:00:00Z' })
+      .expect(201);
+
+    await admin.send('patch', '/store/settings', { socialHome: true }).expect(200);
+    const m = (await c.get('/store').expect(200)).body;
+    expect(m.appearance.socialHome).toBe(true);
+    const titles = m.banners.map((b: { title: string }) => b.title);
+    expect(titles).toContain('Vídeo do salão');
+    expect(titles).not.toContain('Ainda não');
+    expect(titles).not.toContain('Já passou');
+    expect(m.banners.find((b: { id: string }) => b.id === salao.body.id)).toMatchObject({
+      audience: 'salao',
+      videoUrl: v.body.url,
+    });
+    // A lista do painel mostra todos, com o período.
+    const all = (await admin.get('/store/banners').expect(200)).body as { title: string }[];
+    expect(all.map((b) => b.title)).toEqual(expect.arrayContaining(['Ainda não', 'Já passou']));
+    await admin.send('patch', '/store/settings', { socialHome: false }).expect(200);
+  });
+
   it('restaurante pode desligar as contas', async () => {
     await admin.send('patch', '/store/settings', { accountsEnabled: false }).expect(200);
     await c

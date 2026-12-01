@@ -95,6 +95,8 @@ export interface PublicMenu {
     /** Aba Perfil no cardápio da mesa e os cupons da conta no pedido da mesa. */
     tableAccount?: boolean;
     tableCoupons?: boolean;
+    /** Início no estilo de rede social (só no cardápio online). */
+    socialHome?: boolean;
     /** Conversa com a loja pelo cardápio (no lugar do WhatsApp). */
     chatEnabled: boolean;
   };
@@ -142,6 +144,10 @@ export interface PublicBanner {
   tag: string | null;
   cta: string | null;
   imageUrl: string | null;
+  /** Vídeo curto que toca no lugar da imagem (a imagem é a capa enquanto carrega). */
+  videoUrl?: string | null;
+  /** Início novo: todos, só Salão ou só Delivery (sem o campo, todos). */
+  audience?: 'all' | 'salao' | 'delivery';
   targetType: 'none' | 'product' | 'category';
   targetId: string | null;
 }

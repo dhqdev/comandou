@@ -172,7 +172,7 @@ const when = (startsAt: string, timeZone?: string) =>
   });
 
 /** Atalho "Reservar mesa" na tela inicial do cardápio (só se o restaurante aceita reservas). */
-export function ReserveCard() {
+export function ReserveCard({ quick = false }: { quick?: boolean }) {
   const cfg = useReservationConfig();
   const { account } = useStore();
   const mine = useAccountReservations(!!account?.customer);
@@ -186,6 +186,18 @@ export function ReserveCard() {
       : null;
   if (!cfg?.enabled && !own) return null;
   const opts = { timeZone: cfg?.timeZone ?? own?.timeZone } as const;
+  if (quick)
+    // Atalho do Início novo (0.289): botão na faixa de atalhos.
+    return (
+      <Link className="so-quick__btn" to={next ? next.to : '/pedir/reservar'}>
+        <CalendarDays size={19} aria-hidden />
+        <span>
+          {next
+            ? `Reserva ${new Date(next.startsAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', ...opts })}`
+            : 'Reservar mesa'}
+        </span>
+      </Link>
+    );
   return (
     <Link className="sf-tile rsv-tile" to={next ? next.to : '/pedir/reservar'}>
       <ReserveArt live className="sf-tile__art" />

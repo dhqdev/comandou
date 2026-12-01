@@ -60,6 +60,7 @@ import { AccountPrivacyController, StaffPrivacyController } from '../store/priva
 import { PrivacyService } from '../store/privacy.service';
 import { CustomerMailService } from '../store/customer-mail.service';
 import { MediaController, StoreController } from '../store/store.controller';
+import { StoreVideosController } from '../store/store-videos.controller';
 import { PixReceiptsController } from '../store/pix.controller';
 import { PixService } from '../store/pix.service';
 import { StoreService } from '../store/store.service';
@@ -120,6 +121,7 @@ import { OrdersService } from './orders.service';
     BirthdaysController,
     StoreController,
     MediaController,
+    StoreVideosController,
     AccountController,
     AccountPrivacyController,
     StaffPrivacyController,

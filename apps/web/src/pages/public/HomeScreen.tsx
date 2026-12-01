@@ -62,13 +62,13 @@ import { ReserveCard } from './ReservationScreens';
 import { AtTableTile } from './AtTableTile';
 import { TableWelcome } from './TableWelcome';
 import { productGlyph } from './food-glyph';
-import { HeartButton, Photo } from './ui';
+import { HeartButton, Photo, MenuLink } from './ui';
 
 /** Produto sem escolha obrigatória pode ir direto para a sacola pelo "+" (por peso abre o item). */
 const quickAddable = (p: PublicProduct) =>
   !p.soldOut && !p.soldByWeight && p.optionGroups.every((g) => g.minSelect === 0);
 
-function useOpenProduct() {
+export function useOpenProduct() {
   const navigate = useNavigate();
   return (p: PublicProduct, card?: HTMLElement | null) => {
     const img = card?.querySelector<HTMLElement>('.ph');
@@ -195,7 +195,7 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
 }
 
 /** Grade de produtos; `ranked` vira a fileira de lado com 1, 2, 3 nas fotos (Mais pedidos). */
-function ProductGrid({ list, ranked = false }: { list: PublicProduct[]; ranked?: boolean }) {
+export function ProductGrid({ list, ranked = false }: { list: PublicProduct[]; ranked?: boolean }) {
   return (
     <div className={ranked ? 'pgrid pgrid--rail' : 'pgrid'}>
       {list.map((p, i) => (
@@ -209,29 +209,31 @@ function ProductGrid({ list, ranked = false }: { list: PublicProduct[]; ranked?:
  * Banners que dão a volta sem fim (para os dois lados) e trocam sozinhos a cada 5 s. Sem
  * promoção cadastrada, a capa da loja ocupa o lugar (parada, sem os pontinhos).
  */
-function Banners({
+export function Banners({
   banners,
   cover,
   name,
   onPick,
+  className = '',
 }: {
   banners: PublicBanner[];
   cover: string | null;
   name: string;
   onPick(b: PublicBanner): void;
+  className?: string;
 }) {
   const [cur, setCur] = useState(0);
   const onIndex = useCallback((i: number) => setCur(i), []);
   if (!banners.length)
     return cover ? (
-      <section className="banners banners--cover">
+      <section className={`banners banners--cover ${className}`}>
         <div className="banner banner--cover" data-img="">
           <img src={cover} alt={name} className="banner__img" />
         </div>
       </section>
     ) : null;
   return (
-    <section className="banners">
+    <section className={`banners ${className}`}>
       <LoopRail
         className="banners__rail"
         label="Promoções"
@@ -244,13 +246,17 @@ function Banners({
           <button
             type="button"
             className="banner"
-            data-img={b.imageUrl ? '' : undefined}
+            data-img={b.imageUrl || b.videoUrl ? '' : undefined}
             style={{ '--i': i } as CSSProperties}
             onClick={() => onPick(b)}
             disabled={b.targetType === 'none'}
             tabIndex={copy ? -1 : undefined}
           >
-            {b.imageUrl && <img src={b.imageUrl} alt="" className="banner__img" loading="lazy" />}
+            {b.videoUrl ? (
+              <BannerVideo src={b.videoUrl} poster={b.imageUrl} />
+            ) : (
+              b.imageUrl && <img src={b.imageUrl} alt="" className="banner__img" loading="lazy" />
+            )}
             <span className="banner__text">
               {b.tag && <span className="banner__tag">{b.tag}</span>}
               <strong>{b.title}</strong>
@@ -268,6 +274,41 @@ function Banners({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Vídeo do banner: sem som, em laço, só enquanto está na tela (fora dela, pausa e não gasta a
+ * internet do cliente). Com "reduzir movimento", fica parado na capa.
+ */
+function BannerVideo({ src, poster }: { src: string; poster: string | null }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || reducedMotion() || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting && e.intersectionRatio > 0.6) void v.play().catch(() => undefined);
+        else v.pause();
+      },
+      { threshold: [0, 0.6, 1] },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <video
+      ref={ref}
+      className="banner__img banner__video"
+      src={src}
+      poster={poster ?? undefined}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      aria-hidden
+      tabIndex={-1}
+    />
   );
 }
 
@@ -300,7 +341,7 @@ function refine(list: PublicProduct[], f: Filters) {
 }
 
 /** Horário, entrega, retirada, mínimo e endereço da loja ("Mais informações"). */
-function StoreInfo({ open, onClose }: { open: boolean; onClose(): void }) {
+export function StoreInfo({ open, onClose }: { open: boolean; onClose(): void }) {
   const { menu, table } = useStore();
   const r = menu.restaurant;
   const s = menu.store;
@@ -459,7 +500,7 @@ function FilterSheet({
  * David, 0.270). `isOpen` já vem do servidor com o horário de funcionamento e a pausa da loja.
  * Aberta: pontinho verde com uma onda que se espalha devagar; fechada: pontinho cinza parado.
  */
-function OpenBadge({ open }: { open: boolean }) {
+export function OpenBadge({ open }: { open: boolean }) {
   return (
     <span className="hm-open" data-open={open || undefined} role="status">
       <i className="hm-open__dot" aria-hidden />
@@ -601,7 +642,7 @@ function AppTop({ onInfo }: { onInfo(): void }) {
 }
 
 /** Ícone do WhatsApp (traço simples, na cor do texto). */
-function WaIcon() {
+export function WaIcon() {
   return (
     <svg className="hm-wa__icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden>
       <path
@@ -1149,9 +1190,7 @@ export function FavoritesScreen() {
           <FavoritesArt live className="empty-state__art" />
           <strong>Nenhum favorito ainda</strong>
           <p>Toque no coração de um prato.</p>
-          <Link className="cta cta--inline" to="/pedir">
-            Ver o cardápio
-          </Link>
+          <MenuLink className="cta cta--inline">Ver o cardápio</MenuLink>
         </div>
       ) : (
         <div className="pgrid">

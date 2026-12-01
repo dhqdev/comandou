@@ -13,6 +13,8 @@ export interface MagicTab {
   icon: LucideIcon;
   end?: boolean;
   badge: number;
+  /** Botão redondo do meio (o Cardápio do Início novo, 0.289). */
+  center?: boolean;
 }
 
 /** Aba aberta para o caminho atual (as de baixo também valem para as telas dentro delas). */
@@ -46,6 +48,7 @@ export function MagicNav({
             end={t.end}
             className="mnav__item"
             data-on={i === idx || undefined}
+            data-center={t.center || undefined}
           >
             <span className="mnav__icon">
               <t.icon size={21} aria-hidden strokeWidth={i === idx ? 2.3 : 2} />

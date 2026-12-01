@@ -167,6 +167,8 @@ const PUBLIC_TENANT_ROUTES = [
   'POST /api/v1/store/table/:tableId/pay/cancel',
   'GET /api/v1/tenant',
   'GET /api/v1/track/:token',
+  // Vídeos dos banners do cardápio (0.289): públicos como as fotos, só leitura em pedaços.
+  'GET /api/v1/videos/:id',
 ];
 
 /** Rotas sem restaurante e sem a guarda do painel: cada uma confere um token próprio ou é aberta. */

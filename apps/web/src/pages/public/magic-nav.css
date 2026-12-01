@@ -80,3 +80,29 @@
   left: 30px;
   box-shadow: 0 0 0 2px var(--cm-surface);
 }
+
+/* Início no estilo de app (0.289): o Cardápio é o botão redondo do meio, na cor da loja, que sobe
+   um pouco acima da barra. Ligado, ganha o anel; o nome fica embaixo como nas outras abas. */
+.mnav__item[data-center] .mnav__icon {
+  width: 52px;
+  height: 52px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+  box-shadow:
+    0 0 0 4px var(--cm-surface),
+    var(--cm-shadow-md);
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.mnav__item[data-center][data-on] .mnav__icon {
+  background: var(--cm-brand-700);
+}
+.mnav__item[data-center]:not([data-on]):active .mnav__icon {
+  background: var(--cm-brand-700);
+  transform: scale(0.94);
+}
+.mnav__item[data-center] .mnav__icon svg {
+  width: 24px;
+  height: 24px;
+}

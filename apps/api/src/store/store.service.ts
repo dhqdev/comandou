@@ -88,6 +88,8 @@ export interface StoreSettings {
   tableAccount: boolean;
   /** Cupons da conta no pedido da mesa (com o Perfil na mesa). */
   tableCoupons: boolean;
+  /** Início no estilo de rede social (0.289): `/pedir` vira o início e o cardápio, `/pedir/cardapio`. */
+  socialHome: boolean;
   showPopular: boolean;
   /** Conversa do cliente com a loja no cardápio (no lugar de levar ao WhatsApp). */
   chatEnabled: boolean;
@@ -188,9 +190,22 @@ export interface BannerInput {
   targetId: string | null;
   active: boolean;
   position: number;
+  /** Vídeo curto que toca no lugar da imagem (a imagem vira a capa enquanto ele carrega). */
+  videoId: string | null;
+  /** Período no ar (vazio = sempre). */
+  startsAt: string | null;
+  endsAt: string | null;
+  /** Para quem aparece no Início novo: todos, só Salão ou só Delivery. */
+  audience: BannerAudience;
 }
+export type BannerAudience = 'all' | 'salao' | 'delivery';
 const BANNER_COLS = `id, title, subtitle, tag, cta, image_id AS "imageId", target_type AS "targetType",
-  target_id AS "targetId", active, position`;
+  target_id AS "targetId", active, position, video_id AS "videoId", starts_at AS "startsAt",
+  ends_at AS "endsAt", audience`;
+/** Banner no ar agora: ligado e dentro do período. */
+const BANNER_LIVE = `active AND (starts_at IS NULL OR starts_at <= now())
+  AND (ends_at IS NULL OR ends_at > now())`;
+export const videoUrl = (id: string | null | undefined) => (id ? `/api/v1/videos/${id}` : null);
 const MAX_BANNERS = 12;
 
 const SETTINGS_COLS = `enabled, is_open AS "isOpen", auto_accept AS "autoAccept",
@@ -206,7 +221,7 @@ const SETTINGS_COLS = `enabled, is_open AS "isOpen", auto_accept AS "autoAccept"
   hours_enabled AS "hoursEnabled", hours, pix_enabled AS "pixEnabled",
   pix_key_type AS "pixKeyType", pix_key AS "pixKey", pix_name AS "pixName", pix_city AS "pixCity",
   table_check_location AS "tableCheckLocation", table_self_pickup AS "tableSelfPickup",
-  table_account AS "tableAccount", table_coupons AS "tableCoupons"`;
+  table_account AS "tableAccount", table_coupons AS "tableCoupons", social_home AS "socialHome"`;
 
 const DEFAULTS: StoreSettings = {
   enabled: true,
@@ -231,6 +246,7 @@ const DEFAULTS: StoreSettings = {
   accountsEnabled: true,
   tableAccount: true,
   tableCoupons: true,
+  socialHome: false,
   showPopular: true,
   chatEnabled: true,
   chatGreeting: null,
@@ -276,6 +292,7 @@ const COLUMN: Record<keyof StoreSettings, string> = {
   accountsEnabled: 'accounts_enabled',
   tableAccount: 'table_account',
   tableCoupons: 'table_coupons',
+  socialHome: 'social_home',
   showPopular: 'show_popular',
   chatEnabled: 'chat_enabled',
   chatGreeting: 'chat_greeting',
@@ -849,7 +866,7 @@ export class StoreService {
       );
       const banners = await q<BannerInput & { id: string }>(
         tx,
-        `SELECT ${BANNER_COLS} FROM store_banners WHERE active ORDER BY position, created_at`,
+        `SELECT ${BANNER_COLS} FROM store_banners WHERE ${BANNER_LIVE} ORDER BY position, created_at`,
       );
       // "Mais pedidos": os produtos que mais saíram nos últimos 30 dias (pedidos não cancelados).
       const popular = s.showPopular ? await this.popularIn(tx, tenantId) : [];
@@ -963,6 +980,8 @@ export class StoreService {
           accountsEnabled: s.accountsEnabled,
           tableAccount: s.tableAccount,
           tableCoupons: s.tableCoupons,
+          // Início estilo rede social: só no cardápio online (na mesa o cliente já vai pedir).
+          socialHome: !table && s.socialHome,
           // Na mesa não há conversa: quem resolve é o garçom.
           chatEnabled: rules.chat,
         },
@@ -973,7 +992,7 @@ export class StoreService {
         coupons,
         notices,
         // Banner que aponta para produto/categoria fora do cardápio vira banner sem link.
-        banners: banners.map(({ imageId, active: _a, position: _p, ...b }) => {
+        banners: banners.map(({ imageId, videoId, active: _a, position: _p, ...b }) => {
           const ok =
             (b.targetType === 'product' && productIds.has(b.targetId!)) ||
             (b.targetType === 'category' && categoryIds.has(b.targetId!));
@@ -982,6 +1001,7 @@ export class StoreService {
             targetType: ok ? b.targetType : 'none',
             targetId: ok ? b.targetId : null,
             imageUrl: mediaUrl(imageId),
+            videoUrl: videoUrl(videoId),
           };
         }),
         popular: popular.filter((id) => productIds.has(id)),
@@ -1556,7 +1576,11 @@ export class StoreService {
         tx,
         `SELECT ${BANNER_COLS} FROM store_banners ORDER BY position, created_at`,
       );
-      return rows.map((b) => ({ ...b, imageUrl: mediaUrl(b.imageId) }));
+      return rows.map((b) => ({
+        ...b,
+        imageUrl: mediaUrl(b.imageId),
+        videoUrl: videoUrl(b.videoId),
+      }));
     });
   }
 
@@ -1574,6 +1598,18 @@ export class StoreService {
     }
   }
 
+  /** Vídeo do banner é desta loja; o período termina depois de começar. */
+  private async checkExtras(tx: Tx, b: Partial<BannerInput>, cur?: BannerInput) {
+    if (b.videoId) {
+      const ok = await one(tx, `SELECT 1 FROM store_videos WHERE id = $1`, [b.videoId]);
+      if (!ok) throw new NotFoundException('Vídeo não encontrado');
+    }
+    const starts = b.startsAt !== undefined ? b.startsAt : (cur?.startsAt ?? null);
+    const ends = b.endsAt !== undefined ? b.endsAt : (cur?.endsAt ?? null);
+    if (starts && ends && new Date(ends) <= new Date(starts))
+      throw new UnprocessableEntityException('O fim do período tem de ser depois do começo');
+  }
+
   async createBanner(ctx: Ctx, b: Partial<BannerInput> & { title: string }) {
     const res = await this.db.withTenant(ctx, async (tx) => {
       const n = await one<{ n: number; pos: number }>(
@@ -1585,10 +1621,12 @@ export class StoreService {
       const targetType = b.targetType ?? 'none';
       const targetId = targetType === 'none' ? null : (b.targetId ?? null);
       await this.checkTarget(tx, { targetType, targetId });
+      await this.checkExtras(tx, b);
       const row = await one<{ id: string }>(
         tx,
-        `INSERT INTO store_banners (tenant_id, title, subtitle, tag, cta, image_id, target_type, target_id, active, position)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+        `INSERT INTO store_banners (tenant_id, title, subtitle, tag, cta, image_id, target_type, target_id, active, position,
+                                    video_id, starts_at, ends_at, audience)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
         [
           ctx.tenantId,
           b.title,
@@ -1600,6 +1638,10 @@ export class StoreService {
           targetId,
           b.active ?? true,
           b.position ?? n!.pos,
+          b.videoId ?? null,
+          b.startsAt ?? null,
+          b.endsAt ?? null,
+          b.audience ?? 'all',
         ],
       );
       await this.audit.record(tx, {
@@ -1628,6 +1670,10 @@ export class StoreService {
       ['targetId', 'target_id'],
       ['active', 'active'],
       ['position', 'position'],
+      ['videoId', 'video_id'],
+      ['startsAt', 'starts_at'],
+      ['endsAt', 'ends_at'],
+      ['audience', 'audience'],
     ];
     if (b.targetType === 'none') b.targetId = null;
     await this.db.withTenant(ctx, async (tx) => {
@@ -1642,6 +1688,7 @@ export class StoreService {
           targetType: b.targetType ?? cur.targetType,
           targetId: b.targetId !== undefined ? b.targetId : cur.targetId,
         });
+      await this.checkExtras(tx, b, cur);
       const set = cols.filter(([k]) => b[k] !== undefined);
       await q(
         tx,

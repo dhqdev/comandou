@@ -14,6 +14,7 @@ import {
   sectionPhoto,
   useActiveSection,
 } from './sections';
+import { isMenuPath, menuPathOf } from './social-home';
 import { lineTotal, type StoreChannel } from './store';
 import { Photo, Stepper } from './ui';
 
@@ -80,7 +81,9 @@ export function SideBar({ tabs, dot }: { tabs: MagicTab[]; dot(n: number): React
   const active = useActiveSection();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const onHome = /^\/pedir\/?$/.test(pathname);
+  // Com o Início novo (0.289) o cardápio mora em /pedir/cardapio.
+  const menuPath = menuPathOf(menu);
+  const onHome = isMenuPath(pathname, menuPath !== '/pedir');
   const list = useRef<HTMLDivElement>(null);
   const r = menu.restaurant;
   const s = menu.store;
@@ -126,7 +129,7 @@ export function SideBar({ tabs, dot }: { tabs: MagicTab[]; dot(n: number): React
               aria-current={onHome && active === c.id}
               onClick={() => {
                 requestJump(c.id);
-                if (!onHome) navigate('/pedir');
+                if (!onHome) navigate(menuPath);
               }}
             >
               <Photo

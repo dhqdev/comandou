@@ -2,6 +2,7 @@ import { toCents } from '@comandou/shared';
 import {
   ArrowDown,
   ArrowUp,
+  Clapperboard,
   ExternalLink,
   Globe,
   ImagePlus,
@@ -33,6 +34,8 @@ import { AppContentPanel } from '../features/AppContentPanel';
 import { BrandingCard } from '../features/BrandingCard';
 import { CouponsPanel } from '../features/CouponsPanel';
 import { ImagePicker } from '../features/ImagePicker';
+import { VideoPicker } from '../features/VideoPicker';
+import { isoOf, localInput } from '../features/admin-fields';
 import { LogoAi } from '../features/LogoAi';
 import { LoyaltyPanel } from '../features/LoyaltyPanel';
 import { SlideTabs } from '../features/SlideTabs';
@@ -44,7 +47,7 @@ import { api, Category, Product } from '../lib/api';
 import { useLinkParam } from '../lib/deep-link';
 import { mediaUrl } from '../lib/media';
 import { brl } from '../lib/money';
-import type { StoreBanner, StoreSettings } from '../lib/types';
+import type { BannerAudience, StoreBanner, StoreSettings } from '../lib/types';
 import './online-store.css';
 import { TourButton } from '../features/tour/PageTour';
 
@@ -291,7 +294,28 @@ const EMPTY_BANNER = {
   targetType: 'none' as StoreBanner['targetType'],
   targetId: '',
   active: true,
+  videoId: null as string | null,
+  videoUrl: null as string | null,
+  startsAt: '',
+  endsAt: '',
+  audience: 'all' as BannerAudience,
 };
+
+const AUDIENCE_LABEL: Record<BannerAudience, string> = {
+  all: 'Todos',
+  salao: 'Só no Salão',
+  delivery: 'Só no Delivery',
+};
+
+/** "No ar até 10/12", "Começa 05/12" ou "Terminou" (período do banner). */
+function bannerPeriod(b: StoreBanner, now = Date.now()) {
+  const day = (iso: string) =>
+    new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  if (b.endsAt && new Date(b.endsAt).getTime() <= now) return 'Terminou';
+  if (b.startsAt && new Date(b.startsAt).getTime() > now) return `Começa ${day(b.startsAt)}`;
+  if (b.endsAt) return `No ar até ${day(b.endsAt)}`;
+  return null;
+}
 
 /** Banners do topo do cardápio: imagem, textos e para onde levam. */
 function BannersTab({
@@ -331,6 +355,11 @@ function BannersTab({
             targetType: b.targetType,
             targetId: b.targetId ?? '',
             active: b.active,
+            videoId: b.videoId,
+            videoUrl: b.videoUrl,
+            startsAt: localInput(b.startsAt),
+            endsAt: localInput(b.endsAt),
+            audience: b.audience ?? 'all',
           },
     );
   }
@@ -359,6 +388,10 @@ function BannersTab({
       targetType: form.targetType,
       targetId: form.targetType === 'none' ? null : form.targetId || null,
       active: form.active,
+      videoId: form.videoId,
+      startsAt: isoOf(form.startsAt),
+      endsAt: isoOf(form.endsAt),
+      audience: form.audience,
     };
     const ok = await run(
       () =>
@@ -386,6 +419,8 @@ function BannersTab({
         ? `Mostra: ${categories.find((c) => c.id === b.targetId)?.name ?? 'categoria'}`
         : 'Só informativo';
   const missingTarget = form.targetType !== 'none' && !form.targetId;
+  const badPeriod =
+    !!form.startsAt && !!form.endsAt && new Date(form.endsAt) <= new Date(form.startsAt);
 
   return (
     <Card
@@ -417,11 +452,24 @@ function BannersTab({
                 style={b.imageUrl ? { backgroundImage: `url(${b.imageUrl})` } : undefined}
               >
                 {b.tag && <span>{b.tag}</span>}
+                {b.videoUrl && (
+                  <i className="os-banner__video" aria-label="Com vídeo">
+                    <Clapperboard size={13} aria-hidden />
+                  </i>
+                )}
               </div>
               <div className="os-banner__text">
                 <strong>{b.title}</strong>
                 {b.subtitle && <small>{b.subtitle}</small>}
-                <small className="os-muted">{targetName(b)}</small>
+                <small className="os-muted">
+                  {[
+                    targetName(b),
+                    b.audience && b.audience !== 'all' ? AUDIENCE_LABEL[b.audience] : null,
+                    bannerPeriod(b),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
               </div>
               <label className="switch" title={b.active ? 'Aparecendo' : 'Escondido'}>
                 <input
@@ -485,7 +533,11 @@ function BannersTab({
             <Button variant="ghost" onClick={() => setEdit(null)}>
               Cancelar
             </Button>
-            <Button loading={busy} disabled={!form.title.trim() || missingTarget} onClick={submit}>
+            <Button
+              loading={busy}
+              disabled={!form.title.trim() || missingTarget || badPeriod}
+              onClick={submit}
+            >
               Salvar
             </Button>
           </>
@@ -501,6 +553,19 @@ function BannersTab({
               value={form.imageId}
               onChange={(id) => setForm({ ...form, imageId: id })}
             />
+          </div>
+          <div>
+            <span className="cm-label">Vídeo (opcional, até 20 MB, uns 30 segundos)</span>
+            <VideoPicker
+              value={form.videoUrl}
+              poster={mediaUrl(form.imageId)}
+              onChange={(v) =>
+                setForm({ ...form, videoId: v?.id ?? null, videoUrl: v?.url ?? null })
+              }
+            />
+            <small className="form-hint">
+              Toca sem som, em laço. A imagem aparece enquanto o vídeo carrega.
+            </small>
           </div>
           <TextField
             label="Título"
@@ -571,6 +636,32 @@ function BannersTab({
               </Select>
             </label>
           )}
+          <label className="cm-field">
+            <span className="cm-label">Aparece para</span>
+            <Select
+              value={form.audience}
+              onChange={(e) => setForm({ ...form, audience: e.target.value as BannerAudience })}
+            >
+              <option value="all">Todos</option>
+              <option value="salao">Só no Salão (quem vem ao restaurante)</option>
+              <option value="delivery">Só no Delivery (quem pede em casa)</option>
+            </Select>
+          </label>
+          <div className="os-grid2">
+            <TextField
+              label="Começa (opcional)"
+              type="datetime-local"
+              value={form.startsAt}
+              onChange={(e) => setForm({ ...form, startsAt: e.target.value })}
+            />
+            <TextField
+              label="Termina (opcional)"
+              type="datetime-local"
+              value={form.endsAt}
+              error={badPeriod ? 'Termina antes de começar' : undefined}
+              onChange={(e) => setForm({ ...form, endsAt: e.target.value })}
+            />
+          </div>
           <Toggle
             label="Aparecendo no cardápio"
             checked={form.active}

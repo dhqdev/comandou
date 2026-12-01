@@ -1,3 +1,4 @@
+import { QrCode } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useToast } from '../../design-system';
@@ -15,7 +16,7 @@ const QrScanner = lazy(() =>
  * da mesa pela câmera e o cardápio vira o da mesa: pede para ela, sem entrega nem retirada. Serve
  * para quem usa o app instalado, que não abre pelo QR lido na câmera do celular.
  */
-export function AtTableTile() {
+export function AtTableTile({ quick = false }: { quick?: boolean }) {
   const { menu, table, enterTable } = useStore();
   const [scan, setScan] = useState(false);
   const toast = useToast();
@@ -23,13 +24,21 @@ export function AtTableTile() {
   if (table || !menu.store.tables || !menu.store.isOpen) return null;
   return (
     <>
-      <button type="button" className="sf-tile sf-tile--attable" onClick={() => setScan(true)}>
-        <WaiterArt className="sf-tile__art" />
-        <span className="sf-tile__text">
-          <strong>Está no restaurante?</strong>
-          <small>Leia o QR Code da mesa</small>
-        </span>
-      </button>
+      {quick ? (
+        // Atalho do Início novo (0.289): botão na faixa de atalhos.
+        <button type="button" className="so-quick__btn" onClick={() => setScan(true)}>
+          <QrCode size={19} aria-hidden />
+          <span>Estou na mesa</span>
+        </button>
+      ) : (
+        <button type="button" className="sf-tile sf-tile--attable" onClick={() => setScan(true)}>
+          <WaiterArt className="sf-tile__art" />
+          <span className="sf-tile__text">
+            <strong>Está no restaurante?</strong>
+            <small>Leia o QR Code da mesa</small>
+          </span>
+        </button>
+      )}
       {scan && (
         <Suspense fallback={null}>
           <QrScanner

@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   TicketPercent,
   UserRound,
+  UtensilsCrossed,
 } from 'lucide-react';
 import {
   forwardRef,
@@ -45,6 +46,8 @@ import { CustomerAvatar } from './avatars';
 import { StoreChatProvider, useStoreChat } from './chat';
 import { StoreProvider, useStore } from './context';
 import { FavoritesScreen, HomeScreen } from './HomeScreen';
+import { SocialHome } from './SocialHome';
+import { isMenuPath, socialHomeOn } from './social-home';
 import { LoyaltyScreen } from './LoyaltyScreens';
 import { ProductScreen } from './ProductScreen';
 import { MyReservationsScreen, ReservationStatusScreen, ReserveScreen } from './ReservationScreens';
@@ -226,6 +229,32 @@ function useNavTabs(fit = false): MagicTab[] {
       ? [{ to: '/pedir/conversa', label: 'Conversa', icon: MessageCircle, badge: chat.unread }]
       : []),
   ];
+  // Início no estilo de app (0.289): Início, Pedidos, o Cardápio no meio, Pontos (ou Cupons, ou
+  // Favoritos) e Você.
+  if (socialHomeOn(menu)) {
+    const fourth =
+      base.find((t) => t.to === '/pedir/fidelidade') ??
+      base.find((t) => t.to === '/pedir/cupons') ??
+      extras.find((t) => t.to === '/pedir/favoritos');
+    const main: MagicTab[] = [
+      base[0]!,
+      base.find((t) => t.to === '/pedir/pedidos')!,
+      { to: '/pedir/cardapio', label: 'Cardápio', icon: UtensilsCrossed, badge: 0, center: true },
+      ...(fourth ? [fourth] : []),
+    ];
+    const rest = extras.filter((t) => t !== fourth);
+    // No celular cabem 5: o que sobra (Favoritos, Conversa) mora nos quadrados da conta; sem a
+    // aba da conta, entra nas abas enquanto couber.
+    const shownRest = !fit ? rest : rules.accountTab ? [] : rest.slice(0, MAX_TABS - main.length);
+    const unread = rest.filter((t) => !shownRest.includes(t)).reduce((n, t) => n + t.badge, 0);
+    return [
+      ...main,
+      ...shownRest,
+      ...(rules.accountTab
+        ? [{ to: '/pedir/conta', label: name ?? 'Você', icon: meIcon, badge: unread }]
+        : []),
+    ];
+  }
   const accountTab = rules.accountTab ? 1 : 0;
   // Sem a aba Conta, Favoritos e Conversa ficam sempre (não teriam outro lugar).
   const room = !fit || !accountTab ? extras.length : MAX_TABS - base.length - accountTab;
@@ -327,9 +356,10 @@ function CartPill() {
   const { count, subtotal, bump } = useStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  // Só nas telas de navegar pelo cardápio (início, favoritos, cupons, pontos e pedidos).
+  // Só nas telas de navegar pelo cardápio (início, cardápio, favoritos, cupons, pontos e pedidos).
   const hidden =
-    count === 0 || !/^\/pedir(\/favoritos|\/pedidos|\/cupons|\/fidelidade)?\/?$/.test(pathname);
+    count === 0 ||
+    !/^\/pedir(\/cardapio|\/favoritos|\/pedidos|\/cupons|\/fidelidade)?\/?$/.test(pathname);
   return (
     <button
       type="button"
@@ -366,6 +396,12 @@ function Allowed({ screen, el }: { screen: string; el: ReactElement }) {
   return storeScreenAllowed(rules, screen) ? el : <Navigate to="/pedir" replace />;
 }
 
+/** Início: o novo, no estilo de app, quando a loja ligou; senão o cardápio, como sempre. */
+function Home() {
+  const { menu } = useStore();
+  return socialHomeOn(menu) ? <SocialHome /> : <HomeScreen />;
+}
+
 /** Tela que ainda não chegou (só se o cliente tocar antes de ela baixar). */
 function ScreenLoading() {
   return (
@@ -390,7 +426,8 @@ function Screens() {
     <div className="screen" key={location.pathname}>
       <Suspense fallback={<ScreenLoading />}>
         <Routes location={location}>
-          <Route index element={<HomeScreen />} />
+          <Route index element={<Home />} />
+          <Route path="cardapio" element={<HomeScreen />} />
           <Route path="produto/:id" element={<ProductScreen />} />
           <Route path="sacola" element={<CartScreen />} />
           <Route
@@ -438,7 +475,7 @@ function Screens() {
             path="fidelidade"
             element={<Allowed screen="fidelidade" el={<LoyaltyScreen />} />}
           />
-          <Route path="*" element={<HomeScreen />} />
+          <Route path="*" element={<Home />} />
         </Routes>
       </Suspense>
     </div>
@@ -460,15 +497,19 @@ function Chrome() {
   useEffect(() => preloadPages(LATER_SCREENS), []);
   useHomeScreenMeta(menu.restaurant.name);
   // Aviso de instalar o app: só nas telas de olhar o cardápio (não no meio da sacola).
-  const installSpot = /^\/pedir(\/favoritos|\/pedidos|\/cupons|\/fidelidade)?\/?$/.test(pathname);
-  // Telas de escolher produto (início e favoritos): no notebook largo a sacola fica ao lado.
-  const browse = /^\/pedir(\/favoritos)?\/?$/.test(pathname);
+  const installSpot = /^\/pedir(\/cardapio|\/favoritos|\/pedidos|\/cupons|\/fidelidade)?\/?$/.test(
+    pathname,
+  );
+  // Telas de escolher produto (cardápio e favoritos): no notebook largo a sacola fica ao lado.
+  const social = socialHomeOn(menu);
+  const browse = isMenuPath(pathname, social) || /^\/pedir\/favoritos\/?$/.test(pathname);
   return (
     <main
       className="sf"
       data-layout={layout}
       data-mode={rules.mode}
       data-browse={browse || undefined}
+      data-social={social || undefined}
     >
       {layout === 'desktop' && <SideBar tabs={tabs} dot={dot} />}
       <div className="sf-main">

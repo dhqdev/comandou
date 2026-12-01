@@ -59,7 +59,7 @@ import {
   useStored,
 } from './store';
 import { minOrderOf, useChannel } from './Shell';
-import { Field, Photo, ScreenHeader, Stepper, Switch } from './ui';
+import { Field, Photo, ScreenHeader, Stepper, Switch, MenuLink } from './ui';
 
 /** Mapa do endereço (Leaflet): só carrega nas lojas com áreas de entrega. */
 const AddressPin = lazy(() => import('./AddressPin'));
@@ -542,9 +542,7 @@ export function CartScreen() {
           )}
           <strong>Sua sacola está vazia</strong>
           <p>Escolha algo gostoso no cardápio.</p>
-          <Link className="cta cta--inline" to="/pedir">
-            Ver o cardápio
-          </Link>
+          <MenuLink className="cta cta--inline">Ver o cardápio</MenuLink>
         </div>
       </div>
     );
@@ -584,9 +582,9 @@ export function CartScreen() {
               </li>
             ))}
           </ul>
-          <Link className="addmore" to="/pedir">
+          <MenuLink className="addmore">
             <Plus size={16} /> Adicionar mais itens
-          </Link>
+          </MenuLink>
         </div>
       ) : (
         <div className="checkout ck-step" data-step="checkout">

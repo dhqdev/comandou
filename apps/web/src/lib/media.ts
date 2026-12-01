@@ -88,3 +88,52 @@ export async function uploadImage(file: File): Promise<{ id: string; url: string
     );
   return body as { id: string; url: string };
 }
+
+/** Vídeo curto do banner: MP4, MOV ou WebM até 20 MB (o servidor confere de novo). */
+export const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
+
+/** Largura e altura do vídeo, lidas no próprio navegador (null se não der para abrir). */
+function videoSize(file: File): Promise<{ w: number; h: number } | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    const done = (r: { w: number; h: number } | null) => {
+      URL.revokeObjectURL(url);
+      resolve(r);
+    };
+    v.preload = 'metadata';
+    v.muted = true;
+    v.onloadedmetadata = () =>
+      done(v.videoWidth && v.videoHeight ? { w: v.videoWidth, h: v.videoHeight } : null);
+    v.onerror = () => done(null);
+    window.setTimeout(() => done(null), 8000);
+    v.src = url;
+  });
+}
+
+/** Envia o vídeo do banner como está (o vídeo já vem comprimido do celular). */
+export async function uploadVideo(file: File): Promise<{ id: string; url: string }> {
+  if (!VIDEO_TYPES.includes(file.type)) throw new Error('Escolha um vídeo MP4, MOV ou WebM');
+  if (file.size > MAX_VIDEO_BYTES) throw new Error('Vídeo maior que 20 MB: use um mais curto');
+  const size = await videoSize(file);
+  const qs = size ? `?w=${Math.min(size.w, 8192)}&h=${Math.min(size.h, 8192)}` : '';
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1/videos${qs}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': file.type, 'X-Comandou-Request': '1', Accept: 'application/json' },
+      body: file,
+    });
+  } catch {
+    throw new ApiError(0, 'Sem conexão com o servidor');
+  }
+  const body = await res.json().catch(() => undefined);
+  if (!res.ok)
+    throw new ApiError(
+      res.status,
+      (body as { message?: string } | undefined)?.message ?? `Erro ${res.status}`,
+    );
+  return body as { id: string; url: string };
+}

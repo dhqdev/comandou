@@ -1,0 +1,356 @@
+/*
+ * Início no estilo de app (SocialHome.tsx, 0.289, fase 1 do cardápio social). Prefixo `so-`.
+ * Só tokens; linha fina no lugar de cartão colorido; movimento só com transform.
+ */
+.so {
+  padding-bottom: 24px;
+}
+
+/* ---------------------------------------------------------------- topo */
+.so-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 18px;
+}
+.so-top__text {
+  flex: 1;
+  min-width: 0;
+}
+.so-top__hi {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--cm-text);
+  overflow-wrap: anywhere;
+}
+.so-top__sub {
+  margin: 3px 0 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.so-top__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+/* No celular estreito o selo da loja fica só com o pontinho. */
+@media (max-width: 380px) {
+  .so-top .hm-open__label {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- loja */
+.so-store {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--sf-card-r, var(--cm-radius-lg));
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.so-store:active {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
+.so-store:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
+.so-store__logo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.so-store__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.so-store__text strong {
+  font-size: var(--cm-text-md);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.so-store__text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.so-store > svg {
+  color: var(--cm-text-subtle);
+}
+
+/* ---------------------------------------------------------------- Salão / Delivery */
+.so-modes {
+  margin: 14px auto 0;
+  width: min(100%, 320px);
+}
+
+/* ---------------------------------------------------------------- carrossel */
+.so .banners--social {
+  margin-top: 16px;
+}
+/* Celular: o carrossel vai de ponta a ponta, mais alto, como nos apps de foto. */
+.sf[data-layout='phone'] .so .banners--social .banners__rail .loop__track {
+  border-radius: 0;
+}
+.sf[data-layout='phone'] .so .banners--social .loop__track {
+  gap: 0;
+}
+.sf[data-layout='phone'] .so .banners--social .banner {
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+  max-height: min(78vw, 440px);
+  border-radius: 0;
+  padding: 18px 16px 22px;
+}
+.sf[data-layout='phone'] .so .banners--social .banner__sub {
+  display: -webkit-box;
+}
+/* Tablet e notebook: o carrossel fica na coluna do conteúdo, com os cantos de sempre. */
+.sf:not([data-layout='phone']) .so .banners--social {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+.sf:not([data-layout='phone']) .so .banners--social .banner {
+  aspect-ratio: 16 / 7;
+  max-height: 380px;
+}
+/* O vídeo nunca cresce no toque (ficaria pulando junto com o laço). */
+.banner:not(:disabled):hover .banner__video {
+  transform: none;
+}
+
+/* ---------------------------------------------------------------- atalhos */
+.so-body {
+  padding-top: 4px;
+}
+.so-quick {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin-top: 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--sf-card-r, var(--cm-radius-lg));
+  background: var(--cm-surface);
+  overflow: hidden;
+}
+.so-quick:empty {
+  display: none;
+}
+.so-quick__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.so-quick__btn + .so-quick__btn {
+  border-left: 1px solid var(--cm-border);
+}
+.so-quick__btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.so-quick__btn svg {
+  flex: none;
+  color: var(--cm-brand-700);
+}
+.so-quick__btn:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+.so-quick__btn:focus-visible {
+  outline: none;
+  box-shadow: inset var(--cm-focus);
+}
+/* Três atalhos no celular estreito: ícone em cima, nome embaixo. */
+@media (max-width: 420px) {
+  .so-quick:has(.so-quick__btn:nth-child(3)) .so-quick__btn {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 64px;
+    font-size: var(--cm-text-xs);
+  }
+}
+
+.so-deliv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.so-deliv i {
+  font-style: normal;
+  color: var(--cm-text-subtle);
+}
+.so-ongoing {
+  margin-top: 14px;
+}
+
+/* ---------------------------------------------------------------- meus pontos */
+.so-points {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--sf-card-r, var(--cm-radius-lg));
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  text-decoration: none;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.so-points:active {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
+.so-points:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
+.so-points__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.so-points__head strong {
+  font-size: var(--cm-text-md);
+  font-weight: 750;
+}
+.so-points__icon {
+  flex: none;
+  color: var(--cm-brand-700);
+}
+.so-points__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--cm-brand-700);
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.so-points__nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.so-points__nums > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 10px;
+}
+.so-points__nums > span:first-child {
+  padding-left: 0;
+}
+.so-points__nums > span + span {
+  border-left: 1px solid var(--cm-border);
+}
+.so-points__nums b {
+  font-size: 20px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.so-points__nums small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.so-points--join {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+}
+.so-points--join > svg:last-child {
+  color: var(--cm-text-subtle);
+}
+.so-points__join {
+  display: grid;
+  gap: 2px;
+}
+.so-points__join strong {
+  font-weight: 700;
+}
+.so-points__join small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+}
+
+/* ---------------------------------------------------------------- seções */
+.so-sec {
+  margin-top: 24px;
+}
+.so-sec__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.so-sec__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--cm-brand-700);
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.so-cats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 10px;
+  margin-top: 12px;
+}
+.sf:not([data-layout='phone']) .so-cats {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.so-cats .ctile__photo {
+  max-width: 88px;
+}
+.so-cta {
+  display: flex;
+  width: 100%;
+  margin-top: 24px;
+}

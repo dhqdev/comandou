@@ -122,6 +122,8 @@ export interface StoreSettings {
   tableAccount: boolean;
   /** Cupons da conta no pedido da mesa (pede o Perfil na mesa). */
   tableCoupons: boolean;
+  /** Início do app no estilo de rede social (o cardápio vai para /pedir/cardapio). */
+  socialHome: boolean;
   /** Recebe pedido agora (botão "aberta" + horário). Só na leitura. */
   openNow?: boolean; /** A página do restaurante (/site) já foi criada. Só na leitura. */
   hasSite?: boolean;
@@ -145,7 +147,16 @@ export interface StoreBanner {
   targetId: string | null;
   active: boolean;
   position: number;
+  /** Vídeo curto no lugar da imagem (a imagem vira a capa). */
+  videoId: string | null;
+  videoUrl: string | null;
+  /** Período no ar (vazio = sempre). */
+  startsAt: string | null;
+  endsAt: string | null;
+  /** Para quem aparece no Início novo. */
+  audience: BannerAudience;
 }
+export type BannerAudience = 'all' | 'salao' | 'delivery';
 
 export interface CustomerRow {
   id: string;

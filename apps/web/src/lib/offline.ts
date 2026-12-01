@@ -96,7 +96,10 @@ const NEEDS_SERVER: { re: RegExp; why: string }[] = [
   { re: /^\/(messaging|whatsapp)(\/|$)/, why: 'O WhatsApp precisa de internet.' },
   { re: /^\/(ai-agent|chat\/ai|help\/chat)(\/|$)/, why: 'O assistente precisa de internet.' },
   { re: /^\/ifood(\/|$)/, why: 'O iFood precisa de internet.' },
-  { re: /^\/(media|chat\/media)(\/|$)/, why: 'Enviar fotos e arquivos precisa de internet.' },
+  {
+    re: /^\/(media|videos|chat\/media)(\/|$)/,
+    why: 'Enviar fotos e arquivos precisa de internet.',
+  },
   { re: /^\/printing(\/|$)|\/print(\/|$|\?)/, why: 'Imprimir precisa de internet.' },
   {
     re: /\/(test|sync|connect|authorize|confirm|send|token)(\/|$|\?)/,
