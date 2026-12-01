@@ -18,7 +18,16 @@ import {
   Printer,
 } from 'lucide-react';
 import { CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, DateInput, EmptyState, useToast, Skeleton } from '../design-system';
+import {
+  Alert,
+  Button,
+  Card,
+  DateInput,
+  EmptyState,
+  ListRow,
+  useToast,
+  Skeleton,
+} from '../design-system';
 import { api } from '../lib/api';
 import { downloadFile } from '../lib/download';
 import { type Preset, presetRange } from './reports-insights';
@@ -91,7 +100,42 @@ const dmy = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`
 
 /* ---------- catálogo ---------- */
 
-export function ReportCatalog({ onOpen }: { onOpen(id: string): void }) {
+export function ReportCatalog({
+  onOpen,
+  rows,
+  selected,
+}: {
+  onOpen(id: string): void;
+  /** Celular e tablet (redesenho de 30/11): um relatório por linha, com o que ele mostra. */
+  rows?: boolean;
+  /** O relatório aberto no painel ao lado (tablet deitado). */
+  selected?: string | null;
+}) {
+  if (rows)
+    return (
+      <div className="rd-rows">
+        {REPORT_GROUPS.map((g) => (
+          <section key={g.id} className="rd-rows__group" aria-labelledby={`rd-g-${g.id}`}>
+            <h2 id={`rd-g-${g.id}`} className="cm-list__title">
+              {g.title}
+            </h2>
+            <div className="cm-list">
+              {g.reports.map((r) => (
+                <ListRow
+                  key={r.id}
+                  className="rd-row"
+                  title={r.title}
+                  sub={r.description}
+                  side={<ChevronRight size={18} aria-hidden />}
+                  selected={selected === r.id}
+                  onOpen={() => onOpen(r.id)}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    );
   return (
     <div className="rd-catalog">
       {REPORT_GROUPS.map((g) => (
@@ -127,7 +171,16 @@ const PRESETS: { value: Preset; label: string }[] = [
   { value: 'custom', label: 'Escolher datas' },
 ];
 
-export function ReportDocView({ id, onBack }: { id: string; onBack(): void }) {
+export function ReportDocView({
+  id,
+  onBack,
+  embedded,
+}: {
+  id: string;
+  onBack(): void;
+  /** No painel ao lado da lista (tablet deitado): sem o "voltar". */
+  embedded?: boolean;
+}) {
   const [preset, setPreset] = useState<Preset>('30d');
   const [range, setRange] = useState(() => presetRange('30d', today()));
   const [doc, setDoc] = useState<ReportDoc | null>(null);
@@ -167,17 +220,19 @@ export function ReportDocView({ id, onBack }: { id: string; onBack(): void }) {
   };
 
   return (
-    <div className="rp rp-print rd">
+    <div className="rp rp-print rd" data-embedded={embedded || undefined}>
       <div className="rd-head">
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<ChevronLeft size={16} />}
-          onClick={onBack}
-          className="rp-noprint"
-        >
-          Relatórios
-        </Button>
+        {!embedded && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<ChevronLeft size={16} />}
+            onClick={onBack}
+            className="rp-noprint"
+          >
+            Relatórios
+          </Button>
+        )}
         <div className="rd-head__text">
           <h2 className="rd-title">{info?.title ?? 'Relatório'}</h2>
           {info && <p className="rd-desc">{info.description}</p>}

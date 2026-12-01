@@ -24,12 +24,17 @@
   width: 170px;
 }
 
+/* Números do mês numa faixa só, com linha fina entre eles (0.292; antes um cartão por número e o
+   Faturamento num cartão laranja cheio, contra o padrão). */
 .rp-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--cm-space-3);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  overflow: hidden;
 }
-/* O valor encolhe com a largura do cartão (container query): "-R$ 13.599,45" nunca vaza. */
+/* O valor encolhe com a largura do número (container query): "-R$ 13.599,45" nunca vaza. */
 .rp-kpi {
   display: grid;
   align-content: start;
@@ -38,9 +43,17 @@
   min-width: 0;
   container-type: inline-size;
 }
-.rp-kpi[data-main] {
-  background: var(--cm-brand-50);
-  border-color: color-mix(in oklab, var(--cm-brand-500) 30%, var(--cm-border));
+.rp-kpis > .rp-kpi,
+.rp-kpis > .rp-kpi-link > .rp-kpi {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow:
+    -1px 0 0 var(--cm-border),
+    0 -1px 0 var(--cm-border);
+}
+.rp-kpis[data-count='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .rp-kpi__label {
   font-size: var(--cm-text-sm);
@@ -1020,16 +1033,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 900px) {
+  .rp-kpis[data-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 720px) {
   .rp-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
   }
   .rp-kpi {
     padding: 12px;
-  }
-  .rp-kpi[data-main] {
-    grid-column: 1 / -1;
   }
   .rp-chips {
     flex-wrap: nowrap;
@@ -1096,4 +1110,43 @@
   .rp-block {
     break-inside: avoid;
   }
+}
+
+/* =============================================================== celular e tablet (0.292)
+ * O mês em quatro números em cima, um relatório por linha (nome e o que mostra, em até duas
+ * linhas) e, no tablet deitado, o relatório aberto no painel ao lado (cm-psplit). */
+.rp-summary {
+  display: grid;
+  gap: var(--cm-space-3);
+}
+.rd-rows {
+  display: grid;
+  gap: 10px;
+}
+.rd-rows__group {
+  display: grid;
+  gap: 10px;
+}
+.rd-row .cm-row__sub {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+}
+.rd-row .cm-row__side {
+  color: var(--cm-text-subtle);
+}
+.rp-split {
+  margin-top: var(--cm-space-4);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  overflow: clip;
+}
+.rp-split .cm-psplit__list {
+  padding: var(--cm-space-4);
+}
+.rp-split .cm-psplit__panel > .rd {
+  padding: var(--cm-space-4);
 }

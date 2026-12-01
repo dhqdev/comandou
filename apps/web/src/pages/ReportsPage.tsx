@@ -1,7 +1,19 @@
-import { formatBRL, toCents } from '@comandou/shared';
+import { formatBRL, REPORT_GROUPS, toCents } from '@comandou/shared';
 import { AlertTriangle, CalendarCheck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, DateInput, EmptyState, Segmented, Skeleton } from '../design-system';
+import {
+  Alert,
+  Button,
+  Card,
+  DateInput,
+  EmptyState,
+  PillTabs,
+  Segmented,
+  Skeleton,
+  TABLET_MQ,
+  useDevice,
+  useMedia,
+} from '../design-system';
 import { CHANNEL_LABELS, PAYMENT_METHOD_LABELS, qty } from '../features/format';
 import { Link, useSearchParams } from 'react-router';
 import { useCan } from '../app/auth';
@@ -96,10 +108,19 @@ const monthLabel = (m: string) =>
     year: 'numeric',
   });
 
+type View = 'reports' | 'insights' | 'pixel' | 'calendar' | 'day';
+const VIEWS: [View, string][] = [
+  ['reports', 'Relatórios'],
+  ['insights', 'Análise'],
+  ['pixel', 'Cardápio online'],
+  ['calendar', 'Calendário'],
+  ['day', 'Dia'],
+];
+
 export function ReportsPage() {
   const [params, setParams] = useSearchParams();
   // Atalhos da busca (?foco=secao-...) apontam para seções do detalhe do dia.
-  const [view, setView] = useState<'reports' | 'insights' | 'pixel' | 'calendar' | 'day'>(() => {
+  const [view, setView] = useState<View>(() => {
     const qs = new URLSearchParams(window.location.search);
     return qs.has('foco') ? 'day' : qs.get('visao') === 'cardapio' ? 'pixel' : 'reports';
   });
@@ -115,29 +136,57 @@ export function ReportsPage() {
     window.scrollTo({ top: 0 });
   };
 
+  // Celular e tablet (redesenho de 30/11): as visões em pílulas (o seletor cortava "Calendá…"),
+  // o mês em quatro números em cima e um relatório por linha. No tablet deitado, o relatório
+  // aberto fica ao lado da lista.
+  const device = useDevice();
+  const compact = device !== 'desktop';
+  const tablet = useMedia(TABLET_MQ);
+  const wide = useMedia('(min-width: 861px)');
+  const split = compact && tablet && wide;
+  const pickView = (v: View) => {
+    setView(v);
+    if (v !== 'reports' && open) openReport(null);
+  };
+  const shown = split ? (open ?? REPORT_GROUPS[0]!.reports[0]!.id) : open;
+
   return (
     <>
       <div className="page-head">
         <h1 className="page-title cm-sr-only">Relatórios</h1>
-        <Segmented
-          label="Visão"
-          value={view}
-          onChange={(v) => {
-            setView(v);
-            if (v !== 'reports' && open) openReport(null);
-          }}
-          options={[
-            { value: 'reports', label: 'Relatórios' },
-            { value: 'insights', label: 'Análise' },
-            { value: 'pixel', label: 'Cardápio online' },
-            { value: 'calendar', label: 'Calendário' },
-            { value: 'day', label: 'Dia' },
-          ]}
-        />
+        {compact ? (
+          <PillTabs<View> label="Visão" value={view} onChange={pickView} items={VIEWS} />
+        ) : (
+          <Segmented
+            label="Visão"
+            value={view}
+            onChange={pickView}
+            options={VIEWS.map(([value, label]) => ({ value, label }))}
+          />
+        )}
       </div>
       {view === 'reports' ? (
-        open ? (
+        split ? (
+          <>
+            <MonthSummary month={month} onMonth={setMonth} />
+            <div className="cm-psplit rp-split">
+              <div className="cm-psplit__list">
+                <ReportCatalog rows selected={shown} onOpen={openReport} />
+              </div>
+              <div className="cm-psplit__panel">
+                {shown && (
+                  <ReportDocView key={shown} id={shown} embedded onBack={() => openReport(null)} />
+                )}
+              </div>
+            </div>
+          </>
+        ) : open ? (
           <ReportDocView key={open} id={open} onBack={() => openReport(null)} />
+        ) : compact ? (
+          <>
+            <MonthSummary month={month} onMonth={setMonth} />
+            <ReportCatalog rows onOpen={openReport} />
+          </>
         ) : (
           <ReportCatalog onOpen={openReport} />
         )
@@ -176,17 +225,12 @@ function CalendarView({
   onMonth(m: string): void;
   onPickDay(d: string): void;
 }) {
-  const [data, setData] = useState<Calendar | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const canPay = useCan('finance:read');
   const [couriers, setCouriers] = useState<CourierMonth | null>(null);
+  const { data, error, sum } = useMonthCalendar(month);
   useEffect(() => {
     let alive = true;
-    setData(null);
     setCouriers(null);
-    api<Calendar>(`/reports/calendar?month=${month}`)
-      .then((d) => alive && (setData(d), setError(null)))
-      .catch((e) => alive && setError((e as Error).message));
     if (canPay)
       api<{ totals: CourierMonth }>(`/courier-pay/report?month=${month}`)
         .then((r) => alive && setCouriers(r.totals))
@@ -196,6 +240,28 @@ function CalendarView({
     };
   }, [month, canPay]);
 
+  return (
+    <div className="rp">
+      <MonthBar month={month} onMonth={onMonth} />
+      <CalendarBody data={data} error={error} sum={sum} couriers={couriers} onPickDay={onPickDay} />
+    </div>
+  );
+}
+
+/** O mês do calendário e as contas dele (faturamento, lucro, despesas…), lidos uma vez por mês. */
+function useMonthCalendar(month: string) {
+  const [data, setData] = useState<Calendar | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setData(null);
+    api<Calendar>(`/reports/calendar?month=${month}`)
+      .then((d) => alive && (setData(d), setError(null)))
+      .catch((e) => alive && setError((e as Error).message));
+    return () => {
+      alive = false;
+    };
+  }, [month]);
   const sum = useMemo(() => {
     if (!data) return null;
     const revenue = data.days.reduce((n, d) => n + toCents(d.revenue), 0);
@@ -216,40 +282,108 @@ function CalendarView({
       expenses,
       result: profit - expenses,
       ticket: orders ? Math.round(revenue / orders) : 0,
+      expenseCount: data.expenses.count,
       best,
       growth: prev ? ((revenue - prev) / prev) * 100 : null,
       uncovered: toCents(data.coverage.withoutRecipe),
       items: toCents(data.coverage.items),
     };
   }, [data]);
+  return { data, error, sum };
+}
+type MonthSum = NonNullable<ReturnType<typeof useMonthCalendar>['sum']>;
 
+/** Setas e o nome do mês (com "Este mês" quando é outro mês). */
+function MonthBar({ month, onMonth }: { month: string; onMonth(m: string): void }) {
   return (
-    <div className="rp">
-      <div className="rp-monthbar">
+    <div className="rp-monthbar">
+      <Button
+        variant="ghost"
+        aria-label="Mês anterior"
+        icon={<ChevronLeft size={18} />}
+        onClick={() => onMonth(shiftMonth(month, -1))}
+      />
+      <h2 className="rp-month">{monthLabel(month)}</h2>
+      <Button
+        variant="ghost"
+        aria-label="Próximo mês"
+        icon={<ChevronRight size={18} />}
+        onClick={() => onMonth(shiftMonth(month, 1))}
+      />
+      {month !== isoDay(new Date()).slice(0, 7) && (
         <Button
-          variant="ghost"
-          aria-label="Mês anterior"
-          icon={<ChevronLeft size={18} />}
-          onClick={() => onMonth(shiftMonth(month, -1))}
-        />
-        <h2 className="rp-month">{monthLabel(month)}</h2>
-        <Button
-          variant="ghost"
-          aria-label="Próximo mês"
-          icon={<ChevronRight size={18} />}
-          onClick={() => onMonth(shiftMonth(month, 1))}
-        />
-        {month !== isoDay(new Date()).slice(0, 7) && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => onMonth(isoDay(new Date()).slice(0, 7))}
-          >
-            Este mês
-          </Button>
-        )}
-      </div>
+          variant="secondary"
+          size="sm"
+          onClick={() => onMonth(isoDay(new Date()).slice(0, 7))}
+        >
+          Este mês
+        </Button>
+      )}
+    </div>
+  );
+}
 
+const growthText = (g: number) =>
+  `${g >= 0 ? '+' : '−'}${Math.abs(g).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% vs. mês anterior`;
+
+/**
+ * O mês em quatro números, em cima da lista de relatórios (celular e tablet): faturamento com a
+ * comparação, resultado, lucro bruto e despesas pagas. O resto (grade do mês, mais vendidos) fica
+ * no Calendário.
+ */
+function MonthSummary({ month, onMonth }: { month: string; onMonth(m: string): void }) {
+  const { error, sum } = useMonthCalendar(month);
+  return (
+    <section className="rp rp-summary" aria-label="Resumo do mês">
+      <MonthBar month={month} onMonth={onMonth} />
+      {error && <Alert tone="danger">{error}</Alert>}
+      {!sum ? (
+        !error && <Skeleton height={140} />
+      ) : (
+        <div className="rp-kpis" data-count="4">
+          <Kpi
+            label="Faturamento"
+            value={money(sum.revenue)}
+            hint={sum.growth === null ? `${sum.orders} pedidos` : growthText(sum.growth)}
+            tone={sum.growth === null ? undefined : sum.growth >= 0 ? 'up' : 'down'}
+          />
+          <Kpi
+            label="Resultado do mês"
+            value={money(sum.result)}
+            hint="Lucro bruto − despesas pagas"
+            tone={sum.result >= 0 ? 'up' : 'down'}
+          />
+          <Kpi
+            label="Lucro bruto"
+            value={money(sum.profit)}
+            hint={`Margem ${pct(sum.profit, sum.revenue)}`}
+          />
+          <Kpi
+            label="Despesas pagas"
+            value={money(sum.expenses)}
+            hint={`${sum.expenseCount} contas`}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CalendarBody({
+  data,
+  error,
+  sum,
+  couriers,
+  onPickDay,
+}: {
+  data: Calendar | null;
+  error: string | null;
+  sum: MonthSum | null;
+  couriers: CourierMonth | null;
+  onPickDay(d: string): void;
+}) {
+  return (
+    <>
       {error && <Alert tone="danger">{error}</Alert>}
       {!data || !sum ? (
         !error && <Skeleton variant="page" />
@@ -350,7 +484,7 @@ function CalendarView({
           )}
         </>
       )}
-    </div>
+    </>
   );
 }
 

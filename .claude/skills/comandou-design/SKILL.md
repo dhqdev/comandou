@@ -898,6 +898,15 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
   `e2e/nav.ts` abrem a ficha nos dois jeitos.
 
+## Relatórios no celular e tablet (0.292)
+
+Visões (Relatórios, Análise, Cardápio online, Calendário, Dia) em `PillTabs`; na visão Relatórios,
+`MonthSummary` (setas do mês e quatro números: faturamento com a comparação, resultado, lucro
+bruto e despesas pagas, lidos por `useMonthCalendar`) e o catálogo em linhas (`ReportCatalog
+rows`: nome e o que mostra em até duas linhas, seta à direita). Tablet deitado: `cm-psplit` com
+`ReportDocView embedded` (sem o voltar). Números de relatório (`rp-kpis`) são uma faixa só com
+linha fina, em todos os tamanhos: nada de `cm-card` por número nem cartão laranja de destaque.
+
 ## Fiscal (0.290, celular e tablet)
 
 Desenho `docs/redesign` › Fiscal. No notebook nada muda (tabela, submenu no menu lateral).

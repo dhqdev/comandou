@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.292.0',
+    date: '2026-12-01',
+    title: 'Relatórios no novo jeito do celular e do iPad',
+    summary:
+      'Relatórios com as visões em pílulas, o mês em quatro números em cima e um relatório por linha; no iPad deitado, o relatório aberto fica ao lado da lista.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Relatórios no celular e no iPad: Relatórios, Análise, Cardápio online, Calendário e Dia em pílulas que correm de lado (antes cortava "Calendá…"); o mês com setas e quatro números (faturamento com a comparação, resultado, lucro bruto e despesas pagas); cada relatório numa linha com o que ele mostra.',
+      },
+      {
+        tag: 'novo',
+        text: 'iPad deitado: o relatório escolhido abre ao lado da lista, com o período, os gráficos e o Baixar PDF.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Números do Calendário dos Relatórios numa faixa só com linha fina entre eles, sem um cartão por número nem o cartão laranja do faturamento.',
+      },
+    ],
+  },
+  {
     version: '0.291.0',
     date: '2026-12-01',
     title: 'Clientes, Financeiro e Equipe no novo jeito do celular e do iPad',
