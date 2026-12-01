@@ -4,7 +4,7 @@ import { aiPrompt, cleanPrompt, createPrompt, photoPrompts } from './ai-prompts'
 import { jsonOf, readCrop, readTips } from './item-ai';
 
 describe('Melhorar a foto do item', () => {
-  it('o retoque da IA é sempre leve: números presos nas faixas e textos curtos', () => {
+  it('o retoque da IA fica nas faixas: números presos e textos curtos', () => {
     const t = readTips({
       score: 14,
       summary: '  Clareei   um pouco.  ',
@@ -28,7 +28,11 @@ describe('Melhorar a foto do item', () => {
       adjust: { brightness: 0, contrast: 0, saturation: 0, warmth: 0 },
       crop: null,
       tips: [],
+      cleanWorth: false,
     });
+    // Fundo bagunçado ou escuro: a foto profissional vale mesmo sem o modelo dizer.
+    expect(readTips({ background: 'busy' }).cleanWorth).toBe(true);
+    expect(readTips({ background: 'dark', cleanWorth: false }).cleanWorth).toBe(true);
     expect(jsonOf('```json\n{"score": 6}\n```')).toEqual({ score: 6 });
     expect(jsonOf('[1,2]')).toBeNull();
   });

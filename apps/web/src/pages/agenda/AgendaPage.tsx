@@ -90,9 +90,10 @@ function usePhone() {
 }
 
 /**
- * Agenda pessoal no jeito do Google Agenda: painel do lado (Criar, minicalendário, tags e
- * lembretes pelo WhatsApp) e as visões Dia, Semana, Mês e Lista. No celular, o mês mostra
- * pontinhos e a lista do dia tocado embaixo; as tags e o WhatsApp ficam num botão do topo.
+ * Agenda pessoal: as visões Dia, Semana, Mês e Lista na largura toda, com Criar no topo e, logo
+ * abaixo, as tags (filtro) e os lembretes pelo WhatsApp numa faixa (0.299, David: sem o calendário
+ * pequeno do canto). No celular, o mês mostra a faixa da semana e a lista do dia tocado; as tags,
+ * o WhatsApp e o calendário para pular de data ficam num botão do topo.
  */
 export function AgendaPage() {
   const { me } = useAuth();
@@ -269,6 +270,53 @@ export function AgendaPage() {
   const title = titleOf(view, cursor, phone);
   const waOn = !!settings?.whatsappEnabled;
 
+  const tagItems = [{ id: NO_TAG, name: 'Sem tag', color: 'var(--cm-brand-500)' }, ...tags].map(
+    (t) => {
+      const on = !hidden.includes(t.id);
+      return (
+        <li key={t.id}>
+          <button
+            type="button"
+            className="ag-filter__item"
+            aria-pressed={on}
+            style={{ ['--tag' as string]: t.color }}
+            onClick={() => toggleHidden(t.id)}
+          >
+            <span className="ag-check" aria-hidden>
+              {on && <Check size={12} strokeWidth={3} />}
+            </span>
+            <span className="ag-filter__name">{t.name}</span>
+          </button>
+        </li>
+      );
+    },
+  );
+  const waButton = (
+    <button
+      type="button"
+      className={`ag-wa ${phone ? '' : 'ag-wa--inline'}`}
+      onClick={() => setDialog('whatsapp')}
+    >
+      <BellRing size={18} aria-hidden />
+      <span className="ag-wa__text">
+        <span className="ag-wa__title">Lembretes no WhatsApp</span>
+        <span className="ag-wa__sub">
+          <span
+            className={`ag-wa__dot ${waOn && settings?.whatsappReady ? 'is-on' : waOn ? 'is-warn' : ''}`}
+            aria-hidden
+          />
+          {waOn
+            ? settings?.whatsappReady
+              ? `Ligados · ${fmtPhone(settings.phone)}`
+              : 'Ligados, WhatsApp do restaurante desconectado'
+            : phone
+              ? 'Desligados · toque para permitir'
+              : 'Desligados'}
+        </span>
+      </span>
+    </button>
+  );
+  // Celular: folha do botão do topo, com o calendário para pular de data.
   const side = (
     <>
       <div className="ag-side__block">
@@ -285,69 +333,17 @@ export function AgendaPage() {
             onClick={() => setDialog('tags')}
           />
         </div>
-        <ul className="ag-filter">
-          {[{ id: NO_TAG, name: 'Sem tag', color: 'var(--cm-brand-500)' }, ...tags].map((t) => {
-            const on = !hidden.includes(t.id);
-            return (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  className="ag-filter__item"
-                  aria-pressed={on}
-                  style={{ ['--tag' as string]: t.color }}
-                  onClick={() => toggleHidden(t.id)}
-                >
-                  <span className="ag-check" aria-hidden>
-                    {on && <Check size={12} strokeWidth={3} />}
-                  </span>
-                  <span className="ag-filter__name">{t.name}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <ul className="ag-filter">{tagItems}</ul>
         <button type="button" className="ag-side__link" onClick={() => setDialog('tags')}>
           <Plus size={15} aria-hidden /> Nova tag
         </button>
       </div>
-      <div className="ag-side__block">
-        <button type="button" className="ag-wa" onClick={() => setDialog('whatsapp')}>
-          <BellRing size={18} aria-hidden />
-          <span className="ag-wa__text">
-            <span className="ag-wa__title">Lembretes no WhatsApp</span>
-            <span className="ag-wa__sub">
-              <span
-                className={`ag-wa__dot ${waOn && settings?.whatsappReady ? 'is-on' : waOn ? 'is-warn' : ''}`}
-                aria-hidden
-              />
-              {waOn
-                ? settings?.whatsappReady
-                  ? `Ligados · ${fmtPhone(settings.phone)}`
-                  : 'Ligados, WhatsApp do restaurante desconectado'
-                : 'Desligados · toque para permitir'}
-            </span>
-          </span>
-        </button>
-      </div>
+      <div className="ag-side__block">{waButton}</div>
     </>
   );
 
   return (
     <div className={`ag ${phone ? 'ag--phone' : ''}`} ref={root}>
-      {!phone && (
-        <aside className="ag-side" aria-label="Painel da agenda">
-          <Button
-            size="lg"
-            icon={<Plus size={18} />}
-            onClick={() => create()}
-            className="ag-create"
-          >
-            Criar
-          </Button>
-          {side}
-        </aside>
-      )}
-
       <section className="ag-main">
         <header className="ag-bar">
           {phone ? (
@@ -427,9 +423,35 @@ export function AgendaPage() {
                 onClick={() => setSearch(search === null ? '' : null)}
               />
               <Segmented label="Visualização" value={view} onChange={changeView} options={views} />
+              <Button icon={<Plus size={18} />} onClick={() => create()} className="ag-create">
+                Criar
+              </Button>
             </>
           )}
         </header>
+        {!phone && (
+          // Tags (tocar mostra ou esconde os compromissos da tag) e os lembretes, numa faixa.
+          <div className="ag-tagbar">
+            <span className="ag-tagbar__label" id="ag-tags-label">
+              Tags
+            </span>
+            <ul className="ag-filter ag-filter--row" aria-labelledby="ag-tags-label">
+              {tagItems}
+            </ul>
+            <button type="button" className="ag-side__link" onClick={() => setDialog('tags')}>
+              <Plus size={15} aria-hidden /> Nova tag
+            </button>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Gerenciar tags"
+              icon={<Settings2 size={15} />}
+              onClick={() => setDialog('tags')}
+            />
+            <span className="ag-bar__spacer" />
+            {waButton}
+          </div>
+        )}
         {phone && (
           <Segmented
             label="Visualização"

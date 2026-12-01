@@ -67,6 +67,9 @@ export function OrderEditor({
   const [armed, setArmed] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuCategory[] | null>(null);
   const [search, setSearch] = useState('');
+  /** Cardápio em blocos pequenos abaixo do campo (abre ao tocar nele). */
+  const [browse, setBrowse] = useState(false);
+  const [cat, setCat] = useState('all');
   const [picking, setPicking] = useState<MenuProduct | null>(null);
   const [weighing, setWeighing] = useState<
     | { kind: 'new'; product: MenuProduct; optionIds: string[] }
@@ -101,8 +104,13 @@ export function OrderEditor({
     return menu
       .flatMap((c) => c.products)
       .filter((p) => fold(p.name).includes(s) || (p.code && fold(p.code) === s))
-      .slice(0, 8);
+      .slice(0, 24);
   }, [menu, search]);
+  /** Blocos à mostra: o que a busca achou ou, sem busca, a categoria escolhida. */
+  const cats = useMemo(() => (menu ?? []).filter((c) => c.products.length), [menu]);
+  const tiles = search.trim()
+    ? results
+    : (cat === 'all' ? cats : cats.filter((c) => c.id === cat)).flatMap((c) => c.products);
 
   const flush = useCallback(
     async (take: Ops) => {
@@ -338,6 +346,7 @@ export function OrderEditor({
             aria-label="Buscar produto para acrescentar"
             value={search}
             enterKeyHint="search"
+            onFocus={() => setBrowse(true)}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && results[0]) {
@@ -348,25 +357,59 @@ export function OrderEditor({
           />
           {menu === null && <Skeleton variant="grid" />}
         </label>
-        {search.trim() && menu && (
-          <ul className="oed__results" aria-label="Produtos">
-            {results.length === 0 ? (
-              <li className="oed__sub">Nenhum produto com esse nome no cardápio deste canal.</li>
-            ) : (
-              results.map((p) => (
-                <li key={p.id}>
-                  <button type="button" disabled={p.soldOut} onClick={() => choose(p)}>
-                    <ItemThumb src={mediaUrl(p.imageId)} name={p.name} size={28} />
-                    <span>{p.name}</span>
-                    <span className="cm-num">
-                      {p.soldOut ? 'Esgotado' : `${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`}
-                    </span>
-                    <Plus size={15} aria-hidden />
-                  </button>
-                </li>
-              ))
+        {(browse || search.trim()) && menu && (
+          <div className="oed__pick">
+            {!search.trim() && (
+              <div className="oed__pick-head">
+                <div className="oed__cats" role="group" aria-label="Categorias do cardápio">
+                  {cats.length > 1 &&
+                    [{ id: 'all', name: 'Todos' }, ...cats].map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className="oed__cat"
+                        aria-pressed={cat === c.id}
+                        onClick={() => setCat(c.id)}
+                      >
+                        {c.name}
+                      </button>
+                    ))}
+                </div>
+                <button type="button" className="oed__hide" onClick={() => setBrowse(false)}>
+                  Esconder
+                </button>
+              </div>
             )}
-          </ul>
+            {tiles.length === 0 ? (
+              <p className="oed__sub">
+                {search.trim()
+                  ? 'Nenhum produto com esse nome no cardápio deste canal.'
+                  : 'Nenhum produto no cardápio deste canal.'}
+              </p>
+            ) : (
+              // Blocos pequenos, como as mesas do Salão: foto, nome e preço; tocar acrescenta.
+              <ul className="oed__grid" aria-label="Produtos">
+                {tiles.map((p) => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      className="oed__tile"
+                      disabled={p.soldOut}
+                      title={p.name}
+                      onClick={() => choose(p)}
+                    >
+                      <ItemThumb src={mediaUrl(p.imageId)} name={p.name} size={32} />
+                      <span className="oed__tile-name">{p.name}</span>
+                      <span className="oed__tile-price cm-num">
+                        {p.soldOut ? 'Esgotado' : `${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`}
+                      </span>
+                      <Plus size={14} className="oed__tile-plus" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </div>
 

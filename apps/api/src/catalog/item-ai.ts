@@ -65,7 +65,7 @@ export function readCrop(v: unknown): Box | null {
   return { x0: round(x0), y0: round(y0), x1: round(x1), y1: round(y1) };
 }
 
-/** Sugestão de retoque da foto, sempre leve (o modelo pode exagerar: aqui não passa). */
+/** Sugestão de retoque da foto, natural (o modelo pode exagerar: aqui não passa das faixas). */
 export function readTips(raw: Record<string, unknown> | null): PhotoTips {
   const r = raw ?? {};
   const a = (r.adjust && typeof r.adjust === 'object' ? r.adjust : {}) as Record<string, unknown>;
@@ -88,6 +88,7 @@ export function readTips(raw: Record<string, unknown> | null): PhotoTips {
     },
     crop: readCrop(r.crop),
     background: bg,
-    cleanWorth: r.cleanWorth === true,
+    // Fundo bagunçado ou escuro sempre vale a foto profissional (a tela já faz sozinha).
+    cleanWorth: r.cleanWorth === true || bg !== 'ok',
   };
 }

@@ -156,7 +156,7 @@ export class ItemAiService {
   }
 
   /**
-   * Foto com fundo limpo: a IA de imagem refaz só o fundo e a luz (o pedido está no
+   * Foto profissional: a IA de imagem refaz o fundo e a luz, mantendo o prato (o pedido está no
    * melhorar-foto.md). Usa a API de imagens do OpenRouter com o modelo do Super Admin; se ele
    * não aceitar edição por lá, cai no modelo de imagem do sistema (AI_IMAGE_MODEL).
    */

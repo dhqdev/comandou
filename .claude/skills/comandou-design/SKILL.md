@@ -901,6 +901,22 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
   `e2e/nav.ts` abrem a ficha nos dois jeitos.
 
+## Ajustes finos de 01/12 (0.299)
+
+- **Acrescentar item no pedido** (`OrderEditor`): tocar no campo abre o cardápio em blocos
+  pequenos (`oed__grid`, `minmax(118px, 1fr)`, foto 32 px, nome em 2 linhas, preço no pé, + no
+  canto), com as categorias em pílulas em cima e "Esconder"; a busca filtra os mesmos blocos.
+- **Mesa ocupada no PDV** (`SalonTabCard`, linha de 92 px): nome com a bolinha e o ⋮ sem borda em
+  cima, total em `--cm-text-md` no meio, comanda e tempo no pé com Ver pedidos, Imprimir e Fechar
+  a conta (vermelho) em fila no canto de baixo. Mesa livre: nome em cima e "Livre" no pé. Cartão
+  com menos de 170 px de conteúdo: só o ⋮.
+- **Melhorar a foto**: retoque caprichado e natural (faixas no `melhorar-foto.md`) mais nitidez
+  leve (`sharpenPixels`); fundo bagunçado ou escuro já pede a "Foto profissional" (IA de imagem:
+  fundo novo e luz de estúdio, o mesmo prato), que aparece escolhida para comparar.
+- **Agenda pessoal** (notebook e tablet): sem o painel do lado; Criar no fim da barra e a faixa
+  `ag-tagbar` (tags em pílulas que filtram, Nova tag, ajustes e Lembretes no WhatsApp à direita).
+  O calendário para pular de data ficou só na folha do celular.
+
 ## Tudo do notebook no iPad e no celular (0.298, pedido do David)
 
 "Tudo o que tem no notebook tem que ter no iPad e no celular, só nas proporções mais adequadas."

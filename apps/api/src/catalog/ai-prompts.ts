@@ -22,7 +22,7 @@ export function aiPrompt(file: PromptFile): string {
 
 /**
  * O melhorar-foto.md tem duas partes, separadas por uma linha "---": a leitura da foto (o que vai
- * para o modelo que olha) e, depois do título e da explicação, o pedido da foto com fundo limpo.
+ * para o modelo que olha) e, depois do título e da explicação, o pedido da foto profissional.
  */
 export function photoPrompts(md: string): { analysis: string; clean: string } {
   const at = md.search(/\n---\s*\n/);
@@ -34,7 +34,7 @@ export function photoPrompts(md: string): { analysis: string; clean: string } {
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
-  // [0] = título "## Fundo limpo...", [1] = explicação; o pedido vem depois.
+  // [0] = título "## Foto profissional...", [1] = explicação; o pedido vem depois.
   const clean = paras
     .slice(2)
     .map((p) => p.replace(/\s*\n\s*/g, ' '))

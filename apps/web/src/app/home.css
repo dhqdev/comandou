@@ -319,7 +319,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   /* Altura de uma linha de mesas: o celular encolhe e as setas do salão contam por ela. */
-  --pdv-row: 76px;
+  --pdv-row: 92px;
   grid-auto-rows: var(--pdv-row);
   gap: var(--cm-space-2);
   max-height: calc(var(--pdv-row) * 2 + var(--cm-space-2) + 4px);
@@ -387,8 +387,9 @@
 }
 .pdv-table {
   display: grid;
+  /* Nome em cima e a situação no pé (Livre, total…): o cartão usa a altura toda. */
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 4px;
-  align-content: start;
   min-width: 0;
   min-height: 76px;
   /* O conteúdo nunca passa da altura da linha: sem cartão cortado nem barra de rolagem sobrando. */
@@ -458,6 +459,7 @@
   white-space: nowrap;
 }
 .pdv-table__info--muted {
+  align-self: end;
   color: var(--cm-text-subtle);
   font-weight: 500;
 }
@@ -470,9 +472,7 @@
 }
 .pdv-tabcard {
   position: relative;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--cm-space-2);
+  display: block;
   container-type: inline-size;
   cursor: default;
 }
@@ -485,9 +485,14 @@
 .pdv-tabcard[data-menu] {
   background: var(--cm-surface-muted);
 }
+/* Três linhas: nome (com espaço para os ⋮), total grande e, no pé, comanda e tempo (com espaço
+   para os três atalhos à direita). */
 .pdv-tabcard__open {
   display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 2px;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -497,6 +502,19 @@
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+.pdv-tabcard__open > strong {
+  padding-right: 28px;
+}
+.pdv-tabcard__open > .pdv-table__info {
+  font-size: var(--cm-text-md);
+  font-weight: 700;
+}
+.pdv-tabcard__open > .pdv-table__sub,
+.pdv-tabcard__open > .pdv-table__pix {
+  align-self: end;
+  padding-right: 100px;
+  line-height: 28px;
 }
 /* O toque em qualquer canto do cartão (fora dos botões) abre a comanda. */
 .pdv-tabcard__open::after {
@@ -539,16 +557,13 @@
   line-height: 1.3;
   color: var(--cm-text-muted);
 }
-.pdv-tabcard {
-  padding-block: 8px;
-}
-/* Atalhos em 2 × 2: Ver pedidos e ⋮ em cima, Imprimir e Fechar a conta embaixo. */
+/* ⋮ no canto de cima; Ver pedidos, Imprimir e Fechar a conta em fila no canto de baixo. */
 .pdv-tabcard__actions {
-  position: relative;
+  position: absolute;
   z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(2, 28px);
-  grid-auto-rows: 28px;
+  right: 10px;
+  bottom: 9px;
+  display: flex;
   gap: 4px;
 }
 .pdv-tabcard__btn {
@@ -582,29 +597,30 @@
   color: var(--cm-danger);
   background: color-mix(in oklab, var(--cm-danger) 8%, var(--cm-surface));
 }
+.pdv-tabcard__btn--more {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  right: 6px;
+  border-color: transparent;
+  background: none;
+}
 .pdv-tabcard__btn[aria-expanded='true'] {
   background: var(--cm-surface-muted);
   color: var(--cm-text);
 }
 /* Cartão estreito (celular): só os três pontinhos, pequenos no canto, para o nome caber. */
-@container (max-width: 205px) {
-  .pdv-tabcard__btn--wide {
+@container (max-width: 170px) {
+  .pdv-tabcard__actions {
     display: none;
   }
-  .pdv-tabcard__actions {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    display: flex;
+  .pdv-tabcard__btn--more {
+    top: 2px;
+    right: 2px;
   }
-  .pdv-tabcard__btn {
-    width: 28px;
-    height: 28px;
-    border-color: transparent;
-    background: none;
-  }
-  .pdv-tabcard__open > strong {
-    padding-right: 20px;
+  .pdv-tabcard__open > .pdv-table__sub,
+  .pdv-tabcard__open > .pdv-table__pix {
+    padding-right: 0;
   }
 }
 

@@ -140,7 +140,28 @@ export function tunePixels(d: Uint8ClampedArray, a: PhotoAdjust, strength = 1): 
   }
 }
 
-/** A foto com o retoque aplicado (e o corte), pronta para mostrar ou salvar. */
+/**
+ * Nitidez leve (máscara de nitidez 3 × 3): realça a textura da comida (crosta, gergelim, queijo)
+ * sem criar halo. `amount` 0 não mexe; 0,3 é o retoque normal. Borda da foto fica como está.
+ */
+export function sharpenPixels(d: Uint8ClampedArray, w: number, h: number, amount: number): void {
+  if (amount <= 0 || w < 3 || h < 3) return;
+  const src = new Uint8ClampedArray(d);
+  const k = amount;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = (y * w + x) * 4;
+      for (let ch = 0; ch < 3; ch++) {
+        const c = src[i + ch]!;
+        const blur =
+          (src[i - 4 + ch]! + src[i + 4 + ch]! + src[i - w * 4 + ch]! + src[i + w * 4 + ch]!) / 4;
+        d[i + ch] = c + (c - blur) * k;
+      }
+    }
+  }
+}
+
+/** A foto com o retoque aplicado (cor, luz, nitidez e o corte), pronta para mostrar ou salvar. */
 export function tuned(
   img: ImageBitmap,
   a: PhotoAdjust,
@@ -149,7 +170,9 @@ export function tuned(
   const c = canvasOf(img, opts.maxSide ?? 1600, opts.crop ?? null);
   const g = c.getContext('2d')!;
   const data = g.getImageData(0, 0, c.width, c.height);
-  tunePixels(data.data, a, opts.strength ?? 1);
+  const strength = opts.strength ?? 1;
+  tunePixels(data.data, a, strength);
+  sharpenPixels(data.data, c.width, c.height, 0.35 * Math.min(strength, 1.5));
   g.putImageData(data, 0, 0);
   return c;
 }

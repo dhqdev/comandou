@@ -25,10 +25,11 @@ export interface SalonCardTab {
 export type SalonCardAction = 'open' | 'print' | TabIntent;
 
 /**
- * Cartão de comanda do salão no PDV (mesa ocupada ou comanda aberta): número e total à esquerda
- * e, à direita, os atalhos em 2 × 2: Ver pedidos e os três pontinhos (Renomear, Transferir,
- * Fechar conta) em cima, Imprimir a conta e Fechar a conta ($) embaixo. Tocar no cartão também
- * abre a comanda. Estreito (celular), só os três pontinhos, com tudo dentro do menu.
+ * Cartão de comanda do salão no PDV (mesa ocupada ou comanda aberta), em três linhas (0.299,
+ * David: "espalhe melhor"): nome e os três pontinhos (Renomear, Transferir, Fechar conta) em cima,
+ * o total grande no meio e, embaixo, comanda e tempo à esquerda com Ver pedidos, Imprimir a conta
+ * e Fechar a conta ($) em fila à direita. Tocar no cartão também abre a comanda. Estreito
+ * (celular), só os três pontinhos, com tudo dentro do menu.
  * Mesa livre continua sendo o cartão simples.
  */
 export function SalonTabCard({
@@ -72,6 +73,21 @@ export function SalonTabCard({
         <strong>{title}</strong>
         {children}
       </button>
+      <button
+        ref={more}
+        type="button"
+        className="pdv-tabcard__btn pdv-tabcard__btn--more"
+        aria-label="Mais ações da comanda"
+        title="Mais ações"
+        aria-haspopup="menu"
+        aria-expanded={menu}
+        onClick={() => {
+          setNarrow(!printBtn.current?.offsetParent);
+          setMenu((v) => !v);
+        }}
+      >
+        <EllipsisVertical size={16} />
+      </button>
       <div className="pdv-tabcard__actions">
         <button
           type="button"
@@ -81,21 +97,6 @@ export function SalonTabCard({
           onClick={() => onAction('open')}
         >
           <ListChecks size={16} />
-        </button>
-        <button
-          ref={more}
-          type="button"
-          className="pdv-tabcard__btn pdv-tabcard__btn--more"
-          aria-label="Mais ações da comanda"
-          title="Mais ações"
-          aria-haspopup="menu"
-          aria-expanded={menu}
-          onClick={() => {
-            setNarrow(!printBtn.current?.offsetParent);
-            setMenu((v) => !v);
-          }}
-        >
-          <EllipsisVertical size={16} />
         </button>
         <button
           ref={printBtn}

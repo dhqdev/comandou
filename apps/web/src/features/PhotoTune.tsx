@@ -34,8 +34,10 @@ function useObjectUrl(blob: Blob | null) {
 
 /**
  * "Melhorar a foto" do item: a IA (modelo barato de visão, guiada pelo melhorar-foto.md da API)
- * olha a foto e sugere um retoque leve de luz, cor e corte, aplicado aqui mesmo; a pessoa compara
- * antes e depois e escolhe a força. Se quiser, pede a mesma foto com fundo limpo (IA de imagem).
+ * olha a foto e sugere o retoque de luz, cor e corte, aplicado aqui mesmo com nitidez; a pessoa
+ * compara antes e depois e escolhe a força. Quando o fundo atrapalha (`cleanWorth`), a versão
+ * "Foto profissional" (IA de imagem: fundo novo e luz de estúdio, o mesmo prato) já é feita
+ * sozinha e aparece escolhida (0.299, David: "mais bonita ainda, e o fundo também se precisar").
  * Nada muda até tocar em "Usar esta foto"; depois é só salvar o item.
  */
 export function PhotoTuneButton({
@@ -174,6 +176,14 @@ function PhotoTuneModal({
       setCleaning(false);
     }
   }
+  // Fundo atrapalhando: a foto profissional já sai sozinha (uma vez), sem a pessoa pedir.
+  const autoClean = useRef(false);
+  useEffect(() => {
+    if (!tips?.cleanWorth || autoClean.current) return;
+    autoClean.current = true;
+    void cleanBackground();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tips]);
 
   async function use() {
     const bmp = img.current;
@@ -326,8 +336,8 @@ function PhotoTuneModal({
                       setSplit(50);
                     }}
                     options={[
-                      { value: 'tune', label: 'Retoque leve' },
-                      { value: 'clean', label: 'Fundo limpo' },
+                      { value: 'tune', label: 'Retoque' },
+                      { value: 'clean', label: 'Foto profissional' },
                     ]}
                   />
                 )}
@@ -340,12 +350,12 @@ function PhotoTuneModal({
                       loading={cleaning}
                       onClick={cleanBackground}
                     >
-                      Fundo limpo com IA
+                      {cleaning ? 'Fazendo a foto profissional…' : 'Foto profissional com IA'}
                     </Button>
                     <span className="cm-hint">
                       {tips.cleanWorth
-                        ? 'O fundo está atrapalhando: vale a pena. A IA refaz só o fundo e a luz.'
-                        : 'Opcional: a IA refaz só o fundo e a luz, mantendo o prato.'}
+                        ? 'O fundo está atrapalhando: a IA troca o fundo e acerta a luz, mantendo o prato.'
+                        : 'Opcional: a IA troca o fundo e acerta a luz como num estúdio, mantendo o prato.'}
                     </span>
                   </div>
                 )}

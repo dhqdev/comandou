@@ -5,8 +5,7 @@
   --ag-hour: 48px;
   --ag-gutter: 56px;
   display: grid;
-  grid-template-columns: 252px minmax(0, 1fr);
-  gap: var(--cm-space-5);
+  grid-template-columns: minmax(0, 1fr);
   /* A agenda ocupa o que sobra da tela; a grade de horas rola por dentro. */
   height: max(560px, calc(100dvh - var(--ag-top, 120px) - var(--cm-space-5)));
   min-height: 0;
@@ -22,8 +21,8 @@
   padding-right: 2px;
 }
 .ag-create {
-  align-self: flex-start;
-  padding-inline: var(--cm-space-6) !important;
+  flex: none;
+  padding-inline: var(--cm-space-5) !important;
 }
 .ag-side__block {
   display: grid;
@@ -157,6 +156,50 @@
 }
 .ag-wa__dot.is-warn {
   background: var(--cm-warning);
+}
+
+/* Faixa das tags e dos lembretes (notebook e tablet), logo abaixo da barra. */
+.ag-tagbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--cm-space-2);
+  min-width: 0;
+}
+.ag-tagbar__label {
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  color: var(--cm-text-subtle);
+}
+.ag-filter--row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ag-filter--row .ag-filter__item {
+  width: auto;
+  min-height: 32px;
+  padding: 4px 12px 4px 8px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface);
+}
+.ag-filter--row .ag-filter__item:hover {
+  border-color: var(--cm-border-strong);
+  background: var(--cm-surface);
+}
+.ag-filter--row .ag-filter__item[aria-pressed='false'] .ag-filter__name {
+  color: var(--cm-text-muted);
+}
+.ag-wa--inline {
+  width: auto;
+  align-items: center;
+  padding: 6px 12px;
+}
+.ag-wa--inline .ag-wa__text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ---------------------------------------------------------------- barra */
@@ -859,10 +902,6 @@
 
 /* ---------------------------------------------------------------- notebook menor */
 @media (max-width: 1180px) {
-  .ag {
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: var(--cm-space-4);
-  }
   .ag-bar .cm-seg__item {
     padding-inline: 10px;
   }

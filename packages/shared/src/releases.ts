@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.299.0',
+    date: '2026-12-01',
+    title: 'Cardápio ao acrescentar item, mesas mais espaçadas e foto ainda mais bonita',
+    summary:
+      'Acrescentar item no pedido mostra o cardápio em blocos pequenos, as mesas do PDV ficaram mais espaçadas, a melhoria de foto com IA ficou mais caprichada (com fundo novo quando precisa) e a Agenda pessoal ganhou a largura toda.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Editar pedido: ao tocar em "Acrescentar item" o cardápio aparece em blocos pequenos (foto, nome e preço), com as categorias em cima; a busca continua filtrando.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'PDV: cada mesa ocupada mostra o nome e os três pontinhos em cima, o total grande no meio e, embaixo, a comanda e o tempo com Ver pedidos, Imprimir e Fechar a conta em fila.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Melhorar a foto com IA: retoque mais caprichado (luz, cor e nitidez) e, quando o fundo atrapalha, a versão "Foto profissional" com fundo novo e luz de estúdio já sai pronta para comparar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Agenda pessoal: sem o calendário pequeno do canto; o Criar fica no topo e as tags e os lembretes do WhatsApp numa faixa logo abaixo, com a agenda na largura toda.',
+      },
+    ],
+  },
+  {
     version: '0.298.0',
     date: '2026-12-01',
     title: 'Tudo do notebook também no iPad e no celular',

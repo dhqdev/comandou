@@ -34,7 +34,7 @@ export const TENANT_SOURCE_LABEL: Record<string, string> = {
   chat: 'Chat da equipe com a IA',
   print_template: 'IA do modelo de impressão',
   photo_tune: 'Melhorar a foto do item',
-  photo_clean: 'Foto com fundo limpo',
+  photo_clean: 'Foto profissional (fundo e luz)',
   photo_create: 'Foto criada pela IA',
   menu_photo: 'Foto do item na importação',
   logo_polish: 'Logo melhorado pela IA',

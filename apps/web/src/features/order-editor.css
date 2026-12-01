@@ -191,54 +191,128 @@
   font-size: var(--cm-text-sm);
   outline: none;
 }
-.oed__results {
+.oed__pick {
   display: grid;
+  gap: 8px;
+}
+.oed__pick-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.oed__cats {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.oed__cat,
+.oed__hide {
+  flex: none;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface);
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.oed__cat[aria-pressed='true'] {
+  border-color: var(--cm-text);
+  background: var(--cm-text);
+  color: var(--cm-bg);
+}
+.oed__hide {
+  border-color: transparent;
+  background: none;
+}
+.oed__cat:focus-visible,
+.oed__hide:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
+/* Cardápio em blocos pequenos (como as mesas do Salão): rola por dentro. */
+.oed__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+  max-height: 296px;
   margin: 0;
-  padding: 4px;
+  padding: 2px;
+  overflow-y: auto;
   list-style: none;
+  overscroll-behavior: contain;
+}
+.oed__tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: 92px;
+  padding: 8px 10px;
   border: 1px solid var(--cm-border);
   border-radius: var(--cm-radius-md);
   background: var(--cm-surface);
-}
-.oed__results > li.oed__sub {
-  padding: 8px;
-}
-.oed__results button {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 40px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--cm-radius-sm);
-  background: none;
   color: var(--cm-text);
   font: inherit;
-  font-size: var(--cm-text-sm);
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--cm-dur) var(--cm-ease),
+    transform var(--cm-dur) var(--cm-ease);
 }
-.oed__results button > span:first-of-type {
+.oed__tile-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  line-height: 1.25;
 }
-.oed__results button .cm-num {
+.oed__tile-price {
+  margin-top: auto;
+  text-align: left;
   color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
 }
-.oed__results button > svg {
-  color: var(--cm-text-muted);
+.oed__tile-plus {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--cm-text-subtle);
 }
-.oed__results button:hover:not(:disabled),
-.oed__results button:focus-visible {
-  background: var(--cm-surface-muted);
+.oed__tile:hover:not(:disabled) {
+  border-color: var(--cm-brand-500);
+}
+.oed__tile:hover:not(:disabled) .oed__tile-plus {
+  color: var(--cm-brand-600);
+}
+.oed__tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.oed__tile:focus-visible {
   outline: none;
+  border-color: var(--cm-brand-500);
+  box-shadow: var(--cm-focus);
 }
-.oed__results button:disabled {
+.oed__tile:disabled {
   opacity: 0.5;
   cursor: default;
+}
+@media (pointer: coarse) {
+  .oed__cat,
+  .oed__hide {
+    min-height: var(--cm-control, 44px);
+  }
 }
 .oed__order-note {
   display: grid;
