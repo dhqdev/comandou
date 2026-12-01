@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
+import { SW_NAVIGATE_DENYLIST } from './src/lib/sw-navigation';
 
 const API_TARGET = process.env.COMANDOU_API_URL ?? 'http://localhost:3000';
 
@@ -79,8 +80,9 @@ export default defineConfig({
         globIgnores: ['email/**'],
         navigateFallback: '/index.html',
         // A prévia da Loja online (/pedir?previa=1) e o sistema de exemplo do site (/experimente)
-        // vêm sempre do servidor, que permite a moldura do próprio site.
-        navigateFallbackDenylist: [/^\/api\//, /[?&]previa=1(&|$)/, /^\/experimente(\/|$)/],
+        // vêm sempre do servidor, que permite a moldura do próprio site (regras e o porquê em
+        // src/lib/sw-navigation.ts).
+        navigateFallbackDenylist: SW_NAVIGATE_DENYLIST,
         runtimeCaching: [
           // Exceção: as fotos (GET /api/v1/media/<id>) são públicas e nunca mudam (trocar a foto
           // gera outro id). Guardadas no aparelho, o cardápio, o PDV e o garçom mostram as fotos

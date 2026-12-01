@@ -11,11 +11,29 @@
 export const FIT_LEVELS = 2;
 
 /**
+ * Altura do que está dentro do menu agora. Não é o `scrollHeight`: ele nunca fica menor que a
+ * altura visível, então com folga sobrando a conta de baixo somava o grupo que abre em cima da
+ * folga, achava que não cabia, apertava as linhas e, no fim da animação, soltava de novo (o menu
+ * "dava uma quebrada" e voltava ao normal, David na 0.288.1).
+ */
+export function contentHeight(nav: HTMLElement): number {
+  const box = nav.getBoundingClientRect();
+  const top = box.top + nav.clientTop - nav.scrollTop;
+  let bottom = top;
+  for (const kid of nav.children) {
+    const r = kid.getBoundingClientRect();
+    if (!r.height && !r.width) continue;
+    bottom = Math.max(bottom, r.bottom + (parseFloat(getComputedStyle(kid).marginBottom) || 0));
+  }
+  return bottom - top + (parseFloat(getComputedStyle(nav).paddingBottom) || 0);
+}
+
+/**
  * Altura que o conteúdo do menu terá com os grupos parados (abertos inteiros, fechados em zero),
  * mesmo no meio da animação de abrir/fechar (0fr ↔ 1fr).
  */
 export function settledHeight(nav: HTMLElement): number {
-  let h = nav.scrollHeight;
+  let h = contentHeight(nav);
   for (const wrap of nav.querySelectorAll<HTMLElement>('.cm-rail__subwrap')) {
     const now = wrap.getBoundingClientRect().height;
     let final = 0;

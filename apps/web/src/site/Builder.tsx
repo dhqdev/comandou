@@ -272,16 +272,11 @@ export function Builder({ config }: { config: SiteConfig | null }) {
             </div>
             {drag && <div className="st-compose__drop">Solte aqui as fotos ou o PDF</div>}
           </form>
-          <div className="st-build__under">
-            {closed ? (
+          {closed && (
+            <div className="st-build__under">
               <span>O cadastro pelo site está fechado no momento. Fale com a gente.</span>
-            ) : (
-              <span>
-                Ex.: o site ou o Instagram, o link do Google Maps, a foto do cardápio, o logo e o
-                CNPJ.
-              </span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
