@@ -22,3 +22,5 @@ overrides:
   'minimatch@>=7.0.0 <11.0.1': ^11.0.1
   # GHSA-v775-f652-7rv6 (vem pelo @nestjs/platform-socket.io > socket.io).
   'engine.io@<6.6.12': ^6.6.12
+  # GHSA-37g9-w4hg-h9qr (vem pelo baileys no whatsapp-gateway e pelo socket.io-adapter na API).
+  'ws@>=8.0.0 <8.23.0': ^8.23.0

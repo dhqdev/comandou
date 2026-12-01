@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.299.5',
+    date: '2026-12-01',
+    title: 'Conexões em tempo real atualizadas',
+    summary:
+      'Atualizamos a peça que mantém o painel e o WhatsApp conectados em tempo real, por causa de uma falha de segurança divulgada hoje. Nada muda no uso.',
+    notes: [
+      {
+        tag: 'segurança',
+        text: 'A biblioteca de conexões em tempo real (usada pelos avisos do painel e pela ligação com o WhatsApp) foi para a versão corrigida.',
+      },
+    ],
+  },
+  {
     version: '0.299.4',
     date: '2026-12-01',
     title: 'Sistema abre mais rápido',
