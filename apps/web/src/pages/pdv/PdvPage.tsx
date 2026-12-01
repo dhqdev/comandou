@@ -3,7 +3,6 @@ import {
   Bike,
   CalendarClock,
   Check,
-  BellRing,
   ChevronDown,
   ChevronRight,
   Clock3,
@@ -41,7 +40,6 @@ import { Link } from 'react-router';
 import { Alert, PHONE_MQ, Segmented, TABLET_MQ, useMedia, useToast } from '../../design-system';
 import { nextStep } from '../../features/orders/order-flow';
 import { TodayPhone } from '../today/TodayPhone';
-import { answerCall, useTabReceipts, useTableCalls } from '../../features/salon/TableCalls';
 import { useCan } from '../../app/auth';
 import { CustomerPinModal } from '../../features/customers/CustomerPin';
 import { NewSaleModal } from '../../features/orders/NewSaleModal';
@@ -547,8 +545,6 @@ export function PdvPage() {
   const toast = useToast();
   const phone = useMedia(PHONE_MQ);
   // Coluna Agora do notebook: chamados e Pix das mesas (sem som: a faixa do topo já toca).
-  const nowCalls = useTableCalls(useCan('tables:operate'), false);
-  const nowReceipts = useTabReceipts(useCan('payments:create'), false);
   const tablet = useMedia(TABLET_MQ);
   const canSell = useCan('orders:write');
   const canManage = useCan('orders:manage');
@@ -946,77 +942,6 @@ export function PdvPage() {
 
   const storeLink = `${window.location.origin}/pedir`;
 
-  // Coluna Agora do notebook: o que pede ação já, um botão por linha.
-  const nowItems: { key: string; title: string; sub: string; action: ReactNode }[] = [
-    ...requests.map((o) => ({
-      key: `c-${o.id}`,
-      title: `#${o.number} quer cancelar`,
-      sub: 'Pediu pelo cardápio',
-      action: (
-        <button
-          type="button"
-          className="hbtn now-item__btn now-item__btn--danger"
-          onClick={() => {
-            setOpenStep(undefined);
-            setOpenId(o.id);
-          }}
-        >
-          Ver
-        </button>
-      ),
-    })),
-    ...nowCalls.items.map((c) => ({
-      key: `t-${c.id}`,
-      title: `Mesa ${c.tableLabel} ${c.kind === 'bill' ? 'pediu a conta' : 'chamando'}`,
-      sub: `Há ${Math.max(1, minutesSince(c.createdAt, now))} min`,
-      action: (
-        <button
-          type="button"
-          className="hbtn now-item__btn"
-          onClick={() => {
-            void answerCall(c.id).finally(() => void nowCalls.reload());
-            if (c.tabId) setTabId(c.tabId);
-          }}
-        >
-          Atender
-        </button>
-      ),
-    })),
-    ...nowReceipts.items.map((r) => ({
-      key: `r-${r.id}`,
-      title: r.tableLabel ? `Pix da mesa ${r.tableLabel}` : `Pix da comanda ${r.tabNumber}`,
-      sub: brl(r.amount),
-      action: (
-        <button type="button" className="hbtn now-item__btn" onClick={() => setTabId(r.tabId)}>
-          Conferir
-        </button>
-      ),
-    })),
-    ...(orders ?? [])
-      .filter(
-        (o) =>
-          (o.status === 'new' || o.status === 'in_production') &&
-          minutesSince(o.acceptedAt ?? o.createdAt, now) >= 15,
-      )
-      .map((o) => ({
-        key: `l-${o.id}`,
-        title: `#${o.number} atrasado`,
-        sub: `${o.tableLabel ? `Mesa ${o.tableLabel}` : CHANNEL_LABELS[o.channel]} · ${minutesSince(o.acceptedAt ?? o.createdAt, now)} min`,
-        action: (
-          <button
-            type="button"
-            className="hbtn now-item__btn"
-            onClick={() => {
-              setOpenStep(undefined);
-              setOpenId(o.id);
-            }}
-          >
-            Ver
-          </button>
-        ),
-      })),
-  ];
-
   // Janelas do PDV: as mesmas no quadro (notebook e tablet) e na tela Hoje do celular.
   const modals = (
     <>
@@ -1358,6 +1283,7 @@ export function PdvPage() {
                           }`}
                           title={`Mesa ${t.label}`}
                           pix={!!t.pixReceiptAt}
+                          since={t.openedAt ? ago(minutesSince(t.openedAt, now)) : null}
                           canOperate={canTables}
                           canPay={canPay}
                           onAction={(a) => tabAction(t.tabId!, a)}
@@ -1371,11 +1297,7 @@ export function PdvPage() {
                             </span>
                           ) : (
                             <span className="pdv-table__sub">
-                              {[
-                                t.tabNumber && `#${t.tabNumber}`,
-                                t.tabCustomer,
-                                t.openedAt && ago(minutesSince(t.openedAt, now)),
-                              ]
+                              {[t.tabNumber && `Comanda ${t.tabNumber}`, t.tabCustomer]
                                 .filter(Boolean)
                                 .join(' · ')}
                             </span>
@@ -1392,6 +1314,7 @@ export function PdvPage() {
                       >
                         <strong>Mesa {t.label}</strong>
                         <span className="pdv-table__info pdv-table__info--muted">Livre</span>
+                        <Plus size={16} className="pdv-table__add" aria-hidden />
                       </button>
                     );
                   })
@@ -1405,6 +1328,7 @@ export function PdvPage() {
                     tab={t}
                     state={t.billRequestedAt ? 'paying' : 'busy'}
                     pix={!!t.pixReceiptAt}
+                    since={ago(minutesSince(t.openedAt, now))}
                     label={`Comanda ${t.number}${
                       t.pixReceiptAt ? ', mandou o comprovante do Pix' : ''
                     }`}
@@ -1422,11 +1346,7 @@ export function PdvPage() {
                       </span>
                     )}
                     <span className="pdv-table__sub" hidden={!!t.pixReceiptAt}>
-                      {[
-                        t.tableLabel ? `Mesa ${t.tableLabel}` : 'Sem mesa',
-                        t.customerName,
-                        ago(minutesSince(t.openedAt, now)),
-                      ]
+                      {[t.tableLabel ? `Mesa ${t.tableLabel}` : 'Sem mesa', t.customerName]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
@@ -1483,7 +1403,22 @@ export function PdvPage() {
             </Link>
           </p>
           <div className="pdv__spacer" />
-          {/* O pedido de cancelamento agora mora na coluna Agora do quadro. */}
+          {/* Sem a coluna Agora (01/12, pedido do David): o pedido de cancelamento volta a ser o
+              aviso no cabeçalho, e mesa chamando volta para a faixa do topo. */}
+          {requests.length > 0 && (
+            <button
+              type="button"
+              className="pdv-chip pdv-chip--alert"
+              onClick={() => {
+                setOpenStep(undefined);
+                setOpenId(requests[0]!.id);
+              }}
+            >
+              {requests.length === 1
+                ? '1 pedido quer cancelar'
+                : `${requests.length} pedidos querem cancelar`}
+            </button>
+          )}
           {store && (
             <label className="switch pdv-chip pdv-chip--switch">
               <input
@@ -1529,33 +1464,7 @@ export function PdvPage() {
             count: colList(c.key).length,
           }))}
         />
-        <div className="board" data-now={nowItems.length > 0 || undefined}>
-          {/* Coluna Agora (redesenho de 30/11): o que pede ação agora num lugar só, antes das
-              etapas (cancelamento pedido, mesa chamando, Pix para conferir, atraso). */}
-          <section className="board__col board__col--now" data-col="now" aria-label="Agora">
-            <header className="board__head">
-              <BellRing size={18} aria-hidden />
-              <h2>Agora</h2>
-              {nowItems.length > 0 && (
-                <span className="board__count board__count--now">{nowItems.length}</span>
-              )}
-            </header>
-            <div className="board__list">
-              {nowItems.length === 0 ? (
-                <p className="board__empty">Tudo em dia</p>
-              ) : (
-                nowItems.map((n) => (
-                  <div key={n.key} className="now-item">
-                    <span className="now-item__text">
-                      <b>{n.title}</b>
-                      <span>{n.sub}</span>
-                    </span>
-                    {n.action}
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
+        <div className="board">
           {COLUMNS.map((c) => {
             const list = colList(c.key);
             return (

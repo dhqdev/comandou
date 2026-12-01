@@ -235,6 +235,142 @@
   color: var(--cm-brand-700);
 }
 
+/* ---------------------------------------------------- Hoje do celular, mais limpa (01/12) */
+.today--phone {
+  gap: 24px;
+}
+.today--phone .today__top {
+  align-items: flex-start;
+  gap: 4px;
+}
+.today--phone .today__date {
+  font-size: var(--cm-text-sm);
+  font-weight: 500;
+}
+.today--phone .today__title {
+  margin-top: 2px;
+  font-size: 26px;
+  letter-spacing: -0.025em;
+}
+.today--phone .today__icon,
+.today--phone .today__bell {
+  margin-top: 2px;
+}
+/* Loja e Caixa dividindo a largura: nada some para fora da tela. */
+.today__status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: -6px;
+}
+.today__chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.today__chip:active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+.today__chip > svg {
+  flex: none;
+  color: var(--cm-text-muted);
+}
+.today__chip > svg:last-child {
+  margin-left: auto;
+}
+.today__chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today__chip .today__dot {
+  flex: none;
+}
+.today__dot[data-on] {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cm-success) 22%, transparent);
+}
+.today__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.today__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  margin-right: -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--cm-radius-md);
+  background: none;
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.today__link:active {
+  background: color-mix(in oklab, var(--cm-text) 6%, transparent);
+}
+.today--phone .today__stage {
+  min-height: 76px;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  padding: 12px 6px;
+}
+.today--phone .today__stage b {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.today--phone .today__stage[data-zero] b {
+  color: var(--cm-text-subtle);
+  font-weight: 650;
+}
+.today__card {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+}
+.today__line {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.today__line b {
+  color: var(--cm-text);
+  font-weight: 700;
+}
+.today--phone .today__trend {
+  padding: 3px 8px;
+  border-radius: var(--cm-radius-full);
+  background: color-mix(in oklab, var(--cm-success) 12%, transparent);
+  font-size: var(--cm-text-xs);
+}
+.today--phone .today__trend[data-down] {
+  background: color-mix(in oklab, var(--cm-danger) 12%, transparent);
+}
+
 /* Folha da loja: aberta / fechada e aceitar sozinho. */
 .today__store {
   display: grid;

@@ -71,18 +71,39 @@ describe('Modelos de impressão', () => {
     expect(await screen.findByText('CONTA')).toBeInTheDocument();
     expect(screen.getByText('Com o último pedido (#42)')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ver prévia/ })).toBeNull();
-    const save = screen.getByRole('button', { name: /Salvar modelo/ });
-    expect(save).toBeDisabled();
-    // Digitou: a prévia acompanha e o Salvar acende.
+    // Nada mudou: sem a pílula do Salvar no canto.
+    expect(screen.queryByRole('button', { name: /Salvar modelo/ })).toBeNull();
+    // Digitou: a prévia acompanha e a pílula aparece com Descartar e Salvar.
     fireEvent.change(area, { target: { value: '{{ loja.nome }}' } });
     expect(screen.getByText(/Não salvo/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeInTheDocument();
     expect(await screen.findByText('LOJA')).toBeInTheDocument();
-    fireEvent.click(save);
+    fireEvent.click(screen.getByRole('button', { name: /Salvar modelo/ }));
     await screen.findByText(/Modelo salvo/);
     expect(apiMock).toHaveBeenCalledWith('/printing/templates/receipt', {
       method: 'PUT',
       json: { body: '{{ loja.nome }}' },
     });
+  });
+
+  it('Descartar na pílula volta o papel para o que está salvo', async () => {
+    apiMock.mockImplementation((url: string, opts?: Opts) => {
+      if (url === '/printing/templates') return Promise.resolve(LIST);
+      if (url === '/printing/templates/preview')
+        return Promise.resolve({ text: String(opts?.json?.body ?? ''), order: null });
+      return Promise.reject(new Error(`inesperado ${url}`));
+    });
+    draw();
+    const area = await codeMode();
+    const before = area.value;
+    fireEvent.change(area, { target: { value: '{{ loja.nome }}' } });
+    expect(screen.getByText(/Não salvo/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(area.value).toBe(before);
+    expect(screen.queryByText(/Não salvo/)).toBeNull();
+    expect(apiMock.mock.calls.some(([, o]) => (o as Opts | undefined)?.method === 'PUT')).toBe(
+      false,
+    );
   });
 
   it('conversa com a IA: escolhe o papel, a mudança aparece só na prévia e dá para desfazer', async () => {
@@ -205,7 +226,7 @@ describe('Modelos de impressão', () => {
     expect(screen.getByText('FUMAÇA BURGER')).toBeInTheDocument();
     expect(screen.queryByText(/\uE000/)).toBeNull();
     // Nada mudou ainda: nada para salvar.
-    expect(screen.getByRole('button', { name: /Salvar modelo/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Salvar modelo/ })).toBeNull();
     fireEvent.click(name);
     expect(name).toHaveAttribute('aria-pressed', 'true');
     const bar = screen.getByRole('toolbar', { name: /Formatar/ });

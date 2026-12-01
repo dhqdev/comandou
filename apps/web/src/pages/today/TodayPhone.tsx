@@ -3,6 +3,7 @@ import {
   Bell,
   Check,
   ChevronDown,
+  ChevronRight,
   Moon,
   ReceiptText,
   Search,
@@ -16,15 +17,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth, useCan } from '../../app/auth';
-import {
-  Button,
-  NeedsYou,
-  RowChip,
-  Sheet,
-  StoreMark,
-  useStoreIcon,
-  type NeedItem,
-} from '../../design-system';
+import { Button, NeedsYou, RowChip, Sheet, type NeedItem } from '../../design-system';
 import { NewsBell } from '../../features/shell/NewsBell';
 import {
   ageText,
@@ -102,7 +95,6 @@ export function TodayPhone({
   const canReports = useCan('reports:read');
   const canCash = useCan('cash:operate');
   const canManage = useCan('orders:manage');
-  const icon = useStoreIcon();
   const calls = useTableCalls(canTables, false);
   const receipts = useTabReceipts(canPay, false);
   const [storeSheet, setStoreSheet] = useState(false);
@@ -221,7 +213,7 @@ export function TodayPhone({
         icon: <Timer />,
         tone: 'danger',
         title: `#${o.number} está atrasado`,
-        sub: `${channelText(o)} · ${minutesAgo(o.acceptedAt ?? o.createdAt, now)} min em preparo`,
+        sub: `${channelText(o)} · ${ageText(minutesAgo(o.acceptedAt ?? o.createdAt, now))} em preparo`,
         action: (
           <Button variant="secondary" onClick={() => onOpenOrder(o)}>
             Ver
@@ -435,12 +427,15 @@ export function TodayPhone({
       </div>
     );
 
+  // Celular (01/12, pedido do David: "mais bonita, amigável e minimalista"): saudação sem a
+  // logo, Loja e Caixa lado a lado (sem rolar de lado), "Precisa de você" com os 3 mais urgentes
+  // e "Ver mais", os pedidos por etapa e as vendas num cartão simples.
+  const dayText = date.replace('-feira', '').replace(/^./, (c) => c.toUpperCase());
   return (
-    <div className="today">
+    <div className="today today--phone">
       <header className="today__top">
-        <StoreMark size={44} src={icon} className="today__logo" />
         <div className="today__hello">
-          <p className="today__date">Hoje · {date.replace('-feira', '')}</p>
+          <p className="today__date">{dayText}</p>
           <h1 className="today__title">
             {hello ? `${greet(new Date(now).getHours())}, ${hello}` : 'Hoje'}
           </h1>
@@ -451,58 +446,93 @@ export function TodayPhone({
           aria-label="Pesquisar"
           onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))}
         >
-          <Search size={24} />
+          <Search size={22} />
         </button>
         <span className="today__bell">
           <NewsBell />
         </span>
       </header>
 
-      <div className="today__pills">
-        {store && (
-          <button
-            type="button"
-            className="today__pill"
-            aria-haspopup="dialog"
-            onClick={() => setStoreSheet(true)}
-          >
-            <span className="today__dot" data-on={open || undefined} aria-hidden />
-            {open ? 'Loja aberta' : 'Loja fechada'}
-            <ChevronDown size={18} aria-hidden />
-          </button>
-        )}
-        {canCash && cash && (
-          <button type="button" className="today__pill" onClick={() => navigate('/caixa')}>
-            <Wallet size={19} aria-hidden />
-            {session ? `${session.registerName} aberto` : 'Caixa fechado'}
-          </button>
-        )}
-      </div>
+      {(store || (canCash && cash)) && (
+        <div className="today__status">
+          {store && (
+            <button
+              type="button"
+              className="today__chip"
+              aria-haspopup="dialog"
+              onClick={() => setStoreSheet(true)}
+            >
+              <span className="today__dot" data-on={open || undefined} aria-hidden />
+              <span className="today__chip-text">{open ? 'Loja aberta' : 'Loja fechada'}</span>
+              <ChevronDown size={16} aria-hidden />
+            </button>
+          )}
+          {canCash && cash && (
+            <button
+              type="button"
+              className="today__chip"
+              title={session ? `${session.registerName} aberto` : undefined}
+              onClick={() => navigate('/caixa')}
+            >
+              <Wallet size={17} aria-hidden />
+              <span className="today__chip-text">{session ? 'Caixa aberto' : 'Caixa fechado'}</span>
+              <ChevronRight size={16} aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
 
-      <NeedsYou items={needs} />
-
-      {salesBlock}
+      <NeedsYou items={needs} limit={3} />
 
       <section className="today__block" aria-label="Pedidos agora">
-        <h2 className="today__h">Pedidos agora</h2>
+        <header className="today__row">
+          <h2 className="today__h">Pedidos agora</h2>
+          <button type="button" className="today__link" onClick={() => navigate('/pedidos')}>
+            Ver todos <ChevronRight size={16} aria-hidden />
+          </button>
+        </header>
         <div className="today__stages">
-          {STAGES.map((s) => {
-            const n = list.filter((o) => s.statuses.includes(o.status)).length;
+          {STAGES.map((st) => {
+            const n = list.filter((o) => st.statuses.includes(o.status)).length;
             return (
               <button
-                key={s.key}
+                key={st.key}
                 type="button"
                 className="today__stage"
-                data-hot={(s.key === 'analise' && n > 0) || undefined}
-                onClick={() => navigate(`/pedidos?etapa=${s.key}`)}
+                data-hot={(st.key === 'analise' && n > 0) || undefined}
+                data-zero={n === 0 || undefined}
+                onClick={() => navigate(`/pedidos?etapa=${st.key}`)}
               >
                 <b>{n}</b>
-                <span>{s.label}</span>
+                <span>{st.label}</span>
               </button>
             );
           })}
         </div>
       </section>
+
+      {canReports && (
+        <section className="today__block" aria-label="Vendas de hoje">
+          <h2 className="today__h">Vendas de hoje</h2>
+          <div className="today__card">
+            <div className="today__sold-row">
+              <strong className="today__big cm-money">
+                {revenue === null ? '—' : brl(sales!.today.totals.revenue)}
+              </strong>
+              {diff !== null && (
+                <span className="today__trend" data-down={diff < 0 || undefined}>
+                  {diff < 0 ? <TrendingDown size={15} /> : <TrendingUp size={15} />}
+                  {Math.abs(diff)}% vs. {weekday.replace('.', '')} passada
+                </span>
+              )}
+            </div>
+            <p className="today__line">
+              <b>{sales ? sales.today.totals.orders : '—'}</b> pedidos · ticket médio{' '}
+              <b className="cm-money">{sales ? brl(sales.today.totals.averageTicket) : '—'}</b>
+            </p>
+          </div>
+        </section>
+      )}
 
       {storeSheetEl}
     </div>

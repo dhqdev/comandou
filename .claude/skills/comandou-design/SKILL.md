@@ -481,6 +481,27 @@ Todo botão do rodapé tem ícone (passos em `STEP_ICON`). No notebook são duas
 botões que decidem (pedido fechado), a barra vira `od-tools--solo`: cartões grandes com ícone ao
 lado do nome, dividindo a largura. Nada de ações no topo do pedido.
 **Troco (0.244):** pedido do cardápio em dinheiro com "troco para" mostra, no fato "Vai pagar com", a linha âmbar "Levar **R$ X** de troco" (`.od-change`), e o cartão do PDV ganha a pílula âmbar "Troco R$ X" (`.hcard__pill--change`); a conta é `changeToBring(changeFor, balance)` de `lib/money.ts` (troco para − o que falta pagar), a mesma do aviso de pedido de aplicativo, do app do entregador e da mensagem enviada a ele.
+**Fechar conta na própria janela (0.300, pedido do David: "não dá pra ser tudo na mesma aba?"):**
+o `CloseOrderPanel` (segundo painel por cima) saiu. `useCloseBill` (`features/payments/CloseBill.tsx`)
+devolve `form` (corpo) e `actions` (rodapé). Pedido com saldo e quem recebe: a coluna do
+dinheiro (`od-side`) mostra o cartão **Conta** (subtotal, taxa de serviço %, frete, desconto R$|%,
+já pago, total em 26 px) e o cartão **Pagamento** (Dividir − N + no canto, Receber agora | Deixar a
+receber, as 6 formas em botões, numa fileira com o ícone em cima quando o cartão passa de 400 px,
+"Valor recebido" grande na mesma linha do rótulo, notas do cliente no dinheiro — Exato, R$ 55,
+R$ 60, R$ 100 por `cashSuggestions` —, "+ Outra forma" e "+ CPF na nota" tracejados). Dividido ou
+com mais de uma forma, uma linha por parte ("Pessoa 1" na mesma linha com largura). O rodapé
+(`od-foot[data-pay]`) repete as colunas: embaixo do pedido a barra de ícones e, ao lado, os passos
+em pé (`od-foot__order`); embaixo da conta a situação (Valor certo verde, Falta/Passou vermelho,
+Troco âmbar) e **um** botão verde "Fechar conta | R$ X" + "Fechar e imprimir" (só o ícone no
+celular). Sem repetir: com a conta à vista saem o `od-sum`, o fato Pagamento, a observação vazia,
+"Desconto/Acréscimo" e "Receber agora"; pagamentos anteriores, histórico e impressões descem para
+baixo do pedido fechados (`od-extra`) e a nota fiscal só volta depois de pago. Pedido em análise e
+entrega que acerta na rua abrem a conta pelo botão (`payOpen`, com "Agora não"). Depois de fechar,
+o resultado (troco, comprovante) aparece no topo da coluna (`od-closed`), sem toast. A gaveta abre
+com `clamp(600px, 84vw, 1140px)` quando tem a conta; duas colunas a partir de 820 px de moldura
+(notebook e tablet deitado), uma no tablet em pé e no celular (no celular a barra de ícones desce
+para o fim do corpo). Conta aberta por cima de outra janela continua sendo esta, nunca um painel.
+
 Formulário de ação (fiado, desconto, cancelar, despachar, a receber, estorno) abre no lugar das
 colunas do pedido (`od-takeover`: Voltar ao pedido, título e o formulário centralizado até 720px),
 nunca embaixo dos itens; editar itens e cancelar item seguem dentro da lista (0.211.4).
@@ -900,15 +921,35 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
   `e2e/nav.ts` abrem a ficha nos dois jeitos.
 
+## PDV sem a coluna Agora e Hoje do celular mais limpa (0.300, pedido do David)
+
+- **Quadro do PDV no notebook:** só as quatro etapas (a coluna "Agora" da 0.288 saiu). Pedido de
+  cancelamento é o aviso `pdv-chip--alert` no cabeçalho de Pedidos (abre o primeiro); mesa
+  chamando e Pix da mesa voltam para a faixa `.tcall` do topo; atraso é a pílula vermelha do
+  cartão. Não traga a coluna de volta sem pedido.
+- **Hoje no celular** (`TodayPhone`, `today--phone`): data pequena e "Boa noite, nome" em 26 px,
+  sem a logo; Loja e Caixa em dois botões que dividem a largura (`today__status`, nunca rolando
+  de lado; "Caixa aberto" curto, o nome do caixa no `title`); `NeedsYou limit={3}` (os três mais
+  urgentes e "Ver mais N"); "Pedidos agora" com "Ver todos" e as etapas centradas (zero em cinza);
+  "Vendas de hoje" num cartão simples (número grande, tendência em pílula e "N pedidos · ticket
+  médio" numa linha). Tempo longo em dias: `ageText` dá "4 d" depois de 24 h.
+
 ## Ajustes finos de 01/12 (0.299)
 
-- **Acrescentar item no pedido** (`OrderEditor`): tocar no campo abre o cardápio em blocos
-  pequenos (`oed__grid`, `minmax(118px, 1fr)`, foto 32 px, nome em 2 linhas, preço no pé, + no
-  canto), com as categorias em pílulas em cima e "Esconder"; a busca filtra os mesmos blocos.
-- **Mesa ocupada no PDV** (`SalonTabCard`, linha de 92 px): nome com a bolinha e o ⋮ sem borda em
-  cima, total em `--cm-text-md` no meio, comanda e tempo no pé com Ver pedidos, Imprimir e Fechar
-  a conta (vermelho) em fila no canto de baixo. Mesa livre: nome em cima e "Livre" no pé. Cartão
-  com menos de 170 px de conteúdo: só o ⋮.
+- **Acrescentar item no pedido** (`OrderEditor`; refeito na 0.300, pedido do David): o campo
+  (44 px, tracejado) ganha no foco a borda da marca, o anel `--cm-focus` e um fundo de 6% da
+  marca (`--cm-focus` é sombra, nunca use como cor de borda). O cardápio vem em cartões deitados
+  (`oed__grid`, `minmax(220px, 1fr)`, uma coluna no celular): foto de 56 px à esquerda, nome em
+  2 linhas e o preço logo embaixo (alinhado à esquerda), + redondo no canto que enche na cor da
+  marca no hover. Categorias em pílulas em cima e "Esconder"; a busca filtra os mesmos cartões.
+- **Mesa ocupada no PDV** (`SalonTabCard`; refeito na 0.300, pedido do David: "disposição, cor
+  e símbolos"): em cima o nome com a bolinha, o tempo aberto num chip com relógio
+  (`pdv-tabcard__time`) e o ⋮; no meio o total em `--cm-text-lg`; embaixo "Comanda N · cliente"
+  e, à direita, Imprimir (ícone) e **Receber** (carteira + nome, verde do dinheiro,
+  `pdv-tabcard__pay`; só a carteira com menos de 214 px de conteúdo). Ver pedidos é tocar no
+  cartão (o ícone de lista saiu). No ⋮, "Receber e fechar" fica num grupo próprio em verde
+  (`data-pay`), nunca vermelho. Mesa livre: tracejada, sem fundo, nome apagado, "Livre" e o +
+  de abrir no canto (verde no hover). Cartão com menos de 170 px de conteúdo: só o ⋮.
 - **Melhorar a foto**: retoque caprichado e natural (faixas no `melhorar-foto.md`) mais nitidez
   leve (`sharpenPixels`); fundo bagunçado ou escuro já pede a "Foto profissional" (IA de imagem:
   fundo novo e luz de estúdio, o mesmo prato), que aparece escolhida para comparar.
@@ -1104,12 +1145,15 @@ tempo real na prévia, não precisa aparecer a foto do cupom no chat"):**
   pequeno enquanto atualiza; erro no modelo deixa a última prévia boa apagada (opacidade fixa).
   Papel não salvo: bolinha âmbar na aba e ao lado do Salvar ("Não salvo: …"); Salvar só acende
   com mudança. Sem botão "Ver prévia".
-- **Barra do Salvar presa embaixo** (0.299.1, pedido do David): `.print-tpl__actions` é
-  `position: sticky` no pé do painel (acima da barra de abas no celular), cartão com sombra e
-  botões `lg`; com mudança não salva (`data-dirty`) fica âmbar (`--cm-warning-bg`) e o aviso em
-  negrito. A altura vai para `--tpl-bar-h` no `html` e o botão da IA sobe esse tanto. Teclado
-  aberto ou folha da IA aberta abaixo de 1100px: a barra volta a ser `static`. No celular,
-  Salvar e Voltar lado a lado e o aviso embaixo em letra pequena.
+- **Pílula do Salvar no canto** (0.300, pedido do David: "algo mais minimalista e pequeno no
+  canto da tela"; substitui a barra larga da 0.299.1): `.tpl-save` mora no `<body>` (portal),
+  fixa no canto de baixo à direita (acima da barra de abas no celular), e só aparece com mudança
+  não salva: bolinha âmbar + "Não salvo" (dica no `title`), **Descartar** (ghost, volta ao
+  salvo e entra no Desfazer) e **Salvar** (`aria-label` "Salvar modelo"); depois de salvar mostra
+  "Modelo salvo" por 3 s e some. A altura + 12 px vai para `--tpl-bar-h` e o botão da IA sobe esse
+  tanto. Conversa da IA aberta: no notebook a pílula fica à esquerda dela; abaixo de 1100 px, em
+  cima da folha. Teclado aberto no celular: some. "Voltar ao padrão" é o botãozinho ao lado do
+  selo "personalizado" (`print-tpl__reset`).
 - No computador largo (≥ 1100px) a tela abre espaço para a conversa (`html.tpl-ai-open` dá
   `padding-right` ao `.cm-frame__content`): a prévia nunca fica atrás dela. Abaixo disso é uma
   folha embaixo (46dvh, até 640px no tablet, centrada; botão para diminuir), a página ganha folga

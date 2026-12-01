@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cashSuggestions,
   centsOf,
   closeTotals,
   percentCents,
@@ -132,5 +133,12 @@ describe('fechar conta do pedido', () => {
       expect(more[2]).toMatchObject({ method: 'credit', amount: '7,00' });
       expect(more[2]!.done).toBeUndefined();
     });
+  });
+
+  it('sugere as notas do dinheiro acima do saldo', () => {
+    expect(cashSuggestions(5170)).toEqual([5500, 6000, 10000]);
+    expect(cashSuggestions(2850)).toEqual([3000, 4000, 5000]);
+    expect(cashSuggestions(10000)).toEqual([10500, 11000, 12000]);
+    expect(cashSuggestions(0)).toEqual([]);
   });
 });

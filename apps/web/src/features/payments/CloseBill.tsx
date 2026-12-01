@@ -1,0 +1,888 @@
+import {
+  canTransition,
+  formatBRL,
+  formatDocument,
+  fromCents,
+  isValidCnpj,
+  isValidCpf,
+  PAYMENT_METHODS,
+  type PaymentMethod,
+  toCents,
+} from '@comandou/shared';
+import {
+  Banknote,
+  Check,
+  CircleAlert,
+  CreditCard,
+  Ellipsis,
+  Minus,
+  Plus,
+  Printer,
+  QrCode,
+  Ticket,
+  Users,
+  X,
+} from 'lucide-react';
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Alert, Button, Select, TextField } from '../../design-system';
+import { useCan } from '../../app/auth';
+import { api, ApiError } from '../../lib/api';
+import { newIdempotencyKey } from '../../lib/idempotency';
+import { CASH_ONLY, isOfflineResult, offlineEnabled, reachable } from '../../lib/offline';
+import type { Order } from '../../lib/types';
+import {
+  cashSuggestions,
+  centsOf,
+  closeTotals,
+  percentCents,
+  percentFrom,
+  percentOf,
+  planPayments,
+  resplitRows,
+  type KeyedPayRow,
+} from './close-math';
+import { PAYMENT_METHOD_LABELS } from '../ui/format';
+import { useOpenSessions } from './open-sessions';
+import { printReceiptNow } from '../printing/ReceiptPreview';
+import './close-order.css';
+
+const money = (cents: number) => formatBRL(cents);
+const input = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
+
+/** Linha de pagamento com chave própria; `done` = confirmada numa tentativa que parou no meio. */
+type Row = KeyedPayRow;
+
+const newRow = (method: Row['method'], cents: number): Row => ({
+  method,
+  amount: input(cents),
+  key: newIdempotencyKey(),
+});
+
+/** As formas em botões (um toque), na ordem do dia a dia do caixa. */
+const METHODS: PaymentMethod[] = ['cash', 'pix', 'credit', 'debit', 'voucher', 'other'];
+const METHOD_ICON: Record<PaymentMethod, ReactNode> = {
+  cash: <Banknote size={18} aria-hidden />,
+  pix: <QrCode size={18} aria-hidden />,
+  credit: <CreditCard size={18} aria-hidden />,
+  debit: <CreditCard size={18} aria-hidden />,
+  voucher: <Ticket size={18} aria-hidden />,
+  other: <Ellipsis size={18} aria-hidden />,
+};
+const METHOD_SHORT: Partial<Record<PaymentMethod, string>> = {
+  cash: 'Dinheiro',
+  pix: 'Pix',
+  credit: 'Crédito',
+  debit: 'Débito',
+  voucher: 'Vale',
+  other: 'Outro',
+};
+
+/** O que aconteceu ao fechar, para a janela do pedido mostrar (sem aviso flutuante). */
+export interface CloseNote {
+  text: string;
+  tone: 'success' | 'warning';
+}
+
+/**
+ * "Fechar conta" dentro da própria janela do pedido (pedido do David, 01/12: "não dá pra ser
+ * tudo na mesma aba?"). Antes era um segundo painel por cima do pedido; agora a janela mostra, na
+ * coluna do dinheiro, a **Conta** (subtotal, taxa de serviço, frete, desconto, total) e o
+ * **Pagamento** (receber agora ou deixar a receber, dividir por pessoa, a forma em botões, o valor
+ * com atalhos de nota e o CPF na nota), e o rodapé tem um botão só para fechar, com a situação
+ * do pagamento ao lado (valor certo, falta, troco).
+ *
+ * `form` vai no corpo da janela; `actions` vai no rodapé. Nada aparece como pago até o servidor
+ * confirmar cada linha. As regras do servidor continuam valendo: desconto alto e "a receber"
+ * exigem o gerente, e o pedido só é concluído quando o saldo zera (ou fica a receber, com motivo).
+ */
+export function useCloseBill({
+  order,
+  active,
+  onDone,
+  onCancel,
+}: {
+  order: Order | null;
+  /** A conta está à vista (a janela mostra o formulário): carrega os caixas e começa do zero. */
+  active: boolean;
+  onDone(o: Order, note: CloseNote): void;
+  /** Aberta por um botão (pedido em análise, "Receber agora" da entrega): "Agora não" fecha. */
+  onCancel?: () => void;
+}): { form: ReactNode; actions: ReactNode } {
+  const canAdjustRole = useCan('orders:manage');
+  const canBigDiscount = useCan('orders:discount');
+  const canReceivable = useCan('orders:cancel');
+  const { sessions, sessionId, choose } = useOpenSessions(active);
+  const uid = useId();
+
+  /** Pedido mais novo que a própria conta recebeu do servidor (pagamento ou ajuste aceito). */
+  const [fresh, setFresh] = useState<Order | null>(null);
+  // O mais novo entre o que veio em tempo real e o que o servidor devolveu: o saldo já desconta
+  // as linhas confirmadas, mesmo antes do tempo real chegar.
+  const live = order && fresh && fresh.version > order.version ? fresh : order;
+  const subtotal = toCents(live?.subtotal ?? '0');
+  const paid = toCents(live?.paidAmount ?? '0');
+  const base0 = subtotal - toCents(live?.discount ?? '0');
+  const [feePct, setFeePct] = useState('0');
+  const [freight, setFreight] = useState('0,00');
+  const [discMode, setDiscMode] = useState<'brl' | 'pct'>('brl');
+  const [disc, setDisc] = useState('0,00');
+  const [when, setWhen] = useState<'now' | 'later'>('now');
+  const [rows, setRows] = useState<Row[]>([]);
+  const [split, setSplit] = useState(1);
+  const [taxDoc, setTaxDoc] = useState('');
+  /** CPF na nota aberto (fica fechado até o cliente pedir, para a conta caber sem rolar). */
+  const [docOpen, setDocOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Retirada não tem taxa de serviço nem frete (o servidor também zera os dois).
+  const pickup = order?.channel === 'pickup';
+  // Conta já fechada uma vez (fiado, a receber) ou pedido de aplicativo: valores não mudam aqui
+  // (a API barra o ajuste); só se recebe o que falta.
+  const frozen = !!order && (!!order.fiadoAt || !!order.receivableAt || order.source === 'app');
+  const canAdjust = canAdjustRole && !frozen;
+  /** O caixa mexeu nos valores das linhas: o total mudar não reescreve o que ele digitou. */
+  const typed = useRef(false);
+
+  // Cada vez que a conta aparece, começa do pedido como está agora.
+  useEffect(() => {
+    if (!active || !order) return;
+    setFeePct(pickup ? '0' : percentFrom(toCents(order.surcharge), base0));
+    setFreight(pickup ? '0,00' : input(toCents(order.deliveryFee)));
+    setDiscMode('brl');
+    setDisc(input(toCents(order.discount)));
+    setWhen('now');
+    setFresh(null);
+    setRows([newRow(order.paymentHint ?? 'cash', Math.max(toCents(order.balance), 0))]);
+    setSplit(1);
+    setTaxDoc('');
+    setDocOpen(false);
+    setReason('');
+    setError(null);
+    typed.current = false;
+    // Só ao abrir: o pedido em tempo real não apaga o que está sendo digitado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, order?.id]);
+
+  const pct = pickup ? 0 : percentOf(feePct);
+  const freightC = pickup ? 0 : centsOf(freight);
+  const discRaw = discMode === 'brl' ? centsOf(disc) : percentOf(disc);
+  const discountC =
+    discRaw === null ? null : discMode === 'brl' ? discRaw : percentCents(subtotal, discRaw);
+  const surchargeC =
+    pct === null || discountC === null
+      ? null
+      : pickup
+        ? 0
+        : // Mantém o centavo já cobrado quando o percentual não mudou (ex.: 10% arredondado).
+          feePct === percentFrom(toCents(live?.surcharge ?? '0'), base0) &&
+            discountC === toCents(live?.discount ?? '0')
+          ? toCents(live?.surcharge ?? '0')
+          : percentCents(subtotal - discountC, pct);
+  const valid =
+    pct !== null &&
+    freightC !== null &&
+    discountC !== null &&
+    surchargeC !== null &&
+    discountC <= subtotal;
+  const totals = closeTotals({
+    subtotal,
+    paid,
+    discount: discountC ?? 0,
+    surcharge: surchargeC ?? 0,
+    deliveryFee: freightC ?? 0,
+  });
+  const changedValues =
+    !!live &&
+    valid &&
+    (totals.discount !== toCents(live.discount) ||
+      totals.surcharge !== toCents(live.surcharge) ||
+      totals.deliveryFee !== toCents(live.deliveryFee));
+  // Mesma regra do servidor (OrdersService.adjust): acima de 10% de desconto, só o gerente.
+  const discountPct = subtotal > 0 ? ((discountC ?? 0) * 100) / subtotal : 0;
+  const bigDiscount =
+    !canBigDiscount && discountPct > 10 && (discountC ?? 0) !== toCents(live?.discount ?? '0');
+
+  // Total mudou e o caixa ainda não mexeu nas linhas: refaz a divisão sobre o novo saldo
+  // (o que já foi recebido fica; linha com valor novo ganha chave nova). Durante o envio espera:
+  // as linhas que estão indo ao servidor não podem mudar no meio.
+  useEffect(() => {
+    if (!active || busy || typed.current || !valid) return;
+    setRows((cur) => resplitRows(cur, totals.balance, Math.max(split, 1), newIdempotencyKey));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [totals.balance, active, busy]);
+
+  const plan = useMemo(() => planPayments(rows, totals.balance), [rows, totals.balance]);
+  const perPerson = split > 1 ? Math.ceil(Math.max(totals.balance, 0) / split) : null;
+
+  const taxDigits = taxDoc.replace(/\D/g, '');
+  const taxError = !taxDigits
+    ? undefined
+    : taxDigits.length === 11
+      ? isValidCpf(taxDigits)
+        ? undefined
+        : 'CPF inválido'
+      : taxDigits.length === 14
+        ? isValidCnpj(taxDigits)
+          ? undefined
+          : 'CNPJ inválido'
+        : 'CPF tem 11 dígitos e CNPJ tem 14';
+
+  // "A receber" só fecha o pedido: precisa poder concluir (pronto, fora da rua) e do gerente.
+  const canComplete =
+    !!order &&
+    order.status !== 'dispatched' &&
+    canTransition(order.status, 'completed', order.channel);
+  // Pedido já concluído (a receber) só recebe: não tem "deixar a receber" de novo.
+  const offerLater = !!order && canReceivable && order.status !== 'completed';
+  const laterBlocked = !canComplete ? 'Fica disponível quando o pedido estiver pronto.' : null;
+
+  /**
+   * Taxa, frete ou desconto mudou: o total é outro, então os valores dos pagamentos voltam a
+   * seguir o saldo novo. Sem isso, o dinheiro digitado sobre o total antigo virava "troco"
+   * (ex.: R$ 2,00 de desconto aparecendo como R$ 2,00 de troco no comprovante).
+   */
+  function adjust(set: (v: string) => void, v: string) {
+    typed.current = false;
+    set(v);
+  }
+  function setRow(i: number, patch: Partial<Row>) {
+    if ('amount' in patch) typed.current = true;
+    setRows((cur) => cur.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+  }
+  function addRow() {
+    typed.current = true;
+    setRows((cur) => [...cur, newRow('pix', plan.missing)]);
+  }
+  function removeRow(i: number) {
+    typed.current = true;
+    setRows((cur) => (cur.length > 1 ? cur.filter((_, k) => k !== i) : cur));
+    setSplit((s) => (s > 1 ? s - 1 : s));
+  }
+  function changeSplit(n: number) {
+    const next = Math.min(Math.max(n, 1), 20);
+    setSplit(next);
+    typed.current = false;
+    setRows((cur) => resplitRows(cur, totals.balance, next, newIdempotencyKey));
+  }
+
+  const nowReady =
+    when === 'now' &&
+    !plan.invalid &&
+    plan.excess === 0 &&
+    plan.missing === 0 &&
+    !!sessionId &&
+    totals.balance >= 0;
+  const laterReady = when === 'later' && !laterBlocked && reason.trim().length >= 3;
+  const ready =
+    !!order &&
+    valid &&
+    !bigDiscount &&
+    !taxError &&
+    !busy &&
+    (nowReady || laterReady || (totals.balance === 0 && canComplete));
+
+  async function finish(print = false) {
+    if (!order || !valid) return;
+    // Sem internet (modo offline): dinheiro vai para a fila; o resto precisa da conexão. Confere
+    // antes de mandar qualquer parte, para não ficar metade recebida.
+    if (offlineEnabled() && !reachable()) {
+      if (changedValues) {
+        setError('Sem internet: desconto, acréscimo e taxa de entrega só mudam com a conexão.');
+        return;
+      }
+      if (
+        when === 'now' &&
+        rows.some((r, i) => !r.done && (plan.applied[i] ?? 0) > 0 && r.method !== 'cash')
+      ) {
+        setError(CASH_ONLY);
+        return;
+      }
+    }
+    setBusy(true);
+    setError(null);
+    let current: Order = order;
+    try {
+      if (changedValues) {
+        current = await api<Order>(`/orders/${order.id}/adjustments`, {
+          method: 'PATCH',
+          json: {
+            discount: fromCents(totals.discount),
+            surcharge: fromCents(totals.surcharge),
+            deliveryFee: fromCents(totals.deliveryFee),
+            reason: 'Ajuste no fechamento da conta',
+          },
+        });
+        setFresh(current);
+        if (toCents(current.balance) !== totals.balance) {
+          setError(
+            'O pedido mudou enquanto a conta era fechada. Confira os valores e tente de novo.',
+          );
+          return;
+        }
+      }
+      if (when === 'now' && totals.balance > 0) {
+        // O saldo já desconta as linhas confirmadas antes; só as que faltam abatem dele.
+        let left = totals.balance;
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i]!;
+          const amount = plan.applied[i] ?? 0;
+          if (r.done || amount <= 0) continue;
+          const tendered = plan.tendered[i];
+          const res = await api<{ order?: Order }>(`/orders/${order.id}/payments`, {
+            method: 'POST',
+            headers: { 'Idempotency-Key': r.key },
+            json: {
+              cashSessionId: sessionId,
+              method: r.method,
+              amount: fromCents(amount),
+              tendered: tendered ? fromCents(tendered) : undefined,
+              taxDocument: taxDigits || undefined,
+            },
+          });
+          left -= amount;
+          if (res?.order) setFresh(res.order);
+          setRows((cur) => cur.map((x) => (x.key === r.key ? { ...x, done: true } : x)));
+        }
+        if (left > 0) {
+          setError(`Ainda falta receber ${money(left)}. Confira os valores e tente de novo.`);
+          return;
+        }
+      }
+      current = await api<Order>(`/orders/${order.id}`);
+      // Conta paga e pedido pronto no salão/balcão: fecha de vez. Entrega segue para despacho.
+      const complete =
+        when === 'later' ||
+        (canComplete && order.channel !== 'delivery' && toCents(current.balance) === 0);
+      if (complete) {
+        const done = await api<Order>(`/orders/${order.id}/status`, {
+          method: 'POST',
+          json: {
+            to: 'completed',
+            expectedVersion: current.version,
+            reason: when === 'later' ? reason.trim() : undefined,
+            receivable: when === 'later' || undefined,
+          },
+        });
+        // Sem internet a resposta é provisória: o pedido da tela só muda de situação.
+        current = isOfflineResult(done) ? { ...current, status: 'completed' } : done;
+      }
+      // Fechar a conta já conclui: sem o clique a mais em "Concluir". A janela do pedido mostra o
+      // resultado (com o troco) no lugar da conta. "Fechar e imprimir" imprime o comprovante
+      // direto (app de impressão ou impressora do navegador), sem prévia, já com tudo gravado.
+      const troco = when === 'now' ? plan.change : 0;
+      const note: CloseNote = {
+        text:
+          when === 'later'
+            ? 'Pedido concluído a receber'
+            : troco > 0
+              ? `Conta fechada. Troco: ${money(troco)}`
+              : 'Conta fechada',
+        tone: 'success',
+      };
+      if (print) {
+        try {
+          const where = await printReceiptNow({ kind: 'order', id: order.id });
+          if (where === 'agent') note.text += ' · comprovante enviado para a impressora do caixa';
+        } catch (e) {
+          note.text += ` · o comprovante não imprimiu: ${(e as Error).message}`;
+          note.tone = 'warning';
+        }
+      }
+      onDone(current, note);
+    } catch (e) {
+      setError(
+        e instanceof ApiError && e.status === 0 && !offlineEnabled()
+          ? 'Sem conexão. O que não apareceu como pago NÃO foi confirmado. Tente de novo: não haverá cobrança duplicada.'
+          : (e as Error).message,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!active || !order) return { form: null, actions: null };
+
+  const nItems = order.items.filter((i) => i.status !== 'cancelled').length;
+  const ids = {
+    sum: `${uid}-sum`,
+    pay: `${uid}-pay`,
+    fee: `${uid}-fee`,
+    freight: `${uid}-freight`,
+    disc: `${uid}-disc`,
+    amount: `${uid}-amount`,
+    split: `${uid}-split`,
+  };
+  const single = rows.length === 1 && !rows[0]!.done && split === 1;
+  const only = rows[0];
+  const quick =
+    single && only?.method === 'cash' && totals.balance > 0 ? cashSuggestions(totals.balance) : [];
+  const due = Math.max(totals.balance, 0);
+  const noCash = sessions !== null && sessions.length === 0;
+
+  const status: { tone: 'success' | 'warning' | 'danger' | 'neutral'; text: string } =
+    when === 'later'
+      ? { tone: 'warning', text: `Fica a receber ${money(due)}` }
+      : noCash
+        ? { tone: 'danger', text: 'Nenhum caixa aberto' }
+        : plan.invalid
+          ? { tone: 'danger', text: 'Confira os valores' }
+          : plan.excess > 0
+            ? { tone: 'danger', text: `Passou ${money(plan.excess)} do total` }
+            : plan.missing > 0
+              ? { tone: 'danger', text: `Falta ${money(plan.missing)}` }
+              : plan.change > 0
+                ? { tone: 'warning', text: `Troco ${money(plan.change)}` }
+                : { tone: 'success', text: due > 0 ? 'Valor certo' : 'Nada a receber' };
+
+  const form = (
+    <div className="cb">
+      <section className="cb-card" aria-labelledby={ids.sum}>
+        <header className="cb-card__head">
+          <h3 id={ids.sum} className="cb-card__title">
+            Conta
+          </h3>
+          <span className="cb-card__sub">
+            {nItems} {nItems === 1 ? 'item' : 'itens'}
+          </span>
+          {onCancel && (
+            <button type="button" className="cb-link" disabled={busy} onClick={onCancel}>
+              Agora não
+            </button>
+          )}
+        </header>
+        <dl className="cb-lines">
+          <div className="cb-line">
+            <dt>Subtotal</dt>
+            <dd>
+              <span className="cb-num">{money(subtotal)}</span>
+            </dd>
+          </div>
+          {!pickup && (
+            <>
+              <div className="cb-line">
+                <dt>
+                  <label htmlFor={ids.fee}>Taxa de serviço</label>
+                </dt>
+                <dd>
+                  <span className="cb-in" data-invalid={pct === null || undefined}>
+                    <input
+                      id={ids.fee}
+                      inputMode="decimal"
+                      value={feePct}
+                      disabled={!canAdjust || busy}
+                      aria-invalid={pct === null || undefined}
+                      onChange={(e) => adjust(setFeePct, e.target.value)}
+                    />
+                    <i aria-hidden>%</i>
+                  </span>
+                  <span className="cb-num">{money(totals.surcharge)}</span>
+                </dd>
+              </div>
+              <div className="cb-line">
+                <dt>
+                  <label htmlFor={ids.freight}>Frete</label>
+                </dt>
+                <dd>
+                  <span className="cb-in" data-invalid={freightC === null || undefined}>
+                    <i aria-hidden>R$</i>
+                    <input
+                      id={ids.freight}
+                      inputMode="decimal"
+                      value={freight}
+                      disabled={!canAdjust || busy}
+                      aria-invalid={freightC === null || undefined}
+                      onChange={(e) => adjust(setFreight, e.target.value)}
+                    />
+                  </span>
+                  <span className="cb-num">{money(totals.deliveryFee)}</span>
+                </dd>
+              </div>
+            </>
+          )}
+          <div className="cb-line">
+            <dt>
+              <label htmlFor={ids.disc}>Desconto</label>
+            </dt>
+            <dd>
+              <span className="cb-unit" role="radiogroup" aria-label="Tipo de desconto">
+                {(['brl', 'pct'] as const).map((u) => (
+                  <button
+                    key={u}
+                    type="button"
+                    role="radio"
+                    aria-checked={discMode === u}
+                    disabled={!canAdjust || busy}
+                    onClick={() => {
+                      if (discMode === u) return;
+                      typed.current = false;
+                      setDiscMode(u);
+                      setDisc(u === 'pct' ? '0' : '0,00');
+                    }}
+                  >
+                    {u === 'brl' ? 'R$' : '%'}
+                  </button>
+                ))}
+              </span>
+              <span
+                className="cb-in"
+                data-invalid={
+                  discountC === null || (discountC ?? 0) > subtotal || bigDiscount || undefined
+                }
+              >
+                <input
+                  id={ids.disc}
+                  inputMode="decimal"
+                  value={disc}
+                  disabled={!canAdjust || busy}
+                  aria-invalid={
+                    discountC === null || (discountC ?? 0) > subtotal || bigDiscount || undefined
+                  }
+                  onChange={(e) => adjust(setDisc, e.target.value)}
+                />
+              </span>
+              <span className="cb-num" data-good={totals.discount > 0 || undefined}>
+                − {money(totals.discount)}
+              </span>
+            </dd>
+          </div>
+          {paid > 0 && (
+            <div className="cb-line">
+              <dt>Já pago</dt>
+              <dd>
+                <span className="cb-num" data-good>
+                  − {money(paid)}
+                </span>
+              </dd>
+            </div>
+          )}
+          <div className="cb-line cb-line--total">
+            <dt>{paid > 0 ? 'Falta receber' : 'Total'}</dt>
+            <dd>
+              <span className="cb-num">{money(due)}</span>
+            </dd>
+          </div>
+        </dl>
+        {pickup && <p className="cb-hint">Retirada no balcão: sem taxa de serviço e sem frete.</p>}
+        {frozen && (
+          <p className="cb-hint">
+            {order.source === 'app'
+              ? 'Pedido de aplicativo: os valores vêm do aplicativo.'
+              : 'Conta já fechada uma vez: os valores não mudam, só se recebe o que falta.'}
+          </p>
+        )}
+        {!canAdjustRole && !frozen && (
+          <p className="cb-hint">
+            Taxa, frete e desconto só podem ser mudados pelo caixa ou gerente.
+          </p>
+        )}
+        {(discountC ?? 0) > subtotal && <Alert tone="danger">Desconto maior que os itens.</Alert>}
+        {bigDiscount && <Alert tone="danger">Desconto acima de 10% só o gerente aplica.</Alert>}
+        {totals.balance < 0 && (
+          <Alert tone="danger">O novo total fica abaixo do que já foi pago.</Alert>
+        )}
+      </section>
+
+      <section className="cb-card" aria-labelledby={ids.pay}>
+        <header className="cb-card__head">
+          <h3 id={ids.pay} className="cb-card__title">
+            Pagamento
+          </h3>
+          {when === 'now' && due > 0 && (
+            <div className="cb-split" role="group" aria-labelledby={ids.split}>
+              <span id={ids.split} className="cb-split__label">
+                <Users size={15} aria-hidden /> Dividir
+              </span>
+              <span className="cb-stepper">
+                <button
+                  type="button"
+                  aria-label="Menos uma pessoa"
+                  disabled={split <= 1 || busy}
+                  onClick={() => changeSplit(split - 1)}
+                >
+                  <Minus size={15} aria-hidden />
+                </button>
+                <input
+                  aria-label="Pessoas"
+                  inputMode="numeric"
+                  value={split}
+                  disabled={busy}
+                  onChange={(e) => changeSplit(Number(e.target.value.replace(/\D/g, '')) || 1)}
+                />
+                <button
+                  type="button"
+                  aria-label="Mais uma pessoa"
+                  disabled={split >= 20 || busy}
+                  onClick={() => changeSplit(split + 1)}
+                >
+                  <Plus size={15} aria-hidden />
+                </button>
+              </span>
+            </div>
+          )}
+        </header>
+
+        {offerLater && (
+          <div className="cb-when" role="radiogroup" aria-label="Quando recebe">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={when === 'now'}
+              disabled={busy}
+              onClick={() => setWhen('now')}
+            >
+              Receber agora
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={when === 'later'}
+              disabled={busy}
+              onClick={() => setWhen('later')}
+            >
+              Deixar a receber
+            </button>
+          </div>
+        )}
+
+        {when === 'later' ? (
+          <div className="cb-later">
+            {laterBlocked ? (
+              <Alert tone="warning">{laterBlocked}</Alert>
+            ) : (
+              <>
+                <p className="cb-hint">
+                  O pedido é concluído com {money(due)} em aberto e aparece em "Concluídos em
+                  aberto" até ser recebido.
+                </p>
+                <TextField
+                  label="Motivo (quem vai pagar e quando)"
+                  value={reason}
+                  maxLength={300}
+                  disabled={busy}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            {noCash ? (
+              <Alert tone="warning">Nenhum caixa aberto para receber pagamentos.</Alert>
+            ) : (
+              (sessions?.length ?? 0) > 1 && (
+                <label className="cm-field">
+                  <span className="cm-label">Caixa</span>
+                  <Select
+                    className="cm-input"
+                    value={sessionId}
+                    onChange={(e) => choose(e.target.value)}
+                  >
+                    {(sessions ?? []).map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.registerName} · sessão {s.number}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              )
+            )}
+
+            {perPerson !== null && (
+              <p className="cb-per">
+                <b className="cb-num">{money(perPerson)}</b> por pessoa · {split} pessoas
+              </p>
+            )}
+
+            {single && only ? (
+              <>
+                <div className="cb-methods" role="radiogroup" aria-label="Meio de pagamento 1">
+                  {METHODS.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      className="cb-method"
+                      aria-checked={only.method === m}
+                      title={PAYMENT_METHOD_LABELS[m]}
+                      disabled={busy}
+                      onClick={() => setRow(0, { method: m })}
+                    >
+                      {METHOD_ICON[m]}
+                      <span>{METHOD_SHORT[m] ?? PAYMENT_METHOD_LABELS[m]}</span>
+                    </button>
+                  ))}
+                </div>
+                {due > 0 && (
+                  <div className="cb-amount">
+                    <label htmlFor={ids.amount}>Valor recebido</label>
+                    <span
+                      className="cb-in cb-in--lg"
+                      data-invalid={centsOf(only.amount) === null || undefined}
+                    >
+                      <i aria-hidden>R$</i>
+                      <input
+                        id={ids.amount}
+                        inputMode="decimal"
+                        value={only.amount}
+                        disabled={busy}
+                        aria-invalid={centsOf(only.amount) === null || undefined}
+                        onChange={(e) => setRow(0, { amount: e.target.value })}
+                      />
+                    </span>
+                  </div>
+                )}
+                {quick.length > 0 && (
+                  <div className="cb-quick" role="group" aria-label="Notas do cliente">
+                    <button
+                      type="button"
+                      aria-pressed={centsOf(only.amount) === totals.balance}
+                      disabled={busy}
+                      onClick={() => setRow(0, { amount: input(totals.balance) })}
+                    >
+                      Exato
+                    </button>
+                    {quick.map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        aria-pressed={centsOf(only.amount) === v}
+                        disabled={busy}
+                        onClick={() => setRow(0, { amount: input(v) })}
+                      >
+                        {money(v).replace(',00', '')}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <ul className="cb-rows" aria-label="Meios de pagamento">
+                {rows.map((r, i) => (
+                  <li key={r.key} className="cb-row" data-done={r.done || undefined}>
+                    <span className="cb-row__who">
+                      {split > 1 ? `Pessoa ${i + 1}` : `Pagamento ${i + 1}`}
+                    </span>
+                    <Select
+                      className="cm-input"
+                      aria-label={`Meio de pagamento ${i + 1}`}
+                      value={r.method}
+                      disabled={r.done || busy}
+                      onChange={(e) => setRow(i, { method: e.target.value as Row['method'] })}
+                    >
+                      {PAYMENT_METHODS.map((m) => (
+                        <option key={m} value={m}>
+                          {PAYMENT_METHOD_LABELS[m]}
+                        </option>
+                      ))}
+                    </Select>
+                    <span className="cb-in" data-invalid={centsOf(r.amount) === null || undefined}>
+                      <i aria-hidden>R$</i>
+                      <input
+                        inputMode="decimal"
+                        aria-label={`Valor ${i + 1}`}
+                        value={r.amount}
+                        disabled={r.done || busy}
+                        aria-invalid={centsOf(r.amount) === null || undefined}
+                        onChange={(e) => setRow(i, { amount: e.target.value })}
+                      />
+                    </span>
+                    {r.done ? (
+                      <span className="cb-row__ok">
+                        <Check size={14} aria-hidden /> Recebido
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="cb-row__x"
+                        aria-label={`Tirar pagamento ${i + 1}`}
+                        title="Tirar"
+                        disabled={rows.length <= 1 || busy}
+                        onClick={() => removeRow(i)}
+                      >
+                        <X size={15} aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {plan.excess > 0 && (
+              <Alert tone="warning">
+                Só dinheiro pode passar do total (vira troco). Ajuste os valores.
+              </Alert>
+            )}
+            {(docOpen || !!taxDoc) && (
+              <TextField
+                label="CPF/CNPJ na nota (opcional)"
+                inputMode="numeric"
+                placeholder="Só se o cliente pedir"
+                value={taxDoc}
+                maxLength={18}
+                disabled={busy}
+                autoFocus={docOpen && !taxDoc}
+                onChange={(e) => setTaxDoc(e.target.value)}
+                onBlur={() => taxDigits && !taxError && setTaxDoc(formatDocument(taxDigits))}
+                error={taxError}
+              />
+            )}
+            <div className="cb-more">
+              {due > 0 && (
+                <button type="button" className="cb-add" disabled={busy} onClick={addRow}>
+                  <Plus size={15} aria-hidden /> Outra forma
+                </button>
+              )}
+              {!docOpen && !taxDoc && (
+                <button
+                  type="button"
+                  className="cb-add"
+                  disabled={busy}
+                  onClick={() => setDocOpen(true)}
+                >
+                  <Plus size={15} aria-hidden /> CPF na nota
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {error && <Alert tone="danger">{error}</Alert>}
+      </section>
+    </div>
+  );
+
+  const closeLabel =
+    when === 'later' ? 'Concluir a receber' : due > 0 ? 'Fechar conta' : 'Concluir pedido';
+  const actions = (
+    <div className="cb-actions">
+      <p className="cb-status" data-tone={status.tone} role="status">
+        {status.tone === 'success' ? (
+          <Check size={16} aria-hidden />
+        ) : (
+          <CircleAlert size={16} aria-hidden />
+        )}
+        {status.text}
+      </p>
+      <div className="cb-actions__btns">
+        {when === 'now' && (
+          <Button
+            variant="secondary"
+            className="cb-print"
+            icon={<Printer size={18} />}
+            disabled={!ready}
+            aria-label="Fechar e imprimir"
+            title="Fecha a conta e imprime o comprovante na hora, já com taxa, frete, desconto e pagamentos"
+            onClick={() => void finish(true)}
+          >
+            <span className="cb-print__text">Fechar e imprimir</span>
+          </Button>
+        )}
+        <Button className="cb-close" loading={busy} disabled={!ready} onClick={() => void finish()}>
+          {closeLabel}{' '}
+          {when === 'now' && due > 0 && <span className="cb-close__amt">{money(due)}</span>}
+        </Button>
+      </div>
+    </div>
+  );
+
+  return { form, actions };
+}

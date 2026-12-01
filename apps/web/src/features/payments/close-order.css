@@ -1,353 +1,662 @@
-/* Fechar conta do pedido: painel largo que desliza da direita (itens | conferência e pagamento). */
-.close-panel .side-panel__body {
-  padding: 0;
-  display: block;
-}
-.cop-head {
+/* Fechar conta dentro da janela do pedido (01/12, pedido do David: "tudo na mesma aba"). Na coluna
+   do dinheiro: o cartão Conta (valores) e o cartão Pagamento (forma, divisão, troco). No rodapé,
+   a situação do pagamento e um botão só para fechar. Sem cor de enfeite: linhas finas, o total em
+   destaque pelo tamanho e o verde só no botão de fechar e no "valor certo". */
+.cb {
   display: grid;
-  gap: 2px;
-}
-.cop-head__title {
-  font-size: var(--cm-text-lg);
-  font-weight: 700;
-}
-.cop-head__sub {
-  font-size: var(--cm-text-xs);
-  font-weight: 400;
-  color: var(--cm-text-muted);
-}
-.cop {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr);
-  min-height: 100%;
-}
-.cop-items,
-.cop-pay {
-  display: grid;
-  align-content: start;
   gap: 12px;
-  padding: var(--cm-space-4);
   min-width: 0;
+  container: cb / inline-size;
 }
-.cop-pay {
-  border-left: 1px solid var(--cm-border);
-  background: var(--cm-surface-muted);
+.cb-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
 }
-.cop-title {
+.cb-card__head {
   display: flex;
   align-items: center;
-  gap: var(--cm-space-2);
+  gap: 8px;
+  min-height: 34px;
+}
+.cb-card__title {
   margin: 0;
   font-size: var(--cm-text-md);
   font-weight: 700;
+  color: var(--cm-text);
 }
-.cop-items ul,
-.cop-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.cop-item {
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-md);
-  background: var(--cm-surface);
-}
-.cop-item__top {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--cm-space-3);
-  font-size: var(--cm-text-sm);
-}
-.cop-item__sub {
+.cb-card__sub {
   font-size: var(--cm-text-xs);
   color: var(--cm-text-muted);
-  overflow-wrap: anywhere;
 }
-.cop-num {
+.cb-link {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in oklab, var(--cm-text) 6%, transparent);
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cb-link:hover {
+  color: var(--cm-text);
+}
+.cb-num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.cop-lines {
+.cb-num[data-good] {
+  color: var(--cm-success);
+}
+
+/* Linhas da conta: nome à esquerda; campo e valor à direita, os valores alinhados numa coluna. */
+.cb-lines {
   display: grid;
   margin: 0;
-  padding: 4px 12px;
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-md);
-  background: var(--cm-surface);
 }
-.cop-line {
+.cb-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--cm-space-3);
-  min-height: 44px;
-  padding: 4px 0;
+  gap: 10px;
+  min-height: 42px;
+  padding: 3px 0;
   border-bottom: 1px solid var(--cm-border);
   font-size: var(--cm-text-sm);
 }
-.cop-line:last-child {
-  border-bottom: 0;
+.cb-line:first-child {
+  min-height: 36px;
+  padding-top: 0;
 }
-.cop-line dt {
+.cb-line dt {
+  min-width: 0;
   color: var(--cm-text-muted);
 }
-.cop-line dd {
-  margin: 0;
+.cb-line dd {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  margin: 0;
 }
-.cop-line dd > .cop-num {
-  min-width: 76px;
+.cb-line dd > .cb-num {
+  min-width: 84px;
   text-align: right;
-}
-.cop-line--total {
-  font-size: var(--cm-text-md);
-  font-weight: 700;
-}
-.cop-line--total dt {
   color: var(--cm-text);
 }
-.cop-in {
-  width: 96px;
-  height: 36px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.cb-line dd > .cb-num[data-good] {
+  color: var(--cm-success);
 }
-.cop-unit {
-  width: 78px;
-  height: 36px;
+.cb-line--total {
+  min-height: 50px;
+  padding-top: 8px;
+  border-bottom: 0;
 }
-.cop-hint {
-  margin: 0;
+.cb-line--total dt {
+  font-size: var(--cm-text-md);
+  font-weight: 700;
+  color: var(--cm-text);
+}
+.cb-line--total dd > .cb-num {
+  font-size: var(--cm-text-2xl);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+/* Campo com unidade (R$ / %) dentro da mesma caixa. */
+.cb-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 104px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--cm-input-line);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-input-bg);
+  color: var(--cm-input-text);
+  transition:
+    border-color var(--cm-dur-fast) var(--cm-ease),
+    box-shadow var(--cm-dur-fast) var(--cm-ease);
+}
+.cb-in > i {
+  flex: none;
+  font-style: normal;
   font-size: var(--cm-text-xs);
+  font-weight: 600;
   color: var(--cm-text-muted);
 }
-.cop-when {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
+.cb-in > input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+}
+.cb-in > input:focus,
+.cb-in > input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.cb-in:focus-within {
+  border-color: var(--cm-brand-500);
+  box-shadow: var(--cm-focus);
+}
+.cb-in[data-invalid] {
+  border-color: var(--cm-danger);
+}
+.cb-in:has(input:disabled) {
+  opacity: 0.6;
+}
+.cb-in--lg {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+}
+.cb-in--lg > i {
+  font-size: var(--cm-text-sm);
+}
+.cb-in--lg > input {
+  font-size: var(--cm-text-lg);
+  font-weight: 700;
+}
+
+/* R$ | % do desconto: dois botões colados, o escolhido cheio. */
+.cb-unit {
+  display: inline-flex;
+  padding: 2px;
   border: 1px solid var(--cm-border);
   border-radius: var(--cm-radius-md);
-  background: var(--cm-surface);
+  background: var(--cm-surface-muted);
 }
-.cop-when > button {
-  height: 38px;
+.cb-unit > button {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
   border: 0;
-  border-radius: var(--cm-radius-sm);
+  border-radius: calc(var(--cm-radius-md) - 3px);
   background: none;
   color: var(--cm-text-muted);
   font: inherit;
-  font-size: var(--cm-text-sm);
-  font-weight: 600;
+  font-size: var(--cm-text-xs);
+  font-weight: 700;
   cursor: pointer;
 }
-.cop-when > button[aria-checked='true'] {
-  background: var(--cm-surface-muted);
-  color: var(--cm-brand-700, var(--cm-text));
-  box-shadow: inset 0 0 0 1px var(--cm-border-strong);
+.cb-unit > button[aria-checked='true'] {
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  box-shadow: 0 0 0 1px var(--cm-border-strong);
 }
-.cop-later {
-  display: grid;
-  gap: 10px;
+.cb-unit > button:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
-.cop-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px 36px;
+.cb-hint {
+  margin: 0;
+  font-size: var(--cm-text-xs);
+  line-height: 1.4;
+  color: var(--cm-text-muted);
+}
+
+/* Dividir: rótulo e o contador − N + no canto do cartão Pagamento. */
+.cb-split {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
 }
-.cop-row .cop-in {
-  width: 100%;
-  height: 40px;
-}
-.cop-row .cm-input {
-  height: 40px;
-}
-.cop-row__who {
-  grid-column: 1 / -1;
+.cb-split__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: var(--cm-text-xs);
   font-weight: 600;
   color: var(--cm-text-muted);
 }
-.cop-row[data-done] {
-  opacity: 0.7;
-}
-.cop-row__x {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-full);
-  background: var(--cm-surface);
-  color: var(--cm-text-muted);
-  cursor: pointer;
-}
-.cop-row__x:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.cop-row__ok {
-  font-size: var(--cm-text-2xs);
-  font-weight: 600;
-  color: var(--cm-success, var(--cm-text-muted));
-}
-.cop-add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 44px;
-  border: 1px dashed var(--cm-border-strong);
-  border-radius: var(--cm-radius-md);
-  background: var(--cm-surface);
-  color: var(--cm-text);
-  font: inherit;
-  font-size: var(--cm-text-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-.cop-add:hover {
-  border-color: var(--cm-brand-600);
-}
-/* Barra de baixo: total, divisão por pessoa, situação do pagamento e as ações. */
-.cop-bar {
-  flex-basis: 100%;
-  width: 100%;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--cm-space-3) var(--cm-space-5, 24px);
-}
-.cop-bar__total,
-.cop-bar__split {
-  display: grid;
-  gap: 2px;
-}
-.cop-bar__total > span,
-.cop-bar__split > span {
-  font-size: var(--cm-text-2xs);
-  font-weight: 600;
-  color: var(--cm-text-muted);
-}
-.cop-bar__total > strong {
-  font-size: var(--cm-text-xl, 1.4rem);
-  font-variant-numeric: tabular-nums;
-}
-.cop-bar__split {
-  grid-template-columns: auto auto;
-  align-items: center;
-  column-gap: 10px;
-}
-.cop-bar__split > span {
-  grid-column: 1 / -1;
-}
-.cop-bar__per {
-  font-size: var(--cm-text-lg);
-  font-variant-numeric: tabular-nums;
-}
-.cop-bar__per small {
-  font-size: var(--cm-text-2xs);
-  font-weight: 500;
-  color: var(--cm-text-muted);
-}
-.cop-stepper {
+.cb-stepper {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-sm);
+  height: 34px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-full);
   background: var(--cm-surface);
 }
-.cop-stepper > button {
+.cb-stepper > button {
   display: grid;
   place-items: center;
   width: 32px;
-  height: 34px;
+  height: 32px;
+  padding: 0;
   border: 0;
+  border-radius: var(--cm-radius-full);
   background: none;
-  color: var(--cm-text-muted);
+  color: var(--cm-text);
   cursor: pointer;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
 }
-.cop-stepper > button:disabled {
-  opacity: 0.4;
+.cb-stepper > button:active:not(:disabled) {
+  transform: scale(0.9);
+}
+.cb-stepper > button:disabled {
+  color: var(--cm-text-subtle);
   cursor: default;
 }
-.cop-stepper > input {
-  width: 36px;
-  height: 34px;
+.cb-stepper > input {
+  width: 28px;
+  height: 100%;
+  padding: 0;
   border: 0;
-  border-inline: 1px solid var(--cm-border);
   background: none;
   color: var(--cm-text);
   font: inherit;
+  font-size: var(--cm-text-sm);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
-.cop-bar__status {
-  margin-left: auto;
-  display: grid;
-  justify-items: end;
-  gap: 1px;
+.cb-stepper > input:focus-visible {
+  outline: none;
+}
+.cb-stepper:focus-within {
+  border-color: var(--cm-brand-500);
+}
+.cb-per {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface-muted);
   font-size: var(--cm-text-xs);
   color: var(--cm-text-muted);
-  font-variant-numeric: tabular-nums;
 }
-.cop-bar__status strong {
-  font-size: var(--cm-text-sm);
+.cb-per b {
+  font-size: var(--cm-text-md);
   color: var(--cm-text);
 }
-.cop-bar__actions {
+
+/* Receber agora | Deixar a receber. */
+.cb-when {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface-muted);
+}
+.cb-when > button {
+  height: 36px;
+  border: 0;
+  border-radius: calc(var(--cm-radius-md) - 3px);
+  background: none;
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cb-when > button[aria-checked='true'] {
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  box-shadow: 0 0 0 1px var(--cm-border-strong);
+}
+.cb-later {
+  display: grid;
+  gap: 10px;
+}
+
+/* Formas de pagamento em botões: três por linha, o escolhido com o contorno da marca. */
+.cb-methods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.cb-method {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--cm-dur-fast) var(--cm-ease),
+    background-color var(--cm-dur-fast) var(--cm-ease),
+    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.cb-method > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cb-method:hover:not(:disabled) {
+  color: var(--cm-text);
+  background: var(--cm-surface-muted);
+}
+.cb-method:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.cb-method[aria-checked='true'] {
+  border-color: var(--cm-brand-500);
+  background: color-mix(in oklab, var(--cm-brand-500) 10%, var(--cm-surface));
+  color: var(--cm-text);
+  box-shadow: inset 0 0 0 1px var(--cm-brand-500);
+}
+.cb-method[aria-checked='true'] > svg {
+  color: var(--cm-brand-600);
+}
+.cb-method:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
+/* Valor recebido: o rótulo à esquerda e o campo grande à direita, numa linha. */
+/* Coluna larga (notebook, tablet deitado): as seis formas numa fileira, ícone em cima do nome. */
+@container cb (min-width: 400px) {
+  .cb-methods {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .cb-method {
+    flex-direction: column;
+    gap: 3px;
+    height: 58px;
+    padding: 0 4px;
+    font-size: var(--cm-text-xs);
+  }
+}
+.cb-amount {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.cb-amount > label {
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  color: var(--cm-text-muted);
+}
+/* Notas do cliente (dinheiro): Exato, R$ 55, R$ 60, R$ 100. */
+.cb-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cb-quick > button {
+  flex: 1 1 0;
+  min-width: 64px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-muted);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.cb-quick > button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.cb-quick > button[aria-pressed='true'] {
+  border-color: var(--cm-brand-500);
+  background: color-mix(in oklab, var(--cm-brand-500) 12%, var(--cm-surface));
+  box-shadow: inset 0 0 0 1px var(--cm-brand-500);
+}
+
+/* Mais de um pagamento (ou dividido por pessoa): uma linha por parte. */
+.cb-rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cb-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px 34px;
+  align-items: center;
+  gap: 6px 8px;
+}
+.cb-row__who {
+  grid-column: 1 / -1;
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  color: var(--cm-text-muted);
+}
+/* Com largura, "Pessoa 1" fica na mesma linha da forma e do valor. */
+@container cb (min-width: 400px) {
+  .cb-row {
+    grid-template-columns: 76px minmax(0, 1fr) 118px 34px;
+  }
+  .cb-row__who {
+    grid-column: auto;
+    font-size: var(--cm-text-sm);
+  }
+}
+.cb-row .cm-input {
+  height: 40px;
+}
+.cb-row .cb-in {
+  width: 100%;
+  height: 40px;
+}
+.cb-row[data-done] .cm-input,
+.cb-row[data-done] .cb-in {
+  opacity: 0.7;
+}
+.cb-row__x {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cm-radius-full);
+  background: color-mix(in oklab, var(--cm-text) 6%, transparent);
+  color: var(--cm-text-muted);
+  cursor: pointer;
+}
+.cb-row__x:hover:not(:disabled) {
+  background: var(--cm-danger-bg);
+  color: var(--cm-danger);
+}
+.cb-row__x:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.cb-row__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--cm-text-2xs);
+  font-weight: 700;
+  color: var(--cm-success);
+}
+/* Outro meio de pagamento e CPF na nota: dois botões tracejados lado a lado. */
+.cb-more {
   display: flex;
   gap: 8px;
 }
-.cop-bar__actions > .cm-btn {
-  height: 44px;
-  min-width: 120px;
+.cb-more:empty {
+  display: none;
 }
-@media (max-width: 900px) {
-  .cop {
-    grid-template-columns: 1fr;
-  }
-  .cop-pay {
-    border-left: 0;
-    border-top: 1px solid var(--cm-border);
-    order: -1;
-  }
-  .cop-items {
-    order: 1;
+.cb-add {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px;
+  white-space: nowrap;
+  border: 1px dashed var(--cm-border-strong);
+  border-radius: var(--cm-radius-md);
+  background: none;
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cb-add:hover:not(:disabled) {
+  border-color: var(--cm-brand-500);
+  color: var(--cm-text);
+}
+
+/* Rodapé: situação do pagamento e os botões de fechar (um só principal). */
+.cb-actions {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.cb-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--cm-text-muted);
+}
+.cb-status[data-tone='success'] {
+  color: var(--cm-success);
+}
+.cb-status[data-tone='warning'] {
+  color: var(--cm-warning);
+}
+.cb-status[data-tone='danger'] {
+  color: var(--cm-danger);
+}
+.cb-actions__btns {
+  display: flex;
+  gap: 8px;
+}
+.cb-actions__btns > .cm-btn {
+  height: 48px;
+  min-height: 48px;
+}
+.cb-print {
+  flex: none;
+}
+.cb-close {
+  --cb-go: var(--cm-success);
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  border-color: color-mix(in oklab, var(--cb-go) 80%, #000);
+  background: var(--cb-go);
+  color: #fff;
+  font-size: var(--cm-text-md);
+  font-weight: 700;
+}
+.cb-close:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--cb-go) 88%, #000);
+}
+.cb-close:disabled {
+  border-color: var(--cm-border-strong);
+  background: var(--cm-surface-muted);
+  color: var(--cm-text-subtle);
+}
+.cb-close__amt {
+  padding-left: 10px;
+  border-left: 1px solid color-mix(in oklab, currentColor 35%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+/* No escuro o verde de sucesso é claro demais para texto branco: escurece um pouco. */
+:root[data-theme='dark'] .cb-close {
+  --cb-go: color-mix(in oklab, var(--cm-success) 76%, #000);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .cb-close {
+    --cb-go: color-mix(in oklab, var(--cm-success) 76%, #000);
   }
 }
+
+@media (pointer: coarse) {
+  .cb-in {
+    height: 44px;
+  }
+  .cb-unit > button {
+    height: 38px;
+  }
+  .cb-stepper {
+    height: 42px;
+  }
+  .cb-stepper > button {
+    width: 40px;
+    height: 40px;
+  }
+  .cb-method {
+    height: 48px;
+  }
+  .cb-quick > button {
+    height: 42px;
+  }
+}
+/* Celular: o "Fechar e imprimir" fica só com o ícone, o Fechar conta ocupa o resto. */
 @media (max-width: 640px) {
-  .cop-items,
-  .cop-pay {
-    padding: var(--cm-space-3);
+  .cb-card {
+    padding: 12px 14px 14px;
   }
-  .cop-bar {
-    gap: 10px 16px;
+  .cb-in {
+    width: 92px;
   }
-  .cop-bar__status {
-    margin-left: 0;
-    justify-items: start;
+  .cb-in--lg {
+    width: 100%;
   }
-  .cop-bar__actions {
-    flex-basis: 100%;
+  .cb-line dd > .cb-num {
+    min-width: 72px;
   }
-  .cop-bar__actions > .cm-btn {
-    flex: 1;
-    min-width: 0;
+  .cb-print {
+    width: 48px;
+    padding: 0;
+    justify-content: center;
   }
-  .cop-bar__actions > .cm-btn:last-child {
-    flex: 2;
+  .cb-print__text {
+    display: none;
   }
-  .cop-in {
-    width: 84px;
+  .cb-status {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 380px) {
+  .cb-split__label {
+    display: none;
   }
 }

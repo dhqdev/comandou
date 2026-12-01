@@ -339,7 +339,7 @@ export function OrderEditor({
 
       <div className="oed__add">
         <label className="oed__search">
-          <Search size={15} aria-hidden />
+          <Search size={17} aria-hidden />
           <input
             ref={searchRef}
             placeholder="Acrescentar item: busque pelo nome ou código"
@@ -387,7 +387,8 @@ export function OrderEditor({
                   : 'Nenhum produto no cardápio deste canal.'}
               </p>
             ) : (
-              // Blocos pequenos, como as mesas do Salão: foto, nome e preço; tocar acrescenta.
+              // Cartões deitados (01/12, pedido do David: "imagem maior e nome e valor juntos"): a
+              // foto grande à esquerda, o nome e logo embaixo o preço, e o + no canto; tocar acrescenta.
               <ul className="oed__grid" aria-label="Produtos">
                 {tiles.map((p) => (
                   <li key={p.id}>
@@ -398,12 +399,16 @@ export function OrderEditor({
                       title={p.name}
                       onClick={() => choose(p)}
                     >
-                      <ItemThumb src={mediaUrl(p.imageId)} name={p.name} size={32} />
-                      <span className="oed__tile-name">{p.name}</span>
-                      <span className="oed__tile-price cm-num">
-                        {p.soldOut ? 'Esgotado' : `${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`}
+                      <ItemThumb src={mediaUrl(p.imageId)} name={p.name} size={56} />
+                      <span className="oed__tile-text">
+                        <span className="oed__tile-name">{p.name}</span>
+                        <span className="oed__tile-price cm-num">
+                          {p.soldOut ? 'Esgotado' : `${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`}
+                        </span>
                       </span>
-                      <Plus size={14} className="oed__tile-plus" aria-hidden />
+                      <span className="oed__tile-plus" aria-hidden>
+                        <Plus size={16} />
+                      </span>
                     </button>
                   </li>
                 ))}

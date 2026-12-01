@@ -117,6 +117,24 @@ export function planPayments(rows: PayRow[], balance: number): PayPlan {
   };
 }
 
+/**
+ * Notas que o cliente costuma entregar para pagar em dinheiro: o saldo arredondado para cima em
+ * 5, 10, 20, 50, 100 e 200 reais, só os maiores que o saldo, os três primeiros (ex.: R$ 51,70 →
+ * R$ 55, R$ 60 e R$ 100). Atalhos do "Valor recebido" no Fechar conta.
+ */
+export function cashSuggestions(balance: number): number[] {
+  if (balance <= 0) return [];
+  const out = new Set<number>();
+  for (const step of [500, 1000, 2000, 5000, 10000, 20000]) {
+    const v = Math.ceil(balance / step) * step;
+    out.add(v === balance ? v + step : v);
+  }
+  return [...out]
+    .filter((v) => v > balance)
+    .sort((a, b) => a - b)
+    .slice(0, 3);
+}
+
 /** "Dividir por N": N linhas com o saldo repartido, mantendo os meios já escolhidos. */
 export function splitRows(rows: PayRow[], balance: number, n: number): PayRow[] {
   const parts = splitCents(Math.max(balance, 0), Math.max(1, Math.min(n, 20)));

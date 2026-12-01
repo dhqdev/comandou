@@ -1,10 +1,12 @@
 import {
   ArrowRightLeft,
-  BadgeDollarSign,
+  Clock3,
   EllipsisVertical,
   ListChecks,
   Pencil,
   Printer,
+  ReceiptText,
+  Wallet,
 } from 'lucide-react';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -25,12 +27,13 @@ export interface SalonCardTab {
 export type SalonCardAction = 'open' | 'print' | TabIntent;
 
 /**
- * Cartão de comanda do salão no PDV (mesa ocupada ou comanda aberta), em três linhas (0.299,
- * David: "espalhe melhor"): nome e os três pontinhos (Renomear, Transferir, Fechar conta) em cima,
- * o total grande no meio e, embaixo, comanda e tempo à esquerda com Ver pedidos, Imprimir a conta
- * e Fechar a conta ($) em fila à direita. Tocar no cartão também abre a comanda. Estreito
- * (celular), só os três pontinhos, com tudo dentro do menu.
- * Mesa livre continua sendo o cartão simples.
+ * Cartão de comanda do salão no PDV (mesa ocupada ou comanda aberta), em três linhas. Refeito em
+ * 01/12 (pedido do David: "melhore a disposição, a cor e os símbolos"): em cima o nome com a
+ * bolinha do estado, o tempo aberto (relógio) e os três pontinhos; no meio o total grande; embaixo
+ * a comanda e quem é, com Imprimir a conta e o botão "Receber" (carteira, verde, com nome) à
+ * direita. Ver pedidos é tocar no cartão (o ícone de lista saiu: repetia). Estreito (celular),
+ * só os três pontinhos, com tudo dentro do menu.
+ * Mesa livre continua sendo o cartão simples (mais apagado, com o + de abrir).
  */
 export function SalonTabCard({
   tab,
@@ -43,8 +46,11 @@ export function SalonTabCard({
   onAction,
   onRename,
   pix = false,
+  since,
 }: {
   tab: SalonCardTab;
+  /** Há quanto tempo está aberta ("12 min", "3 h"): vai no canto de cima, com o relógio. */
+  since?: string | null;
   /** A mesa mandou o comprovante do Pix: o cartão fica em destaque e o $ confere o Pix. */
   pix?: boolean;
   state: string;
@@ -73,6 +79,12 @@ export function SalonTabCard({
         <strong>{title}</strong>
         {children}
       </button>
+      {since && (
+        <span className="pdv-tabcard__time" title="Aberta há">
+          <Clock3 size={12} aria-hidden />
+          {since}
+        </span>
+      )}
       <button
         ref={more}
         type="button"
@@ -90,15 +102,6 @@ export function SalonTabCard({
       </button>
       <div className="pdv-tabcard__actions">
         <button
-          type="button"
-          className="pdv-tabcard__btn pdv-tabcard__btn--wide"
-          aria-label="Ver os pedidos da comanda"
-          title="Ver os pedidos"
-          onClick={() => onAction('open')}
-        >
-          <ListChecks size={16} />
-        </button>
-        <button
           ref={printBtn}
           type="button"
           className="pdv-tabcard__btn pdv-tabcard__btn--wide"
@@ -106,17 +109,18 @@ export function SalonTabCard({
           title="Imprimir a conta"
           onClick={() => onAction('print')}
         >
-          <Printer size={16} />
+          <Printer size={15} />
         </button>
         {canPay && (
           <button
             type="button"
-            className="pdv-tabcard__btn pdv-tabcard__btn--wide pdv-tabcard__btn--pay"
-            aria-label={pix ? 'Conferir o Pix da conta' : 'Fechar a conta'}
-            title={pix ? 'Conferir o Pix da conta' : 'Fechar a conta'}
+            className="pdv-tabcard__pay"
+            aria-label={pix ? 'Conferir o Pix da conta' : 'Receber a conta'}
+            title={pix ? 'Conferir o Pix da conta' : 'Receber e fechar a conta'}
             onClick={() => onAction('close')}
           >
-            <BadgeDollarSign size={16} />
+            {pix ? <ReceiptText size={15} aria-hidden /> : <Wallet size={15} aria-hidden />}
+            <span>{pix ? 'Pix' : 'Receber'}</span>
           </button>
         )}
       </div>
@@ -136,9 +140,9 @@ export function SalonTabCard({
             narrow && { key: 'print', icon: <Printer size={18} />, text: 'Imprimir conta' },
             canPay && {
               key: 'close',
-              icon: <BadgeDollarSign size={18} />,
-              text: pix ? 'Conferir Pix' : 'Fechar conta',
-              danger: !pix,
+              icon: pix ? <ReceiptText size={18} /> : <Wallet size={18} />,
+              text: pix ? 'Conferir Pix' : 'Receber e fechar',
+              pay: true,
             },
           ]}
           onPick={(k) => {
@@ -164,7 +168,8 @@ type MenuItem = {
   key: SalonCardAction | 'rename';
   icon: ReactNode;
   text: string;
-  danger?: boolean;
+  /** Receber/fechar: fica num grupo próprio no fim, em verde (dinheiro, não perigo). */
+  pay?: boolean;
 };
 
 /** Menu dos três pontinhos: cabeçalho com a comanda e a mesa, ações e Fechar conta separado. */
@@ -184,8 +189,8 @@ function TabMenu({
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const list = items.filter((i): i is MenuItem => !!i);
-  const main = list.filter((i) => !i.danger);
-  const danger = list.filter((i) => i.danger);
+  const main = list.filter((i) => !i.pay);
+  const pay = list.filter((i) => i.pay);
 
   // O salão rola e corta o que passa da borda: o menu mora no <body>, preso ao botão.
   useLayoutEffect(() => {
@@ -249,7 +254,7 @@ function TabMenu({
       type="button"
       role="menuitem"
       className="pdv-tabmenu__item"
-      data-danger={i.danger || undefined}
+      data-pay={i.pay || undefined}
       onClick={() => onPick(i.key)}
     >
       {i.icon}
@@ -278,7 +283,7 @@ function TabMenu({
         )}
       </div>
       <div className="pdv-tabmenu__group">{main.map(row)}</div>
-      {danger.length > 0 && <div className="pdv-tabmenu__group">{danger.map(row)}</div>}
+      {pay.length > 0 && <div className="pdv-tabmenu__group">{pay.map(row)}</div>}
     </div>,
     document.body,
   );

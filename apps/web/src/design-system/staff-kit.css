@@ -249,6 +249,24 @@
 .cm-needs__item .cm-row__action .cm-btn {
   min-height: 44px;
 }
+.cm-needs__more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-top: 1px solid var(--cm-border);
+  background: none;
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cm-needs__more:active {
+  background: color-mix(in oklab, var(--cm-text) 5%, transparent);
+}
 .cm-needs__empty {
   display: flex;
   align-items: center;

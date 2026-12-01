@@ -425,6 +425,32 @@
 .pdv-table:hover {
   background: var(--cm-surface-muted);
 }
+/* Mesa livre (01/12): mais apagada que a ocupada, contorno tracejado e o + de abrir no canto,
+   para as mesas com gente saltarem aos olhos. */
+.pdv-table:not(.pdv-tabcard) {
+  position: relative;
+  border-style: dashed;
+  background: none;
+}
+.pdv-table:not(.pdv-tabcard) > strong {
+  color: var(--cm-text-muted);
+  font-weight: 650;
+}
+.pdv-table:not(.pdv-tabcard):hover {
+  border-style: solid;
+  border-color: color-mix(in oklab, var(--cm-success) 55%, var(--cm-border-strong));
+  background: color-mix(in oklab, var(--cm-success) 5%, var(--cm-surface));
+}
+.pdv-table__add {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  color: var(--cm-text-subtle);
+  transition: color var(--cm-dur-fast) var(--cm-ease);
+}
+.pdv-table:not(.pdv-tabcard):hover .pdv-table__add {
+  color: var(--cm-success);
+}
 .pdv-table strong {
   min-width: 0;
   overflow: hidden;
@@ -475,6 +501,7 @@
   display: block;
   container-type: inline-size;
   cursor: default;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
 }
 .pdv-tabcard:active {
   transform: none;
@@ -504,17 +531,37 @@
   -webkit-tap-highlight-color: transparent;
 }
 .pdv-tabcard__open > strong {
-  padding-right: 28px;
+  padding-right: 92px;
 }
 .pdv-tabcard__open > .pdv-table__info {
-  font-size: var(--cm-text-md);
-  font-weight: 700;
+  font-size: var(--cm-text-lg);
+  font-weight: 750;
+  letter-spacing: -0.01em;
 }
 .pdv-tabcard__open > .pdv-table__sub,
 .pdv-tabcard__open > .pdv-table__pix {
   align-self: end;
-  padding-right: 100px;
-  line-height: 28px;
+  padding-right: 126px;
+  line-height: 30px;
+}
+/* Tempo aberto no canto de cima, com o relógio, à esquerda dos três pontinhos. */
+.pdv-tabcard__time {
+  position: absolute;
+  top: 10px;
+  right: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-muted);
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-2xs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
 }
 /* O toque em qualquer canto do cartão (fora dos botões) abre a comanda. */
 .pdv-tabcard__open::after {
@@ -569,8 +616,8 @@
 .pdv-tabcard__btn {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 1px solid var(--cm-border-strong);
   border-radius: var(--cm-radius-sm);
@@ -589,13 +636,48 @@
 .pdv-tabcard__btn:active {
   transform: scale(0.94);
 }
-.pdv-tabcard__btn--pay {
-  color: var(--cm-danger);
-  border-color: color-mix(in oklab, var(--cm-danger) 35%, transparent);
+/* Receber: o atalho principal do cartão, com nome e no verde do dinheiro (era um $ vermelho que
+   parecia alerta). */
+.pdv-tabcard__pay {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border: 1px solid color-mix(in oklab, var(--cm-success) 45%, var(--cm-border));
+  border-radius: var(--cm-radius-sm);
+  background: color-mix(in oklab, var(--cm-success) 10%, var(--cm-surface));
+  color: var(--cm-success);
+  font: inherit;
+  font-size: var(--cm-text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--cm-dur-fast) var(--cm-ease),
+    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
 }
-.pdv-tabcard__btn--pay:hover {
-  color: var(--cm-danger);
-  background: color-mix(in oklab, var(--cm-danger) 8%, var(--cm-surface));
+.pdv-tabcard__pay:hover {
+  background: color-mix(in oklab, var(--cm-success) 18%, var(--cm-surface));
+}
+.pdv-tabcard__pay:active {
+  transform: scale(0.95);
+}
+/* Cartão médio: o Receber fica só com a carteira. */
+@container (max-width: 214px) {
+  .pdv-tabcard__pay {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+  .pdv-tabcard__pay > span {
+    display: none;
+  }
+  .pdv-tabcard__open > .pdv-table__sub,
+  .pdv-tabcard__open > .pdv-table__pix {
+    padding-right: 74px;
+  }
 }
 .pdv-tabcard__btn--more {
   position: absolute;
@@ -611,8 +693,12 @@
 }
 /* Cartão estreito (celular): só os três pontinhos, pequenos no canto, para o nome caber. */
 @container (max-width: 170px) {
-  .pdv-tabcard__actions {
+  .pdv-tabcard__actions,
+  .pdv-tabcard__time {
     display: none;
+  }
+  .pdv-tabcard__open > strong {
+    padding-right: 28px;
   }
   .pdv-tabcard__btn--more {
     top: 2px;
@@ -703,15 +789,15 @@
   outline: none;
   background: var(--cm-surface-muted);
 }
-.pdv-tabmenu__item[data-danger] {
-  color: var(--cm-danger);
+.pdv-tabmenu__item[data-pay] {
+  color: var(--cm-success);
 }
-.pdv-tabmenu__item[data-danger] svg {
+.pdv-tabmenu__item[data-pay] svg {
   color: currentColor;
 }
-.pdv-tabmenu__item[data-danger]:hover,
-.pdv-tabmenu__item[data-danger]:focus-visible {
-  background: color-mix(in oklab, var(--cm-danger) 8%, var(--cm-surface));
+.pdv-tabmenu__item[data-pay]:hover,
+.pdv-tabmenu__item[data-pay]:focus-visible {
+  background: color-mix(in oklab, var(--cm-success) 8%, var(--cm-surface));
 }
 
 .pdv-empty {
@@ -1576,66 +1662,11 @@
 }
 
 /* =============================================================== PDV no notebook (30/11)
- * Coluna "Agora" antes das etapas (cancelamento pedido, mesa chamando, Pix, atraso), botão com o
- * nome do próximo passo no cartão e "Loja online ▾" no lugar dos 4 ícones soltos. O resto fica. */
+ * Botão com o nome do próximo passo no cartão e "Loja online ▾" no lugar dos 4 ícones soltos.
+ * A coluna "Agora" saiu em 01/12 (pedido do David): o quadro volta a ter só as quatro etapas, o
+ * cancelamento pedido é o aviso no cabeçalho e mesa chamando é a faixa do topo. */
 .pdv__links[hidden] {
   display: none;
-}
-.board {
-  grid-template-columns: minmax(220px, 1.05fr) repeat(4, minmax(0, 1fr));
-}
-.board__col--now .board__head {
-  gap: 8px;
-}
-.board__count--now {
-  margin-left: auto;
-  background: var(--cm-brand-600) !important;
-  color: var(--cm-on-brand) !important;
-}
-.board__col--now .board__list {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-}
-.now-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-md);
-  background: var(--cm-surface);
-}
-.now-item__text {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.now-item__text b {
-  font-size: var(--cm-text-md);
-  line-height: 1.25;
-}
-.now-item__text span {
-  color: var(--cm-text-muted);
-  font-size: var(--cm-text-sm);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.now-item__btn {
-  flex: none;
-  min-height: 38px;
-  padding: 0 14px;
-}
-.now-item__btn--danger {
-  color: var(--cm-danger);
-}
-/* Os avisos das mesas viraram a coluna Agora: no PDV do notebook a faixa do topo sai. */
-@media (min-width: 641px) {
-  .cm-frame:has(> .cm-frame__panel > .cm-frame__content > .pdv) .tcall {
-    display: none;
-  }
 }
 /* Botão do cartão com o nome do passo (Aceitar, Pronto, Entregue, Saiu com…). */
 .hcard__actions {

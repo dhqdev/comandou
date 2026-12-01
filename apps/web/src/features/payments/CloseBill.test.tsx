@@ -1,0 +1,117 @@
+import { cleanup, fireEvent, render, screen, act } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Order } from '../../lib/types';
+
+vi.mock('../../lib/api', () => ({
+  api: vi.fn(async (url: string) =>
+    url.startsWith('/cash/sessions') ? [{ id: 's1', registerName: 'Caixa', number: 1 }] : {},
+  ),
+  ApiError: class extends Error {},
+}));
+vi.mock('../../app/auth', () => ({ useCan: () => true }));
+
+import { useCloseBill } from './CloseBill';
+
+const order = (o: Partial<Order>) =>
+  ({
+    id: 'o1',
+    number: 18585,
+    channel: 'pickup',
+    status: 'ready',
+    paymentStatus: 'unpaid',
+    subtotal: '143.70',
+    discount: '0.00',
+    surcharge: '0.00',
+    deliveryFee: '0.00',
+    total: '143.70',
+    paidAmount: '0.00',
+    balance: '143.70',
+    paymentHint: 'meal_voucher',
+    version: 1,
+    items: [],
+    ...o,
+  }) as unknown as Order;
+
+/** A janela do pedido em miniatura: a conta no corpo e o botão de fechar no rodapé. */
+function Bill({ o, onCancel }: { o: Order; onCancel?: () => void }) {
+  const { form, actions } = useCloseBill({ order: o, active: true, onDone: () => {}, onCancel });
+  return (
+    <>
+      {form}
+      {actions}
+    </>
+  );
+}
+
+afterEach(cleanup);
+
+describe('Fechar conta na janela do pedido', () => {
+  it('desconto refaz o valor do pagamento: não vira troco', async () => {
+    render(<Bill o={order({})} />);
+    await act(async () => {});
+    const value = screen.getByLabelText('Valor recebido') as HTMLInputElement;
+    expect(value.value).toBe('143,70');
+    fireEvent.click(screen.getByRole('radio', { name: /Dinheiro/ }));
+    // O caixa já tinha digitado o valor antes de dar o desconto.
+    fireEvent.change(value, { target: { value: '143,70' } });
+    fireEvent.change(screen.getByLabelText('Desconto'), { target: { value: '2,00' } });
+    expect((screen.getByLabelText('Valor recebido') as HTMLInputElement).value).toBe('141,70');
+    expect(screen.queryByText(/Troco/)).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Valor certo');
+  });
+
+  it('dinheiro a mais vira troco, e as notas do cliente preenchem o valor', async () => {
+    render(<Bill o={order({ subtotal: '51.70', total: '51.70', balance: '51.70' })} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('radio', { name: /Dinheiro/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^R\$\s60$/ }));
+    expect((screen.getByLabelText('Valor recebido') as HTMLInputElement).value).toBe('60,00');
+    expect(screen.getByRole('status')).toHaveTextContent('Troco R$ 8,30');
+    fireEvent.click(screen.getByRole('button', { name: 'Exato' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Valor certo');
+  });
+
+  it('dividir por pessoa cria uma linha por pessoa com a parte de cada uma', async () => {
+    render(<Bill o={order({ subtotal: '74.80', total: '74.80', balance: '74.80' })} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Mais uma pessoa' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais uma pessoa' }));
+    expect(screen.getByText('Pessoa 3')).toBeTruthy();
+    expect((screen.getByLabelText('Valor 1') as HTMLInputElement).value).toBe('24,94');
+    expect((screen.getByLabelText('Valor 3') as HTMLInputElement).value).toBe('24,93');
+    expect(screen.getByText(/por pessoa/)).toHaveTextContent('R$ 24,94 por pessoa · 3 pessoas');
+  });
+
+  it('retirada não mostra taxa de serviço nem frete', async () => {
+    render(<Bill o={order({})} />);
+    await act(async () => {});
+    expect(screen.queryByLabelText('Taxa de serviço')).toBeNull();
+    expect(screen.queryByLabelText('Frete')).toBeNull();
+  });
+
+  it('um botão só para fechar (com o valor) e o "Fechar e imprimir" sem prévia', async () => {
+    render(<Bill o={order({ channel: 'counter' })} />);
+    await act(async () => {});
+    expect(screen.getAllByRole('button', { name: /Fechar conta/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Fechar conta/ })).toHaveTextContent('R$ 143,70');
+    expect(screen.getByRole('button', { name: 'Fechar e imprimir' })).toBeTruthy();
+    expect(screen.queryByText('Comprovante de fechamento')).toBeNull();
+    expect(screen.getByLabelText('Taxa de serviço')).toBeTruthy();
+  });
+
+  it('CPF na nota fica guardado até o cliente pedir', async () => {
+    render(<Bill o={order({})} />);
+    await act(async () => {});
+    expect(screen.queryByLabelText('CPF/CNPJ na nota (opcional)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /CPF na nota/ }));
+    expect(screen.getByLabelText('CPF/CNPJ na nota (opcional)')).toBeTruthy();
+  });
+
+  it('aberta por um botão, "Agora não" fecha a conta', async () => {
+    const onCancel = vi.fn();
+    render(<Bill o={order({})} onCancel={onCancel} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Agora não' }));
+    expect(onCancel).toHaveBeenCalled();
+  });
+});

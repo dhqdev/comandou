@@ -161,19 +161,18 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
     await card.getByRole('button', { name: /Abrir pedido/ }).click();
   }
   dialog = page.getByRole('dialog').filter({ hasText: /Pedido #/ });
-  // Fechar conta: painel lateral com taxa, frete, desconto e os meios de pagamento.
-  await dialog.getByRole('button', { name: 'Fechar conta' }).click();
-  const pay = page.getByRole('dialog', { name: /^Fechar conta/ });
-  await expect(pay.getByText('Itens da conta')).toBeVisible();
-  await pickCaixa(pay, tag);
-  await pay.getByLabel('Meio de pagamento 1').selectOption('cash');
-  await pay.getByLabel('Valor 1').fill('50,00');
-  await expect(pay.getByText('Troco: R$ 21,50')).toBeVisible();
+  // Fechar conta na própria janela do pedido (01/12): a conta (taxa, frete, desconto) e o
+  // pagamento já estão nela, sem outro painel por cima.
+  await expect(dialog.getByRole('region', { name: 'Conta', exact: true })).toBeVisible();
+  await pickCaixa(dialog, tag);
+  await dialog.getByRole('radio', { name: /Dinheiro/ }).click();
+  await dialog.getByLabel('Valor recebido').fill('50,00');
+  await expect(dialog.locator('.cb-status')).toHaveText('Troco R$ 21,50');
   await shot(page, info.project.name, 'fechar-conta');
-  // Fechar conta já conclui: o painel some sem o clique a mais em "Concluir".
-  await pay.locator('.cop-bar').getByRole('button', { name: 'Fechar conta' }).click();
-  await expect(page.getByText('Conta fechada. Troco: R$ 21,50')).toBeVisible();
-  await expect(pay).toBeHidden();
+  // Fechar conta já conclui: sem o clique a mais em "Concluir"; o resultado fica na janela.
+  await dialog.getByRole('button', { name: /^Fechar conta/ }).click();
+  await expect(dialog.getByText('Conta fechada. Troco: R$ 21,50')).toBeVisible();
+  await expect(dialog.getByRole('region', { name: 'Conta', exact: true })).toBeHidden();
   await expect(dialog.locator('.od-pay', { hasText: /^Pago$/ })).toBeVisible();
   await shot(page, info.project.name, 'pedido-pago');
   await dialog.getByRole('button', { name: 'Fechar' }).click();

@@ -390,15 +390,17 @@ export function PrintTemplatesCard() {
     });
   }, [flash]);
 
-  // Barra do Salvar presa embaixo da tela: a altura dela vai para --tpl-bar-h, para o botão da IA
-  // ficar acima dela e a linha que mudou não parar atrás dela.
+  // Pílula do Salvar no canto da tela (01/12, pedido do David: "algo mais minimalista e pequeno"):
+  // só aparece com mudança não salva (e um instante depois de salvar). A altura dela vai para
+  // --tpl-bar-h, para o botão da IA ficar acima dela e a linha que mudou não parar atrás dela.
   const actionsRef = useRef<HTMLDivElement>(null);
-  const loaded = list !== null;
+  const pill = list !== null && (dirty(kind) || savedNote?.kind === kind);
   useEffect(() => {
     const el = actionsRef.current;
     const root = document.documentElement;
-    if (!el) return;
-    const put = () => root.style.setProperty('--tpl-bar-h', `${Math.round(el.offsetHeight)}px`);
+    if (!el || !pill) return;
+    const put = () =>
+      root.style.setProperty('--tpl-bar-h', `${Math.round(el.offsetHeight) + 12}px`);
     put();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put);
     ro?.observe(el);
@@ -406,7 +408,13 @@ export function PrintTemplatesCard() {
       ro?.disconnect();
       root.style.removeProperty('--tpl-bar-h');
     };
-  }, [loaded]);
+  }, [pill]);
+  // "Modelo salvo" some sozinho da pílula.
+  useEffect(() => {
+    if (!savedNote) return;
+    const t = window.setTimeout(() => setSavedNote(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [savedNote]);
 
   // Conversa aberta: a tela abre espaço para ela (ao lado no computador, embaixo no celular).
   useEffect(() => {
@@ -465,7 +473,7 @@ export function PrintTemplatesCard() {
           ? l.map((t) => (t.kind === k ? { ...t, body, updatedAt: new Date().toISOString() } : t))
           : l,
       );
-      setSavedNote({ kind: k, text: 'Modelo salvo: as próximas impressões já saem assim.' });
+      setSavedNote({ kind: k, text: 'Modelo salvo' });
       return null;
     } catch (e) {
       return (e as Error).message;
@@ -495,12 +503,24 @@ export function PrintTemplatesCard() {
         history.current[kind].future = [];
         setDraft((d) => ({ ...d, [kind]: t.default }));
       }
-      setSavedNote({ kind, text: 'Voltou ao modelo padrão do Comandou.' });
+      setSavedNote({ kind, text: 'Voltou ao padrão' });
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(null);
     }
+  }
+
+  /** Descartar: o papel volta para o que está salvo (entra no Desfazer, dá para voltar). */
+  function discard() {
+    const h = history.current[kind];
+    h.past.push(draftRef.current[kind]);
+    h.future = [];
+    h.group = undefined;
+    setDraft((d) => ({ ...d, [kind]: saved(kind) }));
+    setError(null);
+    setSavedNote(null);
+    setHistTick((t) => t + 1);
   }
 
   /** Mudança no editor visual: vira o modelo (Liquid) e entra no Desfazer. */
@@ -691,6 +711,16 @@ export function PrintTemplatesCard() {
           <p className="cm-hint print-tpl__help">
             {HELP[kind]}{' '}
             {cur?.body ? <Badge tone="brand">personalizado</Badge> : <Badge>padrão</Badge>}
+            {cur?.body && (
+              <button
+                type="button"
+                className="print-tpl__reset"
+                disabled={lockEditor || busy === 'reset'}
+                onClick={() => void reset()}
+              >
+                <RotateCcw size={13} aria-hidden /> Voltar ao padrão
+              </button>
+            )}
           </p>
           {mode === 'visual' ? (
             <div className="print-tpl__visual" ref={previewBox}>
@@ -829,47 +859,52 @@ export function PrintTemplatesCard() {
             </Alert>
           )}
           {error && <Alert tone="danger">{error}</Alert>}
-          <div
-            ref={actionsRef}
-            className="print-tpl__actions"
-            data-dirty={dirty(kind) ? '' : undefined}
-          >
-            <Button
-              size="lg"
-              icon={<Save size={18} />}
-              loading={busy === 'save'}
-              disabled={!body.trim() || !dirty(kind) || lockEditor}
-              onClick={() => void save()}
+        </div>
+      )}
+      {pill &&
+        createPortal(
+          <div ref={actionsRef} className="tpl-save" data-dirty={dirty(kind) || undefined}>
+            <span
+              className="tpl-save__text"
+              role="status"
+              title={dirty(kind) ? 'As impressões ainda saem com o modelo anterior' : undefined}
             >
-              Salvar modelo
-            </Button>
-            {cur?.body && (
-              <Button
-                variant="ghost"
-                size="lg"
-                icon={<RotateCcw size={16} />}
-                loading={busy === 'reset'}
-                disabled={lockEditor}
-                onClick={() => void reset()}
-              >
-                Voltar ao padrão
-              </Button>
-            )}
-            <span className="print-tpl__state" role="status">
               {dirty(kind) ? (
                 <>
                   <span className="print-tpl__dirty" aria-hidden />
-                  Não salvo: as impressões ainda saem com o modelo anterior.
+                  Não salvo
                 </>
-              ) : savedNote?.kind === kind ? (
+              ) : (
                 <>
-                  <Check size={15} aria-hidden /> {savedNote.text}
+                  <Check size={15} aria-hidden /> {savedNote?.text}
                 </>
-              ) : null}
+              )}
             </span>
-          </div>
-        </div>
-      )}
+            {dirty(kind) && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy === 'save' || lockEditor}
+                  onClick={discard}
+                >
+                  Descartar
+                </Button>
+                <Button
+                  size="sm"
+                  icon={<Save size={15} />}
+                  loading={busy === 'save'}
+                  disabled={!body.trim() || lockEditor}
+                  aria-label="Salvar modelo"
+                  onClick={() => void save()}
+                >
+                  Salvar
+                </Button>
+              </>
+            )}
+          </div>,
+          document.body,
+        )}
       {list !== null &&
         createPortal(
           aiOpen ? (

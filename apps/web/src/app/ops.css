@@ -2190,6 +2190,131 @@ button.pay-part {
     grid-column: 1;
   }
 }
+
+/* Fechar conta na própria janela do pedido (01/12, pedido do David: "tudo na mesma aba"). A
+   coluna do dinheiro vira a conta (CloseBill) e o rodapé põe o botão de fechar embaixo dela; as
+   ações do pedido seguem embaixo do pedido. A janela abre mais larga para caber as duas colunas no
+   notebook e no tablet deitado; no tablet em pé e no celular é uma coluna só. */
+@media (min-width: 1100px) {
+  .side-panel:has(> .side-panel__inner > .side-panel__body > .order-detail[data-pay]) {
+    width: clamp(600px, 84vw, 1140px);
+  }
+}
+.od-extra {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.od-extra > .od-history,
+.od-extra > details {
+  padding: 2px 4px;
+}
+/* Resultado do fechamento (conta fechada, troco), no topo da coluna do dinheiro. */
+.od-closed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in oklab, var(--cm-success) 32%, var(--cm-border));
+  border-radius: var(--cm-radius-lg);
+  background: color-mix(in oklab, var(--cm-success) 9%, var(--cm-surface));
+  color: var(--cm-text);
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.od-closed > svg {
+  flex: none;
+  color: var(--cm-success);
+}
+.od-closed[data-tone='warning'] {
+  border-color: color-mix(in oklab, var(--cm-warning) 36%, var(--cm-border));
+  background: color-mix(in oklab, var(--cm-warning) 9%, var(--cm-surface));
+}
+.od-closed[data-tone='warning'] > svg {
+  color: var(--cm-warning);
+}
+.od-foot[data-pay] {
+  gap: 12px;
+}
+/* Ações do pedido com a conta à vista: a barra de ícones e, ao lado, os passos em pé (um embaixo
+   do outro), para o rodapé ficar numa faixa só. */
+.od-foot__order {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.od-foot__order:empty {
+  display: none;
+}
+@container od (min-width: 820px) {
+  .order-detail[data-pay] {
+    grid-template-columns: minmax(0, 1.25fr) minmax(350px, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .order-detail[data-pay] > .od-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .order-detail[data-pay] > .od-side {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .order-detail[data-pay] > .od-extra {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .od-foot[data-pay] {
+    grid-template-columns: minmax(0, 1.25fr) minmax(350px, 1fr);
+    grid-template-rows: auto auto;
+    align-items: end;
+  }
+  .od-foot[data-pay] {
+    grid-template-rows: auto;
+  }
+  .od-foot[data-pay] > .od-foot__order {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .od-foot[data-pay] > .cb-actions {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+}
+/* Com largura (tablet em pé para cima): a barra de ícones e, ao lado, os passos em pé, um
+   embaixo do outro, para o rodapé ficar numa faixa só. */
+@container od (min-width: 520px) {
+  .od-foot__order {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+  .od-foot__order > .od-bar {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 170px;
+  }
+  .od-foot__order > .od-bar > .cm-btn,
+  .od-foot__order > .od-bar > .cm-btn.od-bar__close {
+    flex: 1 1 0;
+    max-height: 48px;
+    min-height: 38px;
+    height: auto;
+  }
+  .od-foot__order > .od-bar > .od-bar__cancel {
+    margin: 0;
+  }
+  /* Sem a barra de ícones (sem permissão), os passos ficam em fila. */
+  .od-foot__order > .od-bar:only-child {
+    flex-direction: row;
+    grid-column: 1 / -1;
+  }
+}
 .settings-link + .inline-add {
   margin-top: var(--cm-space-4);
 }

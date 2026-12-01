@@ -20,6 +20,51 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.300.0',
+    date: '2026-12-01',
+    title: 'Fechar conta na própria janela do pedido',
+    summary:
+      'Fechar a conta agora acontece dentro do pedido, sem outro painel por cima: a conta e o pagamento ficam ao lado dos itens e o botão de fechar embaixo, no notebook, no tablet e no celular. E mais: Salvar da Impressão numa pílula no canto, cartões do cardápio ao acrescentar item com foto grande, quadro do PDV sem a coluna Agora, tela Hoje do celular mais limpa e mesas do Salão mais claras.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Fechar conta na própria janela do pedido: à direita a Conta (subtotal, taxa de serviço, frete, desconto e total) e o Pagamento (receber agora ou deixar a receber, a forma em botões, o valor recebido e o CPF na nota só se o cliente pedir); embaixo, um botão só, "Fechar conta" com o valor, e ao lado dele se o valor está certo, quanto falta ou o troco.',
+      },
+      {
+        tag: 'novo',
+        text: 'Dinheiro: atalhos com as notas do cliente ("Exato", R$ 55, R$ 60, R$ 100) que já mostram o troco.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Dividir a conta: o contador de pessoas fica no cartão do Pagamento, cada pessoa ganha a sua linha (forma e valor) e aparece quanto dá por pessoa.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Sem repetição no pedido: com a conta à vista, saem o resumo de valores do rodapé, o "Pagamento: a pagar", a observação vazia e o atalho de desconto (que já estão na conta). Pedido em análise e entrega que acerta na rua abrem a conta pelo botão, com "Agora não" para voltar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Impressão: no lugar da barra larga, uma pílula pequena no canto da tela com "Não salvo", Descartar e Salvar, que só aparece quando há mudança. "Voltar ao padrão" fica ao lado do selo personalizado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Acrescentar item ao pedido: o campo de busca ganha a borda da marca ao tocar, e o cardápio vem em cartões com a foto grande, o nome e o preço juntos.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'PDV no notebook: o quadro volta a ter só as etapas (sem a coluna Agora); pedido de cancelamento é o aviso no cabeçalho e mesa chamando volta para a faixa do topo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Hoje no celular mais limpa: saudação sem a logo, Loja e Caixa lado a lado, "Precisa de você" com os três mais urgentes e "Ver mais", pedidos por etapa e as vendas num cartão simples. Tempo longo aparece em dias ("4 d").',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Mesas no Salão do PDV: mesa livre mais apagada com o + de abrir, mesa ocupada com o total grande, o tempo aberto no relógio e o botão verde "Receber" (no lugar do $ vermelho).',
+      },
+    ],
+  },
+  {
     version: '0.299.5',
     date: '2026-12-01',
     title: 'Conexões em tempo real atualizadas',

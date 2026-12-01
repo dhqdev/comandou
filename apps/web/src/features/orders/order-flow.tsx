@@ -52,7 +52,9 @@ export const ageText = (min: number) =>
     ? 'agora'
     : min < 60
       ? `${min} min`
-      : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+      : min < 1440
+        ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`
+        : `${Math.floor(min / 1440)} d`;
 
 /** Atrasado: em produção há 15 minutos ou mais. */
 export const isLate = (o: Order, now = Date.now()) =>

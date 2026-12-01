@@ -61,6 +61,7 @@ import {
   useToast,
   Select,
   Skeleton,
+  useDevice,
 } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { FiscalSection } from '../fiscal/FiscalSection';
@@ -89,7 +90,7 @@ import {
   STATUS_TONE,
   time,
 } from '../ui/format';
-import { CloseOrderPanel } from '../payments/CloseOrderPanel';
+import { useCloseBill, type CloseNote } from '../payments/CloseBill';
 import { FiadoForm, localPhone } from '../payments/FiadoDialog';
 import { OnlineCharges } from '../payments/OnlineCharges';
 import { useOpenSessions } from '../payments/open-sessions';
@@ -170,7 +171,11 @@ export function OrderDetailModal({
       setPrinting(false);
     }
   }
-  const [paying, setPaying] = useState(false);
+  /** Conta aberta por um botão (pedido em análise, "Receber agora" da entrega). */
+  const [payOpen, setPayOpen] = useState(false);
+  /** Resultado do fechamento (troco, comprovante), mostrado na própria janela. */
+  const [closeNote, setCloseNote] = useState<CloseNote | null>(null);
+  const phone = useDevice() === 'phone';
   /** Conferindo o comprovante do Pix da conta da mesa; `tabPrint` = conta fechada, imprimir. */
   const [reviewTabPix, setReviewTabPix] = useState<{ reject: boolean } | null>(null);
   const [tabPrint, setTabPrint] = useState<string | null>(null);
@@ -206,6 +211,8 @@ export function OrderDetailModal({
   useEffect(() => {
     setOrder(null);
     setMode(startWith ?? null);
+    setPayOpen(false);
+    setCloseNote(null);
     void load();
   }, [load, startWith]);
   useRealtime((e) => {
@@ -342,6 +349,28 @@ export function OrderDetailModal({
     !appTakes &&
     ['awaiting', 'new', 'in_production', 'ready', 'dispatched'].includes(order.status);
   const canCloseBill = canReceive && !receiveOnDelivery && !pixLocked;
+  // Fechar conta na própria janela (01/12, pedido do David: "não dá pra ser tudo na mesma aba?"):
+  // com saldo para receber, a coluna do dinheiro já mostra a conta e o pagamento e o rodapé tem o
+  // botão de fechar. Pedido em análise e entrega que acerta na rua abrem pelo botão.
+  const inlinePay =
+    !!order &&
+    canPay &&
+    !mode &&
+    !pixLocked &&
+    order.status !== 'cancelled' &&
+    toCents(order.balance) > 0 &&
+    (payOpen || (canCloseBill && order.status !== 'awaiting'));
+  const bill = useCloseBill({
+    order,
+    active: inlinePay,
+    onCancel: payOpen ? () => setPayOpen(false) : undefined,
+    onDone: (o, note) => {
+      setOrder(o);
+      setPayOpen(false);
+      setCloseNote(note);
+      void load();
+    },
+  });
   const leadIsStep = !canCloseBill && !canSend;
   // Pago inteiro ou vendido fiado: a conta fechou, sem desconto ou acréscimo (0.285; a API barra).
   const settled =
@@ -379,7 +408,8 @@ export function OrderDetailModal({
   const more: MenuAction[] = order
     ? [
         // Editar itens não entra aqui: o botão Editar fica ao lado de "Itens do pedido".
-        ...(canAdjust
+        // Com a conta à vista, desconto e taxa já estão nela (sem repetir aqui).
+        ...(canAdjust && !inlinePay
           ? [
               {
                 label: 'Desconto ou acréscimo',
@@ -389,13 +419,13 @@ export function OrderDetailModal({
               },
             ]
           : []),
-        ...(receiveOnDelivery
+        ...(receiveOnDelivery && !inlinePay
           ? [
               {
                 label: 'Receber agora',
                 icon: <Wallet size={20} />,
                 hue: 'green' as const,
-                run: () => setPaying(true),
+                run: () => setPayOpen(true),
               },
             ]
           : []),
@@ -425,7 +455,12 @@ export function OrderDetailModal({
   const hasBar =
     !!order &&
     !mode &&
-    (nextSteps.length > 0 || canCloseBill || canSend || canReject || canServe || pixLocked);
+    (nextSteps.length > 0 ||
+      (canCloseBill && !inlinePay) ||
+      canSend ||
+      canReject ||
+      canServe ||
+      pixLocked);
 
   const header = order ? (
     <span className="odh" data-hue={CHANNEL_HUE[order.channel]}>
@@ -536,119 +571,139 @@ export function OrderDetailModal({
       </div>
     ) : null;
 
-  const footer = order ? (
-    <div className="od-foot">
-      <dl className="od-sum">
-        <dt>Subtotal</dt>
-        <dd>{brl(order.subtotal)}</dd>
-        {toCents(order.discount) > 0 && (
-          <>
-            <dt>Desconto</dt>
-            <dd className="od-sum__good">− {brl(order.discount)}</dd>
-          </>
+  const bar =
+    order && hasBar ? (
+      <div className="od-bar">
+        {canReject && (
+          <Button variant="secondary" className="od-bar__cancel" onClick={() => setMode('reject')}>
+            <Ban size={18} aria-hidden /> Recusar
+          </Button>
         )}
-        {toCents(order.surcharge) > 0 && (
-          <>
-            <dt>Acréscimo</dt>
-            <dd>{brl(order.surcharge)}</dd>
-          </>
-        )}
-        {toCents(order.deliveryFee) > 0 && (
-          <>
-            <dt>Taxa de entrega</dt>
-            <dd>{brl(order.deliveryFee)}</dd>
-          </>
-        )}
-        <dt className="od-sum__total">Total do pedido</dt>
-        <dd className="od-sum__total">{brl(order.total)}</dd>
-        {toCents(order.paidAmount) > 0 && toCents(order.balance) > 0 && (
-          <>
-            <dt>Pago</dt>
-            <dd className="od-sum__good">{brl(order.paidAmount)}</dd>
-            <dt>Falta pagar</dt>
-            <dd className="od-sum__due">
-              <strong>{brl(order.balance)}</strong>
-            </dd>
-          </>
-        )}
-      </dl>
-      {tools}
-      {hasBar && (
-        <div className="od-bar">
-          {canReject && (
+        {!pixLocked &&
+          nextSteps.map((a, i) => (
             <Button
-              variant="secondary"
-              className="od-bar__cancel"
-              onClick={() => setMode('reject')}
-            >
-              <Ban size={18} aria-hidden /> Recusar
-            </Button>
-          )}
-          {!pixLocked &&
-            nextSteps.map((a, i) => (
-              <Button
-                key={a.to}
-                variant={
-                  (leadIsStep || order.status === 'awaiting') && i === 0 ? 'primary' : 'secondary'
-                }
-                loading={busy}
-                icon={
-                  order.status === 'cancel_requested' ? (
-                    <RotateCcw size={18} />
-                  ) : order.status === 'dispatched' ? (
-                    <PackageCheck size={18} />
-                  ) : (
-                    STEP_ICON[a.to]
-                  )
-                }
-                onClick={() => go(a.to)}
-              >
-                {a.label}
-              </Button>
-            ))}
-          {canSend && (
-            <Button icon={<Bike size={18} />} onClick={() => setMode('dispatch')}>
-              Despachar entregador
-            </Button>
-          )}
-          {canServe && !pixLocked && (
-            <Button
-              variant={canCloseBill ? 'secondary' : 'primary'}
+              key={a.to}
+              variant={
+                (leadIsStep || order.status === 'awaiting') && i === 0 && !inlinePay
+                  ? 'primary'
+                  : 'secondary'
+              }
               loading={busy}
-              icon={<UtensilsCrossed size={18} />}
-              onClick={() => void serve()}
+              icon={
+                order.status === 'cancel_requested' ? (
+                  <RotateCcw size={18} />
+                ) : order.status === 'dispatched' ? (
+                  <PackageCheck size={18} />
+                ) : (
+                  STEP_ICON[a.to]
+                )
+              }
+              onClick={() => go(a.to)}
             >
-              Entregue na mesa
+              {a.label}
             </Button>
-          )}
-          {pixLocked && tabReceipt && (
-            <>
-              <Button variant="secondary" onClick={() => setReviewTabPix({ reject: true })}>
-                Recusar Pix
-              </Button>
-              <Button
-                className="od-bar__close"
-                icon={<ReceiptText size={18} />}
-                onClick={() => setReviewTabPix({ reject: false })}
-              >
-                Conferir Pix {brl(tabReceipt.amount)}
-                <ChevronRight size={18} aria-hidden className="od-bar__chev" />
-              </Button>
-            </>
-          )}
-          {canCloseBill && (
+          ))}
+        {canSend && (
+          <Button
+            variant={inlinePay ? 'secondary' : 'primary'}
+            icon={<Bike size={18} />}
+            onClick={() => setMode('dispatch')}
+          >
+            Despachar entregador
+          </Button>
+        )}
+        {canServe && !pixLocked && (
+          <Button
+            variant={canCloseBill ? 'secondary' : 'primary'}
+            loading={busy}
+            icon={<UtensilsCrossed size={18} />}
+            onClick={() => void serve()}
+          >
+            Entregue na mesa
+          </Button>
+        )}
+        {pixLocked && tabReceipt && (
+          <>
+            <Button variant="secondary" onClick={() => setReviewTabPix({ reject: true })}>
+              Recusar Pix
+            </Button>
             <Button
-              variant={order.status === 'awaiting' ? 'secondary' : 'primary'}
-              className={order.status === 'awaiting' ? undefined : 'od-bar__close'}
-              icon={<Wallet size={18} />}
-              onClick={() => setPaying(true)}
+              className="od-bar__close"
+              icon={<ReceiptText size={18} />}
+              onClick={() => setReviewTabPix({ reject: false })}
             >
-              Fechar conta
+              Conferir Pix {brl(tabReceipt.amount)}
               <ChevronRight size={18} aria-hidden className="od-bar__chev" />
             </Button>
+          </>
+        )}
+        {canCloseBill && !inlinePay && (
+          <Button
+            variant={order.status === 'awaiting' ? 'secondary' : 'primary'}
+            className={order.status === 'awaiting' ? undefined : 'od-bar__close'}
+            icon={<Wallet size={18} />}
+            onClick={() => setPayOpen(true)}
+          >
+            Fechar conta
+            <ChevronRight size={18} aria-hidden className="od-bar__chev" />
+          </Button>
+        )}
+      </div>
+    ) : null;
+
+  // Com a conta à vista, o rodapé repete as colunas: ações do pedido embaixo do pedido e o botão
+  // de fechar (com a situação do pagamento) embaixo da conta. Sem o resumo de valores: ele já está
+  // no cartão Conta. No celular as ações de apoio descem para o fim do corpo da janela.
+  const footer = order ? (
+    <div className="od-foot" data-pay={inlinePay || undefined}>
+      {!inlinePay && (
+        <dl className="od-sum">
+          <dt>Subtotal</dt>
+          <dd>{brl(order.subtotal)}</dd>
+          {toCents(order.discount) > 0 && (
+            <>
+              <dt>Desconto</dt>
+              <dd className="od-sum__good">− {brl(order.discount)}</dd>
+            </>
           )}
-        </div>
+          {toCents(order.surcharge) > 0 && (
+            <>
+              <dt>Acréscimo</dt>
+              <dd>{brl(order.surcharge)}</dd>
+            </>
+          )}
+          {toCents(order.deliveryFee) > 0 && (
+            <>
+              <dt>Taxa de entrega</dt>
+              <dd>{brl(order.deliveryFee)}</dd>
+            </>
+          )}
+          <dt className="od-sum__total">Total do pedido</dt>
+          <dd className="od-sum__total">{brl(order.total)}</dd>
+          {toCents(order.paidAmount) > 0 && toCents(order.balance) > 0 && (
+            <>
+              <dt>Pago</dt>
+              <dd className="od-sum__good">{brl(order.paidAmount)}</dd>
+              <dt>Falta pagar</dt>
+              <dd className="od-sum__due">
+                <strong>{brl(order.balance)}</strong>
+              </dd>
+            </>
+          )}
+        </dl>
       )}
+      {inlinePay ? (
+        <div className="od-foot__order">
+          {!phone && tools}
+          {bar}
+        </div>
+      ) : (
+        <>
+          {tools}
+          {bar}
+        </>
+      )}
+      {bill.actions}
     </div>
   ) : undefined;
 
@@ -765,6 +820,74 @@ export function OrderDetailModal({
       </div>
     ) : null;
 
+  // Blocos da coluna do dinheiro (pagamentos, nota, histórico, impressões). Com a conta à vista
+  // eles dão lugar a ela e descem para baixo do pedido.
+  const paymentsBlock = order ? (
+    <section className="od-block od-card">
+      <h3 className="od-block__title">Pagamentos</h3>
+      {order.payments && order.payments.length > 0 ? (
+        <ul className="od-rows">
+          {order.payments.map((p) => (
+            <li key={p.id}>
+              <div>
+                <strong>{paymentLabel(p)}</strong>
+                <div className="od-item__sub">
+                  {dateTime(p.createdAt)}
+                  {p.createdByName && ` · ${p.createdByName}`}
+                  {p.appBrand && ` · ${p.appBrand}`}
+                  {p.method === 'app' && ' · fora do caixa, volta no repasse'}
+                  {toCents(p.refundedAmount) > 0 && ` · estornado ${brl(p.refundedAmount)}`}
+                </div>
+              </div>
+              <span className="od-rows__end">
+                <strong className="od-rows__paid">{brl(p.amount)}</strong>
+                {canRefund &&
+                  p.method !== 'app' &&
+                  toCents(p.amount) > toCents(p.refundedAmount) && (
+                    <Button variant="ghost" size="sm" onClick={() => setMode({ refund: p })}>
+                      Estornar
+                    </Button>
+                  )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="od-empty">Nenhum pagamento registrado.</p>
+      )}
+    </section>
+  ) : null;
+  const fiscalBlock = order ? (
+    <div className="od-card">
+      <FiscalSection
+        orderId={order.id}
+        paid={order.paymentStatus === 'paid'}
+        cancelled={order.status === 'cancelled' || order.status === 'cancel_requested'}
+        taxDocument={order.taxDocument ?? null}
+      />
+    </div>
+  ) : null;
+  const historyBlock =
+    order?.history && order.history.length > 0 ? (
+      <details className="od-block od-history" open={!inlinePay && wideDrawer()}>
+        <summary className="od-block__title">Histórico</summary>
+        <ol className="od-timeline">
+          {order.history.map((h, i) => (
+            <li key={i}>
+              <strong>{ORDER_STATUS_LABELS[h.to]}</strong>
+              <span className="od-item__sub">
+                {[h.actorName, dateTime(h.at)].filter(Boolean).join(' · ')}
+              </span>
+              {h.reason && <span className="od-item__sub">{h.reason}</span>}
+            </li>
+          ))}
+        </ol>
+      </details>
+    ) : null;
+  const printsBlock = order ? (
+    <OrderPrints orderId={order.id} open={!inlinePay && wideDrawer()} />
+  ) : null;
+
   const showClient = !!(
     order &&
     (order.customerName || order.customerPhone || order.deliveryAddress)
@@ -784,7 +907,7 @@ export function OrderDetailModal({
       ) : actionForm ? (
         actionForm
       ) : (
-        <div className="order-detail">
+        <div className="order-detail" data-pay={inlinePay || undefined}>
           {/* Gaveta larga (computador): o pedido à esquerda e o dinheiro à direita (ops.css). */}
           <div className="od-main">
             <div className="od-card">
@@ -832,17 +955,20 @@ export function OrderDetailModal({
                     {ORDER_STATUS_LABELS[order.status]}
                   </Badge>
                 </Fact>
-                <Fact
-                  icon={<CreditCard size={15} />}
-                  label="Pagamento"
-                  hue={PAYMENT_STATUS_TONE[order.paymentStatus]}
-                >
-                  <span className="od-pay">
-                    <Badge tone={PAYMENT_STATUS_TONE[order.paymentStatus]}>
-                      {PAYMENT_STATUS_LABEL[order.paymentStatus]}
-                    </Badge>
-                  </span>
-                </Fact>
+                {/* Com a conta à vista, ela já diz o que falta pagar (sem repetir aqui). */}
+                {!inlinePay && (
+                  <Fact
+                    icon={<CreditCard size={15} />}
+                    label="Pagamento"
+                    hue={PAYMENT_STATUS_TONE[order.paymentStatus]}
+                  >
+                    <span className="od-pay">
+                      <Badge tone={PAYMENT_STATUS_TONE[order.paymentStatus]}>
+                        {PAYMENT_STATUS_LABEL[order.paymentStatus]}
+                      </Badge>
+                    </span>
+                  </Fact>
+                )}
                 {order.source === 'online' && order.paymentHint && (
                   <Fact icon={<Wallet size={15} />} label="Vai pagar com" hue="teal">
                     {PAYMENT_METHOD_LABELS[order.paymentHint]}
@@ -900,13 +1026,15 @@ export function OrderDetailModal({
                   </Fact>
                 )}
               </dl>
-              <div className="od-note" data-hue={order.notes ? 'amber' : undefined}>
-                <MessageSquare size={15} aria-hidden />
-                <div>
-                  <span>Observação do pedido</span>
-                  <strong>{order.notes || 'Sem observação'}</strong>
+              {(order.notes || !inlinePay) && (
+                <div className="od-note" data-hue={order.notes ? 'amber' : undefined}>
+                  <MessageSquare size={15} aria-hidden />
+                  <div>
+                    <span>Observação do pedido</span>
+                    <strong>{order.notes || 'Sem observação'}</strong>
+                  </div>
                 </div>
-              </div>
+              )}
               {order.app && <AppOrderNote app={order.app} order={order} />}
               {order.app && canFinance && order.status !== 'awaiting' && (
                 <AppOrderFinance orderId={order.id} />
@@ -1133,82 +1261,38 @@ export function OrderDetailModal({
           </div>
 
           <div className="od-side">
-            <section className="od-block od-card">
-              <h3 className="od-block__title">Pagamentos</h3>
-              {order.payments && order.payments.length > 0 ? (
-                <ul className="od-rows">
-                  {order.payments.map((p) => (
-                    <li key={p.id}>
-                      <div>
-                        <strong>{paymentLabel(p)}</strong>
-                        <div className="od-item__sub">
-                          {dateTime(p.createdAt)}
-                          {p.createdByName && ` · ${p.createdByName}`}
-                          {p.appBrand && ` · ${p.appBrand}`}
-                          {p.method === 'app' && ' · fora do caixa, volta no repasse'}
-                          {toCents(p.refundedAmount) > 0 && ` · estornado ${brl(p.refundedAmount)}`}
-                        </div>
-                      </div>
-                      <span className="od-rows__end">
-                        <strong className="od-rows__paid">{brl(p.amount)}</strong>
-                        {canRefund &&
-                          p.method !== 'app' &&
-                          toCents(p.amount) > toCents(p.refundedAmount) && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setMode({ refund: p })}
-                            >
-                              Estornar
-                            </Button>
-                          )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="od-empty">Nenhum pagamento registrado.</p>
-              )}
-            </section>
-
-            <div className="od-card">
-              <FiscalSection
-                orderId={order.id}
-                paid={order.paymentStatus === 'paid'}
-                cancelled={order.status === 'cancelled' || order.status === 'cancel_requested'}
-                taxDocument={order.taxDocument ?? null}
-              />
-            </div>
-
-            {order.history && order.history.length > 0 && (
-              <details className="od-block od-history" open={wideDrawer()}>
-                <summary className="od-block__title">Histórico</summary>
-                <ol className="od-timeline">
-                  {order.history.map((h, i) => (
-                    <li key={i}>
-                      <strong>{ORDER_STATUS_LABELS[h.to]}</strong>
-                      <span className="od-item__sub">
-                        {[h.actorName, dateTime(h.at)].filter(Boolean).join(' · ')}
-                      </span>
-                      {h.reason && <span className="od-item__sub">{h.reason}</span>}
-                    </li>
-                  ))}
-                </ol>
-              </details>
+            {closeNote && (
+              <p className="od-closed" data-tone={closeNote.tone} role="status">
+                {closeNote.tone === 'success' ? (
+                  <CircleCheckBig size={20} aria-hidden />
+                ) : (
+                  <Printer size={20} aria-hidden />
+                )}
+                <span>{closeNote.text}</span>
+              </p>
             )}
-
-            <OrderPrints orderId={order.id} open={wideDrawer()} />
+            {inlinePay ? (
+              bill.form
+            ) : (
+              <>
+                {paymentsBlock}
+                {fiscalBlock}
+                {historyBlock}
+                {printsBlock}
+              </>
+            )}
           </div>
-          <CloseOrderPanel
-            order={order}
-            open={paying}
-            onClose={() => setPaying(false)}
-            onDone={(o) => {
-              setPaying(false);
-              if (o) setOrder(o);
-              void load();
-            }}
-          />
+          {/* Conta à vista: no celular as ações de apoio vêm depois dela; pagamentos anteriores,
+              histórico e impressões descem para baixo do pedido (fechados). A nota fiscal só
+              existe depois de pago, então sai daqui até lá. */}
+          {inlinePay && phone && tools}
+          {inlinePay && (
+            <div className="od-extra">
+              {(order.payments?.length ?? 0) > 0 && paymentsBlock}
+              {historyBlock}
+              {printsBlock}
+            </div>
+          )}
           <ReceiptPreview
             target={previewKind ? { kind: 'order', id: order.id, doc: previewKind } : null}
             onClose={() => setPreviewKind(null)}

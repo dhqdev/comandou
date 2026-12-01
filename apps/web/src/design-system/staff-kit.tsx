@@ -1,5 +1,5 @@
 import { CheckCircle2 } from 'lucide-react';
-import { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import { CSSProperties, KeyboardEvent, ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import './staff-kit.css';
 
@@ -147,11 +147,17 @@ export function NeedsYou({
   items,
   title = 'Precisa de você',
   empty = 'Tudo em dia',
+  limit,
 }: {
   items: NeedItem[];
   title?: string;
   empty?: string;
+  /** Mostra só os N primeiros (os mais urgentes) e "Ver mais N" abre o resto (01/12). */
+  limit?: number;
 }) {
+  const [all, setAll] = useState(false);
+  const cut = !!limit && !all && items.length > limit + 1;
+  const shown = cut ? items.slice(0, limit) : items;
   return (
     <section className="cm-needs" aria-label={title}>
       <h2 className="cm-needs__title">
@@ -164,7 +170,7 @@ export function NeedsYou({
         </p>
       ) : (
         <div className="cm-needs__list">
-          {items.map((it) => (
+          {shown.map((it) => (
             <div key={it.key} className="cm-needs__item">
               <span className="cm-row__icon" data-tone={it.tone} aria-hidden>
                 {it.icon}
@@ -176,6 +182,11 @@ export function NeedsYou({
               <span className="cm-row__action">{it.action}</span>
             </div>
           ))}
+          {cut && (
+            <button type="button" className="cm-needs__more" onClick={() => setAll(true)}>
+              Ver mais {items.length - limit}
+            </button>
+          )}
         </div>
       )}
     </section>
