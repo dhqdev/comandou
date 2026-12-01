@@ -20,6 +20,18 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.288.2',
+    date: '2026-12-01',
+    title: 'Atualizações de segurança',
+    summary: 'Duas bibliotecas do sistema ganharam correções de segurança e foram atualizadas.',
+    notes: [
+      {
+        tag: 'segurança',
+        text: 'Conexão em tempo real (engine.io 6.6.12) e navegação entre telas (react-router 7.18.5) atualizadas com as correções publicadas hoje.',
+      },
+    ],
+  },
+  {
     version: '0.288.1',
     date: '2026-12-01',
     title: 'Menu lateral abre sem tremer',
