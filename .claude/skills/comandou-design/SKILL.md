@@ -898,6 +898,23 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
   `e2e/nav.ts` abrem a ficha nos dois jeitos.
 
+## Ajustes, Impressão e Menu no celular e tablet (0.293)
+
+- **Ajustes** (`SettingsPage`): fora do notebook, `SettingsIndex` em três grupos (Restaurante,
+  Ligações com outros sistemas, Este aparelho), cada linha com como está ("20 mesas · taxa de
+  10%", "Caixa principal (aberto)", nomes dos setores). Setores, mesas, caixas e o aparelho abrem
+  por dentro pelo endereço (`?secao=setores|mesas|caixas|aparelho`; `?foco=secao-…` da busca
+  também abre a certa, `sectionOf`); Loja online, Pix e as ligações vão para a tela delas, só para
+  quem tem a permissão do menu. Tablet deitado: índice e ajuste lado a lado (`cm-psplit`). Sem
+  gerente, a linha do cadeado "Só gerentes mudam estes cadastros" no lugar do aviso azul.
+- **Menu** (tela `/mais`): o bloco da área mostra a situação agora (`status` do `FrameItem`/
+  `FrameLink`, `AreaStatus`: texto + bolinha `ok` verde, `warn` âmbar, `bad` vermelha) no lugar
+  da linha fixa (`hint`). Os números saem de `useAreaStatus` (`features/nav-counts.ts`), que só
+  busca com o Menu aberto fora do notebook e fora do exemplo do site. Área nova com situação: uma
+  chamada ali e a chave do caminho.
+- **Impressão:** busca da fila só "Pesquisar" (o que acha no `title`/`aria-label`) e botões de
+  impressoras e fila com 44 px em `pointer: coarse`.
+
 ## Relatórios no celular e tablet (0.292)
 
 Visões (Relatórios, Análise, Cardápio online, Calendário, Dia) em `PillTabs`; na visão Relatórios,

@@ -1221,3 +1221,14 @@ button.print-chip:focus-visible {
     justify-self: start;
   }
 }
+
+/* Toque (celular e tablet, 0.292.1): os botões das impressoras e da fila no tamanho do dedo
+   (44 px); eram de 30 px. */
+@media (pointer: coarse) {
+  [data-search-id='secao-agentes'] .cm-btn,
+  [data-search-id='secao-fila'] .cm-btn,
+  .print-queue__tools .cm-input,
+  .print-queue__tools select {
+    min-height: var(--cm-touch);
+  }
+}

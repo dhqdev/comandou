@@ -1938,6 +1938,22 @@
   line-height: 1.3;
   letter-spacing: 0;
 }
+/* Situação da área (0.292.1): bolinha de cor antes do texto quando pede atenção. */
+.cm-tile__state {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--cm-success);
+}
+.cm-tile__hint[data-tone='warn'] .cm-tile__state {
+  background: var(--cm-warning);
+}
+.cm-tile__hint[data-tone='bad'] .cm-tile__state {
+  background: var(--cm-danger);
+}
 .cm-menu__tabs {
   display: flex;
   align-items: center;

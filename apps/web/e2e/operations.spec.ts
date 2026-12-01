@@ -70,6 +70,8 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
 
   // Ajustes: terminal de caixa
   await nav(page, 'Ajustes');
+  // Celular: os ajustes em grupos; Terminais de caixa abre por dentro.
+  if (isPhone(page)) await page.getByRole('button', { name: /^Terminais de caixa/ }).click();
   await page.getByLabel('Nome do terminal').fill(`Caixa ${tag}`);
   await page.getByLabel('Nome do terminal').press('Enter');
   await expect(page.getByText(`Caixa ${tag}`)).toBeVisible();
@@ -296,7 +298,8 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
 
   // Relatórios
   await nav(page, 'Relatórios');
-  await page.locator('.rd-card', { hasText: 'Resultado' }).first().click();
+  // Cartões no computador; no celular e no tablet, um relatório por linha (.rd-row).
+  await page.locator('.rd-card, .rd-row', { hasText: 'Resultado' }).first().click();
   await expect(page.locator('.rp-kpi[data-main]').first()).toBeVisible();
   await shot(page, info.project.name, 'relatorios');
 });

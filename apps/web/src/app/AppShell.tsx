@@ -54,7 +54,7 @@ import {
   setTheme,
   useDevice,
 } from '../design-system';
-import { useNavCounts } from '../features/nav-counts';
+import { useAreaStatus, useNavCounts } from '../features/nav-counts';
 import { GlobalSearch, GlobalSearchTrigger, useSearchHotkey } from '../features/GlobalSearch';
 import { NewsBell } from '../features/NewsBell';
 import { myPhotoUrl } from '../features/MyPhoto';
@@ -415,6 +415,14 @@ export function AppShell() {
     orders: allowed(['orders:read']),
     tables: allowed(['tables:operate', 'payments:create']),
   });
+  // Situação dentro dos blocos da tela Menu (Cozinha "3 a fazer", Caixa "Aberto"…): só busca
+  // com o Menu aberto no celular ou no tablet.
+  const areaStatus = useAreaStatus({
+    enabled: device !== 'desktop' && !!me && location.pathname === '/mais' && !demo,
+    orders: allowed(['orders:read']),
+    cash: allowed(['cash:operate', 'cash:close', 'reports:read']),
+    stock: allowed(['stock:read']),
+  });
   const main: FrameItem[] = MAIN.filter(can).map((i) => ({
     key: i.to,
     to: i.children ? undefined : i.to === '/' ? pdvTo : i.to,
@@ -429,6 +437,7 @@ export function AppShell() {
     // Menu largo: o dia a dia em cima; cadastro, estoque e fiscal embaixo.
     section: i.children ? 'Retaguarda' : 'Operação',
     hint: AREA_HINT[i.to],
+    status: areaStatus[i.to],
     children: i.children?.filter((c) => allowed(c.perms)).map(({ perms: _perms, ...c }) => c),
   }));
   const groups: FrameItem[] = GROUPS.map((g) => ({

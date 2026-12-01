@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { AreaStatus } from '../design-system';
 import { api } from '../lib/api';
 import { useDebounced, useRealtime } from '../lib/realtime';
 import { useTabReceipts, useTableCalls } from './TableCalls';
@@ -52,4 +53,73 @@ export function useNavCounts({
     awaiting: on ? awaiting : 0,
     salonAlert: enabled && tables && (calls.items.length > 0 || receipts.items.length > 0),
   };
+}
+
+/**
+ * Situação de cada área nos blocos da tela Menu do celular e do tablet (redesenho de 30/11):
+ * Cozinha "3 a fazer", Entregas "1 na rua", Caixa "Aberto" (bolinha verde), Estoque "2 acabando"
+ * (bolinha âmbar). Só busca com a tela Menu aberta; sem permissão ou sem resposta, o bloco fica
+ * com a linha fixa de sempre (`hint`).
+ */
+export function useAreaStatus({
+  enabled,
+  orders,
+  cash,
+  stock,
+}: {
+  enabled: boolean;
+  orders: boolean;
+  cash: boolean;
+  stock: boolean;
+}): Record<string, AreaStatus> {
+  const [out, setOut] = useState<Record<string, AreaStatus>>({});
+  const load = useCallback(async () => {
+    if (!enabled) return;
+    const next: Record<string, AreaStatus> = {};
+    await Promise.all([
+      orders &&
+        api<{ status: string; channel: string }[]>('/orders?active=true&limit=300')
+          .then((list) => {
+            const todo = list.filter((o) => o.status === 'new' || o.status === 'in_production');
+            const out = list.filter((o) => o.status === 'dispatched');
+            next['/cozinha'] = { text: todo.length ? `${todo.length} a fazer` : 'Nada a fazer' };
+            next['/entregas'] = { text: out.length ? `${out.length} na rua` : 'Ninguém na rua' };
+          })
+          .catch(() => undefined),
+      cash &&
+        api<{ openSessionId: string | null }[]>('/cash-registers')
+          .then((list) => {
+            const open = list.filter((r) => r.openSessionId).length;
+            next['/caixa'] = open
+              ? { text: open === 1 ? 'Aberto' : `${open} abertos`, tone: 'ok' }
+              : { text: 'Fechado' };
+          })
+          .catch(() => undefined),
+      stock &&
+        api<{ active: boolean; low: boolean; quantity: string }[]>('/stock/items')
+          .then((list) => {
+            const low = list.filter((i) => i.active && (i.low || Number(i.quantity) <= 0));
+            next['/estoque'] = low.length
+              ? { text: `${low.length} acabando`, tone: 'warn' }
+              : { text: 'Tudo acima do mínimo' };
+          })
+          .catch(() => undefined),
+    ]);
+    setOut(next);
+  }, [enabled, orders, cash, stock]);
+  const reload = useDebounced(() => void load(), 600);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  useRealtime(
+    (e) => {
+      if (
+        enabled &&
+        (e.type === 'order.changed' || e.type === 'cash.changed' || e.type === 'stock.changed')
+      )
+        reload();
+    },
+    () => void load(),
+  );
+  return enabled ? out : {};
 }

@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.293.0',
+    date: '2026-12-01',
+    title: 'Ajustes, Impressão e Menu no novo jeito do celular e do iPad',
+    summary:
+      'Ajustes em grupos com cada linha dizendo como está, o Menu do celular com a situação de cada área nos blocos e a Impressão com toques maiores e a busca só "Pesquisar".',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Ajustes no celular e no iPad: Restaurante (Loja online, Pix, setores, mesas e taxa, terminais de caixa), Ligações com outros sistemas (apps de delivery, WhatsApp, Assistente de IA, impressão) e Este aparelho, cada linha dizendo como está ("20 mesas · taxa de 10%", "Caixa principal (aberto)"). Cada ajuste abre por dentro; no iPad deitado, ao lado da lista.',
+      },
+      {
+        tag: 'novo',
+        text: 'Menu do celular e do tablet com a situação dentro dos blocos: Cozinha "5 a fazer", Caixa "Aberto", Entregas "2 na rua", Estoque "3 acabando".',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Impressão: botões das impressoras e da fila no tamanho do dedo no celular e no tablet, e a busca da fila mostra só "Pesquisar" (o que ela acha fica na dica), como o resto do sistema.',
+      },
+    ],
+  },
+  {
     version: '0.292.0',
     date: '2026-12-01',
     title: 'Relatórios no novo jeito do celular e do iPad',

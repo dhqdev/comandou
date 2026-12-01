@@ -76,6 +76,13 @@ export interface FrameLink {
   badge?: ReactNode;
   /** Linha curta embaixo do nome no bloco da tela Menu (ex.: "NFC-e e NF-e"). */
   hint?: string;
+  /** Situação da área agora, no lugar do `hint` (ex.: "3 a fazer", "Aberto", "2 acabando"). */
+  status?: AreaStatus;
+}
+/** Situação de uma área no bloco da tela Menu, com bolinha de cor quando pede atenção. */
+export interface AreaStatus {
+  text: string;
+  tone?: 'ok' | 'warn' | 'bad';
 }
 export interface FrameItem {
   key: string;
@@ -108,6 +115,8 @@ export interface FrameItem {
   profile?: { name: string; detail?: string };
   /** Linha curta embaixo do nome no bloco da tela Menu. */
   hint?: string;
+  /** Situação da área agora (no lugar do `hint`). */
+  status?: AreaStatus;
   /** Grupo de telas (Gestão, Sistema): na tela Menu vira uma seção com as telas em blocos. */
   group?: boolean;
 }
@@ -1012,7 +1021,7 @@ function FlyLinks({ links }: { links: FrameLink[] }) {
   );
 }
 
-type TileLink = FrameLink & { dot?: boolean; hint?: string };
+type TileLink = FrameLink & { dot?: boolean; hint?: string; status?: AreaStatus };
 type TileAction = {
   key: string;
   label: string;
@@ -1041,7 +1050,14 @@ function TileGrid({ links, actions = [] }: { links: TileLink[]; actions?: TileAc
           </span>
           <span className="cm-tile__label">
             {l.label}
-            {l.hint && <small className="cm-tile__hint">{l.hint}</small>}
+            {l.status ? (
+              <small className="cm-tile__hint" data-tone={l.status.tone}>
+                {l.status.tone && <i className="cm-tile__state" aria-hidden />}
+                {l.status.text}
+              </small>
+            ) : (
+              l.hint && <small className="cm-tile__hint">{l.hint}</small>
+            )}
           </span>
           {/* Leitor de tela ouve "Novidades, novo": o nome da tela vem primeiro. */}
           {l.dot && <span className="cm-sr-only">, novo</span>}
@@ -1103,6 +1119,7 @@ function FrameMenu({
         also: i.also,
         dot: i.dot || !!i.count,
         hint: i.hint,
+        status: i.status,
       }));
   const plain = (list: FrameItem[]): TileAction[] =>
     list
@@ -1160,6 +1177,7 @@ function FrameMenu({
                 icon: i.icon,
                 also: i.children!.map((c) => c.to),
                 hint: i.hint,
+                status: i.status,
               })),
           },
           ...items

@@ -532,3 +532,50 @@
     display: none;
   }
 }
+
+/* ===================================================== Ajustes no celular e tablet (0.292.1)
+ * Índice em grupos (SettingsIndex) e o ajuste aberto por dentro; no tablet deitado, ao lado. */
+.set-lock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.set-index {
+  display: grid;
+  gap: 10px;
+}
+.set-index__group {
+  display: grid;
+  gap: 10px;
+}
+.set-index .cm-row__side {
+  color: var(--cm-text-subtle);
+}
+.set-section {
+  display: grid;
+  gap: var(--cm-space-4);
+}
+.set-split {
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  overflow: clip;
+}
+.set-split .cm-psplit__list {
+  padding: var(--cm-space-4);
+}
+.set-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--cm-space-4);
+  padding: var(--cm-space-4);
+}
+/* No painel o cartão do ajuste não precisa de moldura própria. */
+.set-panel > .cm-card {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}

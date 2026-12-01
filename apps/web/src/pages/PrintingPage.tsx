@@ -1087,8 +1087,9 @@ function PrintQueueCard({
               <input
                 className="cm-input"
                 type="search"
-                placeholder="Nº do pedido, destino ou computador"
-                aria-label="Buscar na fila"
+                placeholder="Pesquisar"
+                title="Nº do pedido, destino ou computador"
+                aria-label="Buscar na fila: nº do pedido, destino ou computador"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
