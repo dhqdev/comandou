@@ -999,3 +999,39 @@ button.mn-stock:focus-visible {
     justify-content: center;
   }
 }
+
+/* =============================================================== tablet deitado (0.295)
+ * Itens em linhas (foto, nome, preço · estoque, interruptor "à venda") e o item tocado aberto no
+ * painel ao lado (cm-psplit + ItemEditor embedded), sem sair da lista. */
+.mn-split .cm-psplit__list {
+  padding: var(--cm-space-3);
+}
+.mn-row .cm-row__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: none;
+}
+.mn-row .cm-row__sub [data-tone='danger'] {
+  color: var(--cm-danger);
+}
+.mn-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--cm-space-3);
+  padding: var(--cm-space-4);
+}
+.mn-panel .mn-crumbs h2 {
+  margin: 0;
+  font-size: var(--cm-text-xl);
+  font-weight: 700;
+}
+/* No tablet deitado com o item ao lado, as categorias ficam no filtro da lista (o painel do item
+   precisa da largura). */
+.menu-grid[data-split] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.menu-grid[data-split] > .cm-card:first-child {
+  display: none;
+}

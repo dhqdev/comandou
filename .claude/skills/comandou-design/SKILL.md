@@ -898,6 +898,19 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
   `e2e/nav.ts` abrem a ficha nos dois jeitos.
 
+## Cardápio no iPad, Reservas e Agenda no celular (0.295)
+
+- **Cardápio, tablet deitado:** `ItemsTab` vira `cm-psplit`: itens em `ListRow` (`mn-row`: foto
+  44 px, "R$ · estoque", interruptor "à venda" na ação) e o `ItemEditor embedded` no painel (sem
+  o voltar nem o Tutorial; o Salvar segue no topo do painel). As categorias saem da coluna
+  (`menu-grid[data-split]`) e ficam no filtro da lista.
+- **Reservas e Agenda, celular:** o Mês mostra a `WeekStrip` (`pages/agenda/WeekStrip.tsx`: sete
+  dias com a contagem, o escolhido cheio em `--cm-text`, hoje com o número laranja, setas da
+  semana) e a lista do dia embaixo; "Ver o mês inteiro" abre a grade, e escolher um dia nela volta
+  para a faixa. Nas Reservas, a linha "Hoje · N reservas · N pessoas" (`daySummary`).
+- **Painel ao lado (`cm-psplit__panel`):** a pilha de dentro usa `grid-auto-rows: max-content`;
+  sem isso, peça com rolagem de lado (abas `cm-seg`) encolhia para 6 px.
+
 ## Decisões do David de 01/12 (0.294)
 
 - **Topo do celular:** IA e Chat **não** ficam no topo das telas (`.cm-frame__top .tc-top` some até

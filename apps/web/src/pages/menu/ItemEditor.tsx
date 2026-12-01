@@ -140,8 +140,18 @@ type Line = { stockItemId: string; quantity: string };
  * Cadastro completo do item, em abas: Principal (dados, venda, cardápios, custo, fiscal),
  * Complementos (grupos na ordem em que aparecem) e Ficha técnica (insumos e custo).
  */
-export function ItemEditor() {
-  const { id = 'novo' } = useParams();
+export function ItemEditor({
+  id: given,
+  embedded,
+  onSaved,
+}: {
+  /** Item aberto no painel ao lado da lista (tablet deitado). */
+  id?: string;
+  embedded?: boolean;
+  onSaved?: () => void;
+} = {}) {
+  const routeParams = useParams();
+  const id = given ?? routeParams.id ?? 'novo';
   const isNew = id === 'novo';
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -453,7 +463,8 @@ export function ItemEditor() {
       setProduct(saved);
       setForm(formOf(saved));
       toast(isNew ? 'Item criado' : 'Item salvo', 'success');
-      if (isNew) navigate(`/cardapio/itens/${saved.id}`, { replace: true });
+      onSaved?.();
+      if (isNew && !embedded) navigate(`/cardapio/itens/${saved.id}`, { replace: true });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -480,17 +491,21 @@ export function ItemEditor() {
       <>
         <div className="mn-crumbs">
           <div className="mn-crumbs__path">
-            <Link to="/cardapio" className="mn-crumbs__back">
-              <ArrowLeft size={16} aria-hidden /> Itens
-            </Link>
-            <span aria-hidden>/</span>
-            <h1>{title}</h1>
+            {!embedded && (
+              <>
+                <Link to="/cardapio" className="mn-crumbs__back">
+                  <ArrowLeft size={16} aria-hidden /> Itens
+                </Link>
+                <span aria-hidden>/</span>
+              </>
+            )}
+            {embedded ? <h2>{title}</h2> : <h1>{title}</h1>}
             {product && !product.active && <Badge>Pausado</Badge>}
             {product?.soldOut && <Badge tone="danger">Esgotado</Badge>}
             {!product?.soldOut && stockOut && <Badge tone="danger">Sem estoque</Badge>}
           </div>
           <div className="mn-crumbs__tools">
-            <TourButton tour="item" />
+            {!embedded && <TourButton tour="item" />}
             {canWrite && (
               <Button loading={busy} disabled={invalid} onClick={save} title={firstErr?.[1]}>
                 Salvar

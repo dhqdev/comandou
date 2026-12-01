@@ -520,3 +520,9 @@ button.cm-areas__item {
   border-left: 0;
   background: transparent;
 }
+/* Dentro do painel (altura limitada e rolagem própria), a pilha não deixa as linhas encolherem:
+   peça com rolagem de lado (ex.: as abas Principal | Complementos | Ficha técnica) ficava com
+   6 px de altura. */
+.cm-psplit__panel :where(.mn-panel, .set-panel, .fi-page, .st-page, .cl-detail, .rd, .team-one) {
+  grid-auto-rows: max-content;
+}

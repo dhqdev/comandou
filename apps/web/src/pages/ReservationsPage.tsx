@@ -60,6 +60,7 @@ import {
   STATUS_COLOR,
   STATUS_ORDER,
 } from './reservations/parts';
+import { WeekStrip } from './agenda/WeekStrip';
 import './agenda/agenda.css';
 import './reservations.css';
 
@@ -131,6 +132,17 @@ type Editing = { r: Reservation | null; day: string; time?: string };
  * os cartões com as ações ficam ao lado da grade de horários; no celular, o mês mostra
  * pontinhos e os cartões do dia tocado embaixo.
  */
+/** "Hoje · 4 reservas · 20 pessoas" (ou o dia da semana e a data). */
+function daySummary(day: Date, list: { partySize: number; status: string }[]) {
+  const live = list.filter((r) => r.status !== 'cancelled' && r.status !== 'no_show');
+  const people = live.reduce((n, r) => n + r.partySize, 0);
+  const when = sameDay(day, new Date())
+    ? 'Hoje'
+    : cap(day.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
+  if (!live.length) return `${when} · nenhuma reserva`;
+  return `${when} · ${live.length} ${live.length === 1 ? 'reserva' : 'reservas'} · ${people} ${people === 1 ? 'pessoa' : 'pessoas'}`;
+}
+
 export function ReservationsPage() {
   const { me } = useAuth();
   const toast = useToast();
@@ -153,6 +165,8 @@ export function ReservationsPage() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'settings' | 'side' | null>(null);
+  // Celular: o Mês mostra a faixa da semana; "Ver o mês inteiro" abre a grade de sempre.
+  const [wholeMonth, setWholeMonth] = useState(false);
 
   const range = useMemo(() => rangeOf(view, cursor), [view, cursor]);
   const seq = useRef(0);
@@ -255,6 +269,7 @@ export function ReservationsPage() {
   const open = all.find((r) => r.id === openId) ?? null;
 
   const changeView = (v: AgendaView) => {
+    setWholeMonth(false);
     setView(v);
     writeLocal(VIEW_KEY, v);
     if (v !== 'month') setCursor(selected);
@@ -592,13 +607,44 @@ export function ReservationsPage() {
             <div className="ag-loading">
               <Skeleton />
             </div>
+          ) : phone && view === 'month' && !wholeMonth ? (
+            // Celular (redesenho de 30/11): a semana numa faixa com quantas reservas por dia e o
+            // resumo do dia; o mês inteiro fica a um toque.
+            <div className="ag-stripbox">
+              <WeekStrip
+                selected={selected}
+                label="reservas"
+                count={(d) => shown.filter((r) => sameDay(new Date(r.startsAt), d)).length}
+                onPick={(d) => {
+                  setSelected(d);
+                  if (d.getMonth() !== cursor.getMonth()) setCursor(startOfDay(d));
+                }}
+              />
+              <p className="ag-strip__sum">
+                {daySummary(
+                  selected,
+                  shown.filter((r) => sameDay(new Date(r.startsAt), selected)),
+                )}
+              </p>
+              <button
+                type="button"
+                className="link-btn ag-strip__more"
+                onClick={() => setWholeMonth(true)}
+              >
+                Ver o mês inteiro
+              </button>
+            </div>
           ) : view === 'month' ? (
             <MonthView
               cursor={cursor}
               selected={selected}
               events={events}
               phone={phone}
-              onPick={setSelected}
+              onPick={(d) => {
+                setSelected(d);
+                // Celular: escolheu o dia no mês inteiro, volta para a faixa da semana dele.
+                setWholeMonth(false);
+              }}
               onCreate={(d) => create(addMinutes(startOfDay(d), 20 * 60))}
               onOpen={setOpenId}
               onMove={move}

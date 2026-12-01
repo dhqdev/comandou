@@ -10,6 +10,11 @@ import {
   Modal,
   Skeleton,
   useToast,
+  ItemThumb,
+  ListRow,
+  TABLET_MQ,
+  useDevice,
+  useMedia,
 } from '../../design-system';
 import { MenuImport } from '../../features/menu-import/MenuImport';
 import { useCan } from '../../app/auth';
@@ -26,12 +31,14 @@ import {
 } from '../../features/list-view';
 import { api, Category, Product, type ProductAvailability } from '../../lib/api';
 import { useLinkParam } from '../../lib/deep-link';
+import { mediaUrl } from '../../lib/media';
 import { useRealtime } from '../../lib/realtime';
 import { brl } from '../../lib/money';
 import type { Family, GroupLink, OptionGroup } from './menu-data';
 import type { Sector } from '../../lib/types';
 import { CategoryModal, categoryIcon } from './CategoryModal';
 import { StockCell, StockQtyModal } from './ItemStock';
+import { ItemEditor } from './ItemEditor';
 
 const ITEM_TABS: ListTab[] = [
   { id: 'todos', label: 'Todos', filters: {} },
@@ -210,6 +217,14 @@ export function ItemsTab() {
 
   const visible = lv.visible;
   const countBy = (id: string) => (products ?? []).filter((p) => p.categoryId === id).length;
+  // Tablet deitado (redesenho de 30/11): um item por linha com o interruptor "à venda" e o item
+  // tocado aberto no painel ao lado, sem sair da lista.
+  const device = useDevice();
+  const tablet = useMedia(TABLET_MQ);
+  const wide = useMedia('(min-width: 861px)');
+  const split = device !== 'desktop' && tablet && wide;
+  const [sel, setSel] = useState<string | null>(null);
+  const picked = split ? (visible?.find((p) => p.id === sel) ?? visible?.[0] ?? null) : null;
 
   async function patch(p: Product, json: Partial<Product>, msg?: string) {
     try {
@@ -250,7 +265,7 @@ export function ItemsTab() {
             : ''}. <Link to="/estoque/fichas">Ver fichas técnicas e estoque</Link>
         </Alert>
       )}
-      <div className="menu-grid">
+      <div className="menu-grid" data-split={split || undefined}>
         <Card
           title="Categorias"
           bodyless
@@ -356,6 +371,66 @@ export function ItemsTab() {
                   : 'Tente outra busca ou tire algum filtro.'
               }
             />
+          ) : split ? (
+            <div className="cm-psplit mn-split">
+              <div className="cm-psplit__list">
+                <div className="cm-list">
+                  {visible.map((p) => {
+                    const st = stock.get(p.id);
+                    const state = p.soldOut
+                      ? 'esgotado'
+                      : st?.out
+                        ? `sem estoque: falta ${st.missing.join(', ')}`
+                        : st && st.portions !== null
+                          ? `${st.portions} pela ficha`
+                          : null;
+                    return (
+                      <ListRow
+                        key={p.id}
+                        searchId={`produto-${p.id}`}
+                        className="mn-row"
+                        icon={<ItemThumb src={mediaUrl(p.imageId)} name={p.name} size={44} />}
+                        title={p.name}
+                        sub={
+                          <span data-tone={p.soldOut || st?.out ? 'danger' : undefined}>
+                            {[brl(p.price), !p.active ? 'pausado' : null, state]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                        }
+                        selected={picked?.id === p.id}
+                        onOpen={() => setSel(p.id)}
+                        action={
+                          canWrite ? (
+                            <label className="switch" title={p.soldOut ? 'Esgotado' : 'À venda'}>
+                              <input
+                                type="checkbox"
+                                aria-label={`${p.name} à venda`}
+                                checked={!p.soldOut}
+                                onChange={() => patch(p, { soldOut: !p.soldOut })}
+                              />
+                              <span className="switch__track" aria-hidden />
+                            </label>
+                          ) : undefined
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="cm-psplit__panel">
+                {picked && (
+                  <div className="mn-panel">
+                    <ItemEditor
+                      key={picked.id}
+                      id={picked.id}
+                      embedded
+                      onSaved={() => void load()}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
           ) : (
             <ListTable>
               <table className="cm-table cm-table--click lv-table mn-items">

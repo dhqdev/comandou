@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.295.0',
+    date: '2026-12-01',
+    title: 'Cardápio no iPad com o item ao lado, Reservas e Agenda com a semana no celular',
+    summary:
+      'No iPad deitado, o Cardápio mostra os itens em linhas com o interruptor "à venda" e o item tocado aberto ao lado. No celular, Reservas e Agenda mostram a semana numa faixa com quantos compromissos por dia.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Cardápio no iPad deitado: um item por linha (foto, preço, estoque e o interruptor "à venda") e o item tocado aberto no painel ao lado, para editar sem sair da lista.',
+      },
+      {
+        tag: 'novo',
+        text: 'Reservas no celular: a semana numa faixa com quantas reservas tem cada dia, o resumo do dia ("Hoje · 4 reservas · 20 pessoas") e a lista do dia embaixo; o mês inteiro continua a um toque.',
+      },
+      {
+        tag: 'novo',
+        text: 'Agenda pessoal no celular no mesmo jeito: a semana numa faixa e os compromissos do dia embaixo.',
+      },
+      {
+        tag: 'correção',
+        text: 'Painéis ao lado da lista no iPad: abas e seletores dentro deles não ficam mais espremidos.',
+      },
+    ],
+  },
+  {
     version: '0.294.0',
     date: '2026-12-01',
     title: 'Topo do celular limpo, toques maiores e atalhos no Financeiro',

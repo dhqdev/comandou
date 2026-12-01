@@ -52,6 +52,7 @@ import {
   WEEKDAYS_SHORT,
 } from './agenda-utils';
 import { Draft, EventDialog } from './EventDialog';
+import { WeekStrip } from './WeekStrip';
 import './agenda.css';
 
 const HOUR_PX = 48;
@@ -102,6 +103,8 @@ export function AgendaPage() {
   );
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
   const [selected, setSelected] = useState(() => startOfDay(new Date()));
+  // Celular: o Mês mostra a faixa da semana; "Ver o mês inteiro" abre a grade de sempre.
+  const [wholeMonth, setWholeMonth] = useState(false);
   const [events, setEvents] = useState<AgendaEvent[] | null>(null);
   const [tags, setTags] = useState<AgendaTag[]>([]);
   const [settings, setSettings] = useState<AgendaSettings | null>(null);
@@ -175,6 +178,7 @@ export function AgendaPage() {
   );
 
   const changeView = (v: AgendaView) => {
+    setWholeMonth(false);
     setView(v);
     writeLocal(VIEW_KEY, v);
     if (v !== 'month') setCursor(selected);
@@ -449,6 +453,27 @@ export function AgendaPage() {
             <div className="ag-loading">
               <Skeleton />
             </div>
+          ) : phone && view === 'month' && !wholeMonth ? (
+            // Celular (redesenho de 30/11, no padrão das Reservas): a semana numa faixa com
+            // quantos compromissos por dia; o mês inteiro fica a um toque.
+            <div className="ag-stripbox">
+              <WeekStrip
+                selected={selected}
+                label="compromissos"
+                count={(d) => shown.filter((e) => onDay(e, d)).length}
+                onPick={(d) => {
+                  setSelected(d);
+                  if (d.getMonth() !== cursor.getMonth()) setCursor(startOfDay(d));
+                }}
+              />
+              <button
+                type="button"
+                className="link-btn ag-strip__more"
+                onClick={() => setWholeMonth(true)}
+              >
+                Ver o mês inteiro
+              </button>
+            </div>
           ) : view === 'month' ? (
             <MonthView
               cursor={cursor}
@@ -456,7 +481,10 @@ export function AgendaPage() {
               events={shown}
               phone={phone}
               colorOf={colorOf}
-              onPick={(d) => setSelected(d)}
+              onPick={(d) => {
+                setSelected(d);
+                setWholeMonth(false);
+              }}
               onCreate={(d) => create(d, true)}
               onOpen={open}
               onMove={move}
