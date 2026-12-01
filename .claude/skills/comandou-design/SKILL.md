@@ -14,7 +14,7 @@ Visual de **sistema de trabalho**: sóbrio, limpo e confortável para turnos lon
 - **Sem enfeites:** nada de gradiente, brilho, sombra forte ou cartão colorido cheio. Separe com linha fina (`--cm-border`). Sombra só em camada flutuante (modal, menu). O vidro (`backdrop-filter`) só existe nas janelas e folhas, ligado por `liquid.ts`.
 - **Cara de site feito por IA, nunca:** faixa colorida grossa no topo ou na esquerda de cartão/aviso, rótulo minúsculo em CAIXA ALTA com letra espaçada, ícone dentro de quadradinho colorido, cartão que "sobe" no hover. Estado é uma bolinha de cor ou o contador; título de seção é texto normal, cinza e semibold. Limpeza da 0.244 (não volte): "Online" dos cartões do PDV, títulos dos submenus (`.cm-flyout__title`) e rótulos do garçom, Fiscal, Estoque e Relatórios em caixa normal; Cozinha com urgência no contorno inteiro (2px âmbar/vermelho, fundo tingido no atrasado) e colunas sem faixa no topo, ícone solto; Caixa com bolinha de cor na sangria/suprimento; Status do Super Admin com fundo leve na linha; números do Estoque numa faixa só (`st-kpis`, linhas finas, sem cartão por número); ícone da Impressão solto, sem quadradinho laranja com brilho; círculos de ícone do rodapé do pedido sem degradê; topo do chamado sem lavagem de cor. Na hora de revisar, a varredura é: `text-transform: uppercase` com `letter-spacing`, `border-left`/`inset Npx 0 0` colorido, `linear-gradient` decorativo, `:hover` com `translateY(-…)` e emoji em texto da interface (emoji do lojista, como ícone de categoria e respostas prontas, fica).
 - **Botões:** um primário por tela (`Button variant="primary"`), o resto `secondary` ou `ghost`. Alturas 30/38/44. Cancelar/Fechar `ghost` ou `secondary`. O `ghost` com texto tem fundo cinza leve (nunca parece texto solto); só ícone fica sem fundo.
-- **Movimento:** molas de `tokens.css` (`--cm-spring` para algo nascendo, `--cm-spring-snappy` para toque/liga-desliga/indicador, `--cm-spring-smooth` para folha), com as durações `--cm-spring*-dur`. Curvas geradas por `spring.ts` (o teste confere). Só `transform` e `opacity`; o que se toca afunda (`scale(.96–.98)`) e volta com a mola. **Rápido acima de tudo** (pedido do David): janela abre em ~0,25 s e fecha em ~0,16 s, mola quase sem pulo; nada passa de 300 ms. Janela nunca muda de lugar depois de aberta (carregou mais conteúdo: cresce, não desliza). Troca de tela inteira não anima (sem fade nem deslize): no cardápio do cliente a entrada de tela (`.screen`) voltava a rodar sozinha no iPhone e a tela do pedido piscava (0.230.1); a moldura do painel também troca na hora (`transition.ts`, `ENABLED = false`). **Acompanhamento do pedido do cliente: movimento sem opacidade (0.240.1/0.241.1):** `PublicOrderPage` (abre em `/pedido/:token`, fora do `StoreApp` e do `.screen`; é por ali que o pedido da mesa abre) mantém os desenhos com `live`/`ride`, mas nenhuma animação da tela pode mexer em `opacity`: o vapor que sumia e aparecia fazia o Safari do iPhone esmaecer a tela inteira em ~50% e voltar, sem parar. Vapor e vento passam desenhando o traço (`stroke-dasharray` + `stroke-dashoffset`) e deslizando; o resto é `transform`; o desenho fica numa camada própria (`will-change: transform`) e o pulso do motoboy no mapa fica parado nessa tela. O teste `PublicOrderPage.test.tsx` lê `art.css`/`public.css` e falha se uma animação que vale para a tela tiver `opacity`. Desenho novo animado: só transform e traço. **Celular numa tela só (0.285.3, pedido do David: "não quero que o cliente precise rolar"):** até 699px (`@media (max-width: 699px)` no fim de `public.css`) a `.track` é uma coluna com `min-height` da tela menos o menu de baixo: topo compacto, status deitado (desenho à esquerda), etapas na horizontal, resumo com 2 itens (1 no celular baixo, ≤760px de altura) e "+ N itens" (`useMedia` no `PublicOrderPage`), ações presas no pé dividindo a largura; "atualiza sozinha" vira a bolinha no canto do cartão. Entradas `trk-*` só com transform (e anel com `border-color`), dentro de `prefers-reduced-motion: no-preference`. Conferir em 414×896 e 375×667 sem rolar.
+- **Movimento:** molas de `tokens.css` (`--cm-spring` para algo nascendo, `--cm-spring-snappy` para toque/liga-desliga/indicador, `--cm-spring-smooth` para folha), com as durações `--cm-spring*-dur`. Curvas geradas por `spring.ts` (o teste confere). Só `transform` e `opacity`; o que se toca afunda (`scale(.96–.98)`) e volta com a mola. **Rápido acima de tudo** (pedido do David): janela abre em ~0,25 s e fecha em ~0,16 s, mola quase sem pulo; nada passa de 300 ms. Janela nunca muda de lugar depois de aberta (carregou mais conteúdo: cresce, não desliza). Troca de tela inteira não anima (sem fade nem deslize; **exceção desde 30/11: o app da equipe**, só com transform, veja "App da equipe nos três aparelhos"): no cardápio do cliente a entrada de tela (`.screen`) voltava a rodar sozinha no iPhone e a tela do pedido piscava (0.230.1); a moldura do painel também troca na hora (`transition.ts`, `ENABLED = false`). **Acompanhamento do pedido do cliente: movimento sem opacidade (0.240.1/0.241.1):** `PublicOrderPage` (abre em `/pedido/:token`, fora do `StoreApp` e do `.screen`; é por ali que o pedido da mesa abre) mantém os desenhos com `live`/`ride`, mas nenhuma animação da tela pode mexer em `opacity`: o vapor que sumia e aparecia fazia o Safari do iPhone esmaecer a tela inteira em ~50% e voltar, sem parar. Vapor e vento passam desenhando o traço (`stroke-dasharray` + `stroke-dashoffset`) e deslizando; o resto é `transform`; o desenho fica numa camada própria (`will-change: transform`) e o pulso do motoboy no mapa fica parado nessa tela. O teste `PublicOrderPage.test.tsx` lê `art.css`/`public.css` e falha se uma animação que vale para a tela tiver `opacity`. Desenho novo animado: só transform e traço. **Celular numa tela só (0.285.3, pedido do David: "não quero que o cliente precise rolar"):** até 699px (`@media (max-width: 699px)` no fim de `public.css`) a `.track` é uma coluna com `min-height` da tela menos o menu de baixo: topo compacto, status deitado (desenho à esquerda), etapas na horizontal, resumo com 2 itens (1 no celular baixo, ≤760px de altura) e "+ N itens" (`useMedia` no `PublicOrderPage`), ações presas no pé dividindo a largura; "atualiza sozinha" vira a bolinha no canto do cartão. Entradas `trk-*` só com transform (e anel com `border-color`), dentro de `prefers-reduced-motion: no-preference`. Conferir em 414×896 e 375×667 sem rolar.
 - **Dark mode:** azul-ardósia (slate) no jeito do MAX que o David mostrou (moldura `#1b2230`, fundo `#222a37`, cartão `#283141`, realce `#2e3849`, linha `#3e4a5e`; desde a 0.164.1). **Campos** no escuro saltam do cartão (pedido do David, 0.182.1): fundo `#323d50`, linha `#66728a`, texto branco, pelos tokens `--cm-input-bg/-line/-text` (campo grande) e `--cm-field-bg/-line` (campo compacto do formulário no computador); campo novo usa esses tokens, nunca `--cm-surface-sunken` direto e laranja suave; escreva só com tokens e ele vem junto. Nada de preto puro ou grafite neutro de volta. `DARK_SURFACE` em `brand.ts` acompanha o cartão. Se criar token novo, defina também no bloco escuro de `tokens.css` (os dois blocos) e confira `brand.ts`.
 - **Acabamento fino (0.198.3, lista "10 ajustes finos" que o David mandou):** linhas `--cm-border`/`--cm-border-strong` são **transparentes** (preto 7%/12% no claro, azul-claro 20%/32% no escuro): não volte para cinza chapado e não sobreponha duas linhas com `margin: -1px` (escurece; tire a borda de um lado). `color-mix` sempre `in oklab` (nunca `in srgb`); degradê entre duas cores com `in oklch` numa segunda linha depois da versão comum (navegador antigo ignora a de baixo). **Raio concêntrico:** dentro de algo com folga pequena, raio de dentro = raio de fora − folga − linha (`calc(var(--cm-radius-md) - 3px)` no `.cm-seg`; submenu `.cm-flyout` = link 8px + 8px + 1px). Foto de produto em `.ph` (cardápio) usa `--cm-photo-bg` + `mix-blend-mode: var(--cm-photo-blend)` (multiply no claro, normal no escuro). Ainda **não** feitos (decidir antes): traço do ícone acompanhando o peso do texto, troca com desfoque, altura animada fora do menu lateral e máscara nas faixas que rolam do cardápio.
 - **Tipografia:** Inter, títulos de seção pequenos e discretos, números tabulares; sem caixa alta em rótulos.
@@ -47,6 +47,64 @@ Visual de **sistema de trabalho**: sóbrio, limpo e confortável para turnos lon
   propósito só onde quem fala é o Comandou: Super Admin, site e preços, contrato, aba Suporte,
   assistente de IA da equipe, Primeiros passos em conversa e o crédito "Pedidos online por Comandou".
   `<Mascot>` novo em tela de restaurante é erro.
+
+## App da equipe nos três aparelhos (redesenho de 30/11, aprovado pelo David)
+
+Desenho em `docs/redesign/` (BRIEF.md, telas/INDICE.md). Vale **só para o app da equipe**
+(`AppShell`/`AppFrame`); o cardápio do cliente, o acompanhamento do pedido, o site e os Primeiros
+passos ficam como estão.
+
+- **Aparelhos** (`design-system/devices.ts`, `useDevice`): celular até 640 px; tablet de 641 a
+  1099 px **ou** tela de toque até 1400 px (o tablet deitado de 1180 px é tablet); notebook o resto.
+  Os `@media` de `app-frame.css` e `staff-kit.css` usam as mesmas consultas: mudou uma, mude as duas.
+- **Celular:** abas embaixo **Hoje, [aba], Vender, [aba], Menu** (`.cm-tabbar`, 66 px, raio 24).
+  Vender é o botão laranja de 52 × 36 no meio (abre a Nova venda por cima de tudo, `sell` do
+  `AppFrame`; quem não vende não tem). A aba ativa tem a pílula da marca a 12% só atrás do ícone
+  (54 × 30), que corre com a mola rápida (280 ms). Pedidos mostra quantos estão em Análise e Salão
+  uma bolinha quando mesa chama/pede conta/manda Pix (`features/nav-counts.ts`). As duas abas do
+  meio são da pessoa: **segurar** abre "Trocar aba" (`onTabHold`, guardado em `cm-tabs:<usuário>`).
+  A tela `/mais` chama **Menu** (ícone de três traços).
+- **Tablet:** trilho de 88 px (`TabletTrail`, `.cm-trail`): logo, Vender (60 × 48 laranja), Hoje,
+  Pedidos, Salão, Cozinha, Caixa, Cardápio e Menu no pé; item 76 × 62 com o ícone num fundo de
+  52 × 30 tingido quando ativo. O que não está no trilho mora no Menu. Detalhe abre num painel ao
+  lado da lista (`SplitView` + `DetailPanel`, linha aberta com contorno laranja de 2 px), sem
+  animação de troca; folha só para escolha rápida.
+- **Notebook:** o menu lateral de sempre, **sem mudança** (só PDV, Nova venda e Salão mudam).
+- **Peças** (`design-system/staff-kit.tsx`): `ListRow` (64 px, ícone em círculo de 40, título,
+  apoio, valor `cm-money` que não quebra, botão do próximo passo **com nome**; tocar na linha abre,
+  o botão age sem abrir), `RowChip`, `Dock` (até 3 botões presos acima das abas, primário por
+  último), `NeedsYou` ("Precisa de você", um botão por linha, "Tudo em dia" vazio), `SplitView` e
+  `DetailPanel`. `Sheet` ganhou `subtitle` e `size` (`sm` ~390 px, `lg` até ~720 px).
+- **Aviso (toast) no celular:** pílula escura de 44 px, frase curta (até ~36 letras), sai sozinha
+  em 2,6 s; entra e sai só com transform. **Faixa sem internet** no celular: 30 px, uma linha
+  (`OfflineBanner`, frase curta); a lógica de `lib/offline.ts` não muda.
+- **Cores de série dos gráficos:** `--cm-series-1..4` (Pix, Crédito, Débito, Dinheiro, nessa ordem),
+  conferidas para daltonismo nos dois temas. Nunca use cor de status como série.
+
+### Transições de app instalado (exceção ao "troca de tela não anima", só no app da equipe)
+
+O David aprovou (30/11) animar a navegação do app da equipe como um app baixado. O cardápio do
+cliente segue sem animação de tela porque lá o Safari do iPhone repetia a entrada e piscava
+(0.230.1); no app da equipe a tela de trás é só uma foto e nada mexe em opacidade, então o defeito
+não volta.
+
+| O quê | Como | Tempo |
+|---|---|---|
+| Trocar de aba | Tela troca na hora; só a pílula corre | 280 ms, `--cm-spring-snappy` |
+| Tela de dentro (Menu › Caixa) | Nova entra da direita (`translateX(100%) → 0`), a de trás recua a `-24%` | 280 ms ida, 200 ms volta, `--cm-spring-smooth` |
+| Folha | Sobe de baixo (`translateY(104%) → 0`); só o véu muda a opacidade | 300 / 200 ms |
+| Barra da sacola, toast | Entram com transform | 300 ms snappy, sai 200 ms smooth |
+| Seletores | Fundo do escolhido desliza (`Segmented`/`useGlider`) | 260 ms snappy |
+
+- Pilha: `design-system/screen-stack.ts` (`useScreenStack`, ligado no `AppFrame` só no celular).
+  A URL manda: a tela de trás é uma cópia do DOM tirada em `onBeforeScreenChange`
+  (`transition.ts`), um instante antes de o React trocar. Cada tela guarda a rolagem (voltar põe
+  onde estava, em todos os tamanhos). Voltar: ‹ no topo, o voltar do Android ou **puxar da borda
+  esquerda** (celular; `touch-action: pan-y` no painel da tela de dentro).
+- **Só transform, nunca opacity** na tela ou no que cobre a tela; nada passa de 300 ms;
+  `will-change` só durante a animação; "reduzir movimento" e navegador de teste trocam na hora. O
+  teste `design-system/screen-stack.test.ts` falha se a pilha, o trilho, as abas ou a folha do
+  celular usarem opacidade.
 
 ## App do entregador (celular)
 

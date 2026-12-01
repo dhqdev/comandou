@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caixa · Comandou</title>
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font-family:inherit}
+.cm{--bg:#f6f6f7;--frame:#ffffff;--surface:#ffffff;--muted:#fafafa;--sunken:#efeff1;--line:rgb(24 24 27 / 7%);--line2:rgb(24 24 27 / 12%);--text:#18181b;--text2:#5d5d65;--text3:#6b6b73;--brand:#e23a00;--btn:#d63400;--ink:#b02a00;--b300:#ff8a5c;--b200:#ffc2a8;--g:#cbcbd0;--tint:color-mix(in oklab, #e23a00 12%, #ffffff);--ok:#237a34;--okbg:#edf7ef;--warn:#975a00;--warnbg:#fff6e0;--bad:#d0312d;--badbg:#fdefee;--bline:#d4d4d9;--fill:rgb(24 24 27 / 6%);--shadow:0 8px 28px -8px rgb(24 24 27 / 22%);font-family:'Inter',ui-sans-serif,system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+.cm[data-theme="escuro"]{--bg:#222a37;--frame:#1b2230;--surface:#283141;--muted:#2e3849;--sunken:#1e2532;--line:rgb(150 174 210 / 20%);--line2:rgb(184 202 243 / 32%);--text:#f2f4f8;--text2:#b8c1cf;--text3:#a3aec0;--brand:#dd6a40;--btn:#bf532c;--ink:#ee8f6b;--b300:#e6794f;--b200:#a85a3e;--g:#56627a;--tint:color-mix(in oklab, #dd6a40 22%, #283141);--ok:#52bf74;--okbg:#1b3530;--warn:#e0a843;--warnbg:#3a3123;--bad:#f27c74;--badbg:#3d2530;--bline:#5a667c;--fill:rgb(255 255 255 / 8%);--shadow:0 12px 32px -8px rgb(0 0 0 / 60%)}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.n{font-variant-numeric:tabular-nums}
+</style>
+
+</head>
+<body>
+
+<div class="cm" data-theme="claro" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header style="padding: 14px 16px 0 4px; display: flex; align-items: center; gap: 2px; height: 48px">
+<a href="Menu.html" aria-label="Voltar para o Menu" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; flex: 1; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em">Caixa</h1>
+<button style="height: 40px; padding: 0 12px 0 14px; border-radius: 20px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px">Caixa 1<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; color: var(--text3)"><path d="m6 9 6 6 6-6"/></svg></button>
+</header>
+<p class="n" style="margin: 6px 16px 0; display: flex; align-items: center; gap: 7px; font-size: 13px; line-height: 18px; color: var(--text2)"><span style="width: 8px; height: 8px; border-radius: 4px; background: var(--ok)"></span>Aberto às 17:30 por Thiago Ferraz</p>
+
+<div style="margin: 14px 16px 0; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px">
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: var(--text2)">Na gaveta agora</p>
+<p class="n" style="margin: 2px 0 12px; font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.02em">R$ 540,00</p>
+<div class="n" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px">
+<span style="color: var(--text2)">Fundo de troco</span><span>R$ 150,00</span>
+<span style="color: var(--text2)">Vendas em dinheiro</span><span>R$ 640,00</span>
+<span style="display: flex; align-items: center; gap: 7px; color: var(--text2)"><span style="width: 7px; height: 7px; border-radius: 4px; background: var(--ok)"></span>Suprimento</span><span>R$ 50,00</span>
+<span style="display: flex; align-items: center; gap: 7px; color: var(--text2)"><span style="width: 7px; height: 7px; border-radius: 4px; background: var(--warn)"></span>Sangria</span><span>−R$ 300,00</span>
+</div>
+</div>
+
+<section style="padding: 20px 16px 0">
+<h2 style="margin: 0 0 10px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text2)">Vendido no turno</h2>
+<div style="padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px"><span class="n" style="font-size: 22px; line-height: 28px; font-weight: 700">R$ 5.393,00</span><span class="n" style="font-size: 13px; color: var(--text2)">57 contas fechadas</span></div>
+<div role="img" aria-label="Pix 46%, crédito 24%, débito 18%, dinheiro 12%" style="display: flex; gap: 2px; height: 10px; margin: 12px 0 12px; border-radius: 5px; overflow: hidden">
+<span style="width: 46%; background: var(--brand)"></span><span style="width: 24%; background: var(--b300)"></span><span style="width: 18%; background: var(--b200)"></span><span style="width: 12%; background: var(--g)"></span>
+</div>
+<div class="n" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 6px; font-size: 13px; line-height: 18px">
+<span style="display: flex; align-items: center; gap: 7px"><span style="width: 8px; height: 8px; border-radius: 2px; background: var(--brand)"></span><span style="flex: 1; color: var(--text2)">Pix</span>R$ 2.480</span>
+<span style="display: flex; align-items: center; gap: 7px"><span style="width: 8px; height: 8px; border-radius: 2px; background: var(--b300)"></span><span style="flex: 1; color: var(--text2)">Crédito</span>R$ 1.310</span>
+<span style="display: flex; align-items: center; gap: 7px"><span style="width: 8px; height: 8px; border-radius: 2px; background: var(--b200)"></span><span style="flex: 1; color: var(--text2)">Débito</span>R$ 963</span>
+<span style="display: flex; align-items: center; gap: 7px"><span style="width: 8px; height: 8px; border-radius: 2px; background: var(--g)"></span><span style="flex: 1; color: var(--text2)">Dinheiro</span>R$ 640</span>
+</div>
+</div>
+</section>
+
+<section style="padding: 20px 16px 0">
+<div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px"><h2 style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text2)">Últimos movimentos</h2><button style="height: 36px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600">Ver todos</button></div>
+<div style="background: var(--surface); border: 1px solid var(--line); border-radius: 14px">
+<div class="n" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px"><span style="width: 8px; height: 8px; border-radius: 4px; background: var(--warn)"></span><span style="flex: 1"><span style="display: block; font-size: 15px; line-height: 21px; font-weight: 600">Sangria</span><span style="display: block; font-size: 13px; line-height: 18px; color: var(--text2)">20:40 · Thiago · troco para o banco</span></span><span style="font-size: 15px; font-weight: 600">−R$ 300,00</span></div>
+<div class="n" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line)"><span style="width: 8px; height: 8px; border-radius: 4px; background: var(--ok)"></span><span style="flex: 1"><span style="display: block; font-size: 15px; line-height: 21px; font-weight: 600">Suprimento</span><span style="display: block; font-size: 13px; line-height: 18px; color: var(--text2)">19:05 · Thiago</span></span><span style="font-size: 15px; font-weight: 600">R$ 50,00</span></div>
+</div>
+</section>
+
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 190px; background: linear-gradient(180deg, transparent, var(--bg) 28%)"></div>
+<div style="position: absolute; left: 16px; right: 16px; bottom: 94px; display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px">
+<button style="height: 52px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--bline); background: var(--surface); color: var(--text); font-size: 15px; font-weight: 600">Sangria</button>
+<button style="height: 52px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--bline); background: var(--surface); color: var(--text); font-size: 15px; font-weight: 600">Suprimento</button>
+<button style="height: 52px; border-radius: 14px; border: 0; background: var(--btn); color: #ffffff; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Fechar caixa</button>
+</div>
+
+<nav aria-label="Abas" style="position: absolute; left: 10px; right: 10px; bottom: 16px; height: 66px; box-sizing: border-box; padding: 0 4px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; background: var(--frame); border: 1px solid var(--line2); border-radius: 24px; box-shadow: var(--shadow)">
+<a href="Hoje.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--text2)"><span style="width: 54px; height: 30px; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Hoje</a>
+<a href="Pedidos.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--text2)"><span style="position: relative; width: 54px; height: 30px; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg><span class="n" style="position: absolute; top: -1px; left: 30px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 9px; border: 2px solid var(--frame); background: var(--btn); color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center">2</span></span>Pedidos</a>
+<a href="NovaVenda.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 600; color: var(--ink)"><span style="width: 52px; height: 36px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: var(--btn); color: #ffffff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>Vender</a>
+<a href="Salao.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--text2)"><span style="position: relative; width: 54px; height: 30px; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span style="position: absolute; top: 1px; left: 34px; width: 10px; height: 10px; box-sizing: border-box; border-radius: 5px; border: 2px solid var(--frame); background: var(--btn)"></span></span>Salão</a>
+<a href="Menu.html" aria-current="page" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 600; color: var(--ink)"><span style="width: 54px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: var(--tint)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/></svg></span>Menu</a>
+</nav>
+</div>
+
+</body>
+</html>

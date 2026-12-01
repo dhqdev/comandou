@@ -353,6 +353,230 @@
   font-weight: 600;
 }
 
+/* Cabeçalho e pé da escolha de opções (redesenho de 30/11): foto, nome e preço em cima; no
+   celular vira folha com − n + e "Adicionar · R$" no pé, e o obrigatório primeiro. */
+.picker__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.picker__img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--cm-photo-bg, var(--cm-surface-sunken));
+}
+.picker__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+}
+.picker__titles h3 {
+  margin: 0;
+}
+.picker__titles span {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.picker__x,
+.picker__grab,
+.picker__qty,
+.picker__go-phone {
+  display: none;
+}
+.picker__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.picker__acts {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .picker {
+    place-items: end stretch;
+    padding: 0;
+    animation: cm-fade 300ms var(--cm-spring-smooth) both;
+  }
+  .picker__panel {
+    position: relative;
+    width: 100%;
+    max-height: calc(var(--cm-vvh, 100dvh) - env(safe-area-inset-top) - 40px);
+    padding: 0;
+    gap: 0;
+    border-radius: 20px 20px 0 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: picker-up 300ms var(--cm-spring-smooth) both;
+  }
+  .picker__head {
+    position: relative;
+    flex: none;
+    padding: 24px 8px 12px 16px;
+  }
+  .picker__grab {
+    display: block;
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 3px;
+    background: var(--cm-border-strong);
+  }
+  .picker__img {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+  }
+  .picker__titles h3 {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .picker__titles span {
+    font-size: var(--cm-text-md);
+  }
+  .picker__x {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--cm-text);
+  }
+  .picker__group {
+    margin: 0 16px 16px;
+    padding: 0;
+    border: 0;
+    gap: 0;
+  }
+  .picker__group > legend {
+    padding: 4px 0 10px;
+  }
+  .picker__group .picker__name {
+    font-size: var(--cm-text-md);
+    color: var(--cm-text-muted);
+    font-weight: 600;
+  }
+  .picker__opt {
+    min-height: 56px;
+    padding: 8px 16px;
+    border: 1px solid var(--cm-border-strong);
+    border-top-width: 0;
+    background: var(--cm-surface);
+    font-weight: 600;
+  }
+  .picker__group > legend + .picker__opt {
+    border-top-width: 1px;
+    border-radius: 14px 14px 0 0;
+  }
+  .picker__opt:last-child {
+    border-radius: 0 0 14px 14px;
+  }
+  .picker__group > legend + .picker__opt:last-child {
+    border-radius: 14px;
+  }
+  .picker__opt input {
+    order: 2;
+    width: 24px;
+    height: 24px;
+  }
+  .picker__group[data-late] {
+    border: 0;
+  }
+  .picker__group[data-late] .picker__opt {
+    border-color: var(--cm-danger);
+  }
+  /* Rola só o meio; cabeçalho e pé ficam presos. */
+  .picker__panel > .picker__group:first-of-type {
+    margin-top: 4px;
+  }
+  .picker__panel {
+    overflow-y: auto;
+  }
+  .picker__head,
+  .picker__foot {
+    position: sticky;
+    z-index: 1;
+    background: var(--cm-surface);
+  }
+  .picker__head {
+    top: 0;
+  }
+  .picker__foot {
+    bottom: 0;
+    margin-top: auto;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--cm-border);
+  }
+  .picker__total,
+  .picker__cancel,
+  .picker__go-desk {
+    display: none;
+  }
+  .picker__go-phone {
+    display: inline;
+  }
+  .picker__acts {
+    flex: 1 1 auto;
+  }
+  .picker__go {
+    flex: 1 1 auto;
+    min-height: 52px;
+  }
+  .picker__qty {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 52px;
+    border: 1px solid var(--cm-border-strong);
+    border-radius: 14px;
+  }
+  .picker__qty button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 100%;
+    border: 0;
+    background: none;
+    color: var(--cm-text);
+  }
+  .picker__qty button:disabled {
+    color: var(--cm-text-subtle);
+  }
+  .picker__qty .cm-num {
+    min-width: 24px;
+    text-align: center;
+    font-size: var(--cm-text-lg);
+    font-weight: 700;
+  }
+  .picker__panel .cm-btn[data-blocked] {
+    opacity: 1;
+    background: var(--cm-surface-sunken);
+    border-color: transparent;
+    color: var(--cm-text-muted);
+  }
+}
+@keyframes picker-up {
+  from {
+    transform: translateY(104%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picker__panel {
+    animation: none;
+  }
+}
+
 /* Detalhe do pedido / comanda */
 .order-detail {
   display: grid;
@@ -1311,6 +1535,80 @@ button.od-fact__link {
 }
 .pay-balance strong {
   font-size: var(--cm-text-xl);
+}
+/* Receber (redesenho de 30/11): Falta receber em destaque, as formas do dia a dia em botões de
+   60 px (Pix, Crédito, Débito, Dinheiro) e as outras numa linha; o botão diz quanto e como. No
+   celular a janela vira tela inteira, sem o Cancelar (o X volta). */
+.pay-methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pay-method {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 18px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-lg);
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--cm-dur) var(--cm-ease),
+    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.pay-method:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+.pay-method[aria-checked='true'] {
+  border: 2px solid var(--cm-brand-500);
+  padding: 0 17px;
+  background: color-mix(in oklab, var(--cm-brand-500) 6%, var(--cm-surface));
+  color: var(--cm-brand-700);
+}
+.pay-method:disabled {
+  color: var(--cm-text-subtle);
+  background: var(--cm-surface-sunken);
+  cursor: not-allowed;
+}
+.pay-other {
+  margin-top: -6px;
+}
+@media (max-width: 640px) {
+  .pay-modal.cm-modal {
+    height: var(--cm-vvh, 100dvh);
+    max-height: none;
+    border-radius: 0;
+  }
+  .pay-modal .pay-balance {
+    display: grid;
+    justify-content: start;
+    gap: 2px;
+    padding: 14px 16px;
+    border: 1px solid var(--cm-border);
+    border-radius: 16px;
+    background: var(--cm-surface);
+    font-size: var(--cm-text-md);
+  }
+  .pay-modal .pay-balance strong {
+    font-size: 34px;
+    letter-spacing: -0.02em;
+    color: var(--cm-text);
+  }
+  .pay-modal .pay-cancel {
+    display: none;
+  }
+  .pay-modal .cm-modal__footer .cm-btn {
+    flex: 1 1 auto;
+    min-height: 52px;
+  }
 }
 /* "Dividir em": rótulo em cima e os 7 botões numa linha só, até no celular. */
 .split-picker {

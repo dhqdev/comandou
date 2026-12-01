@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TabCaixa · Comandou</title>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.lf{position:absolute;left:88px;top:0;bottom:0;width:492px;padding:0 24px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.acts>button{height:72px;border-radius:16px;border:1px solid var(--line2);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:600}
+.mv{display:grid;grid-template-columns:52px 36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;min-height:60px}
+.mv__h{font-size:14px;color:var(--text2);font-variant-numeric:tabular-nums}
+.mv__v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.mv .ic{width:36px;height:36px;border-radius:18px}
+</style>
+
+</head>
+<body>
+
+<div class="cm" data-theme="claro" style="position: relative; width: 1180px; height: 820px; overflow: hidden; background: var(--bg)">
+
+<nav class="rail" aria-label="Áreas">
+<img class="rail__logo" src="img/logo.webp" alt="Fumaça Burger &amp; Co.">
+<a class="rail__sell" href="TabVenda.html" aria-label="Vender"><span class="ico ico--l i-plus-b"></span></a>
+<a class="rail__it" href="TabPDV.html"><span class="rail__ic"><span class="ico i-house"></span></span>Hoje</a>
+<a class="rail__it" href="TabPedidos.html"><span class="rail__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">2</span></span>Pedidos</a>
+<a class="rail__it" href="TabSalao.html"><span class="rail__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Salão</a>
+<a class="rail__it" href="TabCozinha.html"><span class="rail__ic"><span class="ico i-chef-hat"></span></span>Cozinha</a>
+<a class="rail__it" href="TabCaixa.html" aria-current="page"><span class="rail__ic"><span class="ico i-wallet"></span></span>Caixa</a>
+<a class="rail__it" href="TabCardapio.html"><span class="rail__ic"><span class="ico i-book-open"></span></span>Cardápio</a>
+<span class="rail__sp"></span>
+<a class="rail__it" href="Menu.html"><span class="rail__ic"><span class="ico i-menu"></span></span>Menu</a>
+</nav>
+
+<section class="lf" aria-label="Caixa 1">
+<div style="display: flex; align-items: center; gap: 10px; height: 84px"><div class="grow"><h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em">Caixa 1</h1><span class="t2"><span class="dot dot--ok"></span> Aberto às 17:30 por Thiago Ferraz</span></div><button class="chip">Trocar caixa<span class="ico ico--xs i-chevron-down" style="color: var(--text3)"></span></button></div>
+
+<div class="card pad"><span class="t2">Na gaveta agora</span><span class="big n" style="display: block; font-size: 36px; line-height: 42px">R$ 540,00</span>
+<div class="lines" style="margin-top: 8px"><span class="lines__l">Fundo de troco</span><span class="n">R$ 150,00</span><span class="lines__l">Vendas em dinheiro</span><span class="n">R$ 640,00</span><span class="lines__l">Suprimentos</span><span class="n">R$ 50,00</span><span class="lines__l" style="border-bottom: 0">Sangrias</span><span class="n" style="border-bottom: 0">−R$ 300,00</span></div>
+</div>
+
+<div class="card pad" style="margin-top: 12px"><div style="display: flex; justify-content: space-between; align-items: baseline"><span class="t2">Vendido no turno · 57 contas</span><span class="mid n">R$ 5.393,00</span></div>
+<div class="bar" style="margin-top: 12px"><span title="Pix · R$ 2.480,00" style="flex: 2480; background: var(--s1)"></span><span title="Crédito · R$ 1.310,00" style="flex: 1310; background: var(--s2)"></span><span title="Débito · R$ 963,00" style="flex: 963; background: var(--s3)"></span><span title="Dinheiro · R$ 640,00" style="flex: 640; background: var(--s4)"></span></div>
+<div class="legend"><span><span class="dot" style="background: var(--s1)"></span>Pix<b>R$ 2.480,00</b></span><span><span class="dot" style="background: var(--s2)"></span>Crédito<b>R$ 1.310,00</b></span><span><span class="dot" style="background: var(--s3)"></span>Débito<b>R$ 963,00</b></span><span><span class="dot" style="background: var(--s4)"></span>Dinheiro<b>R$ 640,00</b></span></div>
+</div>
+
+<div class="acts" style="margin-top: 12px"><button><span class="ico ico--m i-arrow-up-from-line"></span>Sangria</button><button><span class="ico ico--m i-arrow-down-to-line"></span>Suprimento</button><button><span class="ico ico--m i-lock"></span>Fechar caixa</button></div>
+</section>
+
+<section class="panel" aria-label="Movimentos do turno" style="left: 580px; right: 0">
+<div class="panel__head"><span class="grow"><span class="sheet__t">Movimentos do turno</span><span class="t2 n">59 desde as 17:30</span></span><button class="ib" aria-label="Baixar"><span class="ico i-download"></span></button></div>
+<div class="panel__body" style="padding-top: 12px">
+<div class="chips chips--fit" role="tablist" aria-label="Filtrar movimentos" style="padding: 0"><button class="chip chip--s" role="tab" aria-selected="true">Tudo</button><button class="chip chip--s" role="tab">Vendas <span class="n">57</span></button><button class="chip chip--s" role="tab">Sangrias <span class="n">1</span></button><button class="chip chip--s" role="tab">Suprimentos <span class="n">1</span></button></div>
+<div class="list" style="margin-top: 12px">
+<div class="mv"><span class="mv__h">20:40</span><span class="ic"><span class="ico ico--s i-arrow-up-from-line"></span></span><span class="grow"><span class="t1">Sangria</span><span class="t2 ell">Thiago · troco para o banco</span></span><span class="mv__v">−R$ 300,00</span></div>
+<div class="mv"><span class="mv__h">20:39</span><span class="ic"><span class="ico ico--s i-qr-code"></span></span><span class="grow"><span class="t1 n">Mesa 5 · parte 1 de 3</span><span class="t2 ell">Pix · comanda 12</span></span><span class="mv__v">R$ 85,58</span></div>
+<div class="mv"><span class="mv__h">20:31</span><span class="ic"><span class="ico ico--s i-credit-card"></span></span><span class="grow"><span class="t1 n">Mesa 7 · #18584</span><span class="t2 ell">Crédito · NFC-e 004811</span></span><span class="mv__v">R$ 133,87</span></div>
+<div class="mv"><span class="mv__h">20:24</span><span class="ic"><span class="ico ico--s i-credit-card"></span></span><span class="grow"><span class="t1 n">Delivery · #18587</span><span class="t2 ell">Cartão na entrega · Diego</span></span><span class="mv__v">R$ 50,70</span></div>
+<div class="mv"><span class="mv__h">20:12</span><span class="ic"><span class="ico ico--s i-banknote"></span></span><span class="grow"><span class="t1 n">Balcão · senha 9</span><span class="t2 ell">Dinheiro · troco R$ 13,10</span></span><span class="mv__v">R$ 36,90</span></div>
+<div class="mv"><span class="mv__h">19:40</span><span class="ic"><span class="ico ico--s i-qr-code"></span></span><span class="grow"><span class="t1 n">Retirada · #18577</span><span class="t2 ell">Pix · Ana Paula Ribeiro</span></span><span class="mv__v">R$ 48,80</span></div>
+<div class="mv"><span class="mv__h">19:05</span><span class="ic"><span class="ico ico--s i-arrow-down-to-line"></span></span><span class="grow"><span class="t1">Suprimento</span><span class="t2 ell">Thiago · moedas</span></span><span class="mv__v">R$ 50,00</span></div>
+</div>
+</div>
+</section>
+</div>
+
+</body>
+</html>

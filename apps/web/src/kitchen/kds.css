@@ -920,3 +920,52 @@
     min-width: 64px;
   }
 }
+
+/* =============================================================== Cozinha (redesenho de 30/11)
+ * Celular: uma etapa por vez num seletor com o número de cada uma; o pedido mais antigo leva o
+ * botão principal (os outros, o comum); atraso no contorno inteiro. Tablet: três colunas largas,
+ * botões de 48 px no pé de cada pedido e "A produzir" na faixa de baixo. */
+.kds-phone__seg {
+  display: none;
+}
+@media (max-width: 640px) {
+  .kds-phone__seg {
+    display: flex;
+    margin-bottom: 4px;
+  }
+  .kds-phone__seg .cm-seg__item {
+    flex: 1 1 0;
+    min-height: 44px;
+    font-size: var(--cm-text-md);
+    font-weight: 600;
+  }
+  .kds:has(> .kds-phone__seg) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kds__col[data-off] {
+    display: none;
+  }
+  .kds:has(> .kds-phone__seg) .kds__head {
+    display: none;
+  }
+  .kds:has(> .kds-phone__seg) .kds__col {
+    border: 0;
+    background: none;
+  }
+  .kds-card__actions .cm-btn {
+    min-height: 52px;
+  }
+}
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .kds-card__actions .cm-btn {
+    min-height: 48px;
+  }
+  .kds-item__name {
+    overflow-wrap: normal;
+  }
+  .kds-item {
+    gap: 10px;
+  }
+}

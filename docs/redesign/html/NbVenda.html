@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NbVenda · Comandou</title>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.md{position:absolute;background:var(--surface);border-radius:16px;box-shadow:var(--sheet)}
+.pg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.pc{position:relative;border-radius:12px;border:1px solid var(--line);background:var(--surface);overflow:hidden;display:flex;flex-direction:column}
+.pc img,.pc__ph{width:100%;height:120px;object-fit:cover;display:block;background:var(--photo)}
+.pc__ph{display:flex;align-items:center;justify-content:center;color:var(--text3)}
+.pc__b{display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px}
+.pc__t{font-size:15px;line-height:20px;font-weight:600}
+.pc__r{display:flex;align-items:center;justify-content:space-between}
+.pc__p{font-size:17px;line-height:22px;font-weight:700}
+.pc__q{position:absolute;top:8px;right:8px;min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:var(--btn);color:#fff;font-size:14px;font-weight:700;line-height:28px;text-align:center}
+.pc--on{box-shadow:inset 0 0 0 2px var(--btn)}
+.pts{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 7px;border-radius:11px;background:var(--tint2);color:var(--ink);font-size:11px;font-weight:700}
+.tp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tp>button{height:64px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;color:var(--text2)}
+.tp>button[aria-checked="true"]{border:2px solid var(--btn);background:var(--tint2);color:var(--ink)}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px}
+.lbl{font-size:14px;line-height:20px;font-weight:600;margin:16px 0 8px;display:flex;align-items:center;gap:6px}
+</style>
+
+</head>
+<body>
+
+<div class="cm" data-theme="claro" style="position: relative; width: 1440px; height: 900px; overflow: hidden; background: var(--bg)">
+<span class="scrim" style="z-index: 1"></span>
+
+<section class="md" aria-label="Nova venda" style="left: 12px; top: 12px; width: 1030px; bottom: 12px; padding: 22px; z-index: 2">
+<div style="display: flex; align-items: center; gap: 12px"><span class="ic" style="border-radius: 10px; background: var(--sunken)"><span class="ico ico--m i-receipt-text"></span></span><span class="grow"><span style="display: block; font-size: 20px; line-height: 26px; font-weight: 700">Nova venda</span><span class="t2">Lance os produtos e informe os dados do pedido, se precisar.</span></span><button class="btn">Cancelar<span class="kbd">Esc</span></button></div>
+<label class="search" style="margin-top: 16px; height: 46px"><span class="ico ico--m i-search"></span><span>Pesquisar</span></label>
+<div style="display: flex; gap: 8px; margin-top: 12px"><button class="chip" aria-selected="true">Todos</button><button class="chip">Combos</button><button class="chip">Burgers</button><button class="chip">Porções</button><button class="chip">Milk-shakes</button><button class="chip">Bebidas</button><button class="chip">Sobremesas</button></div>
+<div class="pg" style="margin-top: 14px">
+<div class="pc"><img src="img/combo-fumaca-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Combo Fumaça</span><span class="pc__r"><span class="pc__p n">R$ 62,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+62 pts</span></span></span></div>
+<div class="pc"><img src="img/combo-classico-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Combo Clássico</span><span class="pc__r"><span class="pc__p n">R$ 49,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+49 pts</span></span></span></div>
+<div class="pc"><img src="img/combo-smash-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Combo Smash</span><span class="pc__r"><span class="pc__p n">R$ 52,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+52 pts</span></span></span></div>
+<div class="pc"><img src="img/burger-fumaca-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Fumaça (o da casa)</span><span class="pc__r"><span class="pc__p n">R$ 44,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+44 pts</span></span></span></div>
+<div class="pc pc--on"><img src="img/burger-smash-sm.webp" alt=""><span class="pc__q n">2</span><span class="pc__b"><span class="pc__t">Smash duplo</span><span class="pc__r"><span class="pc__p n">R$ 36,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+36 pts</span></span></span></div>
+<div class="pc"><img src="img/burger-classico-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Clássico</span><span class="pc__r"><span class="pc__p n">R$ 34,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+34 pts</span></span></span></div>
+<div class="pc pc--on"><img src="img/burger-egg-sm.webp" alt=""><span class="pc__q n">1</span><span class="pc__b"><span class="pc__t">Egg bacon</span><span class="pc__r"><span class="pc__p n">R$ 41,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+41 pts</span></span></span></div>
+<div class="pc"><img src="img/burger-picanha-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Picanha trufado</span><span class="pc__r"><span class="pc__p n">R$ 54,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+54 pts</span></span></span></div>
+<div class="pc"><img src="img/burger-crispy-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Chicken crispy</span><span class="pc__r"><span class="pc__p n">R$ 38,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+38 pts</span></span></span></div>
+<div class="pc"><span class="pc__ph"><span class="ico ico--xl i-image"></span></span><span class="pc__b"><span class="pc__t">Veggie de grão-de-bico</span><span class="pc__r"><span class="pc__p n">R$ 36,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+36 pts</span></span></span></div>
+<div class="pc"><img src="img/burger-cheese-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Cheeseburger</span><span class="pc__r"><span class="pc__p n">R$ 29,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+29 pts</span></span></span></div>
+<div class="pc"><span class="pc__ph"><span class="ico ico--xl i-image"></span></span><span class="pc__b"><span class="pc__t">Monstro triplo</span><span class="pc__r"><span class="pc__p n">R$ 59,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+59 pts</span></span></span></div>
+<div class="pc"><img src="img/porcao-batata-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Batata frita</span><span class="pc__r"><span class="pc__p n">R$ 22,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+22 pts</span></span></span></div>
+<div class="pc"><img src="img/porcao-cheddar-bacon-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Batata cheddar e bacon</span><span class="pc__r"><span class="pc__p n">R$ 34,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+34 pts</span></span></span></div>
+<div class="pc"><img src="img/porcao-onion-sm.webp" alt=""><span class="pc__b"><span class="pc__t">Onion rings</span><span class="pc__r"><span class="pc__p n">R$ 29,90</span><span class="pts n"><span class="ico ico--xxs i-gift"></span>+29 pts</span></span></span></div>
+</div>
+</section>
+
+<section class="md" aria-label="Pedido" style="left: 1054px; top: 12px; width: 374px; bottom: 12px; z-index: 2; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 10px; padding: 18px 20px 14px; border-bottom: 1px solid var(--line)"><span class="ico ico--m i-shopping-cart"></span><span class="grow" style="font-size: 18px; font-weight: 700">Pedido</span><span class="n" style="font-size: 18px; font-weight: 700">R$ 160,50</span></div>
+<div style="flex: 1; min-height: 0; padding: 0 20px; overflow: hidden">
+<p class="lbl"><span class="ico ico--s i-user"></span>Cliente</p>
+<div style="display: flex; gap: 8px"><label class="search grow" style="height: 44px"><span class="ico ico--m i-search"></span><span>Buscar cliente</span></label><button class="btn" aria-label="Novo cliente" style="width: 44px; padding: 0"><span class="ico ico--s i-plus"></span></button></div>
+<p class="lbl">Tipo de atendimento</p>
+<div class="tp" role="radiogroup" aria-label="Tipo de atendimento"><button role="radio" aria-checked="false"><span class="ico i-store"></span>Balcão</button><button role="radio" aria-checked="true"><span class="ico i-utensils-crossed"></span>Mesa 6</button><button role="radio" aria-checked="false"><span class="ico i-bike"></span>Delivery</button><button role="radio" aria-checked="false"><span class="ico i-shopping-bag"></span>Retirada</button><button role="radio" aria-checked="false"><span class="ico i-hand-coins"></span>Fiado</button></div>
+<p class="lbl">Itens do pedido <span class="t3 n" style="font-weight: 500">5</span></p>
+<div class="list">
+<div class="it"><span class="grow"><span class="t1"><span class="n mutec">2×</span> Smash duplo</span><span class="t2 ell">Ao ponto · + Bacon extra · R$ 85,80</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">2</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="it"><span class="grow"><span class="t1"><span class="n mutec">1×</span> Egg bacon</span><span class="t2 ell">Bem passado · + Cheddar · R$ 46,90</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">1</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="it"><span class="grow"><span class="t1"><span class="n mutec">2×</span> Limonada suíça</span><span class="t2 ell">R$ 27,80</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">2</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+</div>
+<div style="display: flex; gap: 16px; margin-top: 14px"><a class="link" href="#">Desconto</a><a class="link" href="#">Observações do pedido</a></div>
+</div>
+<div style="padding: 14px 20px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between"><span style="font-size: 17px; font-weight: 700">Total</span><span class="n" style="font-size: 17px; font-weight: 700">R$ 160,50</span></div>
+<button class="btn btn--lg btn--pri btn--block">Enviar pedido<span class="kbd" style="background: rgb(255 255 255 / 22%); color: #fff">Ctrl+Enter</span></button>
+</div>
+</section>
+</div>
+
+</body>
+</html>

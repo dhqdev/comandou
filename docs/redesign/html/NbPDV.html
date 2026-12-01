@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NbPDV · Comandou</title>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.side__it{justify-content:flex-start}
+.side__it .side__chev{margin-left:auto;color:var(--text3)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.mc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:start;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);min-height:76px}
+.mc__t{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600}
+.mc__b{display:flex;gap:4px}
+.mc__b>span{width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;color:var(--text2)}
+.kc{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--sunken);overflow:hidden}
+.kc__h{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;font-size:14px;font-weight:600;background:var(--surface);border-bottom:1px solid var(--line)}
+.kc__b{display:flex;flex-direction:column;gap:8px;padding:8px}
+.oc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 10px 10px 12px;display:flex;flex-direction:column;gap:3px}
+.oc--late{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.oc__h{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.oc__h .t3{margin-left:auto;font-weight:500}
+.oc .btn{height:36px;font-size:14px;margin-top:6px}
+.kc--now{background:var(--surface)}
+.ag .oc{flex-direction:row;align-items:center;gap:8px;padding:10px}
+.ag .oc .btn{margin-top:0;flex:none;padding:0 10px}
+.ag .oc .grow>span{display:block}
+</style>
+
+</head>
+<body>
+
+<div class="cm" data-theme="claro" style="position: relative; width: 1440px; height: 900px; overflow: hidden; background: var(--bg)">
+
+<aside class="side" style="width: 264px; padding: 12px">
+<div class="side__brand"><img src="img/logo.webp" alt="" style="width: 32px; height: 32px; border-radius: 9px"><span class="grow ell">Fumaça Burger &amp; Co.</span><span class="ico ico--m i-panel-left" style="color: var(--text3)"></span></div>
+<span class="side__sec">Operação</span>
+<a class="side__it" href="NbPDV.html" aria-current="page"><span class="ico i-store"></span>PDV</a>
+<a class="side__it" href="#"><span class="ico i-clipboard-list"></span>Pedidos</a>
+<a class="side__it" href="NbSalao.html"><span class="ico i-layout-grid"></span>Salão</a>
+<a class="side__it" href="#"><span class="ico i-chef-hat"></span>Cozinha</a>
+<a class="side__it" href="#"><span class="ico i-wallet"></span>Caixa</a>
+<a class="side__it" href="#"><span class="ico i-truck"></span>Entregas</a>
+<span class="side__sec">Retaguarda</span>
+<a class="side__it" href="#"><span class="ico i-book-open"></span>Cardápio<span class="ico ico--s i-chevron-down side__chev"></span></a>
+<a class="side__it" href="#"><span class="ico i-boxes"></span>Estoque<span class="ico ico--s i-chevron-down side__chev"></span></a>
+<a class="side__it" href="#"><span class="ico i-building-2"></span>Gestão<span class="ico ico--s i-chevron-down side__chev"></span></a>
+</aside>
+<header class="topbar" style="left: 264px"><label class="search" style="width: 720px; height: 40px"><span class="ico ico--m i-search"></span><span class="grow">Pesquisar</span><span class="kbd">Ctrl K</span></label><span class="grow"></span><button class="ib" aria-label="Tema escuro"><span class="ico i-moon"></span></button></header>
+
+<div style="position: absolute; left: 286px; right: 20px; top: 80px; display: flex; align-items: center; gap: 10px">
+<label class="search" style="width: 400px"><span class="ico ico--m i-search"></span><span>Pesquisar</span></label>
+<span class="grow"></span>
+<button class="btn"><span class="ico ico--s i-volume-2"></span>Silenciar</button>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600" class="okc"><span class="sw" role="switch" aria-checked="true"><span></span></span>Loja aberta</span>
+<button class="btn"><span class="ico ico--s i-globe"></span>Loja online<span class="ico ico--s i-chevron-down"></span></button>
+<button class="btn btn--pri"><span class="ico ico--s i-plus-b"></span>Nova venda<span class="kbd" style="background: rgb(255 255 255 / 22%); color: #fff">F2</span></button>
+</div>
+
+<section class="box" style="position: absolute; left: 286px; right: 20px; top: 136px; height: 240px; padding: 14px 16px">
+<div style="display: flex; align-items: center; gap: 14px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Salão</h2><span class="t2 n"><span class="dot dot--ok"></span> 7 livres · <span class="dot dot--bad"></span> 6 ocupadas · <span class="dot" style="background: var(--warn)"></span> 2 pedindo a conta</span><span class="grow"></span><div class="seg" style="width: 220px; height: 40px"><button aria-selected="true" style="height: 34px">Mesas <span class="cnt n">13</span></button><button style="height: 34px">Comandas <span class="cnt n">6</span></button></div><button class="btn btn--sm">Recolher<span class="ico ico--xs i-chevron-up"></span></button></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px">
+<div class="mc"><span><span class="mc__t"><span class="dot dot--ok"></span>Mesa 1</span><span class="t2">Livre</span></span></div>
+<div class="mc"><span><span class="mc__t"><span class="dot dot--bad"></span>Mesa 2</span><b class="n">R$ 232,43</b><span class="t3 n" style="display: block">#52 · 1h05</span></span><span class="mc__b"><span><span class="ico ico--xs i-list-checks"></span></span><span><span class="ico ico--xs i-printer"></span></span></span></div>
+<div class="mc"><span><span class="mc__t"><span class="dot dot--ok"></span>Mesa 3</span><span class="t2">Livre</span></span></div>
+<div class="mc" style="border-color: var(--warn); background: var(--warnbg)"><span><span class="mc__t"><span class="dot" style="background: var(--warn)"></span>Mesa 4 <span class="t3 warnc" style="font-weight: 600">chamando</span></span><b class="n">R$ 76,67</b><span class="t3 n" style="display: block">#61 · 11 min</span></span><span class="mc__b"><span><span class="ico ico--xs i-list-checks"></span></span><span><span class="ico ico--xs i-printer"></span></span></span></div>
+<div class="mc"><span><span class="mc__t"><span class="dot dot--bad"></span>Mesa 5</span><b class="n">R$ 256,74</b><span class="t3 n" style="display: block">#12 · Família Rocha · 43 min</span></span><span class="mc__b"><span><span class="ico ico--xs i-list-checks"></span></span><span><span class="ico ico--xs i-printer"></span></span></span></div>
+<div class="mc"><span><span class="mc__t"><span class="dot dot--ok"></span>Mesa 6</span><span class="t2">Livre</span></span></div>
+<div class="mc"><span><span class="mc__t"><span class="dot" style="background: var(--warn)"></span>Mesa 7 <span class="t3 warnc" style="font-weight: 600">conta</span></span><b class="n">R$ 133,87</b><span class="t3 n" style="display: block">#44 · 56 min</span></span><span class="mc__b"><span><span class="ico ico--xs i-list-checks"></span></span><span><span class="ico ico--xs i-printer"></span></span></span></div>
+<div class="mc"><span><span class="mc__t"><span class="dot dot--ok"></span>Mesa 8</span><span class="t2">Livre</span></span></div>
+</div>
+</section>
+
+<section class="box" style="position: absolute; left: 286px; right: 20px; top: 390px; bottom: 16px; padding: 14px 16px">
+<div style="display: flex; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Pedidos</h2><span class="pill pill--brand n">13 ativos</span><span class="t2 n">Hoje <b style="color: var(--text)">56</b> concluídos · <b style="color: var(--text)">1</b> cancelado</span><span class="grow"></span><span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600"><span class="sw" role="switch" aria-checked="false"><span></span></span>Aceite automático</span><div class="seg" style="width: 200px; height: 40px"><button aria-selected="true" style="height: 34px">Compacto</button><button style="height: 34px">Completo</button></div><button class="btn btn--sm">Ver todos<span class="ico ico--xs i-chevron-right"></span></button></div>
+<div style="display: grid; grid-template-columns: 1.35fr repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; height: 410px">
+
+<section class="kc kc--now ag"><div class="kc__h"><span class="ico ico--s i-bell-ring"></span>Agora<span class="cnt cnt--brand n" style="margin-left: auto">4</span></div>
+<div class="kc__b">
+<div class="oc"><span class="grow"><span class="t1 n ell">#18583 quer cancelar</span><span class="t2 ell">Pediu pelo cardápio</span></span><button class="btn btn--danger">Ver</button></div>
+<div class="oc"><span class="grow"><span class="t1 ell">Mesa 4 chamando</span><span class="t2">Há 2 min</span></span><button class="btn">Atender</button></div>
+<div class="oc"><span class="grow"><span class="t1 ell">Pix da mesa 10</span><span class="t2 n ell">R$ 88,77</span></span><button class="btn">Conferir</button></div>
+<div class="oc"><span class="grow"><span class="t1 n ell">#18594 atrasado</span><span class="t2 ell">Mesa 5 · 18 min</span></span><button class="btn">Ver</button></div>
+</div></section>
+
+<section class="kc"><div class="kc__h">Em análise<span class="cnt cnt--brand n" style="margin-left: auto">2</span></div>
+<div class="kc__b">
+<div class="oc"><span class="oc__h">#18599 <span class="pill pill--brand" style="height: 20px; font-size: 11px">Online</span><span class="t3 n">5 min</span></span><span class="t2 n ell">R$ 80,60 · Ana Almeida</span><span style="display: flex; gap: 6px"><button class="btn btn--danger" aria-label="Recusar" style="width: 36px; padding: 0"><span class="ico ico--s i-x"></span></button><button class="btn btn--pri btn--grow"><span class="ico ico--xs i-check-b"></span>Aceitar</button></span></div>
+<div class="oc"><span class="oc__h">#18600 <span class="pill pill--brand" style="height: 20px; font-size: 11px">Online</span><span class="t3 n">4 min</span></span><span class="t2 n ell">R$ 56,80 · Bruno Hashimoto</span><span style="display: flex; gap: 6px"><button class="btn btn--danger" aria-label="Recusar" style="width: 36px; padding: 0"><span class="ico ico--s i-x"></span></button><button class="btn btn--ink btn--grow"><span class="ico ico--xs i-check-b"></span>Aceitar</button></span></div>
+</div></section>
+
+<section class="kc"><div class="kc__h">Em produção<span class="cnt n" style="margin-left: auto">6</span></div>
+<div class="kc__b">
+<div class="oc oc--late"><span class="oc__h">#18594<span class="t3 n badc" style="font-weight: 700">18 min</span></span><span class="t2 n ell">R$ 72,70 · Mesa 5</span><button class="btn"><span class="ico ico--xs i-check-b"></span>Pronto</button></div>
+<div class="oc"><span class="oc__h">#18595<span class="t3 n">13 min</span></span><span class="t2 n ell">R$ 108,70 · Mesa 2</span><button class="btn"><span class="ico ico--xs i-check-b"></span>Pronto</button></div>
+<div class="oc"><span class="oc__h">#18596 <span class="pill pill--brand" style="height: 20px; font-size: 11px">Online</span><span class="t3 n">11 min</span></span><span class="t2 n ell">R$ 95,60 · Carla Menezes</span><button class="btn"><span class="ico ico--xs i-check-b"></span>Pronto</button></div>
+</div></section>
+
+<section class="kc"><div class="kc__h">Prontos<span class="cnt n" style="margin-left: auto">3</span></div>
+<div class="kc__b">
+<div class="oc"><span class="oc__h">#18589<span class="t3 n">há 4 min</span></span><span class="t2 n ell">R$ 74,80 · Marina Costa</span><button class="btn"><span class="ico ico--xs i-check-b"></span>Entregue</button></div>
+<div class="oc"><span class="oc__h">#18590<span class="t3 n">há 2 min</span></span><span class="t2 n ell">R$ 36,90 · Senha 11</span><button class="btn"><span class="ico ico--xs i-check-b"></span>Entregue</button></div>
+<div class="oc"><span class="oc__h">#18591 <span class="pill pill--brand" style="height: 20px; font-size: 11px">Online</span><span class="t3 n">1 min</span></span><span class="t2 n ell">R$ 62,70 · Rafael Souza</span><button class="btn"><span class="ico ico--xs i-bike"></span>Saiu com…</button></div>
+</div></section>
+
+<section class="kc"><div class="kc__h">Saiu para entrega<span class="cnt n" style="margin-left: auto">2</span></div>
+<div class="kc__b">
+<div class="oc"><span class="oc__h">#18586<span class="t3 n">12 min</span></span><span class="t2 n ell">R$ 91,70 · Juliana Reis</span><span class="t3">com Marcos</span><button class="btn"><span class="ico ico--xs i-check-b"></span>Entregue</button></div>
+<div class="oc"><span class="oc__h">#18587<span class="t3 n">6 min</span></span><span class="t2 n ell">R$ 50,70 · Pedro Alves</span><span class="t3">com Diego</span><button class="btn"><span class="ico ico--xs i-check-b"></span>Entregue</button></div>
+</div></section>
+</div>
+</section>
+</div>
+
+</body>
+</html>

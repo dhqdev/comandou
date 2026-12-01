@@ -77,8 +77,13 @@ function useLiveList<T extends { id: string }>(
 }
 
 /** Chamados abertos das mesas (garçom, PDV e Salão). */
-export function useTableCalls(enabled = true) {
-  return useLiveList<TableCall>('/table-service/calls', enabled, (e) => e.type === 'table.call');
+export function useTableCalls(enabled = true, sound = true) {
+  return useLiveList<TableCall>(
+    '/table-service/calls',
+    enabled,
+    (e) => e.type === 'table.call',
+    sound,
+  );
 }
 
 /**

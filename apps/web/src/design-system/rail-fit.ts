@@ -50,7 +50,7 @@ export function fitRail(aside: HTMLElement | null, expanded: boolean) {
     else delete aside.dataset.fit;
   };
   const desktop =
-    typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 861px)').matches;
+    typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 1100px)').matches;
   if (!nav || !expanded || !desktop) return set(0);
   const current = Number(aside.dataset.fit ?? 0) || 0;
   const level = pickLevel(current, (n) => {

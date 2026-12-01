@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Proposta: Comandou no celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#b02a00}a:hover{color:#8a2100}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.n{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 72px 80px; background: #ffffff; color: #18181b; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; display: grid; grid-template-columns: minmax(0, 1fr) 452px; gap: 88px; -webkit-font-smoothing: antialiased">
+<div style="display: flex; flex-direction: column; gap: 26px; min-width: 0">
+<p style="margin: 0; font-size: 15px; font-weight: 600; color: #5d5d65">Comandou no celular · proposta de redesenho do PWA</p>
+<h1 style="margin: 0; font-size: 58px; line-height: 64px; font-weight: 700; letter-spacing: -0.03em">O que precisa de você,<br><span style="color: #7d7d85">a um toque do polegar.</span></h1>
+<p style="margin: 0; max-width: 700px; font-size: 19px; line-height: 30px; color: #5d5d65">Hoje o celular recebe a tela do computador espremida: faixas de controles antes do conteúdo, abas que quebram ou somem na borda, listas com 18 mil px de rolagem e botões de 30 px. A proposta é um app pensado para o turno: uma tela por tarefa, a próxima ação embaixo do dedo e uma rolagem só.</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; margin-top: 6px">
+<div style="padding: 20px 0; border-top: 1px solid rgb(24 24 27 / 10%); display: flex; gap: 14px">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #3f3f45; margin-top: 1px"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+<div><h3 style="margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600">O que precisa de você, primeiro</h3><p style="margin: 0; font-size: 15px; line-height: 22px; color: #5d5d65">A tela Hoje junta pedidos para aceitar, mesas chamando, Pix para conferir e atrasos, do mais urgente ao menos.</p></div>
+</div>
+<div style="padding: 20px 0; border-top: 1px solid rgb(24 24 27 / 10%); display: flex; gap: 14px">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #3f3f45; margin-top: 1px"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 15h18"/></svg>
+<div><h3 style="margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600">Ação embaixo do dedo</h3><p style="margin: 0; font-size: 15px; line-height: 22px; color: #5d5d65">O principal de cada tela mora na faixa de baixo, acima das abas. O topo só informa.</p></div>
+</div>
+<div style="padding: 20px 0; border-top: 1px solid rgb(24 24 27 / 10%); display: flex; gap: 14px">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #3f3f45; margin-top: 1px"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
+<div><h3 style="margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600">Uma rolagem só</h3><p style="margin: 0; font-size: 15px; line-height: 22px; color: #5d5d65">Nada rola dentro de outra coisa. Abas viram um seletor que cabe na largura; filtros vão para uma folha.</p></div>
+</div>
+<div style="padding: 20px 0; border-top: 1px solid rgb(24 24 27 / 10%); display: flex; gap: 14px">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #3f3f45; margin-top: 1px"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg>
+<div><h3 style="margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600">Listas que cabem na tela</h3><p style="margin: 0; font-size: 15px; line-height: 22px; color: #5d5d65">Um pedido por linha: 6 a 7 por tela, hoje 1 a 2. O detalhe abre numa folha que sobe de baixo.</p></div>
+</div>
+<div style="padding: 20px 0; border-top: 1px solid rgb(24 24 27 / 10%); display: flex; gap: 14px">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #3f3f45; margin-top: 1px"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.830l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
+<div><h3 style="margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600">Sempre sabe onde está</h3><p style="margin: 0; font-size: 15px; line-height: 22px; color: #5d5d65">Abas na base; tela de dentro desliza da direita e volta puxando da borda; folha sobe e desce puxando.</p></div>
+</div>
+<div style="padding: 20px 0; border-top: 1px solid rgb(24 24 27 / 10%); display: flex; gap: 14px">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #3f3f45; margin-top: 1px"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.990-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+<div><h3 style="margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600">Dedo grande, sem dúvida</h3><p style="margin: 0; font-size: 15px; line-height: 22px; color: #5d5d65">Tudo que se toca tem 44 px ou mais, e o que decide tem nome escrito, não só um ícone.</p></div>
+</div>
+</div>
+</div>
+<aside style="align-self: start; background: #f6f6f7; border-radius: 16px; padding: 32px; display: flex; flex-direction: column">
+<h2 style="margin: 0 0 8px; font-size: 17px; line-height: 24px; font-weight: 600">Como vamos saber que melhorou</h2>
+<div style="display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 16px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid rgb(24 24 27 / 8%)">
+<span class="n" style="font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">1 toque</span>
+<div><p style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">para aceitar um pedido, de qualquer aba</p><p style="margin: 2px 0 0; font-size: 13px; line-height: 19px; color: #5d5d65">Hoje: abrir o PDV, rolar até o quadro e acertar um botão de 30 px.</p></div>
+</div>
+<div style="display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 16px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid rgb(24 24 27 / 8%)">
+<span class="n" style="font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">1 toque</span>
+<div><p style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">para começar uma venda</p><p style="margin: 2px 0 0; font-size: 13px; line-height: 19px; color: #5d5d65">O botão Vender fica no meio das abas, em todas as telas de cima.</p></div>
+</div>
+<div style="display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 16px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid rgb(24 24 27 / 8%)">
+<span class="n" style="font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">6 a 7</span>
+<div><p style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">pedidos por tela na lista</p><p style="margin: 2px 0 0; font-size: 13px; line-height: 19px; color: #5d5d65">Hoje: 1 a 2. Cada pedido vira uma ficha de ~260 px e a lista do dia passa de 18 mil px.</p></div>
+</div>
+<div style="display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 16px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid rgb(24 24 27 / 8%)">
+<span class="n" style="font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">2 toques</span>
+<div><p style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">no máximo para chegar a qualquer área</p><p style="margin: 2px 0 0; font-size: 13px; line-height: 19px; color: #5d5d65">Menu com uma área por quadrado e abas que cada pessoa escolhe.</p></div>
+</div>
+<div style="display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 16px; align-items: baseline; padding: 16px 0">
+<span class="n" style="font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">44 px</span>
+<div><p style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">o menor alvo de toque</p><p style="margin: 2px 0 0; font-size: 13px; line-height: 19px; color: #5d5d65">Hoje: aceitar e recusar têm 30 px, só com ícone.</p></div>
+</div>
+<div style="margin-top: 12px; padding-top: 20px; border-top: 1px solid rgb(24 24 27 / 12%)">
+<h3 style="margin: 0 0 6px; font-size: 15px; line-height: 22px; font-weight: 600">O que fica igual</h3>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: #5d5d65">Tokens e cores do Comandou, laranja só no principal, Inter, claro e escuro em azul-ardósia, molas rápidas de até 300 ms, nada de gradiente ou vidro. Muda o jeito de navegar e de organizar cada tela.</p>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

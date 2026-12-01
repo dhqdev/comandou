@@ -138,6 +138,8 @@ test('entregador: só as corridas, localização obrigatória, conclui com o có
   const run = moto.locator('.run', {
     has: moto.locator('.run__num', { hasText: `#${order.number}` }),
   });
+  // Redesenho de 30/11: primeiro Cheguei no endereço, depois Entreguei.
+  await run.getByRole('button', { name: 'Cheguei no endereço' }).click();
   await run.getByRole('button', { name: 'Entreguei' }).click();
   await run.getByLabel('Código de entrega').fill(code === '0000' ? '1111' : '0000');
   await run.getByRole('button', { name: 'Confirmar entrega' }).click();

@@ -574,3 +574,77 @@
     animation: none;
   }
 }
+
+/* =============================================================== Entrar com PIN (30/11)
+ * Quem já usou o aparelho aparece primeiro (tocar no nome pede o PIN), teclas de 64 px e
+ * "Esqueci" e Apagar no lugar de sempre. */
+.login-who {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.login-who__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.login-who__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.login-who__p {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-md);
+  cursor: pointer;
+}
+.login-who__p[aria-checked='true'] {
+  color: var(--cm-text);
+  font-weight: 650;
+}
+.login-who__av {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  transition: box-shadow var(--cm-dur) var(--cm-ease);
+}
+.login-who__av--other {
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  font-size: 24px;
+  font-weight: 400;
+}
+.login-who__p[aria-checked='true'] .login-who__av {
+  box-shadow:
+    0 0 0 3px var(--cm-bg),
+    0 0 0 5px var(--cm-brand-500);
+}
+.pinpad__label {
+  margin: 0 0 6px;
+  text-align: center;
+  color: var(--cm-text-muted);
+}
+.pinpad__key--forgot {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--cm-brand-700) !important;
+  font-size: var(--cm-text-md) !important;
+  font-weight: 600 !important;
+}

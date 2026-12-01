@@ -368,6 +368,22 @@ function RunCard({
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<'idle' | 'code' | 'fail'>('idle');
+  // "Cheguei no endereço" fica guardado no aparelho (sobrevive a recarregar a tela).
+  const [arrived, setArrived] = useState(() => {
+    try {
+      return sessionStorage.getItem(`cm-arrived:${d.id}`) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const markArrived = (id: string) => {
+    setArrived(true);
+    try {
+      sessionStorage.setItem(`cm-arrived:${id}`, '1');
+    } catch {
+      /* sem armazenamento: vale só nesta tela */
+    }
+  };
   const [reason, setReason] = useState('');
   const [code, setCode] = useState('');
   const toCollect = d.paymentStatus !== 'paid' && toCents(d.balance) > 0;
@@ -449,6 +465,37 @@ function RunCard({
           </div>
         )}
       </section>
+
+      {/* Redesenho de 30/11: Ligar, WhatsApp e Rota em botões de 56 px com o nome. */}
+      <div className="run__big" role="group" aria-label="Contato e rota">
+        {d.customerPhone && (
+          <a className="run__bigbtn" href={`tel:${digits(d.customerPhone)}`}>
+            <Phone size={22} aria-hidden />
+            Ligar
+          </a>
+        )}
+        {d.customerPhone && (
+          <a
+            className="run__bigbtn"
+            href={`https://wa.me/${waPhone(d.customerPhone)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <MessageCircle size={22} aria-hidden />
+            WhatsApp
+          </a>
+        )}
+        <a
+          className="run__bigbtn"
+          href={navUrl(nav, d)}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => onNav(nav)}
+        >
+          <Navigation size={22} aria-hidden />
+          Rota
+        </a>
+      </div>
 
       <a
         className="run__addr"
@@ -603,17 +650,25 @@ function RunCard({
           >
             Não consegui
           </Button>
-          <Button
-            variant="success"
-            size="lg"
-            icon={<KeyRound size={18} />}
-            onClick={() => {
-              setCode('');
-              setStep('code');
-            }}
-          >
-            Entreguei
-          </Button>
+          {/* Primeiro "Cheguei no endereço" (o cliente fica sabendo pela tela do pedido que o
+              entregador está na porta), depois "Entreguei" com o código. */}
+          {arrived ? (
+            <Button
+              variant="success"
+              size="lg"
+              icon={<KeyRound size={18} />}
+              onClick={() => {
+                setCode('');
+                setStep('code');
+              }}
+            >
+              Entreguei
+            </Button>
+          ) : (
+            <Button size="lg" icon={<MapPin size={18} />} onClick={() => markArrived(d.id)}>
+              Cheguei no endereço
+            </Button>
+          )}
         </div>
       )}
     </article>

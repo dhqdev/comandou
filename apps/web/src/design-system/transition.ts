@@ -48,12 +48,44 @@ const skip = () =>
   // janela aberta por cima: a troca acontece por trás dela, sem foto
   !!document.querySelector('dialog[open]');
 
+/** Troca de tela que vai acontecer: o React ainda não desenhou a nova (a antiga está no DOM). */
+export interface ScreenChange {
+  action: 'PUSH' | 'POP' | 'REPLACE';
+  from: { pathname: string; key: string };
+  to: { pathname: string; key: string };
+}
+const before = new Set<(c: ScreenChange) => void>();
+/**
+ * Avisa antes de o React trocar a tela (pilha de telas de dentro, screen-stack.ts): é a última hora
+ * em que a tela antiga ainda está no DOM para ser fotografada. Devolve o "desligar".
+ */
+export function onBeforeScreenChange(fn: (c: ScreenChange) => void): () => void {
+  before.add(fn);
+  return () => before.delete(fn);
+}
+
 const listen = appHistory.listen.bind(appHistory);
 appHistory.listen = (fn) => {
   let last = appHistory.location.pathname;
+  let lastKey = appHistory.location.key;
   return listen((update) => {
     const moved = update.location.pathname !== last;
+    if (moved && before.size) {
+      const change: ScreenChange = {
+        action: update.action as ScreenChange['action'],
+        from: { pathname: last, key: lastKey },
+        to: { pathname: update.location.pathname, key: update.location.key },
+      };
+      for (const b of before) {
+        try {
+          b(change);
+        } catch {
+          /* quem escuta não pode travar a navegação */
+        }
+      }
+    }
     last = update.location.pathname;
+    lastKey = update.location.key;
     if (!moved || update.action === 'REPLACE' || skip()) return fn(update);
     const root = document.documentElement;
     root.dataset.nav = update.action === 'POP' ? 'pop' : 'push';

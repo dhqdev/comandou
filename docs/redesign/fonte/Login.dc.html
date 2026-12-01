@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Entrar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.who{display:flex;gap:14px;justify-content:center}
+.who>button{width:70px;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;line-height:16px;font-weight:600;color:var(--text2)}
+.who .av{width:56px;height:56px;border-radius:28px;font-size:18px}
+.who [aria-checked="true"]{color:var(--text)}
+.who [aria-checked="true"] .av{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--btn)}
+.dots{display:flex;gap:16px;justify-content:center}
+.dots>span{width:16px;height:16px;border-radius:8px;border:2px solid var(--bline)}
+.dots>span[data-on="1"]{background:var(--text);border-color:var(--text)}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.keys>button{height:64px;border-radius:16px;border:0;background:var(--surface);box-shadow:var(--lift);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center}
+.keys>.k0{background:transparent;box-shadow:none;font-size:14px;color:var(--ink)}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 52px">
+<img src="/_blob/f14ba16cd57e7c2b5175dabea0971ee9" alt="" style="width: 48px; height: 48px; border-radius: 14px">
+<p style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 600">Fumaça Burger &amp; Co.</p>
+</div>
+
+<h1 style="margin: 30px 0 18px; text-align: center; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em">Quem está entrando?</h1>
+<div class="who" role="radiogroup" aria-label="Pessoas deste aparelho">
+<button role="radio" aria-checked="false"><span class="av av--soft">TF</span>Thiago</button>
+<button role="radio" aria-checked="true"><span class="av" style="background: #0b7f76">PA</span>Paula</button>
+<button role="radio" aria-checked="false"><span class="av" style="background: #6d4fc4">RO</span>Ruan</button>
+<button role="radio" aria-checked="false"><span class="av" style="background: var(--sunken); color: var(--text2)"><span class="ico i-plus"></span></span>Outra</button>
+</div>
+
+<p class="t2" style="margin: 30px 0 14px; text-align: center">PIN da Paula</p>
+<div class="dots" aria-label="2 de 4 números"><span data-on="1"></span><span data-on="1"></span><span data-on="0"></span><span data-on="0"></span></div>
+
+<div class="keys" style="margin: 34px 28px 0">
+<button>1</button><button>2</button><button>3</button>
+<button>4</button><button>5</button><button>6</button>
+<button>7</button><button>8</button><button>9</button>
+<button class="k0">Esqueci</button><button>0</button><button aria-label="Apagar" style="background: transparent; box-shadow: none"><span class="ico ico--l i-delete"></span></button>
+</div>
+
+<p style="margin: 22px 0 0; text-align: center"><a class="link" href="#">Entrar com e-mail e senha</a></p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

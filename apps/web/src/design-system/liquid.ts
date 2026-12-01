@@ -1,5 +1,4 @@
 import { RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { spring, SPRINGS } from './spring';
 
 /**
  * Abrir e fechar janelas: simples e rápido.
@@ -52,12 +51,13 @@ export const canAnimate = (el: Element | null | undefined) =>
   typeof matchMedia === 'function' &&
   !media('(prefers-reduced-motion: reduce)');
 
-/** Molas (spring.ts): a janela estica e assenta; a folha sobe sem pulo. */
-const smooth = () => spring(...SPRINGS.smooth);
 /** Volta para dentro do botão: acelera no fim, como se fosse sugada. */
 const CLOSE_EASE = 'cubic-bezier(.4, 0, .2, 1)';
-/** Curva das folhas do iOS. */
+/** Curva das folhas do iOS (--cm-spring-smooth). */
 const SHEET_EASE = 'cubic-bezier(.32, .72, 0, 1)';
+/** Folha: abre em 300 ms e fecha em 200 ms (redesenho de 30/11). */
+const SHEET_OPEN_MS = 300;
+const SHEET_CLOSE_MS = 200;
 
 /** Folha (ocupa a largura toda da tela, presa embaixo): celular e tablet em pé. */
 const isSheetBox = (r: DOMRect) => r.width >= innerWidth - 2;
@@ -71,15 +71,16 @@ function morphIn(d: HTMLElement, m: Morph, onDone: () => void) {
   const to = d.getBoundingClientRect();
   if (!to.width || !to.height) return onDone();
   const sheet = isSheetBox(to);
+  // Folha (redesenho de 30/11): sobe inteira de baixo (translateY 104% → 0) em 300 ms, só com
+  // transform; a única opacidade é a do véu escuro atrás (::backdrop, em liquid.css).
   const shape = d.animate(
-    [
-      { transform: sheet ? `translateY(${Math.min(to.height, 140)}px)` : 'scale(.98)' },
-      { transform: 'none' },
-    ],
-    sheet ? smooth() : { duration: 120, easing: 'ease-out' },
+    [{ transform: sheet ? 'translateY(104%)' : 'scale(.98)' }, { transform: 'none' }],
+    sheet ? { duration: SHEET_OPEN_MS, easing: SHEET_EASE } : { duration: 120, easing: 'ease-out' },
   );
-  const fade = d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, easing: 'ease-out' });
-  m.anims = [shape, fade];
+  const fade = sheet
+    ? null
+    : d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, easing: 'ease-out' });
+  m.anims = fade ? [shape, fade] : [shape];
   shape.onfinish = () => {
     m.anims = [];
     onDone();
@@ -150,11 +151,11 @@ function morphOut(d: HTMLElement, m: Morph, done: () => void) {
         { transform: cur === 'none' ? 'none' : cur },
         { transform: `translateY(${innerHeight - to.top + 24}px)` },
       ],
-      { duration: 160, easing: SHEET_EASE, fill: 'forwards' },
+      { duration: SHEET_CLOSE_MS, easing: SHEET_EASE, fill: 'forwards' },
     );
     m.anims.push(down);
-    backdrop([{ opacity: 1 }, { opacity: 0 }], 160);
-    m.timer = window.setTimeout(done, 150);
+    backdrop([{ opacity: 1 }, { opacity: 0 }], SHEET_CLOSE_MS);
+    m.timer = window.setTimeout(done, SHEET_CLOSE_MS - 10);
     return;
   }
   // Fecha no lugar, esmaecendo.

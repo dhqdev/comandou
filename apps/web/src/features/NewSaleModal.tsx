@@ -30,7 +30,17 @@ import {
   Check as CheckIcon,
 } from 'lucide-react';
 import { ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Alert, Button, TextField, showLiquid, useToast, Skeleton } from '../design-system';
+import {
+  Alert,
+  Button,
+  PHONE_MQ,
+  Segmented,
+  TextField,
+  showLiquid,
+  useMedia,
+  useToast,
+  Skeleton,
+} from '../design-system';
 import { useCan } from '../app/auth';
 import { api, ApiError } from '../lib/api';
 import { useRealtime } from '../lib/realtime';
@@ -45,7 +55,7 @@ import { CustomerPicker, type OrderCustomer } from './CustomerPicker';
 import { perkQuote, SalePerks, type SalePerk } from './SalePerks';
 import type { PinReward } from './CustomerPin';
 import { WeighForm } from './WeighForm';
-import { SaleSplit, splitVars, useSaleSplit } from './sale-split';
+import { splitVars, useSaleSplit } from './sale-split';
 import { groupNeed } from '../waiter/item-editor';
 import { addDays, dayKey, joinLocal } from '../pages/agenda/agenda-utils';
 import type { DiningTable, MenuCategory, MenuProduct, Order } from '../lib/types';
@@ -101,6 +111,14 @@ function fiadoIssue(f: FiadoDraft, customer: OrderCustomer): string | null {
   return null;
 }
 
+/** Tipo de atendimento no seletor do celular (cabe em 4 partes na largura). */
+const PHONE_TYPE: Record<OrderChannel, string> = {
+  counter: 'Balcão',
+  table: 'Mesa',
+  pickup: 'Retirada',
+  delivery: 'Entrega',
+};
+
 /** Preço de exibição calculado no cliente; o servidor recalcula e é a fonte oficial. */
 function unitCents(p: MenuProduct, optionIds: string[]) {
   return toCents(p.price) + optionsTotalCents(p.optionGroups, optionIds);
@@ -134,6 +152,12 @@ export function NewSaleModal({
   const searchRef = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState<MenuCategory[] | null>(null);
   const [tables, setTables] = useState<DiningTable[]>([]);
+  /** Celular: a sacola (itens, cliente, tipo e o Lançar) abre numa folha por cima da grade. */
+  const phone = useMedia(PHONE_MQ);
+  const [bag, setBag] = useState(false);
+  useEffect(() => {
+    if (!open) setBag(false);
+  }, [open]);
   /** null = todas as categorias. */
   const [cat, setCat] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -375,6 +399,17 @@ export function NewSaleModal({
     cart.length > 0 && !needsTable && !needsAddress && !fiadoProblem && !perkProblem && total >= 0;
   const freeOrSame = tables.filter((t) => t.active);
   const tablesLabelId = useId();
+  const inCart = (id: string) =>
+    cart.reduce(
+      (n, l) => (l.product.id === id ? n + (l.product.soldByWeight ? 1 : l.quantity) : n),
+      0,
+    );
+  const tableLabel =
+    preset?.label?.replace(/^Mesa /, '') ?? tables.find((t) => t.id === tableId)?.label;
+  const sendLabel =
+    channel === 'table' && tableLabel
+      ? `Lançar na mesa ${tableLabel} · ${brl(fromCents(Math.max(0, total)))}`
+      : `Lançar pedido · ${brl(fromCents(Math.max(0, total)))}`;
 
   async function submit() {
     // Trava contra toque duplo: o estado `busy` só chega na próxima renderização.
@@ -452,6 +487,450 @@ export function NewSaleModal({
 
   if (!open) return null;
   const title = preset?.label ? `Novo pedido — ${preset.label}` : 'Nova venda';
+  const itemsSection = (
+    <section className="nsale__items" aria-label="Itens do pedido">
+      <header className="nsale__items-head">
+        <h3>Itens do pedido</h3>
+        {cart.length > 0 && (
+          <>
+            <span className="nsale__items-count">
+              {itemCount} {itemCount === 1 ? 'item' : 'itens'}
+            </span>
+            <span className="nsale__items-sum cm-num">{brl(fromCents(subtotal))}</span>
+          </>
+        )}
+      </header>
+      {cart.length === 0 ? (
+        <div className="nsale__empty">
+          <Frown size={28} aria-hidden />
+          <strong>Nenhum item adicionado</strong>
+          <span>Busque um produto ou toque nele na grade acima.</span>
+        </div>
+      ) : (
+        <div className="nsale__table" role="table" aria-label="Itens do pedido">
+          <div className="nsale__row nsale__row--head" role="row">
+            <span role="columnheader" className="nsale__c-qty">
+              Qtd
+            </span>
+            <span role="columnheader" className="nsale__c-prod">
+              Produto
+            </span>
+            <span role="columnheader" className="nsale__c-unit">
+              Unitário
+            </span>
+            <span role="columnheader" className="nsale__c-sum">
+              Total
+            </span>
+            <span role="columnheader" className="nsale__c-del">
+              <span className="cm-sr-only">Remover</span>
+            </span>
+          </div>
+          {cart.map((l) => {
+            const unit = unitCents(l.product, l.optionIds);
+            const free = l.uid === freeUid;
+            const opts = l.product.optionGroups
+              .flatMap((g) => g.options)
+              .filter((o) => l.optionIds.includes(o.id));
+            const perUnit = `${brl(fromCents(unit))}${l.product.soldByWeight ? '/kg' : ''}`;
+            return (
+              <div key={l.uid} className="nsale__row" role="row">
+                <span role="cell" className="nsale__c-qty">
+                  {l.product.soldByWeight ? (
+                    <button
+                      type="button"
+                      className="nsale__weight"
+                      aria-label={`Peso de ${l.product.name}: ${qtyLabel(l.quantity, 'kg')}. Alterar`}
+                      onClick={() =>
+                        setWeighing({ product: l.product, optionIds: l.optionIds, line: l })
+                      }
+                    >
+                      <Scale size={14} aria-hidden /> {qtyLabel(l.quantity, 'kg')}
+                    </button>
+                  ) : (
+                    <span className="nsale__step">
+                      <button
+                        type="button"
+                        aria-label="Diminuir"
+                        onClick={() =>
+                          setLine(l, l.quantity > 1 ? { quantity: l.quantity - 1 } : null)
+                        }
+                      >
+                        <Minus size={14} />
+                      </button>
+                      <b>{l.quantity}</b>
+                      <button
+                        type="button"
+                        aria-label="Aumentar"
+                        onClick={() => setLine(l, { quantity: l.quantity + 1 })}
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </span>
+                  )}
+                </span>
+                <span role="cell" className="nsale__c-prod nsale__prod">
+                  <strong title={l.product.name}>{l.product.name}</strong>
+                  {free && (
+                    <span className="nsale__free">
+                      <Gift size={12} aria-hidden />
+                      {l.product.soldByWeight ? 'Grátis' : '1 grátis'} pela recompensa
+                    </span>
+                  )}
+                  {opts.length > 0 && (
+                    <span className="nsale__opts">{opts.map((o) => o.name).join(' · ')}</span>
+                  )}
+                  <label className="nsale__note">
+                    <Pencil size={14} aria-hidden />
+                    <input
+                      placeholder="Observação (ex.: sem cebola)"
+                      aria-label={`Observação de ${l.product.name}`}
+                      value={l.notes}
+                      maxLength={200}
+                      onChange={(e) => setLine(l, { notes: e.target.value })}
+                    />
+                  </label>
+                </span>
+                <span role="cell" className="nsale__c-unit cm-num">
+                  {perUnit}
+                </span>
+                <span role="cell" className="nsale__c-sum">
+                  <b className="cm-num">{brl(fromCents(multiplyCents(unit, l.quantity)))}</b>
+                  {(l.product.soldByWeight || l.quantity !== 1) && (
+                    <small className="nsale__each cm-num">
+                      {l.product.soldByWeight ? perUnit : `${l.quantity} × ${perUnit}`}
+                    </small>
+                  )}
+                </span>
+                <span role="cell" className="nsale__c-del">
+                  <button
+                    type="button"
+                    className="nsale__del"
+                    aria-label="Remover item"
+                    title="Remover item"
+                    onClick={() => setLine(l, null)}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+  const sideSection = (
+    <aside className="nsale__side" aria-label="Dados do pedido">
+      <header className="nsale__side-head">
+        <ShoppingCart size={20} aria-hidden />
+        <strong>Pedido</strong>
+        <span className="cm-num">{brl(fromCents(Math.max(0, total)))}</span>
+      </header>
+
+      <div className="nsale__side-body">
+        <div className="nsale__group">
+          <span className="nsale__label">
+            <User size={16} aria-hidden /> Cliente
+          </span>
+          {/* Fiado: o cliente é escolhido no próprio quadro do fiado, logo abaixo. */}
+          {!fiado && <CustomerPicker value={customer} onChange={setCustomer} />}
+          {fiado && (
+            <p className="cm-hint">
+              {customer.name ? customer.name : 'Escolha o cliente no quadro do fiado.'}
+            </p>
+          )}
+          {canPerks && (
+            <SalePerks
+              customer={customer}
+              onCustomer={setCustomer}
+              perk={perk}
+              onPerk={choosePerk}
+            />
+          )}
+          {!fiado &&
+            !customer.id &&
+            (channel === 'delivery' || channel === 'pickup' || customer.phone) && (
+              <TextField
+                label="Telefone"
+                value={customer.phone}
+                onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
+                maxLength={30}
+                inputMode="tel"
+              />
+            )}
+        </div>
+
+        <div className="nsale__group">
+          <span className="nsale__label">Tipo de atendimento</span>
+          <div className="nsale__types" role="radiogroup" aria-label="Tipo de atendimento">
+            {ORDER_CHANNELS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={channel === c && !fiado}
+                className="nsale__type"
+                disabled={!!preset?.tabId && c !== 'table'}
+                onClick={() => {
+                  setChannel(c);
+                  setFiado(null);
+                }}
+              >
+                {CHANNEL_ICON[c]}
+                {CHANNEL_LABELS[c]}
+              </button>
+            ))}
+            {canFiado && !preset?.tabId && !preset?.tableId && (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!!fiado}
+                className="nsale__type"
+                onClick={() => {
+                  setChannel('counter');
+                  setFiado((f) => f ?? newFiado());
+                }}
+              >
+                <HandCoins size={20} />
+                Fiado
+              </button>
+            )}
+          </div>
+          {fiado && (
+            <div className="nsale__fiado">
+              {/* Quem deve: o cliente do cadastro (traz o nome e o WhatsApp) ou um nome escrito
+                  (0.285, David: "uma opção para escolher o cliente"). */}
+              <div className="cm-field">
+                <span className="cm-label">Quem está devendo</span>
+                <CustomerPicker
+                  value={customer}
+                  onChange={(c) => {
+                    setCustomer(c);
+                    setFiado({ ...fiado, name: '', phone: '' });
+                  }}
+                />
+              </div>
+              <TextField
+                label="WhatsApp de quem deve"
+                type="tel"
+                inputMode="tel"
+                placeholder="(11) 91234-5678"
+                value={fiado.phone || customer.phone}
+                onChange={(e) => setFiado({ ...fiado, phone: e.target.value })}
+              />
+              <div className="nsale__fiado-when">
+                <TextField
+                  label="Dia para pagar"
+                  type="date"
+                  value={fiado.day}
+                  min={dayKey(new Date())}
+                  onChange={(e) => setFiado({ ...fiado, day: e.target.value })}
+                />
+                <TextField
+                  label="Hora da cobrança"
+                  type="time"
+                  value={fiado.time}
+                  onChange={(e) => setFiado({ ...fiado, time: e.target.value })}
+                />
+              </div>
+              <p className="cm-hint">
+                Vai para a sua Agenda pessoal com a tag Fiado. No dia e hora, o WhatsApp do
+                restaurante manda a cobrança para o cliente (se ainda não tiver pago).
+              </p>
+            </div>
+          )}
+          {channel === 'table' && !preset?.tabId && (
+            <div className="nsale__tables-wrap">
+              <span className="nsale__label" id={tablesLabelId}>
+                Mesa
+              </span>
+              {freeOrSame.length === 0 ? (
+                <p className="cm-hint">Nenhuma mesa cadastrada. Crie as mesas no Salão.</p>
+              ) : (
+                <div className="nsale__tables" role="radiogroup" aria-labelledby={tablesLabelId}>
+                  {freeOrSame.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={tableId === t.id}
+                      aria-label={`Mesa ${t.label} ${t.tabId ? 'ocupada' : 'livre'}`}
+                      className="nsale__tbl"
+                      data-busy={t.tabId ? 'true' : undefined}
+                      onClick={() => setTableId(t.id)}
+                    >
+                      <span className="nsale__tbl-name">{t.label}</span>
+                      <span className="nsale__tbl-state">{t.tabId ? 'Ocupada' : 'Livre'}</span>
+                      {t.tabId && <span className="nsale__tbl-total">{brl(t.tabTotal)}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {channel === 'delivery' && (
+            <>
+              <AddressQuick value={address} onChange={setAddress} />
+              <TextField
+                label="Taxa de entrega"
+                value={deliveryFee}
+                onChange={(e) => setDeliveryFee(e.target.value)}
+                inputMode="decimal"
+                placeholder="0,00"
+                error={
+                  deliveryFee && !parseBrlInput(deliveryFee) ? 'Use o formato 5,00' : undefined
+                }
+              />
+            </>
+          )}
+        </div>
+
+        {/* Itens do pedido no painel (tablet e notebook): o olho não pula entre dois lugares. */}
+        {!phone && itemsSection}
+        <div className="nsale__group">
+          <TextField
+            label="Desconto"
+            value={discount}
+            onChange={(e) => setDiscount(e.target.value)}
+            inputMode="decimal"
+            placeholder="0,00"
+            hint="Acima de 10% exige gerente"
+            error={discount && !parseBrlInput(discount) ? 'Use o formato 5,00' : undefined}
+          />
+          <label className="cm-field">
+            <span className="cm-label">Observações do pedido</span>
+            <textarea
+              className="cm-input nsale__notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={500}
+              rows={3}
+            />
+          </label>
+        </div>
+      </div>
+
+      <footer className="nsale__foot">
+        <dl className="totals">
+          {(discountCents > 0 || perkInfo.discountCents > 0 || feeCents > 0) && (
+            <>
+              <dt>Subtotal</dt>
+              <dd>{brl(fromCents(subtotal))}</dd>
+            </>
+          )}
+          {discountCents > 0 && (
+            <>
+              <dt>Desconto</dt>
+              <dd>− {brl(fromCents(discountCents))}</dd>
+            </>
+          )}
+          {perk && perkInfo.discountCents > 0 && (
+            <>
+              <dt>
+                {perk.kind === 'reward'
+                  ? `Recompensa: ${perk.reward.name}`
+                  : `Cupom ${perk.coupon.code}`}
+              </dt>
+              <dd>
+                {perkInfo.freeDelivery
+                  ? 'Entrega grátis'
+                  : `− ${brl(fromCents(perkInfo.discountCents))}`}
+              </dd>
+            </>
+          )}
+          {feeCents > 0 && (
+            <>
+              <dt>Entrega</dt>
+              <dd>{brl(fromCents(feeCents))}</dd>
+            </>
+          )}
+          <dt className="totals__grand">Total</dt>
+          <dd className="totals__grand">{brl(fromCents(Math.max(0, total)))}</dd>
+        </dl>
+        {error && <Alert tone="danger">{error}</Alert>}
+        {(needsTable || needsAddress || fiadoProblem || perkProblem) &&
+          (cart.length > 0 || perkInfo.missing) && (
+            <p className="nsale__need">
+              {needsTable
+                ? 'Escolha a mesa para enviar.'
+                : needsAddress
+                  ? 'Informe o endereço de entrega.'
+                  : (fiadoProblem ?? perkProblem)}
+              {!needsTable &&
+                !needsAddress &&
+                !fiadoProblem &&
+                perkInfo.missing &&
+                perk?.kind === 'reward' && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => addRewardItem(perk.reward)}
+                    >
+                      Colocar no pedido
+                    </button>
+                  </>
+                )}
+            </p>
+          )}
+        <Button size="lg" block loading={busy} disabled={!canSubmit} onClick={submit}>
+          {fiado ? 'Vender fiado' : phone ? sendLabel : 'Enviar pedido'}{' '}
+          <kbd className="kbd nsale__kbd">Ctrl+Enter</kbd>
+        </Button>
+      </footer>
+    </aside>
+  );
+  const phoneBag = (
+    <>
+      {cart.length > 0 && (
+        <button
+          type="button"
+          className="nsale__bagbar"
+          data-hidden={bag || undefined}
+          onClick={() => setBag(true)}
+        >
+          <ShoppingCart size={20} aria-hidden />
+          <span className="nsale__bagbar-t">Ver sacola</span>
+          <span className="nsale__bagbar-n">{itemCount}</span>
+          <span className="nsale__bagbar-sum cm-money">{brl(fromCents(Math.max(0, total)))}</span>
+        </button>
+      )}
+      <div className="nsale__bag" data-open={bag || undefined} inert={!bag}>
+        <button
+          type="button"
+          className="nsale__bag-veil"
+          aria-label="Fechar a sacola"
+          tabIndex={-1}
+          onClick={() => setBag(false)}
+        />
+        <div className="nsale__bag-sheet" role="group" aria-label="Sacola">
+          <header className="nsale__bag-head">
+            <span className="nsale__bag-grab" aria-hidden />
+            <div className="nsale__bag-titles">
+              <h3>Sacola</h3>
+              <span>
+                {itemCount} {itemCount === 1 ? 'item' : 'itens'}
+                {channel === 'table' && tableLabel ? ` · Mesa ${tableLabel}` : ''}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="nsale__bag-x"
+              aria-label="Fechar a sacola"
+              onClick={() => setBag(false)}
+            >
+              <X size={18} />
+            </button>
+          </header>
+          <div className="nsale__bag-body">
+            {itemsSection}
+            {sideSection}
+          </div>
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <dialog
@@ -511,6 +990,25 @@ export function NewSaleModal({
           </button>
         </header>
 
+        {phone && (
+          <Segmented
+            label="Tipo de atendimento"
+            block
+            className="nsale__ptype"
+            value={channel}
+            onChange={(c) => {
+              setChannel(c);
+              setFiado(null);
+              if (c === 'table' && !tableId && !preset?.tabId) setBag(true);
+            }}
+            options={ORDER_CHANNELS.map((c) => ({
+              value: c,
+              label: c === 'table' && tableLabel ? `Mesa ${tableLabel}` : PHONE_TYPE[c],
+              icon: CHANNEL_ICON[c],
+              disabled: !!preset?.tabId && c !== 'table',
+            }))}
+          />
+        )}
         <label className="nsale__search">
           <Search size={18} aria-hidden />
           <input
@@ -570,10 +1068,21 @@ export function NewSaleModal({
                 key={p.id}
                 type="button"
                 className="nsale__tile"
+                data-in={inCart(p.id) > 0 || undefined}
                 disabled={p.soldOut}
                 onClick={() => choose(p)}
               >
                 <span className="nsale__photo">
+                  {inCart(p.id) > 0 && (
+                    <span className="nsale__count" aria-label={`${inCart(p.id)} na sacola`}>
+                      {inCart(p.id)}
+                    </span>
+                  )}
+                  {!p.soldOut && p.points ? (
+                    <span className="nsale__pts nsale__pts--photo" aria-hidden>
+                      +{p.points.toLocaleString('pt-BR')} pts
+                    </span>
+                  ) : null}
                   {p.imageId ? (
                     <img src={mediaUrl(p.imageId, 640)!} alt="" loading="lazy" decoding="async" />
                   ) : (
@@ -602,414 +1111,30 @@ export function NewSaleModal({
                         {p.points === 1 ? 'pt' : 'pts'}
                       </span>
                     ) : null}
+                    {!p.soldOut && (
+                      <span className="nsale__add" aria-hidden>
+                        <Plus size={20} />
+                      </span>
+                    )}
                   </span>
                 </span>
               </button>
             ))
           )}
         </div>
-
-        <SaleSplit main={mainRef} share={split.share} setShare={split.setShare} />
-
-        <section className="nsale__items" aria-label="Itens do pedido">
-          <header className="nsale__items-head">
-            <h3>Itens do pedido</h3>
-            {cart.length > 0 && (
-              <>
-                <span className="nsale__items-count">
-                  {itemCount} {itemCount === 1 ? 'item' : 'itens'}
-                </span>
-                <span className="nsale__items-sum cm-num">{brl(fromCents(subtotal))}</span>
-              </>
-            )}
-          </header>
-          {cart.length === 0 ? (
-            <div className="nsale__empty">
-              <Frown size={28} aria-hidden />
-              <strong>Nenhum item adicionado</strong>
-              <span>Busque um produto ou toque nele na grade acima.</span>
-            </div>
-          ) : (
-            <div className="nsale__table" role="table" aria-label="Itens do pedido">
-              <div className="nsale__row nsale__row--head" role="row">
-                <span role="columnheader" className="nsale__c-qty">
-                  Qtd
-                </span>
-                <span role="columnheader" className="nsale__c-prod">
-                  Produto
-                </span>
-                <span role="columnheader" className="nsale__c-unit">
-                  Unitário
-                </span>
-                <span role="columnheader" className="nsale__c-sum">
-                  Total
-                </span>
-                <span role="columnheader" className="nsale__c-del">
-                  <span className="cm-sr-only">Remover</span>
-                </span>
-              </div>
-              {cart.map((l) => {
-                const unit = unitCents(l.product, l.optionIds);
-                const free = l.uid === freeUid;
-                const opts = l.product.optionGroups
-                  .flatMap((g) => g.options)
-                  .filter((o) => l.optionIds.includes(o.id));
-                const perUnit = `${brl(fromCents(unit))}${l.product.soldByWeight ? '/kg' : ''}`;
-                return (
-                  <div key={l.uid} className="nsale__row" role="row">
-                    <span role="cell" className="nsale__c-qty">
-                      {l.product.soldByWeight ? (
-                        <button
-                          type="button"
-                          className="nsale__weight"
-                          aria-label={`Peso de ${l.product.name}: ${qtyLabel(l.quantity, 'kg')}. Alterar`}
-                          onClick={() =>
-                            setWeighing({ product: l.product, optionIds: l.optionIds, line: l })
-                          }
-                        >
-                          <Scale size={14} aria-hidden /> {qtyLabel(l.quantity, 'kg')}
-                        </button>
-                      ) : (
-                        <span className="nsale__step">
-                          <button
-                            type="button"
-                            aria-label="Diminuir"
-                            onClick={() =>
-                              setLine(l, l.quantity > 1 ? { quantity: l.quantity - 1 } : null)
-                            }
-                          >
-                            <Minus size={14} />
-                          </button>
-                          <b>{l.quantity}</b>
-                          <button
-                            type="button"
-                            aria-label="Aumentar"
-                            onClick={() => setLine(l, { quantity: l.quantity + 1 })}
-                          >
-                            <Plus size={14} />
-                          </button>
-                        </span>
-                      )}
-                    </span>
-                    <span role="cell" className="nsale__c-prod nsale__prod">
-                      <strong title={l.product.name}>{l.product.name}</strong>
-                      {free && (
-                        <span className="nsale__free">
-                          <Gift size={12} aria-hidden />
-                          {l.product.soldByWeight ? 'Grátis' : '1 grátis'} pela recompensa
-                        </span>
-                      )}
-                      {opts.length > 0 && (
-                        <span className="nsale__opts">{opts.map((o) => o.name).join(' · ')}</span>
-                      )}
-                      <label className="nsale__note">
-                        <Pencil size={14} aria-hidden />
-                        <input
-                          placeholder="Observação (ex.: sem cebola)"
-                          aria-label={`Observação de ${l.product.name}`}
-                          value={l.notes}
-                          maxLength={200}
-                          onChange={(e) => setLine(l, { notes: e.target.value })}
-                        />
-                      </label>
-                    </span>
-                    <span role="cell" className="nsale__c-unit cm-num">
-                      {perUnit}
-                    </span>
-                    <span role="cell" className="nsale__c-sum">
-                      <b className="cm-num">{brl(fromCents(multiplyCents(unit, l.quantity)))}</b>
-                      {(l.product.soldByWeight || l.quantity !== 1) && (
-                        <small className="nsale__each cm-num">
-                          {l.product.soldByWeight ? perUnit : `${l.quantity} × ${perUnit}`}
-                        </small>
-                      )}
-                    </span>
-                    <span role="cell" className="nsale__c-del">
-                      <button
-                        type="button"
-                        className="nsale__del"
-                        aria-label="Remover item"
-                        title="Remover item"
-                        onClick={() => setLine(l, null)}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
       </div>
 
-      <aside className="nsale__side" aria-label="Dados do pedido">
-        <header className="nsale__side-head">
-          <ShoppingCart size={20} aria-hidden />
-          <strong>Pedido</strong>
-          <span className="cm-num">{brl(fromCents(Math.max(0, total)))}</span>
-        </header>
-
-        <div className="nsale__side-body">
-          <div className="nsale__group">
-            <span className="nsale__label">
-              <User size={16} aria-hidden /> Cliente
-            </span>
-            {/* Fiado: o cliente é escolhido no próprio quadro do fiado, logo abaixo. */}
-            {!fiado && <CustomerPicker value={customer} onChange={setCustomer} />}
-            {fiado && (
-              <p className="cm-hint">
-                {customer.name ? customer.name : 'Escolha o cliente no quadro do fiado.'}
-              </p>
-            )}
-            {canPerks && (
-              <SalePerks
-                customer={customer}
-                onCustomer={setCustomer}
-                perk={perk}
-                onPerk={choosePerk}
-              />
-            )}
-            {!fiado &&
-              !customer.id &&
-              (channel === 'delivery' || channel === 'pickup' || customer.phone) && (
-                <TextField
-                  label="Telefone"
-                  value={customer.phone}
-                  onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
-                  maxLength={30}
-                  inputMode="tel"
-                />
-              )}
-          </div>
-
-          <div className="nsale__group">
-            <span className="nsale__label">Tipo de atendimento</span>
-            <div className="nsale__types" role="radiogroup" aria-label="Tipo de atendimento">
-              {ORDER_CHANNELS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  role="radio"
-                  aria-checked={channel === c && !fiado}
-                  className="nsale__type"
-                  disabled={!!preset?.tabId && c !== 'table'}
-                  onClick={() => {
-                    setChannel(c);
-                    setFiado(null);
-                  }}
-                >
-                  {CHANNEL_ICON[c]}
-                  {CHANNEL_LABELS[c]}
-                </button>
-              ))}
-              {canFiado && !preset?.tabId && !preset?.tableId && (
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={!!fiado}
-                  className="nsale__type"
-                  onClick={() => {
-                    setChannel('counter');
-                    setFiado((f) => f ?? newFiado());
-                  }}
-                >
-                  <HandCoins size={20} />
-                  Fiado
-                </button>
-              )}
-            </div>
-            {fiado && (
-              <div className="nsale__fiado">
-                {/* Quem deve: o cliente do cadastro (traz o nome e o WhatsApp) ou um nome escrito
-                    (0.285, David: "uma opção para escolher o cliente"). */}
-                <div className="cm-field">
-                  <span className="cm-label">Quem está devendo</span>
-                  <CustomerPicker
-                    value={customer}
-                    onChange={(c) => {
-                      setCustomer(c);
-                      setFiado({ ...fiado, name: '', phone: '' });
-                    }}
-                  />
-                </div>
-                <TextField
-                  label="WhatsApp de quem deve"
-                  type="tel"
-                  inputMode="tel"
-                  placeholder="(11) 91234-5678"
-                  value={fiado.phone || customer.phone}
-                  onChange={(e) => setFiado({ ...fiado, phone: e.target.value })}
-                />
-                <div className="nsale__fiado-when">
-                  <TextField
-                    label="Dia para pagar"
-                    type="date"
-                    value={fiado.day}
-                    min={dayKey(new Date())}
-                    onChange={(e) => setFiado({ ...fiado, day: e.target.value })}
-                  />
-                  <TextField
-                    label="Hora da cobrança"
-                    type="time"
-                    value={fiado.time}
-                    onChange={(e) => setFiado({ ...fiado, time: e.target.value })}
-                  />
-                </div>
-                <p className="cm-hint">
-                  Vai para a sua Agenda pessoal com a tag Fiado. No dia e hora, o WhatsApp do
-                  restaurante manda a cobrança para o cliente (se ainda não tiver pago).
-                </p>
-              </div>
-            )}
-            {channel === 'table' && !preset?.tabId && (
-              <div className="nsale__tables-wrap">
-                <span className="nsale__label" id={tablesLabelId}>
-                  Mesa
-                </span>
-                {freeOrSame.length === 0 ? (
-                  <p className="cm-hint">Nenhuma mesa cadastrada. Crie as mesas no Salão.</p>
-                ) : (
-                  <div className="nsale__tables" role="radiogroup" aria-labelledby={tablesLabelId}>
-                    {freeOrSame.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={tableId === t.id}
-                        aria-label={`Mesa ${t.label} ${t.tabId ? 'ocupada' : 'livre'}`}
-                        className="nsale__tbl"
-                        data-busy={t.tabId ? 'true' : undefined}
-                        onClick={() => setTableId(t.id)}
-                      >
-                        <span className="nsale__tbl-name">{t.label}</span>
-                        <span className="nsale__tbl-state">{t.tabId ? 'Ocupada' : 'Livre'}</span>
-                        {t.tabId && <span className="nsale__tbl-total">{brl(t.tabTotal)}</span>}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-            {channel === 'delivery' && (
-              <>
-                <AddressQuick value={address} onChange={setAddress} />
-                <TextField
-                  label="Taxa de entrega"
-                  value={deliveryFee}
-                  onChange={(e) => setDeliveryFee(e.target.value)}
-                  inputMode="decimal"
-                  placeholder="0,00"
-                  error={
-                    deliveryFee && !parseBrlInput(deliveryFee) ? 'Use o formato 5,00' : undefined
-                  }
-                />
-              </>
-            )}
-          </div>
-
-          <div className="nsale__group">
-            <TextField
-              label="Desconto"
-              value={discount}
-              onChange={(e) => setDiscount(e.target.value)}
-              inputMode="decimal"
-              placeholder="0,00"
-              hint="Acima de 10% exige gerente"
-              error={discount && !parseBrlInput(discount) ? 'Use o formato 5,00' : undefined}
-            />
-            <label className="cm-field">
-              <span className="cm-label">Observações do pedido</span>
-              <textarea
-                className="cm-input nsale__notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                maxLength={500}
-                rows={3}
-              />
-            </label>
-          </div>
-        </div>
-
-        <footer className="nsale__foot">
-          <dl className="totals">
-            {(discountCents > 0 || perkInfo.discountCents > 0 || feeCents > 0) && (
-              <>
-                <dt>Subtotal</dt>
-                <dd>{brl(fromCents(subtotal))}</dd>
-              </>
-            )}
-            {discountCents > 0 && (
-              <>
-                <dt>Desconto</dt>
-                <dd>− {brl(fromCents(discountCents))}</dd>
-              </>
-            )}
-            {perk && perkInfo.discountCents > 0 && (
-              <>
-                <dt>
-                  {perk.kind === 'reward'
-                    ? `Recompensa: ${perk.reward.name}`
-                    : `Cupom ${perk.coupon.code}`}
-                </dt>
-                <dd>
-                  {perkInfo.freeDelivery
-                    ? 'Entrega grátis'
-                    : `− ${brl(fromCents(perkInfo.discountCents))}`}
-                </dd>
-              </>
-            )}
-            {feeCents > 0 && (
-              <>
-                <dt>Entrega</dt>
-                <dd>{brl(fromCents(feeCents))}</dd>
-              </>
-            )}
-            <dt className="totals__grand">Total</dt>
-            <dd className="totals__grand">{brl(fromCents(Math.max(0, total)))}</dd>
-          </dl>
-          {error && <Alert tone="danger">{error}</Alert>}
-          {(needsTable || needsAddress || fiadoProblem || perkProblem) &&
-            (cart.length > 0 || perkInfo.missing) && (
-              <p className="nsale__need">
-                {needsTable
-                  ? 'Escolha a mesa para enviar.'
-                  : needsAddress
-                    ? 'Informe o endereço de entrega.'
-                    : (fiadoProblem ?? perkProblem)}
-                {!needsTable &&
-                  !needsAddress &&
-                  !fiadoProblem &&
-                  perkInfo.missing &&
-                  perk?.kind === 'reward' && (
-                    <>
-                      {' '}
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() => addRewardItem(perk.reward)}
-                      >
-                        Colocar no pedido
-                      </button>
-                    </>
-                  )}
-              </p>
-            )}
-          <Button size="lg" block loading={busy} disabled={!canSubmit} onClick={submit}>
-            {fiado ? 'Vender fiado' : 'Enviar pedido'}{' '}
-            <kbd className="kbd nsale__kbd">Ctrl+Enter</kbd>
-          </Button>
-        </footer>
-      </aside>
+      {phone ? phoneBag : sideSection}
 
       {picking && (
         <OptionPicker
           product={picking}
           onCancel={() => setPicking(null)}
-          onConfirm={(ids) => {
-            add(picking, ids);
+          onConfirm={(ids, n = 1) => {
+            for (let i = 0; i < n; i++) add(picking, ids);
             setPicking(null);
-            if (!picking.soldByWeight) searchRef.current?.focus();
+            // No celular, voltar o foco à busca abriria o teclado a cada item.
+            if (!picking.soldByWeight && !phone) searchRef.current?.focus();
           }}
         />
       )}
@@ -1033,7 +1158,7 @@ export function NewSaleModal({
                 if (weighing.line) setLine(weighing.line, { quantity: kg });
                 else add(weighing.product, weighing.optionIds, kg);
                 setWeighing(null);
-                searchRef.current?.focus();
+                if (!phone) searchRef.current?.focus();
               }}
             />
           </div>
@@ -1050,8 +1175,14 @@ export function OptionPicker({
 }: {
   product: MenuProduct;
   onCancel(): void;
-  onConfirm(ids: string[]): void;
+  /** `qty`: quantas unidades (o − n + do pé, no celular). */
+  onConfirm(ids: string[], qty?: number): void;
 }) {
+  const [qty, setQty] = useState(1);
+  // Obrigatório primeiro (redesenho de 30/11), na ordem do cadastro dentro de cada parte.
+  const groups = [...product.optionGroups].sort(
+    (a, b) => Number(b.minSelect > 0) - Number(a.minSelect > 0),
+  );
   // Começa com as opções marcadas como padrão no cadastro do grupo.
   const [sel, setSel] = useState<Record<string, string[]>>(() => {
     const defaults = defaultOptionIds(product.optionGroups);
@@ -1072,7 +1203,7 @@ export function OptionPicker({
   const [tried, setTried] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   function confirm() {
-    if (valid) return onConfirm(ids);
+    if (valid) return onConfirm(ids, qty);
     setTried(true);
     panel.current
       ?.querySelector(`[data-group="${missing[0]?.id}"]`)
@@ -1099,8 +1230,20 @@ export function OptionPicker({
       }}
     >
       <div className="picker__panel" ref={panel}>
-        <h3 style={{ margin: 0 }}>{product.name}</h3>
-        {product.optionGroups.map((g) => {
+        <header className="picker__head">
+          <span className="cm-sheet__handle picker__grab" aria-hidden />
+          {product.imageId && (
+            <img className="picker__img" src={mediaUrl(product.imageId, 320)!} alt="" />
+          )}
+          <div className="picker__titles">
+            <h3>{product.name}</h3>
+            <span>{brl(product.price)}</span>
+          </div>
+          <button type="button" className="picker__x" aria-label="Fechar" onClick={onCancel}>
+            <X size={20} />
+          </button>
+        </header>
+        {groups.map((g) => {
           const single = g.minSelect === 1 && g.maxSelect === 1;
           const need = groupNeed(g, sel[g.id]?.length ?? 0);
           return (
@@ -1127,7 +1270,7 @@ export function OptionPicker({
                 <span className="picker__need" data-need={need}>
                   {need === 'done' ? (
                     <>
-                      <CheckIcon size={12} strokeWidth={3} aria-hidden /> Obrigatório
+                      <CheckIcon size={12} strokeWidth={3} aria-hidden /> Escolhido
                     </>
                   ) : need === 'required' ? (
                     'Obrigatório'
@@ -1163,9 +1306,21 @@ export function OptionPicker({
             </fieldset>
           );
         })}
-        <div
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
-        >
+        <div className="picker__foot">
+          <span className="picker__qty" aria-label="Quantidade">
+            <button
+              type="button"
+              aria-label="Diminuir"
+              disabled={qty <= 1}
+              onClick={() => setQty((q) => Math.max(1, q - 1))}
+            >
+              <Minus size={20} />
+            </button>
+            <span className="cm-num">{qty}</span>
+            <button type="button" aria-label="Aumentar" onClick={() => setQty((q) => q + 1)}>
+              <Plus size={20} />
+            </button>
+          </span>
           <span className="picker__total">
             <strong>{brl(fromCents(unitCents(product, ids)))}</strong>
             {missing.length > 0 && (
@@ -1174,16 +1329,22 @@ export function OptionPicker({
               </span>
             )}
           </span>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Button variant="secondary" onClick={onCancel}>
+          <div className="picker__acts">
+            <Button variant="secondary" className="picker__cancel" onClick={onCancel}>
               Cancelar
             </Button>
             <Button
+              className="picker__go"
               aria-disabled={!valid || undefined}
               data-blocked={!valid || undefined}
               onClick={confirm}
             >
-              Adicionar
+              <span className="picker__go-desk">Adicionar</span>
+              <span className="picker__go-phone">
+                {missing.length
+                  ? `Escolha ${missing[0]!.name.toLowerCase()}`
+                  : `Adicionar · ${brl(fromCents(unitCents(product, ids) * qty))}`}
+              </span>
             </Button>
           </div>
         </div>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario · Comandou</title>
+<link rel="stylesheet" href="kit/comandou.css">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.inv a{color:#b02a00;font-weight:600;text-decoration:none}
+.inv a:hover{color:#8a2100;text-decoration:underline}
+.r{display:grid;grid-template-columns:190px repeat(3,minmax(0,1fr)) 210px;column-gap:20px;padding:9px 0;border-top:1px solid rgb(24 24 27 / 8%);font-size:14px;line-height:20px}
+.r>b{font-weight:600}
+.r>.s{color:#8b8b93}
+.r--h{padding:0 0 10px;border-top:0;font-size:13px;line-height:18px;font-weight:600;color:#5d5d65}
+.g{display:flex;align-items:baseline;gap:10px;padding:22px 0 10px;border-bottom:1.5px solid #18181b}
+.g h2{margin:0;font-size:19px;line-height:26px;font-weight:700;letter-spacing:-.01em}
+.g span{font-size:14px;color:#6b6b73}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sum>div{padding:18px 20px;border-radius:14px;background:#f6f6f7}
+.sum b{display:block;font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.02em}
+.sum p{margin:4px 0 0;font-size:14px;line-height:21px;color:#3f3f45}
+</style>
+
+</head>
+<body>
+
+<div class="doc inv" style="width: 1600px; height: 3000px; box-sizing: border-box; padding: 56px 72px">
+<header style="display: flex; flex-direction: column; gap: 8px">
+<h1>Todas as telas nos três aparelhos</h1>
+<p class="lead" style="max-width: 1240px">As 45 telas do Comandou e o que acontece com cada uma no celular, no tablet e no notebook. Em cinza, o que fica como está. Toque no nome à direita para abrir a tela desenhada. Conferido com a main na 0.287.2.</p>
+</header>
+
+<div class="sum" style="margin-top: 28px">
+<div><b class="n">43 de 45</b><p>No celular, quase todas mudam: abas novas, folhas, uma rolagem por tela. O cardápio do cliente e os Primeiros passos ficam, porque acabaram de ser refeitos.</p></div>
+<div><b class="n">42 de 45</b><p>No tablet, o trilho de ícones e o painel ao lado valem para todas. Sete telas de balcão estão desenhadas uma a uma.</p></div>
+<div><b class="n">3</b><p>No notebook, só o que compensa: PDV com a coluna Agora, Nova venda com a comanda à direita e Salão com a mesa ao lado.</p></div>
+</div>
+
+<div style="margin-top: 30px">
+<div class="r r--h"><span>Tela</span><span>Celular</span><span>Tablet</span><span>Notebook</span><span>No canvas</span></div>
+
+<div class="g"><h2>Operação</h2><span>13 telas</span></div>
+<div class="r"><b>Hoje (era PDV)</b><span>Fila do que precisa de você, um toque cada</span><span>Precisa de você ao lado do quadro</span><span>Coluna Agora no quadro do PDV</span><span><a href="Hoje.html">Hoje</a> · <a href="TabPDV.html">Tablet</a> · <a href="NbPDV.html">Notebook</a></span></div>
+<div class="r"><b>Pedidos</b><span>Etapas num seletor, um pedido por linha</span><span>Lista e pedido aberto lado a lado</span><span class="s">Fica: o quadro do PDV já resolve</span><span><a href="Pedidos.html">Pedidos</a> · <a href="TabPedidos.html">Tablet</a></span></div>
+<div class="r"><b>Pedido aberto</b><span>Folha que sobe; o próximo passo no pé</span><span>No painel da direita, sem cobrir a lista</span><span class="s">Fica: gaveta à direita</span><span><a href="Pedido.html">Pedido</a> · <a href="TabPedidos.html">Tablet</a></span></div>
+<div class="r"><b>Nova venda</b><span>Tela cheia por cima; sacola presa embaixo</span><span>Comanda inteira à direita</span><span>Comanda à direita, grade com 3 fileiras</span><span><a href="NovaVenda.html">Venda</a> · <a href="TabVenda.html">Tablet</a> · <a href="NbVenda.html">Notebook</a></span></div>
+<div class="r"><b>Opções do item</b><span>Folha: obrigatórias primeiro, total no botão</span><span>Janela no centro, mesmas escolhas</span><span class="s">Fica: janela no centro</span><span><a href="Item.html">Opções do item</a></span></div>
+<div class="r"><b>Receber a conta</b><span>Formas grandes e dividir; sem internet, só dinheiro</span><span>No painel da mesa, com teclado de valor</span><span class="s">Fica: janela de pagamento</span><span><a href="Receber.html">Receber</a></span></div>
+<div class="r"><b>Salão</b><span>Mesas em 3 colunas, situação escrita</span><span>Mesas e a mesa tocada lado a lado</span><span>Painel da mesa fixo ao lado do mapa</span><span><a href="Salao.html">Salão</a> · <a href="TabSalao.html">Tablet</a> · <a href="NbSalao.html">Notebook</a></span></div>
+<div class="r"><b>Mesa</b><span>Folha: falta receber no topo</span><span>No painel do Salão</span><span>No painel do Salão</span><span><a href="Mesa.html">Mesa</a> · <a href="TabSalao.html">Tablet</a> · <a href="NbSalao.html">Notebook</a></span></div>
+<div class="r"><b>Reservas</b><span>Dia em lista, semana numa faixa em cima</span><span>Agenda do dia e a reserva ao lado</span><span class="s">Fica como está</span><span><a href="Reservas.html">Reservas</a></span></div>
+<div class="r"><b>Cozinha</b><span>Uma etapa por vez; o mais antigo em destaque</span><span>Três colunas largas, botão de 48 px</span><span class="s">Fica como está</span><span><a href="Cozinha.html">Cozinha</a> · <a href="TabCozinha.html">Tablet</a></span></div>
+<div class="r"><b>Caixa</b><span>Gaveta primeiro; ações na doca de baixo</span><span>Resumo à esquerda, movimentos à direita</span><span class="s">Fica como está</span><span><a href="Caixa.html">Caixa</a> · <a href="TabCaixa.html">Tablet</a></span></div>
+<div class="r"><b>Fechar o caixa</b><span>Conferência forma por forma, com diferença</span><span>Conferência no painel do Caixa</span><span class="s">Fica como está</span><span><a href="FecharCaixa.html">Fechar</a> · <a href="TabCaixa.html">Tablet</a></span></div>
+<div class="r"><b>Entregas</b><span>Quem leva se escolhe tocando na pessoa</span><span>Lista e mapa lado a lado</span><span class="s">Fica como está</span><span><a href="Entregas.html">Entregas</a></span></div>
+
+<div class="g"><h2>Cardápio, estoque e fiscal</h2><span>7 telas</span></div>
+<div class="r"><b>Cardápio: itens</b><span>Esgotar no interruptor da própria linha</span><span>Categorias, itens e item aberto juntos</span><span class="s">Fica como está</span><span><a href="Cardapio.html">Cardápio</a> · <a href="TabCardapio.html">Tablet</a></span></div>
+<div class="r"><b>Editar item</b><span>Tela de dentro que salva sozinha</span><span>No painel do Cardápio</span><span class="s">Fica como está</span><span><a href="TabCardapio.html">Tablet</a></span></div>
+<div class="r"><b>Complementos e famílias</b><span>Na faixa de cima do Cardápio</span><span>Mesma lista com painel</span><span class="s">Fica como está</span><span><a href="Cardapio.html">Cardápio</a></span></div>
+<div class="r"><b>Estoque: insumos</b><span>O que acaba primeiro, com dias de duração</span><span>Lista e insumo lado a lado</span><span class="s">Fica como está</span><span><a href="Estoque.html">Estoque</a></span></div>
+<div class="r"><b>Movimentações</b><span>Entrada, Perda e Contar na doca</span><span>Lista e entrada lado a lado</span><span class="s">Fica como está</span><span><a href="Estoque.html">Estoque</a> · <a href="Antes2.html">Hoje</a></span></div>
+<div class="r"><b>Fichas e inventário</b><span>Contar item por item, celular na mão</span><span>Contagem em duas colunas</span><span class="s">Fica como está</span><span><a href="Estoque.html">Estoque</a></span></div>
+<div class="r"><b>Fiscal</b><span>Notas do dia e o que precisa de atenção</span><span>Lista e nota ao lado</span><span class="s">Fica como está</span><span><a href="Fiscal.html">Fiscal</a></span></div>
+
+<div class="g"><h2>Gestão</h2><span>6 telas</span></div>
+<div class="r"><b>Loja online</b><span>Aberta ou pausada no topo; seções em lista</span><span>Seções e a prévia do cardápio lado a lado</span><span>Ícones do topo viram o menu Loja online</span><span><a href="LojaOnline.html">Loja online</a> · <a href="NbPDV.html">Notebook</a></span></div>
+<div class="r"><b>Clientes</b><span>Busca primeiro, um cliente por linha</span><span>Lista e ficha do cliente lado a lado</span><span class="s">Fica como está</span><span><a href="Clientes.html">Clientes</a></span></div>
+<div class="r"><b>Financeiro</b><span>Mês com setas, números em 2 × 2</span><span>Números e contas em duas colunas</span><span class="s">Fica como está</span><span><a href="Financeiro.html">Financeiro</a></span></div>
+<div class="r"><b>Relatórios</b><span>Resultado em cima, relatórios em lista</span><span>Lista e relatório aberto lado a lado</span><span class="s">Fica como está</span><span><a href="Relatorios.html">Relatórios</a></span></div>
+<div class="r"><b>Equipe</b><span>Quem está no turno; PIN e ganhos na pessoa</span><span>Lista e pessoa lado a lado</span><span class="s">Fica como está</span><span><a href="Equipe.html">Equipe</a></span></div>
+<div class="r"><b>Agenda pessoal</b><span>Dia em lista, no padrão das Reservas</span><span>Semana com o dia aberto ao lado</span><span class="s">Fica como está</span><span><a href="Reservas.html">Reservas</a></span></div>
+
+<div class="g"><h2>Sistema</h2><span>6 telas</span></div>
+<div class="r"><b>Ajustes</b><span>Grupos em lista; cada um abre por dentro</span><span>Grupos à esquerda, ajuste à direita</span><span class="s">Fica como está</span><span><a href="Ajustes.html">Ajustes</a></span></div>
+<div class="r"><b>Impressão</b><span>Situação no topo, fila com Imprimir de novo</span><span>Impressoras e fila lado a lado</span><span class="s">Fica como está</span><span><a href="Impressao.html">Impressão</a></span></div>
+<div class="r"><b>Apps de delivery</b><span>Um app por linha, com a situação</span><span>Lista e app ao lado</span><span class="s">Fica como está</span><span><a href="Ajustes.html">Ajustes</a></span></div>
+<div class="r"><b>WhatsApp</b><span>Conexão e avisos de pedido numa tela</span><span>Conexão e mensagens lado a lado</span><span class="s">Fica como está</span><span><a href="Conversas.html">Conversas</a></span></div>
+<div class="r"><b>Assistente de IA</b><span>Ligar, quando responder e jeito de falar</span><span>Configuração e prévia lado a lado</span><span class="s">Fica como está</span><span><a href="Ajustes.html">Ajustes</a></span></div>
+<div class="r"><b>Chamados</b><span>Conversa com a Comandou, como um chat</span><span>Lista e conversa lado a lado</span><span class="s">Fica como está</span><span><a href="Conta.html">Conta</a></span></div>
+
+<div class="g"><h2>Conta e geral</h2><span>9 telas</span></div>
+<div class="r"><b>Menu (era Mais)</b><span>Áreas com a situação dentro, numa tela</span><span>Vira o trilho; o Menu mostra o resto</span><span class="s">Fica: menu lateral de hoje</span><span><a href="Menu.html">Menu</a></span></div>
+<div class="r"><b>Busca</b><span>Uma busca só, com recentes e ações</span><span>A mesma busca, aberta no topo</span><span class="s">Fica: Ctrl K</span><span><a href="Busca.html">Busca</a></span></div>
+<div class="r"><b>Avisos</b><span>Sino no topo do Hoje, folha com os avisos</span><span>Sino no trilho, folha à direita</span><span class="s">Fica como está</span><span><a href="Hoje.html">Hoje</a></span></div>
+<div class="r"><b>Conversas</b><span>Clientes e equipe numa caixa só</span><span>Lista e conversa lado a lado</span><span class="s">Fica como está</span><span><a href="Conversas.html">Conversas</a></span></div>
+<div class="r"><b>Conta</b><span>Você, o restaurante e este aparelho</span><span>Igual ao celular, em painel</span><span class="s">Fica como está</span><span><a href="Conta.html">Conta</a></span></div>
+<div class="r"><b>Assinatura</b><span>Dentro de Conta: plano, fatura e pagar</span><span>Igual ao celular</span><span class="s">Fica como está</span><span><a href="Conta.html">Conta</a></span></div>
+<div class="r"><b>Novidades e uso de IA</b><span>Dentro de Conta</span><span>Igual ao celular</span><span class="s">Fica como está</span><span><a href="Conta.html">Conta</a></span></div>
+<div class="r"><b>Entrar e PIN</b><span>Perfis do aparelho e PIN grande</span><span>PIN no centro, teclas de 64 px</span><span class="s">Fica como está</span><span><a href="Login.html">Entrar</a></span></div>
+<div class="r"><b>Primeiros passos</b><span class="s">Fica: mudou agora, na 0.286 e 0.287.2</span><span class="s">Fica como está</span><span class="s">Fica como está</span><span class="s">Sem mudança</span></div>
+
+<div class="g"><h2>Apps da equipe e do cliente</h2><span>4 telas</span></div>
+<div class="r"><b>App do garçom</b><span>Mesas, conta e lançar sem sair da mesa</span><span>Mesmo jeito do Salão no tablet</span><span class="s">Não se usa</span><span><a href="Garcom.html">Garçom</a> · <a href="TabSalao.html">Tablet</a></span></div>
+<div class="r"><b>App da cozinha</b><span>Igual à Cozinha do celular</span><span>Três colunas largas</span><span class="s">Fica como está</span><span><a href="Cozinha.html">Cozinha</a> · <a href="TabCozinha.html">Tablet</a></span></div>
+<div class="r"><b>App do entregador</b><span>A entrega da vez inteira, rota e cobrança</span><span class="s">Não se usa</span><span class="s">Não se usa</span><span><a href="Entregador.html">Entregador</a></span></div>
+<div class="r"><b>Cardápio do cliente</b><span class="s">Fica: refeito da 0.256 à 0.285.3</span><span class="s">Fica como está</span><span class="s">Fica como está</span><span class="s">Sem mudança</span></div>
+</div>
+
+<div style="display: flex; align-items: flex-start; gap: 24px; margin-top: 34px; padding: 18px 22px; border-radius: 14px; background: #f6f6f7">
+<p style="margin: 0; flex: none; font-size: 15px; line-height: 22px; font-weight: 600">Como ler</p>
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: #3f3f45">Lado a lado, no tablet, é sempre o mesmo padrão: a lista fica à esquerda e o que você tocou abre no painel da direita, sem cobrir a lista. No notebook, o que não está aqui segue igual ao que vocês já usam.</p>
+</div>
+</div>
+
+</body>
+</html>

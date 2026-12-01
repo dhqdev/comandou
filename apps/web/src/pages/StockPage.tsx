@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate } from 'react-router';
-import { Alert, Badge, Button, Card, EmptyState, Skeleton } from '../design-system';
+import { Alert, Badge, Button, Card, Dock, EmptyState, Skeleton } from '../design-system';
 import { useCan } from '../app/auth';
 import {
   fold,
@@ -101,6 +101,22 @@ function Overview() {
         <Skeleton variant="table" />
       ) : (
         <ItemsTab items={items} canWrite={canWrite} view={view} onChanged={reload} />
+      )}
+      {/* Celular (redesenho de 30/11): o que se faz recebendo mercadoria fica na doca de baixo. */}
+      {canWrite && (
+        <div className="st-dock">
+          <Dock>
+            <Button variant="secondary" onClick={() => navigate('/estoque/recebimento/novo')}>
+              Entrada
+            </Button>
+            <Button variant="secondary" onClick={() => navigate('/estoque/saida')}>
+              Perda
+            </Button>
+            <Button variant="secondary" onClick={() => navigate('/estoque/inventario')}>
+              Contar
+            </Button>
+          </Dock>
+        </div>
       )}
     </div>
   );

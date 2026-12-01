@@ -681,6 +681,77 @@ function HighlightsTab({
 }
 
 /** Loja online: tudo que o cliente vê no cardápio (/pedir), com prévia ao lado. */
+/** Redesenho de 30/11: no topo, a loja aberta ou fechada, aceitar sozinho e o link. */
+function StoreStatus({ canManage, link }: { canManage: boolean; link: string }) {
+  const toast = useToast();
+  const [store, setStore] = useState<StoreSettings | null>(null);
+  useEffect(() => {
+    api<StoreSettings>('/store/settings').then(setStore, () => undefined);
+  }, []);
+  if (!store) return null;
+  const patch = async (p: Partial<StoreSettings>) => {
+    try {
+      setStore(await api<StoreSettings>('/store/settings', { method: 'PATCH', json: p }));
+    } catch (e) {
+      toast((e as Error).message, 'danger');
+    }
+  };
+  return (
+    <section className="os-status" data-open={store.isOpen} aria-label="Situação da loja">
+      <label className="switch os-status__row">
+        <span className="os-status__dot" aria-hidden />
+        <span className="os-status__main">
+          <strong>{store.isOpen ? 'Aberta' : 'Fechada'}</strong>
+          <small>
+            {store.isOpen ? 'Recebendo pedidos pelo link' : 'O cardápio não aceita pedidos'}
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          checked={store.isOpen}
+          disabled={!canManage}
+          aria-label="Loja aberta"
+          onChange={(e) => void patch({ isOpen: e.target.checked })}
+        />
+        <span className="switch__track" aria-hidden />
+      </label>
+      <label className="switch os-status__row">
+        <span className="os-status__main">
+          <strong>Aceitar sozinho</strong>
+          <small>Pedido do link vai direto para a cozinha</small>
+        </span>
+        <input
+          type="checkbox"
+          checked={store.autoAccept}
+          disabled={!canManage}
+          aria-label="Aceitar pedidos sozinho"
+          onChange={(e) => void patch({ autoAccept: e.target.checked })}
+        />
+        <span className="switch__track" aria-hidden />
+      </label>
+      <div className="os-status__row os-status__link">
+        <span className="os-status__main">
+          <small>Link do cardápio</small>
+          <strong className="os-status__url">{link.replace(/^https?:\/\//, '')}</strong>
+        </span>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Link2 size={15} />}
+          onClick={() =>
+            navigator.clipboard
+              ?.writeText(link)
+              .then(() => toast('Link copiado', 'success'))
+              .catch(() => toast(link))
+          }
+        >
+          Copiar
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 export function OnlineStorePage() {
   const { me } = useAuth();
   const toast = useToast();
@@ -791,6 +862,7 @@ export function OnlineStorePage() {
         </div>
       </div>
       {!canManage && <Alert tone="info">Somente gerentes alteram a loja online.</Alert>}
+      <StoreStatus canManage={canManage} link={link} />
       <div className="os-layout">
         <div className="os-main">
           <div className="os-panel" key={tab}>

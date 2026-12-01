@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Salão (notebook)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.side__it{justify-content:flex-start}
+.side__it .side__chev{margin-left:auto;color:var(--text3)}
+.tabsx{display:flex;gap:2px;padding:4px;border-radius:12px;background:var(--seg)}
+.tabsx>button{height:38px;border:0;border-radius:9px;background:transparent;display:flex;align-items:center;gap:6px;padding:0 10px;white-space:nowrap;font-size:14px;font-weight:600;color:var(--text2)}
+.tabsx>button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:var(--lift)}
+.area{border:1px solid var(--line);border-radius:14px;background:var(--sunken)}
+.fl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:18px;padding:18px 8px 16px}
+.tb{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:transparent;padding:0}
+.tb__m{display:flex;align-items:center;gap:4px}
+.tb__2{display:flex;gap:8px}
+.ch{display:block;background:var(--line2);border-radius:4px}
+.ch--h{width:22px;height:7px}
+.ch--v{width:7px;height:22px}
+.sh{width:64px;height:64px;border-radius:14px;border:2px dashed var(--dash);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;background:var(--surface);color:var(--text2)}
+.sh--r{border-radius:32px}
+.tb--busy .sh{border:2px solid var(--bad);background:var(--badbg);color:var(--text)}
+.tb--warn .sh{border:2px solid var(--warn);background:var(--warnbg);color:var(--text)}
+.tb--pix .sh{border:2px solid var(--ok);background:var(--okbg);color:var(--text)}
+.tb--sel .sh{box-shadow:0 0 0 3px var(--sunken),0 0 0 5px var(--btn)}
+.tb__l{font-size:13px;line-height:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.tb__s{font-size:12px;line-height:16px;color:var(--text2)}
+.tb__tag{height:20px;padding:0 7px;border-radius:10px;font-size:11px;line-height:20px;font-weight:600;background:var(--surface);border:1px solid var(--line2)}
+.mo{padding:12px 14px}
+.mo__h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.mo__v{margin-left:auto;font-size:15px;line-height:21px;font-weight:600}
+.mo__l{display:block;font-size:14px;line-height:22px}
+.mo__l .n{color:var(--text2)}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opts>button{height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 1440px; height: 900px; overflow: hidden; background: var(--bg)">
+
+<aside class="side" style="width: 264px; padding: 12px">
+<div class="side__brand"><img src="/_blob/f14ba16cd57e7c2b5175dabea0971ee9" alt="" style="width: 32px; height: 32px; border-radius: 9px"><span class="grow ell">Fumaça Burger &amp; Co.</span><span class="ico ico--m i-panel-left" style="color: var(--text3)"></span></div>
+<span class="side__sec">Operação</span>
+<a class="side__it" href="NbPDV.dc.html"><span class="ico i-store"></span>PDV</a>
+<a class="side__it" href="#"><span class="ico i-clipboard-list"></span>Pedidos</a>
+<a class="side__it" href="NbSalao.dc.html" aria-current="page"><span class="ico i-layout-grid"></span>Salão</a>
+<a class="side__it" href="#"><span class="ico i-chef-hat"></span>Cozinha</a>
+<a class="side__it" href="#"><span class="ico i-wallet"></span>Caixa</a>
+<a class="side__it" href="#"><span class="ico i-truck"></span>Entregas</a>
+<span class="side__sec">Retaguarda</span>
+<a class="side__it" href="#"><span class="ico i-book-open"></span>Cardápio<span class="ico ico--s i-chevron-down side__chev"></span></a>
+<a class="side__it" href="#"><span class="ico i-boxes"></span>Estoque<span class="ico ico--s i-chevron-down side__chev"></span></a>
+<a class="side__it" href="#"><span class="ico i-building-2"></span>Gestão<span class="ico ico--s i-chevron-down side__chev"></span></a>
+</aside>
+<header class="topbar" style="left: 264px"><label class="search" style="width: 720px; height: 40px"><span class="ico ico--m i-search"></span><span class="grow">Pesquisar</span><span class="kbd">Ctrl K</span></label><span class="grow"></span><button class="ib" aria-label="Tema escuro"><span class="ico i-moon"></span></button></header>
+
+<section style="position: absolute; left: 286px; top: 76px; width: 700px; bottom: 0">
+<div style="display: flex; align-items: center; gap: 10px">
+<div class="tabsx" role="tablist" aria-label="O que ver"><button role="tab" aria-selected="true"><span class="ico ico--s i-layout-grid"></span>Mesas <span class="cnt cnt--brand n">3</span></button><button role="tab"><span class="ico ico--s i-receipt"></span>Comandas <span class="cnt n">6</span></button><button role="tab"><span class="ico ico--s i-bike"></span>Delivery <span class="cnt n">7</span></button><button role="tab"><span class="ico ico--s i-shopping-bag"></span>Para levar <span class="cnt n">2</span></button></div>
+<span class="grow"></span>
+<button class="btn"><span class="ico ico--s i-scan-line"></span>Escanear mesa</button>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; margin-top: 14px">
+<button class="chip chip--s" aria-selected="true">Todas <span class="n">13</span></button><button class="chip chip--s"><span class="dot dot--ok"></span>Livres <span class="n">7</span></button><button class="chip chip--s"><span class="dot dot--bad"></span>Ocupadas <span class="n">6</span></button><button class="chip chip--s"><span class="dot" style="background: var(--warn)"></span>Pedindo conta <span class="n">2</span></button>
+<label class="search grow" style="height: 40px"><span class="ico ico--m i-search"></span><span>Pesquisar</span></label>
+</div>
+
+<p class="t2" style="margin: 16px 0 8px; font-weight: 600">Salão <span class="n" style="color: var(--text3)">10</span></p>
+<div class="area"><div class="fl">
+<button class="tb"><span class="ch ch--h"></span><span class="sh sh--r">1</span><span class="ch ch--h"></span><span class="tb__s">2 lugares</span></button>
+<button class="tb tb--busy tb--sel"><span class="tb__tag n">1h05</span><span class="tb__m"><span class="ch ch--v"></span><span class="sh">2</span><span class="ch ch--v"></span></span><span class="tb__l n">R$ 232,43</span></button>
+<button class="tb"><span class="ch ch--h"></span><span class="tb__m"><span class="ch ch--v"></span><span class="sh">3</span><span class="ch ch--v"></span></span><span class="ch ch--h"></span><span class="tb__s">4 lugares</span></button>
+<button class="tb tb--warn"><span class="tb__tag warnc">Chamando</span><span class="sh sh--r">4</span><span class="ch ch--h"></span><span class="tb__l n">R$ 76,67</span></button>
+<button class="tb tb--busy"><span class="tb__tag n">43 min</span><span class="tb__m"><span class="ch ch--v"></span><span class="sh">5</span><span class="ch ch--v"></span></span><span class="tb__l n">R$ 256,74</span><span class="tb__s">Família Rocha</span></button>
+<button class="tb"><span class="ch ch--h"></span><span class="tb__m"><span class="ch ch--v"></span><span class="sh">6</span><span class="ch ch--v"></span></span><span class="ch ch--h"></span><span class="tb__s">4 lugares</span></button>
+<button class="tb tb--warn"><span class="tb__tag warnc">Conta</span><span class="sh sh--r">7</span><span class="ch ch--h"></span><span class="tb__l n">R$ 133,87</span></button>
+<button class="tb"><span class="ch ch--h"></span><span class="tb__m"><span class="ch ch--v"></span><span class="sh">8</span><span class="ch ch--v"></span></span><span class="ch ch--h"></span><span class="tb__s">4 lugares</span></button>
+<button class="tb"><span class="tb__2"><span class="ch ch--h"></span><span class="ch ch--h"></span></span><span class="tb__m"><span class="ch ch--v"></span><span class="sh">9</span><span class="ch ch--v"></span></span><span class="tb__2"><span class="ch ch--h"></span><span class="ch ch--h"></span></span><span class="tb__s">6 lugares</span></button>
+<button class="tb tb--pix"><span class="tb__tag okc">Pix</span><span class="sh sh--r">10</span><span class="ch ch--h"></span><span class="tb__l n">R$ 88,77</span></button>
+</div></div>
+
+<p class="t2" style="margin: 16px 0 8px; font-weight: 600">Varanda <span class="n" style="color: var(--text3)">3</span></p>
+<div class="area"><div class="fl" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+<button class="tb"><span class="tb__2"><span class="ch ch--h"></span><span class="ch ch--h"></span></span><span class="sh" style="width: 110px">11</span><span class="tb__2"><span class="ch ch--h"></span><span class="ch ch--h"></span></span><span class="tb__s">4 lugares</span></button>
+<button class="tb tb--busy"><span class="tb__tag n">25 min</span><span class="sh" style="width: 110px">12</span><span class="tb__2"><span class="ch ch--h"></span><span class="ch ch--h"></span></span><span class="tb__l n">R$ 90,97</span></button>
+<button class="tb"><span class="tb__2"><span class="ch ch--h"></span><span class="ch ch--h"></span></span><span class="sh" style="width: 110px">13</span><span class="tb__2"><span class="ch ch--h"></span><span class="ch ch--h"></span></span><span class="tb__s">4 lugares</span></button>
+</div></div>
+</section>
+
+<section class="panel" aria-label="Mesa 2" style="left: 1006px; right: 0; top: 56px">
+<div class="panel__head"><span class="grow"><span class="sheet__t">Mesa 2</span><span class="t2 n">Comanda 52 · garçom Paula · aberta às 19:36</span></span><button class="ib" aria-label="Fechar o painel"><span class="ico i-x"></span></button></div>
+<div class="panel__body" style="padding-top: 14px">
+<span class="t2">Falta receber</span>
+<span class="big n" style="display: block">R$ 232,43</span><div class="ban ban--warn" style="margin-top: 12px; align-items: flex-start"><span class="ico ico--m i-chef-hat" style="margin-top: 2px"></span><span class="grow"><b>Falta a cozinha terminar</b><span>O #18595 ainda está em produção. A conta se recebe quando ficar pronto.</span><button class="btn btn--sm" style="margin-top: 8px">Marcar pronto</button></span></div>
+<div class="lines" style="margin-top: 8px"><span class="lines__l">Consumo</span><span class="n">R$ 211,30</span><span class="lines__l">Taxa de serviço (10%) · <a href="#" class="badc" style="font-weight: 600">Tirar</a></span><span class="n">R$ 21,13</span><span class="lines__l">Já pago</span><span class="n">R$ 0,00</span></div>
+<h3 class="sec__t" style="margin: 14px 0 8px">Pedidos <span class="n" style="color: var(--text3)">2</span></h3>
+<div class="list">
+<div class="mo"><div class="mo__h"><span class="t1 n">#18595 · 20:28</span><span class="pill" data-s="warn">Em produção</span><span class="mo__v n">R$ 108,70</span></div><span class="mo__l"><span class="n">1×</span> Egg bacon · bem passado</span><span class="mo__l"><span class="n">1×</span> Picanha trufado · mal passado</span><span class="mo__l"><span class="n">1×</span> Limonada da casa</span></div>
+<div class="mo"><div class="mo__h"><span class="t1 n">#18592 · 19:40</span><span class="pill" data-s="ok">Na mesa</span><span class="mo__v n">R$ 102,60</span></div><span class="mo__l"><span class="n">1×</span> Fumaça (o da casa) · ao ponto</span><span class="mo__l"><span class="n">1×</span> Onion rings · <span class="n">2×</span> Limonada suíça</span></div>
+</div>
+<div class="opts" style="margin-top: 12px"><button><span class="ico ico--s i-bell"></span>Pediu a conta</button><button><span class="ico ico--s i-arrow-left-right"></span>Transferir</button><button><span class="ico ico--s i-receipt-text"></span>Comprovante</button></div>
+</div>
+<div class="panel__foot"><button class="btn btn--lg"><span class="ico ico--s i-plus"></span>Adicionar pedido</button><button class="btn btn--lg btn--pri btn--grow" aria-disabled="true">Receber R$ 232,43</button></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

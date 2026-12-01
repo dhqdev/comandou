@@ -1451,27 +1451,36 @@ input[type='radio'] {
     align-self: start;
     height: auto;
     /* Trava: a pílula nunca passa de 3 linhas, mesmo se o navegador tentar esticá-la. */
+    /* Redesenho de 30/11: pílula escura de 44 px, frase curta, sai sozinha em 2,6 s (toast.tsx).
+       Entra e sai só com transform (300 ms mola rápida; 200 ms suave na saída). */
+    min-height: 44px;
     max-height: 64px;
     overflow: hidden;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
     max-width: 100%;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--cm-surface);
-    color: var(--cm-text);
-    border: 1px solid var(--cm-border);
-    font-size: 12.5px;
-    animation: cm-toast-drop var(--cm-spring-snappy-dur) var(--cm-spring-snappy) both;
+    padding: 10px 16px 10px 12px;
+    border-radius: 22px;
+    background: var(--cm-text);
+    color: var(--cm-bg);
+    border: 0;
+    box-shadow: var(--cm-shadow-lg);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    animation: cm-toast-in var(--cm-spring-snappy-dur) var(--cm-spring-snappy) both;
+  }
+  .cm-toast:not(.cm-toast--danger)[data-leaving] {
+    animation: cm-toast-out 200ms var(--cm-spring-smooth) both;
   }
   .cm-toast:not(.cm-toast--danger)::before {
     content: '';
     flex: none;
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: var(--cm-brand-500);
+    background: var(--cm-brand-400, var(--cm-brand-500));
   }
   .cm-toast--success::before {
     background: var(--cm-success);
@@ -1481,6 +1490,22 @@ input[type='radio'] {
     width: 100%;
     max-width: 420px;
     pointer-events: auto;
+  }
+}
+@keyframes cm-toast-in {
+  from {
+    transform: translateY(calc(-100% - 24px));
+  }
+}
+@keyframes cm-toast-out {
+  to {
+    transform: translateY(calc(-100% - 24px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-toast:not(.cm-toast--danger),
+  .cm-toast:not(.cm-toast--danger)[data-leaving] {
+    animation: none;
   }
 }
 /* Desce do topo crescendo, como a ilha do iPhone. */

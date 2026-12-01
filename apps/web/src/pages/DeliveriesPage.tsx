@@ -288,6 +288,8 @@ export function DeliveriesPage() {
                         key={o.id}
                         order={o}
                         couriers={activeCouriers}
+                        colorOf={colorOf}
+                        onStreet={(id) => (out ?? []).filter((d) => d.courierId === id).length}
                         onDone={(path) => {
                           setLink({ title: `Pedido #${o.number} saiu para entrega`, path });
                           void load();
@@ -614,10 +616,16 @@ function DispatchRow({
   order,
   couriers,
   onDone,
+  colorOf,
+  onStreet,
 }: {
   order: Order;
   couriers: Courier[];
   onDone(path: string): void;
+  /** Cor de cada entregador (avatar da escolha). */
+  colorOf?: (id: string) => string;
+  /** Quantas entregas cada entregador leva agora (a situação na escolha). */
+  onStreet?: (id: string) => number;
 }) {
   const toast = useToast();
   const [courierId, setCourierId] = useState('');
@@ -675,8 +683,45 @@ function DispatchRow({
               </option>
             ))}
           </Select>
+          {/* Celular e tablet (redesenho de 30/11): quem leva se escolhe tocando na pessoa, com a
+              situação dela, em vez da lista suspensa. */}
+          <div
+            className="dl-pick"
+            role="radiogroup"
+            aria-label={`Quem leva o pedido ${order.number}`}
+          >
+            {couriers.map((c) => {
+              const st = courierState(c, onStreet?.(c.id) ?? 0, Date.now());
+              const ini = c.name
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((p) => p[0])
+                .slice(0, 2)
+                .join('')
+                .toUpperCase();
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={courierId === c.id}
+                  aria-label={`${c.name}, ${COURIER_STATE[st].label}`}
+                  className="dl-pick__p"
+                  onClick={() => setCourierId(c.id)}
+                >
+                  <span className="dl-pick__av" style={{ background: colorOf?.(c.id) }} aria-hidden>
+                    {ini}
+                  </span>
+                  <b>{c.name.split(' ')[0]}</b>
+                  <small data-state={st}>{COURIER_STATE[st].label}</small>
+                </button>
+              );
+            })}
+          </div>
           <Button loading={busy} disabled={!courierId} icon={<Bike size={16} />} onClick={go}>
-            Saiu para entrega
+            {courierId
+              ? `Saiu com ${couriers.find((c) => c.id === courierId)?.name.split(' ')[0] ?? ''}`
+              : 'Saiu para entrega'}
           </Button>
         </div>
       )}

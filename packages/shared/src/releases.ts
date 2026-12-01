@@ -20,6 +20,55 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.288.0',
+    date: '2026-11-30',
+    title: 'Novo jeito do app no celular, no tablet e no notebook',
+    summary:
+      'O app da equipe foi redesenhado para os três aparelhos: no celular, abas com Vender no meio e a tela Hoje; no tablet, um trilho de ícones com o detalhe ao lado da lista; no notebook, a coluna Agora no PDV, a mesa ao lado do mapa e os itens da venda no painel.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Celular: abas Hoje, Pedidos, Vender, Salão e Menu (segure uma aba do meio para trocar). A tela Hoje mostra o que precisa de você (aceitar, mesa chamando, Pix, atraso), as vendas do dia e os pedidos por etapa.',
+      },
+      {
+        tag: 'novo',
+        text: 'Celular: Pedidos uma etapa por vez, com o próximo passo escrito na linha; o pedido abre numa folha com Ligar, WhatsApp, Rota, Recusar e o passo seguinte.',
+      },
+      {
+        tag: 'novo',
+        text: 'Celular: Nova venda em tela cheia, grade de 2 colunas, sacola presa embaixo e "Lançar na mesa"; opções do item numa folha com o total no botão.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Celular: Salão com as mesas em 3 colunas e a situação escrita (Chamando, Conta, Pix); Receber com Pix, Crédito, Débito e Dinheiro em botões grandes e o botão dizendo quanto e como.',
+      },
+      {
+        tag: 'novo',
+        text: 'Tablet: trilho de ícones à esquerda com Vender no alto. Pedidos, Salão e Hoje mostram o detalhe num painel ao lado, sem cobrir a lista; aceitou um pedido, o próximo abre sozinho.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Notebook: coluna Agora no quadro do PDV, botão com o nome do próximo passo no cartão, "Loja online" num menu só, itens da Nova venda no painel da direita e a mesa aberta num painel ao lado do mapa.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cozinha uma etapa por vez no celular; Caixa com a gaveta primeiro, a barra das formas de pagamento e Sangria, Suprimento e Fechar caixa na doca; Entregas com quem leva escolhido tocando na pessoa.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Telas de dentro entram da direita e voltam puxando da borda; folhas sobem de baixo e o voltar do Android fecha a folha aberta. Tudo rápido e sem piscar a tela.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Menu do celular com uma área por bloco; Cardápio com o interruptor de esgotar na linha; Estoque com Entrada, Perda e Contar embaixo; busca em tela cheia; no garçom, Pedir cancelamento foi para o menu do pedido.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Entrar com PIN mostra quem já usou o aparelho e tem "Esqueci"; o entregador tem Ligar, WhatsApp e Rota em botões grandes e "Cheguei no endereço" antes de "Entreguei"; a Loja online mostra no topo Aberta ou Fechada, Aceitar sozinho e o link para copiar.',
+      },
+    ],
+  },
+  {
     version: '0.287.2',
     date: '2026-11-30',
     title: 'Sem perguntas de novo depois de criar pelo site',

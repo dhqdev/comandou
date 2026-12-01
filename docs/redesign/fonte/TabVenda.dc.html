@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Nova venda (tablet)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.pc{position:relative;padding:0;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:left;overflow:hidden;display:flex;flex-direction:column}
+.pc img,.pc__ph{width:100%;height:118px;object-fit:cover;display:block;background:var(--photo)}
+.pc__ph{display:flex;align-items:center;justify-content:center;color:var(--text3)}
+.pc__b{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px}
+.pc__t{font-size:15px;line-height:20px;font-weight:600}
+.pc__p{font-size:16px;line-height:22px;font-weight:700}
+.pc__q{position:absolute;top:8px;right:8px;min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:var(--btn);color:#fff;font-size:14px;font-weight:700;line-height:28px;text-align:center}
+.pc--on{box-shadow:inset 0 0 0 2px var(--btn)}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 14px}
+.it__v{font-size:14px;line-height:20px;font-weight:600}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 1180px; height: 820px; overflow: hidden; background: var(--bg)">
+
+<section style="position: absolute; left: 0; top: 0; bottom: 0; width: 800px; padding: 0 24px">
+<header style="display: flex; align-items: center; gap: 12px; height: 72px"><a class="ib" href="TabPDV.dc.html" aria-label="Fechar a nova venda" style="margin-left: -10px"><span class="ico i-x"></span></a><h1 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 700">Nova venda</h1><label class="search grow" style="margin-left: 12px"><span class="ico ico--m i-search"></span><span>Pesquisar</span></label></header>
+<div class="chips" role="tablist" aria-label="Categorias" style="padding: 0; mask-image: none; -webkit-mask-image: none">
+<button class="chip" role="tab">Combos</button><button class="chip" role="tab" aria-selected="true">Burgers <span class="n">9</span></button><button class="chip" role="tab">Porções</button><button class="chip" role="tab">Milk-shakes</button><button class="chip" role="tab">Bebidas</button><button class="chip" role="tab">Sobremesas</button>
+</div>
+<div class="pg" style="margin-top: 14px">
+<button class="pc"><img src="/_blob/f0850c0ee986111c4625b42eef915056" alt=""><span class="pc__b"><span class="pc__t">Fumaça (o da casa)</span><span class="pc__p n">R$ 44,90</span></span></button>
+<button class="pc pc--on"><img src="/_blob/de7def4cd8e4689edadf13b4b3bc4cbc" alt=""><span class="pc__q n">2</span><span class="pc__b"><span class="pc__t">Smash duplo</span><span class="pc__p n">R$ 36,90</span></span></button>
+<button class="pc"><img src="/_blob/03b2b2608a1cd5842cd1854df2b0194e" alt=""><span class="pc__b"><span class="pc__t">Clássico</span><span class="pc__p n">R$ 34,90</span></span></button>
+<button class="pc pc--on"><img src="/_blob/1cc62ea2ee86a7fbdb624411b532c71d" alt=""><span class="pc__q n">1</span><span class="pc__b"><span class="pc__t">Egg bacon</span><span class="pc__p n">R$ 41,90</span></span></button>
+<button class="pc"><img src="/_blob/89d48dca072e9cef65fab2d6bc3758b9" alt=""><span class="pc__b"><span class="pc__t">Picanha trufado</span><span class="pc__p n">R$ 54,90</span></span></button>
+<button class="pc"><img src="/_blob/4f935bad13e9ec3e31da3dd440015604" alt=""><span class="pc__b"><span class="pc__t">Chicken crispy</span><span class="pc__p n">R$ 38,90</span></span></button>
+<button class="pc"><img src="/_blob/d2540baa0114625c09cfc44d94b2f434" alt=""><span class="pc__b"><span class="pc__t">Cheeseburger</span><span class="pc__p n">R$ 29,90</span></span></button>
+<button class="pc"><span class="pc__ph"><span class="ico ico--xl i-image"></span></span><span class="pc__b"><span class="pc__t">Monstro triplo</span><span class="pc__p n">R$ 59,90</span></span></button>
+<button class="pc"><span class="pc__ph"><span class="ico ico--xl i-image"></span></span><span class="pc__b"><span class="pc__t">Veggie de grão-de-bico</span><span class="pc__p n">R$ 36,90</span></span></button>
+</div>
+</section>
+
+<section class="panel" aria-label="Comanda" style="left: 800px; right: 0">
+<div class="panel__head"><span class="grow"><span class="sheet__t">Comanda</span><span class="t2 n">5 itens</span></span><button class="ib" aria-label="Limpar a comanda"><span class="ico i-trash-2"></span></button></div>
+<div class="panel__body" style="padding-top: 14px">
+<div class="seg" role="radiogroup" aria-label="Tipo de atendimento" style="grid-auto-columns: minmax(0, 1fr)"><button role="radio" aria-checked="false"><span class="ico ico--xs i-store"></span>Balcão</button><button role="radio" aria-checked="true"><span class="ico ico--xs i-utensils-crossed"></span>Mesa 6</button><button role="radio" aria-checked="false"><span class="ico ico--xs i-shopping-bag"></span>Retirada</button><button role="radio" aria-checked="false"><span class="ico ico--xs i-bike"></span>Entrega</button></div>
+<button class="card mrow" style="margin-top: 10px; width: 100%"><span class="ic"><span class="ico ico--m i-user-plus"></span></span><span class="grow"><span class="t1">Cliente</span><span class="t2">Opcional: nome, celular ou PIN</span></span><span class="ico ico--s i-chevron-right" style="color: var(--text3)"></span></button>
+<div class="list" style="margin-top: 12px">
+<div class="it"><span class="grow"><span class="t1"><span class="n mutec">2×</span> Smash duplo</span><span class="t2 ell">Ao ponto · + Bacon extra</span><span class="it__v n">R$ 85,80</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">2</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="it"><span class="grow"><span class="t1"><span class="n mutec">1×</span> Egg bacon</span><span class="t2 ell">Bem passado · + Cheddar extra</span><span class="it__v n">R$ 46,90</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">1</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="it"><span class="grow"><span class="t1"><span class="n mutec">2×</span> Limonada suíça</span><span class="it__v n">R$ 27,80</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">2</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+</div>
+<div style="display: flex; gap: 16px; margin-top: 12px"><a class="link" href="#">Observação</a><a class="link" href="#">Desconto</a><a class="link" href="#">Dividir depois</a></div>
+</div>
+<div class="panel__foot" style="flex-direction: column; align-items: stretch; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span class="t1" style="font-weight: 600">Total</span><span class="n" style="font-size: 22px; line-height: 28px; font-weight: 700">R$ 160,50</span></div>
+<button class="btn btn--xl btn--pri btn--block">Lançar na mesa 6</button>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

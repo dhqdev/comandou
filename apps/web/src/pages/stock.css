@@ -1159,3 +1159,16 @@ button.st-kpi:active {
     font-size: 16px;
   }
 }
+
+/* Doca do Estoque (redesenho de 30/11): Entrada, Perda e Contar presos embaixo, só no celular. */
+.st-dock {
+  display: none;
+}
+@media (max-width: 640px) {
+  .st-dock {
+    display: contents;
+  }
+  .st-dock > .cm-dock {
+    z-index: 25;
+  }
+}

@@ -431,10 +431,26 @@ export function ItemsTab() {
                             </Button>{' '}
                             <Button
                               variant="secondary"
+                              className="mn-soldout-btn"
                               onClick={() => patch(p, { soldOut: !p.soldOut })}
                             >
                               {p.soldOut ? 'Reativar' : 'Esgotar'}
                             </Button>
+                            {/* Celular e tablet (redesenho de 30/11): esgotar e voltar a vender no
+                                interruptor da própria linha. */}
+                            <label
+                              className="switch mn-soldout-switch"
+                              title={p.soldOut ? 'Esgotado' : 'À venda'}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <input
+                                type="checkbox"
+                                aria-label={`${p.name} à venda`}
+                                checked={!p.soldOut}
+                                onChange={() => patch(p, { soldOut: !p.soldOut })}
+                              />
+                              <span className="switch__track" aria-hidden />
+                            </label>
                           </td>
                         )}
                       </tr>

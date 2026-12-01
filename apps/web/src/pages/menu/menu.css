@@ -981,3 +981,21 @@ button.mn-stock:focus-visible {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* =============================================================== Cardápio (redesenho de 30/11)
+ * Celular e tablet: esgotar no interruptor da própria linha (no notebook segue o botão). */
+.mn-soldout-switch {
+  display: none;
+}
+@media (max-width: 1099px), (max-width: 1400px) and (pointer: coarse) {
+  .mn-soldout-btn {
+    display: none;
+  }
+  .mn-soldout-switch {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 52px;
+    justify-content: center;
+  }
+}

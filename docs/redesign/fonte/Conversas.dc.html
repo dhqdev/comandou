@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Conversas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.cv{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 14px;min-height:72px}
+.cv .av{width:44px;height:44px;border-radius:22px}
+.cv__r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12px;line-height:16px;color:var(--text3)}
+.cv--new .t2{color:var(--text);font-weight:500}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header class="top top--in"><a class="ib" href="Menu.dc.html" aria-label="Voltar"><span class="ico i-chevron-left"></span></a><h1 class="top__t">Conversas</h1><button class="ib" aria-label="Pesquisar conversa"><span class="ico i-search"></span></button></header>
+
+<div class="seg mx" role="tablist" aria-label="Com quem" style="margin-top: 12px"><button role="tab" aria-selected="true">Clientes <span class="cnt cnt--brand n">2</span></button><button role="tab">Equipe <span class="cnt n">1</span></button></div>
+
+<div class="card mx" style="margin-top: 10px; display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px"><span class="ico ico--m i-bot" style="color: var(--ok)"></span><span class="grow"><span class="t1">IA respondendo no WhatsApp</span><span class="t2">Passa para a equipe quando o cliente pede</span></span><button class="sw" role="switch" aria-checked="true" aria-label="IA respondendo"><span></span></button></div>
+
+<div class="sec" style="padding-top: 16px"><h2 class="sec__t">Precisa de uma pessoa</h2>
+<div class="list">
+<div class="cv cv--new"><a class="row__open" href="#" aria-label="Abrir conversa com Ricardo Lima"></a><span class="av" style="background: #2f63c8">RL</span><span class="grow"><span class="t1 ell">Ricardo Lima</span><span class="t2 ell">Quero mudar a reserva das 21h para 6 pessoas</span><span class="pill" data-s="warn" style="margin-top: 6px">Pediu uma pessoa</span></span><span class="cv__r"><span class="n">20:39</span><span class="cnt cnt--brand n">2</span></span></div>
+</div>
+</div>
+
+<div class="sec"><h2 class="sec__t">Com a IA</h2>
+<div class="list">
+<div class="cv cv--new"><a class="row__open" href="#" aria-label="Abrir conversa com Ana Almeida"></a><span class="av av--soft">AA</span><span class="grow"><span class="t1 ell">Ana Almeida</span><span class="t2 ell">Pode mandar sem cebola? É o #18599</span><span class="pill" style="margin-top: 6px">Pedido #18599</span></span><span class="cv__r"><span class="n">20:38</span><span class="cnt cnt--brand n">1</span></span></div>
+<div class="cv"><a class="row__open" href="#" aria-label="Abrir conversa com Bruno Hashimoto"></a><span class="av" style="background: #0b7f76">BH</span><span class="grow"><span class="t1 ell">Bruno Hashimoto</span><span class="t2 ell">IA: Seu pedido fica pronto em 15 min</span></span><span class="cv__r"><span class="n">20:37</span><span class="ico ico--xs i-check" style="color: var(--ok)"></span></span></div>
+<div class="cv"><a class="row__open" href="#" aria-label="Abrir conversa com Mariana Lopes"></a><span class="av" style="background: #6d4fc4">ML</span><span class="grow"><span class="t1 ell">Mariana Lopes</span><span class="t2 ell">IA: Abrimos amanhã às 18h, até lá!</span></span><span class="cv__r"><span class="n">19:52</span><span class="ico ico--xs i-check" style="color: var(--ok)"></span></span></div>
+</div>
+</div>
+
+<div class="fade fade--low"></div>
+<nav class="tabs" aria-label="Abas">
+<a class="tab" href="Hoje.dc.html"><span class="tab__ic"><span class="ico i-house"></span></span>Hoje</a>
+<a class="tab" href="Pedidos.dc.html"><span class="tab__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">2</span></span>Pedidos</a>
+<a class="tab tab--sell" href="NovaVenda.dc.html"><span class="tab__sell"><span class="ico i-plus-b"></span></span>Vender</a>
+<a class="tab" href="Salao.dc.html"><span class="tab__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Salão</a>
+<a class="tab" href="Menu.dc.html" aria-current="page"><span class="tab__ic"><span class="ico i-menu"></span></span>Menu</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

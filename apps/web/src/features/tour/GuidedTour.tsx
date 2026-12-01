@@ -45,7 +45,7 @@ type Step =
   | { kind: 'stop'; stop: TourStop; route: string; navKey: string; where: string }
   | { kind: 'outro' };
 
-const PHONE = '(max-width: 860px)';
+const PHONE = '(max-width: 640px)';
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function visible(el: Element | null): el is HTMLElement {

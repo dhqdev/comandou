@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Movimento: como as telas entram e saem</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font-family:inherit;cursor:pointer}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.n{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 52px 72px; background: #ffffff; color: #18181b; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; gap: 28px">
+<header style="display: flex; align-items: flex-end; gap: 24px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 40px; line-height: 48px; font-weight: 700; letter-spacing: -0.025em">Movimento</h1>
+<p style="margin: 0; font-size: 18px; line-height: 28px; color: #5d5d65">Aperte Play e toque nos exemplos. Só transform, nada de opacidade na tela; abrir em até 300 ms, fechar mais rápido; com “reduzir movimento”, tudo troca na hora.</p>
+</div>
+<button role="switch" aria-checked="{{reduceAria}}" onClick="{{toggleReduce}}" style="height: 44px; padding: 0 14px 0 10px; border-radius: 22px; border: 1px solid rgb(24 24 27 / 12%); background: #ffffff; color: #18181b; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 10px; flex: none"><span style="position: relative; width: 40px; height: 24px; border-radius: 12px; background: {{reduceTrack}}"><span style="position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9px; background: #ffffff; transform: {{reduceKnob}}; transition: transform 280ms cubic-bezier(0.34, 1.32, 0.5, 1)"></span></span>Reduzir movimento</button>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px">
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<div style="position: relative; width: 280px; height: 560px; border-radius: 32px; border: 1px solid rgb(24 24 27 / 12%); background: #f6f6f7; overflow: hidden">
+<div style="position: absolute; inset: 0; padding: 18px 14px; box-sizing: border-box; background: #f6f6f7; transform: {{aT}}; transition: {{trPush}}">
+<p style="margin: 0 0 14px; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.025em">Menu</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<span style="height: 76px; box-sizing: border-box; padding: 10px; border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%); font-size: 14px; font-weight: 600; display: flex; align-items: flex-end">Cozinha</span>
+<button onClick="{{push}}" style="height: 76px; box-sizing: border-box; padding: 10px; border-radius: 12px; background: #ffffff; border: 2px solid #d63400; color: #18181b; font-size: 14px; font-weight: 600; display: flex; align-items: flex-end; justify-content: space-between; text-align: left">Caixa<span style="font-size: 11px; font-weight: 600; color: #b02a00">toque</span></button>
+<span style="height: 76px; box-sizing: border-box; padding: 10px; border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%); font-size: 14px; font-weight: 600; display: flex; align-items: flex-end">Entregas</span>
+<span style="height: 76px; box-sizing: border-box; padding: 10px; border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%); font-size: 14px; font-weight: 600; display: flex; align-items: flex-end">Cardápio</span>
+<span style="height: 76px; box-sizing: border-box; padding: 10px; border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%); font-size: 14px; font-weight: 600; display: flex; align-items: flex-end">Estoque</span>
+<span style="height: 76px; box-sizing: border-box; padding: 10px; border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%); font-size: 14px; font-weight: 600; display: flex; align-items: flex-end">Financeiro</span>
+</div>
+</div>
+<div style="position: absolute; inset: 0; padding: 12px 14px 0 4px; box-sizing: border-box; background: #f6f6f7; box-shadow: -10px 0 24px -14px rgb(0 0 0 / 40%); transform: {{bT}}; transition: {{trPush}}">
+<div style="display: flex; align-items: center; gap: 2px; height: 44px"><button onClick="{{pop}}" aria-label="Voltar para o Menu" style="width: 44px; height: 44px; border: 0; background: transparent; color: #18181b; display: flex; align-items: center; justify-content: center; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><span style="font-size: 20px; font-weight: 700">Caixa</span></div>
+<div style="margin: 10px 0 0 10px; padding: 14px; border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%)"><p style="margin: 0; font-size: 12px; color: #5d5d65">Na gaveta agora</p><p class="n" style="margin: 2px 0 0; font-size: 26px; font-weight: 700">R$ 540,00</p></div>
+<div style="margin: 10px 0 0 10px; height: 120px; border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%)"></div>
+<p style="margin: 14px 0 0 10px; font-size: 12px; line-height: 17px; color: #6b6b73">Volta pelo ‹ ou puxando da borda esquerda.</p>
+</div>
+</div>
+<div><h2 style="margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600">Tela de dentro</h2><p class="n" style="margin: 0; font-size: 14px; line-height: 21px; color: #5d5d65">Desliza da direita em 280 ms (mola suave); a de trás recua 24%. Fechar leva 200 ms.</p></div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<div style="position: relative; width: 280px; height: 560px; border-radius: 32px; border: 1px solid rgb(24 24 27 / 12%); background: #f6f6f7; overflow: hidden">
+<div style="position: absolute; inset: 0; padding: 18px 14px; box-sizing: border-box">
+<p style="margin: 0 0 14px; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.025em">Pedidos</p>
+<div style="border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%); overflow: hidden">
+<button onClick="{{openSheet}}" style="width: 100%; height: 64px; padding: 0 12px; border: 0; border-bottom: 1px solid rgb(24 24 27 / 7%); background: #ffffff; color: #18181b; display: flex; align-items: center; justify-content: space-between; text-align: left"><span><span class="n" style="display: block; font-size: 14px; font-weight: 600">#18599 · Delivery</span><span style="display: block; font-size: 12px; color: #5d5d65">Ana Almeida</span></span><span style="font-size: 11px; font-weight: 600; color: #b02a00">toque</span></button>
+<span style="display: block; height: 64px; border-bottom: 1px solid rgb(24 24 27 / 7%)"></span>
+<span style="display: block; height: 64px; border-bottom: 1px solid rgb(24 24 27 / 7%)"></span>
+<span style="display: block; height: 64px"></span>
+</div>
+</div>
+<button onClick="{{closeSheet}}" aria-label="Fechar a folha" tabindex="-1" style="position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: rgb(17 17 19 / 46%); opacity: {{scrimO}}; pointer-events: {{scrimPE}}; transition: {{trScrim}}"></button>
+<div role="dialog" aria-label="Pedido #18599" style="position: absolute; left: 0; right: 0; bottom: 0; height: 430px; box-sizing: border-box; padding: 20px 14px 0; display: flex; flex-direction: column; background: #ffffff; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 24px -10px rgb(0 0 0 / 30%); transform: {{sheetT}}; transition: {{trSheet}}">
+<span aria-hidden="true" style="position: absolute; top: 7px; left: 50%; width: 32px; height: 4px; margin-left: -16px; border-radius: 2px; background: rgb(24 24 27 / 14%)"></span>
+<div style="display: flex; align-items: center"><span style="flex: 1"><span class="n" style="display: block; font-size: 19px; font-weight: 700">#18599</span><span style="display: block; font-size: 12px; color: #5d5d65">Delivery · há 5 min</span></span><button onClick="{{closeSheet}}" aria-label="Fechar" style="width: 44px; height: 44px; border: 0; background: transparent; color: #5d5d65; display: flex; align-items: center; justify-content: center; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<span style="height: 10px; width: 80%; margin-top: 18px; border-radius: 4px; background: #efeff1"></span>
+<span style="height: 10px; width: 64%; margin-top: 10px; border-radius: 4px; background: #efeff1"></span>
+<span style="height: 10px; width: 72%; margin-top: 10px; border-radius: 4px; background: #efeff1"></span>
+<span style="flex: 1"></span>
+<div style="padding: 10px 0 18px; border-top: 1px solid rgb(24 24 27 / 7%)"><button onClick="{{closeSheet}}" style="width: 100%; height: 48px; border-radius: 14px; border: 0; background: #d63400; color: #ffffff; font-size: 15px; font-weight: 600">Aceitar pedido</button></div>
+</div>
+</div>
+<div><h2 style="margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600">Folha</h2><p class="n" style="margin: 0; font-size: 14px; line-height: 21px; color: #5d5d65">Sobe de baixo em 300 ms (mola suave), o fundo escurece em 200 ms. Puxar para baixo, tocar fora ou concluir fecha.</p></div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<div style="position: relative; width: 280px; height: 560px; border-radius: 32px; border: 1px solid rgb(24 24 27 / 12%); background: #f6f6f7; overflow: hidden">
+<div style="position: absolute; inset: 0; padding: 18px 14px; box-sizing: border-box">
+<p style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.025em">{{tabTitle}}</p>
+<p style="margin: 4px 0 14px; font-size: 13px; line-height: 18px; color: #5d5d65">{{tabSub}}</p>
+<span style="display: block; height: 72px; border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%)"></span>
+<span style="display: block; height: 72px; margin-top: 8px; border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%)"></span>
+<span style="display: block; height: 72px; margin-top: 8px; border-radius: 12px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%)"></span>
+</div>
+<nav aria-label="Abas do exemplo" style="position: absolute; left: 8px; right: 8px; bottom: 12px; height: 58px; box-sizing: border-box; padding: 0 4px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; background: #ffffff; border: 1px solid rgb(24 24 27 / 12%); border-radius: 20px; box-shadow: 0 8px 24px -10px rgb(24 24 27 / 25%)">
+<span aria-hidden="true" style="position: absolute; top: 6px; left: 13px; width: 46px; height: 26px; border-radius: 13px; background: color-mix(in oklab, #e23a00 12%, #ffffff); transform: {{pillT}}; transition: {{trPill}}"></span>
+<button onClick="{{pick0}}" style="position: relative; height: 54px; border: 0; background: transparent; color: {{c0}}; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Hoje</button>
+<button onClick="{{pick1}}" style="position: relative; height: 54px; border: 0; background: transparent; color: {{c1}}; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/></svg>Pedidos</button>
+<button onClick="{{pick2}}" style="position: relative; height: 54px; border: 0; background: transparent; color: {{c2}}; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>Salão</button>
+<button onClick="{{pick3}}" style="position: relative; height: 54px; border: 0; background: transparent; color: {{c3}}; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px"><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/></svg>Menu</button>
+</nav>
+</div>
+<div><h2 style="margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600">Aba</h2><p class="n" style="margin: 0; font-size: 14px; line-height: 21px; color: #5d5d65">A tela troca na hora, sem animar. Só a pílula desliza (mola rápida, 280 ms), e cada aba guarda onde você parou.</p></div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<div style="width: 280px; height: 560px; box-sizing: border-box; border-radius: 32px; background: #f6f6f7; padding: 22px 18px; display: flex; flex-direction: column; gap: 18px">
+<div style="height: 150px; border-radius: 16px; background: #ffffff; border: 1px solid rgb(24 24 27 / 7%); display: flex; align-items: center; justify-content: center; padding: 0 16px">
+<button onPointerDown="{{press}}" onPointerUp="{{release}}" onPointerLeave="{{release}}" style="width: 100%; height: 52px; border-radius: 14px; border: 0; background: #d63400; color: #ffffff; font-size: 16px; font-weight: 600; transform: {{pressT}}; transition: {{trPress}}">Segure aqui</button>
+</div>
+<h3 style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 600">Medidas, todas dos tokens</h3>
+<dl class="n" style="margin: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); row-gap: 10px; column-gap: 10px; font-size: 13px; line-height: 18px">
+<dt style="color: #5d5d65">Toque</dt><dd style="margin: 0">scale 0,97 e volta com --cm-spring-snappy</dd>
+<dt style="color: #5d5d65">Tela de dentro</dt><dd style="margin: 0">--cm-spring-smooth, 280 ms</dd>
+<dt style="color: #5d5d65">Folha</dt><dd style="margin: 0">--cm-spring-smooth, 300 ms; fundo 200 ms</dd>
+<dt style="color: #5d5d65">Aba</dt><dd style="margin: 0">na hora; pílula com --cm-spring-snappy</dd>
+<dt style="color: #5d5d65">Pedido novo</dt><dd style="margin: 0">entra deslizando de cima na lista; o número da etapa dá um pulinho</dd>
+</dl>
+</div>
+<div><h2 style="margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600">Toque</h2><p style="margin: 0; font-size: 14px; line-height: 21px; color: #5d5d65">O que se toca afunda e volta com a mola, para o dedo sentir que pegou, mesmo antes da resposta do servidor.</p></div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const pushed = !!st.pushed;
+    const sheet = !!st.sheet;
+    const tab = st.tab || 0;
+    const pressed = !!st.pressed;
+    const reduce = !!st.reduce;
+    const smooth = 'cubic-bezier(0.32, 0.72, 0, 1)';
+    const snappy = 'cubic-bezier(0.34, 1.32, 0.5, 1)';
+    const none = 'none';
+    const titles = ['Hoje', 'Pedidos', 'Salão', 'Menu'];
+    const subs = ['O que precisa de você agora', 'Análise, Produção, Prontos, Saiu', 'Mesas e comandas', 'Todas as áreas e a conta'];
+    const ink = '#b02a00';
+    const idle = '#5d5d65';
+    const colW = 64;
+    return {
+      aT: pushed ? 'translateX(-24%)' : 'translateX(0)',
+      bT: pushed ? 'translateX(0)' : 'translateX(101%)',
+      trPush: reduce ? none : (pushed ? 'transform 280ms ' + smooth : 'transform 200ms ' + smooth),
+      push: () => this.setState({ pushed: true }),
+      pop: () => this.setState({ pushed: false }),
+      sheetT: sheet ? 'translateY(0)' : 'translateY(104%)',
+      trSheet: reduce ? none : (sheet ? 'transform 300ms ' + smooth : 'transform 200ms ' + smooth),
+      scrimO: sheet ? 1 : 0,
+      scrimPE: sheet ? 'auto' : 'none',
+      trScrim: reduce ? none : 'opacity 200ms ease',
+      openSheet: () => this.setState({ sheet: true }),
+      closeSheet: () => this.setState({ sheet: false }),
+      tabTitle: titles[tab],
+      tabSub: subs[tab],
+      pillT: 'translateX(' + (tab * colW) + 'px)',
+      trPill: reduce ? none : 'transform 280ms ' + snappy,
+      c0: tab === 0 ? ink : idle,
+      c1: tab === 1 ? ink : idle,
+      c2: tab === 2 ? ink : idle,
+      c3: tab === 3 ? ink : idle,
+      pick0: () => this.setState({ tab: 0 }),
+      pick1: () => this.setState({ tab: 1 }),
+      pick2: () => this.setState({ tab: 2 }),
+      pick3: () => this.setState({ tab: 3 }),
+      pressT: pressed ? 'scale(0.97)' : 'scale(1)',
+      trPress: reduce ? none : (pressed ? 'transform 90ms ease-out' : 'transform 280ms ' + snappy),
+      press: () => this.setState({ pressed: true }),
+      release: () => this.setState({ pressed: false }),
+      reduceAria: reduce ? 'true' : 'false',
+      reduceTrack: reduce ? '#d63400' : '#cbcbd0',
+      reduceKnob: reduce ? 'translateX(16px)' : 'translateX(0)',
+      toggleReduce: () => this.setState({ reduce: !reduce })
+    };
+  }
+}
+</script>
+</body>
+</html>

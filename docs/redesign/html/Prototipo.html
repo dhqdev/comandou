@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Comandou</title>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.lay{position:absolute;inset:0;background:var(--bg)}
+.lay--in{box-shadow:-10px 0 24px -14px rgb(0 0 0 / 40%)}
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding-bottom:120px}
+.scr::-webkit-scrollbar,.sheet__body::-webkit-scrollbar{display:none}
+.sheet__body{scrollbar-width:none}
+.list{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list>*{background:var(--surface)}
+.list>.row+.row{border-top:0}
+.row__open{border:0;background:transparent;padding:0;width:100%;height:100%}
+.t1 i{font-style:normal;font-weight:500;color:var(--text2)}
+.meta{display:flex;align-items:center;gap:8px;margin-top:2px}
+.meta b{font-size:14px;line-height:20px;font-weight:600}
+.row .btn{padding:0 12px}
+.tabs__pill{position:absolute;left:13px;top:8.5px;width:54px;height:30px;border-radius:15px;background:var(--tint)}
+.tabs--live .tab{position:relative}
+.tabs--live .tab[aria-current="page"] .tab__ic{background:transparent}
+.seg--live{position:relative}
+.seg--live>button{position:relative}
+.seg--live>button[aria-selected="true"],.seg--live>button[aria-checked="true"]{background:transparent;box-shadow:none;color:var(--text)}
+.seg__th{position:absolute;top:3px;left:3px;height:44px;border-radius:10px;background:var(--surface);box-shadow:var(--lift)}
+.cnt[data-hot="1"]{background:var(--btn);color:#fff}
+.k3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.k3>div{padding:10px 16px 12px}
+.k3>div+div{border-left:1px solid var(--line)}
+.k3 b,.k4 b{display:flex;align-items:center;gap:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.k3 b{font-size:17px;line-height:22px}
+.k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.k4>button{border:0;background:transparent;text-align:left;padding:12px 12px 14px}
+.k4>button+button{border-left:1px solid var(--line)}
+.k4 b{font-size:22px;line-height:28px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{height:92px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left}
+.tile b{display:block;font-size:14px;line-height:19px;font-weight:600}
+.mrow{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;text-align:left;width:100%}
+.chip--s{padding:0 12px}
+.tbl8[data-s="free"]{border:1.5px dashed var(--dash);background:transparent;color:var(--text2)}
+.tbl8[data-s="call"]{border:2px solid var(--warn);background:var(--warnbg);padding:9px 11px}
+.tbl8[data-s="bill"]{border:2px solid var(--warn);padding:9px 11px}
+.tbl8[data-s="pix"]{border:2px solid var(--ok);background:var(--okbg);padding:9px 11px}
+.tbl8__a{font-size:12px;line-height:16px;font-weight:600;color:var(--text2)}
+.tbl8[data-s="call"] .tbl8__a,.tbl8[data-s="bill"] .tbl8__a{color:var(--warn)}
+.tbl8[data-s="pix"] .tbl8__a{color:var(--ok)}
+.tbl8__b{font-size:14px;line-height:19px;font-weight:600}
+.tbl8[data-s="free"] .tbl8__b{font-size:12px;line-height:16px;font-weight:500}
+.opt{border:0;width:100%;text-align:left;min-height:56px}
+.radio{width:22px;height:22px;border-radius:11px;border:2px solid var(--bline);flex:none}
+[aria-checked="true"]>.radio{border:7px solid var(--btn)}
+.check{width:22px;height:22px;border-radius:6px;border:2px solid var(--bline);display:flex;align-items:center;justify-content:center;color:transparent;flex:none}
+[aria-checked="true"]>.check{background:var(--btn);border-color:var(--btn);color:#fff}
+.ban{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:14px;margin-bottom:12px}
+.ban--warn{background:var(--warnbg);color:var(--warn)}
+.ban--ok{background:var(--okbg);color:var(--ok)}
+.ban b{display:block;font-size:15px;line-height:21px;font-weight:600;color:var(--text)}
+.ban .grow>span{display:block;font-size:13px;line-height:18px;color:var(--text2)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.steps>span{height:6px;border-radius:3px;background:var(--fill)}
+.steps>span[data-on="1"]{background:var(--ok)}
+.steps__l{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:6px;font-size:12px;line-height:16px;font-weight:600}
+.steps__l>span{color:var(--text3)}
+.steps__l>span[data-on="1"]{color:var(--text)}
+.mo{padding:12px 14px}
+.mo__h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.mo__v{margin-left:auto;font-size:15px;line-height:21px;font-weight:600}
+.mo__l{display:block;font-size:14px;line-height:22px}
+.mo__l .n{color:var(--text2)}
+.pill[data-s="ok"]{background:var(--okbg);color:var(--ok)}
+.pill[data-s="warn"]{background:var(--warnbg);color:var(--warn)}
+.pill[data-s="brand"]{background:var(--tint);color:var(--ink)}
+.pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pay>button{height:64px;border-radius:14px;border:1px solid var(--line2);background:var(--surface);display:flex;align-items:center;gap:10px;padding:0 16px;font-size:16px;font-weight:600}
+.pay>button[aria-checked="true"]{border:2px solid var(--btn);background:var(--tint2);padding:0 15px;color:var(--ink)}
+.amt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.amt>button{height:52px;border-radius:14px;border:1px solid var(--line2);background:var(--surface);font-size:16px;font-weight:600}
+.amt>button[aria-checked="true"]{background:var(--chip);border-color:var(--chip);color:var(--onchip)}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:12px}
+.legend>span{display:flex;align-items:center;gap:8px;font-size:13px;line-height:18px;color:var(--text2)}
+.legend b{margin-left:auto;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.note{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--sunken);font-size:14px;line-height:20px}
+.venda{position:absolute;inset:0;background:var(--bg);z-index:10}
+.pgrid{margin:14px 16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pc{padding:0;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:left;overflow:hidden;display:flex;flex-direction:column}
+.pc__img{position:relative;display:block;height:112px;background:var(--photo)}
+.pc__img img{width:100%;height:112px;object-fit:cover;display:block}
+.pc__q{position:absolute;top:8px;right:8px;min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:var(--btn);color:#fff;font-size:14px;font-weight:700;line-height:28px;text-align:center}
+.pc__b{display:flex;flex-direction:column;gap:6px;padding:10px 12px 12px}
+.pc__t{font-size:15px;line-height:20px;font-weight:600;min-height:40px}
+.pc__r{display:flex;align-items:center}
+.pc__p{font-size:16px;line-height:22px;font-weight:700}
+.pc__add{margin-left:auto;width:30px;height:30px;border-radius:15px;border:1px solid var(--bline);display:flex;align-items:center;justify-content:center}
+.cbar{position:absolute;left:16px;right:16px;bottom:24px;z-index:4}
+.cbar .btn{justify-content:flex-start;gap:10px}
+.cbar__n{min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:rgb(255 255 255 / 22%);font-size:13px;line-height:24px;text-align:center}
+.itimg{width:64px;height:64px;border-radius:12px;overflow:hidden;background:var(--photo);flex:none}
+.itimg img{width:64px;height:64px;object-fit:cover;display:block}
+.sl__v{display:block;margin-top:2px;font-size:14px;line-height:20px;font-weight:600}
+.btn[aria-disabled="true"]{background:var(--fill);border-color:transparent;color:var(--text3)}
+.toast{max-width:358px;overflow:hidden;text-overflow:ellipsis}
+.offbar{position:absolute;left:0;right:0;top:0;height:30px;z-index:6;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--warnbg);color:var(--warn);font-size:12px;line-height:16px;font-weight:600}
+.pay>button[aria-disabled="true"]{background:var(--sunken);border-color:transparent;color:var(--text3)}
+</style>
+
+</head>
+<body>
+
+<div class="cm" data-theme="claro" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<!-- Camada 0: as quatro abas -->
+<div class="lay" style="z-index: 1; top: 0px; transform: translateX(0); transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1)">
+
+<section class="scr" aria-label="Hoje" style="display: ">
+<header style="display: flex; align-items: center; gap: 12px; height: 48px; margin-top: 14px; padding: 0 8px 0 16px">
+<img src="img/logo.webp" alt="Fumaça Burger &amp; Co." style="width: 40px; height: 40px; border-radius: 12px; flex: none">
+<div class="grow"><span class="t2">Hoje · segunda, 30 de novembro</span><span style="display: block; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em">Boa noite, Thiago</span></div>
+<button class="ib" aria-label="Pesquisar"><span class="ico i-search"></span></button>
+<button class="ib" aria-label="Avisos"><span class="ico i-bell"></span><span class="ib__dot"></span></button>
+</header>
+<div style="display: flex; gap: 8px; margin-top: 14px; padding: 0 16px">
+<button class="chip"><span class="dot" style="background: var(--ok)"></span>Loja aberta<span class="ico ico--xs i-chevron-down" style="color: var(--text3)"></span></button>
+<button class="chip"><span class="ico ico--xs i-wallet" style="color: var(--text2)"></span>Caixa 1 aberto</button>
+</div>
+
+<div class="sec" style="padding-top: 22px">
+<h2 class="sec__t">Precisa de você<span class="cnt cnt--brand n" style="display: ">5</span></h2>
+<div class="list">
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18599"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">Novo pedido #18599</span><span class="t2 ell">Delivery · Ana Almeida · há 5 min</span></span><button class="btn btn--ink"><span class="ico ico--s i-check"></span>Aceitar</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18600"></button><span class="ic"><span class="ico ico--m i-shopping-bag"></span></span><span class="grow"><span class="t1 n">Novo pedido #18600</span><span class="t2 ell">Retirada · Bruno Hashimoto · há 4 min</span></span><button class="btn btn--ink"><span class="ico ico--s i-check"></span>Aceitar</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir a mesa 4"></button><span class="ic ic--warn"><span class="ico ico--m i-bell-ring"></span></span><span class="grow"><span class="t1">Mesa 4 está chamando</span><span class="t2 ell">Chamou o garçom · há 2 min</span></span><button class="btn">Atender</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir a mesa 10"></button><span class="ic ic--ok"><span class="ico ico--m i-receipt"></span></span><span class="grow"><span class="t1">Mesa 10 mandou o Pix</span><span class="t2 ell n">R$ 88,77 · comprovante para conferir</span></span><button class="btn">Conferir</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18594"></button><span class="ic ic--bad"><span class="ico ico--m i-timer"></span></span><span class="grow"><span class="t1 n">#18594 está atrasado</span><span class="t2 ell">Mesa 5 · 18 min em preparo</span></span><button class="btn">Ver</button></div>
+<div class="row" style="display: none"><span class="ic ic--ok"><span class="ico ico--m i-circle-check"></span></span><span class="grow"><span class="t1">Tudo em dia</span><span class="t2">Quando algo pedir você, aparece aqui.</span></span><span></span></div>
+</div>
+</div>
+
+<div class="sec">
+<h2 class="sec__t">Vendas de hoje</h2>
+<div class="card">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 14px 16px 12px"><div><span class="t2">Vendido até agora</span><span class="n" style="display: block; margin-top: 2px; font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap">R$ 6.729,40</span></div><span class="n okc" style="display: flex; align-items: center; gap: 4px; margin-bottom: 6px; font-size: 13px; font-weight: 600"><span class="ico ico--xs i-trending-up"></span>12% vs. seg. passada</span></div>
+<div class="k3"><div><b>69</b><span class="t3">pedidos</span></div><div><b>R$ 97,53</b><span class="t3">ticket médio</span></div><div><b>13</b><span class="t3">em andamento</span></div></div>
+</div>
+</div>
+
+<div class="sec">
+<h2 class="sec__t">Pedidos agora</h2>
+<div class="card k4">
+<button><b>2<span class="dot dot--brand" style="display: "></span></b><span class="t3">Análise</span></button>
+<button><b>6</b><span class="t3">Produção</span></button>
+<button><b>3</b><span class="t3">Prontos</span></button>
+<button><b>2</b><span class="t3">Saiu</span></button>
+</div>
+</div>
+</section>
+
+<section class="scr" aria-label="Pedidos" style="display: none">
+<header class="top"><h1 class="top__t">Pedidos</h1><button class="ib" aria-label="Pesquisar pedido"><span class="ico i-search"></span></button></header>
+<div class="seg seg--live mx" role="tablist" aria-label="Etapas" style="margin-top: 14px">
+<span class="seg__th" style="width: 86.5px; transform: translateX(0px); transition: transform 260ms cubic-bezier(0.34, 1.32, 0.5, 1)"></span>
+<button role="tab" aria-selected="true">Análise<span class="cnt n" data-hot="1">2</span></button>
+<button role="tab" aria-selected="false">Produção<span class="cnt n">6</span></button>
+<button role="tab" aria-selected="false">Prontos<span class="cnt n">3</span></button>
+<button role="tab" aria-selected="false">Saiu<span class="cnt n">2</span></button>
+</div>
+<p class="t2 n" style="margin: 14px 16px 8px">2 esperando você aceitar</p>
+
+<div class="list mx" style="display: ">
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18599"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18599 <i>· Delivery</i></span><span class="t2 ell">Ana Almeida · 3 itens</span><span class="meta"><b class="n">R$ 80,60</b><span class="pill pill--brand n">5 min</span></span></span><button class="btn btn--ink"><span class="ico ico--s i-check"></span>Aceitar</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18600"></button><span class="ic"><span class="ico ico--m i-shopping-bag"></span></span><span class="grow"><span class="t1 n">#18600 <i>· Retirada</i></span><span class="t2 ell">Bruno Hashimoto · 2 itens</span><span class="meta"><b class="n">R$ 56,80</b><span class="pill pill--brand n">4 min</span></span></span><button class="btn btn--ink"><span class="ico ico--s i-check"></span>Aceitar</button></div>
+<div class="row row--txt" style="display: none"><span><span class="t1">Nada esperando você</span><span class="t2">Pedido novo do cardápio chega aqui com som.</span></span><span></span></div>
+</div>
+
+<div class="list mx" style="display: none">
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18594"></button><span class="ic"><span class="ico ico--m i-utensils-crossed"></span></span><span class="grow"><span class="t1 n">#18594 <i>· Mesa 5</i></span><span class="t2 ell">Família Rocha · 3 itens</span><span class="meta"><b class="n">R$ 72,70</b><span class="pill pill--bad n">18 min</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Pronto</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18595"></button><span class="ic"><span class="ico ico--m i-utensils-crossed"></span></span><span class="grow"><span class="t1 n">#18595 <i>· Mesa 2</i></span><span class="t2 ell">3 itens · garçom Paula</span><span class="meta"><b class="n">R$ 108,70</b><span class="pill pill--warn n">13 min</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Pronto</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18596"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18596 <i>· Delivery</i></span><span class="t2 ell">Carla Menezes · 3 itens</span><span class="meta"><b class="n">R$ 95,60</b><span class="pill pill--warn n">11 min</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Pronto</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18597"></button><span class="ic"><span class="ico ico--m i-store"></span></span><span class="grow"><span class="t1 n">#18597 <i>· Balcão</i></span><span class="t2 ell">Senha 12 · 2 itens</span><span class="meta"><b class="n">R$ 44,80</b><span class="pill n">9 min</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Pronto</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18598"></button><span class="ic"><span class="ico ico--m i-shopping-bag"></span></span><span class="grow"><span class="t1 n">#18598 <i>· Retirada</i></span><span class="t2 ell">Lucas Prado · 2 itens</span><span class="meta"><b class="n">R$ 61,80</b><span class="pill n">7 min</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Pronto</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18599"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18599 <i>· Delivery</i></span><span class="t2 ell">Ana Almeida · 3 itens</span><span class="meta"><b class="n">R$ 80,60</b><span class="pill n">5 min</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Pronto</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18600"></button><span class="ic"><span class="ico ico--m i-shopping-bag"></span></span><span class="grow"><span class="t1 n">#18600 <i>· Retirada</i></span><span class="t2 ell">Bruno Hashimoto · 2 itens</span><span class="meta"><b class="n">R$ 56,80</b><span class="pill n">4 min</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Pronto</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18601"></button><span class="ic"><span class="ico ico--m i-utensils-crossed"></span></span><span class="grow"><span class="t1 n">#18601 <i>· Mesa 4</i></span><span class="t2 ell">3 itens · garçom Paula</span><span class="meta"><b class="n">R$ 69,70</b><span class="pill n">3 min</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Pronto</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido lançado"></button><span class="ic"><span class="ico ico--m i-utensils-crossed" style="display: none"></span><span class="ico ico--m i-store" style="display: none"></span><span class="ico ico--m i-shopping-bag" style="display: none"></span><span class="ico ico--m i-bike" style="display: none"></span></span><span class="grow"><span class="t1 n">#18602 <i></i></span><span class="t2 ell"></span><span class="meta"><b class="n"></b><span class="pill pill--brand">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Pronto</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido lançado"></button><span class="ic"><span class="ico ico--m i-utensils-crossed" style="display: none"></span><span class="ico ico--m i-store" style="display: none"></span><span class="ico ico--m i-shopping-bag" style="display: none"></span><span class="ico ico--m i-bike" style="display: none"></span></span><span class="grow"><span class="t1 n">#18603 <i></i></span><span class="t2 ell"></span><span class="meta"><b class="n"></b><span class="pill pill--brand">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Pronto</button></div>
+<div class="row row--txt" style="display: none"><span><span class="t1">Nada em produção</span><span class="t2">Aceite um pedido e ele vem para cá.</span></span><span></span></div>
+</div>
+
+<div class="list mx" style="display: none">
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18589"></button><span class="ic"><span class="ico ico--m i-shopping-bag"></span></span><span class="grow"><span class="t1 n">#18589 <i>· Retirada</i></span><span class="t2 ell">Marina Costa · 2 itens</span><span class="meta"><b class="n">R$ 74,80</b><span class="pill pill--ok n">há 4 min</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18590"></button><span class="ic"><span class="ico ico--m i-store"></span></span><span class="grow"><span class="t1 n">#18590 <i>· Balcão</i></span><span class="t2 ell">Senha 11 · 1 item</span><span class="meta"><b class="n">R$ 36,90</b><span class="pill pill--ok n">há 2 min</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18591"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18591 <i>· Delivery</i></span><span class="t2 ell">Rafael Souza · 2 itens</span><span class="meta"><b class="n">R$ 62,70</b><span class="pill pill--ok n">há 1 min</span></span></span><button class="btn"><span class="ico ico--s i-bike"></span>Saiu</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18594"></button><span class="ic"><span class="ico ico--m i-utensils-crossed"></span></span><span class="grow"><span class="t1 n">#18594 <i>· Mesa 5</i></span><span class="t2 ell">Família Rocha · 3 itens</span><span class="meta"><b class="n">R$ 72,70</b><span class="pill pill--ok">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18595"></button><span class="ic"><span class="ico ico--m i-utensils-crossed"></span></span><span class="grow"><span class="t1 n">#18595 <i>· Mesa 2</i></span><span class="t2 ell">3 itens · garçom Paula</span><span class="meta"><b class="n">R$ 108,70</b><span class="pill pill--ok">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18596"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18596 <i>· Delivery</i></span><span class="t2 ell">Carla Menezes · 3 itens</span><span class="meta"><b class="n">R$ 95,60</b><span class="pill pill--ok">agora</span></span></span><button class="btn"><span class="ico ico--s i-bike"></span>Saiu</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18597"></button><span class="ic"><span class="ico ico--m i-store"></span></span><span class="grow"><span class="t1 n">#18597 <i>· Balcão</i></span><span class="t2 ell">Senha 12 · 2 itens</span><span class="meta"><b class="n">R$ 44,80</b><span class="pill pill--ok">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18598"></button><span class="ic"><span class="ico ico--m i-shopping-bag"></span></span><span class="grow"><span class="t1 n">#18598 <i>· Retirada</i></span><span class="t2 ell">Lucas Prado · 2 itens</span><span class="meta"><b class="n">R$ 61,80</b><span class="pill pill--ok">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18599"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18599 <i>· Delivery</i></span><span class="t2 ell">Ana Almeida · 3 itens</span><span class="meta"><b class="n">R$ 80,60</b><span class="pill pill--ok">agora</span></span></span><button class="btn"><span class="ico ico--s i-bike"></span>Saiu</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18600"></button><span class="ic"><span class="ico ico--m i-shopping-bag"></span></span><span class="grow"><span class="t1 n">#18600 <i>· Retirada</i></span><span class="t2 ell">Bruno Hashimoto · 2 itens</span><span class="meta"><b class="n">R$ 56,80</b><span class="pill pill--ok">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18601"></button><span class="ic"><span class="ico ico--m i-utensils-crossed"></span></span><span class="grow"><span class="t1 n">#18601 <i>· Mesa 4</i></span><span class="t2 ell">3 itens · garçom Paula</span><span class="meta"><b class="n">R$ 69,70</b><span class="pill pill--ok">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido lançado"></button><span class="ic"><span class="ico ico--m i-utensils-crossed" style="display: none"></span><span class="ico ico--m i-store" style="display: none"></span><span class="ico ico--m i-shopping-bag" style="display: none"></span><span class="ico ico--m i-bike" style="display: none"></span></span><span class="grow"><span class="t1 n">#18602 <i></i></span><span class="t2 ell"></span><span class="meta"><b class="n"></b><span class="pill pill--ok">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido lançado"></button><span class="ic"><span class="ico ico--m i-utensils-crossed" style="display: none"></span><span class="ico ico--m i-store" style="display: none"></span><span class="ico ico--m i-shopping-bag" style="display: none"></span><span class="ico ico--m i-bike" style="display: none"></span></span><span class="grow"><span class="t1 n">#18603 <i></i></span><span class="t2 ell"></span><span class="meta"><b class="n"></b><span class="pill pill--ok">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row row--txt" style="display: none"><span><span class="t1">Nenhum pedido pronto</span><span class="t2">Quando a cozinha terminar, ele aparece aqui.</span></span><span></span></div>
+</div>
+
+<div class="list mx" style="display: none">
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18586"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18586 <i>· Delivery</i></span><span class="t2 ell">Juliana Reis · com Marcos</span><span class="meta"><b class="n">R$ 91,70</b><span class="pill n">12 min na rua</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: "><button class="row__open" aria-label="Abrir o pedido #18587"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18587 <i>· Delivery</i></span><span class="t2 ell">Pedro Alves · com Diego</span><span class="meta"><b class="n">R$ 50,70</b><span class="pill n">6 min na rua</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18591"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18591 <i>· Delivery</i></span><span class="t2 ell">Rafael Souza · com Marcos</span><span class="meta"><b class="n">R$ 62,70</b><span class="pill">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18596"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18596 <i>· Delivery</i></span><span class="t2 ell">Carla Menezes · com Marcos</span><span class="meta"><b class="n">R$ 95,60</b><span class="pill">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido #18599"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18599 <i>· Delivery</i></span><span class="t2 ell">Ana Almeida · com Marcos</span><span class="meta"><b class="n">R$ 80,60</b><span class="pill">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido lançado"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18602 <i></i></span><span class="t2 ell">com Marcos</span><span class="meta"><b class="n"></b><span class="pill">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row" style="display: none"><button class="row__open" aria-label="Abrir o pedido lançado"></button><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18603 <i></i></span><span class="t2 ell">com Marcos</span><span class="meta"><b class="n"></b><span class="pill">agora</span></span></span><button class="btn"><span class="ico ico--s i-check"></span>Entregue</button></div>
+<div class="row row--txt" style="display: none"><span><span class="t1">Ninguém na rua</span><span class="t2">Pedido que sai para entrega fica aqui até chegar.</span></span><span></span></div>
+</div>
+</section>
+
+<section class="scr" aria-label="Salão" style="display: none">
+<header class="top"><h1 class="top__t">Salão</h1><button class="ib" aria-label="Pesquisar mesa"><span class="ico i-search"></span></button><button class="ib" aria-label="Escanear o QR da mesa"><span class="ico i-scan-line"></span></button></header>
+<div class="seg seg--live mx" role="tablist" aria-label="Mesas ou comandas" style="margin-top: 14px">
+<span class="seg__th" style="width: 175px; transform: translateX(0px); transition: transform 260ms cubic-bezier(0.34, 1.32, 0.5, 1)"></span>
+<button role="tab" aria-selected="true">Mesas<span class="cnt n">13</span></button>
+<button role="tab" aria-selected="false">Comandas<span class="cnt n">6</span></button>
+</div>
+<div style="display: ">
+<div class="chips chips--fit" role="tablist" aria-label="Filtrar mesas" style="margin-top: 12px">
+<button class="chip chip--s" role="tab" aria-selected="true">Todas <span class="n">13</span></button>
+<button class="chip chip--s" role="tab" aria-selected="false">Livres <span class="n">7</span></button>
+<button class="chip chip--s" role="tab" aria-selected="false">Ocupadas <span class="n">6</span></button>
+<button class="chip chip--s" role="tab" aria-selected="false">Conta <span class="n">2</span></button>
+</div>
+<div class="sec" style="padding-top: 16px"><h2 class="sec__t">Salão</h2>
+<div class="tables">
+<button class="tbl8" data-s="free" style="display: " aria-label="Mesa 1"><span class="tbl8__top"><span class="tbl8__n">1</span><span class="tbl8__a"></span></span><span class="tbl8__b n">Livre · 2 lugares</span></button>
+<button class="tbl8" data-s="busy" style="display: " aria-label="Mesa 2"><span class="tbl8__top"><span class="tbl8__n">2</span><span class="tbl8__a">1h05</span></span><span class="tbl8__b n">R$ 232,43</span></button>
+<button class="tbl8" data-s="free" style="display: " aria-label="Mesa 3"><span class="tbl8__top"><span class="tbl8__n">3</span><span class="tbl8__a"></span></span><span class="tbl8__b n">Livre · 4 lugares</span></button>
+<button class="tbl8" data-s="call" style="display: " aria-label="Mesa 4"><span class="tbl8__top"><span class="tbl8__n">4</span><span class="tbl8__a">Chamando</span></span><span class="tbl8__b n">R$ 76,67</span></button>
+<button class="tbl8" data-s="busy" style="display: " aria-label="Mesa 5"><span class="tbl8__top"><span class="tbl8__n">5</span><span class="tbl8__a">43 min</span></span><span class="tbl8__b n">R$ 256,74</span></button>
+<button class="tbl8" data-s="free" style="display: " aria-label="Mesa 6"><span class="tbl8__top"><span class="tbl8__n">6</span><span class="tbl8__a"></span></span><span class="tbl8__b n">Livre · 4 lugares</span></button>
+<button class="tbl8" data-s="bill" style="display: " aria-label="Mesa 7"><span class="tbl8__top"><span class="tbl8__n">7</span><span class="tbl8__a">Conta</span></span><span class="tbl8__b n">R$ 133,87</span></button>
+<button class="tbl8" data-s="free" style="display: " aria-label="Mesa 8"><span class="tbl8__top"><span class="tbl8__n">8</span><span class="tbl8__a"></span></span><span class="tbl8__b n">Livre · 2 lugares</span></button>
+<button class="tbl8" data-s="free" style="display: " aria-label="Mesa 9"><span class="tbl8__top"><span class="tbl8__n">9</span><span class="tbl8__a"></span></span><span class="tbl8__b n">Livre · 6 lugares</span></button>
+<button class="tbl8" data-s="pix" style="display: " aria-label="Mesa 10"><span class="tbl8__top"><span class="tbl8__n">10</span><span class="tbl8__a">Pix</span></span><span class="tbl8__b n">R$ 88,77</span></button>
+</div>
+</div>
+<div class="sec"><h2 class="sec__t">Varanda</h2>
+<div class="tables">
+<button class="tbl8" data-s="free" style="display: " aria-label="Mesa 11"><span class="tbl8__top"><span class="tbl8__n">11</span><span class="tbl8__a"></span></span><span class="tbl8__b n">Livre · 4 lugares</span></button>
+<button class="tbl8" data-s="busy" style="display: " aria-label="Mesa 12"><span class="tbl8__top"><span class="tbl8__n">12</span><span class="tbl8__a">25 min</span></span><span class="tbl8__b n">R$ 90,97</span></button>
+<button class="tbl8" data-s="free" style="display: " aria-label="Mesa 13"><span class="tbl8__top"><span class="tbl8__n">13</span><span class="tbl8__a"></span></span><span class="tbl8__b n">Livre · 4 lugares</span></button>
+</div>
+</div>
+</div>
+<div style="display: none">
+<div class="list mx" style="margin-top: 14px">
+<div class="row row--txt" style="display: none"><button class="row__open" aria-label="Abrir a mesa 1"></button><span><span class="t1 n"></span><span class="t2 n"></span></span><span class="n t1"></span></div>
+<div class="row row--txt" style="display: "><button class="row__open" aria-label="Abrir a mesa 2"></button><span><span class="t1 n">Comanda 52 · Mesa 2</span><span class="t2 n">2 pedidos · 1h05</span></span><span class="n t1">R$ 232,43</span></div>
+<div class="row row--txt" style="display: none"><button class="row__open" aria-label="Abrir a mesa 3"></button><span><span class="t1 n"></span><span class="t2 n"></span></span><span class="n t1"></span></div>
+<div class="row row--txt" style="display: "><button class="row__open" aria-label="Abrir a mesa 4"></button><span><span class="t1 n">Comanda 61 · Mesa 4</span><span class="t2 n">1 pedido · 11 min</span></span><span class="n t1">R$ 76,67</span></div>
+<div class="row row--txt" style="display: "><button class="row__open" aria-label="Abrir a mesa 5"></button><span><span class="t1 n">Comanda 12 · Mesa 5</span><span class="t2 n">2 pedidos · 43 min</span></span><span class="n t1">R$ 256,74</span></div>
+<div class="row row--txt" style="display: none"><button class="row__open" aria-label="Abrir a mesa 6"></button><span><span class="t1 n"></span><span class="t2 n"></span></span><span class="n t1"></span></div>
+<div class="row row--txt" style="display: "><button class="row__open" aria-label="Abrir a mesa 7"></button><span><span class="t1 n">Comanda 44 · Mesa 7</span><span class="t2 n">1 pedido · 56 min</span></span><span class="n t1">R$ 133,87</span></div>
+<div class="row row--txt" style="display: none"><button class="row__open" aria-label="Abrir a mesa 8"></button><span><span class="t1 n"></span><span class="t2 n"></span></span><span class="n t1"></span></div>
+<div class="row row--txt" style="display: none"><button class="row__open" aria-label="Abrir a mesa 9"></button><span><span class="t1 n"></span><span class="t2 n"></span></span><span class="n t1"></span></div>
+<div class="row row--txt" style="display: "><button class="row__open" aria-label="Abrir a mesa 10"></button><span><span class="t1 n">Comanda 57 · Mesa 10</span><span class="t2 n">1 pedido · 39 min</span></span><span class="n t1">R$ 88,77</span></div>
+<div class="row row--txt" style="display: none"><button class="row__open" aria-label="Abrir a mesa 11"></button><span><span class="t1 n"></span><span class="t2 n"></span></span><span class="n t1"></span></div>
+<div class="row row--txt" style="display: "><button class="row__open" aria-label="Abrir a mesa 12"></button><span><span class="t1 n">Comanda 63 · Mesa 12</span><span class="t2 n">1 pedido · 25 min</span></span><span class="n t1">R$ 90,97</span></div>
+<div class="row row--txt" style="display: none"><button class="row__open" aria-label="Abrir a mesa 13"></button><span><span class="t1 n"></span><span class="t2 n"></span></span><span class="n t1"></span></div>
+</div>
+</div>
+</section>
+
+<section class="scr" aria-label="Menu" style="display: none">
+<header class="top"><h1 class="top__t">Menu</h1><button class="ib" aria-label="Pesquisar no sistema"><span class="ico i-search"></span></button></header>
+<div style="padding: 14px 16px 0; display: flex; flex-direction: column; gap: 8px">
+<button class="card mrow"><span class="av av--soft" style="width: 44px; height: 44px; border-radius: 22px">TF</span><span class="grow"><span style="display: block; font-size: 16px; line-height: 22px; font-weight: 600">Thiago Ferraz</span><span class="t2">Gerente · Fumaça Burger &amp; Co.</span></span><span class="ico ico--s i-chevron-right" style="color: var(--text3)"></span></button>
+<div class="card" style="display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px"><span class="grow t2">Suas abas: <b style="color: var(--text); font-weight: 600">Pedidos e Salão</b></span><button class="btn btn--ghost">Trocar</button></div>
+</div>
+<div class="sec"><h2 class="sec__t">Operação</h2>
+<div class="tiles">
+<button class="tile"><span class="ico i-chef-hat"></span><span><b>Cozinha</b><span class="t3 n">6 na cozinha</span></span></button>
+<button class="tile"><span class="ico i-wallet"></span><span><b>Caixa</b><span class="t3" style="display: flex; align-items: center; gap: 5px"><span class="dot dot--ok" style="width: 7px; height: 7px"></span>Aberto</span></span></button>
+<button class="tile"><span class="ico i-bike"></span><span><b>Entregas</b><span class="t3 n">2 na rua</span></span></button>
+<button class="tile"><span class="ico i-calendar-days"></span><span><b>Reservas</b><span class="t3">4 hoje</span></span></button>
+</div>
+</div>
+<div class="sec"><h2 class="sec__t">Cardápio e estoque</h2>
+<div class="tiles">
+<button class="tile"><span class="ico i-book-open"></span><span><b>Cardápio</b><span class="t3">26 itens</span></span></button>
+<button class="tile"><span class="ico i-boxes"></span><span><b>Estoque</b><span class="t3 warnc">2 acabando</span></span></button>
+<button class="tile"><span class="ico i-file-text"></span><span><b>Fiscal</b><span class="t3">NFC-e e NF-e</span></span></button>
+</div>
+</div>
+<div class="sec"><h2 class="sec__t">Gestão</h2>
+<div class="tiles">
+<button class="tile"><span class="ico i-store"></span><span><b>Loja online</b><span class="t3">No ar</span></span></button>
+<button class="tile"><span class="ico i-users"></span><span><b>Clientes</b><span class="t3">3 aniversários</span></span></button>
+<button class="tile"><span class="ico i-landmark"></span><span><b>Financeiro</b><span class="t3 badc">2 vencidas</span></span></button>
+<button class="tile"><span class="ico i-chart-column"></span><span><b>Relatórios</b><span class="t3">Vendas e perdas</span></span></button>
+<button class="tile"><span class="ico i-user-cog"></span><span><b>Equipe</b><span class="t3">6 no turno</span></span></button>
+</div>
+</div>
+</section>
+
+<div class="fade fade--low"></div>
+</div>
+
+<!-- Camada 1: Caixa, entra pela direita -->
+<div class="lay lay--in" style="z-index: 2; top: 0px; transform: translateX(104%); transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1)">
+<div class="scr" style="padding-bottom: 190px">
+<header class="top top--in"><button class="ib" aria-label="Voltar"><span class="ico i-chevron-left"></span></button><h1 class="top__t">Caixa</h1></header>
+<p class="top__sub">Caixa 1 · aberto às 17:30 por Thiago Ferraz</p>
+<div class="sec">
+<div class="card pad"><span class="t2">Na gaveta agora</span><span class="big n" style="display: block; margin-top: 2px">R$ 540,00</span>
+<div class="lines" style="margin-top: 8px"><span class="lines__l">Fundo de troco</span><span class="n">R$ 150,00</span><span class="lines__l">Vendas em dinheiro</span><span class="n">R$ 640,00</span><span class="lines__l">Suprimentos</span><span class="n">R$ 50,00</span><span class="lines__l" style="border-bottom: 0">Sangrias</span><span class="n" style="border-bottom: 0">−R$ 300,00</span></div>
+</div>
+</div>
+<div class="sec"><h2 class="sec__t">Vendido no turno</h2>
+<div class="card pad"><span class="mid n">R$ 5.393,00</span>
+<div class="bar" style="margin-top: 12px"><span title="Pix" style="flex: 248000; background: var(--s1)"></span><span title="Crédito" style="flex: 131000; background: var(--s2)"></span><span title="Débito" style="flex: 96300; background: var(--s3)"></span><span title="Dinheiro" style="flex: 64000; background: var(--s4)"></span></div>
+<div class="legend"><span><span class="dot" style="background: var(--s1)"></span>Pix<b>R$ 2.480,00</b></span><span><span class="dot" style="background: var(--s2)"></span>Crédito<b>R$ 1.310,00</b></span><span><span class="dot" style="background: var(--s3)"></span>Débito<b>R$ 963,00</b></span><span><span class="dot" style="background: var(--s4)"></span>Dinheiro<b>R$ 640,00</b></span></div>
+</div>
+</div>
+<div class="sec"><h2 class="sec__t">Últimos movimentos</h2>
+<div class="list">
+<div class="row row--txt" style="display: none"><span><span class="t1"></span><span class="t2"></span></span><span class="n" style="font-weight: 600"></span></div>
+<div class="row row--txt" style="display: none"><span><span class="t1"></span><span class="t2"></span></span><span class="n" style="font-weight: 600"></span></div>
+<div class="row row--txt"><span><span class="t1">Sangria</span><span class="t2">20:40 · Thiago · troco para o banco</span></span><span class="n" style="font-weight: 600">−R$ 300,00</span></div>
+<div class="row row--txt"><span><span class="t1">Suprimento</span><span class="t2">19:05 · Thiago</span></span><span class="n" style="font-weight: 600">R$ 50,00</span></div>
+</div>
+</div>
+</div>
+<div class="fade"></div>
+<div class="dock"><button class="btn btn--lg btn--grow">Sangria</button><button class="btn btn--lg btn--grow">Suprimento</button><button class="btn btn--lg btn--grow">Fechar caixa</button></div>
+</div>
+
+<!-- Camada 2: as outras áreas, também pela direita -->
+<div class="lay lay--in" style="z-index: 3; top: 0px; transform: translateX(104%); transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1)">
+<div class="scr">
+<header class="top top--in"><button class="ib" aria-label="Voltar"><span class="ico i-chevron-left"></span></button><h1 class="top__t">Cozinha</h1></header>
+<div class="sec">
+<div class="card pad" style="display: flex; flex-direction: column; align-items: flex-start; gap: 14px">
+<span class="ic ic--brand"><span class="ico ico--m i-layers"></span></span>
+<p style="margin: 0; font-size: 15px; line-height: 22px">Esta área está desenhada no canvas, no quadro Cozinha. No app ela entra assim: desliza da direita e a de trás recua um pouco.</p>
+<a class="btn btn--lg btn--block" href="Cozinha.html" style="display: ">Abrir o quadro Cozinha<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Entregas.html" style="display: none">Abrir o quadro Entregas<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Reservas.html" style="display: none">Abrir o quadro Reservas<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Cardapio.html" style="display: none">Abrir o quadro Cardápio<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Estoque.html" style="display: none">Abrir o quadro Estoque<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Fiscal.html" style="display: none">Abrir o quadro Fiscal<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="LojaOnline.html" style="display: none">Abrir o quadro Loja online<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Clientes.html" style="display: none">Abrir o quadro Clientes<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Financeiro.html" style="display: none">Abrir o quadro Financeiro<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Relatorios.html" style="display: none">Abrir o quadro Relatórios<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Equipe.html" style="display: none">Abrir o quadro Equipe<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Conta.html" style="display: none">Abrir o quadro Conta<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Busca.html" style="display: none">Abrir o quadro Busca<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="FecharCaixa.html" style="display: none">Abrir o quadro Fechar o caixa<span class="ico ico--s i-arrow-up-right"></span></a>
+<a class="btn btn--lg btn--block" href="Navegacao.html" style="display: none">Abrir o quadro Navegação<span class="ico ico--s i-arrow-up-right"></span></a>
+</div>
+</div>
+<p class="t3" style="margin: 14px 16px 0">Volte pelo ‹ no topo. No app também dá para puxar da borda esquerda.</p>
+</div>
+</div>
+
+<div class="offbar" role="status" style="display: none"><span class="ico ico--s i-wifi-off"></span>Sem internet · o que você salvar fica neste aparelho</div>
+
+<!-- Abas: trocam na hora, só a pílula corre -->
+<nav class="tabs tabs--live" aria-label="Abas">
+<span class="tabs__pill" style="transform: translateX(0px); transition: transform 280ms cubic-bezier(0.34, 1.32, 0.5, 1)"></span>
+<button class="tab" aria-current="page"><span class="tab__ic"><span class="ico i-house"></span></span>Hoje</button>
+<button class="tab" aria-current="false"><span class="tab__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n" style="display: ">2</span></span>Pedidos</button>
+<button class="tab tab--sell"><span class="tab__sell"><span class="ico i-plus-b"></span></span>Vender</button>
+<button class="tab" aria-current="false"><span class="tab__ic"><span class="ico i-layout-grid"></span><span class="tab__d" style="display: "></span></span>Salão</button>
+<button class="tab" aria-current="false"><span class="tab__ic"><span class="ico i-menu"></span></span>Menu</button>
+</nav>
+
+<!-- Folhas que sobem -->
+<button class="scrim" tabindex="-1" aria-label="Fechar" style="z-index: 7; opacity: 0; pointer-events: none; transition: opacity 200ms ease"></button>
+
+<div class="sheet" role="dialog" aria-label="Loja online" style="height: 392px; transform: translateY(104%); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1)">
+<span class="sheet__grab"></span>
+<div class="sheet__head"><span class="grow"><span class="sheet__t">Loja online</span><span class="t2">Cardápio online e apps de delivery</span></span><button class="ib" aria-label="Fechar"><span class="ico i-x"></span></button></div>
+<div class="sheet__body" style="padding-top: 14px">
+<div class="list" role="radiogroup" aria-label="Situação da loja">
+<button class="row row--txt opt" role="radio" aria-checked="true"><span><span class="t1">Aberta</span><span class="t2">Recebendo pedidos agora</span></span><span class="radio"></span></button>
+<button class="row row--txt opt" role="radio" aria-checked="false"><span><span class="t1">Pausar por 30 min</span><span class="t2">Volta sozinha às 21:12</span></span><span class="radio"></span></button>
+<button class="row row--txt opt" role="radio" aria-checked="false"><span><span class="t1">Fechar até amanhã</span><span class="t2">Abre de novo às 18:00</span></span><span class="radio"></span></button>
+</div>
+<div class="card" style="margin-top: 12px; display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px"><span class="grow"><span class="t1">Aceitar sozinho</span><span class="t2">Pedido online entra direto na produção</span></span><button class="sw" role="switch" aria-checked="true" aria-label="Aceitar sozinho"><span></span></button></div>
+</div>
+</div>
+
+<div class="sheet" role="dialog" aria-label="Pedido" style="height: 704px; transform: translateY(104%); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1)">
+<span class="sheet__grab"></span>
+<div class="sheet__head"><span class="grow"><span style="display: flex; align-items: center; gap: 8px"><span class="sheet__t n">#18599</span><span class="pill">Cardápio online</span></span><span class="t2 n">Delivery · feito às 20:36 · há 5 min</span></span><button class="ib" aria-label="Fechar"><span class="ico i-x"></span></button></div>
+<div class="sheet__body" style="overflow-y: auto; padding-top: 14px">
+<div class="steps"><span data-on="1"></span><span data-on="0"></span><span data-on="0"></span><span data-on="0"></span></div>
+<div class="steps__l"><span data-on="1">Análise</span><span data-on="0">Produção</span><span data-on="0">Pronto</span><span data-on="0">Saiu</span></div>
+<div class="list" style="margin-top: 14px">
+<div class="row"><span class="ic"><span class="ico ico--m i-user"></span></span><span class="grow"><span class="t1 ell">Ana Almeida</span><span class="t2 ell n">(11) 97113-8312 · 7º pedido</span></span><span style="display: "><span style="display: flex"><button class="ib" aria-label="Ligar"><span class="ico ico--m i-phone"></span></button><button class="ib" aria-label="WhatsApp"><span class="ico ico--m i-message-circle"></span></button></span></span></div>
+<div class="row" style="display: "><span class="ic"><span class="ico ico--m i-map-pin"></span></span><span class="grow"><span class="t1 ell">Rua França Pinto, 304 · Vila Mariana</span><span class="t2 ell">Apto 42 · 2,1 km</span></span><button class="btn btn--sm"><span class="ico ico--xs i-navigation"></span>Rota</button></div>
+</div>
+<h3 class="sec__t" style="margin: 18px 0 10px">Itens <span class="n">3 itens</span></h3>
+<div class="list">
+<div class="row row--txt" style="display: "><span class="grow"><span class="t1"><span class="n" style="color: var(--text2)">1×</span> Smash duplo</span><span class="t2" style="display: ">Ao ponto · sem cebola</span></span><span class="n" style="font-weight: 600">R$ 36,90</span></div>
+<div class="row row--txt" style="display: "><span class="grow"><span class="t1"><span class="n" style="color: var(--text2)">1×</span> Batata frita</span><span class="t2" style="display: none"></span></span><span class="n" style="font-weight: 600">R$ 22,90</span></div>
+<div class="row row--txt" style="display: "><span class="grow"><span class="t1"><span class="n" style="color: var(--text2)">1×</span> Limonada suíça</span><span class="t2" style="display: none"></span></span><span class="n" style="font-weight: 600">R$ 13,90</span></div>
+<div class="row row--txt" style="display: none; min-height: 48px"><span class="t2"></span><span></span></div>
+</div>
+<p class="note" style="display: ">Interfone 42. Se ninguém atender, pode deixar na portaria.</p>
+<div class="lines" style="margin-top: 12px"><span class="lines__l">Subtotal</span><span class="n">R$ 73,70</span><span class="lines__l" style="display: ">Entrega</span><span class="n" style="display: ">R$ 6,90</span><span style="font-weight: 700; border-bottom: 0">Total</span><span class="n" style="font-weight: 700; border-bottom: 0">R$ 80,60</span></div>
+<p class="t2" style="margin: 0 0 16px">A pagar na entrega · Pix</p>
+</div>
+<div class="sheet__foot">
+<button class="btn btn--lg btn--danger" style="display: ">Recusar</button>
+<button class="btn btn--lg" style="display: none"><span class="ico ico--s i-printer"></span>Imprimir</button>
+<button class="btn btn--lg btn--pri btn--grow" style="display: ">Aceitar pedido</button>
+<span class="grow t2" style="display: none; align-self: center">Pedido concluído</span>
+</div>
+</div>
+
+<div class="sheet" role="dialog" aria-label="Mesa" style="height: 724px; transform: translateY(104%); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1)">
+<span class="sheet__grab"></span>
+<div class="sheet__head"><span class="grow"><span class="sheet__t">Mesa 5</span><span class="t2 n">Comanda 12 · Família Rocha · aberta às 19:58</span></span><button class="ib" aria-label="Fechar"><span class="ico i-x"></span></button></div>
+<div class="sheet__body" style="overflow-y: auto; padding-top: 14px">
+<div class="ban ban--warn" style="display: none"><span class="ico ico--m i-bell-ring"></span><span class="grow"><b>Chamou o garçom</b><span>Há 2 min, pela mesa</span></span><button class="btn btn--sm">Atender</button></div>
+<div class="ban ban--ok" style="display: none"><span class="ico ico--m i-receipt"></span><span class="grow"><b class="n">Pix de R$ 256,74 enviado</b><span>Confira o comprovante e libere a mesa</span></span></div>
+<div class="ban ban--warn" style="display: "><span class="ico ico--m i-chef-hat"></span><span class="grow"><b>Falta a cozinha terminar</b><span class="n">O #18594 ainda está na cozinha</span></span><button class="btn btn--sm">Marcar pronto</button></div>
+<span class="t2">Falta receber</span>
+<span class="big n" style="display: block">R$ 256,74</span>
+<div class="lines" style="margin-top: 6px"><span class="lines__l">Consumo</span><span class="n">R$ 233,40</span><span class="lines__l">Taxa de serviço (10%)</span><span class="n">R$ 23,34</span><span class="lines__l">Já pago</span><span class="n">R$ 0,00</span></div>
+<h3 class="sec__t" style="margin: 18px 0 10px">Pedidos da mesa</h3>
+<div class="list" style="margin-bottom: 16px">
+<div class="mo" style="display: "><div class="mo__h"><span class="t1 n">#18588 · 20:01</span><span class="pill" data-s="ok">Entregue</span><span class="mo__v n">R$ 160,70</span></div><span class="mo__l" style="display: "><span class="n">2×</span> Combo Fumaça · 1 com cheddar extra</span><span class="mo__l" style="display: "><span class="n">1×</span> Onion rings</span><span class="mo__l" style="display: none"><span class="n"></span> </span></div>
+<div class="mo" style="display: "><div class="mo__h"><span class="t1 n">#18594 · 20:23</span><span class="pill" data-s="warn">Em preparo</span><span class="mo__v n">R$ 72,70</span></div><span class="mo__l" style="display: "><span class="n">2×</span> Milk-shake de chocolate</span><span class="mo__l" style="display: "><span class="n">1×</span> Brownie com sorvete</span><span class="mo__l" style="display: none"><span class="n"></span> </span></div>
+<div class="mo" style="display: none"><div class="mo__h"><span class="t1 n"></span><span class="pill" data-s="ok">Entregue</span><span class="mo__v n"></span></div><span class="mo__l" style="display: none"><span class="n"></span> </span><span class="mo__l" style="display: none"><span class="n"></span> </span><span class="mo__l" style="display: none"><span class="n"></span> </span></div>
+</div>
+</div>
+<div class="sheet__foot"><button class="btn btn--lg"><span class="ico ico--s i-plus"></span>Pedido</button><button class="btn btn--lg btn--pri btn--grow" aria-disabled="true">Receber R$ 256,74</button></div>
+</div>
+
+<div class="sheet" role="dialog" aria-label="Receber" style="height: 452px; transform: translateY(104%); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1)">
+<span class="sheet__grab"></span>
+<div class="sheet__head" style="padding-left: 4px"><button class="ib" aria-label="Voltar para a mesa"><span class="ico i-chevron-left"></span></button><span class="grow"><span class="sheet__t">Receber · Mesa 5</span><span class="t2">Com a taxa de serviço</span></span><button class="ib" aria-label="Fechar"><span class="ico i-x"></span></button></div>
+<div class="sheet__body" style="padding-top: 10px">
+<span class="big n" style="display: block">R$ 256,74</span>
+<h3 class="sec__t" style="margin: 16px 0 10px">Forma de pagamento</h3>
+<div class="ban ban--warn" style="display: none"><span class="ico ico--m i-wifi-off"></span><span class="grow"><b>Sem internet: só dinheiro</b><span>Fica neste aparelho e sobe quando a conexão voltar</span></span></div>
+<div class="pay" role="radiogroup" aria-label="Forma de pagamento">
+<button role="radio" aria-checked="true" aria-disabled="false"><span class="ico i-qr-code"></span>Pix</button>
+<button role="radio" aria-checked="false" aria-disabled="false"><span class="ico i-credit-card"></span>Crédito</button>
+<button role="radio" aria-checked="false" aria-disabled="false"><span class="ico i-credit-card"></span>Débito</button>
+<button role="radio" aria-checked="false"><span class="ico i-banknote"></span>Dinheiro</button>
+</div>
+</div>
+<div class="sheet__foot"><button class="btn btn--xl btn--pri btn--grow">Receber R$ 256,74 no Pix</button></div>
+</div>
+
+<div class="sheet" role="dialog" aria-label="Movimento do caixa" style="height: 392px; transform: translateY(104%); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1)">
+<span class="sheet__grab"></span>
+<div class="sheet__head"><span class="grow"><span class="sheet__t">Sangria</span><span class="t2">Tirar dinheiro da gaveta</span></span><button class="ib" aria-label="Fechar"><span class="ico i-x"></span></button></div>
+<div class="sheet__body" style="padding-top: 12px">
+<span class="big n" style="display: block; color: var(--text3)">R$ 0,00</span>
+<div class="amt" role="radiogroup" aria-label="Valor" style="margin-top: 14px">
+<button role="radio" aria-checked="false">R$ 50</button>
+<button role="radio" aria-checked="false">R$ 100</button>
+<button role="radio" aria-checked="false">R$ 200</button>
+<button role="radio" aria-checked="false">R$ 300</button>
+</div>
+<p class="t2" style="margin-top: 12px">Na gaveta agora: <b class="n" style="color: var(--text)">R$ 540,00</b></p>
+</div>
+<div class="sheet__foot"><button class="btn btn--xl btn--pri btn--grow" aria-disabled="true">Escolha o valor</button></div>
+</div>
+
+<!-- Nova venda: tela cheia que sobe por cima de tudo -->
+<div class="venda" role="dialog" aria-label="Nova venda" style="top: 0px; transform: translateY(100%); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1)">
+<div class="scr" style="padding-bottom: 104px">
+<header style="height: 52px; margin-top: 10px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px"><button class="ib" aria-label="Fechar a nova venda"><span class="ico i-x"></span></button><h1 style="margin: 0; flex: 1; font-size: 17px; line-height: 24px; font-weight: 600">Nova venda</h1></header>
+<div class="seg seg--live mx" role="radiogroup" aria-label="Tipo de atendimento" style="margin-top: 8px">
+<span class="seg__th" style="width: 86.5px; transform: translateX(0px); transition: transform 260ms cubic-bezier(0.34, 1.32, 0.5, 1)"></span>
+<button role="radio" aria-checked="true"><span class="ico ico--xs i-store"></span>Balcão</button>
+<button role="radio" aria-checked="false"><span class="ico ico--xs i-utensils-crossed"></span>Mesa 6</button>
+<button role="radio" aria-checked="false"><span class="ico ico--xs i-shopping-bag"></span>Retirada</button>
+<button role="radio" aria-checked="false"><span class="ico ico--xs i-bike"></span>Entrega</button>
+</div>
+<label class="search mx" style="margin-top: 12px"><span class="ico ico--m i-search"></span><span class="sr">Pesquisar produto</span><input type="search" placeholder="Pesquisar" style="flex: 1; min-width: 0; height: 40px; border: 0; outline: 0; background: transparent; color: var(--text); font-family: inherit; font-size: 16px"></label>
+<div class="chips chips--fit" role="tablist" aria-label="Categorias" style="margin-top: 12px">
+<button class="chip" role="tab" aria-selected="true">Burgers</button>
+<button class="chip" role="tab" aria-selected="false">Porções</button>
+<button class="chip" role="tab" aria-selected="false">Bebidas</button>
+</div>
+<div class="pgrid" style="display: ">
+<button class="pc" style="box-shadow: none" aria-label="Fumaça (o da casa), R$ 44,90"><span class="pc__img"><img src="img/burger-fumaca-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Fumaça (o da casa)</span><span class="pc__r"><span class="pc__p n">R$ 44,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+<button class="pc" style="box-shadow: none" aria-label="Smash duplo, R$ 36,90"><span class="pc__img"><img src="img/burger-smash-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Smash duplo</span><span class="pc__r"><span class="pc__p n">R$ 36,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+<button class="pc" style="box-shadow: none" aria-label="Clássico, R$ 34,90"><span class="pc__img"><img src="img/burger-classico-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Clássico</span><span class="pc__r"><span class="pc__p n">R$ 34,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+<button class="pc" style="box-shadow: none" aria-label="Egg bacon, R$ 41,90"><span class="pc__img"><img src="img/burger-egg-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Egg bacon</span><span class="pc__r"><span class="pc__p n">R$ 41,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+<button class="pc" style="box-shadow: none" aria-label="Picanha trufado, R$ 54,90"><span class="pc__img"><img src="img/burger-picanha-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Picanha trufado</span><span class="pc__r"><span class="pc__p n">R$ 54,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+<button class="pc" style="box-shadow: none" aria-label="Chicken crispy, R$ 38,90"><span class="pc__img"><img src="img/burger-crispy-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Chicken crispy</span><span class="pc__r"><span class="pc__p n">R$ 38,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+</div>
+<div class="pgrid" style="display: none">
+<button class="pc" style="box-shadow: none" aria-label="Batata frita, R$ 22,90"><span class="pc__img"><img src="img/porcao-batata-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Batata frita</span><span class="pc__r"><span class="pc__p n">R$ 22,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+<button class="pc" style="box-shadow: none" aria-label="Batata com cheddar e bacon, R$ 34,90"><span class="pc__img"><img src="img/porcao-cheddar-bacon-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Batata com cheddar e bacon</span><span class="pc__r"><span class="pc__p n">R$ 34,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+<button class="pc" style="box-shadow: none" aria-label="Onion rings, R$ 29,90"><span class="pc__img"><img src="img/porcao-onion-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Onion rings</span><span class="pc__r"><span class="pc__p n">R$ 29,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+</div>
+<div class="pgrid" style="display: none">
+<button class="pc" style="box-shadow: none" aria-label="Limonada da casa, R$ 11,90"><span class="pc__img"><img src="img/bebida-limonada-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Limonada da casa</span><span class="pc__r"><span class="pc__p n">R$ 11,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+<button class="pc" style="box-shadow: none" aria-label="Limonada suíça, R$ 13,90"><span class="pc__img"><img src="img/bebida-limonada-suica-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Limonada suíça</span><span class="pc__r"><span class="pc__p n">R$ 13,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+<button class="pc" style="box-shadow: none" aria-label="Chopp pilsen (400 ml), R$ 14,90"><span class="pc__img"><img src="img/bebida-chopp-sm.webp" alt=""><span class="pc__q n" style="display: none">0</span></span><span class="pc__b"><span class="pc__t">Chopp pilsen (400 ml)</span><span class="pc__r"><span class="pc__p n">R$ 14,90</span><span class="pc__add"><span class="ico ico--s i-plus"></span></span></span></span></button>
+</div>
+</div>
+<div class="cbar" style="transform: translateY(160%); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1)"><button class="btn btn--xl btn--pri btn--block"><span class="ico i-shopping-bag"></span>Ver sacola<span class="cbar__n n">0</span><span class="grow"></span><span class="n">R$ 0,00</span></button></div>
+
+<button class="scrim" tabindex="-1" aria-label="Fechar" style="z-index: 7; opacity: 0; pointer-events: none; transition: opacity 200ms ease"></button>
+
+<div class="sheet" role="dialog" aria-label="Opções do item" style="height: 664px; transform: translateY(104%); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1)">
+<span class="sheet__grab"></span>
+<div class="sheet__head" style="gap: 12px"><span class="itimg"><img src="img/burger-fumaca-sm.webp" alt="" style="display: "><img src="img/burger-smash-sm.webp" alt="" style="display: none"><img src="img/burger-classico-sm.webp" alt="" style="display: none"><img src="img/burger-egg-sm.webp" alt="" style="display: none"><img src="img/burger-picanha-sm.webp" alt="" style="display: none"><img src="img/burger-crispy-sm.webp" alt="" style="display: none"></span><span class="grow" style="padding-top: 6px"><span class="sheet__t" style="display: block; font-size: 20px; line-height: 26px">Fumaça (o da casa)</span><span class="t2 n">R$ 44,90</span></span><button class="ib" aria-label="Fechar"><span class="ico i-x"></span></button></div>
+<div class="sheet__body" style="overflow-y: auto; padding-top: 16px">
+<h3 class="sec__t">Ponto da carne<span class="pill" data-s="warn" style="margin-left: auto">Obrigatório</span></h3>
+<div class="list" role="radiogroup" aria-label="Ponto da carne">
+<button class="row row--txt opt" role="radio" aria-checked="false"><span class="t1">Mal passado</span><span class="radio"></span></button>
+<button class="row row--txt opt" role="radio" aria-checked="false"><span class="t1">Ao ponto</span><span class="radio"></span></button>
+<button class="row row--txt opt" role="radio" aria-checked="false"><span class="t1">Bem passado</span><span class="radio"></span></button>
+</div>
+<h3 class="sec__t" style="margin-top: 18px">Turbine seu burger<span class="t3" style="margin-left: auto; font-weight: 500">Opcional, até 3</span></h3>
+<div class="list" style="margin-bottom: 16px">
+<button class="row row--txt opt" role="checkbox" aria-checked="false"><span><span class="t1">Bacon extra</span><span class="t2 n">+ R$ 6,00</span></span><span class="check"><span class="ico ico--xs i-check-b"></span></span></button>
+<button class="row row--txt opt" role="checkbox" aria-checked="false"><span><span class="t1">Cheddar extra</span><span class="t2 n">+ R$ 5,00</span></span><span class="check"><span class="ico ico--xs i-check-b"></span></span></button>
+<button class="row row--txt opt" role="checkbox" aria-checked="false"><span><span class="t1">Ovo</span><span class="t2 n">+ R$ 4,00</span></span><span class="check"><span class="ico ico--xs i-check-b"></span></span></button>
+</div>
+</div>
+<div class="sheet__foot"><span class="step"><button aria-label="Menos um"><span class="ico ico--s i-minus"></span></button><span class="n">1</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span><button class="btn btn--lg btn--pri btn--grow" aria-disabled="true">Escolha o ponto da carne</button></div>
+</div>
+
+<div class="sheet" role="dialog" aria-label="Sacola" style="height: 640px; transform: translateY(104%); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1)">
+<span class="sheet__grab"></span>
+<div class="sheet__head"><span class="grow"><span class="sheet__t">Sacola</span><span class="t2 n">Balcão · 0 itens</span></span><button class="ib" aria-label="Fechar"><span class="ico i-x"></span></button></div>
+<div class="sheet__body" style="overflow-y: auto; padding-top: 12px">
+<div class="list">
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Fumaça (o da casa)</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Smash duplo</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Clássico</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Egg bacon</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Picanha trufado</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Chicken crispy</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Batata frita</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Batata com cheddar e bacon</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Onion rings</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Limonada da casa</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Limonada suíça</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+<div class="row row--txt" style="display: none"><span class="grow"><span class="t1">Chopp pilsen (400 ml)</span><span class="t2 ell" style="display: none"></span><span class="sl__v n">R$ 0,00</span></span><span class="step"><button aria-label="Tirar um"><span class="ico ico--s i-minus"></span></button><span class="n">0</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span></div>
+</div>
+<button class="card mrow" style="margin-top: 12px"><span class="ic"><span class="ico ico--m i-user-plus"></span></span><span class="grow"><span class="t1">Cliente</span><span class="t2">Opcional: nome, celular ou PIN dos pontos</span></span><span class="ico ico--s i-chevron-right" style="color: var(--text3)"></span></button>
+<div class="lines" style="margin: 8px 0 16px"><span style="font-weight: 700; border-bottom: 0">Total do pedido</span><span class="n" style="font-weight: 700; border-bottom: 0">R$ 0,00</span></div>
+</div>
+<div class="sheet__foot"><button class="btn btn--xl btn--pri btn--grow">Lançar no balcão · R$ 0,00</button></div>
+</div>
+</div>
+
+<div class="toast" role="status" style="transform: translateX(-50%) translateY(-90px); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1)"><span class="ico ico--m i-circle-check"></span></div>
+</div>
+
+</body>
+</html>

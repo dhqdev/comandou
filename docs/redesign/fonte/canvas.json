@@ -1,0 +1,1141 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Ajustes.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Ajustes e sistema",
+      "w": 390,
+      "x": 0,
+      "y": 14800
+    },
+    "Antes.dc.html": {
+      "h": 1150,
+      "title": "Como está hoje (v0.285.3)",
+      "w": 2168,
+      "x": 1520,
+      "y": 0
+    },
+    "Antes2.dc.html": {
+      "h": 1150,
+      "title": "Como está hoje, parte 2",
+      "w": 2168,
+      "x": 3768,
+      "y": 0
+    },
+    "Aparelhos.dc.html": {
+      "h": 1000,
+      "page": "geral",
+      "title": "Um app, três aparelhos",
+      "w": 1600,
+      "x": 0,
+      "y": 0
+    },
+    "Busca.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Busca",
+      "w": 390,
+      "x": 1880,
+      "y": 11200
+    },
+    "Caixa.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Caixa",
+      "w": 390,
+      "x": 470,
+      "y": 5218
+    },
+    "Cardapio.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Cardápio",
+      "w": 390,
+      "x": 0,
+      "y": 7042
+    },
+    "Clientes.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Clientes",
+      "w": 390,
+      "x": 470,
+      "y": 13000
+    },
+    "Componentes.dc.html": {
+      "h": 1180,
+      "title": "Componentes",
+      "w": 1440,
+      "x": 0,
+      "y": 8866
+    },
+    "Conta.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Conta",
+      "w": 390,
+      "x": 470,
+      "y": 14800
+    },
+    "Conversas.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Conversas",
+      "w": 390,
+      "x": 1410,
+      "y": 14800
+    },
+    "Cozinha.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Cozinha",
+      "w": 390,
+      "x": 0,
+      "y": 5218
+    },
+    "Entregador.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "App do entregador",
+      "w": 390,
+      "x": 2350,
+      "y": 14800
+    },
+    "Entregas.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Entregas",
+      "w": 390,
+      "x": 940,
+      "y": 5218
+    },
+    "Equipe.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Equipe",
+      "w": 390,
+      "x": 940,
+      "y": 13000
+    },
+    "Estoque.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Estoque",
+      "w": 390,
+      "x": 470,
+      "y": 7042
+    },
+    "FecharCaixa.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Fechar o caixa",
+      "w": 390,
+      "x": 1410,
+      "y": 11200
+    },
+    "Financeiro.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Financeiro",
+      "w": 390,
+      "x": 940,
+      "y": 7042
+    },
+    "Fiscal.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Fiscal",
+      "w": 390,
+      "x": 2350,
+      "y": 13000
+    },
+    "Garcom.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "App do garçom",
+      "w": 390,
+      "x": 1880,
+      "y": 14800
+    },
+    "Hoje.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Hoje",
+      "w": 390,
+      "x": 1520,
+      "y": 1570
+    },
+    "Impressao.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Impressão",
+      "w": 390,
+      "x": 940,
+      "y": 14800
+    },
+    "Inventario.dc.html": {
+      "h": 3000,
+      "page": "geral",
+      "title": "Todas as telas nos três aparelhos",
+      "w": 1600,
+      "x": 1680,
+      "y": 0
+    },
+    "Item.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Opções do item (folha)",
+      "w": 390,
+      "x": 470,
+      "y": 11200
+    },
+    "Login.dc.html": {
+      "h": 844,
+      "radius": 32,
+      "title": "Entrar",
+      "w": 390,
+      "x": 2350,
+      "y": 11200
+    },
+    "LojaOnline.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Loja online",
+      "w": 390,
+      "x": 1880,
+      "y": 13000
+    },
+    "Main.dc.html": {
+      "h": 900,
+      "title": "Proposta",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Menu.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Menu",
+      "w": 390,
+      "x": 1990,
+      "y": 1570
+    },
+    "Mesa.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Mesa (folha)",
+      "w": 390,
+      "x": 2350,
+      "y": 3394
+    },
+    "Movimento.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Movimento (toque para ver)",
+      "w": 1440,
+      "x": 1520,
+      "y": 8866
+    },
+    "Navegacao.dc.html": {
+      "h": 900,
+      "title": "Navegação nova",
+      "w": 1440,
+      "x": 0,
+      "y": 1570
+    },
+    "NbPDV.dc.html": {
+      "h": 900,
+      "page": "notebook",
+      "title": "PDV com a coluna Agora (notebook)",
+      "w": 1440,
+      "x": 0,
+      "y": 1400
+    },
+    "NbSalao.dc.html": {
+      "h": 900,
+      "page": "notebook",
+      "title": "Salão com a mesa ao lado (notebook)",
+      "w": 1440,
+      "x": 3040,
+      "y": 1400
+    },
+    "NbVenda.dc.html": {
+      "h": 900,
+      "page": "notebook",
+      "title": "Nova venda com a comanda à direita (notebook)",
+      "w": 1440,
+      "x": 1520,
+      "y": 1400
+    },
+    "NotebookAntes.dc.html": {
+      "h": 1000,
+      "page": "notebook",
+      "title": "Notebook: o que fica e o que muda",
+      "w": 2400,
+      "x": 0,
+      "y": 0
+    },
+    "NovaVenda.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Nova venda",
+      "w": 390,
+      "x": 940,
+      "y": 3394
+    },
+    "Pedido.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Pedido (folha)",
+      "w": 390,
+      "x": 470,
+      "y": 3394
+    },
+    "Pedidos.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Pedidos",
+      "w": 390,
+      "x": 0,
+      "y": 3394
+    },
+    "Prototipo.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Protótipo: use como app",
+      "w": 390,
+      "x": 0,
+      "y": 11200
+    },
+    "Receber.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Receber a conta",
+      "w": 390,
+      "x": 940,
+      "y": 11200
+    },
+    "Relatorios.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Relatórios",
+      "w": 390,
+      "x": 1410,
+      "y": 13000
+    },
+    "Reservas.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Reservas",
+      "w": 390,
+      "x": 0,
+      "y": 13000
+    },
+    "Sacola.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Sacola (folha)",
+      "w": 390,
+      "x": 1410,
+      "y": 3394
+    },
+    "Salao.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Salão",
+      "w": 390,
+      "x": 1880,
+      "y": 3394
+    },
+    "TabCaixa.dc.html": {
+      "h": 820,
+      "page": "tablet",
+      "radius": 24,
+      "title": "Caixa (tablet)",
+      "w": 1180,
+      "x": 2520,
+      "y": 3550
+    },
+    "TabCardapio.dc.html": {
+      "h": 820,
+      "page": "tablet",
+      "radius": 24,
+      "title": "Cardápio (tablet)",
+      "w": 1180,
+      "x": 1260,
+      "y": 3550
+    },
+    "TabCozinha.dc.html": {
+      "h": 820,
+      "page": "tablet",
+      "radius": 24,
+      "title": "Cozinha (tablet)",
+      "w": 1180,
+      "x": 0,
+      "y": 3550
+    },
+    "TabPDV.dc.html": {
+      "h": 820,
+      "page": "tablet",
+      "radius": 24,
+      "title": "Hoje (tablet)",
+      "w": 1180,
+      "x": 0,
+      "y": 1500
+    },
+    "TabPedidos.dc.html": {
+      "h": 820,
+      "page": "tablet",
+      "radius": 24,
+      "title": "Pedidos (tablet)",
+      "w": 1180,
+      "x": 1260,
+      "y": 1500
+    },
+    "TabSalao.dc.html": {
+      "h": 820,
+      "page": "tablet",
+      "radius": 24,
+      "title": "Salão (tablet)",
+      "w": 1180,
+      "x": 3780,
+      "y": 1500
+    },
+    "TabVenda.dc.html": {
+      "h": 820,
+      "page": "tablet",
+      "radius": 24,
+      "title": "Nova venda (tablet)",
+      "w": 1180,
+      "x": 2520,
+      "y": 1500
+    },
+    "TabletAntes.dc.html": {
+      "h": 1100,
+      "page": "tablet",
+      "title": "Tablet: como está hoje",
+      "w": 1800,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-30T11:24:33.614Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "page": "geral",
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "note-6ti0k1",
+    "note-eoh6a9",
+    "t-a",
+    "t-b",
+    "t-c",
+    "t-d",
+    "t-e",
+    "t-f",
+    "n-escopo",
+    "n-hoje",
+    "n-menu",
+    "n-pedidos",
+    "n-pedido",
+    "n-venda",
+    "n-sacola",
+    "n-salao",
+    "n-mesa",
+    "n-cozinha",
+    "n-caixa",
+    "n-entregas",
+    "n-cardapio",
+    "n-estoque",
+    "n-financeiro",
+    "n-movimento",
+    "note-rvcokh",
+    "note-l32u13",
+    "t-g",
+    "n-proto",
+    "t-h",
+    "t-i",
+    "t-geral",
+    "t-tab-a",
+    "t-tab-b",
+    "n-tpdv",
+    "n-tped",
+    "n-tven",
+    "n-tsal",
+    "n-tcoz",
+    "n-tcar",
+    "n-tcai",
+    "t-nb-a",
+    "n-nbpdv",
+    "n-nbven",
+    "n-nbsal",
+    "note-adxifc",
+    "n-item",
+    "n-receber",
+    "n-fechar",
+    "n-busca",
+    "n-login",
+    "n-reservas",
+    "n-clientes",
+    "n-equipe",
+    "n-relatorios",
+    "n-loja",
+    "n-fiscal",
+    "n-ajustes",
+    "n-conta",
+    "n-impressao",
+    "n-conversas",
+    "n-garcom",
+    "n-entregador",
+    "note-6ym4bh",
+    "note-5e9nbp"
+  ],
+  "notes": {
+    "n-ajustes": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Ajustes:\n• Grupos em lista: restaurante, ligações e este aparelho.\n• Cada linha diz como está (iFood com item sem vínculo, impressora desligada).\n• O cadeado avisa que só gerente muda.",
+      "w": 390,
+      "x": 0,
+      "y": 15684
+    },
+    "n-busca": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Busca:\n• Uma busca só para pedidos, clientes e telas.\n• O resultado já traz a ação: aceitar sem abrir.\n• Abre por cima de tudo; Cancelar volta.",
+      "w": 350,
+      "x": 1880,
+      "y": 12084
+    },
+    "n-caixa": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Caixa:\n• O que importa no turno vem primeiro: quanto tem na gaveta e de onde veio.\n• Formas de pagamento numa barra; últimos movimentos com Ver todos.\n• Sangria, Suprimento e Fechar caixa na doca de baixo. Fechar abre a conferência, não fecha direto.",
+      "w": 390,
+      "x": 470,
+      "y": 6102
+    },
+    "n-cardapio": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Cardápio:\n• Itens, Complementos, Cardápios e Famílias numa faixa só que corre de lado (ponta esmaecida).\n• Esgotar e voltar a vender no interruptor da própria linha, a tarefa mais comum no celular.\n• Adicionar item numa pílula acima das abas; Importar com IA fica dentro dela.",
+      "w": 390,
+      "x": 0,
+      "y": 7926
+    },
+    "n-clientes": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Clientes:\n• Busca primeiro; os cinco números viram uma faixa de três.\n• Filtros numa linha que corre, não uma lista em pé.\n• Um cliente por linha, com pedidos e quanto já gastou.",
+      "w": 390,
+      "x": 470,
+      "y": 13884
+    },
+    "n-conta": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Conta:\n• Você, a assinatura e a ajuda numa tela.\n• Novidades e uso de IA ficam aqui, não no Menu.\n• Sair fica embaixo, longe dos toques do dia.",
+      "w": 390,
+      "x": 470,
+      "y": 15684
+    },
+    "n-conversas": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Conversas:\n• Clientes e equipe numa caixa só, com o seletor.\n• Quem pediu uma pessoa fica em cima, separado da IA.\n• O pedido do cliente aparece na conversa.",
+      "w": 390,
+      "x": 1410,
+      "y": 15684
+    },
+    "n-cozinha": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Cozinha:\n• Uma etapa por vez, com o número de cada uma.\n• O pedido mais antigo leva o botão principal; atraso no contorno inteiro (âmbar, depois vermelho).\n• Aqui a pessoa trocou a aba Salão por Cozinha: segurar uma aba deixa escolher outra.",
+      "w": 390,
+      "x": 0,
+      "y": 6102
+    },
+    "n-entregador": {
+      "fill": "gray",
+      "size": 24,
+      "text": "App do entregador:\n• A entrega da vez inteira: mapa, endereço, cobrança e contato.\n• Ligar, WhatsApp e Rota em botões de 56 px.\n• Cheguei e depois Entregue no botão grande; a próxima embaixo.",
+      "w": 390,
+      "x": 2350,
+      "y": 15684
+    },
+    "n-entregas": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Entregas:\n• Prontos, Na rua e Entregadores num seletor; o mapa é um botão no topo.\n• Quem leva se escolhe tocando na pessoa, com a situação dela, não numa lista suspensa.\n• A doca diz o que vai acontecer: Saiu com Marcos.",
+      "w": 390,
+      "x": 940,
+      "y": 6102
+    },
+    "n-equipe": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Equipe:\n• Quem está no turno agora e o que está fazendo.\n• Tocar na pessoa abre PIN, papel e ganhos.\n• Quem ainda não entrou ganha o botão Criar PIN.",
+      "w": 390,
+      "x": 940,
+      "y": 13884
+    },
+    "n-escopo": {
+      "fill": "orange",
+      "size": 24,
+      "text": "Escopo: agora entram todas as telas do celular, inclusive o app do garçom e o do entregador (fim da página).\nO cardápio do cliente foi refeito há pouco (0.256 a 0.285.3) e fica como está, sem animação de tela.\nConferido com a main na 0.287.2: a criação pelo site e os Primeiros passos acabaram de mudar e ficam fora; receber em dinheiro sem internet (0.287.0) entrou no Receber e no protótipo.",
+      "w": 640,
+      "x": 0,
+      "y": 2510
+    },
+    "n-estoque": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Estoque:\n• Números numa faixa só; o que está acabando vem primeiro, com quantos dias ainda dura.\n• Entrada, Perda e Contar na doca de baixo: o que se faz no celular recebendo mercadoria.",
+      "w": 390,
+      "x": 470,
+      "y": 7926
+    },
+    "n-fechar": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Fechar o caixa:\n• Uma forma por vez, com o andamento em cima.\n• Você digita o que contou e só depois vê o esperado: a conferência vale.\n• Fechar caixa aparece com as 4 formas conferidas.",
+      "w": 390,
+      "x": 1410,
+      "y": 12084
+    },
+    "n-financeiro": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Financeiro:\n• Mês com setas no topo; números do mês em 2 × 2 com a variação.\n• Leituras do mês e contas que vencem na semana, com Pagar na linha.\n• Contas, Fechamentos, Aplicativos, Conciliação e DRE na faixa de cima.",
+      "w": 390,
+      "x": 940,
+      "y": 7926
+    },
+    "n-fiscal": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Fiscal:\n• Em cima, o que precisa de você: nota recusada ou sem resposta, já com o conserto.\n• O dia em três números.\n• Notas do dia com a situação escrita e o aviso do certificado.",
+      "w": 390,
+      "x": 2350,
+      "y": 13884
+    },
+    "n-garcom": {
+      "fill": "gray",
+      "size": 24,
+      "text": "App do garçom:\n• A mesa mostra o que falta pagar e o que está pronto para levar.\n• Levei, Pediu a conta e Adicionar itens com nome.\n• Pedir cancelamento sai do meio e vai para o menu da mesa.",
+      "w": 390,
+      "x": 1880,
+      "y": 15684
+    },
+    "n-hoje": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Hoje (tela nova): no celular ela entra no lugar do PDV.\n• Fila do que precisa de você, do mais urgente ao menos: aceitar, mesa chamando, Pix, atraso.\n• Cada linha se resolve com um botão de 44 px, sem abrir o quadro.\n• Loja aberta e caixa viram pílulas no topo; tocar abre a folha (pausar 30 min, fechar, aceite automático).",
+      "w": 390,
+      "x": 1520,
+      "y": 2454
+    },
+    "n-impressao": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Impressão:\n• O problema aparece primeiro, com a saída: mandar para a do caixa.\n• Cada impressora com Teste.\n• Fila com Tirar; as que falharam têm Imprimir de novo.",
+      "w": 390,
+      "x": 940,
+      "y": 15684
+    },
+    "n-item": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Opções do item:\n• Folha por cima da venda, sem trocar de tela.\n• O obrigatório vem primeiro e vira Escolhido quando resolve.\n• O botão mostra o total com os adicionais; sem o ponto, ele pede o ponto.",
+      "w": 390,
+      "x": 470,
+      "y": 12084
+    },
+    "n-login": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Entrar:\n• Quem usa o aparelho aparece primeiro; tocar no nome pede o PIN.\n• Teclas de 64 px, com Esqueci e Apagar no lugar de sempre.\n• E-mail e senha continuam embaixo.",
+      "w": 390,
+      "x": 2350,
+      "y": 12160
+    },
+    "n-loja": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Loja online:\n• Aberta, pausada ou fechada no topo, com Aceitar sozinho.\n• Link e QR para copiar sem procurar.\n• Cada parte da loja numa linha que abre por dentro; logo com IA em Aparência.",
+      "w": 390,
+      "x": 1880,
+      "y": 13884
+    },
+    "n-menu": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Menu (no lugar do Mais):\n• Uma área por quadrado, com a situação dentro (Caixa aberto, 2 acabando, 2 na rua).\n• Subtelas (Itens, Famílias, Grupos…) moram dentro da área: de 1.230 px de quadrados para uma tela só.\n• Suas abas: mostra e troca as abas da pessoa.",
+      "w": 390,
+      "x": 1990,
+      "y": 2454
+    },
+    "n-mesa": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Mesa (folha):\n• Falta receber grande no topo e a conta logo embaixo.\n• Pedidos da mesa com a situação de cada um.\n• Rodapé com Adicionar pedido e Receber (dividir fica na tela de receber, como hoje).",
+      "w": 390,
+      "x": 2350,
+      "y": 4278
+    },
+    "n-movimento": {
+      "fill": "orange",
+      "size": 24,
+      "text": "Decidido (30/11): o app da equipe ganha as transições de app baixado. Tela de dentro desliza da direita, folha sobe de baixo, voltar puxando da borda, aba troca na hora.\nSó transform, nunca opacidade na tela, até 300 ms. O cardápio do cliente segue sem animação de tela (iPhone, 0.230.1).",
+      "w": 640,
+      "x": 1520,
+      "y": 9806
+    },
+    "n-nbpdv": {
+      "fill": "gray",
+      "page": "notebook",
+      "size": 24,
+      "text": "PDV no notebook:\n• Coluna Agora: mesa chamando, Pix, cancelamento pedido e atraso num lugar só (hoje viram faixas no topo e uma pílula no quadro).\n• O botão do cartão diz o próximo passo (Aceitar, Pronto, Saiu, Entregue).\n• Os 4 ícones soltos do topo viram um menu Loja online.",
+      "w": 700,
+      "x": 0,
+      "y": 2340
+    },
+    "n-nbsal": {
+      "fill": "gray",
+      "page": "notebook",
+      "size": 24,
+      "text": "Salão no notebook:\n• Tocar na mesa abre o painel ao lado em vez da janela por cima do mapa: vai de mesa em mesa sem fechar nada.\n• Escanear mesa vira botão comum (no computador quase não se usa a câmera).\n• Mapa e painel dividem a tela; o resto do Salão fica como está.",
+      "w": 700,
+      "x": 3040,
+      "y": 2340
+    },
+    "n-nbven": {
+      "fill": "gray",
+      "page": "notebook",
+      "size": 24,
+      "text": "Nova venda no notebook:\n• Os itens saem de baixo da grade e vão para a comanda da direita, junto do cliente e do total: o olho não pula entre dois lugares.\n• A grade ganha a altura toda: 3 fileiras de produtos em vez de 2.\n• Os atalhos ficam: F2, Ctrl+Enter e Esc.",
+      "w": 700,
+      "x": 1520,
+      "y": 2340
+    },
+    "n-pedido": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Pedido (folha):\n• Sobe de baixo por cima da lista; puxar para baixo fecha e a lista continua onde estava.\n• Etapa em barrinhas, cliente com Ligar e WhatsApp, endereço que abre a rota.\n• Rodapé fixo: Recusar + o passo seguinte. Imprimir, desconto e o resto ficam em Mais ações.",
+      "w": 390,
+      "x": 470,
+      "y": 4278
+    },
+    "n-pedidos": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Pedidos:\n• Etapas num seletor de 4 partes que cabe na largura, com o número de cada uma.\n• Um pedido por linha de 84 px: 6 a 7 por tela (hoje 1 a 2).\n• O próximo passo (Aceitar, Pronto, Saiu, Entregue) tem nome e 44 px; tocar na linha abre a folha.\n• Deslizar a linha para a esquerda: Recusar ou Cancelar.",
+      "w": 390,
+      "x": 0,
+      "y": 4278
+    },
+    "n-proto": {
+      "fill": "orange",
+      "size": 24,
+      "text": "Protótipo: aperte Play e use como app. Troque de aba, abra um pedido, venda alguma coisa, entre no Caixa pelo Menu e volte. As transições são as da proposta.\nNo painel de ajustes, Internet: sem mostra a 0.287: o Receber só aceita dinheiro e avisa que fica no aparelho.",
+      "w": 390,
+      "x": 0,
+      "y": 12084
+    },
+    "n-receber": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Receber a conta:\n• Tela de dentro, com formas de 60 px e dividir por pessoa ou por item.\n• Cada parte paga fica marcada; o botão diz quanto e como.\n• Sem internet, só Dinheiro fica ativo e o aviso aparece (0.287).",
+      "w": 390,
+      "x": 940,
+      "y": 12084
+    },
+    "n-relatorios": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Relatórios:\n• Período no seletor e o mês com setas.\n• Os quatro números que importam em cima, com a comparação.\n• Cada relatório numa linha com o que ele achou; perdas em destaque.",
+      "w": 390,
+      "x": 1410,
+      "y": 13884
+    },
+    "n-reservas": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Reservas:\n• A semana numa faixa, com quantas reservas tem cada dia.\n• O dia em lista por horário, com a situação escrita.\n• Confirmar na própria linha; Nova reserva no botão flutuante.",
+      "w": 390,
+      "x": 0,
+      "y": 13884
+    },
+    "n-sacola": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Sacola (folha):\n• Quantidade, opções e observação de cada item no mesmo lugar.\n• Cliente e PIN opcionais numa linha só.\n• Um botão diz o que vai acontecer: Lançar na mesa 6.",
+      "w": 390,
+      "x": 1410,
+      "y": 4278
+    },
+    "n-salao": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Salão:\n• Escanear vira ícone no topo; as mesas começam logo abaixo dos filtros.\n• Mesas e Comandas num seletor só (delivery e para levar ficam em Pedidos).\n• Cada mesa diz a situação em texto e cor: chamando, conta, Pix, tempo e valor.",
+      "w": 390,
+      "x": 1880,
+      "y": 4278
+    },
+    "n-tcai": {
+      "fill": "gray",
+      "page": "tablet",
+      "size": 24,
+      "text": "Caixa no tablet:\n• Gaveta, vendas e ações grandes à esquerda.\n• A linha do tempo vira lista de movimentos à direita (hoje a tabela de 9 colunas corta na borda).\n• Fechar caixa abre a conferência no painel.",
+      "w": 600,
+      "x": 2520,
+      "y": 4410
+    },
+    "n-tcar": {
+      "fill": "gray",
+      "page": "tablet",
+      "size": 24,
+      "text": "Cardápio no tablet:\n• Categorias, itens e o item aberto lado a lado.\n• Esgotar no interruptor da linha; nada de botão cortado na borda (hoje Esgotar some à direita).\n• Editar o item no painel, salvando sozinho como no computador.",
+      "w": 600,
+      "x": 1260,
+      "y": 4410
+    },
+    "n-tcoz": {
+      "fill": "gray",
+      "page": "tablet",
+      "size": 24,
+      "text": "Cozinha no tablet:\n• Três colunas com cartões mais largos: o nome do item cabe inteiro (hoje quebra em três linhas).\n• Botão de 48 px no pé de cada pedido; o mais antigo leva o principal.\n• A produzir continua na faixa de baixo.",
+      "w": 600,
+      "x": 0,
+      "y": 4410
+    },
+    "n-tpdv": {
+      "fill": "gray",
+      "page": "tablet",
+      "size": 24,
+      "text": "Hoje no tablet:\n• Trilho de ícones (88 px) no lugar do menu de 264 px: o conteúdo ganha espaço e tudo fica a um toque.\n• À esquerda o que precisa de você; à direita os pedidos por etapa, com o próximo passo escrito e 44 px.\n• Em pé, o quadro vira o seletor de etapas do celular.",
+      "w": 600,
+      "x": 0,
+      "y": 2360
+    },
+    "n-tped": {
+      "fill": "gray",
+      "page": "tablet",
+      "size": 24,
+      "text": "Pedidos no tablet:\n• Lista à esquerda e o pedido aberto ao lado, sem cobrir a lista.\n• O pedido seguinte abre no mesmo painel: dá para atender a fila sem fechar nada.\n• Rodapé do pedido com Recusar e o passo seguinte.",
+      "w": 600,
+      "x": 1260,
+      "y": 2360
+    },
+    "n-tsal": {
+      "fill": "gray",
+      "page": "tablet",
+      "size": 24,
+      "text": "Salão no tablet:\n• Mesas à esquerda e a mesa tocada no painel da direita.\n• De mesa em mesa sem fechar janela; Receber e Adicionar pedido sempre no pé do painel.\n• Chamando, conta e Pix na própria mesa, escritos.",
+      "w": 600,
+      "x": 3780,
+      "y": 2360
+    },
+    "n-tven": {
+      "fill": "gray",
+      "page": "tablet",
+      "size": 24,
+      "text": "Nova venda no tablet:\n• A comanda fica à direita, inteira: itens, cliente, tipo e o botão Lançar.\n• A grade usa a altura toda, 4 produtos por linha.\n• Hoje os campos da direita saem da tela no tablet (Buscar cliente e Fiado cortados).",
+      "w": 600,
+      "x": 2520,
+      "y": 2360
+    },
+    "n-venda": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Nova venda (botão Vender, no meio das abas):\n• Abre por cima de qualquer aba, em tela cheia.\n• Tipo de atendimento num seletor; a mesa escolhida aparece nele.\n• Produtos em 2 colunas com + de 44 px; a sacola fica presa embaixo com o total.",
+      "w": 390,
+      "x": 940,
+      "y": 4278
+    },
+    "note-5e9nbp": {
+      "bold": false,
+      "kind": "title1",
+      "page": "notebook",
+      "size": 24,
+      "text": "Fumaça Burger",
+      "w": 240,
+      "x": -312,
+      "y": -851
+    },
+    "note-6ti0k1": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "Usando artefatos",
+      "w": 240,
+      "x": -476,
+      "y": 20439
+    },
+    "note-6ym4bh": {
+      "bold": false,
+      "kind": "title1",
+      "page": "notebook",
+      "size": 24,
+      "text": "Fumaça Burger",
+      "w": 240,
+      "x": -257,
+      "y": 466
+    },
+    "note-adxifc": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "Produção",
+      "w": 240,
+      "x": 9165,
+      "y": 10521
+    },
+    "note-eoh6a9": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "Usando artefatos",
+      "w": 240,
+      "x": 184,
+      "y": 21988
+    },
+    "note-l32u13": {
+      "bold": false,
+      "kind": "title1",
+      "size": 24,
+      "text": "a.",
+      "w": 240,
+      "x": 2246,
+      "y": 12101
+    },
+    "note-rvcokh": {
+      "bold": false,
+      "kind": "title1",
+      "maxW": 816,
+      "size": 24,
+      "text": "Anexa o PDF da NF-e ou NFS-e que gerou o título. Nota cancelada não vai.",
+      "w": 240,
+      "x": 416,
+      "y": 3734
+    },
+    "t-a": {
+      "kind": "title1",
+      "maxW": 5936,
+      "text": "A proposta e como está hoje",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t-b": {
+      "kind": "title1",
+      "maxW": 2380,
+      "text": "Navegação: Hoje, Menu e as abas",
+      "w": 240,
+      "x": 0,
+      "y": 1270
+    },
+    "t-c": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "Vender e atender: Pedidos, Nova venda e Salão",
+      "w": 240,
+      "x": 0,
+      "y": 3094
+    },
+    "t-d": {
+      "kind": "title1",
+      "maxW": 1330,
+      "text": "Cozinha, caixa e entregas",
+      "w": 240,
+      "x": 0,
+      "y": 4918
+    },
+    "t-e": {
+      "kind": "title1",
+      "maxW": 1330,
+      "text": "Retaguarda: cardápio, estoque e financeiro",
+      "w": 240,
+      "x": 0,
+      "y": 6742
+    },
+    "t-f": {
+      "kind": "title1",
+      "maxW": 2960,
+      "text": "Padrões e movimento",
+      "w": 240,
+      "x": 0,
+      "y": 8566
+    },
+    "t-g": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "Protótipo com transições e os fluxos que faltavam",
+      "w": 240,
+      "x": 0,
+      "y": 10900
+    },
+    "t-geral": {
+      "kind": "title1",
+      "maxW": 3280,
+      "page": "geral",
+      "text": "Comandou: um app, três aparelhos",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t-h": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "Gestão no celular",
+      "w": 240,
+      "x": 0,
+      "y": 12700
+    },
+    "t-i": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "Sistema, conta e os apps da equipe",
+      "w": 240,
+      "x": 0,
+      "y": 14500
+    },
+    "t-nb-a": {
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "notebook",
+      "text": "Notebook: três mudanças que compensam",
+      "w": 240,
+      "x": 0,
+      "y": 1100
+    },
+    "t-tab-a": {
+      "kind": "title1",
+      "maxW": 4960,
+      "page": "tablet",
+      "text": "Tablet: vender e atender",
+      "w": 240,
+      "x": 0,
+      "y": 1200
+    },
+    "t-tab-b": {
+      "kind": "title1",
+      "maxW": 3700,
+      "page": "tablet",
+      "text": "Tablet: produzir, organizar e fechar",
+      "w": 240,
+      "x": 0,
+      "y": 3250
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Antes.dc.html",
+    "Antes2.dc.html",
+    "Navegacao.dc.html",
+    "Hoje.dc.html",
+    "Menu.dc.html",
+    "Pedidos.dc.html",
+    "Pedido.dc.html",
+    "NovaVenda.dc.html",
+    "Sacola.dc.html",
+    "Salao.dc.html",
+    "Mesa.dc.html",
+    "Cozinha.dc.html",
+    "Caixa.dc.html",
+    "Entregas.dc.html",
+    "Cardapio.dc.html",
+    "Estoque.dc.html",
+    "Financeiro.dc.html",
+    "Componentes.dc.html",
+    "Movimento.dc.html",
+    "Prototipo.dc.html",
+    "Item.dc.html",
+    "Receber.dc.html",
+    "FecharCaixa.dc.html",
+    "Busca.dc.html",
+    "Login.dc.html",
+    "Reservas.dc.html",
+    "Clientes.dc.html",
+    "Equipe.dc.html",
+    "Relatorios.dc.html",
+    "LojaOnline.dc.html",
+    "Fiscal.dc.html",
+    "Ajustes.dc.html",
+    "Conta.dc.html",
+    "Impressao.dc.html",
+    "Conversas.dc.html",
+    "Garcom.dc.html",
+    "Entregador.dc.html",
+    "Aparelhos.dc.html",
+    "Inventario.dc.html",
+    "TabletAntes.dc.html",
+    "TabPDV.dc.html",
+    "TabPedidos.dc.html",
+    "TabVenda.dc.html",
+    "TabSalao.dc.html",
+    "TabCozinha.dc.html",
+    "TabCardapio.dc.html",
+    "TabCaixa.dc.html",
+    "NotebookAntes.dc.html",
+    "NbPDV.dc.html",
+    "NbVenda.dc.html",
+    "NbSalao.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "celular",
+      "name": "Celular"
+    },
+    {
+      "id": "geral",
+      "name": "Os três aparelhos"
+    },
+    {
+      "id": "tablet",
+      "name": "Tablet"
+    },
+    {
+      "id": "notebook",
+      "name": "Notebook"
+    }
+  ],
+  "title": "Comandou — novo mobile"
+}

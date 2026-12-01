@@ -34,7 +34,11 @@ import {
   TextField,
   useToast,
   Skeleton,
+  PHONE_MQ,
+  TABLET_MQ,
+  useMedia,
 } from '../design-system';
+import { CashCompact } from './cash/CashCompact';
 import { useCan } from '../app/auth';
 import { OrderDetailModal } from '../features/OrderDetailModal';
 import { dateTime, PAYMENT_METHOD_LABELS } from '../features/format';
@@ -117,6 +121,10 @@ export function CashPage() {
   const [viewing, setViewing] = useState<string | null>(null);
   useLinkParam('sessao', setViewing);
   const [timeline, setTimeline] = useState<CashTimeline | null>(null);
+  // Celular e tablet (redesenho de 30/11): gaveta primeiro e doca de ações (CashCompact).
+  const phoneCash = useMedia(PHONE_MQ);
+  const tabletCash = useMedia(TABLET_MQ);
+  const [allMoves, setAllMoves] = useState(false);
   const [session, setSession] = useState<CashSession | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState<CashRegister | null>(null);
@@ -367,6 +375,19 @@ export function CashPage() {
         </Alert>
       )}
 
+      {(phoneCash || tabletCash) && !allMoves && !viewing && !multi && session && timeline && (
+        <CashCompact
+          session={session}
+          timeline={timeline}
+          tablet={tabletCash}
+          canOperate={canOperate}
+          canClose={canClose}
+          onSupply={() => setMov('supply')}
+          onWithdraw={() => setMov('withdrawal')}
+          onClose={() => setClosing(true)}
+          onAll={() => setAllMoves(true)}
+        />
+      )}
       {t && (
         <section className="cm-card cash-summary" aria-label="Resumo do caixa">
           <div className="cash-summary__main">
@@ -814,6 +835,20 @@ function MovementModal({
             Dinheiro em caixa: {brl(cashExpected)}
           </p>
         )}
+        {/* Valores rápidos (redesenho de 30/11): um toque preenche o valor. */}
+        <div className="chips cash-quick" role="group" aria-label="Quantias prontas">
+          {['50,00', '100,00', '200,00', '300,00'].map((v) => (
+            <button
+              key={v}
+              type="button"
+              className="chip"
+              aria-pressed={amount === v}
+              onClick={() => setAmount(v)}
+            >
+              R$ {v.replace(',00', '')}
+            </button>
+          ))}
+        </div>
         <TextField
           label="Valor"
           inputMode="decimal"

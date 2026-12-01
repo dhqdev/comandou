@@ -1135,3 +1135,389 @@
   background: var(--cm-warning-bg);
   color: var(--cm-warning);
 }
+
+/* =============================================================== Salão no celular (30/11)
+ * Título grande com Pesquisar e Escanear em ícones; Mesas/Comandas num seletor; filtros numa
+ * linha; mesas em 3 colunas com a situação escrita e na cor. O topo da moldura sai. */
+@media (max-width: 640px),
+  (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .cm-frame:has(> .cm-frame__panel > .cm-frame__content > .salon[data-phone]) {
+    --top-h: 0px;
+  }
+  .cm-frame:has(> .cm-frame__panel > .cm-frame__content > .salon[data-phone]) > .cm-frame__top {
+    display: none;
+  }
+  .cm-frame__content:has(> .salon[data-phone]) {
+    padding-top: calc(env(safe-area-inset-top) + 14px);
+  }
+  .salon[data-phone] {
+    gap: 14px;
+  }
+  /* O seletor e o Escanear foram para o topo; Personalizar mesas, QR e Garçons continuam. */
+  .salon[data-phone] > .page-head .salon__tabs,
+  .salon[data-phone] > .page-head .tour-btn,
+  .salon[data-phone] > .page-head .salon__scan {
+    display: none;
+  }
+  .salon[data-phone] > .page-head:not(:has(.actions-row > :not(.salon__scan))) {
+    display: none;
+  }
+  .salon-phone__top {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .salon-phone__top h1 {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: 30px;
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+  .salon-phone__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--cm-text);
+    cursor: pointer;
+  }
+  .salon-phone__icon[aria-pressed='true'],
+  .salon-phone__icon:active {
+    background: color-mix(in oklab, var(--cm-text) 8%, transparent);
+  }
+  .salon-phone__seg .cm-seg__item {
+    flex: 1 1 0;
+    min-height: 44px;
+    font-size: var(--cm-text-md);
+    font-weight: 600;
+  }
+  .salon[data-phone] .salon__bar {
+    display: grid;
+    gap: 10px;
+  }
+  .salon[data-phone] .salon__search:not([data-shown]) {
+    display: none;
+  }
+  .salon[data-phone] .salon-pill {
+    min-height: 44px;
+  }
+  .floor3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .tbl3 {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 96px;
+    padding: 10px 12px;
+    border: 1px solid var(--cm-border-strong);
+    border-radius: 14px;
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+  }
+  .tbl3:active {
+    transform: scale(0.97);
+    transition-duration: 0.08s;
+  }
+  .tbl3__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .tbl3__n {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .tbl3__tag {
+    font-size: var(--cm-text-sm);
+    font-weight: 600;
+    color: var(--cm-text-muted);
+    white-space: nowrap;
+  }
+  .tbl3__value {
+    font-size: var(--cm-text-md);
+    font-weight: 700;
+  }
+  .tbl3__free {
+    color: var(--cm-text-muted);
+    font-size: var(--cm-text-sm);
+    line-height: 1.3;
+  }
+  .tbl3[data-tone='free'] {
+    border: 1.5px dashed var(--cm-border-strong);
+    background: transparent;
+    color: var(--cm-text-muted);
+  }
+  .tbl3[data-tone='call'] {
+    border: 2px solid var(--cm-warning);
+    background: var(--cm-warning-bg);
+    padding: 9px 11px;
+  }
+  .tbl3[data-tone='bill'] {
+    border: 2px solid var(--cm-warning);
+    padding: 9px 11px;
+  }
+  .tbl3[data-tone='call'] .tbl3__tag,
+  .tbl3[data-tone='bill'] .tbl3__tag {
+    color: var(--cm-warning);
+  }
+  .tbl3[data-tone='pix'] {
+    border: 2px solid var(--cm-success);
+    background: var(--cm-success-bg);
+    padding: 9px 11px;
+  }
+  .tbl3[data-tone='pix'] .tbl3__tag {
+    color: var(--cm-success);
+  }
+}
+
+/* =============================================================== Mesa (folha) no celular (30/11)
+ * Avisos no topo (Falta a cozinha terminar com Marcar pronto), Falta receber grande, a conta,
+ * os pedidos da mesa com a situação e o pé com "+ Pedido" e "Receber R$" lado a lado. */
+.tabm-add-short {
+  display: none;
+}
+@media (max-width: 640px) {
+  .tabm-modal .tabm-title {
+    display: block;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .tabm-modal .tabm-title__sub {
+    display: inline;
+    margin: 0;
+    font-size: var(--cm-text-sm);
+    font-weight: 450;
+    letter-spacing: 0;
+    color: var(--cm-text-muted);
+  }
+  .tabm-modal .tabm-title__sub:first-of-type::before {
+    content: '\A';
+    white-space: pre;
+  }
+  .tabm-modal .tabm-title__sub + .tabm-title__sub::before {
+    content: ' · ';
+  }
+  .tabm-modal .tabm {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .tabm-modal .tabm__bill {
+    display: contents;
+  }
+  .tabm-modal .tabm-kitchen {
+    order: -3;
+  }
+  .tabm-modal .tabm-due {
+    order: -2;
+  }
+  .tabm-modal .tabm-lines {
+    order: -1;
+  }
+  .tabm-modal .tabm__orders {
+    order: 1;
+  }
+  .tabm-modal .tabm-move,
+  .tabm-modal .tabm-tools {
+    order: 2;
+  }
+  .tabm-modal .tabm-due__value {
+    font-size: 34px;
+  }
+  .tabm-modal .tabm-due__hint {
+    display: none;
+  }
+  .tabm-modal .cm-modal__footer {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+  }
+  .tabm-modal .cm-modal__footer > .cm-btn {
+    min-height: 52px;
+  }
+  .tabm-modal .cm-modal__footer > .cm-btn:first-child:not(:last-child) {
+    flex: 0 0 auto;
+    min-width: 120px;
+  }
+  .tabm-modal .cm-modal__footer > .cm-btn:last-child {
+    flex: 1 1 auto;
+  }
+  .tabm-add-long {
+    display: none;
+  }
+  .tabm-add-short {
+    display: inline;
+  }
+}
+
+/* =============================================================== Salão com a mesa ao lado (30/11)
+ * Tablet e notebook: o mapa à esquerda e a mesa tocada no painel fixo da direita (~440 px), sem
+ * janela por cima; dá para ir de mesa em mesa sem fechar nada. */
+.salon-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 34vw, 460px);
+  min-height: 0;
+  height: 100%;
+}
+.salon-split__main {
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--cm-space-5);
+}
+.cm-frame__content:has(> .salon-split) {
+  padding: 0;
+  min-height: 0;
+  align-content: stretch;
+  grid-template-rows: minmax(0, 1fr);
+}
+.cm-frame__panel:has(> .cm-frame__content > .salon-split) {
+  overflow: hidden;
+}
+.tabm-panel.cm-panel {
+  min-height: 0;
+}
+.tabm-panel .cm-panel__body {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+.tabm-panel .tabm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tabm-panel .tabm__bill {
+  display: contents;
+}
+.tabm-panel .tabm-kitchen {
+  order: -3;
+}
+.tabm-panel .tabm-due {
+  order: -2;
+}
+.tabm-panel .tabm-lines {
+  order: -1;
+}
+.tabm-panel .tabm__orders {
+  order: 1;
+}
+.tabm-panel .tabm-move,
+.tabm-panel .tabm-tools {
+  order: 2;
+}
+.tabm-panel .cm-panel__foot {
+  padding: 12px 16px 16px;
+}
+.tabm-panel .cm-panel__foot .cm-modal__footer {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+}
+.tabm-panel .cm-panel__foot .cm-modal__footer > .cm-btn:last-child {
+  flex: 1 1 auto;
+}
+.tabm-none {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--cm-text-muted);
+  text-align: center;
+}
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .salon-split__main {
+    padding: calc(env(safe-area-inset-top) + 20px) 24px 24px;
+  }
+  .salon-split[data-tablet] .floor3 {
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    gap: 10px;
+  }
+  .salon-split[data-tablet] .tbl3 {
+    min-height: 112px;
+  }
+  .salon[data-phone] .salon-phone__seg {
+    max-width: 320px;
+  }
+  .salon-split .cm-frame__back {
+    display: none;
+  }
+  .tabm-panel .cm-panel__foot .cm-btn {
+    min-height: 52px;
+  }
+}
+/* Tablet em pé estreito: sem painel, a mesa abre como folha larga. */
+@media (max-width: 860px) {
+  .salon-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .cm-frame[data-trail]:has(> .cm-frame__panel > .cm-frame__content > .salon-split[data-tablet]) {
+    --top-h: 0px;
+  }
+  .cm-frame[data-trail]:has(> .cm-frame__panel > .cm-frame__content > .salon-split[data-tablet])
+    > .cm-frame__top {
+    display: none;
+  }
+  .cm-frame[data-trail] > .cm-frame__panel:has(> .cm-frame__content > .salon-split[data-tablet]) {
+    border-top: 0;
+    border-top-left-radius: 0;
+  }
+}
+/* Título da mesa no painel: grande, com a comanda e a hora embaixo. */
+.tabm-panel .tabm-title {
+  display: block;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.tabm-panel .tabm-title__sub {
+  display: inline;
+  margin: 0;
+  font-size: var(--cm-text-sm);
+  font-weight: 450;
+  letter-spacing: 0;
+  color: var(--cm-text-muted);
+}
+.tabm-panel .tabm-title__sub:first-of-type::before {
+  content: '\A';
+  white-space: pre;
+}
+.tabm-panel .tabm-title__sub + .tabm-title__sub::before {
+  content: ' · ';
+}
+.tabm-panel .tabm-due__value {
+  font-size: 34px;
+}
+.tabm-panel .tabm-due__hint {
+  display: none;
+}
+/* Mesa aberta no painel: contorno laranja de 2 px no mapa. */
+.tbl3[data-selected],
+.tbl[data-selected] {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: 2px;
+}

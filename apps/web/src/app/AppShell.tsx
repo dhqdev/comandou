@@ -19,6 +19,7 @@ import {
   Layers,
   MessageCircle,
   FileText,
+  Home,
   FileStack,
   Inbox,
   Ban,
@@ -37,7 +38,7 @@ import {
   Wallet,
   MessagesSquare,
 } from 'lucide-react';
-import { ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
 import { PageLoading } from './PageLoading';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
@@ -46,10 +47,13 @@ import {
   FrameAvatar,
   FrameItem,
   FrameLink,
+  Sheet,
   ThemeToggle,
   currentTheme,
   setTheme,
+  useDevice,
 } from '../design-system';
+import { useNavCounts } from '../features/nav-counts';
 import { GlobalSearch, GlobalSearchTrigger, useSearchHotkey } from '../features/GlobalSearch';
 import { NewsBell } from '../features/NewsBell';
 import { myPhotoUrl } from '../features/MyPhoto';
@@ -92,6 +96,8 @@ interface NavItem {
   label: string;
   icon: ReactNode;
   soon?: boolean;
+  /** Linha curta no bloco da tela Menu do celular (o que a área tem). */
+  hint?: string;
   /** Subitens: o ícone abre um submenu na barra (no celular, folha de baixo). */
   children?: (FrameLink & { perms?: string[] })[];
   /** Mostra o item se o usuário tiver ao menos uma destas permissões. */
@@ -270,8 +276,53 @@ const ACCOUNT_PAGES: (FrameLink & { perms?: string[] })[] = [
   },
 ];
 
-/** Abas do celular, na ordem de preferência (as 4 primeiras que o usuário pode ver). */
+/** O que cada área tem, numa linha, no bloco da tela Menu do celular (redesenho de 30/11). */
+const AREA_HINT: Record<string, string> = {
+  '/reservas': 'Hoje e próximos dias',
+  '/cozinha': 'Pedidos em preparo',
+  '/caixa': 'Gaveta e fechamento',
+  '/entregas': 'Prontos e na rua',
+  '/cardapio': 'Itens e complementos',
+  '/estoque': 'Insumos e contagem',
+  '/fiscal': 'NFC-e e NF-e',
+  '/loja-online': 'Cardápio online',
+  '/clientes': 'Fichas e aniversários',
+  '/financeiro': 'Contas e resultado',
+  '/relatorios': 'Vendas e perdas',
+  '/equipe': 'Turno, PIN e ganhos',
+  '/impressao': 'Impressoras e fila',
+  '/integracoes': 'iFood e outros',
+  '/whatsapp': 'Mensagens e cardápio',
+  '/assistente-ia': 'Respostas automáticas',
+  '/chamados': 'Falar com a Comandou',
+};
+
+/**
+ * Abas do celular, na ordem de preferência. Redesenho de 30/11: Hoje fica na primeira, Vender no
+ * meio e Menu na última; as duas do meio (segunda e quarta) são escolha da pessoa (segurar a aba
+ * troca) e, sem escolha, saem desta ordem pelo que a função dela pode ver.
+ */
 const TAB_PREFERENCE = ['/', '/pedidos', '/mesas', '/cozinha', '/caixa', '/entregas', '/cardapio'];
+/** Trilho do tablet (88 px): o dia a dia; o resto mora no Menu. */
+const TRAIL = ['/', '/pedidos', '/mesas', '/cozinha', '/caixa', '/cardapio'];
+
+const tabsKey = (userId: string) => `cm-tabs:${userId}`;
+function readTabPicks(userId: string | undefined): string[] | null {
+  if (!userId) return null;
+  try {
+    const v = JSON.parse(localStorage.getItem(tabsKey(userId)) ?? 'null');
+    return Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Nova venda aberta pelo Vender das abas (carrega só no primeiro toque). */
+const NewSaleModal = lazy(() =>
+  import('../features/NewSaleModal').then((m) => ({ default: m.NewSaleModal })),
+);
+/** Avisa as telas que uma venda nova entrou (o PDV, a lista de pedidos e o Salão recarregam). */
+export const SALE_CREATED_EVENT = 'cm:sale-created';
 
 export function AppShell() {
   const { me, logout } = useAuth();
@@ -305,6 +356,12 @@ export function AppShell() {
   );
   const can = (item: NavItem) => allowed(item.perms) && (!demo || SANDBOX_PATHS.has(item.to));
   useSearchHotkey(() => setSearchOpen(true));
+  // Pesquisar do topo da tela Hoje (celular) abre a mesma busca do Ctrl K.
+  useEffect(() => {
+    const open = () => setSearchOpen(true);
+    window.addEventListener('cm:open-search', open);
+    return () => window.removeEventListener('cm:open-search', open);
+  }, []);
   useSearchSpotlight();
   // Painel aberto: o QR da mesa lido pela câmera deste aparelho volta a abrir no Salão.
   useEffect(() => rememberStaffApp('painel'), []);
@@ -348,15 +405,27 @@ export function AppShell() {
 
   // Quem tem outra tela inicial (garçom, entregador…) abre o PDV pelo endereço /pdv.
   const pdvTo = ROLE_HOME[me?.user.role ?? ''] ? '/pdv' : '/';
+  const device = useDevice();
+  // Avisos nas abas (celular) e no trilho (tablet): pedidos em Análise e mesa chamando/Pix.
+  const counts = useNavCounts({
+    enabled: device !== 'desktop' && !!me,
+    orders: allowed(['orders:read']),
+    tables: allowed(['tables:operate', 'payments:create']),
+  });
   const main: FrameItem[] = MAIN.filter(can).map((i) => ({
     key: i.to,
     to: i.children ? undefined : i.to === '/' ? pdvTo : i.to,
     // O PDV também abre por /pdv (links e atalhos): o topo e o menu mostram "PDV" nos dois.
     also: i.to === '/' && pdvTo === '/' ? '/pdv' : undefined,
     label: i.label,
-    icon: i.icon,
+    // No celular e no tablet o PDV vira "Hoje" (redesenho de 30/11); no notebook segue "PDV".
+    short: i.to === '/' ? 'Hoje' : undefined,
+    count: i.to === '/pedidos' ? counts.awaiting || undefined : undefined,
+    dot: i.to === '/mesas' ? counts.salonAlert : undefined,
+    icon: i.to === '/' && device !== 'desktop' ? <Home /> : i.icon,
     // Menu largo: o dia a dia em cima; cadastro, estoque e fiscal embaixo.
     section: i.children ? 'Retaguarda' : 'Operação',
+    hint: AREA_HINT[i.to],
     children: i.children?.filter((c) => allowed(c.perms)).map(({ perms: _perms, ...c }) => c),
   }));
   const groups: FrameItem[] = GROUPS.map((g) => ({
@@ -364,14 +433,47 @@ export function AppShell() {
     label: g.label,
     icon: g.icon,
     section: 'Retaguarda',
+    group: true,
     children: g.items.filter(can).map((i) => ({
       to: i.to,
       label: i.label,
       icon: i.icon,
       badge: i.soon ? <Badge>em breve</Badge> : undefined,
+      hint: AREA_HINT[i.to],
     })),
   })).filter((g) => g.children.length > 0);
-  const tabs = TAB_PREFERENCE.filter((k) => main.some((m) => m.key === k)).slice(0, 4);
+  // Abas do celular: Hoje (se a pessoa vê o PDV) + as duas do meio, escolhidas pela pessoa ou
+  // tiradas da ordem de preferência. Quem não vende não tem o Vender e fica com três.
+  const canSell = allowed(['orders:write']);
+  const [tabPicks, setTabPicks] = useState<string[] | null>(() => readTabPicks(me?.user.id));
+  useEffect(() => setTabPicks(readTabPicks(me?.user.id)), [me?.user.id]);
+  const visible = TAB_PREFERENCE.filter((k) => main.some((m) => m.key === k));
+  const first = visible.includes('/') ? ['/'] : [];
+  const slots = (canSell ? 3 : 4) - first.length;
+  const middle = [
+    ...(tabPicks ?? []).filter((k) => visible.includes(k) && !first.includes(k)),
+    ...visible.filter((k) => !first.includes(k)),
+  ]
+    .filter((k, i, a) => a.indexOf(k) === i)
+    .slice(0, slots);
+  const tabs = [...first, ...middle];
+  const tabChoices = visible.filter((k) => k !== '/');
+  const [holding, setHolding] = useState<string | null>(null);
+  const pickTab = (k: string) => {
+    if (!holding) return;
+    const next = middle.map((m) => (m === holding ? k : m === k ? holding : m));
+    setTabPicks(next);
+    try {
+      if (me) localStorage.setItem(tabsKey(me.user.id), JSON.stringify(next));
+    } catch {
+      /* sem armazenamento: vale até fechar */
+    }
+    setHolding(null);
+  };
+  const trail = TRAIL.filter((k) => main.some((m) => m.key === k));
+  // Vender: a nova venda abre por cima de qualquer tela (abas do celular e trilho do tablet).
+  const [selling, setSelling] = useState(false);
+  const [sellMounted, setSellMounted] = useState(false);
 
   // Conta: tela própria (/conta) com tudo em blocos grandes. As janelas continuam aqui na
   // moldura (abrem por cima de qualquer tela) e chegam à tela pelo contexto do Outlet.
@@ -418,6 +520,29 @@ export function AppShell() {
               ]
         }
         tabs={tabs}
+        trail={trail}
+        menuLabel="Menu"
+        sell={
+          canSell
+            ? {
+                label: 'Vender',
+                onClick: () => {
+                  setSellMounted(true);
+                  setSelling(true);
+                },
+              }
+            : undefined
+        }
+        onTabHold={tabChoices.length > 2 ? (k) => setHolding(k) : undefined}
+        menuAreas={{
+          tabs: middle
+            .map((k) => main.find((m) => m.key === k))
+            .map((m) => m?.short ?? m?.label)
+            .filter(Boolean)
+            .join(' e '),
+          onChangeTabs:
+            tabChoices.length > 2 && middle[0] ? () => setHolding(middle[0]!) : undefined,
+        }}
         account={
           me
             ? {
@@ -510,6 +635,47 @@ export function AppShell() {
           </ErrorBoundary>
         </Suspense>
       </AppFrame>
+      {sellMounted && (
+        <Suspense fallback={null}>
+          <NewSaleModal
+            open={selling}
+            onClose={() => setSelling(false)}
+            onCreated={() => {
+              setSelling(false);
+              window.dispatchEvent(new Event(SALE_CREATED_EVENT));
+            }}
+          />
+        </Suspense>
+      )}
+      {/* Segurar uma aba do meio: escolher outra para aquele lugar. */}
+      <Sheet
+        open={!!holding}
+        title="Trocar aba"
+        subtitle="Hoje, Vender e Menu ficam. Escolha a que vai neste lugar."
+        size="sm"
+        onClose={() => setHolding(null)}
+      >
+        <div className="cm-tab-pick">
+          {tabChoices.map((k) => {
+            const it = main.find((m) => m.key === k);
+            if (!it) return null;
+            const here = k === holding;
+            return (
+              <button
+                key={k}
+                type="button"
+                className="cm-tab-pick__opt"
+                aria-pressed={here}
+                onClick={() => pickTab(k)}
+              >
+                {it.icon}
+                <span>{it.short ?? it.label}</span>
+                {middle.includes(k) && !here && <small>nas abas</small>}
+              </button>
+            );
+          })}
+        </div>
+      </Sheet>
       <ChangePasswordModal open={pwOpen} onClose={() => setPwOpen(false)} />
       {install.modal}
       {!demo && <SupportChatHost />}

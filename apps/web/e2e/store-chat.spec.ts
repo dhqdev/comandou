@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { enterPanel } from './nav';
+import { enterPanel, isPhone, MENU_TAB } from './nav';
 
 const EMAIL = process.env.E2E_EMAIL ?? 'dono@demo.local';
 const PASSWORD = process.env.E2E_PASSWORD ?? 'senha';
@@ -51,9 +51,18 @@ test('cliente conversa com a loja pelo cardápio e o PDV responde', async ({
 
   // Equipe: selo no Chat do topo, aba Clientes, abre e responde.
   await enterPanel(page, EMAIL, PASSWORD);
-  const button = page.locator('.tc-top:not(.tc-top--ai)');
-  await expect(button.locator('.tc-top__badge')).toBeVisible();
-  await button.click();
+  if (isPhone(page)) {
+    // Celular (redesenho de 30/11): sem Chat no topo; Conversas fica no Menu, com o número.
+    await page.locator('.cm-tabbar').getByRole('link', { name: MENU_TAB }).click();
+    await expect(
+      page.locator('.cm-tile', { hasText: 'Mensagens de clientes' }).locator('.cm-tile__count'),
+    ).toBeVisible();
+    await page.locator('.cm-tile', { hasText: /^Conversas$/ }).click();
+  } else {
+    const button = page.locator('.tc-top:not(.tc-top--ai)');
+    await expect(button.locator('.tc-top__badge')).toBeVisible();
+    await button.click();
+  }
   const chat = page.getByRole('dialog', { name: 'Chat da equipe' });
   await chat
     .getByRole('navigation', { name: 'Seções do chat' })

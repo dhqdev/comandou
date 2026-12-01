@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Opções do item (folha)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.itimg{width:64px;height:64px;border-radius:12px;overflow:hidden;background:var(--photo);flex:none}
+.itimg img{width:64px;height:64px;object-fit:cover;display:block}
+.pc{border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.pc img{width:100%;height:112px;object-fit:cover;display:block}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header style="height: 52px; margin-top: 10px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px"><a class="ib" href="NovaVenda.dc.html" aria-label="Voltar para a nova venda"><span class="ico i-x"></span></a><h1 style="margin: 0; flex: 1; font-size: 17px; line-height: 24px; font-weight: 600">Nova venda</h1></header>
+<div class="seg mx" style="margin-top: 8px"><button><span class="ico ico--xs i-store"></span>Balcão</button><button aria-checked="true"><span class="ico ico--xs i-utensils-crossed"></span>Mesa 6</button><button><span class="ico ico--xs i-shopping-bag"></span>Retirada</button><button><span class="ico ico--xs i-bike"></span>Entrega</button></div>
+<div style="margin: 14px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div class="pc"><img src="/_blob/f0850c0ee986111c4625b42eef915056" alt=""></div>
+<div class="pc"><img src="/_blob/de7def4cd8e4689edadf13b4b3bc4cbc" alt=""></div>
+</div>
+
+<span class="scrim" style="z-index: 7"></span>
+
+<div class="sheet" role="dialog" aria-label="Opções do Smash duplo" style="height: 752px">
+<span class="sheet__grab"></span>
+<div class="sheet__head" style="gap: 12px">
+<span class="itimg"><img src="/_blob/de7def4cd8e4689edadf13b4b3bc4cbc" alt=""></span>
+<span class="grow" style="padding-top: 4px"><span class="sheet__t" style="display: block; font-size: 20px; line-height: 26px">Smash duplo</span><span class="t2">Dois blends de 90 g, cheddar e cebola na chapa</span></span>
+<a class="ib" href="NovaVenda.dc.html" aria-label="Fechar"><span class="ico i-x"></span></a>
+</div>
+<div class="sheet__body" style="padding-top: 16px">
+<h3 class="sec__t">Ponto da carne<span class="pill" data-s="ok" style="margin-left: auto">Escolhido</span></h3>
+<div class="list" role="radiogroup" aria-label="Ponto da carne">
+<button class="row row--txt opt" role="radio" aria-checked="false"><span class="t1">Mal passado</span><span class="radio"></span></button>
+<button class="row row--txt opt" role="radio" aria-checked="true"><span class="t1">Ao ponto</span><span class="radio"></span></button>
+<button class="row row--txt opt" role="radio" aria-checked="false"><span class="t1">Bem passado</span><span class="radio"></span></button>
+</div>
+<h3 class="sec__t" style="margin-top: 18px">Turbine seu burger<span class="t3" style="margin-left: auto; font-weight: 500">Opcional, até 4</span></h3>
+<div class="list">
+<button class="row row--txt opt" role="checkbox" aria-checked="true"><span><span class="t1">Bacon extra</span><span class="t2 n">+ R$ 6,00 · fatias defumadas na casa</span></span><span class="check"><span class="ico ico--xs i-check-b"></span></span></button>
+<button class="row row--txt opt" role="checkbox" aria-checked="false"><span><span class="t1">Cheddar extra</span><span class="t2 n">+ R$ 5,00</span></span><span class="check"><span class="ico ico--xs i-check-b"></span></span></button>
+<button class="row row--txt opt" role="checkbox" aria-checked="false"><span><span class="t1">Ovo</span><span class="t2 n">+ R$ 4,00 · gema mole</span></span><span class="check"><span class="ico ico--xs i-check-b"></span></span></button>
+<button class="row row--txt opt" role="checkbox" aria-checked="false"><span><span class="t1">Carne extra (160 g)</span><span class="t2 n">+ R$ 14,00</span></span><span class="check"><span class="ico ico--xs i-check-b"></span></span></button>
+</div>
+<h3 class="sec__t" style="margin-top: 18px">Observação para a cozinha</h3>
+<div class="input" style="color: var(--text3)">Ex.: sem cebola, molho à parte</div>
+</div>
+<div class="fade fade--low" style="bottom: 94px; height: 70px; background: linear-gradient(180deg, transparent, var(--surface))"></div>
+<div class="sheet__foot">
+<span class="step"><button aria-label="Menos um"><span class="ico ico--s i-minus"></span></button><span class="n">1</span><button aria-label="Mais um"><span class="ico ico--s i-plus"></span></button></span>
+<a class="btn btn--lg btn--pri btn--grow" href="Sacola.dc.html">Adicionar · R$ 42,90</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

@@ -122,10 +122,16 @@ test('retaguarda: equipe, estoque, entrega com rastreio, financeiro e impressão
   await page.getByRole('tab', { name: /Ao vivo/ }).click();
   // O despacho não escolhe ninguém sozinho; quem não tem o app aparece como "(sem app)".
   const picker = page.getByLabel(`Entregador do pedido ${order.number}`);
-  await picker.selectOption({ label: `João ${tag} (sem app)` });
+  // No celular e no tablet quem leva se escolhe tocando na pessoa (redesenho de 30/11).
+  if (await picker.isVisible()) await picker.selectOption({ label: `João ${tag} (sem app)` });
+  else
+    await page
+      .getByRole('radiogroup', { name: `Quem leva o pedido ${order.number}` })
+      .getByRole('radio', { name: new RegExp(`^João ${tag}`) })
+      .click();
   await page
     .locator('.dl-ready__row', { has: picker })
-    .getByRole('button', { name: 'Saiu para entrega' })
+    .getByRole('button', { name: /^Saiu (para entrega|com )/ })
     .click();
   dialog = page.getByRole('dialog');
   const link = await dialog.getByLabel('Link de rastreio').inputValue();

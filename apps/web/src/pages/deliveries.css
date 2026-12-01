@@ -917,3 +917,66 @@
   display: grid;
   gap: var(--cm-space-4);
 }
+
+/* =============================================================== Entregas (redesenho de 30/11)
+ * Celular e tablet: quem leva se escolhe tocando na pessoa (avatar na cor do entregador, nome e a
+ * situação); o botão diz o que vai acontecer ("Saiu com Marcos"). No notebook segue a lista. */
+.dl-pick {
+  display: none;
+}
+@media (max-width: 1099px), (max-width: 1400px) and (pointer: coarse) {
+  .dl-ready__go {
+    display: grid;
+    gap: 12px;
+  }
+  .dl-ready__go > select,
+  .dl-ready__go > .cm-picker {
+    display: none;
+  }
+  .dl-pick {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 8px;
+  }
+  .dl-pick__p {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    min-height: 96px;
+    padding: 10px 6px;
+    border: 1px solid var(--cm-border-strong);
+    border-radius: 14px;
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dl-pick__p[aria-checked='true'] {
+    border: 2px solid var(--cm-brand-500);
+    padding: 9px 5px;
+    background: color-mix(in oklab, var(--cm-brand-500) 6%, var(--cm-surface));
+  }
+  .dl-pick__av {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--cm-gray-400, var(--cm-text-subtle));
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .dl-pick__p small {
+    color: var(--cm-text-muted);
+    font-size: var(--cm-text-xs);
+  }
+  .dl-pick__p small[data-state='disponivel'] {
+    color: var(--cm-success);
+    font-weight: 600;
+  }
+  .dl-ready__go .cm-btn {
+    min-height: 52px;
+  }
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Relatórios</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.kpi__v{font-size:18px;line-height:24px}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header class="top top--in"><a class="ib" href="Menu.dc.html" aria-label="Voltar para o Menu"><span class="ico i-chevron-left"></span></a><h1 class="top__t">Relatórios</h1><button class="ib" aria-label="Baixar o relatório"><span class="ico i-download"></span></button></header>
+
+<div class="seg mx" role="tablist" aria-label="Período" style="margin-top: 12px"><button role="tab">Hoje</button><button role="tab">Semana</button><button role="tab" aria-selected="true">Mês</button></div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin: 8px 8px 0"><button class="ib" aria-label="Mês anterior"><span class="ico i-chevron-left"></span></button><span class="t1">Novembro de 2026</span><button class="ib" aria-label="Próximo mês" style="color: var(--text3)"><span class="ico i-chevron-right"></span></button></div>
+
+<div class="kpis kpis--2 mx" style="margin-top: 8px">
+<div class="kpi"><span class="kpi__l">Faturamento</span><span class="kpi__v">R$ 148.320</span><span class="kpi__d okc"><span class="ico ico--xxs i-trending-up"></span> 8% vs. outubro</span></div>
+<div class="kpi"><span class="kpi__l">Resultado do mês</span><span class="kpi__v">R$ 31.110</span><span class="kpi__d okc"><span class="ico ico--xxs i-trending-up"></span> R$ 2.900 a mais</span></div>
+<div class="kpi"><span class="kpi__l">Lucro bruto</span><span class="kpi__v">R$ 92.410</span><span class="kpi__d mutec">62% do faturamento</span></div>
+<div class="kpi"><span class="kpi__l">Despesas pagas</span><span class="kpi__v">R$ 61.300</span><span class="kpi__d mutec">14 contas</span></div>
+</div>
+
+<div class="card pad mx" style="margin-top: 12px">
+<span class="t1">Faturamento por dia da semana</span>
+<span class="t2">Sábado é o dia mais forte: R$ 34,6 mil no mês</span>
+<div class="cols" style="margin-top: 12px" role="img" aria-label="Faturamento por dia: seg 14,2 mil, ter 15,8 mil, qua 17,1 mil, qui 19,4 mil, sex 31,8 mil, sáb 34,6 mil, dom 15,4 mil">
+<span title="Segunda · R$ 14,2 mil" style="height: 41%"></span><span title="Terça · R$ 15,8 mil" style="height: 46%"></span><span title="Quarta · R$ 17,1 mil" style="height: 49%"></span><span title="Quinta · R$ 19,4 mil" style="height: 56%"></span><span title="Sexta · R$ 31,8 mil" style="height: 92%"></span><span title="Sábado · R$ 34,6 mil" style="height: 100%"></span><span title="Domingo · R$ 15,4 mil" style="height: 45%"></span>
+</div>
+<div class="cols__l"><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span><span>dom</span></div>
+</div>
+
+<div class="sec"><h2 class="sec__t">Abrir um relatório</h2>
+<div class="list">
+<div class="row row--nav"><a class="row__open" href="#" aria-label="Vendas, extrato"></a><span class="ico i-receipt"></span><span><span class="t1">Vendas (extrato)</span><span class="t2">Cada conta fechada, com a forma de pagamento</span></span><span class="ico ico--s i-chevron-right" style="color: var(--text3)"></span></div>
+<div class="row row--nav"><a class="row__open" href="#" aria-label="Mais vendidos"></a><span class="ico i-star"></span><span><span class="t1">Mais vendidos</span><span class="t2">Smash duplo na frente, com 412 no mês</span></span><span class="ico ico--s i-chevron-right" style="color: var(--text3)"></span></div>
+<div class="row row--nav"><a class="row__open" href="#" aria-label="Perdas e controle"></a><span class="ico i-triangle-alert" style="color: var(--warn)"></span><span><span class="t1">Perdas e controle</span><span class="t2 warnc">R$ 1.240 em perdas e cancelamentos</span></span><span class="ico ico--s i-chevron-right" style="color: var(--text3)"></span></div>
+<div class="row row--nav"><a class="row__open" href="#" aria-label="Formas de pagamento"></a><span class="ico i-credit-card"></span><span><span class="t1">Formas de pagamento</span><span class="t2">Pix é 46% do que entrou</span></span><span class="ico ico--s i-chevron-right" style="color: var(--text3)"></span></div>
+</div>
+</div>
+
+<div class="fade fade--low"></div>
+<nav class="tabs" aria-label="Abas">
+<a class="tab" href="Hoje.dc.html"><span class="tab__ic"><span class="ico i-house"></span></span>Hoje</a>
+<a class="tab" href="Pedidos.dc.html"><span class="tab__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">2</span></span>Pedidos</a>
+<a class="tab tab--sell" href="NovaVenda.dc.html"><span class="tab__sell"><span class="ico i-plus-b"></span></span>Vender</a>
+<a class="tab" href="Salao.dc.html"><span class="tab__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Salão</a>
+<a class="tab" href="Menu.dc.html" aria-current="page"><span class="tab__ic"><span class="ico i-menu"></span></span>Menu</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

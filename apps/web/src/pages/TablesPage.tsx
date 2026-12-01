@@ -23,7 +23,20 @@ import {
   Utensils,
 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, EmptyState, Modal, TextField, useToast, Skeleton } from '../design-system';
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Modal,
+  PHONE_MQ,
+  Segmented,
+  TABLET_MQ,
+  TextField,
+  useMedia,
+  useToast,
+  Skeleton,
+} from '../design-system';
+import { useTableCalls } from '../features/TableCalls';
 import { useCan } from '../app/auth';
 import { WaitersModal } from '../waiter/WaitersModal';
 import { NewSaleModal } from '../features/NewSaleModal';
@@ -142,6 +155,18 @@ export function TablesPage() {
   const [waiterOpen, setWaiterOpen] = useState(false);
   const [freeTable, setFreeTable] = useState<DiningTable | null>(null);
   const [editor, setEditor] = useState(false);
+  /** Celular (redesenho de 30/11): Mesas e Comandas num seletor só (delivery e para levar
+   * ficam em Pedidos), escanear vira ícone no topo e cada mesa diz a situação escrita. */
+  const phone = useMedia(PHONE_MQ);
+  const tablet = useMedia(TABLET_MQ);
+  /** Celular e tablet: topo próprio, seletor Mesas/Comandas e mesas com a situação escrita. */
+  const compact = phone || tablet;
+  /** Tablet e notebook: a mesa abre no painel ao lado, sem cobrir o mapa. Tablet em pé (até
+   * 860 px), não cabe: a mesa abre por cima, como folha larga. */
+  const wide = useMedia('(min-width: 861px)');
+  const side = !phone && wide && (view === 'tables' || view === 'tabs');
+  const [phoneSearch, setPhoneSearch] = useState(false);
+  const calls = useTableCalls(compact && canOperate, false);
 
   function setView(v: View) {
     setViewState(v);
@@ -153,6 +178,9 @@ export function TablesPage() {
     }
   }
 
+  useEffect(() => {
+    if (compact && (view === 'delivery' || view === 'pickup')) setViewState('tables');
+  }, [compact, view]);
   useLinkParam('comanda', setTabId);
   useLinkParam('editar', () => canSetup && setEditor(true));
   useLinkParam('acao', (a) => {
@@ -311,7 +339,12 @@ export function TablesPage() {
   // Ação principal de cada aba (fica por último: no celular sobe para a linha de cima).
   const primary: Record<View, ReactNode> = {
     tables: (
-      <Button icon={<ScanLine size={16} />} onClick={() => setScan(true)}>
+      <Button
+        variant="secondary"
+        className="salon__scan"
+        icon={<ScanLine size={16} />}
+        onClick={() => setScan(true)}
+      >
         Escanear mesa
       </Button>
     ),
@@ -332,8 +365,54 @@ export function TablesPage() {
     ) : null,
   };
 
-  return (
-    <div className="salon" data-view={view}>
+  const salon = (
+    <div
+      className="salon"
+      data-view={view}
+      data-phone={compact || undefined}
+      data-tablet={tablet || undefined}
+    >
+      {compact && (
+        <header className="salon-phone__top">
+          <h1>Salão</h1>
+          <button
+            type="button"
+            className="salon-phone__icon"
+            aria-label="Pesquisar"
+            aria-pressed={phoneSearch}
+            onClick={() => setPhoneSearch((v) => !v)}
+          >
+            <Search size={24} />
+          </button>
+          {tablet ? (
+            <Button variant="secondary" icon={<ScanLine size={20} />} onClick={() => setScan(true)}>
+              Escanear
+            </Button>
+          ) : (
+            <button
+              type="button"
+              className="salon-phone__icon"
+              aria-label="Escanear mesa"
+              onClick={() => setScan(true)}
+            >
+              <ScanLine size={24} />
+            </button>
+          )}
+        </header>
+      )}
+      {compact && (
+        <Segmented<View>
+          label="Salão"
+          block
+          className="salon-phone__seg"
+          value={view === 'tabs' ? 'tabs' : 'tables'}
+          onChange={setView}
+          options={[
+            { value: 'tables', label: 'Mesas', count: tables?.length ?? 0 },
+            { value: 'tabs', label: 'Comandas', count: tabs.length },
+          ]}
+        />
+      )}
       <div className="page-head">
         <h1 className="page-title cm-sr-only">Salão</h1>
         <SlideTabs<View>
@@ -403,7 +482,12 @@ export function TablesPage() {
               { value: 'all', label: 'Todas', count: tables?.length ?? 0 },
               { value: 'free', label: 'Livres', count: counts.free, state: 'free' },
               { value: 'busy', label: 'Ocupadas', count: counts.busy, state: 'busy' },
-              { value: 'paying', label: 'Em pagamento', count: counts.paying, state: 'paying' },
+              {
+                value: 'paying',
+                label: compact ? 'Conta' : 'Em pagamento',
+                count: counts.paying,
+                state: 'paying',
+              },
             ]}
           />
         )}
@@ -435,7 +519,10 @@ export function TablesPage() {
             ]}
           />
         )}
-        <label className="cm-search salon__search">
+        <label
+          className="cm-search salon__search"
+          data-shown={!compact || phoneSearch || undefined}
+        >
           <Search size={16} aria-hidden />
           <input
             placeholder="Pesquisar"
@@ -481,10 +568,25 @@ export function TablesPage() {
                   {area || 'Salão principal'} <span>{list.length}</span>
                 </h2>
               )}
-              <div className="floor">
-                {list.map((t) => (
-                  <TableTile key={t.id} table={t} onOpen={() => goTable(t)} />
-                ))}
+              <div className={compact ? 'floor3' : 'floor'}>
+                {list.map((t) =>
+                  compact ? (
+                    <PhoneTableTile
+                      key={t.id}
+                      table={t}
+                      selected={side && !!t.tabId && t.tabId === tabId}
+                      call={calls.items.find((c) => c.tableId === t.id)?.kind}
+                      onOpen={() => goTable(t)}
+                    />
+                  ) : (
+                    <TableTile
+                      key={t.id}
+                      table={t}
+                      selected={side && !!t.tabId && t.tabId === tabId}
+                      onOpen={() => goTable(t)}
+                    />
+                  ),
+                )}
               </div>
             </section>
           ))
@@ -520,13 +622,15 @@ export function TablesPage() {
         />
       )}
 
-      <TabModal
-        tabId={tabId}
-        tables={tables ?? []}
-        onClose={() => setTabId(null)}
-        onChanged={load}
-        onBillRequested={seenBill}
-      />
+      {!side && (
+        <TabModal
+          tabId={tabId}
+          tables={tables ?? []}
+          onClose={() => setTabId(null)}
+          onChanged={load}
+          onBillRequested={seenBill}
+        />
+      )}
       <OrderDetailModal
         orderId={orderId}
         onClose={() => {
@@ -586,6 +690,20 @@ export function TablesPage() {
       {canSetup && <WaitersModal open={waiterOpen} onClose={() => setWaiterOpen(false)} />}
     </div>
   );
+  if (!side) return salon;
+  return (
+    <div className="salon-split" data-tablet={tablet || undefined}>
+      <div className="salon-split__main">{salon}</div>
+      <TabModal
+        inline
+        tabId={tabId}
+        tables={tables ?? []}
+        onClose={() => setTabId(null)}
+        onChanged={load}
+        onBillRequested={seenBill}
+      />
+    </div>
+  );
 }
 
 /** Mesa no mapa: o desenho (tampo + cadeiras) e, embaixo, o que importa agora. */
@@ -614,7 +732,15 @@ function reservedOk(t: DiningTable) {
   );
 }
 
-function TableTile({ table: t, onOpen }: { table: DiningTable; onOpen(): void }) {
+function TableTile({
+  table: t,
+  onOpen,
+  selected,
+}: {
+  table: DiningTable;
+  onOpen(): void;
+  selected?: boolean;
+}) {
   const st = tableState(t);
   const mins = t.openedAt ? minutesSince(t.openedAt) : 0;
   const extra = t.seats - MAX_DRAWN_CHAIRS;
@@ -622,6 +748,7 @@ function TableTile({ table: t, onOpen }: { table: DiningTable; onOpen(): void })
     <button
       data-search-id={`mesa-${t.id}`}
       className="tbl"
+      data-selected={selected || undefined}
       data-state={st}
       data-shape={t.shape}
       data-pix={(t.tabId && t.pixReceiptAt && true) || undefined}
@@ -670,6 +797,66 @@ function TableTile({ table: t, onOpen }: { table: DiningTable; onOpen(): void })
           </span>
         )}
       </span>
+    </button>
+  );
+}
+
+/**
+ * Mesa no celular (redesenho de 30/11): 3 por linha, a situação escrita e na cor (nunca só a
+ * cor): livre com a borda tracejada e "Livre · N lugares"; chamando e conta em âmbar; Pix em
+ * verde; ocupada com o tempo e o valor.
+ */
+function PhoneTableTile({
+  table: t,
+  call,
+  onOpen,
+  selected,
+}: {
+  table: DiningTable;
+  selected?: boolean;
+  call?: 'waiter' | 'bill';
+  onOpen(): void;
+}) {
+  const st = tableState(t);
+  const mins = t.openedAt ? minutesSince(t.openedAt) : 0;
+  const pix = !!(t.tabId && t.pixReceiptAt);
+  const tone = pix
+    ? 'pix'
+    : call === 'waiter'
+      ? 'call'
+      : st === 'paying' || call === 'bill'
+        ? 'bill'
+        : st;
+  const tag = pix
+    ? 'Pix'
+    : call === 'waiter'
+      ? 'Chamando'
+      : st === 'paying' || call === 'bill'
+        ? 'Conta'
+        : t.tabId
+          ? elapsed(mins)
+          : null;
+  return (
+    <button
+      type="button"
+      data-search-id={`mesa-${t.id}`}
+      className="tbl3"
+      data-tone={tone}
+      data-selected={selected || undefined}
+      onClick={onOpen}
+      aria-label={`Mesa ${t.label} ${STATE_LABEL[st].toLowerCase()}${tag && t.tabId ? `, ${tag}` : ''}${pix ? ', mandou o comprovante do Pix' : ''}`}
+    >
+      <span className="tbl3__top">
+        <span className="tbl3__n">{t.label}</span>
+        {tag && <span className="tbl3__tag">{tag}</span>}
+      </span>
+      {t.tabId ? (
+        <span className="tbl3__value cm-money">{brl(t.tabTotal)}</span>
+      ) : t.reservationAt && t.reservationStatus !== 'seated' ? (
+        <span className="tbl3__free">Reservada · {hhmm(t.reservationAt)}</span>
+      ) : (
+        <span className="tbl3__free">Livre · {t.seats} lugares</span>
+      )}
     </button>
   );
 }

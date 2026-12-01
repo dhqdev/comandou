@@ -18,6 +18,8 @@ interface Toast {
   tone: Tone;
   /** Erro conhecido: o que fazer e para onde ir. */
   plan?: FixPlan | null;
+  /** Saindo: a pílula sobe (200 ms) antes de sair da lista. */
+  leaving?: boolean;
 }
 
 // No celular, confirmações viram uma pílula pequena no topo que some rápido;
@@ -50,7 +52,16 @@ const ToastCtx = createContext<(message: string, tone?: Tone) => void>(() => und
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const drop = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const remove = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  // A pílula do celular sobe antes de sair (só transform); o resto sai na hora.
+  const drop = useCallback(
+    (id: number) => {
+      if (!isMobile()) return remove(id);
+      setToasts((t) => t.map((x) => (x.id === id ? { ...x, leaving: true } : x)));
+      setTimeout(() => remove(id), 200);
+    },
+    [remove],
+  );
   const box = useRef<HTMLDivElement>(null);
   const [host, setHost] = useState<HTMLDialogElement | null>(null);
   // Enquanto há aviso: acompanha janelas abrindo e fechando para manter a pilha clicável.
@@ -96,7 +107,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         { id, message, tone, plan },
       ]);
       // Com o caminho para resolver, fica mais tempo: dá para ler e tocar no botão.
-      setTimeout(() => drop(id), quiet ? 1800 : plan ? 9000 : 4000);
+      setTimeout(() => drop(id), quiet ? 2600 : plan ? 9000 : 4000);
     },
     [drop],
   );
@@ -130,6 +141,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <div
                 key={t.id}
                 className={`cm-toast ${t.tone !== 'neutral' ? `cm-toast--${t.tone}` : ''}`}
+                data-leaving={t.leaving || undefined}
               >
                 {t.message}
               </div>

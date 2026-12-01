@@ -613,3 +613,52 @@
   color: var(--cm-text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* =============================================================== Clientes no celular (30/11)
+ * Os cinco números viram uma faixa de três (com conta, novos em 30 dias e ticket médio), numa
+ * linha só, com linha fina entre eles. */
+@media (max-width: 640px) {
+  .cl-kpis--page {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    border: 1px solid var(--cm-border);
+    border-radius: 16px;
+    background: var(--cm-surface);
+    overflow: hidden;
+  }
+  .cl-kpis--page > div:nth-child(3),
+  .cl-kpis--page > div:nth-child(4) {
+    display: none;
+  }
+  .cl-kpis--page > div {
+    padding: 12px 14px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+  .cl-kpis--page > div + div {
+    border-left: 1px solid var(--cm-border) !important;
+  }
+  .cl-kpis--page > div:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  .cl-kpis--page > div {
+    border-top: 0 !important;
+  }
+  .cl-kpis--page dd {
+    margin: 0;
+    font-size: var(--cm-text-lg);
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  .cl-kpis--page dt {
+    color: var(--cm-text-muted);
+    font-size: var(--cm-text-xs);
+    line-height: 1.3;
+  }
+}

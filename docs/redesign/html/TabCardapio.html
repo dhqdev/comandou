@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TabCardapio · Comandou</title>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.cats{position:absolute;left:88px;top:142px;bottom:0;width:208px;padding:0 12px 0 24px;display:flex;flex-direction:column;gap:2px}
+.cats>button{height:48px;border:0;border-radius:12px;background:transparent;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:15px;font-weight:500;color:var(--text2);text-align:left}
+.cats>button[aria-selected="true"]{background:var(--surface);box-shadow:var(--lift);color:var(--text);font-weight:600}
+.cats .n{margin-left:auto;font-size:13px;color:var(--text3)}
+.its{position:absolute;left:296px;top:142px;bottom:0;width:404px;padding-right:16px}
+.ir{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 8px 8px 10px;min-height:68px}
+.ir img{width:52px;height:52px;border-radius:12px;object-fit:cover;display:block}
+.ir--sel{box-shadow:inset 0 0 0 2px var(--btn)}
+.ir--off .t1{color:var(--text3)}
+.ph{width:100%;height:150px;border-radius:14px;overflow:hidden;position:relative}
+.ph img{width:100%;height:150px;object-fit:cover;display:block}
+.grp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 14px;min-height:60px}
+</style>
+
+</head>
+<body>
+
+<div class="cm" data-theme="claro" style="position: relative; width: 1180px; height: 820px; overflow: hidden; background: var(--bg)">
+
+<nav class="rail" aria-label="Áreas">
+<img class="rail__logo" src="img/logo.webp" alt="Fumaça Burger &amp; Co.">
+<a class="rail__sell" href="TabVenda.html" aria-label="Vender"><span class="ico ico--l i-plus-b"></span></a>
+<a class="rail__it" href="TabPDV.html"><span class="rail__ic"><span class="ico i-house"></span></span>Hoje</a>
+<a class="rail__it" href="TabPedidos.html"><span class="rail__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">2</span></span>Pedidos</a>
+<a class="rail__it" href="TabSalao.html"><span class="rail__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Salão</a>
+<a class="rail__it" href="TabCozinha.html"><span class="rail__ic"><span class="ico i-chef-hat"></span></span>Cozinha</a>
+<a class="rail__it" href="TabCaixa.html"><span class="rail__ic"><span class="ico i-wallet"></span></span>Caixa</a>
+<a class="rail__it" href="TabCardapio.html" aria-current="page"><span class="rail__ic"><span class="ico i-book-open"></span></span>Cardápio</a>
+<span class="rail__sp"></span>
+<a class="rail__it" href="Menu.html"><span class="rail__ic"><span class="ico i-menu"></span></span>Menu</a>
+</nav>
+
+<header style="position: absolute; left: 88px; right: 480px; top: 0; height: 72px; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 24px">
+<h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em" class="grow">Cardápio</h1>
+<button class="ib" aria-label="Pesquisar item"><span class="ico i-search"></span></button>
+<button class="btn btn--lg btn--ghost"><span class="ico ico--s i-plus"></span>Item</button>
+</header>
+<div class="seg" role="tablist" aria-label="Partes do cardápio" style="position: absolute; left: 112px; top: 76px; width: 572px"><button role="tab" aria-selected="true">Itens <span class="cnt n">26</span></button><button role="tab">Complementos</button><button role="tab">Cardápios</button><button role="tab">Famílias</button></div>
+
+<div class="cats" role="tablist" aria-label="Categorias">
+<button role="tab">Combos<span class="n">3</span></button>
+<button role="tab" aria-selected="true">Burgers<span class="n">9</span></button>
+<button role="tab">Porções<span class="n">4</span></button>
+<button role="tab">Milk-shakes<span class="n">3</span></button>
+<button role="tab">Bebidas<span class="n">4</span></button>
+<button role="tab">Sobremesas<span class="n">3</span></button>
+<button role="tab" style="color: var(--ink); font-weight: 600"><span class="ico ico--s i-plus"></span>Nova categoria</button>
+</div>
+
+<div class="its">
+<div class="list">
+<div class="ir"><img src="img/burger-fumaca-sm.webp" alt=""><span class="grow"><span class="t1 ell">Fumaça (o da casa)</span><span class="t2 n">R$ 44,90 · 64 pela ficha</span></span><button class="sw" role="switch" aria-checked="true" aria-label="Fumaça à venda"><span></span></button></div>
+<div class="ir ir--sel"><img src="img/burger-smash-sm.webp" alt=""><span class="grow"><span class="t1 ell">Smash duplo</span><span class="t2 n">R$ 36,90 · 41 pela ficha</span></span><button class="sw" role="switch" aria-checked="true" aria-label="Smash duplo à venda"><span></span></button></div>
+<div class="ir"><img src="img/burger-classico-sm.webp" alt=""><span class="grow"><span class="t1 ell">Clássico</span><span class="t2 n">R$ 34,90 · 64 pela ficha</span></span><button class="sw" role="switch" aria-checked="true" aria-label="Clássico à venda"><span></span></button></div>
+<div class="ir"><img src="img/burger-egg-sm.webp" alt=""><span class="grow"><span class="t1 ell">Egg bacon</span><span class="t2 n warnc">R$ 41,90 · bacon acaba amanhã</span></span><button class="sw" role="switch" aria-checked="true" aria-label="Egg bacon à venda"><span></span></button></div>
+<div class="ir"><img src="img/burger-picanha-sm.webp" alt=""><span class="grow"><span class="t1 ell">Picanha trufado</span><span class="t2 n">R$ 54,90 · 22 pela ficha</span></span><button class="sw" role="switch" aria-checked="true" aria-label="Picanha trufado à venda"><span></span></button></div>
+<div class="ir ir--off"><img src="img/burger-crispy-sm.webp" alt="" style="filter: grayscale(1)"><span class="grow"><span class="t1 ell">Chicken crispy</span><span class="t2 n badc">Esgotado desde 19:20</span></span><button class="sw" role="switch" aria-checked="false" aria-label="Chicken crispy à venda"><span></span></button></div>
+<div class="ir"><img src="img/burger-cheese-sm.webp" alt=""><span class="grow"><span class="t1 ell">Cheeseburger</span><span class="t2 n">R$ 29,90 · 64 pela ficha</span></span><button class="sw" role="switch" aria-checked="true" aria-label="Cheeseburger à venda"><span></span></button></div>
+<div class="ir"><span style="width: 52px; height: 52px; border-radius: 12px; background: var(--photo); display: flex; align-items: center; justify-content: center; color: var(--text3)"><span class="ico i-image"></span></span><span class="grow"><span class="t1 ell">Monstro triplo</span><span class="t2 n">R$ 59,90 · sem foto</span></span><button class="sw" role="switch" aria-checked="true" aria-label="Monstro triplo à venda"><span></span></button></div>
+</div>
+</div>
+
+<section class="panel" aria-label="Smash duplo" style="left: 700px; right: 0">
+<div class="panel__head"><span class="grow"><span class="sheet__t">Smash duplo</span><span class="t2 okc" style="display: flex; align-items: center; gap: 4px"><span class="ico ico--xs i-check"></span>Salvo agora</span></span><button class="ib" aria-label="Mais ações do item"><span class="ico i-ellipsis"></span></button></div>
+<div class="panel__body" style="padding-top: 14px">
+<div class="ph"><img src="img/burger-smash-sm.webp" alt="Foto do Smash duplo"><button class="btn btn--sm" style="position: absolute; right: 10px; bottom: 10px"><span class="ico ico--xs i-camera"></span>Trocar foto</button></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 10px; margin-top: 12px">
+<div class="field"><span class="label">Nome</span><div class="input">Smash duplo</div></div>
+<div class="field"><span class="label">Preço</span><div class="input input--money n">R$ 36,90</div></div>
+</div>
+<div class="field" style="margin-top: 10px"><span class="label">Descrição</span><div class="input" style="height: auto; min-height: 48px; padding-top: 12px; padding-bottom: 12px; line-height: 21px">Dois blends de 90 g, cheddar e cebola na chapa</div></div>
+<h3 class="sec__t" style="margin: 16px 0 8px">Complementos</h3>
+<div class="list">
+<div class="grp"><span class="t1">Ponto da carne</span><span class="pill" data-s="warn">Obrigatório</span><span class="t2">Mal, ao ponto ou bem passado</span><span></span></div>
+<div class="grp"><span class="t1">Turbine seu burger</span><span class="pill">Até 4</span><span class="t2 n">Bacon, cheddar, ovo e carne extra</span><span></span></div>
+</div>
+</div>
+</section>
+</div>
+
+</body>
+</html>

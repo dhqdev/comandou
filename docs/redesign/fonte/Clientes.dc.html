@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clientes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.kpi__v{font-size:17px;line-height:22px}
+.stack{display:flex}
+.stack>.av{width:32px;height:32px;border-radius:16px;font-size:12px;box-shadow:0 0 0 2px var(--surface)}
+.stack>.av+.av{margin-left:-8px}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header class="top top--in"><a class="ib" href="Menu.dc.html" aria-label="Voltar para o Menu"><span class="ico i-chevron-left"></span></a><h1 class="top__t">Clientes</h1></header>
+<label class="search mx" style="margin-top: 12px"><span class="ico ico--m i-search"></span><span>Pesquisar</span></label>
+
+<div class="kpis kpis--3 mx" style="margin-top: 12px">
+<div class="kpi"><span class="kpi__v">18</span><span class="kpi__l">com conta</span></div>
+<div class="kpi"><span class="kpi__v">3</span><span class="kpi__l">novos em 30 dias</span></div>
+<div class="kpi"><span class="kpi__v">R$ 58,70</span><span class="kpi__l">ticket médio</span></div>
+</div>
+
+<div class="chips" role="tablist" aria-label="Filtrar clientes" style="margin-top: 12px">
+<button class="chip chip--s" role="tab" aria-selected="true">Todos <span class="n">18</span></button>
+<button class="chip chip--s" role="tab">Recorrentes <span class="n">11</span></button>
+<button class="chip chip--s" role="tab">Aniversário <span class="n">3</span></button>
+<button class="chip chip--s" role="tab">Sem pedido</button>
+</div>
+
+<a class="card mrow mx" href="#" style="margin-top: 12px; width: auto"><span class="stack"><span class="av av--soft">AA</span><span class="av" style="background: #0b7f76">RS</span><span class="av" style="background: #6d4fc4">JR</span></span><span class="grow"><span class="t1">3 aniversários em 30 dias</span><span class="t2">Ana Almeida faz no dia 12 · parabéns automático ligado</span></span><span class="ico ico--s i-chevron-right" style="color: var(--text3)"></span></a>
+
+<div style="display: flex; align-items: center; margin: 18px 16px 8px"><h2 class="sec__t" style="margin: 0">18 clientes</h2><button class="sec__more" style="display: flex; align-items: center; gap: 4px">Último pedido<span class="ico ico--xs i-chevron-down"></span></button></div>
+<div class="list mx">
+<div class="row"><a class="row__open" href="#" aria-label="Abrir Ana Almeida"></a><span class="av av--soft">AA</span><span class="grow"><span class="t1 ell">Ana Almeida</span><span class="t2 ell n">7 pedidos · hoje, delivery</span></span><span class="n t1">R$ 612,40</span></div>
+<div class="row"><a class="row__open" href="#" aria-label="Abrir Bruno Hashimoto"></a><span class="av" style="background: #2f63c8">BH</span><span class="grow"><span class="t1 ell">Bruno Hashimoto</span><span class="t2 ell n">2 pedidos · hoje, retirada</span></span><span class="n t1">R$ 118,60</span></div>
+<div class="row"><a class="row__open" href="#" aria-label="Abrir Marina Costa"></a><span class="av" style="background: #0b7f76">MC</span><span class="grow"><span class="t1 ell">Marina Costa</span><span class="t2 ell n">12 pedidos · hoje, retirada</span></span><span class="n t1">R$ 1.104,80</span></div>
+<div class="row"><a class="row__open" href="#" aria-label="Abrir Carla Menezes"></a><span class="av" style="background: #6d4fc4">CM</span><span class="grow"><span class="t1 ell">Carla Menezes</span><span class="t2 ell n">3 pedidos · hoje, delivery</span></span><span class="n t1">R$ 289,10</span></div>
+<div class="row"><a class="row__open" href="#" aria-label="Abrir Rafael Souza"></a><span class="av av--soft">RS</span><span class="grow"><span class="t1 ell">Rafael Souza</span><span class="t2 ell n">4 pedidos · ontem</span></span><span class="n t1">R$ 251,30</span></div>
+<div class="row"><a class="row__open" href="#" aria-label="Abrir Juliana Reis"></a><span class="av" style="background: #b02a00">JR</span><span class="grow"><span class="t1 ell">Juliana Reis</span><span class="t2 ell n">9 pedidos · há 3 dias</span></span><span class="n t1">R$ 830,20</span></div>
+</div>
+
+<div class="fade fade--low"></div>
+<nav class="tabs" aria-label="Abas">
+<a class="tab" href="Hoje.dc.html"><span class="tab__ic"><span class="ico i-house"></span></span>Hoje</a>
+<a class="tab" href="Pedidos.dc.html"><span class="tab__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">2</span></span>Pedidos</a>
+<a class="tab tab--sell" href="NovaVenda.dc.html"><span class="tab__sell"><span class="ico i-plus-b"></span></span>Vender</a>
+<a class="tab" href="Salao.dc.html"><span class="tab__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Salão</a>
+<a class="tab" href="Menu.dc.html" aria-current="page"><span class="tab__ic"><span class="ico i-menu"></span></span>Menu</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openNewSale, sendSale } from './nav';
 
 /**
  * Sistema de exemplo do site (comandou.com/experimente): o app da equipe de verdade com os dados
@@ -6,7 +7,8 @@ import { expect, test, type Page } from '@playwright/test';
  * não conhece, e a página inicial troca a tela pelas abas de cima.
  */
 const SCREENS: [string, RegExp][] = [
-  ['pdv', /Nova venda/],
+  // No celular o PDV é a tela Hoje (redesenho de 30/11).
+  ['pdv', /Nova venda|Precisa de você/],
   ['pedidos', /#18\d{3}/],
   ['mesas', /Varanda/],
   ['cozinha', /Iniciar preparo|Tudo pronto/],
@@ -49,14 +51,11 @@ test('exemplo do site: todas as telas abrem com dados', async ({ page, baseURL }
 
 test('exemplo do site: uma venda no PDV vai para a cozinha', async ({ page, baseURL }) => {
   await page.goto(`${siteOrigin(baseURL!)}/experimente?tela=pdv`);
-  await page
-    .getByRole('button', { name: /Nova venda/ })
-    .first()
-    .click();
+  await openNewSale(page);
   await page.getByText('Batata frita', { exact: true }).first().click();
   await page.getByText('Média (250 g)').click();
-  await page.getByRole('button', { name: 'Adicionar' }).click();
-  await page.getByRole('button', { name: /Enviar pedido/ }).click();
+  await page.getByRole('button', { name: /^Adicionar/ }).click();
+  await sendSale(page);
   await expect(page.getByText(/Pedido #\d+ criado/)).toBeVisible();
   expect(await unknownCalls(page)).toEqual([]);
 });

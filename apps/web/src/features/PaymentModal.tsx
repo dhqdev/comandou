@@ -8,7 +8,8 @@ import {
   toCents,
   type PaymentMethod,
 } from '@comandou/shared';
-import { Check } from 'lucide-react';
+import { Banknote, Check, CreditCard, QrCode } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, HelpScope, Modal, TextField, useToast, Select } from '../design-system';
 import { api, ApiError } from '../lib/api';
@@ -76,6 +77,30 @@ export function replan(plan: Part[], remainingCents: number, total = plan.length
   while (k < open) out.push({ cents: cents[k++]! });
   return out;
 }
+
+/** As quatro formas do dia a dia em botões grandes (60 px); as outras numa linha embaixo. */
+const MAIN_METHODS = ['pix', 'credit', 'debit', 'cash'] as const;
+const METHOD_ICON: Record<(typeof MAIN_METHODS)[number], ReactNode> = {
+  pix: <QrCode size={22} aria-hidden />,
+  credit: <CreditCard size={22} aria-hidden />,
+  debit: <CreditCard size={22} aria-hidden />,
+  cash: <Banknote size={22} aria-hidden />,
+};
+const METHOD_SHORT: Record<string, string> = {
+  pix: 'Pix',
+  credit: 'Crédito',
+  debit: 'Débito',
+  cash: 'Dinheiro',
+};
+/** "no crédito", "no Pix", "em dinheiro": o fim do botão de receber. */
+const METHOD_IN: Record<string, string> = {
+  pix: 'no Pix',
+  credit: 'no crédito',
+  debit: 'no débito',
+  cash: 'em dinheiro',
+  voucher: 'no vale-refeição',
+  other: 'em outra forma',
+};
 
 /** "Dividir em": 1 a 6 direto e "+" para mesas maiores (até 20). Usado no caixa e no garçom. */
 export function SplitPicker({
@@ -296,9 +321,10 @@ export function PaymentModal({
         open={open}
         onClose={close}
         title={`Receber — ${label}`}
+        className="pay-modal"
         footer={
           <>
-            <Button variant="ghost" onClick={close}>
+            <Button variant="ghost" className="pay-cancel" onClick={close}>
               {paidCount > 0 ? 'Fechar' : 'Cancelar'}
             </Button>
             <Button
@@ -314,15 +340,16 @@ export function PaymentModal({
               }
               onClick={pay}
             >
-              {parts > 1 ? `Receber parte ${current + 1} · ` : 'Confirmar '}
-              {parsed ? brl(parsed) : ''}
+              {parts > 1
+                ? `Receber parte ${current + 1} · ${parsed ? brl(parsed) : ''}`
+                : `Receber ${parsed ? brl(parsed) : ''} ${METHOD_IN[method] ?? ''}`.trim()}
             </Button>
           </>
         }
       >
         <div style={{ display: 'grid', gap: 16 }}>
           <div className="pay-balance">
-            <span>{paidCount > 0 ? 'Falta' : 'Saldo'}</span>
+            <span>Falta receber</span>
             <strong>{brl(fromCents(remainingCents))}</strong>
           </div>
           {sessions !== null && sessions.length === 0 ? (
@@ -380,19 +407,38 @@ export function PaymentModal({
               a nuvem quando a conexão voltar.
             </Alert>
           )}
-          <div className="chips" role="radiogroup" aria-label="Forma de pagamento">
-            {PAYMENT_METHODS.map((m) => (
+          <div className="pay-methods" role="radiogroup" aria-label="Forma de pagamento">
+            {MAIN_METHODS.map((m) => (
               <button
                 key={m}
-                className="chip"
+                type="button"
+                className="pay-method"
                 role="radio"
                 aria-checked={method === m}
                 disabled={cashOnly && m !== 'cash'}
                 onClick={() => setMethod(m)}
               >
-                {PAYMENT_METHOD_LABELS[m]}
+                {METHOD_ICON[m]}
+                {METHOD_SHORT[m]}
               </button>
             ))}
+          </div>
+          <div className="chips pay-other" role="radiogroup" aria-label="Outras formas">
+            {PAYMENT_METHODS.filter((m) => !(MAIN_METHODS as readonly string[]).includes(m)).map(
+              (m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className="chip"
+                  role="radio"
+                  aria-checked={method === m}
+                  disabled={cashOnly && m !== 'cash'}
+                  onClick={() => setMethod(m)}
+                >
+                  {PAYMENT_METHOD_LABELS[m]}
+                </button>
+              ),
+            )}
           </div>
           <TextField
             label={parts > 1 ? `Valor da pessoa ${current + 1}` : 'Valor'}

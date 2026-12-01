@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cozinha</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font-family:inherit}
+.cm{--bg:#f6f6f7;--frame:#ffffff;--surface:#ffffff;--muted:#fafafa;--sunken:#efeff1;--line:rgb(24 24 27 / 7%);--line2:rgb(24 24 27 / 12%);--text:#18181b;--text2:#5d5d65;--text3:#6b6b73;--brand:#e23a00;--btn:#d63400;--ink:#b02a00;--tint:color-mix(in oklab, #e23a00 12%, #ffffff);--ok:#237a34;--okbg:#edf7ef;--warn:#975a00;--warnbg:#fff6e0;--bad:#d0312d;--badbg:#fdefee;--late:color-mix(in oklab, #d0312d 5%, #ffffff);--bline:#d4d4d9;--fill:rgb(24 24 27 / 6%);--seg:rgb(24 24 27 / 6%);--photo:#f3f3f4;--lift:0 1px 2px rgb(24 24 27 / 10%);--shadow:0 8px 28px -8px rgb(24 24 27 / 22%);font-family:'Inter',ui-sans-serif,system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+.cm[data-theme="escuro"]{--bg:#222a37;--frame:#1b2230;--surface:#283141;--muted:#2e3849;--sunken:#1e2532;--line:rgb(150 174 210 / 20%);--line2:rgb(184 202 243 / 32%);--text:#f2f4f8;--text2:#b8c1cf;--text3:#a3aec0;--brand:#dd6a40;--btn:#bf532c;--ink:#ee8f6b;--tint:color-mix(in oklab, #dd6a40 22%, #283141);--ok:#52bf74;--okbg:#1b3530;--warn:#e0a843;--warnbg:#3a3123;--bad:#f27c74;--badbg:#3d2530;--late:#33293a;--bline:#5a667c;--fill:rgb(255 255 255 / 8%);--seg:#1e2532;--photo:#2e3849;--lift:none;--shadow:0 12px 32px -8px rgb(0 0 0 / 60%)}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.n{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header style="padding: 14px 8px 0 16px; display: flex; align-items: center; height: 48px">
+<h1 style="margin: 0; flex: 1; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.025em">Cozinha</h1>
+<button aria-label="Som dos avisos: ligado" style="width: 44px; height: 44px; border: 0; background: transparent; color: var(--text); display: flex; align-items: center; justify-content: center; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></button>
+</header>
+
+<div style="margin: 10px 16px 0; display: flex; align-items: center; gap: 10px">
+<button style="height: 40px; padding: 0 12px 0 14px; border-radius: 20px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px">Todos os setores<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; color: var(--text3)"><path d="m6 9 6 6 6-6"/></svg></button>
+<span class="n" style="flex: 1; text-align: right; font-size: 13px; line-height: 18px; color: var(--text2)">média 15 min · <span style="color: var(--bad); font-weight: 600">1 atrasado</span></span>
+</div>
+
+<div role="tablist" aria-label="Etapas da cozinha" style="margin: 12px 16px 0; padding: 3px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; background: var(--seg); border-radius: 13px">
+<button role="tab" aria-selected="false" style="height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text2); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0">A fazer<span class="n" style="min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 6px; border-radius: 10px; background: var(--btn); color: #ffffff; font-size: 12px; font-weight: 700; line-height: 20px">2</span></button>
+<button role="tab" aria-selected="true" style="height: 44px; border: 0; border-radius: 10px; background: var(--surface); box-shadow: var(--lift); color: var(--text); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0">Preparando<span class="n" style="min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 6px; border-radius: 10px; background: var(--fill); font-size: 12px; font-weight: 700; line-height: 20px">4</span></button>
+<button role="tab" aria-selected="false" style="height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text2); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0">Prontos<span class="n" style="min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 6px; border-radius: 10px; background: var(--fill); font-size: 12px; font-weight: 700; line-height: 20px">3</span></button>
+</div>
+
+<div style="margin: 14px 16px 0; display: flex; flex-direction: column; gap: 10px">
+
+<article aria-label="Pedido #18594, mesa 5, atrasado" style="border-radius: 14px; border: 2px solid var(--bad); background: var(--late); padding: 12px 12px 12px">
+<header style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px"><span class="n" style="font-size: 17px; line-height: 24px; font-weight: 700">#18594</span><span style="flex: 1; font-size: 14px; color: var(--text2)">Mesa 5</span><span class="n" style="height: 26px; padding: 0 9px; border-radius: 13px; background: var(--bad); color: #ffffff; font-size: 14px; font-weight: 700; line-height: 26px; letter-spacing: 0.02em">18:12</span></header>
+<div style="display: grid; grid-template-columns: 40px 28px minmax(0, 1fr); column-gap: 10px; row-gap: 8px; align-items: center; margin-bottom: 12px">
+<img src="/_blob/f367557aafc22fece813e7e8ae37a655" alt="" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--photo)"><span class="n" style="font-size: 17px; font-weight: 700">2×</span><span style="font-size: 15px; line-height: 20px; font-weight: 600">Milk-shake de chocolate</span>
+<img src="/_blob/4776da6f091745f43f5a7ee4649c23ff" alt="" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--photo)"><span class="n" style="font-size: 17px; font-weight: 700">1×</span><span style="font-size: 15px; line-height: 20px; font-weight: 600">Brownie com sorvete</span>
+</div>
+<button style="width: 100%; height: 48px; border-radius: 12px; border: 0; background: var(--btn); color: #ffffff; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px"><path d="M20 6 9 17l-5-5"/></svg>Pronto</button>
+</article>
+
+<article aria-label="Pedido #18595, mesa 2" style="border-radius: 14px; border: 2px solid var(--warn); background: var(--surface); padding: 12px">
+<header style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px"><span class="n" style="font-size: 17px; line-height: 24px; font-weight: 700">#18595</span><span style="flex: 1; font-size: 14px; color: var(--text2)">Mesa 2</span><span class="n" style="height: 26px; padding: 0 9px; border-radius: 13px; background: var(--warnbg); color: var(--warn); font-size: 14px; font-weight: 700; line-height: 26px; letter-spacing: 0.02em">12:40</span></header>
+<div style="display: grid; grid-template-columns: 40px 28px minmax(0, 1fr); column-gap: 10px; row-gap: 8px; align-items: center; margin-bottom: 12px">
+<img src="/_blob/de7def4cd8e4689edadf13b4b3bc4cbc" alt="" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--photo)"><span class="n" style="font-size: 17px; font-weight: 700">2×</span><span><span style="display: block; font-size: 15px; line-height: 20px; font-weight: 600">Smash duplo</span><span style="display: block; font-size: 13px; line-height: 18px; color: var(--warn); font-weight: 600">Ao ponto · sem cebola</span></span>
+<img src="/_blob/3f3baf31fabb129f96c3a32b4577a572" alt="" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--photo)"><span class="n" style="font-size: 17px; font-weight: 700">1×</span><span style="font-size: 15px; line-height: 20px; font-weight: 600">Batata com cheddar e bacon</span>
+</div>
+<button style="width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--bline); background: var(--surface); color: var(--text); font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px"><path d="M20 6 9 17l-5-5"/></svg>Pronto</button>
+</article>
+
+<article aria-label="Pedido #18596, delivery" style="border-radius: 14px; border: 1px solid var(--line2); background: var(--surface); padding: 13px">
+<header style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px"><span class="n" style="font-size: 17px; line-height: 24px; font-weight: 700">#18596</span><span style="flex: 1; font-size: 14px; color: var(--text2)">Delivery · Carla</span><span class="n" style="height: 26px; padding: 0 9px; border-radius: 13px; background: var(--fill); color: var(--text); font-size: 14px; font-weight: 700; line-height: 26px; letter-spacing: 0.02em">11:05</span></header>
+<div style="display: grid; grid-template-columns: 40px 28px minmax(0, 1fr); column-gap: 10px; row-gap: 8px; align-items: center">
+<img src="/_blob/f0850c0ee986111c4625b42eef915056" alt="" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--photo)"><span class="n" style="font-size: 17px; font-weight: 700">1×</span><span><span style="display: block; font-size: 15px; line-height: 20px; font-weight: 600">Fumaça (o da casa)</span><span style="display: block; font-size: 13px; line-height: 18px; color: var(--warn); font-weight: 600">Mal passado</span></span>
+<img src="/_blob/64f7beb865417128957b8d841143b864" alt="" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--photo)"><span class="n" style="font-size: 17px; font-weight: 700">1×</span><span style="font-size: 15px; line-height: 20px; font-weight: 600">Onion rings</span>
+</div>
+</article>
+</div>
+
+<nav aria-label="Abas" style="position: absolute; left: 10px; right: 10px; bottom: 16px; height: 66px; box-sizing: border-box; padding: 0 4px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; background: var(--frame); border: 1px solid var(--line2); border-radius: 24px; box-shadow: var(--shadow)">
+<a href="Hoje.dc.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--text2)"><span style="width: 54px; height: 30px; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Hoje</a>
+<a href="Pedidos.dc.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--text2)"><span style="position: relative; width: 54px; height: 30px; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg><span class="n" style="position: absolute; top: -1px; left: 30px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 9px; border: 2px solid var(--frame); background: var(--btn); color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center">2</span></span>Pedidos</a>
+<a href="NovaVenda.dc.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 600; color: var(--ink)"><span style="width: 52px; height: 36px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: var(--btn); color: #ffffff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>Vender</a>
+<a href="Cozinha.dc.html" aria-current="page" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 600; color: var(--ink)"><span style="width: 54px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: var(--tint)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg></span>Cozinha</a>
+<a href="Menu.dc.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--text2)"><span style="width: 54px; height: 30px; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/></svg></span>Menu</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

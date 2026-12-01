@@ -8,7 +8,17 @@ import {
 } from '@comandou/shared';
 import { ChevronDown, ChevronUp, ChevronsUpDown, ClipboardList, RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, EmptyState, Skeleton } from '../design-system';
+import { useSearchParams } from 'react-router';
+import {
+  Alert,
+  Badge,
+  EmptyState,
+  PHONE_MQ,
+  Skeleton,
+  TABLET_MQ,
+  useMedia,
+} from '../design-system';
+import { OrdersNow } from './orders-now/OrdersNow';
 import {
   CHANNEL_LABELS,
   ORDER_STATUS_LABELS,
@@ -167,7 +177,20 @@ const searchText = (o: Order) =>
     o.appChannel ? `${appLabel(o.appChannel)} ${o.externalCode ?? ''}` : ''
   }`;
 
+/**
+ * Pedidos. No celular (redesenho de 30/11) abre nos pedidos de agora, uma etapa por vez
+ * (OrdersNow); a lista completa do dia, com filtros, fica no botão do topo (?todos=1).
+ */
 export function OrdersPage() {
+  const phone = useMedia(PHONE_MQ);
+  const tablet = useMedia(TABLET_MQ);
+  const [params, setParams] = useSearchParams();
+  if ((phone || tablet) && !params.get('todos'))
+    return <OrdersNow onHistory={() => setParams({ todos: '1' })} />;
+  return <OrdersList />;
+}
+
+function OrdersList() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);

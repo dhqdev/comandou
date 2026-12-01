@@ -4,6 +4,7 @@ import {
   Bike,
   CalendarClock,
   Check,
+  BellRing,
   ChevronDown,
   ChevronRight,
   Clock3,
@@ -38,7 +39,10 @@ import {
   useState,
 } from 'react';
 import { Link } from 'react-router';
-import { Alert, Segmented, useToast } from '../design-system';
+import { Alert, PHONE_MQ, Segmented, TABLET_MQ, useMedia, useToast } from '../design-system';
+import { nextStep } from '../features/order-flow';
+import { TodayPhone } from './today/TodayPhone';
+import { answerCall, useTabReceipts, useTableCalls } from '../features/TableCalls';
 import { useCan } from '../app/auth';
 import { CustomerPinModal } from '../features/CustomerPin';
 import { NewSaleModal } from '../features/NewSaleModal';
@@ -133,7 +137,7 @@ function nextAction(
 ): { label: string; to?: OrderStatus; open?: boolean; serve?: boolean; icon: ReactNode } | null {
   if (o.status === 'awaiting') return { label: 'Aceitar', to: 'new', icon: <Check size={16} /> };
   if (o.status === 'new' || o.status === 'in_production')
-    return { label: 'Avançar pedido', to: 'ready', icon: <ArrowRight size={16} /> };
+    return { label: 'Avançar pedido', to: 'ready', icon: <Check size={16} /> };
   // Mesa: o pedido pronto vai para a mesa (a conta é paga na comanda, não no cartão do pedido).
   if (o.status === 'ready' && o.channel === 'table')
     return { label: 'Entregue na mesa', serve: true, icon: <HandPlatter size={16} /> };
@@ -228,8 +232,90 @@ function CardActions({
         }
       >
         {action.icon}
+        {/* Notebook (redesenho de 30/11): o botão diz o próximo passo, não só o ícone. */}
+        <span className="hcard__act-label">{STEP_NAME[action.label] ?? action.label}</span>
       </button>
     </span>
+  );
+}
+
+/** Nome curto do próximo passo no botão do cartão (Aceitar, Pronto, Entregue, Saiu com…). */
+const STEP_NAME: Record<string, string> = {
+  Aceitar: 'Aceitar',
+  'Avançar pedido': 'Pronto',
+  'Entregue na mesa': 'Entregue',
+  Despachar: 'Saiu com…',
+  'Receber e finalizar': 'Receber',
+  Finalizar: 'Entregue',
+  Entregue: 'Entregue',
+};
+
+/** "Loja online ▾": os atalhos da loja num menu (antes eram 4 ícones soltos no topo do PDV). */
+function StoreLinksMenu({
+  hasSite,
+  canPin,
+  onCopy,
+  onPin,
+}: {
+  hasSite: boolean;
+  canPin: boolean;
+  onCopy(): void;
+  onPin(): void;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  const item = (icon: ReactNode, label: string, fn: () => void) => (
+    <button
+      type="button"
+      role="menuitem"
+      className="pdv-menu__item"
+      onClick={() => {
+        setOpen(false);
+        fn();
+      }}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+  return (
+    <div className="pdv-menu" ref={box}>
+      <button
+        type="button"
+        className="hbtn pdv-menu__btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Globe size={17} aria-hidden /> Loja online <ChevronDown size={16} aria-hidden />
+      </button>
+      {open && (
+        <div className="pdv-menu__list" role="menu" aria-label="Loja online">
+          {item(<ExternalLink size={16} />, 'Abrir o cardápio online', () =>
+            window.open('/pedir', '_blank', 'noopener'),
+          )}
+          {item(<Link2 size={16} />, 'Copiar o link do cardápio', onCopy)}
+          {hasSite &&
+            item(<Globe size={16} />, 'Abrir a página do restaurante', () =>
+              window.open('/site', '_blank', 'noopener'),
+            )}
+          {canPin && item(<KeyRound size={16} />, 'PIN do cliente: pontos e cupons', onPin)}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -460,6 +546,11 @@ function FullOrderCard({ order, now, busy, onOpen, onMove, onServe, onPix }: Car
  */
 export function PdvPage() {
   const toast = useToast();
+  const phone = useMedia(PHONE_MQ);
+  // Coluna Agora do notebook: chamados e Pix das mesas (sem som: a faixa do topo já toca).
+  const nowCalls = useTableCalls(useCan('tables:operate'), false);
+  const nowReceipts = useTabReceipts(useCan('payments:create'), false);
+  const tablet = useMedia(TABLET_MQ);
   const canSell = useCan('orders:write');
   const canManage = useCan('orders:manage');
   const canTables = useCan('tables:operate');
@@ -856,6 +947,178 @@ export function PdvPage() {
 
   const storeLink = `${window.location.origin}/pedir`;
 
+  // Coluna Agora do notebook: o que pede ação já, um botão por linha.
+  const nowItems: { key: string; title: string; sub: string; action: ReactNode }[] = [
+    ...requests.map((o) => ({
+      key: `c-${o.id}`,
+      title: `#${o.number} quer cancelar`,
+      sub: 'Pediu pelo cardápio',
+      action: (
+        <button
+          type="button"
+          className="hbtn now-item__btn now-item__btn--danger"
+          onClick={() => {
+            setOpenStep(undefined);
+            setOpenId(o.id);
+          }}
+        >
+          Ver
+        </button>
+      ),
+    })),
+    ...nowCalls.items.map((c) => ({
+      key: `t-${c.id}`,
+      title: `Mesa ${c.tableLabel} ${c.kind === 'bill' ? 'pediu a conta' : 'chamando'}`,
+      sub: `Há ${Math.max(1, minutesSince(c.createdAt, now))} min`,
+      action: (
+        <button
+          type="button"
+          className="hbtn now-item__btn"
+          onClick={() => {
+            void answerCall(c.id).finally(() => void nowCalls.reload());
+            if (c.tabId) setTabId(c.tabId);
+          }}
+        >
+          Atender
+        </button>
+      ),
+    })),
+    ...nowReceipts.items.map((r) => ({
+      key: `r-${r.id}`,
+      title: r.tableLabel ? `Pix da mesa ${r.tableLabel}` : `Pix da comanda ${r.tabNumber}`,
+      sub: brl(r.amount),
+      action: (
+        <button type="button" className="hbtn now-item__btn" onClick={() => setTabId(r.tabId)}>
+          Conferir
+        </button>
+      ),
+    })),
+    ...(orders ?? [])
+      .filter(
+        (o) =>
+          (o.status === 'new' || o.status === 'in_production') &&
+          minutesSince(o.acceptedAt ?? o.createdAt, now) >= 15,
+      )
+      .map((o) => ({
+        key: `l-${o.id}`,
+        title: `#${o.number} atrasado`,
+        sub: `${o.tableLabel ? `Mesa ${o.tableLabel}` : CHANNEL_LABELS[o.channel]} · ${minutesSince(o.acceptedAt ?? o.createdAt, now)} min`,
+        action: (
+          <button
+            type="button"
+            className="hbtn now-item__btn"
+            onClick={() => {
+              setOpenStep(undefined);
+              setOpenId(o.id);
+            }}
+          >
+            Ver
+          </button>
+        ),
+      })),
+  ];
+
+  // Janelas do PDV: as mesmas no quadro (notebook e tablet) e na tela Hoje do celular.
+  const modals = (
+    <>
+      <CustomerPinModal open={pinOpen} onClose={() => setPinOpen(false)} />
+      <NewSaleModal
+        open={selling}
+        onClose={() => setSelling(false)}
+        onCreated={() => {
+          setSelling(false);
+          void load();
+        }}
+      />
+      <NewSaleModal
+        open={!!freeTable}
+        onClose={() => setFreeTable(null)}
+        preset={
+          freeTable
+            ? { channel: 'table', tableId: freeTable.id, label: `Mesa ${freeTable.label}` }
+            : undefined
+        }
+        onCreated={() => {
+          setFreeTable(null);
+          void load();
+          loadSalon();
+        }}
+      />
+      <TabModal
+        tabId={tabId}
+        tables={tables ?? []}
+        intent={tabIntent}
+        onClose={() => {
+          setTabId(null);
+          setTabIntent(null);
+        }}
+        onChanged={loadSalon}
+        onBillRequested={() => undefined}
+      />
+      <ReceiptPreview
+        target={printTab ? { kind: 'tab', id: printTab } : null}
+        onClose={() => setPrintTab(null)}
+      />
+      <PixReceiptModal
+        order={orders?.find((o) => o.id === pixId) ?? null}
+        onClose={() => {
+          setPixId(null);
+          void load();
+        }}
+        onOpenOrder={(o) => {
+          setPixId(null);
+          setOpenStep(undefined);
+          setOpenId(o.id);
+        }}
+      />
+      <OrderDetailModal
+        variant="panel"
+        orderId={openId}
+        startWith={openStep}
+        onClose={() => {
+          setOpenId(null);
+          if (pixRefunds.length > 0) void load();
+        }}
+      />
+    </>
+  );
+
+  // Celular (redesenho de 30/11): a tela Hoje no lugar do quadro. Dados, sons e janelas seguem
+  // daqui; só o desenho muda.
+  if (phone || tablet)
+    return (
+      <>
+        <TodayPhone
+          tablet={tablet}
+          onStep={(o) => {
+            const s = nextStep(o);
+            if (!s) return;
+            if (s.kind === 'dispatch' || s.kind === 'open') {
+              setOpenStep(s.kind === 'dispatch' ? 'dispatch' : undefined);
+              setOpenId(o.id);
+            } else if (s.kind === 'serve') void serve(o);
+            else void move(o, s.to);
+          }}
+          onReject={(o) => {
+            setOpenStep('reject');
+            setOpenId(o.id);
+          }}
+          orders={orders}
+          store={store}
+          busyId={busyId}
+          onAccept={(o) => void move(o, 'new')}
+          onOpenOrder={(o) => {
+            setOpenStep(undefined);
+            setOpenId(o.id);
+          }}
+          onOpenPix={(o) => setPixId(o.id)}
+          onOpenTab={(id) => setTabId(id)}
+          onPatchStore={(p) => void patchStore(p)}
+        />
+        {modals}
+      </>
+    );
+
   return (
     <div className="pdv">
       <div className="pdv__bar">
@@ -928,7 +1191,20 @@ export function PdvPage() {
         )}
         <AppStoreChips />
         {/* Atalhos da loja num grupo só; o da página do restaurante só aparece se ela foi criada. */}
-        <div className="pdv__links" role="group" aria-label="Atalhos da loja">
+        {/* Notebook (redesenho de 30/11): os 4 ícones sem nome viram um botão "Loja online" com o
+            menu (página do restaurante, abrir e copiar o cardápio, PIN do cliente). */}
+        <StoreLinksMenu
+          hasSite={!!store?.hasSite}
+          canPin={canManage}
+          onCopy={() =>
+            navigator.clipboard
+              ?.writeText(storeLink)
+              .then(() => toast('Link do cardápio copiado', 'success'))
+              .catch(() => toast(storeLink, 'neutral'))
+          }
+          onPin={() => setPinOpen(true)}
+        />
+        <div className="pdv__links" role="group" aria-label="Atalhos da loja" hidden>
           {store?.hasSite && (
             <button
               className="pdv__icon"
@@ -1208,19 +1484,7 @@ export function PdvPage() {
             </Link>
           </p>
           <div className="pdv__spacer" />
-          {requests.length > 0 && (
-            <button
-              className="pdv-chip pdv-chip--alert"
-              onClick={() => {
-                setOpenStep(undefined);
-                setOpenId(requests[0].id);
-              }}
-            >
-              {requests.length === 1
-                ? '1 pedido quer cancelar'
-                : `${requests.length} pedidos querem cancelar`}
-            </button>
-          )}
+          {/* O pedido de cancelamento agora mora na coluna Agora do quadro. */}
           {store && (
             <label className="switch pdv-chip pdv-chip--switch">
               <input
@@ -1266,7 +1530,33 @@ export function PdvPage() {
             count: colList(c.key).length,
           }))}
         />
-        <div className="board">
+        <div className="board" data-now={nowItems.length > 0 || undefined}>
+          {/* Coluna Agora (redesenho de 30/11): o que pede ação agora num lugar só, antes das
+              etapas (cancelamento pedido, mesa chamando, Pix para conferir, atraso). */}
+          <section className="board__col board__col--now" data-col="now" aria-label="Agora">
+            <header className="board__head">
+              <BellRing size={18} aria-hidden />
+              <h2>Agora</h2>
+              {nowItems.length > 0 && (
+                <span className="board__count board__count--now">{nowItems.length}</span>
+              )}
+            </header>
+            <div className="board__list">
+              {nowItems.length === 0 ? (
+                <p className="board__empty">Tudo em dia</p>
+              ) : (
+                nowItems.map((n) => (
+                  <div key={n.key} className="now-item">
+                    <span className="now-item__text">
+                      <b>{n.title}</b>
+                      <span>{n.sub}</span>
+                    </span>
+                    {n.action}
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
           {COLUMNS.map((c) => {
             const list = colList(c.key);
             return (
@@ -1315,65 +1605,7 @@ export function PdvPage() {
         </div>
       </section>
 
-      <CustomerPinModal open={pinOpen} onClose={() => setPinOpen(false)} />
-      <NewSaleModal
-        open={selling}
-        onClose={() => setSelling(false)}
-        onCreated={() => {
-          setSelling(false);
-          void load();
-        }}
-      />
-      <NewSaleModal
-        open={!!freeTable}
-        onClose={() => setFreeTable(null)}
-        preset={
-          freeTable
-            ? { channel: 'table', tableId: freeTable.id, label: `Mesa ${freeTable.label}` }
-            : undefined
-        }
-        onCreated={() => {
-          setFreeTable(null);
-          void load();
-          loadSalon();
-        }}
-      />
-      <TabModal
-        tabId={tabId}
-        tables={tables ?? []}
-        intent={tabIntent}
-        onClose={() => {
-          setTabId(null);
-          setTabIntent(null);
-        }}
-        onChanged={loadSalon}
-        onBillRequested={() => undefined}
-      />
-      <ReceiptPreview
-        target={printTab ? { kind: 'tab', id: printTab } : null}
-        onClose={() => setPrintTab(null)}
-      />
-      <PixReceiptModal
-        order={orders?.find((o) => o.id === pixId) ?? null}
-        onClose={() => {
-          setPixId(null);
-          void load();
-        }}
-        onOpenOrder={(o) => {
-          setPixId(null);
-          setOpenStep(undefined);
-          setOpenId(o.id);
-        }}
-      />
-      <OrderDetailModal
-        variant="panel"
-        orderId={openId}
-        startWith={openStep}
-        onClose={() => {
-          setOpenId(null);
-          if (pixRefunds.length > 0) void load();
-        }}
-      />
+      {modals}
     </div>
   );
 }

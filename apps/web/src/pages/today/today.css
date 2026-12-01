@@ -1,0 +1,488 @@
+/* =============================================================== Hoje (celular, 30/11)
+ * TodayPhone.tsx. A tela tem o próprio topo (logo, saudação, Pesquisar e sino): no celular o
+ * topo da moldura sai enquanto ela está aberta. */
+@media (max-width: 640px) {
+  .cm-frame:has(> .cm-frame__panel > .cm-frame__content > .today) {
+    --top-h: 0px;
+  }
+  .cm-frame:has(> .cm-frame__panel > .cm-frame__content > .today) > .cm-frame__top {
+    display: none;
+  }
+  /* Os avisos das mesas já estão em "Precisa de você". */
+  .cm-frame:has(> .cm-frame__panel > .cm-frame__content > .today) .tcall {
+    display: none;
+  }
+  .cm-frame__content:has(> .today) {
+    padding-top: calc(env(safe-area-inset-top) + 18px);
+  }
+}
+
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  min-width: 0;
+}
+.today__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.today__logo {
+  flex: none;
+  border-radius: 14px;
+}
+.today__hello {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.today__date {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.today__title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.today__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cm-text);
+  cursor: pointer;
+}
+.today__icon:active {
+  background: color-mix(in oklab, var(--cm-text) 8%, transparent);
+}
+.today__bell {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.today__pills {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: -4px -16px 0;
+  padding: 4px 16px;
+}
+.today__pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.today__pill:active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+.today__pill svg {
+  color: var(--cm-text-muted);
+}
+.today__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cm-gray-400, var(--cm-text-subtle));
+}
+.today__dot[data-on] {
+  background: var(--cm-success);
+}
+
+.today__accept {
+  color: var(--cm-brand-700);
+}
+
+.today__block {
+  display: grid;
+  gap: 10px;
+}
+.today__h {
+  margin: 0;
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+  color: var(--cm-text-muted);
+}
+.today__muted {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.today__sales {
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+  overflow: hidden;
+}
+.today__sold {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--cm-border);
+}
+.today__sold-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.today__big {
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.today__trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--cm-success);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+}
+.today__trend[data-down] {
+  color: var(--cm-danger);
+}
+.today__nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.today__nums > span {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  min-width: 0;
+}
+.today__nums > span + span {
+  border-left: 1px solid var(--cm-border);
+}
+.today__nums b {
+  color: var(--cm-text);
+  font-size: var(--cm-text-lg);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.today__stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+  overflow: hidden;
+}
+.today__stage {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.today__stage + .today__stage {
+  border-left: 1px solid var(--cm-border);
+}
+.today__stage:active {
+  background: color-mix(in oklab, var(--cm-text) 4%, transparent);
+}
+.today__stage b {
+  color: var(--cm-text);
+  font-size: 22px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.today__stage[data-hot] b {
+  color: var(--cm-brand-700);
+}
+
+/* Folha da loja: aberta / fechada e aceitar sozinho. */
+.today__store {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.today__opt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.today__opt[aria-pressed='true'] {
+  border: 2px solid var(--cm-brand-500);
+  padding: 9px 15px;
+}
+.today__opt span,
+.today__auto-text {
+  display: grid;
+  gap: 2px;
+}
+.today__opt small,
+.today__auto small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.today__auto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+}
+.today__auto-text {
+  flex: 1 1 auto;
+  order: -1;
+}
+
+/* ---------------------------------------------------------------- Hoje no tablet (30/11)
+ * Coluna "Precisa de você" e vendas à esquerda; à direita os pedidos por etapa (Análise,
+ * Produção, Prontos) com o próximo passo escrito em botão de 48 px. Em pé, o quadro vira uma
+ * coluna embaixo. A tela tem o próprio topo: o da moldura sai. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .cm-frame[data-trail]:has(> .cm-frame__panel > .cm-frame__content > .today) {
+    --top-h: 0px;
+  }
+  .cm-frame[data-trail]:has(> .cm-frame__panel > .cm-frame__content > .today) > .cm-frame__top {
+    display: none;
+  }
+  .cm-frame[data-trail] > .cm-frame__panel:has(> .cm-frame__content > .today) {
+    border-top: 0;
+    border-top-left-radius: 0;
+  }
+  .cm-frame__content:has(> .today--tab) {
+    padding: calc(env(safe-area-inset-top) + 20px) 28px 28px;
+  }
+  .cm-frame:has(> .cm-frame__panel > .cm-frame__content > .today) .tcall {
+    display: none;
+  }
+}
+.today--tab {
+  gap: 22px;
+}
+.today__ttop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.today--tab .today__title {
+  font-size: 32px;
+  font-weight: 800;
+}
+.today--tab .today__date {
+  font-size: var(--cm-text-md);
+}
+.today__find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 340px;
+  min-width: 160px;
+  height: 52px;
+  padding: 0 18px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-lg);
+  cursor: pointer;
+}
+.today--tab .today__pill {
+  height: 52px;
+}
+.today__cols {
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.today__left {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.today--tab .cm-needs__item .cm-btn {
+  min-height: 48px;
+}
+.today__board {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.today__board-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.today__all {
+  margin-left: auto;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--cm-brand-700);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.today__lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.today__lane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.today__lane h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--cm-text-lg);
+  font-weight: 650;
+}
+.today__lane h3 span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.today__lane h3 span[data-hot] {
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+}
+.today__card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+}
+.today__card[data-late] {
+  border: 2px solid var(--cm-danger);
+  padding: 13px 15px;
+}
+.today__card-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.today__card p {
+  margin: 0;
+}
+.today__card-t {
+  font-size: var(--cm-text-lg);
+  color: var(--cm-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.today__card-t b {
+  color: var(--cm-text);
+}
+.today__card-s {
+  color: var(--cm-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.today__card-v {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--cm-text-lg);
+}
+.today__card-acts {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.today__card-acts .cm-btn {
+  flex: 1 1 auto;
+  min-height: 48px;
+}
+.today__card-acts .today__reject {
+  flex: 0 0 56px;
+  color: var(--cm-danger);
+}
+.today__more {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--cm-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+/* Tablet em pé: o quadro desce para baixo das colunas. */
+@media (max-width: 1000px) {
+  .today__cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

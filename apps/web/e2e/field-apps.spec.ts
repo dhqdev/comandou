@@ -276,6 +276,7 @@ test('entregador no celular: PIN, corridas, não entregue, entregue e ganhos', a
     await expect(m.getByText('Avisamos o restaurante')).toBeVisible();
 
     const runB = m.locator('.run', { has: m.locator('.run__num', { hasText: `#${b.number}` }) });
+    await runB.getByRole('button', { name: 'Cheguei no endereço' }).click();
     await runB.getByRole('button', { name: 'Entreguei' }).click();
     await runB.getByLabel('Código de entrega').fill(code);
     await m.screenshot({ path: shot('iphone-se-entregador-codigo') });

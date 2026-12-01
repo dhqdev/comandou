@@ -1,0 +1,217 @@
+/* =============================================================== Caixa no celular e no tablet (30/11)
+ * CashCompact.tsx. Gaveta primeiro, vendido com a barra das formas (cores de série), últimos
+ * movimentos; doca de baixo no celular e movimentos à direita no tablet. A linha do tempo de 9
+ * colunas some nesses tamanhos (continua no notebook e em "Ver todos"). */
+.ccx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.ccx[data-tablet] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.ccx__left,
+.ccx__right {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.ccx__sub {
+  margin: 0;
+  color: var(--cm-text-muted);
+}
+.ccx__card {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+}
+.ccx__muted {
+  color: var(--cm-text-muted);
+}
+.ccx__big {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.ccx__mid {
+  font-size: 24px;
+  font-weight: 750;
+}
+.ccx__rows {
+  margin: 8px 0 0;
+}
+.ccx__rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+}
+.ccx__rows > div + div {
+  border-top: 1px solid var(--cm-border);
+}
+.ccx__rows dt {
+  color: var(--cm-text-muted);
+}
+.ccx__rows dd {
+  margin: 0;
+}
+.ccx__block {
+  display: grid;
+  gap: 10px;
+}
+.ccx__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+  color: var(--cm-text-muted);
+}
+.ccx__h h2 {
+  margin: 0;
+  font: inherit;
+}
+.ccx__all {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--cm-brand-700);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ccx__bar {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  margin: 12px 0 8px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.ccx__bar span {
+  flex-basis: 0;
+  min-width: 4px;
+}
+.ccx__legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--cm-text-sm);
+}
+.ccx__legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ccx__legend i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.ccx__legend span {
+  color: var(--cm-text-muted);
+}
+.ccx__legend b {
+  margin-left: auto;
+}
+.ccx__moves {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+  overflow: hidden;
+}
+.ccx__moves li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+}
+.ccx__moves li + li {
+  border-top: 1px solid var(--cm-border);
+}
+.ccx__mv {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+}
+.ccx__mv span {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ccx__val {
+  font-weight: 700;
+}
+.ccx__val[data-out] {
+  color: var(--cm-text);
+}
+.ccx__none {
+  color: var(--cm-text-muted);
+}
+.ccx__acts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ccx__acts > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.ccx__acts .cm-btn {
+  min-height: 56px;
+}
+/* Celular: doca presa acima das abas, com o fundo esmaecendo por trás. */
+.ccx__acts[data-dock] {
+  position: sticky;
+  bottom: calc(var(--tabbar-h, 0px) + var(--tabbar-pad, 0px) + 8px);
+  z-index: 4;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 -16px;
+  padding: 24px 16px 4px;
+  background: linear-gradient(to bottom, transparent, var(--cm-bg) 30%);
+}
+.ccx__acts[data-dock] > :last-child:nth-child(odd) {
+  grid-column: auto;
+}
+.ccx__acts[data-dock] .cm-btn {
+  min-height: 52px;
+  padding-inline: 6px;
+}
+.ccx__acts[data-dock] .cm-btn svg {
+  display: none;
+}
+/* No celular e no tablet o resumo antigo, a tabela e os botões do topo saem. */
+/* (o Abrir caixa fica: sem caixa aberto a doca não tem o que mostrar) */
+.cash-head:has(~ .ccx) .cash-head__actions > :not([data-search-id='botao-abrir-caixa']),
+.ccx ~ .cash-summary,
+.ccx ~ .cash-timeline {
+  display: none;
+}
+
+.cash-quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.cash-quick .chip {
+  justify-content: center;
+  min-height: 48px;
+  font-weight: 650;
+}

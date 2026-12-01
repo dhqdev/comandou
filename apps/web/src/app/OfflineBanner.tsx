@@ -65,6 +65,20 @@ export function OfflineBanner({ className = 'offline-banner' }: { className?: st
 
   let icon = <CloudOff size={14} />;
   let text: string;
+  // Celular (redesenho de 30/11): uma faixa de 30 px no topo, com a frase curta.
+  const short = !s.online
+    ? `${s.serverDown ? 'Sem servidor' : 'Sem internet'} · ${
+        !s.enabled
+          ? 'atualiza quando voltar'
+          : pending
+            ? `${pending} ${plural(pending, 'alteração', 'alterações')} neste aparelho`
+            : 'o que você salvar fica neste aparelho'
+      }`
+    : pending
+      ? s.syncing
+        ? `Enviando ${pending} ${plural(pending, 'alteração', 'alterações')}…`
+        : `${pending} ${plural(pending, 'alteração', 'alterações')} esperando o servidor`
+      : `${failed} ${plural(failed, 'alteração recusada', 'alterações recusadas')}`;
   if (!s.online) {
     const why = s.serverDown ? 'Sem conexão com o servidor.' : 'Sem internet.';
     const data = s.cachedAt ? ` Dados guardados ${savedAt(s.cachedAt)}.` : '';
@@ -86,8 +100,11 @@ export function OfflineBanner({ className = 'offline-banner' }: { className?: st
   return (
     <>
       <div className={`${className} offline-sync`} role="status" data-testid="offline-banner">
-        <span className="offline-sync__text">
+        <span className="offline-sync__text" data-long>
           {icon} {text}
+        </span>
+        <span className="offline-sync__text" data-short aria-hidden>
+          {icon} {short}
         </span>
         {(pending > 0 || failed > 0) && (
           <button type="button" className="offline-sync__link" onClick={() => setOpen(true)}>

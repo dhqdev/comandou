@@ -380,7 +380,7 @@
  * ícones mesmo com o mouse em cima. Itens de 42px, letra de 16px e ícone de 22px numa coluna fixa
  * (maiores desde a 0.242, pedido do David); ativo em cinza com o ícone laranja; subitens de 15px
  * recuados num fio fino; a conta no pé mostra quem está usando. */
-@media (min-width: 861px) {
+@media (min-width: 1100px) {
   .cm-frame {
     --rail-open: 264px;
     /* 68px: o centro do ícone (12 + 10 + 12 = 34px) fica no meio da faixa recolhida. */
@@ -1050,6 +1050,199 @@
 .cm-frame__back {
   display: none;
 }
+.cm-trail {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- trilho do tablet
+ * Redesenho de 30/11: de 641 a 1099 px (devices.ts) o menu de 264 px dá lugar a um trilho de
+ * 88 px com Vender no alto, as telas do dia a dia e o Menu no pé. O notebook (1100 px ou mais)
+ * continua com o menu lateral de sempre. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .cm-frame[data-trail] {
+    --rail-w: 88px;
+  }
+  .cm-frame[data-trail] > .cm-rail,
+  .cm-frame[data-trail] > .cm-flyout {
+    display: none;
+  }
+  .cm-frame[data-trail] > .cm-trail {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    position: relative;
+    isolation: isolate;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 88px;
+    min-height: 0;
+    padding: calc(12px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    scrollbar-width: none;
+    background: var(--cm-frame);
+  }
+  .cm-trail__brand {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    margin-bottom: 6px;
+  }
+  .cm-trail__sell {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 48px;
+    margin: 4px 0 8px;
+    border: 0;
+    border-radius: 15px;
+    background: var(--cm-brand-600);
+    color: var(--cm-on-brand);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+  }
+  .cm-trail__sell:active {
+    transform: scale(0.96);
+    transition-duration: 0.08s;
+  }
+  .cm-trail__sell:focus-visible {
+    outline: none;
+    box-shadow: var(--cm-focus);
+  }
+  .cm-trail__item {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 76px;
+    height: 62px;
+    border-radius: 14px;
+    color: var(--cm-text-muted);
+    font-size: 11.5px;
+    line-height: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--cm-dur) var(--cm-ease);
+  }
+  .cm-trail__item.is-active {
+    color: var(--cm-text);
+    font-weight: 600;
+  }
+  .cm-trail__ic {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 30px;
+    border-radius: 15px;
+    transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+  }
+  .cm-trail__item:active .cm-trail__ic {
+    transform: scale(0.92);
+    transition-duration: 0.08s;
+  }
+  .cm-trail__ic svg {
+    width: 22px;
+    height: 22px;
+  }
+  .cm-trail__item.is-active .cm-trail__ic {
+    color: var(--cm-brand-700);
+  }
+  .cm-trail__ic .cm-rail__badge {
+    top: -4px;
+    right: 2px;
+  }
+  .cm-trail__ic .cm-rail__dot {
+    top: 1px;
+    right: 10px;
+  }
+  .cm-trail__label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cm-trail__sp {
+    flex: 1 0 8px;
+  }
+  /* Fundo tingido do item ativo: corre até a tela nova (mola rápida). */
+  .cm-trail .cm-glider {
+    border: 0;
+    border-radius: 15px;
+    background: color-mix(in oklab, var(--cm-brand-500) 12%, transparent);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition-duration: var(--cm-spring-snappy-dur);
+    transition-timing-function: var(--cm-spring-snappy);
+  }
+  .cm-frame[data-trail] > .cm-frame__top {
+    grid-column: 2;
+  }
+  .cm-frame[data-trail] > .cm-frame__panel {
+    grid-column: 2;
+  }
+  /* Tela aberta pelo Menu: ‹ e o nome da tela no topo, como no celular. */
+  .cm-frame[data-trail][data-inner] .cm-frame__back {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    margin-left: -8px;
+    border: 0;
+    border-radius: var(--cm-radius-full);
+    background: none;
+    color: var(--cm-text);
+    cursor: pointer;
+  }
+  .cm-frame[data-trail][data-inner] .cm-frame__back:active {
+    background: color-mix(in oklab, var(--cm-text) 8%, transparent);
+  }
+}
+
+/* ---------------------------------------------------------------- pilha de telas de dentro
+ * screen-stack.ts: a foto da tela de trás (ida) ou da que sai (volta) fica numa camada própria só
+ * durante a animação. Só transform, nunca opacity (o teste screen-stack.test.ts confere). */
+.cm-stack-shot {
+  position: fixed;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.cm-stack-shot__face {
+  position: absolute;
+  margin: 0;
+  background: var(--cm-bg);
+}
+/* Ida: o painel fica transparente para a foto (atrás) aparecer enquanto a tela nova entra. */
+.cm-frame[data-stack='push'] > .cm-frame__panel {
+  z-index: 1;
+  background: transparent;
+  overflow: hidden;
+}
+.cm-frame[data-stack='push'] > .cm-frame__panel > .cm-frame__content {
+  min-height: 100%;
+  background: var(--cm-bg);
+  box-shadow: -10px 0 28px -18px rgb(0 0 0 / 0.35);
+}
+/* Volta: a foto da tela que sai fica por cima e desliza para a direita. */
+.cm-frame[data-stack='pop'] > .cm-stack-shot {
+  z-index: 20;
+}
+.cm-frame[data-stack='pop'] > .cm-stack-shot > .cm-stack-shot__face {
+  box-shadow: -10px 0 28px -18px rgb(0 0 0 / 0.35);
+}
+.cm-frame[data-stack='pop'] > .cm-frame__panel {
+  overflow: hidden;
+}
 
 /* ---------------------------------------------------------------- folha que sobe */
 .cm-sheet {
@@ -1447,10 +1640,10 @@
 }
 
 /* ---------------------------------------------------------------- celular / PWA */
-@media (max-width: 860px) {
+@media (max-width: 640px) {
   .cm-frame {
     --top-h: 56px;
-    --tabbar-h: 64px;
+    --tabbar-h: 66px;
     /* Menu flutuante: fica solto acima da borda, com um respiro mínimo do indicador do iPhone. */
     --tabbar-pad: calc(10px + env(safe-area-inset-bottom) * 0.3);
     /* Cola a moldura nas bordas da tela: no PWA do iPhone 100dvh pode ficar menor que a tela
@@ -1557,36 +1750,59 @@
   .cm-tabbar {
     position: fixed;
     z-index: 30;
-    left: 12px;
-    right: 12px;
+    left: 10px;
+    right: 10px;
     bottom: var(--tabbar-pad);
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    align-items: stretch;
-    gap: 2px;
+    align-items: center;
+    gap: 0;
     height: var(--tabbar-h);
-    padding: 6px;
+    padding: 0 4px;
     max-width: 520px;
     margin: 0 auto;
-    border-radius: 32px;
+    border-radius: 24px;
     background: var(--cm-frame);
     border: 1px solid var(--cm-border-strong);
+    box-shadow: 0 8px 24px -14px rgb(0 0 0 / 0.28);
+    isolation: isolate;
+  }
+  /* Vender no meio (redesenho de 30/11): botão laranja de 52 × 36 com o nome embaixo. */
+  .cm-tabbar__sell {
+    color: var(--cm-brand-700);
+    font-weight: 600;
+  }
+  .cm-tabbar__sell-btn {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 36px;
+    border-radius: 13px;
+    background: var(--cm-brand-600);
+    color: var(--cm-on-brand);
+    transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+  }
+  .cm-tabbar__sell:active .cm-tabbar__sell-btn {
+    transform: scale(0.94);
+    transition-duration: 0.08s;
   }
   .cm-tabbar__item {
     position: relative;
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
+    height: 58px;
     border: 0;
-    border-radius: 26px;
+    border-radius: 18px;
     background: none;
     color: var(--cm-text-muted);
     font: inherit;
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 11.5px;
+    line-height: 14px;
+    font-weight: 500;
     text-decoration: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -1596,9 +1812,18 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 26px;
-    transition: transform var(--cm-dur-slow) var(--cm-ease-liquid);
+    width: 54px;
+    height: 30px;
+    border-radius: 15px;
+    transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+  }
+  .cm-tabbar__icon .cm-rail__badge {
+    top: -3px;
+    right: 6px;
+  }
+  .cm-tabbar__icon .cm-rail__dot {
+    top: 1px;
+    right: 12px;
   }
   .cm-tabbar__icon svg {
     width: 23px;
@@ -1615,14 +1840,24 @@
   }
   .cm-tabbar__item.is-active {
     color: var(--cm-brand-700);
+    font-weight: 600;
   }
 
-  /* Item ativo: fundo liso na cor da marca, sem brilho nem sombra. */
+  /* Aba ativa: pílula da marca a 12% atrás do ícone, que corre até a aba nova (mola rápida,
+     280 ms). A tela em si troca na hora. */
   .cm-tabbar .cm-glider {
-    border-radius: 26px;
-    background: var(--cm-brand-50);
+    border-radius: 15px;
+    background: color-mix(in oklab, var(--cm-brand-500) 12%, transparent);
     border: 0;
     box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition-duration: var(--cm-spring-snappy-dur);
+    transition-timing-function: var(--cm-spring-snappy);
+  }
+  /* Tela de dentro: o dedo que puxa da borda esquerda é do "voltar", não da rolagem de lado. */
+  .cm-frame[data-inner] > .cm-frame__panel {
+    touch-action: pan-y;
   }
 
   .cm-sheet {
@@ -1657,15 +1892,77 @@
   .cm-sheet__body {
     padding-bottom: calc(var(--cm-space-5) + env(safe-area-inset-bottom));
   }
+  /* Alturas da folha (redesenho de 30/11): pequena ~390 px, grande até ~720 px. */
+  .cm-sheet[data-size='sm'] {
+    max-height: min(390px, 90dvh);
+  }
+  .cm-sheet[data-size='lg'] {
+    height: min(720px, calc(var(--cm-vvh, 100dvh) - env(safe-area-inset-top) - 24px));
+  }
+}
+.cm-sheet__titles {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.cm-sheet__titles h2 {
+  margin: 0;
+}
+.cm-sheet__sub {
+  margin: 2px 0 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
 }
 
 /* Celular no navegador: o painel passa um pouco das pontas e volta (o elástico do próprio
    navegador, sem script). `contain` não deixa o gesto escapar para a página, e a moldura
    (topo e abas) fica no lugar. Tela cheia e app instalado seguem com o pull-refresh.ts. */
-@media (max-width: 860px) {
+@media (max-width: 640px) {
   @media not all and (display-mode: standalone) {
     html:not(:fullscreen) .cm-frame__panel {
       overscroll-behavior-y: contain;
     }
   }
+}
+
+/* ---------------------------------------------------------------- tela Menu (redesenho de 30/11)
+ * Uma área por bloco, com a linha do que ela tem dentro; "Suas abas · Trocar" logo abaixo do
+ * cartão de quem está usando. */
+.cm-tile__label {
+  display: grid;
+  gap: 2px;
+}
+.cm-tile__hint {
+  color: var(--cm-text-muted);
+  font-size: 12.5px;
+  font-weight: 450;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+.cm-menu__tabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--cm-border);
+  border-radius: 18px;
+  background: var(--cm-surface);
+  color: var(--cm-text-muted);
+}
+.cm-menu__tabs > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cm-menu__tabs b {
+  color: var(--cm-text);
+}
+.cm-menu__tabs .cm-btn {
+  min-height: 44px;
+}
+
+.cm-menu {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cm-tile__label {
+  min-width: 0;
 }

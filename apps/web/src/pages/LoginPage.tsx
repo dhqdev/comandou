@@ -11,6 +11,35 @@ import { isStandalone } from '../platform/pwa';
 
 /** E-mail lembrado neste aparelho (a senha nunca é guardada). */
 const REMEMBER_KEY = 'cm-login-email';
+/** Quem já entrou com PIN neste aparelho (só o nome, para "Quem está entrando?"). */
+const PEOPLE_KEY = 'cm-pin-people';
+const PEOPLE_COLORS = ['#0f7b6c', '#6a4ce2', '#257de0', '#b45309', '#be185d', '#475569'];
+
+function pinPeople(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PEOPLE_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 6) : [];
+  } catch {
+    return [];
+  }
+}
+function rememberPerson(name: string) {
+  try {
+    const list = [name, ...pinPeople().filter((n) => n !== name)].slice(0, 6);
+    localStorage.setItem(PEOPLE_KEY, JSON.stringify(list));
+  } catch {
+    /* sem armazenamento: só não lembra quem entrou */
+  }
+}
+const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? n;
+const initialsOf = (n: string) =>
+  n
+    .trim()
+    .split(/\s+/)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
 function rememberedEmail() {
   try {
@@ -54,6 +83,10 @@ export function LoginPage() {
   const [desk] = useState(deskFocus);
   /** Garçom e entregador entram pelo PIN; o e-mail e senha fica como alternativa. */
   const [usePassword, setUsePassword] = useState(false);
+  /** Redesenho de 30/11: quem já usou o aparelho aparece primeiro; tocar no nome pede o PIN. */
+  const [people] = useState(pinPeople);
+  const [who2, setWho2] = useState<string | null>(() => pinPeople()[0] ?? null);
+  const [forgotPin, setForgotPin] = useState(false);
   /** Esqueci minha senha (código por e-mail). Também abre por /?nova-senha. */
   const [forgot, setForgot] = useState(
     () =>
@@ -100,6 +133,10 @@ export function LoginPage() {
     setError(null);
     try {
       await loginWithPin(pin, pinApp);
+      // Guarda o nome de quem entrou para a próxima vez (o PIN é que diz quem é).
+      void api<{ user: { name: string } }>('/auth/me')
+        .then((m) => m?.user?.name && rememberPerson(m.user.name))
+        .catch(() => undefined);
       return true;
     } catch (err) {
       if (err instanceof ApiError && err.status === 429)
@@ -160,7 +197,51 @@ export function LoginPage() {
             Restaurante não encontrado neste endereço. Confira o link enviado pelo administrador.
           </Alert>
         )}
-        <PinPad onSubmit={onPin} error={error} disabled={tenantMissing} />
+        {people.length > 0 && (
+          <div className="login-who">
+            <h2 className="login-who__title">Quem está entrando?</h2>
+            <div className="login-who__list" role="radiogroup" aria-label="Quem está entrando">
+              {people.map((n, i) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={who2 === n}
+                  className="login-who__p"
+                  onClick={() => setWho2(n)}
+                >
+                  <span
+                    className="login-who__av"
+                    style={{ background: PEOPLE_COLORS[i % PEOPLE_COLORS.length] }}
+                    aria-hidden
+                  >
+                    {initialsOf(n)}
+                  </span>
+                  {firstName(n)}
+                </button>
+              ))}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={who2 === null}
+                className="login-who__p"
+                onClick={() => setWho2(null)}
+              >
+                <span className="login-who__av login-who__av--other" aria-hidden>
+                  +
+                </span>
+                Outra
+              </button>
+            </div>
+          </div>
+        )}
+        <PinPad
+          onSubmit={onPin}
+          error={forgotPin ? 'Peça um PIN novo ao gerente em Equipe.' : error}
+          disabled={tenantMissing}
+          label={who2 ? `PIN de ${firstName(who2)}` : undefined}
+          onForgot={() => setForgotPin(true)}
+        />
       </AuthShell>
     );
 

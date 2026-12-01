@@ -1256,3 +1256,40 @@ button.dkpi:active {
     animation: none;
   }
 }
+
+/* =============================================================== Entrega da vez (30/11)
+ * Ligar, WhatsApp e Rota em botões de 56 px com o nome; os botões redondos do cliente e os
+ * botões de cada aplicativo de rota saem (Rota abre o aplicativo escolhido). */
+.run__big {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.run__bigbtn {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 8px 4px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font-weight: 650;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.run__bigbtn:active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+.run--live .run__contact,
+.run--live .run__nav {
+  display: none;
+}
+.run__actions--main .cm-btn {
+  min-height: 56px;
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fechar o caixa</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.cf{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;min-height:64px}
+.cf__n{width:32px;height:32px;border-radius:16px;background:var(--sunken);color:var(--text2);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.cf--done .cf__n{background:var(--okbg);color:var(--ok)}
+.cf--now{display:block;padding:14px;box-shadow:inset 0 0 0 2px var(--btn)}
+.cf--now .cf__n{background:var(--btn);color:#fff}
+.cf__top{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header class="top top--in"><a class="ib" href="Caixa.dc.html" aria-label="Voltar para o caixa"><span class="ico i-chevron-left"></span></a><h1 class="top__t">Fechar o caixa</h1></header>
+<p class="top__sub">Caixa 1 · aberto às 17:30 · 57 contas · R$ 5.393,00</p>
+
+<div class="mx" style="margin-top: 14px">
+<div class="steps"><span data-on="1"></span><span data-on="1"></span><span data-on="0" style="background: var(--btn)"></span><span data-on="0"></span></div>
+<p class="t2" style="margin-top: 8px">Conte forma por forma. O sistema mostra o esperado só depois que você digita, para a conta ser de verdade.</p>
+</div>
+
+<div class="list mx" style="margin-top: 14px">
+<div class="cf cf--done"><span class="cf__n"><span class="ico ico--s i-check-b"></span></span><span class="grow"><span class="t1">Dinheiro na gaveta</span><span class="t2 n warnc">Contado R$ 538,50 · faltou R$ 1,50</span></span><a href="#" class="link">Mudar</a></div>
+<div class="cf cf--done"><span class="cf__n"><span class="ico ico--s i-check-b"></span></span><span class="grow"><span class="t1">Pix</span><span class="t2 n okc">Bateu com o extrato · R$ 2.480,00</span></span><a href="#" class="link">Mudar</a></div>
+<div class="cf cf--now">
+<div class="cf__top"><span class="cf__n">3</span><span class="grow"><span class="t1">Crédito</span><span class="t2">Some os comprovantes da maquininha</span></span><span></span></div>
+<div class="field" style="margin-top: 12px"><span class="label">Quanto deu no crédito</span><div class="input input--money n" style="border: 2px solid var(--btn)">R$ 1.310,00</div></div>
+<div class="ban ban--ok" style="margin-top: 10px; padding: 10px 12px"><span class="ico ico--m i-circle-check"></span><span class="grow"><b style="font-size: 14px; line-height: 20px">Bateu com o esperado</b><span class="n">Esperado R$ 1.310,00 · 14 vendas</span></span></div>
+</div>
+<div class="cf"><span class="cf__n">4</span><span class="grow"><span class="t1">Débito</span><span class="t2">Depois do crédito</span></span><span></span></div>
+</div>
+
+<div class="mx" style="margin-top: 14px; display: flex; align-items: center; justify-content: space-between">
+<span class="t2">Diferença até agora</span><span class="n warnc" style="font-size: 15px; font-weight: 700">−R$ 1,50</span>
+</div>
+
+<div class="dock dock--end" style="flex-direction: column"><a class="btn btn--xl btn--pri btn--block" href="#">Confirmar crédito e ir para o débito</a><span class="t3" style="text-align: center">Fechar caixa aparece quando as 4 formas estiverem conferidas</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

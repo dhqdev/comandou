@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Salão (tablet)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.ls{position:absolute;left:88px;top:0;bottom:0;width:612px;padding:0 24px}
+.ls h1{margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em}
+.tables--5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tbl8--sel{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--btn)}
+.tbl8__a{font-size:12px;line-height:16px;font-weight:600;color:var(--text2)}
+.tbl8--call .tbl8__a,.tbl8--bill .tbl8__a{color:var(--warn)}
+.tbl8--pix .tbl8__a{color:var(--ok)}
+.tbl8__b{font-size:14px;line-height:19px;font-weight:600}
+.tbl8--free .tbl8__b{font-size:12px;line-height:16px;font-weight:500}
+.mo{padding:12px 14px}
+.mo__h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.mo__v{margin-left:auto;font-size:15px;line-height:21px;font-weight:600}
+.mo__l{display:block;font-size:14px;line-height:22px}
+.mo__l .n{color:var(--text2)}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 1180px; height: 820px; overflow: hidden; background: var(--bg)">
+
+<nav class="rail" aria-label="Áreas">
+<img class="rail__logo" src="/_blob/f14ba16cd57e7c2b5175dabea0971ee9" alt="Fumaça Burger &amp; Co.">
+<a class="rail__sell" href="TabVenda.dc.html" aria-label="Vender"><span class="ico ico--l i-plus-b"></span></a>
+<a class="rail__it" href="TabPDV.dc.html"><span class="rail__ic"><span class="ico i-house"></span></span>Hoje</a>
+<a class="rail__it" href="TabPedidos.dc.html"><span class="rail__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">2</span></span>Pedidos</a>
+<a class="rail__it" href="TabSalao.dc.html" aria-current="page"><span class="rail__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Salão</a>
+<a class="rail__it" href="TabCozinha.dc.html"><span class="rail__ic"><span class="ico i-chef-hat"></span></span>Cozinha</a>
+<a class="rail__it" href="TabCaixa.dc.html"><span class="rail__ic"><span class="ico i-wallet"></span></span>Caixa</a>
+<a class="rail__it" href="TabCardapio.dc.html"><span class="rail__ic"><span class="ico i-book-open"></span></span>Cardápio</a>
+<span class="rail__sp"></span>
+<a class="rail__it" href="Menu.dc.html"><span class="rail__ic"><span class="ico i-menu"></span></span>Menu</a>
+</nav>
+
+<section class="ls" aria-label="Mesas">
+<div style="display: flex; align-items: center; gap: 8px; height: 84px"><h1 class="grow">Salão</h1><button class="ib" aria-label="Pesquisar mesa"><span class="ico i-search"></span></button><button class="btn btn--ghost"><span class="ico ico--s i-scan-line"></span>Escanear</button></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div class="seg" role="tablist" aria-label="Mesas ou comandas" style="width: 204px"><button role="tab" aria-selected="true">Mesas<span class="cnt n">13</span></button><button role="tab">Comandas<span class="cnt n">6</span></button></div>
+<div style="display: flex; gap: 6px" role="tablist" aria-label="Filtrar mesas">
+<button class="chip chip--s" role="tab" aria-selected="true">Todas</button><button class="chip chip--s" role="tab">Livres <span class="n">7</span></button><button class="chip chip--s" role="tab">Ocupadas <span class="n">6</span></button><button class="chip chip--s" role="tab">Conta <span class="n">2</span></button>
+</div>
+</div>
+<h2 class="sec__t" style="margin: 18px 0 10px">Salão</h2>
+<div class="tables tables--5">
+<button class="tbl8 tbl8--free"><span class="tbl8__top"><span class="tbl8__n">1</span></span><span class="tbl8__b">Livre · 2 lugares</span></button>
+<button class="tbl8"><span class="tbl8__top"><span class="tbl8__n">2</span><span class="tbl8__a n">1h05</span></span><span class="tbl8__b n">R$ 232,43</span></button>
+<button class="tbl8 tbl8--free"><span class="tbl8__top"><span class="tbl8__n">3</span></span><span class="tbl8__b">Livre · 4 lugares</span></button>
+<button class="tbl8 tbl8--call"><span class="tbl8__top"><span class="tbl8__n">4</span><span class="tbl8__a">Chamando</span></span><span class="tbl8__b n">R$ 76,67</span></button>
+<button class="tbl8 tbl8--sel"><span class="tbl8__top"><span class="tbl8__n">5</span><span class="tbl8__a n">43 min</span></span><span class="tbl8__b n">R$ 256,74</span></button>
+<button class="tbl8 tbl8--free"><span class="tbl8__top"><span class="tbl8__n">6</span></span><span class="tbl8__b">Livre · 4 lugares</span></button>
+<button class="tbl8 tbl8--bill"><span class="tbl8__top"><span class="tbl8__n">7</span><span class="tbl8__a">Conta</span></span><span class="tbl8__b n">R$ 133,87</span></button>
+<button class="tbl8 tbl8--free"><span class="tbl8__top"><span class="tbl8__n">8</span></span><span class="tbl8__b">Livre · 2 lugares</span></button>
+<button class="tbl8 tbl8--free"><span class="tbl8__top"><span class="tbl8__n">9</span></span><span class="tbl8__b">Livre · 6 lugares</span></button>
+<button class="tbl8 tbl8--pix"><span class="tbl8__top"><span class="tbl8__n">10</span><span class="tbl8__a">Pix</span></span><span class="tbl8__b n">R$ 88,77</span></button>
+</div>
+<h2 class="sec__t" style="margin: 18px 0 10px">Varanda</h2>
+<div class="tables tables--5">
+<button class="tbl8 tbl8--free"><span class="tbl8__top"><span class="tbl8__n">11</span></span><span class="tbl8__b">Livre · 4 lugares</span></button>
+<button class="tbl8"><span class="tbl8__top"><span class="tbl8__n">12</span><span class="tbl8__a n">25 min</span></span><span class="tbl8__b n">R$ 90,97</span></button>
+<button class="tbl8 tbl8--free"><span class="tbl8__top"><span class="tbl8__n">13</span></span><span class="tbl8__b">Livre · 4 lugares</span></button>
+</div>
+</section>
+
+<section class="panel" aria-label="Mesa 5" style="left: 700px; right: 0">
+<div class="panel__head"><span class="grow"><span class="sheet__t">Mesa 5</span><span class="t2 n">Comanda 12 · Família Rocha · aberta às 19:58</span></span><button class="ib" aria-label="Mais opções da mesa"><span class="ico i-ellipsis"></span></button></div>
+<div class="panel__body" style="padding-top: 14px">
+<div class="ban ban--warn"><span class="ico ico--m i-chef-hat"></span><span class="grow"><b>Falta a cozinha terminar</b><span class="n">O #18594 está em preparo há 18 min</span></span><button class="btn btn--sm">Marcar pronto</button></div>
+<div style="margin-top: 14px"><span class="t2">Falta receber</span><span class="big n" style="display: block">R$ 256,74</span></div>
+<div class="lines" style="margin-top: 6px"><span class="lines__l">Consumo</span><span class="n">R$ 233,40</span><span class="lines__l">Taxa de serviço (10%) · <a href="#" class="inkc" style="font-weight: 600">Tirar</a></span><span class="n">R$ 23,34</span><span class="lines__l">Já pago</span><span class="n">R$ 0,00</span></div>
+<h3 class="sec__t" style="margin: 16px 0 10px">Pedidos da mesa</h3>
+<div class="list">
+<div class="mo"><div class="mo__h"><span class="t1 n">#18594 · 20:23</span><span class="pill" data-s="warn">Em preparo</span><span class="mo__v n">R$ 72,70</span></div><span class="mo__l"><span class="n">2×</span> Milk-shake de chocolate</span><span class="mo__l"><span class="n">1×</span> Brownie com sorvete</span></div>
+<div class="mo"><div class="mo__h"><span class="t1 n">#18588 · 20:01</span><span class="pill" data-s="ok">Entregue</span><span class="mo__v n">R$ 160,70</span></div><span class="mo__l"><span class="n">2×</span> Combo Fumaça · 1 com cheddar extra</span><span class="mo__l"><span class="n">1×</span> Onion rings</span></div>
+</div>
+</div>
+<div class="panel__foot"><a class="btn btn--lg" href="TabVenda.dc.html"><span class="ico ico--s i-plus"></span>Pedido</a><button class="btn btn--lg btn--pri btn--grow" aria-disabled="true">Receber R$ 256,74</button></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

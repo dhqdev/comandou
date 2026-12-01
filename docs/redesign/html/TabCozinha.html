@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TabCozinha · Comandou</title>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.kd{position:absolute;left:112px;right:24px;top:132px;bottom:64px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.kd__c{display:flex;flex-direction:column;gap:10px;min-width:0;overflow:hidden}
+.kd__h{display:flex;align-items:center;gap:8px;height:30px;font-size:16px;font-weight:600}
+.tk{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.tk--late{border:2px solid var(--bad);padding:13px}
+.tk__h{display:flex;align-items:center;gap:8px}
+.tk__n{font-size:20px;line-height:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.tk__t{margin-left:auto;font-size:16px;line-height:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tk__i{display:grid;grid-template-columns:40px 34px minmax(0,1fr) auto;gap:10px;align-items:center}
+.tk__i img{width:40px;height:40px;border-radius:10px;object-fit:cover;display:block}
+.tk__q{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.tk__nm{font-size:16px;line-height:21px;font-weight:600}
+.tk__ok{width:32px;height:32px;border-radius:16px;border:2px solid var(--bline);display:flex;align-items:center;justify-content:center;color:transparent}
+.tk__ok--on{background:var(--ok);border-color:var(--ok);color:#fff}
+.tk__i--done .tk__nm{color:var(--text3);text-decoration:line-through}
+.tk .btn{height:48px}
+.strip{position:absolute;left:88px;right:0;bottom:0;height:52px;display:flex;align-items:center;gap:18px;padding:0 24px;background:var(--surface);border-top:1px solid var(--line);font-size:14px;white-space:nowrap;overflow:hidden}
+.strip b{color:var(--ink)}
+</style>
+
+</head>
+<body>
+
+<div class="cm" data-theme="claro" style="position: relative; width: 1180px; height: 820px; overflow: hidden; background: var(--bg)">
+
+<nav class="rail" aria-label="Áreas">
+<img class="rail__logo" src="img/logo.webp" alt="Fumaça Burger &amp; Co.">
+<a class="rail__sell" href="TabVenda.html" aria-label="Vender"><span class="ico ico--l i-plus-b"></span></a>
+<a class="rail__it" href="TabPDV.html"><span class="rail__ic"><span class="ico i-house"></span></span>Hoje</a>
+<a class="rail__it" href="TabPedidos.html"><span class="rail__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">2</span></span>Pedidos</a>
+<a class="rail__it" href="TabSalao.html"><span class="rail__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Salão</a>
+<a class="rail__it" href="TabCozinha.html" aria-current="page"><span class="rail__ic"><span class="ico i-chef-hat"></span></span>Cozinha</a>
+<a class="rail__it" href="TabCaixa.html"><span class="rail__ic"><span class="ico i-wallet"></span></span>Caixa</a>
+<a class="rail__it" href="TabCardapio.html"><span class="rail__ic"><span class="ico i-book-open"></span></span>Cardápio</a>
+<span class="rail__sp"></span>
+<a class="rail__it" href="Menu.html"><span class="rail__ic"><span class="ico i-menu"></span></span>Menu</a>
+</nav>
+
+<header style="position: absolute; left: 88px; right: 0; top: 0; height: 72px; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 24px">
+<h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em">Cozinha</h1>
+<button class="chip">Todos os setores<span class="ico ico--xs i-chevron-down" style="color: var(--text3)"></span></button>
+<span class="grow"></span>
+<span class="pill n" style="height: 32px; padding: 0 12px"><span class="ico ico--xs i-timer"></span>Tempo médio 15 min</span>
+<span class="pill pill--bad n" style="height: 32px; padding: 0 12px">1 atrasado</span>
+<span class="n" style="font-size: 18px; font-weight: 700; margin: 0 6px">20:41</span>
+<button class="ib" aria-label="Som"><span class="ico i-volume-2"></span></button>
+<button class="ib" aria-label="Tela cheia"><span class="ico i-maximize-2"></span></button>
+</header>
+<div class="chips chips--fit" role="tablist" aria-label="Filtrar por tipo" style="position: absolute; left: 112px; top: 76px; padding: 0">
+<button class="chip" role="tab" aria-selected="true">Todos <span class="n">6</span></button><button class="chip" role="tab"><span class="ico ico--xs i-bike"></span>Delivery <span class="n">2</span></button><button class="chip" role="tab"><span class="ico ico--xs i-utensils-crossed"></span>Mesa <span class="n">3</span></button><button class="chip" role="tab"><span class="ico ico--xs i-store"></span>Balcão <span class="n">1</span></button><button class="chip" role="tab"><span class="ico ico--xs i-shopping-bag"></span>Retirada <span class="n">0</span></button>
+</div>
+
+<div class="kd">
+<section class="kd__c"><div class="kd__h"><span class="ico ico--m i-timer" style="color: var(--text2)"></span>A fazer<span class="cnt n">1</span></div>
+<div class="tk">
+<div class="tk__h"><span class="tk__n">#18601</span><span class="pill">Mesa 4</span><span class="tk__t">03:12</span></div>
+<div class="tk__i"><img src="img/burger-classico-sm.webp" alt=""><span class="tk__q">1×</span><span><span class="tk__nm" style="display: block">Clássico</span><span class="t2">Bem passado</span></span><span></span></div>
+<div class="tk__i"><img src="img/porcao-batata-sm.webp" alt=""><span class="tk__q">1×</span><span class="tk__nm">Batata frita</span><span></span></div>
+<div class="tk__i"><img src="img/bebida-limonada-sm.webp" alt=""><span class="tk__q">1×</span><span class="tk__nm">Limonada da casa</span><span></span></div>
+<button class="btn btn--block"><span class="ico ico--s i-flame"></span>Começar</button>
+</div>
+</section>
+
+<section class="kd__c"><div class="kd__h"><span class="ico ico--m i-flame" style="color: var(--warn)"></span>Preparando<span class="cnt n">5</span></div>
+<div class="tk tk--late">
+<div class="tk__h"><span class="tk__n">#18594</span><span class="pill">Mesa 5</span><span class="pill pill--bad">Atrasado</span><span class="tk__t badc">18:40</span></div>
+<div class="tk__i tk__i--done"><img src="img/shake-chocolate-sm.webp" alt=""><span class="tk__q">2×</span><span class="tk__nm">Milk-shake de chocolate</span><span class="tk__ok tk__ok--on"><span class="ico ico--s i-check-b"></span></span></div>
+<div class="tk__i"><img src="img/sobremesa-brownie-sorvete-sm.webp" alt=""><span class="tk__q">1×</span><span class="tk__nm">Brownie com sorvete</span><span class="tk__ok"><span class="ico ico--s i-check-b"></span></span></div>
+<button class="btn btn--pri btn--block"><span class="ico ico--s i-check-b"></span>Tudo pronto</button>
+</div>
+<div class="tk">
+<div class="tk__h"><span class="tk__n">#18595</span><span class="pill">Mesa 2</span><span class="tk__t">13:05</span></div>
+<div class="tk__i"><img src="img/burger-egg-sm.webp" alt=""><span class="tk__q">1×</span><span><span class="tk__nm" style="display: block">Egg bacon</span><span class="t2">Bem passado</span></span><span class="tk__ok"><span class="ico ico--s i-check-b"></span></span></div>
+<div class="tk__i"><img src="img/burger-picanha-sm.webp" alt=""><span class="tk__q">1×</span><span><span class="tk__nm" style="display: block">Picanha trufado</span><span class="t2">Mal passado</span></span><span class="tk__ok"><span class="ico ico--s i-check-b"></span></span></div>
+</div>
+</section>
+
+<section class="kd__c"><div class="kd__h"><span class="ico ico--m i-circle-check" style="color: var(--ok)"></span>Pronto<span class="cnt n">3</span></div>
+<div class="tk">
+<div class="tk__h"><span class="tk__n">#18589</span><span class="pill">Retirada</span><span class="tk__t t2" style="font-weight: 600">há 4 min</span></div>
+<div class="tk__i tk__i--done"><img src="img/combo-fumaca-sm.webp" alt=""><span class="tk__q">1×</span><span class="tk__nm">Combo Fumaça</span><span class="tk__ok tk__ok--on"><span class="ico ico--s i-check-b"></span></span></div>
+<div class="tk__i tk__i--done"><img src="img/bebida-limonada-sm.webp" alt=""><span class="tk__q">1×</span><span class="tk__nm">Limonada da casa</span><span class="tk__ok tk__ok--on"><span class="ico ico--s i-check-b"></span></span></div>
+<button class="btn btn--block"><span class="ico ico--s i-rotate-ccw"></span>Voltar para preparando</button>
+</div>
+<div class="tk">
+<div class="tk__h"><span class="tk__n">#18590</span><span class="pill">Balcão · senha 11</span><span class="tk__t t2" style="font-weight: 600">há 2 min</span></div>
+<div class="tk__i tk__i--done"><img src="img/burger-smash-sm.webp" alt=""><span class="tk__q">1×</span><span class="tk__nm">Smash duplo</span><span class="tk__ok tk__ok--on"><span class="ico ico--s i-check-b"></span></span></div>
+</div>
+</section>
+</div>
+
+<div class="strip"><span class="t2" style="font-weight: 600">A produzir</span><span><b class="n">3</b> Batata frita</span><span><b class="n">2</b> Smash duplo</span><span><b class="n">2</b> Egg bacon</span><span><b class="n">1</b> Picanha trufado</span><span><b class="n">1</b> Brownie com sorvete</span><span><b class="n">1</b> Clássico</span></div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entregador · Comandou</title>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.tabs--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.map{position:relative;height:200px;border-radius:16px;overflow:hidden;background:var(--sunken);border:1px solid var(--line)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 3px var(--surface)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.acts>button{height:56px;border-radius:14px;border:1px solid var(--line2);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600}
+</style>
+
+</head>
+<body>
+
+<div class="cm" data-theme="claro" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header style="display: flex; align-items: center; gap: 12px; height: 48px; margin-top: 14px; padding: 0 8px 0 16px">
+<span class="av" style="background: #975a00">ML</span>
+<div class="grow"><span class="t2"><span class="dot dot--ok"></span> Na rua · 3 entregas com você</span><span style="display: block; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em">Marcos</span></div>
+<button class="ib" aria-label="Chat da equipe"><span class="ico i-messages-square"></span></button>
+</header>
+
+<div class="map mx" style="margin-top: 14px" role="img" aria-label="Mapa com a rota até a Rua França Pinto, 2,1 km">
+<svg viewBox="0 0 358 200" preserveAspectRatio="none" aria-hidden="true">
+<g style="stroke: var(--line2); stroke-width: 10; fill: none; stroke-linecap: round">
+<path d="M-10 60 H370"/><path d="M-10 150 H370"/><path d="M80 -10 V210"/><path d="M230 -10 V210"/><path d="M300 60 L370 10"/>
+</g>
+<path d="M40 175 C 70 150, 80 120, 80 100 S 120 60, 160 60 S 230 70, 230 110 S 270 150, 300 140" style="fill: none; stroke: var(--s2); stroke-width: 5; stroke-linecap: round"/>
+</svg>
+<span class="pin" style="left: 25px; top: 160px; background: var(--text)"><span class="ico ico--xs i-bike"></span></span>
+<span class="pin" style="left: 286px; top: 124px; background: var(--btn)"><span class="ico ico--xs i-map-pin"></span></span>
+<span class="pill" style="position: absolute; left: 12px; top: 12px; background: var(--surface); box-shadow: var(--lift)">2,1 km · 8 min</span>
+</div>
+
+<div class="card pad mx" style="margin-top: 10px">
+<div style="display: flex; align-items: center; gap: 8px"><span class="t1 n">#18599 · Ana Almeida</span><span class="pill" style="margin-left: auto">1 de 3</span></div>
+<span class="t1" style="margin-top: 6px; font-weight: 500">Rua França Pinto, 304</span>
+<span class="t2">Apto 42 · Vila Mariana · interfone 42</span>
+<div class="ban ban--warn" style="margin-top: 12px; padding: 10px 12px"><span class="ico ico--m i-qr-code"></span><span class="grow"><b class="n" style="font-size: 14px; line-height: 20px">Cobrar R$ 80,60 no Pix</b><span>O QR aparece quando você chegar</span></span></div>
+<div class="acts" style="margin-top: 12px"><button><span class="ico ico--m i-phone"></span>Ligar</button><button><span class="ico ico--m i-message-circle"></span>WhatsApp</button><button><span class="ico ico--m i-navigation"></span>Rota</button></div>
+</div>
+
+<div class="list mx" style="margin-top: 10px">
+<div class="row"><span class="ic"><span class="ico ico--m i-map-pin"></span></span><span class="grow"><span class="t1 n">Depois: #18596 · Carla Menezes</span><span class="t2 ell">Rua Domingos de Morais, 1210 · já pago</span></span><span class="t2 n">1,4 km</span></div>
+</div>
+
+<div class="dock" style="bottom: 94px"><button class="btn btn--xl btn--pri btn--grow"><span class="ico ico--m i-map-pin"></span>Cheguei no endereço</button></div>
+
+<div class="fade"></div>
+<nav class="tabs tabs--4" aria-label="Abas do entregador">
+<a class="tab" href="#" aria-current="page"><span class="tab__ic"><span class="ico i-route"></span></span>Na rua</a>
+<a class="tab" href="#"><span class="tab__ic"><span class="ico i-package"></span><span class="tab__n n">2</span></span>Prontos</a>
+<a class="tab" href="#"><span class="tab__ic"><span class="ico i-wallet"></span></span>Ganhos</a>
+<a class="tab" href="#"><span class="tab__ic"><span class="ico i-user"></span></span>Perfil</a>
+</nav>
+</div>
+
+</body>
+</html>

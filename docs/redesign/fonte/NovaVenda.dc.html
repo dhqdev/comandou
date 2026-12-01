@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Nova venda</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font-family:inherit}
+.cm{--bg:#f6f6f7;--frame:#ffffff;--surface:#ffffff;--muted:#fafafa;--sunken:#efeff1;--line:rgb(24 24 27 / 7%);--line2:rgb(24 24 27 / 12%);--text:#18181b;--text2:#5d5d65;--text3:#6b6b73;--brand:#e23a00;--btn:#d63400;--ink:#b02a00;--tint:color-mix(in oklab, #e23a00 10%, #ffffff);--tintline:color-mix(in oklab, #e23a00 26%, transparent);--bline:#d4d4d9;--fill:rgb(24 24 27 / 6%);--seg:rgb(24 24 27 / 6%);--chip:#18181b;--onchip:#ffffff;--photo:#f3f3f4;--lift:0 1px 2px rgb(24 24 27 / 10%);--shadow:0 8px 24px -8px rgb(214 52 0 / 45%);font-family:'Inter',ui-sans-serif,system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+.cm[data-theme="escuro"]{--bg:#222a37;--frame:#1b2230;--surface:#283141;--muted:#2e3849;--sunken:#1e2532;--line:rgb(150 174 210 / 20%);--line2:rgb(184 202 243 / 32%);--text:#f2f4f8;--text2:#b8c1cf;--text3:#a3aec0;--brand:#dd6a40;--btn:#bf532c;--ink:#ee8f6b;--tint:color-mix(in oklab, #dd6a40 18%, #283141);--tintline:color-mix(in oklab, #dd6a40 36%, transparent);--bline:#5a667c;--fill:rgb(255 255 255 / 8%);--seg:#1e2532;--chip:#f2f4f8;--onchip:#1b2230;--photo:#2e3849;--lift:none;--shadow:0 12px 32px -8px rgb(0 0 0 / 60%)}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.n{font-variant-numeric:tabular-nums}
+.pts{position:absolute;left:8px;bottom:8px;height:22px;padding:0 8px;border-radius:11px;background:var(--surface);color:var(--ink);font-size:11px;font-weight:600;line-height:22px;white-space:nowrap;box-shadow:0 1px 4px rgb(0 0 0 / 18%)}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header style="padding: 10px 8px 0 4px; height: 52px; display: flex; align-items: center; gap: 4px">
+<a href="Hoje.dc.html" aria-label="Fechar a nova venda" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
+<h1 style="margin: 0; flex: 1; font-size: 17px; line-height: 24px; font-weight: 600">Nova venda</h1>
+<button style="height: 40px; padding: 0 14px 0 12px; border-radius: 12px; border: 0; background: var(--fill); color: var(--text); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Cliente</button>
+</header>
+
+<div role="radiogroup" aria-label="Tipo de atendimento" style="margin: 8px 16px 0; padding: 3px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; background: var(--seg); border-radius: 13px">
+<button role="radio" aria-checked="false" style="height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text2); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg>Balcão</button>
+<button role="radio" aria-checked="true" style="height: 44px; border: 0; border-radius: 10px; background: var(--surface); box-shadow: var(--lift); color: var(--text); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; color: var(--ink)"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></svg>Mesa 6</button>
+<button role="radio" aria-checked="false" style="height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text2); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>Retirada</button>
+<button role="radio" aria-checked="false" style="height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text2); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>Entrega</button>
+</div>
+
+<label style="margin: 12px 16px 0; height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface); display: flex; align-items: center; gap: 10px; color: var(--text3)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Pesquisar produto, código ou categoria</span><input type="search" placeholder="Pesquisar" style="flex: 1; min-width: 0; height: 40px; border: 0; outline: 0; background: transparent; color: var(--text); font-family: inherit; font-size: 16px"></label>
+
+<div role="tablist" aria-label="Categorias" style="margin-top: 12px; padding: 0 16px; display: flex; gap: 8px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent)">
+<button role="tab" aria-selected="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600">Combos</button>
+<button role="tab" aria-selected="true" style="height: 40px; flex: none; padding: 0 16px; border-radius: 20px; border: 1px solid var(--chip); background: var(--chip); color: var(--onchip); font-size: 14px; font-weight: 600">Burgers</button>
+<button role="tab" aria-selected="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600">Porções</button>
+<button role="tab" aria-selected="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600">Milk-shakes</button>
+<button role="tab" aria-selected="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600">Bebidas</button>
+<button role="tab" aria-selected="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600">Sobremesas</button>
+</div>
+
+<div style="margin: 14px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+
+<button style="padding: 0; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-align: left; overflow: hidden; display: flex; flex-direction: column">
+<span style="display: block; position: relative; width: 100%; height: 112px; background: var(--photo)"><img src="/_blob/f0850c0ee986111c4625b42eef915056" alt="" style="width: 100%; height: 112px; object-fit: cover; display: block"><span class="n pts">+44 pts</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; width: 100%; box-sizing: border-box">
+<span style="font-size: 15px; line-height: 20px; font-weight: 600; min-height: 40px">Fumaça (o da casa)</span>
+<span style="display: flex; align-items: center; gap: 6px"><span class="n" style="font-size: 16px; line-height: 22px; font-weight: 700; white-space: nowrap">R$ 44,90</span><span style="flex: 1"></span><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 15px; border: 1px solid var(--bline); display: flex; align-items: center; justify-content: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" style="width: 16px; height: 16px"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></span>
+</span>
+</button>
+
+<button aria-label="Smash duplo, 2 na sacola" style="padding: 0; border-radius: 14px; border: 2px solid var(--btn); background: var(--surface); color: var(--text); text-align: left; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box">
+<span style="display: block; position: relative; width: 100%; height: 111px; background: var(--photo)"><img src="/_blob/de7def4cd8e4689edadf13b4b3bc4cbc" alt="" style="width: 100%; height: 111px; object-fit: cover; display: block"><span class="n pts">+36 pts</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px; padding: 9px 11px 11px; width: 100%; box-sizing: border-box">
+<span style="font-size: 15px; line-height: 20px; font-weight: 600; min-height: 40px">Smash duplo</span>
+<span style="display: flex; align-items: center; gap: 6px"><span class="n" style="font-size: 16px; line-height: 22px; font-weight: 700; white-space: nowrap">R$ 36,90</span><span style="flex: 1"></span><span class="n" aria-hidden="true" style="min-width: 30px; height: 30px; box-sizing: border-box; padding: 0 8px; border-radius: 15px; background: var(--btn); color: #ffffff; font-size: 14px; font-weight: 700; line-height: 30px; text-align: center">2</span></span>
+</span>
+</button>
+
+<button style="padding: 0; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-align: left; overflow: hidden; display: flex; flex-direction: column">
+<span style="display: block; position: relative; width: 100%; height: 112px; background: var(--photo)"><img src="/_blob/03b2b2608a1cd5842cd1854df2b0194e" alt="" style="width: 100%; height: 112px; object-fit: cover; display: block"><span class="n pts">+34 pts</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; width: 100%; box-sizing: border-box">
+<span style="font-size: 15px; line-height: 20px; font-weight: 600; min-height: 40px">Clássico</span>
+<span style="display: flex; align-items: center; gap: 6px"><span class="n" style="font-size: 16px; line-height: 22px; font-weight: 700; white-space: nowrap">R$ 34,90</span><span style="flex: 1"></span><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 15px; border: 1px solid var(--bline); display: flex; align-items: center; justify-content: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" style="width: 16px; height: 16px"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></span>
+</span>
+</button>
+
+<button aria-label="Egg bacon, 1 na sacola" style="padding: 0; border-radius: 14px; border: 2px solid var(--btn); background: var(--surface); color: var(--text); text-align: left; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box">
+<span style="display: block; position: relative; width: 100%; height: 111px; background: var(--photo)"><img src="/_blob/1cc62ea2ee86a7fbdb624411b532c71d" alt="" style="width: 100%; height: 111px; object-fit: cover; display: block"><span class="n pts">+41 pts</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px; padding: 9px 11px 11px; width: 100%; box-sizing: border-box">
+<span style="font-size: 15px; line-height: 20px; font-weight: 600; min-height: 40px">Egg bacon</span>
+<span style="display: flex; align-items: center; gap: 6px"><span class="n" style="font-size: 16px; line-height: 22px; font-weight: 700; white-space: nowrap">R$ 41,90</span><span style="flex: 1"></span><span class="n" aria-hidden="true" style="min-width: 30px; height: 30px; box-sizing: border-box; padding: 0 8px; border-radius: 15px; background: var(--btn); color: #ffffff; font-size: 14px; font-weight: 700; line-height: 30px; text-align: center">1</span></span>
+</span>
+</button>
+
+<button style="padding: 0; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-align: left; overflow: hidden; display: flex; flex-direction: column">
+<span style="display: block; width: 100%; height: 112px; background: var(--photo)"><img src="/_blob/89d48dca072e9cef65fab2d6bc3758b9" alt="" style="width: 100%; height: 112px; object-fit: cover; display: block"></span>
+<span style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; width: 100%; box-sizing: border-box">
+<span style="font-size: 15px; line-height: 20px; font-weight: 600; min-height: 40px">Picanha trufado</span>
+<span style="display: flex; align-items: center; gap: 6px"><span class="n" style="font-size: 16px; line-height: 22px; font-weight: 700; white-space: nowrap">R$ 54,90</span></span>
+</span>
+</button>
+
+<button style="padding: 0; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-align: left; overflow: hidden; display: flex; flex-direction: column">
+<span style="display: block; width: 100%; height: 112px; background: var(--photo)"><img src="/_blob/4f935bad13e9ec3e31da3dd440015604" alt="" style="width: 100%; height: 112px; object-fit: cover; display: block"></span>
+<span style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; width: 100%; box-sizing: border-box">
+<span style="font-size: 15px; line-height: 20px; font-weight: 600; min-height: 40px">Chicken crispy</span>
+<span style="display: flex; align-items: center; gap: 6px"><span class="n" style="font-size: 16px; line-height: 22px; font-weight: 700; white-space: nowrap">R$ 38,90</span></span>
+</span>
+</button>
+</div>
+
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(180deg, transparent, var(--bg) 38%)"></div>
+<a href="Sacola.dc.html" style="position: absolute; left: 16px; right: 16px; bottom: 22px; height: 56px; box-sizing: border-box; padding: 0 18px 0 10px; border-radius: 16px; background: var(--btn); color: #ffffff; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow)">
+<span class="n" style="min-width: 36px; height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 11px; background: rgb(255 255 255 / 20%); font-size: 16px; font-weight: 700; line-height: 36px; text-align: center">3</span>
+<span style="flex: 1; font-size: 16px; font-weight: 600">Ver sacola</span>
+<span class="n" style="font-size: 16px; font-weight: 700">R$ 120,70</span>
+</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

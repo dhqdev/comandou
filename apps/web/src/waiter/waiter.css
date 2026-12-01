@@ -2193,3 +2193,57 @@ button.wt-admin__who {
   font-weight: 600;
   text-decoration: none;
 }
+
+/* Menu "…" do pedido no garçom (redesenho de 30/11): Pedir cancelamento mora aqui. */
+.wt-more {
+  position: relative;
+  margin-left: 4px;
+}
+.wt-more > summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px -10px 0;
+  border-radius: 50%;
+  color: var(--cm-text-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.wt-more > summary::-webkit-details-marker {
+  display: none;
+}
+.wt-more[open] > summary {
+  background: var(--cm-surface-sunken);
+}
+.wt-more__menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  right: -6px;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-lg);
+}
+.wt-more__menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--cm-danger);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.wt-more__menu button:active {
+  background: var(--cm-surface-sunken);
+}

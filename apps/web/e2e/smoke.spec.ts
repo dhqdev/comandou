@@ -6,6 +6,7 @@ import {
   passwordField,
   skipTour,
   expectNoHorizontalScroll,
+  expectHome,
 } from './nav';
 
 const EMAIL = process.env.E2E_EMAIL ?? 'dono@demo.local';
@@ -28,7 +29,7 @@ test('login, PDV e cadastro de produto no cardápio', async ({ page }, info) => 
   await passwordField(page).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await skipTour(page);
-  await expect(page.getByRole('heading', { name: 'Pedidos', exact: true })).toBeVisible();
+  await expectHome(page);
   // Fica conectado no aparelho: o cookie vale semanas e não some ao fechar o app.
   const session = (await page.context().cookies()).find((c) => c.name === 'cm_sid');
   expect(session!.expires * 1000 - Date.now()).toBeGreaterThan(7 * 86400_000);

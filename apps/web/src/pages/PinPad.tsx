@@ -17,10 +17,16 @@ export function PinPad({
   onSubmit,
   disabled,
   error,
+  label,
+  onForgot,
 }: {
   onSubmit(pin: string): Promise<boolean>;
   disabled?: boolean;
   error?: string | null;
+  /** Linha em cima das bolinhas (ex.: "PIN da Paula"). */
+  label?: string;
+  /** "Esqueci" no lugar do confirmar (o confirmar só aparece com um PIN antigo de 4 números). */
+  onForgot?(): void;
 }) {
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -79,6 +85,7 @@ export function PinPad({
 
   return (
     <div className="pinpad">
+      {label && <p className="pinpad__label">{label}</p>}
       <div
         key={shake}
         className={`pinpad__dots${shake ? ' is-wrong' : ''}`}
@@ -100,7 +107,16 @@ export function PinPad({
       </p>
       <div className="pinpad__keys">
         {KEYS.map((k, i) =>
-          k === 'ok' ? (
+          k === 'ok' && onForgot && pin.length !== OLD_LENGTH ? (
+            <button
+              key={i}
+              type="button"
+              className="pinpad__key pinpad__key--forgot"
+              onClick={onForgot}
+            >
+              Esqueci
+            </button>
+          ) : k === 'ok' ? (
             <button
               key={i}
               type="button"

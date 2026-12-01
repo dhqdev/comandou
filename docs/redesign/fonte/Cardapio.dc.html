@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cardápio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font-family:inherit}
+.cm{--bg:#f6f6f7;--frame:#ffffff;--surface:#ffffff;--muted:#fafafa;--sunken:#efeff1;--line:rgb(24 24 27 / 7%);--line2:rgb(24 24 27 / 12%);--text:#18181b;--text2:#5d5d65;--text3:#6b6b73;--brand:#e23a00;--btn:#d63400;--ink:#b02a00;--tint:color-mix(in oklab, #e23a00 12%, #ffffff);--ok:#237a34;--okbg:#edf7ef;--warn:#975a00;--warnbg:#fff6e0;--bad:#d0312d;--badbg:#fdefee;--bline:#d4d4d9;--fill:rgb(24 24 27 / 6%);--off:#cbcbd0;--chip:#18181b;--onchip:#ffffff;--photo:#f3f3f4;--shadow:0 8px 28px -8px rgb(24 24 27 / 22%);--pill:0 8px 22px -8px rgb(214 52 0 / 50%);font-family:'Inter',ui-sans-serif,system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+.cm[data-theme="escuro"]{--bg:#222a37;--frame:#1b2230;--surface:#283141;--muted:#2e3849;--sunken:#1e2532;--line:rgb(150 174 210 / 20%);--line2:rgb(184 202 243 / 32%);--text:#f2f4f8;--text2:#b8c1cf;--text3:#a3aec0;--brand:#dd6a40;--btn:#bf532c;--ink:#ee8f6b;--tint:color-mix(in oklab, #dd6a40 22%, #283141);--ok:#3f9c5d;--okbg:#1b3530;--warn:#e0a843;--warnbg:#3a3123;--bad:#f27c74;--badbg:#3d2530;--bline:#5a667c;--fill:rgb(255 255 255 / 8%);--off:#56627a;--chip:#f2f4f8;--onchip:#1b2230;--photo:#2e3849;--shadow:0 12px 32px -8px rgb(0 0 0 / 60%);--pill:0 12px 28px -8px rgb(0 0 0 / 60%)}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.n{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header style="padding: 14px 8px 0 4px; display: flex; align-items: center; gap: 2px; height: 48px">
+<a href="Menu.dc.html" aria-label="Voltar para o Menu" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; flex: 1; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em">Cardápio</h1>
+<button aria-label="Pesquisar item" style="width: 44px; height: 44px; border: 0; background: transparent; color: var(--text); display: flex; align-items: center; justify-content: center; padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+</header>
+
+<div role="tablist" aria-label="Partes do cardápio" style="margin-top: 12px; padding: 0 16px; display: flex; gap: 8px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent); mask-image: linear-gradient(90deg, #000 84%, transparent)">
+<button role="tab" aria-selected="true" style="height: 40px; flex: none; padding: 0 16px; border-radius: 20px; border: 1px solid var(--chip); background: var(--chip); color: var(--onchip); font-size: 14px; font-weight: 600">Itens</button>
+<button role="tab" aria-selected="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600">Complementos</button>
+<button role="tab" aria-selected="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600">Cardápios</button>
+<button role="tab" aria-selected="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600">Famílias</button>
+</div>
+
+<div style="margin: 12px 16px 0; display: flex; align-items: center; gap: 8px">
+<p class="n" style="margin: 0; flex: 1; font-size: 13px; line-height: 18px; color: var(--text2)">26 itens · <span style="color: var(--bad); font-weight: 600">1 esgotado</span> · 1 acabando</p>
+<button style="height: 40px; padding: 0 12px; border-radius: 12px; border: 0; background: var(--fill); color: var(--text); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>Filtrar</button>
+</div>
+
+<section style="padding: 16px 16px 0">
+<h2 style="margin: 0 0 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text2)">Combos <span class="n" style="font-weight: 500; color: var(--text3)">· 3</span></h2>
+<div style="background: var(--surface); border: 1px solid var(--line); border-radius: 14px">
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 12px; align-items: center; padding: 10px 8px 10px 12px">
+<img src="/_blob/63919de5e1ced5d1adf716511aeeb473" alt="" style="width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--photo)">
+<span style="min-width: 0"><span style="display: block; font-size: 15px; line-height: 21px; font-weight: 600">Combo Clássico</span><span class="n" style="display: block; font-size: 13px; line-height: 18px; color: var(--text2)">R$ 49,90 · 64 em estoque</span></span>
+<button role="switch" aria-checked="true" aria-label="Combo Clássico à venda" style="width: 52px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><span style="position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--ok)"><span style="position: absolute; top: 3px; left: 21px; width: 20px; height: 20px; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgb(0 0 0 / 20%)"></span></span></button>
+</div>
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 12px; align-items: center; padding: 10px 8px 10px 12px; border-top: 1px solid var(--line)">
+<img src="/_blob/7d9347e7861412e7f92496fe7a4bb409" alt="" style="width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--photo)">
+<span style="min-width: 0"><span style="display: block; font-size: 15px; line-height: 21px; font-weight: 600">Combo Fumaça</span><span class="n" style="display: block; font-size: 13px; line-height: 18px; color: var(--text2)">R$ 62,90 · 41 em estoque</span></span>
+<button role="switch" aria-checked="true" aria-label="Combo Fumaça à venda" style="width: 52px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><span style="position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--ok)"><span style="position: absolute; top: 3px; left: 21px; width: 20px; height: 20px; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgb(0 0 0 / 20%)"></span></span></button>
+</div>
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 12px; align-items: center; padding: 10px 8px 10px 12px; border-top: 1px solid var(--line)">
+<img src="/_blob/c3547eff6c70eae59d8dd91e3794325d" alt="" style="width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--photo)">
+<span style="min-width: 0"><span style="display: block; font-size: 15px; line-height: 21px; font-weight: 600">Combo Smash</span><span class="n" style="display: block; font-size: 13px; line-height: 18px; color: var(--text2)">R$ 52,90 · <span style="color: var(--warn); font-weight: 600">8 em estoque</span></span></span>
+<button role="switch" aria-checked="true" aria-label="Combo Smash à venda" style="width: 52px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><span style="position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--ok)"><span style="position: absolute; top: 3px; left: 21px; width: 20px; height: 20px; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgb(0 0 0 / 20%)"></span></span></button>
+</div>
+</div>
+</section>
+
+<section style="padding: 18px 16px 0">
+<h2 style="margin: 0 0 8px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text2)">Burgers <span class="n" style="font-weight: 500; color: var(--text3)">· 10</span></h2>
+<div style="background: var(--surface); border: 1px solid var(--line); border-radius: 14px">
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 12px; align-items: center; padding: 10px 8px 10px 12px">
+<img src="/_blob/f0850c0ee986111c4625b42eef915056" alt="" style="width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--photo)">
+<span style="min-width: 0"><span style="display: block; font-size: 15px; line-height: 21px; font-weight: 600">Fumaça (o da casa)</span><span class="n" style="display: block; font-size: 13px; line-height: 18px; color: var(--text2)">R$ 44,90 · 37 em estoque</span></span>
+<button role="switch" aria-checked="true" aria-label="Fumaça (o da casa) à venda" style="width: 52px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><span style="position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--ok)"><span style="position: absolute; top: 3px; left: 21px; width: 20px; height: 20px; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgb(0 0 0 / 20%)"></span></span></button>
+</div>
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 12px; align-items: center; padding: 10px 8px 10px 12px; border-top: 1px solid var(--line)">
+<img src="/_blob/89d48dca072e9cef65fab2d6bc3758b9" alt="" style="width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--photo); filter: grayscale(1)">
+<span style="min-width: 0"><span style="display: block; font-size: 15px; line-height: 21px; font-weight: 600; color: var(--text2)">Picanha trufado</span><span class="n" style="display: block; font-size: 13px; line-height: 18px; color: var(--text2)">R$ 54,90 · <span style="color: var(--bad); font-weight: 600">Esgotado</span></span></span>
+<button role="switch" aria-checked="false" aria-label="Picanha trufado à venda" style="width: 52px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><span style="position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--off)"><span style="position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgb(0 0 0 / 20%)"></span></span></button>
+</div>
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 12px; align-items: center; padding: 10px 8px 10px 12px; border-top: 1px solid var(--line)">
+<img src="/_blob/de7def4cd8e4689edadf13b4b3bc4cbc" alt="" style="width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--photo)">
+<span style="min-width: 0"><span style="display: block; font-size: 15px; line-height: 21px; font-weight: 600">Smash duplo</span><span class="n" style="display: block; font-size: 13px; line-height: 18px; color: var(--text2)">R$ 36,90 · 52 em estoque</span></span>
+<button role="switch" aria-checked="true" aria-label="Smash duplo à venda" style="width: 52px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><span style="position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--ok)"><span style="position: absolute; top: 3px; left: 21px; width: 20px; height: 20px; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgb(0 0 0 / 20%)"></span></span></button>
+</div>
+</div>
+</section>
+
+<button style="position: absolute; right: 16px; bottom: 96px; height: 48px; padding: 0 20px 0 16px; border-radius: 24px; border: 0; background: var(--btn); color: #ffffff; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; box-shadow: var(--pill)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px; stroke-width: 2.4"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Adicionar item</button>
+
+<nav aria-label="Abas" style="position: absolute; left: 10px; right: 10px; bottom: 16px; height: 66px; box-sizing: border-box; padding: 0 4px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; background: var(--frame); border: 1px solid var(--line2); border-radius: 24px; box-shadow: var(--shadow)">
+<a href="Hoje.dc.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--text2)"><span style="width: 54px; height: 30px; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Hoje</a>
+<a href="Pedidos.dc.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--text2)"><span style="position: relative; width: 54px; height: 30px; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg><span class="n" style="position: absolute; top: -1px; left: 30px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 9px; border: 2px solid var(--frame); background: var(--btn); color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center">2</span></span>Pedidos</a>
+<a href="NovaVenda.dc.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 600; color: var(--ink)"><span style="width: 52px; height: 36px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: var(--btn); color: #ffffff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>Vender</a>
+<a href="Salao.dc.html" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--text2)"><span style="position: relative; width: 54px; height: 30px; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span style="position: absolute; top: 1px; left: 34px; width: 10px; height: 10px; box-sizing: border-box; border-radius: 5px; border: 2px solid var(--frame); background: var(--btn)"></span></span>Salão</a>
+<a href="Menu.dc.html" aria-current="page" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 14px; font-weight: 600; color: var(--ink)"><span style="width: 54px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: var(--tint)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/></svg></span>Menu</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

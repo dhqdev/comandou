@@ -31,7 +31,7 @@ export function markTourSeen(tenantId: string, userId: string) {
   }
 }
 
-const PHONE = '(max-width: 860px)';
+const PHONE = '(max-width: 640px)';
 
 export function WelcomeTour({
   open,

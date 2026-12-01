@@ -1447,7 +1447,7 @@
 .cm-frame__content:has(> .pdv) {
   grid-template-rows: minmax(0, 1fr);
 }
-@media (min-width: 861px) {
+@media (min-width: 641px) {
   .cm-frame__content:has(> .pdv) {
     padding-bottom: var(--cm-space-4);
   }
@@ -1608,4 +1608,168 @@
 }
 .pdv [data-pix] {
   --state: var(--cm-success);
+}
+
+/* =============================================================== PDV no notebook (30/11)
+ * Coluna "Agora" antes das etapas (cancelamento pedido, mesa chamando, Pix, atraso), botão com o
+ * nome do próximo passo no cartão e "Loja online ▾" no lugar dos 4 ícones soltos. O resto fica. */
+.pdv__links[hidden] {
+  display: none;
+}
+.board {
+  grid-template-columns: minmax(220px, 1.05fr) repeat(4, minmax(0, 1fr));
+}
+.board__col--now .board__head {
+  gap: 8px;
+}
+.board__count--now {
+  margin-left: auto;
+  background: var(--cm-brand-600) !important;
+  color: var(--cm-on-brand) !important;
+}
+.board__col--now .board__list {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.now-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+}
+.now-item__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.now-item__text b {
+  font-size: var(--cm-text-md);
+  line-height: 1.25;
+}
+.now-item__text span {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.now-item__btn {
+  flex: none;
+  min-height: 38px;
+  padding: 0 14px;
+}
+.now-item__btn--danger {
+  color: var(--cm-danger);
+}
+/* Os avisos das mesas viraram a coluna Agora: no PDV do notebook a faixa do topo sai. */
+@media (min-width: 641px) {
+  .cm-frame:has(> .cm-frame__panel > .cm-frame__content > .pdv) .tcall {
+    display: none;
+  }
+}
+/* Botão do cartão com o nome do passo (Aceitar, Pronto, Entregue, Saiu com…). */
+.hcard__actions {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  justify-self: stretch;
+  margin-top: 10px;
+}
+.hcard__act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  flex: 1 1 auto;
+  height: 38px;
+  padding: 0 12px;
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hcard__act svg {
+  flex: none;
+}
+.hcard__act--ghost {
+  flex: 0 0 38px;
+  padding: 0;
+  color: var(--cm-danger);
+}
+.hcard__act--ghost .hcard__act-label {
+  display: none;
+}
+.hcard[data-status='ready'] .hcard__act,
+.hcard[data-status='dispatched'] .hcard__act {
+  color: var(--cm-text);
+}
+/* O mais antigo da Análise leva o laranja. */
+.board__col[data-col='new'] .board__list > .hcard:first-child .hcard__act:not(.hcard__act--ghost) {
+  border-color: var(--cm-brand-600);
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+}
+.ocard__actions .hcard__act {
+  width: auto;
+}
+/* "Loja online ▾" */
+.pdv-menu {
+  position: relative;
+}
+.pdv-menu__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdv-menu__list {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 260px;
+  padding: 6px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-lg);
+  animation: pdv-menu-in var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+  transform-origin: top right;
+}
+.pdv-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--cm-radius-md);
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.pdv-menu__item:hover {
+  background: var(--cm-surface-sunken);
+}
+.pdv-menu__item svg {
+  color: var(--cm-text-muted);
+}
+@keyframes pdv-menu-in {
+  from {
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdv-menu__list {
+    animation: none;
+  }
 }

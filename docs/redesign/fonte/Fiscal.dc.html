@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fiscal</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.kpi__v{font-size:17px;line-height:22px}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header class="top top--in"><a class="ib" href="Menu.dc.html" aria-label="Voltar para o Menu"><span class="ico i-chevron-left"></span></a><h1 class="top__t">Fiscal</h1><button class="ib" aria-label="Configuração da nota"><span class="ico i-settings"></span></button></header>
+<p class="top__sub"><span class="dot dot--ok"></span>NFC-e em produção · emissão automática ligada</p>
+
+<div class="seg mx" role="tablist" aria-label="Tipo de nota" style="margin-top: 14px"><button role="tab" aria-selected="true">NFC-e</button><button role="tab">NF-e</button><button role="tab">Recebidas <span class="cnt n">3</span></button></div>
+
+<div class="sec" style="padding-top: 18px"><h2 class="sec__t">Precisa de você<span class="cnt cnt--brand n">2</span></h2>
+<div class="list">
+<div class="row"><span class="ic ic--bad"><span class="ico ico--m i-file-x"></span></span><span class="grow"><span class="t1 n">#18571 recusada</span><span class="t2 ell">NCM inválido no item Onion rings</span></span><button class="btn">Corrigir</button></div>
+<div class="row"><span class="ic ic--warn"><span class="ico ico--m i-refresh-cw"></span></span><span class="grow"><span class="t1 n">#18560 sem resposta</span><span class="t2 ell">A SEFAZ não respondeu às 19:12</span></span><button class="btn">Tentar</button></div>
+</div>
+</div>
+
+<div class="kpis kpis--3 mx" style="margin-top: 14px">
+<div class="kpi"><span class="kpi__v">55</span><span class="kpi__l">autorizadas hoje</span></div>
+<div class="kpi"><span class="kpi__v">R$ 5.290</span><span class="kpi__l">em notas</span></div>
+<div class="kpi"><span class="kpi__v">1</span><span class="kpi__l">em contingência</span></div>
+</div>
+
+<div class="sec"><h2 class="sec__t">Notas de hoje</h2>
+<div class="list">
+<div class="row row--txt"><span class="grow"><span class="t1 n">NFC-e 004812 <i>· #18593</i></span><span class="t2 n">Mesa 10 · 20:40 · Pix</span></span><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span class="n t1">R$ 88,77</span><span class="pill" data-s="ok">Autorizada</span></span></div>
+<div class="row row--txt"><span class="grow"><span class="t1 n">NFC-e 004811 <i>· #18584</i></span><span class="t2 n">Mesa 7 · 20:31 · crédito</span></span><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span class="n t1">R$ 133,87</span><span class="pill" data-s="ok">Autorizada</span></span></div>
+<div class="row row--txt"><span class="grow"><span class="t1 n">NFC-e 004810 <i>· #18587</i></span><span class="t2 n">Delivery · 20:24 · cartão</span></span><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span class="n t1">R$ 50,70</span><span class="pill" data-s="warn">Contingência</span></span></div>
+</div>
+</div>
+
+<div class="card mx" style="margin-top: 12px; display: flex; align-items: center; gap: 12px; padding: 12px 14px"><span class="ico ico--m i-shield-check" style="color: var(--warn)"></span><span class="grow"><span class="t1">Certificado A1 vence em 42 dias</span><span class="t2">Troque antes de 11 de janeiro</span></span></div>
+
+<div class="fade fade--low"></div>
+<nav class="tabs" aria-label="Abas">
+<a class="tab" href="Hoje.dc.html"><span class="tab__ic"><span class="ico i-house"></span></span>Hoje</a>
+<a class="tab" href="Pedidos.dc.html"><span class="tab__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">2</span></span>Pedidos</a>
+<a class="tab tab--sell" href="NovaVenda.dc.html"><span class="tab__sell"><span class="ico i-plus-b"></span></span>Vender</a>
+<a class="tab" href="Salao.dc.html"><span class="tab__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Salão</a>
+<a class="tab" href="Menu.dc.html" aria-current="page"><span class="tab__ic"><span class="ico i-menu"></span></span>Menu</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

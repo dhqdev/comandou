@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TabPedidos · Comandou</title>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.ls{position:absolute;left:88px;top:0;bottom:0;width:432px;padding:0 20px}
+.ls h1{margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em}
+.sel{box-shadow:inset 0 0 0 2px var(--btn)}
+.panel .lines{font-size:15px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+</style>
+
+</head>
+<body>
+
+<div class="cm" data-theme="claro" style="position: relative; width: 1180px; height: 820px; overflow: hidden; background: var(--bg)">
+
+<nav class="rail" aria-label="Áreas">
+<img class="rail__logo" src="img/logo.webp" alt="Fumaça Burger &amp; Co.">
+<a class="rail__sell" href="TabVenda.html" aria-label="Vender"><span class="ico ico--l i-plus-b"></span></a>
+<a class="rail__it" href="TabPDV.html"><span class="rail__ic"><span class="ico i-house"></span></span>Hoje</a>
+<a class="rail__it" href="TabPedidos.html" aria-current="page"><span class="rail__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">2</span></span>Pedidos</a>
+<a class="rail__it" href="TabSalao.html"><span class="rail__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Salão</a>
+<a class="rail__it" href="TabCozinha.html"><span class="rail__ic"><span class="ico i-chef-hat"></span></span>Cozinha</a>
+<a class="rail__it" href="TabCaixa.html"><span class="rail__ic"><span class="ico i-wallet"></span></span>Caixa</a>
+<a class="rail__it" href="TabCardapio.html"><span class="rail__ic"><span class="ico i-book-open"></span></span>Cardápio</a>
+<span class="rail__sp"></span>
+<a class="rail__it" href="Menu.html"><span class="rail__ic"><span class="ico i-menu"></span></span>Menu</a>
+</nav>
+
+<section class="ls" aria-label="Lista de pedidos">
+<div style="display: flex; align-items: center; height: 84px"><h1 class="grow">Pedidos</h1><button class="ib" aria-label="Pesquisar pedido"><span class="ico i-search"></span></button></div>
+<div class="seg" role="tablist" aria-label="Etapas">
+<button role="tab" aria-selected="true">Análise<span class="cnt cnt--brand n">2</span></button>
+<button role="tab">Produção<span class="cnt n">6</span></button>
+<button role="tab">Prontos<span class="cnt n">3</span></button>
+<button role="tab">Saiu<span class="cnt n">2</span></button>
+</div>
+<p class="t2" style="margin: 14px 0 8px">2 esperando você aceitar</p>
+<div class="list">
+<div class="row sel"><span class="ic"><span class="ico ico--m i-bike"></span></span><span class="grow"><span class="t1 n">#18599 <i>· Delivery</i></span><span class="t2 ell">Ana Almeida · 3 itens</span><span class="meta"><b class="n">R$ 80,60</b><span class="pill pill--brand n">5 min</span></span></span><span class="ico ico--s i-chevron-right" style="color: var(--text3)"></span></div>
+<div class="row"><span class="ic"><span class="ico ico--m i-shopping-bag"></span></span><span class="grow"><span class="t1 n">#18600 <i>· Retirada</i></span><span class="t2 ell">Bruno Hashimoto · 2 itens</span><span class="meta"><b class="n">R$ 56,80</b><span class="pill pill--brand n">4 min</span></span></span><button class="btn btn--ink" style="height: 48px"><span class="ico ico--s i-check"></span>Aceitar</button></div>
+</div>
+<p class="t3" style="margin-top: 14px">O pedido aberto fica marcado. Aceitou, o próximo da fila abre sozinho no painel.</p>
+</section>
+
+<section class="panel" aria-label="Pedido #18599" style="left: 520px; right: 0">
+<div class="panel__head">
+<span class="grow"><span style="display: flex; align-items: center; gap: 8px"><span class="sheet__t n">#18599</span><span class="pill">Cardápio online</span></span><span class="t2 n">Delivery · feito às 20:36 · há 5 min</span></span>
+<button class="ib" aria-label="Imprimir"><span class="ico i-printer"></span></button><button class="ib" aria-label="Mais ações"><span class="ico i-ellipsis"></span></button>
+</div>
+<div class="panel__body" style="padding-top: 16px">
+<div class="steps"><span data-on="1"></span><span data-on="0"></span><span data-on="0"></span><span data-on="0"></span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--text3)"><span style="color: var(--text)">Análise</span><span>Produção</span><span>Pronto</span><span>Saiu</span></div>
+<div class="two" style="margin-top: 16px">
+<div class="card pad"><span class="t3">Cliente</span><span class="t1" style="margin-top: 2px">Ana Almeida</span><span class="t2 n">(11) 97113-8312 · 7º pedido</span><div style="display: flex; gap: 8px; margin-top: 10px"><button class="btn btn--ghost btn--grow" style="height: 48px"><span class="ico ico--s i-phone"></span>Ligar</button><button class="btn btn--ghost btn--grow" style="height: 48px"><span class="ico ico--s i-message-circle"></span>WhatsApp</button></div></div>
+<div class="card pad"><span class="t3">Entrega</span><span class="t1" style="margin-top: 2px">Rua França Pinto, 304</span><span class="t2">Apto 42 · Vila Mariana · 2,1 km</span><div style="display: flex; gap: 8px; margin-top: 10px"><button class="btn btn--ghost btn--grow" style="height: 48px"><span class="ico ico--s i-navigation"></span>Rota</button></div></div>
+</div>
+<h3 class="sec__t" style="margin: 18px 0 10px">Itens <span class="n">3 itens</span></h3>
+<div class="list">
+<div class="row row--txt"><span><span class="t1"><span class="n mutec">1×</span> Smash duplo</span><span class="t2">Ao ponto · sem cebola</span></span><span class="n t1">R$ 36,90</span></div>
+<div class="row row--txt"><span><span class="t1"><span class="n mutec">1×</span> Batata frita</span></span><span class="n t1">R$ 22,90</span></div>
+<div class="row row--txt"><span><span class="t1"><span class="n mutec">1×</span> Limonada suíça</span></span><span class="n t1">R$ 13,90</span></div>
+</div>
+<p class="note">Interfone 42. Se ninguém atender, pode deixar na portaria.</p>
+<div class="lines" style="margin-top: 10px"><span class="lines__l">Subtotal</span><span class="n">R$ 73,70</span><span class="lines__l">Entrega</span><span class="n">R$ 6,90</span><span style="font-weight: 700; border-bottom: 0">Total · a pagar na entrega, Pix</span><span class="n" style="font-weight: 700; border-bottom: 0">R$ 80,60</span></div>
+</div>
+<div class="panel__foot"><button class="btn btn--lg btn--danger">Recusar</button><button class="btn btn--lg btn--pri btn--grow"><span class="ico ico--s i-check"></span>Aceitar pedido</button></div>
+</section>
+</div>
+
+</body>
+</html>

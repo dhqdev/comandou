@@ -1,0 +1,240 @@
+import { CheckCircle2 } from 'lucide-react';
+import { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import './staff-kit.css';
+
+/**
+ * Peças do app da equipe do redesenho de 30/11 (BRIEF seção 5), usadas no celular e no tablet:
+ * linha de lista com o próximo passo, doca de botões presa embaixo, faixa "Precisa de você" e o
+ * painel lateral do tablet (lista + detalhe ao lado). Só tokens `--cm-*`.
+ */
+
+export type RowTone = 'neutral' | 'brand' | 'warning' | 'success' | 'danger';
+
+/**
+ * Linha de lista (64 px no celular, 48 de toque mínimo no tablet): ícone num círculo de 40 px,
+ * título, linha de apoio, valor e o botão do próximo passo **com nome** à direita. Tocar na linha
+ * abre o detalhe; o botão faz a ação sem abrir. `selected`: a linha aberta no painel do tablet
+ * (contorno laranja de 2 px).
+ */
+export function ListRow({
+  icon,
+  tone = 'neutral',
+  title,
+  meta,
+  sub,
+  value,
+  chip,
+  action,
+  onOpen,
+  selected,
+  className = '',
+}: {
+  icon?: ReactNode;
+  tone?: RowTone;
+  title: ReactNode;
+  /** Depois do título, em cinza (ex.: "Delivery"). */
+  meta?: ReactNode;
+  sub?: ReactNode;
+  /** Valor em dinheiro: nunca quebra entre "R$" e o número. */
+  value?: ReactNode;
+  /** Pílula ao lado do valor (ex.: o tempo "5 min"). */
+  chip?: ReactNode;
+  /** O próximo passo (um <Button> com nome). */
+  action?: ReactNode;
+  onOpen?: () => void;
+  selected?: boolean;
+  className?: string;
+}) {
+  const open = onOpen
+    ? {
+        role: 'button' as const,
+        tabIndex: 0,
+        onClick: onOpen,
+        onKeyDown: (e: KeyboardEvent) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onOpen();
+          }
+        },
+      }
+    : {};
+  return (
+    <div
+      className={`cm-row ${onOpen ? 'cm-row--open' : ''} ${className}`}
+      data-selected={selected || undefined}
+      aria-current={selected || undefined}
+      {...open}
+    >
+      {icon && (
+        <span className="cm-row__icon" data-tone={tone} aria-hidden>
+          {icon}
+        </span>
+      )}
+      <span className="cm-row__main">
+        <span className="cm-row__title">
+          {title}
+          {meta && <span className="cm-row__meta"> · {meta}</span>}
+        </span>
+        {sub && <span className="cm-row__sub">{sub}</span>}
+        {(value || chip) && (
+          <span className="cm-row__money">
+            {value && <span className="cm-row__value cm-money">{value}</span>}
+            {chip}
+          </span>
+        )}
+      </span>
+      {action && (
+        // O botão faz a ação sem abrir a linha.
+        <span
+          className="cm-row__action"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          {action}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Pílula de tempo ou situação na linha: cinza, âmbar (12 min) ou vermelho (15 min). */
+export function RowChip({ tone = 'neutral', children }: { tone?: RowTone; children: ReactNode }) {
+  return (
+    <span className="cm-row__chip" data-tone={tone}>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Doca de baixo: até 3 botões presos acima da barra de abas (ou no pé, quando a tela não tem
+ * abas), com o fundo esmaecendo por trás; o primário por último.
+ */
+export function Dock({ children, end }: { children: ReactNode; end?: boolean }) {
+  return (
+    <div className="cm-dock" data-end={end || undefined}>
+      <div className="cm-dock__row">{children}</div>
+    </div>
+  );
+}
+
+export interface NeedItem {
+  key: string;
+  icon: ReactNode;
+  /** Âmbar chamado e conta, verde Pix, vermelho atraso, cinza pedido. */
+  tone: RowTone;
+  title: ReactNode;
+  sub?: ReactNode;
+  /** O botão que resolve (um por linha). */
+  action: ReactNode;
+}
+
+/**
+ * "Precisa de você": a fila do que pede ação agora, do mais urgente ao menos, um botão por
+ * linha. O item resolvido some; sem nada, "Tudo em dia".
+ */
+export function NeedsYou({
+  items,
+  title = 'Precisa de você',
+  empty = 'Tudo em dia',
+}: {
+  items: NeedItem[];
+  title?: string;
+  empty?: string;
+}) {
+  return (
+    <section className="cm-needs" aria-label={title}>
+      <h2 className="cm-needs__title">
+        {title}
+        {items.length > 0 && <span className="cm-needs__count">{items.length}</span>}
+      </h2>
+      {items.length === 0 ? (
+        <p className="cm-needs__empty">
+          <CheckCircle2 size={18} aria-hidden /> {empty}
+        </p>
+      ) : (
+        <div className="cm-needs__list">
+          {items.map((it) => (
+            <div key={it.key} className="cm-needs__item">
+              <span className="cm-row__icon" data-tone={it.tone} aria-hidden>
+                {it.icon}
+              </span>
+              <span className="cm-row__main">
+                <span className="cm-row__title">{it.title}</span>
+                {it.sub && <span className="cm-row__sub">{it.sub}</span>}
+              </span>
+              <span className="cm-row__action">{it.action}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Lista com o detalhe ao lado (tablet): a lista à esquerda e o painel à direita, sem cobrir a
+ * lista. O painel troca o conteúdo na hora (sem animação). No celular e no tablet em pé estreito
+ * o painel vira folha (quem usa decide; aqui só a grade).
+ */
+export function SplitView({
+  list,
+  panel,
+  listWidth = 432,
+  className = '',
+}: {
+  list: ReactNode;
+  panel: ReactNode;
+  /** Largura da lista em px (Pedidos 432, Cardápio 208 + itens…). */
+  listWidth?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`cm-split ${className}`}
+      style={{ '--cm-split-list': `${listWidth}px` } as CSSProperties}
+    >
+      <div className="cm-split__list">{list}</div>
+      {panel}
+    </div>
+  );
+}
+
+/** Painel lateral do tablet: cabeçalho, corpo que rola e pé preso com os botões. */
+export function DetailPanel({
+  title,
+  subtitle,
+  actions,
+  footer,
+  children,
+  label,
+  className = '',
+  role,
+}: {
+  className?: string;
+  /** "dialog" quando o painel faz o papel de uma janela ao lado (não modal). */
+  role?: 'dialog' | 'region';
+  title: ReactNode;
+  subtitle?: ReactNode;
+  /** Até duas ações à direita do título (ex.: Mais ações). */
+  actions?: ReactNode;
+  footer?: ReactNode;
+  children: ReactNode;
+  /** Rótulo acessível (o título em texto). */
+  label?: string;
+}) {
+  return (
+    <aside className={`cm-panel ${className}`} aria-label={label} role={role}>
+      <header className="cm-panel__head">
+        <div className="cm-panel__titles">
+          <h2 className="cm-panel__title">{title}</h2>
+          {subtitle && <p className="cm-panel__sub">{subtitle}</p>}
+        </div>
+        {actions && <div className="cm-panel__actions">{actions}</div>}
+      </header>
+      <div className="cm-panel__body">{children}</div>
+      {footer && <footer className="cm-panel__foot">{footer}</footer>}
+    </aside>
+  );
+}

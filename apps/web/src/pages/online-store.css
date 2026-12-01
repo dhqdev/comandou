@@ -468,3 +468,55 @@
   padding-top: var(--cm-space-3);
   border-top: 1px solid var(--cm-border);
 }
+
+/* =============================================================== Situação da loja (30/11)
+ * No topo: Aberta/Fechada, Aceitar sozinho e o link para copiar. No notebook em uma linha. */
+.os-status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1px;
+  margin-bottom: 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-border);
+  overflow: hidden;
+}
+.os-status__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 14px;
+  background: var(--cm-surface);
+}
+.os-status__main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.os-status__main small {
+  color: var(--cm-text-muted);
+}
+.os-status__url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.os-status__dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--cm-text-faint, #9ca3af);
+}
+.os-status[data-open='true'] .os-status__dot {
+  background: var(--cm-success-500, #16a34a);
+}
+@media (max-width: 640px) {
+  .os-status {
+    grid-template-columns: 1fr;
+  }
+  .os-head__tools .cm-btn:not(.cm-btn--primary) {
+    display: none;
+  }
+}

@@ -1,5 +1,14 @@
 import { expect, Page, test } from '@playwright/test';
-import { nav, settled, enterPanel, expectNoHorizontalScroll } from './nav';
+import {
+  nav,
+  settled,
+  enterPanel,
+  expectNoHorizontalScroll,
+  isPhone,
+  openBag,
+  openNewSale,
+  sendSale,
+} from './nav';
 
 /**
  * Fluxo da Etapa 3 no navegador: cadastros → adicionais → caixa → venda com variação →
@@ -39,7 +48,9 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   const tag = `${info.project.name.slice(0, 1)}${Date.now().toString(36).slice(-5)}`;
   await login(page);
   // Sinal da conexão no topo: tempo real ligado.
-  await expect(page.locator('.conn-signal[data-live]')).toBeVisible();
+  // No celular a tela Hoje tem o próprio topo (o sinal fica no topo das outras telas).
+  if (isPhone(page)) await expect(page.locator('.conn-signal[data-live]')).toBeAttached();
+  else await expect(page.locator('.conn-signal[data-live]')).toBeVisible();
 
   // Salão: mesa criada no editor visual
   await nav(page, 'Salão');
@@ -103,11 +114,13 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   await dialog.getByLabel(/Fundo de troco/).fill('100,00');
   await dialog.getByRole('button', { name: 'Abrir caixa' }).click();
   await expect(page.getByText(/^Aberto em /)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Linha do tempo do caixa' })).toBeVisible();
+  // Celular (redesenho de 30/11): a gaveta primeiro; a linha do tempo fica no "Ver todos".
+  if (isPhone(page)) await expect(page.locator('.ccx')).toBeVisible();
+  else await expect(page.getByRole('heading', { name: 'Linha do tempo do caixa' })).toBeVisible();
 
   // PDV: venda de balcão com variação, pagamento em dinheiro com troco
   await nav(page, 'PDV');
-  await page.getByRole('button', { name: /Nova venda/ }).click();
+  await openNewSale(page);
   dialog = page.getByRole('dialog', { name: 'Nova venda' });
   await dialog.getByLabel('Buscar produto').fill(product);
   await dialog.getByRole('button', { name: new RegExp(product) }).click();
@@ -117,22 +130,34 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
     .check();
   await page
     .getByRole('group', { name: `Opções de ${product}` })
-    .getByRole('button', { name: 'Adicionar' })
+    .getByRole('button', { name: /^Adicionar/ })
     .click();
   await expect(dialog.locator('.totals__grand').last()).toHaveText('R$ 28,50');
   await shot(page, info.project.name, 'nova-venda');
-  await dialog.getByRole('button', { name: 'Enviar pedido' }).click();
+  await sendSale(page);
   const created = page.getByText(/Pedido #\d+ criado/);
   await expect(created).toBeVisible();
   const num = (await created.textContent())!.match(/#(\d+)/)![1];
-  // Cartão compacto: número, valor e cliente (os itens aparecem no modo "Completo").
-  const card = page.locator('.hcard', {
-    has: page.getByRole('button', { name: `Abrir pedido ${num}`, exact: true }),
-  });
-  await expect(card).toContainText('R$ 28,50');
-  await shot(page, info.project.name, 'pdv-kanban');
-
-  await card.getByRole('button', { name: /Abrir pedido/ }).click();
+  if (isPhone(page)) {
+    // Celular: o pedido da equipe vai direto para a Produção; abre pela lista de Pedidos e o
+    // "Mais ações" da folha leva à janela completa do pedido.
+    await nav(page, 'Pedidos');
+    await page.getByRole('tab', { name: /^Produção/ }).click();
+    const row = page.locator('.onow__list .cm-row', { hasText: `#${num}` });
+    await expect(row).toContainText('R$ 28,50');
+    await shot(page, info.project.name, 'pedidos');
+    await row.click();
+    await settled(page);
+    await page.getByRole('button', { name: 'Mais ações' }).click();
+  } else {
+    // Cartão compacto: número, valor e cliente (os itens aparecem no modo "Completo").
+    const card = page.locator('.hcard', {
+      has: page.getByRole('button', { name: `Abrir pedido ${num}`, exact: true }),
+    });
+    await expect(card).toContainText('R$ 28,50');
+    await shot(page, info.project.name, 'pdv-kanban');
+    await card.getByRole('button', { name: /Abrir pedido/ }).click();
+  }
   dialog = page.getByRole('dialog').filter({ hasText: /Pedido #/ });
   // Fechar conta: painel lateral com taxa, frete, desconto e os meios de pagamento.
   await dialog.getByRole('button', { name: 'Fechar conta' }).click();
@@ -155,6 +180,12 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   await nav(page, 'Cozinha');
   const kcard = page.locator('.kds-card', { hasText: product }).first();
   await kcard.getByRole('button', { name: `${product}: iniciar` }).click();
+  // No celular a cozinha mostra uma etapa por vez (redesenho de 30/11).
+  if (isPhone(page))
+    await page
+      .getByRole('tablist', { name: 'Etapa da cozinha' })
+      .getByRole('tab', { name: /Preparando/ })
+      .click();
   await expect(
     page.locator('section[aria-label="Preparando"] .kds-card', { hasText: product }),
   ).toBeVisible();
@@ -164,6 +195,11 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
     .first()
     .getByRole('button', { name: `${product}: pronto` })
     .click();
+  if (isPhone(page))
+    await page
+      .getByRole('tablist', { name: 'Etapa da cozinha' })
+      .getByRole('tab', { name: /Prontos/ })
+      .click();
   await expect(
     page.locator('section[aria-label="Pronto"] .kds-card', { hasText: product }),
   ).toBeVisible();
@@ -183,10 +219,12 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
     .check();
   await page
     .getByRole('group', { name: `Opções de ${product}` })
-    .getByRole('button', { name: 'Adicionar' })
+    .getByRole('button', { name: /^Adicionar/ })
     .click();
+  // No celular os itens ficam na sacola (folha).
+  await openBag(page);
   await sale.getByRole('button', { name: 'Aumentar' }).click();
-  await sale.getByRole('button', { name: 'Enviar pedido' }).click();
+  await sendSale(page);
   await expect(sale).toBeHidden();
   await page.getByRole('button', { name: `Mesa M${tag} ocupada` }).click();
   dialog = page.getByRole('dialog').filter({ hasText: `Mesa M${tag}` });
@@ -225,7 +263,8 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   // Caixa: sangria e fechamento com diferença (exige observação)
   await nav(page, 'Caixa');
   await pickTerminal(page, tag);
-  await expect(page.locator('.cash-table tr[data-kind="sale"]').first()).toBeVisible();
+  if (isPhone(page)) await expect(page.locator('.ccx__moves li').first()).toContainText('Venda');
+  else await expect(page.locator('.cash-table tr[data-kind="sale"]').first()).toBeVisible();
   await shot(page, info.project.name, 'caixa-linha-do-tempo');
   await page.getByRole('button', { name: 'Sangria' }).click();
   dialog = page.getByRole('dialog').filter({ hasText: 'Sangria' });
@@ -233,9 +272,11 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   await dialog.getByLabel('Motivo').fill('cofre');
   await dialog.getByRole('button', { name: 'Registrar' }).click();
   // 100 + 28,50 (dinheiro) − 10 = 118,50
-  await expect(page.locator('.cash-kpi', { hasText: 'Dinheiro esperado' })).toContainText(
-    'R$ 118,50',
-  );
+  if (isPhone(page)) await expect(page.locator('.ccx__big')).toContainText('R$ 118,50');
+  else
+    await expect(page.locator('.cash-kpi', { hasText: 'Dinheiro esperado' })).toContainText(
+      'R$ 118,50',
+    );
   await page.getByRole('button', { name: 'Fechar caixa' }).click();
   dialog = page.getByRole('dialog').filter({ hasText: 'Fechamento conferido' });
   // "Confirmar valores esperados" preenche o contado; depois a pessoa corrige o que não bateu.

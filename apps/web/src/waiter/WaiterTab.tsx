@@ -1,5 +1,5 @@
 import { fromCents, splitCents, toCents, qtyLabel } from '@comandou/shared';
-import { ArrowRightLeft, BellRing, Check, Plus, Undo2 } from 'lucide-react';
+import { ArrowRightLeft, BellRing, Check, MoreHorizontal, Plus, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
@@ -173,6 +173,27 @@ export function WaiterTab() {
                       <Badge tone={STATUS_TONE[o.status]}>{ORDER_STATUS_LABELS[o.status]}</Badge>
                     )}
                     <strong className="wt-ticket__total">{brl(o.total)}</strong>
+                    {/* Redesenho de 30/11: "Pedir cancelamento" sai do meio e vai para o menu "…". */}
+                    {open && o.status !== 'cancel_requested' && CAN_ASK_CANCEL.has(o.status) && (
+                      <details className="wt-more">
+                        <summary aria-label={`Mais ações do pedido ${o.number}`} title="Mais ações">
+                          <MoreHorizontal size={18} aria-hidden />
+                        </summary>
+                        <div className="wt-more__menu" role="menu">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={(e) => {
+                              const d = e.currentTarget.closest('details');
+                              if (d) d.open = false;
+                              setCancelOf(o);
+                            }}
+                          >
+                            <Undo2 size={16} aria-hidden /> Pedir cancelamento
+                          </button>
+                        </div>
+                      </details>
+                    )}
                   </header>
                   <ul className="wt-ticket__items">
                     {o.items.map((i) => (
@@ -201,17 +222,10 @@ export function WaiterTab() {
                       <Check size={18} aria-hidden /> Entreguei na mesa
                     </button>
                   )}
-                  {o.status === 'cancel_requested' ? (
+                  {o.status === 'cancel_requested' && (
                     <p className="wt-ticket__note">
                       Cancelamento pedido: {o.cancelReason}. Aguardando o caixa.
                     </p>
-                  ) : (
-                    open &&
-                    CAN_ASK_CANCEL.has(o.status) && (
-                      <button type="button" className="wt-link-btn" onClick={() => setCancelOf(o)}>
-                        <Undo2 size={14} /> Pedir cancelamento
-                      </button>
-                    )
                   )}
                 </article>
               ))}

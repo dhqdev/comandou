@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>App do garçom</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.tabs--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mo{padding:12px 14px}
+.mo__h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.mo__v{margin-left:auto;font-size:15px;line-height:21px;font-weight:600}
+.mo__l{display:flex;align-items:center;gap:8px;font-size:14px;line-height:24px}
+.mo__l .n{color:var(--text2);min-width:20px}
+.mo__l .pill{margin-left:auto}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header class="top top--in"><a class="ib" href="#" aria-label="Voltar para as mesas"><span class="ico i-chevron-left"></span></a><h1 class="top__t">Mesa 2</h1><button class="ib" aria-label="Mais opções da mesa"><span class="ico i-ellipsis"></span></button></header>
+<p class="top__sub">Comanda 52 · 4 pessoas · aberta às 19:36</p>
+
+<div class="ban ban--ok mx" style="margin-top: 12px"><span class="ico ico--m i-hand-platter"></span><span class="grow"><b>3 itens prontos para levar</b><span>Do pedido #18595, saíram agora</span></span><button class="btn btn--sm">Levei</button></div>
+
+<div class="card pad mx" style="margin-top: 10px; display: flex; align-items: flex-end; justify-content: space-between">
+<div><span class="t2">Falta pagar</span><span class="big n" style="display: block; white-space: nowrap">R$ 232,43</span></div>
+<span class="t2 n" style="text-align: right">Consumo R$&nbsp;211,30<br>Taxa R$&nbsp;21,13 · pago R$&nbsp;0,00</span>
+</div>
+
+<div class="sec" style="padding-top: 16px"><h2 class="sec__t">Pedidos da mesa</h2>
+<div class="list">
+<div class="mo">
+<div class="mo__h"><span class="t1 n">#18595 · 20:28</span><span class="pill" data-s="brand">Pronto</span><span class="mo__v n">R$ 108,70</span></div>
+<span class="mo__l"><span class="n">1×</span>Egg bacon · bem passado</span>
+<span class="mo__l"><span class="n">1×</span>Picanha trufado · mal passado</span>
+<span class="mo__l"><span class="n">1×</span>Limonada da casa</span>
+</div>
+<div class="mo">
+<div class="mo__h"><span class="t1 n">#18592 · 19:40</span><span class="pill" data-s="ok">Na mesa</span><span class="mo__v n">R$ 102,60</span></div>
+<span class="mo__l"><span class="n">1×</span>Fumaça (o da casa) · ao ponto</span>
+<span class="mo__l"><span class="n">1×</span>Onion rings</span>
+<span class="mo__l"><span class="n">2×</span>Limonada suíça</span>
+</div>
+</div>
+</div>
+
+<div class="dock" style="bottom: 94px"><button class="btn btn--lg"><span class="ico ico--s i-receipt"></span>Pediu a conta</button><button class="btn btn--lg btn--pri btn--grow"><span class="ico ico--s i-plus-b"></span>Adicionar itens</button></div>
+
+<div class="fade"></div>
+<nav class="tabs tabs--4" aria-label="Abas do garçom">
+<a class="tab" href="#" aria-current="page"><span class="tab__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Mesas</a>
+<a class="tab" href="#"><span class="tab__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">3</span></span>Meus pedidos</a>
+<a class="tab" href="#"><span class="tab__ic"><span class="ico i-messages-square"></span></span>Chat</a>
+<a class="tab" href="#"><span class="tab__ic"><span class="ico i-user"></span></span>Perfil</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

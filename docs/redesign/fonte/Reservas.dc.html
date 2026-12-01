@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Reservas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="kit/comandou.css">
+<link rel="stylesheet" href="kit/icons.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wk>button{height:64px;border:0;border-radius:14px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
+.wk small{font-size:12px;line-height:16px;color:var(--text2)}
+.wk b{font-size:17px;line-height:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.wk i{font-style:normal;font-size:11px;line-height:14px;font-weight:600;color:var(--text3)}
+.wk>button[aria-selected="true"]{background:var(--chip);color:var(--onchip)}
+.wk>button[aria-selected="true"] small,.wk>button[aria-selected="true"] i{color:var(--onchip)}
+.rs{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 12px 12px 14px;min-height:72px;position:relative}
+.rs__h{font-size:16px;line-height:22px;font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="cm" data-theme="{{tema}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+
+<header class="top top--in"><a class="ib" href="Menu.dc.html" aria-label="Voltar para o Menu"><span class="ico i-chevron-left"></span></a><h1 class="top__t">Reservas</h1><button class="ib" aria-label="Pesquisar reserva"><span class="ico i-search"></span></button></header>
+
+<div class="wk mx" role="tablist" aria-label="Dias da semana" style="margin-top: 12px">
+<button role="tab" aria-selected="true"><small>seg</small><b>30</b><i>4</i></button>
+<button role="tab"><small>ter</small><b>1</b><i>2</i></button>
+<button role="tab"><small>qua</small><b>2</b><i>3</i></button>
+<button role="tab"><small>qui</small><b>3</b><i>5</i></button>
+<button role="tab"><small>sex</small><b>4</b><i>9</i></button>
+<button role="tab"><small>sáb</small><b>5</b><i>12</i></button>
+<button role="tab"><small>dom</small><b>6</b><i>6</i></button>
+</div>
+
+<p class="t2 n" style="margin: 14px 16px 0">Hoje · 4 reservas · 20 pessoas</p>
+<div class="chips" role="tablist" aria-label="Situação" style="margin-top: 10px">
+<button class="chip chip--s" role="tab" aria-selected="true">Todas <span class="n">4</span></button>
+<button class="chip chip--s" role="tab">Aguardando <span class="n">1</span></button>
+<button class="chip chip--s" role="tab">Confirmadas <span class="n">2</span></button>
+<button class="chip chip--s" role="tab">Chegou <span class="n">1</span></button>
+</div>
+
+<div class="list mx" style="margin-top: 12px">
+<div class="rs"><span class="rs__h">20:00</span><span class="grow"><span class="t1 ell">Família Rocha</span><span class="t2 ell">6 pessoas · Mesa 5 · aniversário</span></span><span class="pill" data-s="ok">Chegou</span></div>
+<div class="rs"><span class="rs__h">20:30</span><span class="grow"><span class="t1 ell">Camila Duarte</span><span class="t2 ell">2 pessoas · Mesa 8 · encontro</span></span><span class="pill">Confirmada</span></div>
+<div class="rs"><span class="rs__h">21:00</span><span class="grow"><span class="t1 ell">Ricardo Lima</span><span class="t2 ell">4 pessoas · sem mesa · pelo cardápio</span></span><button class="btn btn--ink" style="position: relative; z-index: 1"><span class="ico ico--s i-check"></span>Confirmar</button></div>
+<div class="rs"><span class="rs__h">21:30</span><span class="grow"><span class="t1 ell">Equipe Vortex</span><span class="t2 ell">8 pessoas · Mesas 11 e 12 · negócios</span></span><span class="pill">Confirmada</span></div>
+</div>
+
+<div class="card mx" style="margin-top: 12px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px"><span class="grow"><span class="t1">Reservas pelo cardápio</span><span class="t2">Ligadas · a equipe confirma</span></span><button class="btn btn--ghost"><span class="ico ico--s i-link"></span>Copiar link</button></div>
+
+<button class="fab"><span class="ico i-plus-b"></span>Nova reserva</button>
+<div class="fade fade--low"></div>
+<nav class="tabs" aria-label="Abas">
+<a class="tab" href="Hoje.dc.html"><span class="tab__ic"><span class="ico i-house"></span></span>Hoje</a>
+<a class="tab" href="Pedidos.dc.html"><span class="tab__ic"><span class="ico i-clipboard-list"></span><span class="tab__n n">2</span></span>Pedidos</a>
+<a class="tab tab--sell" href="NovaVenda.dc.html"><span class="tab__sell"><span class="ico i-plus-b"></span></span>Vender</a>
+<a class="tab" href="Salao.dc.html"><span class="tab__ic"><span class="ico i-layout-grid"></span><span class="tab__d"></span></span>Salão</a>
+<a class="tab" href="Menu.dc.html" aria-current="page"><span class="tab__ic"><span class="ico i-menu"></span></span>Menu</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { tema: this.props.tema ?? 'claro' };
+  }
+}
+</script>
+</body>
+</html>

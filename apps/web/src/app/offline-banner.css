@@ -7,6 +7,38 @@
 .offline-sync__text svg {
   vertical-align: -2px;
 }
+.offline-sync__text[data-short] {
+  display: none;
+}
+/* Celular (redesenho de 30/11): faixa de 30 px no topo, uma linha, frase curta. A lógica do modo
+   offline (lib/offline.ts) não muda; só a forma. */
+@media (max-width: 640px) {
+  .offline-sync {
+    flex-wrap: nowrap;
+    min-height: 30px;
+    padding-block: 0 !important;
+    font-size: 13px;
+    line-height: 30px;
+    justify-content: center;
+  }
+  .offline-sync__text[data-long] {
+    display: none;
+  }
+  .offline-sync__text[data-short] {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .offline-sync__text svg {
+    margin-right: 4px;
+  }
+  .offline-sync__link {
+    flex: none;
+    min-height: 30px;
+  }
+}
 .offline-sync__link {
   background: none;
   border: 0;

@@ -54,6 +54,12 @@
   --cm-warning-bg: #fff6e0;
   --cm-danger: #d0312d;
   --cm-danger-bg: #fdefee;
+  /* Cores de série dos gráficos (ordem fixa: Pix, Crédito, Débito, Dinheiro), conferidas para
+     daltonismo no claro e no escuro. Não use cor de status (verde, âmbar, vermelho) como série. */
+  --cm-series-1: #00b894;
+  --cm-series-2: #257de0;
+  --cm-series-3: #ee7fac;
+  --cm-series-4: #6a4ce2;
 
   /* Tons de apoio (suaves, para diferenciar ações e dados sem competir com o laranja da loja):
      ícone na cor e fundo/contorno com color-mix bem fraco. Uso: atributo data-hue (ops.css). */
@@ -339,6 +345,10 @@ html.cm-kb-open {
   --cm-success-bg: #1b3530;
   --cm-warning-bg: #3a3123;
   --cm-danger-bg: #3d2530;
+  --cm-series-1: #00a888;
+  --cm-series-2: #338ced;
+  --cm-series-3: #e24d8b;
+  --cm-series-4: #9887ef;
   --cm-tint-blue: #7ea6f2;
   --cm-tint-violet: #ab98f0;
   --cm-tint-teal: #4cc0b3;
@@ -424,6 +434,10 @@ html.cm-kb-open {
     --cm-success-bg: #1b3530;
     --cm-warning-bg: #3a3123;
     --cm-danger-bg: #3d2530;
+    --cm-series-1: #00a888;
+    --cm-series-2: #338ced;
+    --cm-series-3: #e24d8b;
+    --cm-series-4: #9887ef;
     --cm-tint-blue: #7ea6f2;
     --cm-tint-violet: #ab98f0;
     --cm-tint-teal: #4cc0b3;

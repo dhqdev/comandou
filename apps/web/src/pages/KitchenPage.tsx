@@ -42,6 +42,9 @@ import {
   EmptyState,
   ItemThumb,
   Modal,
+  PHONE_MQ,
+  Segmented,
+  useMedia,
   Sheet,
   switchTheme,
   useTheme,
@@ -194,6 +197,8 @@ export function KitchenPage({
   const [channel, setChannel] = useState<OrderChannel | 'all'>('all');
   const [choosing, setChoosing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const phone = useMedia(PHONE_MQ);
+  const [stage, setStage] = useState<ColKey | null>(null);
 
   const display = config?.display ?? DEFAULT_KITCHEN_DISPLAY;
   const kitchens = useMemo(() => config?.kitchens ?? [], [config]);
@@ -450,6 +455,9 @@ export function KitchenPage({
             : []),
         ];
 
+  // Celular: a etapa escolhida, ou a primeira com pedido.
+  const phoneCol: ColKey = stage ?? columns.find((c) => c.list.length > 0)?.key ?? columns[0]!.key;
+
   return (
     <div
       className="kds-root"
@@ -552,8 +560,29 @@ export function KitchenPage({
         <Skeleton variant="board" />
       ) : (
         <div className="kds" data-cols={columns.length}>
+          {/* Celular (redesenho de 30/11): uma etapa por vez, com o número de cada uma. */}
+          {phone && columns.length > 1 && (
+            <Segmented<ColKey>
+              label="Etapa da cozinha"
+              block
+              className="kds-phone__seg"
+              value={phoneCol}
+              onChange={setStage}
+              options={columns.map((c) => ({
+                value: c.key,
+                label: c.key === 'todo' ? 'A fazer' : c.key === 'done' ? 'Prontos' : c.label,
+                count: c.list.length,
+              }))}
+            />
+          )}
           {columns.map((c) => (
-            <section key={c.key} className="kds__col" data-col={c.key} aria-label={c.label}>
+            <section
+              key={c.key}
+              className="kds__col"
+              data-col={c.key}
+              aria-label={c.label}
+              data-off={(phone && columns.length > 1 && c.key !== phoneCol) || undefined}
+            >
               <h2 className="kds__head">
                 <span className="kds__head-icon" aria-hidden>
                   {c.icon}
@@ -570,9 +599,10 @@ export function KitchenPage({
                     title={c.key === 'done' ? 'Nada pronto ainda' : 'Nenhum pedido aqui'}
                   />
                 )}
-                {c.list.map((o) => (
+                {c.list.map((o, idx) => (
                   <OrderCard
                     key={o.id}
+                    lead={idx === 0}
                     o={o}
                     col={colOf(o)}
                     level={levelOf(o)}
@@ -687,11 +717,14 @@ function OrderCard({
   canOperate,
   canReopen,
   busy,
+  lead,
   onItem,
   onReopen,
   onBump,
   onPrint,
 }: {
+  /** O mais antigo da coluna: leva o botão principal (os outros ficam com o comum). */
+  lead?: boolean;
   o: BoardOrder;
   col: ColKey;
   level: Level;
@@ -789,6 +822,7 @@ function OrderCard({
           {allPending ? (
             <Button
               block
+              variant={lead ? 'primary' : 'secondary'}
               icon={<Play size={16} />}
               disabled={busy}
               onClick={() => onBump('preparing')}
@@ -798,7 +832,7 @@ function OrderCard({
           ) : null}
           <Button
             block
-            variant={allPending ? 'secondary' : 'primary'}
+            variant={allPending || !lead ? 'secondary' : 'primary'}
             icon={<Check size={16} />}
             disabled={busy}
             onClick={() => onBump('ready')}

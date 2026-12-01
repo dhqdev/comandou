@@ -6,6 +6,7 @@ import {
   PanelLeft,
   PanelLeftClose,
   PanelLeftDashed,
+  Plus,
   X,
 } from 'lucide-react';
 import {
@@ -20,7 +21,10 @@ import {
   useState,
 } from 'react';
 import { matchPath, NavLink, useLocation, useNavigate } from 'react-router';
+import { useBackCloses } from './back-closes';
+import { useDevice } from './devices';
 import { useGlider } from './glider';
+import { useScreenStack } from './screen-stack';
 import { canAnimate, useLiquidDialog } from './liquid';
 import { fitRail } from './rail-fit';
 import { inViewTransition } from './transition';
@@ -70,6 +74,8 @@ export interface FrameLink {
   /** Outro endereço que também acende o link (ex.: o cadastro do item acende "Itens"). */
   also?: string | string[];
   badge?: ReactNode;
+  /** Linha curta embaixo do nome no bloco da tela Menu (ex.: "NFC-e e NF-e"). */
+  hint?: string;
 }
 export interface FrameItem {
   key: string;
@@ -100,6 +106,10 @@ export interface FrameItem {
   section?: string;
   /** Menu largo: troca o rótulo por nome + linha miúda (ex.: a conta mostra quem está usando). */
   profile?: { name: string; detail?: string };
+  /** Linha curta embaixo do nome no bloco da tela Menu. */
+  hint?: string;
+  /** Grupo de telas (Gestão, Sistema): na tela Menu vira uma seção com as telas em blocos. */
+  group?: boolean;
 }
 
 /**
@@ -168,7 +178,26 @@ export function AppFrame({
   linksTitle = 'Telas',
   menuBySection = false,
   account,
+  sell,
+  trail,
+  menuLabel = 'Mais',
+  onTabHold,
+  menuAreas,
 }: {
+  /**
+   * Vender (redesenho de 30/11): no celular, o botão laranja no meio das abas; no tablet, o botão
+   * laranja no alto do trilho. Abre a nova venda por cima de qualquer tela. Sem ele (quem não
+   * vende), as abas ficam como antes.
+   */
+  sell?: { label: string; onClick: () => void };
+  /** Tablet: chaves dos itens do trilho de 88 px (o resto mora na tela do Menu). */
+  trail?: string[];
+  /** Nome da última aba (a tela /mais). */
+  menuLabel?: string;
+  /** Segurar uma aba que a pessoa pode trocar (as do meio): abre a escolha de outra. */
+  onTabHold?: (key: string) => void;
+  /** Tela Menu em áreas (app da equipe): "Suas abas" e o Trocar. */
+  menuAreas?: { tabs: string; onChangeTabs?: () => void };
   /** Topo da barra lateral (logo). */
   brand: ReactNode;
   /** Logo pequeno do topo no celular. */
@@ -273,7 +302,8 @@ export function AppFrame({
   const [flySlide, setFlySlide] = useState(false);
   const rail = { ref: useRef<HTMLDivElement>(null) };
   const tabbar = useGlider<HTMLElement>({
-    selector: '.cm-tabbar__item.is-active',
+    // A pílula fica só atrás do ícone (redesenho de 30/11), não na aba inteira.
+    selector: '.cm-tabbar__item.is-active .cm-tabbar__icon',
   });
   const panel = useRef<HTMLDivElement>(null);
   const all = [...items, ...footer];
@@ -281,7 +311,7 @@ export function AppFrame({
   // Celular: a última aba ("Mais") é uma tela, com a conta no topo e as outras telas em blocos.
   const onMenu = pathname === FRAME_MENU_PATH;
   const where = onMenu
-    ? { label: 'Mais', icon: <MoreIcon />, order: -1 }
+    ? { label: menuLabel, icon: <MoreIcon />, order: -1 }
     : currentScreen(pathname, all);
   // Direção da troca de tela: indo para um item mais à direita/abaixo no menu, o conteúdo
   // entra deslizando da direita; voltando, da esquerda (como trocar de aba no celular).
@@ -296,18 +326,34 @@ export function AppFrame({
   if (vtFor.current.key !== contentKey) vtFor.current = { key: contentKey, vt: inViewTransition() };
   // Celular: tela que não está nas abas de baixo (aberta pelo "Mais") ganha a seta de voltar no topo.
   const navigate = useNavigate();
-  const onTabScreen = all.some((i) => tabs.includes(i.key) && itemActive(pathname, i));
+  const device = useDevice();
+  // No tablet, o que fica à vista é o trilho; no celular, as abas de baixo.
+  const shown = device === 'tablet' && trail ? trail : tabs;
+  const isTabPath = (p: string) =>
+    p === FRAME_MENU_PATH || all.some((i) => shown.includes(i.key) && itemActive(p, i));
+  const onTabScreen = all.some((i) => shown.includes(i.key) && itemActive(pathname, i));
   const onTab = onMenu || onTabScreen;
   const goBack = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
     else navigate(FRAME_MENU_PATH);
   };
+  const frameEl = useRef<HTMLDivElement>(null);
+  // Telas de dentro entram da direita e voltam pela direita (só no celular); a rolagem de cada
+  // tela fica guardada em todos os tamanhos (screen-stack.ts).
+  useScreenStack({
+    frame: frameEl,
+    panel,
+    enabled: device === 'phone',
+    isInner: (p) => !isTabPath(p),
+    pathname,
+    onBack: goBack,
+  });
   const [scrolled, setScrolled] = useState(false);
 
-  // Trocou de tela: fecha menus e volta o painel ao topo. Antes de pintar (layout effect): com
-  // useEffect a tela nova aparecia na altura em que a anterior estava rolada e depois pulava
-  // para cima.
+  // Trocou de tela: fecha menus. A rolagem (topo na ida, a guardada na volta) é da pilha de telas
+  // (useScreenStack), antes de pintar: com useEffect a tela nova aparecia na altura em que a
+  // anterior estava rolada e depois pulava.
   useLayoutEffect(() => {
     setFly(null);
     setFlyTop(null);
@@ -315,7 +361,6 @@ export function AppFrame({
     setSheet(null);
     const g = groupOf(pathname);
     if (g) setGroup(g);
-    panel.current?.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
@@ -584,7 +629,10 @@ export function AppFrame({
 
   return (
     <div
+      ref={frameEl}
       className={`cm-frame ${className}`}
+      data-inner={!onTab || undefined}
+      data-trail={trail ? '' : undefined}
       data-rail={expanded ? 'wide' : 'narrow'}
       data-rail-mode={mode}
       data-pinned={wide || undefined}
@@ -649,6 +697,17 @@ export function AppFrame({
         </nav>
         {footer.length > 0 && <div className="cm-rail__foot">{footer.map(railItem)}</div>}
       </aside>
+
+      {trail && (
+        <TabletTrail
+          brand={brandCompact ?? brand}
+          items={trail.map((k) => all.find((i) => i.key === k)).filter((i): i is FrameItem => !!i)}
+          pathname={pathname}
+          onMenu={onMenu || (!onTabScreen && device === 'tablet')}
+          menuLabel={menuLabel}
+          sell={sell}
+        />
+      )}
 
       {flyItem && (
         <div
@@ -717,8 +776,10 @@ export function AppFrame({
         >
           {onMenu ? (
             <FrameMenu
-              items={items.filter((i) => !tabs.includes(i.key))}
-              footer={footer.filter((i) => !tabs.includes(i.key))}
+              items={items.filter((i) => !shown.includes(i.key))}
+              footer={footer.filter((i) => !shown.includes(i.key))}
+              title={menuLabel}
+              areas={menuAreas}
               account={account}
               actions={moreActions}
               actionsTitle={moreActionsTitle}
@@ -731,12 +792,18 @@ export function AppFrame({
         </main>
       </div>
 
-      <nav className="cm-tabbar cm-glide" aria-label="Navegação" ref={tabbar.ref}>
+      <nav
+        className="cm-tabbar cm-glide"
+        aria-label="Navegação"
+        ref={tabbar.ref}
+        data-sell={sell ? '' : undefined}
+      >
         {tabs
           .map((k) => all.find((i) => i.key === k))
           .filter((i): i is FrameItem => !!i)
-          .map((it) => {
+          .flatMap((it, idx) => {
             const active = itemActive(pathname, it) || sheet === it.key;
+            const label = it.short ?? it.label;
             const inner = (
               <>
                 <span className="cm-tabbar__icon">
@@ -749,17 +816,21 @@ export function AppFrame({
                     it.dot && <span className="cm-rail__dot" aria-hidden />
                   )}
                 </span>
-                <span className="cm-tabbar__label">{it.short ?? it.label}</span>
+                <span className="cm-tabbar__label">{label}</span>
+                {!!it.count && <span className="cm-sr-only">, {it.count}</span>}
               </>
             );
-            return it.to ? (
+            // As abas do meio são da pessoa: segurar abre a escolha de outra (a primeira, Hoje, fica).
+            const hold = onTabHold && idx > 0 ? holdHandlers(() => onTabHold(it.key)) : {};
+            const node = it.to ? (
               <NavLink
                 key={it.key}
                 to={it.to}
                 end={it.end ?? it.to === '/'}
-                aria-label={it.label}
+                aria-label={label}
                 data-tour-key={it.key}
                 className={`cm-tabbar__item ${active ? 'is-active' : ''}`}
+                {...hold}
               >
                 {inner}
               </NavLink>
@@ -770,10 +841,29 @@ export function AppFrame({
                 data-tour-key={it.key}
                 className={`cm-tabbar__item ${active ? 'is-active' : ''}`}
                 onClick={() => (it.children || it.panel ? setSheet(it.key) : it.onClick?.())}
+                {...hold}
               >
                 {inner}
               </button>
             );
+            // Vender fica no meio: depois da segunda aba.
+            if (sell && idx === 1)
+              return [
+                node,
+                <button
+                  key="vender"
+                  type="button"
+                  data-tour-key="vender"
+                  className="cm-tabbar__item cm-tabbar__sell"
+                  onClick={sell.onClick}
+                >
+                  <span className="cm-tabbar__sell-btn" aria-hidden>
+                    <Plus size={24} strokeWidth={2.4} />
+                  </span>
+                  <span className="cm-tabbar__label">{sell.label}</span>
+                </button>,
+              ];
+            return [node];
           })}
         <NavLink
           to={FRAME_MENU_PATH}
@@ -785,9 +875,9 @@ export function AppFrame({
           }}
         >
           <span className="cm-tabbar__icon">
-            <MoreIcon />
+            <MoreIcon lines={menuLabel !== 'Mais'} />
           </span>
-          <span className="cm-tabbar__label">Mais</span>
+          <span className="cm-tabbar__label">{menuLabel}</span>
         </NavLink>
         {tabbar.glider}
       </nav>
@@ -837,8 +927,8 @@ function currentScreen(pathname: string, all: FrameItem[]) {
       best = { label, icon, len: to.length, order };
   };
   for (const it of all) {
-    if (it.to) consider(it.to, it.end, it.label, it.icon);
-    if (it.to) for (const a of alsoList(it.also)) consider(a, true, it.label, it.icon);
+    if (it.to) consider(it.to, it.end, it.short ?? it.label, it.icon);
+    if (it.to) for (const a of alsoList(it.also)) consider(a, true, it.short ?? it.label, it.icon);
     for (const c of [...(it.children ?? []), ...(it.pages ?? [])]) {
       consider(c.to, c.end, c.label, c.icon);
       for (const a of alsoList(c.also)) consider(a, true, c.label, c.icon);
@@ -922,7 +1012,7 @@ function FlyLinks({ links }: { links: FrameLink[] }) {
   );
 }
 
-type TileLink = FrameLink & { dot?: boolean };
+type TileLink = FrameLink & { dot?: boolean; hint?: string };
 type TileAction = {
   key: string;
   label: string;
@@ -949,7 +1039,10 @@ function TileGrid({ links, actions = [] }: { links: TileLink[]; actions?: TileAc
             {l.icon}
             {l.dot && <span className="cm-tile__dot" aria-hidden />}
           </span>
-          <span className="cm-tile__label">{l.label}</span>
+          <span className="cm-tile__label">
+            {l.label}
+            {l.hint && <small className="cm-tile__hint">{l.hint}</small>}
+          </span>
           {/* Leitor de tela ouve "Novidades, novo": o nome da tela vem primeiro. */}
           {l.dot && <span className="cm-sr-only">, novo</span>}
           {l.badge && <span className="cm-tile__badge">{l.badge}</span>}
@@ -982,7 +1075,15 @@ function FrameMenu({
   actionsTitle,
   linksTitle,
   bySection,
+  title = 'Mais',
+  areas,
 }: {
+  /**
+   * Tela Menu do app da equipe (redesenho de 30/11): uma área por bloco, com a situação dentro;
+   * as subtelas (Itens, Famílias…) moram dentro da área. Mostra também "Suas abas · Trocar".
+   */
+  areas?: { tabs: string; onChangeTabs?: () => void };
+  title?: string;
   items: FrameItem[];
   footer: FrameItem[];
   account?: FrameAccount;
@@ -1001,6 +1102,7 @@ function FrameMenu({
         end: i.end,
         also: i.also,
         dot: i.dot || !!i.count,
+        hint: i.hint,
       }));
   const plain = (list: FrameItem[]): TileAction[] =>
     list
@@ -1042,11 +1144,42 @@ function FrameMenu({
             .map((p) => ({ key: p.key, title: p.label, panel: p.panel }))),
     ] as Section[]
   ).filter((x) => x.links?.length || x.actions?.length || x.panel);
+  // Menu do app da equipe: as áreas em blocos (sem as subtelas), agrupadas pelo assunto.
+  const areaSections: Section[] | null = areas
+    ? (
+        [
+          { key: 'op', title: 'Operação', links: links(items.filter((i) => i.to && !i.group)) },
+          {
+            key: 'retaguarda',
+            title: 'Cardápio e estoque',
+            links: items
+              .filter((i) => !i.to && !i.group && i.children?.length)
+              .map((i) => ({
+                to: i.children![0]!.to,
+                label: i.label,
+                icon: i.icon,
+                also: i.children!.map((c) => c.to),
+                hint: i.hint,
+              })),
+          },
+          ...items
+            .filter((g) => g.group && g.children?.length)
+            .map((g) => ({ key: g.key, title: g.label, links: g.children })),
+          { key: 'atalhos', title: actionsTitle, actions },
+          {
+            key: 'conta',
+            title: 'Conta',
+            links: links(footer),
+            actions: [...plain(footer), ...(account?.actions.filter((a) => !a.danger) ?? [])],
+          },
+        ] as Section[]
+      ).filter((x) => x.links?.length || x.actions?.length)
+    : null;
   const danger = account?.actions.filter((a) => a.danger) ?? [];
   let i = 0;
   return (
     <div className="cm-menu">
-      <h1 className="cm-sr-only">Mais</h1>
+      <h1 className="cm-sr-only">{title}</h1>
       {account && (
         <section className="cm-menu__card" style={{ '--i': i++ } as CSSProperties}>
           {/* Com a tela da conta, o cartão inteiro abre a conta (alvo grande para o dedo). */}
@@ -1063,11 +1196,17 @@ function FrameMenu({
             </div>
             <div className="cm-menu__id">
               <div className="cm-menu__name">{account.name}</div>
-              {account.sub && <div className="cm-menu__sub">{account.sub}</div>}
+              {areas ? (
+                <div className="cm-menu__sub">
+                  {[account.role, account.note].filter(Boolean).join(' · ')}
+                </div>
+              ) : (
+                account.sub && <div className="cm-menu__sub">{account.sub}</div>
+              )}
             </div>
             {account.to && <ChevronRight className="cm-menu__card-chev" size={22} aria-hidden />}
           </div>
-          {(account.role || account.note) && (
+          {!areas && (account.role || account.note) && (
             <div className="cm-menu__plan">
               {account.role && <div className="cm-menu__role">{account.role}</div>}
               {account.note && <div className="cm-menu__note">{account.note}</div>}
@@ -1075,7 +1214,19 @@ function FrameMenu({
           )}
         </section>
       )}
-      {sections.map((sec) => (
+      {areas && (
+        <section className="cm-menu__tabs" style={{ '--i': i++ } as CSSProperties}>
+          <span>
+            Suas abas: <b>{areas.tabs}</b>
+          </span>
+          {areas.onChangeTabs && (
+            <button type="button" className="cm-btn cm-btn--ghost" onClick={areas.onChangeTabs}>
+              Trocar
+            </button>
+          )}
+        </section>
+      )}
+      {(areaSections ?? sections).map((sec) => (
         <section
           key={sec.key}
           className="cm-menu__group"
@@ -1104,7 +1255,136 @@ function FrameMenu({
   );
 }
 
-function MoreIcon() {
+/**
+ * Segurar uma aba (~0,5 s) chama `fn` e engole o toque que viria depois (a aba não abre). Um toque
+ * por vez, então o estado é um só para todas as abas.
+ */
+const hold = { t: 0, fired: false };
+function holdHandlers(fn: () => void) {
+  const stop = () => window.clearTimeout(hold.t);
+  return {
+    onPointerDown: () => {
+      hold.fired = false;
+      stop();
+      hold.t = window.setTimeout(() => {
+        hold.fired = true;
+        navigator.vibrate?.(10);
+        fn();
+      }, 480);
+    },
+    onPointerUp: stop,
+    onPointerLeave: stop,
+    onPointerCancel: stop,
+    onContextMenu: (e: { preventDefault(): void }) => e.preventDefault(),
+    onClickCapture: (e: { preventDefault(): void; stopPropagation(): void }) => {
+      if (!hold.fired) return;
+      hold.fired = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+  };
+}
+
+/**
+ * Trilho do tablet (redesenho de 30/11): 88 px, logo, Vender (60 × 48, laranja), as telas do dia a
+ * dia com ícone e nome (item de 76 × 62, ícone num fundo de 52 × 30 que fica tingido quando ativo)
+ * e o Menu no pé. O fundo tingido corre até a tela nova (mola rápida, 280 ms).
+ */
+function TabletTrail({
+  brand,
+  items,
+  pathname,
+  onMenu,
+  menuLabel,
+  sell,
+}: {
+  brand: ReactNode;
+  items: FrameItem[];
+  pathname: string;
+  onMenu: boolean;
+  menuLabel: string;
+  sell?: { label: string; onClick: () => void };
+}) {
+  const g = useGlider<HTMLElement>({ selector: '.cm-trail__item.is-active .cm-trail__ic' });
+  const item = (it: FrameItem) => {
+    const to = it.to ?? it.children?.[0]?.to;
+    if (!to) return null;
+    const active = itemActive(pathname, it);
+    const label = it.short ?? it.label;
+    return (
+      <NavLink
+        key={it.key}
+        to={to}
+        end={it.end ?? to === '/'}
+        aria-label={label}
+        data-tour-key={it.key}
+        className={`cm-trail__item ${active ? 'is-active' : ''}`}
+      >
+        <span className="cm-trail__ic">
+          {it.icon}
+          {it.count ? (
+            <span className="cm-rail__badge" aria-hidden>
+              {badgeText(it.count)}
+            </span>
+          ) : (
+            it.dot && <span className="cm-rail__dot" aria-hidden />
+          )}
+        </span>
+        <span className="cm-trail__label">{label}</span>
+        {!!it.count && <span className="cm-sr-only">, {it.count}</span>}
+      </NavLink>
+    );
+  };
+  return (
+    <nav className="cm-trail cm-glide" aria-label="Navegação" ref={g.ref}>
+      <div className="cm-trail__brand">{brand}</div>
+      {sell && (
+        <button
+          type="button"
+          className="cm-trail__sell"
+          aria-label={sell.label}
+          title={sell.label}
+          data-tour-key="vender"
+          onClick={sell.onClick}
+        >
+          <Plus size={26} strokeWidth={2.4} aria-hidden />
+        </button>
+      )}
+      {items.map(item)}
+      <span className="cm-trail__sp" />
+      <NavLink
+        to={FRAME_MENU_PATH}
+        aria-label={menuLabel}
+        data-tour-key="more"
+        className={`cm-trail__item ${onMenu ? 'is-active' : ''}`}
+      >
+        <span className="cm-trail__ic">
+          <MoreIcon lines />
+        </span>
+        <span className="cm-trail__label">{menuLabel}</span>
+      </NavLink>
+      {g.glider}
+    </nav>
+  );
+}
+
+function MoreIcon({ lines }: { lines?: boolean }) {
+  // Menu (redesenho de 30/11): três traços, como no desenho das abas.
+  if (lines)
+    return (
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        aria-hidden
+      >
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    );
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
       <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
@@ -1122,12 +1402,18 @@ function MoreIcon() {
 export function Sheet({
   open,
   title,
+  subtitle,
+  size,
   onClose,
   children,
   footer,
 }: {
   open: boolean;
   title: ReactNode;
+  /** Linha cinza embaixo do título (ex.: "Delivery · há 5 min"). */
+  subtitle?: ReactNode;
+  /** Altura no celular: `sm` até ~390 px, `lg` até ~720 px; sem valor, a do conteúdo. */
+  size?: 'sm' | 'lg';
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -1142,6 +1428,8 @@ export function Sheet({
   }, [open]);
   // Nasce de quem foi clicado (no celular sobe de baixo) e volta ao fechar (liquid.ts).
   const { shown } = useLiquidDialog(ref, open);
+  // Voltar do Android fecha a folha (só no celular).
+  useBackCloses(open, onClose);
   useLayoutEffect(() => {
     // Foco na folha (não no X): no iPhone o X ficava com o anel de foco aceso.
     if (open) ref.current?.focus();
@@ -1172,6 +1460,7 @@ export function Sheet({
     <dialog
       ref={ref}
       className="cm-sheet"
+      data-size={size}
       tabIndex={-1}
       aria-labelledby={titleId}
       onCancel={(e) => {
@@ -1194,7 +1483,14 @@ export function Sheet({
         onPointerCancel={onUp}
       >
         <span className="cm-sheet__handle" aria-hidden />
-        <h2 id={titleId}>{title}</h2>
+        {subtitle ? (
+          <div className="cm-sheet__titles">
+            <h2 id={titleId}>{title}</h2>
+            <p className="cm-sheet__sub">{subtitle}</p>
+          </div>
+        ) : (
+          <h2 id={titleId}>{title}</h2>
+        )}
         <button type="button" className="cm-sheet__close" aria-label="Fechar" onClick={onClose}>
           <X size={18} />
         </button>

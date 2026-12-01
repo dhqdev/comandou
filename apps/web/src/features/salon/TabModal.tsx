@@ -7,9 +7,10 @@ import {
   Plus,
   ReceiptText,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, EmptyState, Modal, useToast, Skeleton } from '../../design-system';
+import { Button, DetailPanel, EmptyState, Modal, useToast, Skeleton } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { NewSaleModal } from '../NewSaleModal';
 import { OrderDetailModal } from '../OrderDetailModal';
@@ -50,6 +51,7 @@ export function TabModal({
   onChanged,
   onBillRequested,
   intent = null,
+  inline,
 }: {
   tabId: string | null;
   intent?: TabIntent | null;
@@ -58,6 +60,8 @@ export function TabModal({
   onChanged(): void;
   /** Quem marcou "pediu a conta" aqui não ouve o próprio aviso. */
   onBillRequested(tabId: string): void;
+  /** Painel fixo ao lado do mapa (tablet e notebook): a mesma conta, sem janela por cima. */
+  inline?: boolean;
 }) {
   const toast = useToast();
   const canPay = useCan('payments:create');
@@ -277,7 +281,8 @@ export function TabModal({
             icon={<Plus size={18} />}
             onClick={() => setAdding(true)}
           >
-            Adicionar pedido
+            <span className="tabm-add-long">Adicionar pedido</span>
+            <span className="tabm-add-short">Pedido</span>
           </Button>
         )}
         {canPay &&
@@ -316,15 +321,8 @@ export function TabModal({
           ))}
       </>
     );
-  return (
-    <Modal
-      open={!!tabId}
-      onClose={onClose}
-      title={title}
-      size="lg"
-      footer={footer}
-      className="tabm-modal"
-    >
+  const content = (
+    <>
       {!tab ? (
         <Skeleton variant="detail" />
       ) : (
@@ -653,6 +651,37 @@ export function TabModal({
           />
         </div>
       )}
+    </>
+  );
+  if (inline)
+    return tabId ? (
+      <DetailPanel
+        className="tabm-modal tabm-panel"
+        role="dialog"
+        label={typeof title === 'string' ? title : label}
+        title={title}
+        actions={
+          <Button variant="ghost" aria-label="Fechar" icon={<X size={20} />} onClick={onClose} />
+        }
+        footer={footer && <div className="cm-modal__footer">{footer}</div>}
+      >
+        {content}
+      </DetailPanel>
+    ) : (
+      <aside className="cm-panel tabm-none">
+        <p>Toque numa mesa para ver a conta aqui.</p>
+      </aside>
+    );
+  return (
+    <Modal
+      open={!!tabId}
+      onClose={onClose}
+      title={title}
+      size="lg"
+      footer={footer}
+      className="tabm-modal"
+    >
+      {content}
     </Modal>
   );
 }

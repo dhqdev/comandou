@@ -1127,3 +1127,485 @@
   color: var(--cm-text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* =============================================================== Nova venda no celular (30/11)
+ * Tela cheia por cima de tudo (até da barra de abas), com X à esquerda; o tipo de atendimento
+ * num seletor no alto; grade de 2 colunas (foto, nome inteiro, preço e +; pontos sobre a foto);
+ * tocar soma e o número aparece na foto com a borda laranja; "Ver sacola" presa embaixo e a
+ * sacola (itens, cliente, tipo e Lançar) numa folha. Só transform no movimento. */
+@media (max-width: 640px) {
+  .nsale[open] {
+    animation: nsale-up 300ms var(--cm-spring-smooth) both;
+  }
+  .nsale__main {
+    grid-template-areas: 'head' 'ptype' 'search' 'cats' 'grid';
+    gap: 14px;
+    padding-bottom: 104px;
+  }
+  .nsale__head {
+    gap: 12px;
+  }
+  .nsale__x {
+    order: -1;
+    color: var(--cm-text);
+    width: 44px;
+    height: 44px;
+    margin-left: -8px;
+  }
+  .nsale__title h2 {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .nsale__ptype {
+    grid-area: ptype;
+  }
+  .nsale__ptype .cm-seg__item {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 2px;
+    gap: 5px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .nsale__ptype .cm-seg__item svg {
+    width: 17px;
+    height: 17px;
+  }
+  .nsale__search {
+    min-height: 48px;
+  }
+  /* Categorias: pílulas que correm de lado; a escolhida em preto. */
+  .nsale__cats {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .nsale__cat {
+    flex: none;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--cm-radius-full);
+  }
+  .nsale__cat[aria-selected='true'] {
+    background: var(--cm-text);
+    border-color: var(--cm-text);
+    color: var(--cm-bg);
+  }
+  .nsale__grid,
+  .nsale__sk .cm-sk__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .nsale__grid {
+    max-height: none;
+    overflow: visible;
+  }
+  .nsale__tile {
+    position: relative;
+    border-radius: 16px;
+  }
+  .nsale__tile[data-in] {
+    border-color: var(--cm-brand-500);
+    box-shadow: 0 0 0 1px var(--cm-brand-500);
+  }
+  .nsale__info {
+    padding: 10px 12px 12px;
+    gap: 6px;
+  }
+  .nsale__name {
+    font-size: var(--cm-text-md);
+    font-weight: 600;
+  }
+  .nsale__meta {
+    align-items: center;
+  }
+  .nsale__price {
+    font-size: var(--cm-text-lg);
+  }
+  /* Pontos: sobre a foto, no canto de baixo à esquerda (na linha do preço não cabe). */
+  .nsale__meta .nsale__pts {
+    display: none;
+  }
+  .nsale__pts--photo {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: var(--cm-radius-full);
+    background: var(--cm-surface);
+    color: var(--cm-brand-700);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .nsale__count {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: var(--cm-radius-full);
+    background: var(--cm-brand-600);
+    color: var(--cm-on-brand);
+    font-size: 15px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    animation: nsale-pop var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+  }
+  .nsale__add {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -6px -4px -6px auto;
+    border: 1px solid var(--cm-border-strong);
+    border-radius: 50%;
+    color: var(--cm-text);
+  }
+  .nsale__tile[data-in] .nsale__add {
+    border-color: var(--cm-brand-500);
+    color: var(--cm-brand-700);
+  }
+
+  /* Barra "Ver sacola" presa embaixo. */
+  .nsale__bagbar {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom) * 0.5);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--cm-brand-600);
+    color: var(--cm-on-brand);
+    font: inherit;
+    font-size: var(--cm-text-lg);
+    font-weight: 700;
+    box-shadow: var(--cm-shadow-lg);
+    cursor: pointer;
+    animation: nsale-bar-in 300ms var(--cm-spring-snappy) both;
+    transition: transform 200ms var(--cm-spring-smooth);
+  }
+  .nsale__bagbar[data-hidden] {
+    transform: translateY(calc(100% + 40px));
+  }
+  .nsale__bagbar-t {
+    flex: 1 1 auto;
+    text-align: left;
+  }
+  .nsale__bagbar-n {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--cm-radius-full);
+    background: color-mix(in oklab, var(--cm-on-brand) 22%, transparent);
+    font-size: 15px;
+  }
+
+  /* Sacola: folha que sobe (300 ms) e desce (200 ms); só o véu muda a opacidade. */
+  .nsale__bag {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .nsale__bag[data-open] {
+    pointer-events: auto;
+  }
+  .nsale__bag-veil {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    background: rgb(0 0 0 / 0.42);
+    opacity: 0;
+    transition: opacity 200ms var(--cm-spring-smooth);
+  }
+  .nsale__bag[data-open] .nsale__bag-veil {
+    opacity: 1;
+    transition-duration: 300ms;
+  }
+  .nsale__bag-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(var(--cm-vvh, 100dvh) - env(safe-area-inset-top) - 24px);
+    border-radius: 20px 20px 0 0;
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-lg);
+    transform: translateY(104%);
+    transition: transform 200ms var(--cm-spring-smooth);
+  }
+  .nsale__bag[data-open] .nsale__bag-sheet {
+    transform: none;
+    transition-duration: 300ms;
+  }
+  .nsale__bag-head {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 22px 8px 8px 16px;
+    border-bottom: 1px solid var(--cm-border);
+  }
+  .nsale__bag-grab {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 3px;
+    background: var(--cm-border-strong);
+  }
+  .nsale__bag-titles {
+    flex: 1 1 auto;
+    display: grid;
+  }
+  .nsale__bag-titles h3 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .nsale__bag-titles span {
+    color: var(--cm-text-muted);
+    font-size: var(--cm-text-sm);
+  }
+  .nsale__bag-x {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cm-surface-sunken);
+    color: var(--cm-text);
+    cursor: pointer;
+  }
+  .nsale__bag-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .nsale__bag-body .nsale__items {
+    border: 0;
+    border-radius: 0;
+    padding-top: 4px;
+  }
+  .nsale__bag-body .nsale__items-head h3 {
+    display: none;
+  }
+  .nsale__bag-body .nsale__side {
+    margin: 0;
+    border-top: 1px solid var(--cm-border);
+  }
+  .nsale__bag-body .nsale__foot .cm-btn {
+    min-height: 52px;
+  }
+}
+@keyframes nsale-up {
+  from {
+    transform: translateY(104%);
+  }
+}
+@keyframes nsale-pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+@keyframes nsale-bar-in {
+  from {
+    transform: translateY(calc(100% + 40px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nsale[open],
+  .nsale__count,
+  .nsale__bagbar {
+    animation: none;
+  }
+  .nsale__bagbar,
+  .nsale__bag-veil,
+  .nsale__bag-sheet {
+    transition: none;
+  }
+}
+
+/* =============================================================== Tablet e notebook (30/11)
+ * Os itens do pedido saem de baixo da grade e ficam no painel da direita (entre o tipo de
+ * atendimento e o total): a grade de produtos ganha a altura toda e a alça de tamanho sai. */
+@media (min-width: 641px) {
+  .nsale__split {
+    display: none;
+  }
+  .nsale__main {
+    grid-template-areas: 'head' 'search' 'cats' 'grid';
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+  .nsale__side .nsale__items {
+    grid-area: auto;
+    border: 1px solid var(--cm-border);
+    border-radius: var(--cm-radius-lg);
+    min-height: 0;
+  }
+  .nsale__side .nsale__items-head h3 {
+    font-size: var(--cm-text-md);
+  }
+}
+@media (min-width: 861px) and (max-height: 820px) {
+  .nsale__main {
+    grid-template-areas: 'head head' 'search cats' 'grid grid';
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+}
+/* Tablet (deitado e em pé): tela cheia, grade de 4 colunas na altura toda e a comanda inteira à
+   direita, sem nada cortado na borda. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .nsale {
+    width: 100vw;
+    height: var(--cm-vvh, 100dvh);
+    margin: 0;
+  }
+  .nsale[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(440px, 40vw);
+    gap: 0;
+    overflow: hidden;
+    background: var(--cm-bg);
+    animation: nsale-up 300ms var(--cm-spring-smooth) both;
+  }
+  .nsale__main,
+  .nsale__side {
+    border: 0;
+    border-radius: 0;
+  }
+  .nsale__main {
+    overflow-y: auto;
+    background: var(--cm-bg);
+    padding: calc(env(safe-area-inset-top) + 16px) 24px 24px;
+  }
+  .nsale__side {
+    margin: 0;
+    overflow: hidden;
+    border-left: 1px solid var(--cm-border);
+  }
+  .nsale__side-body {
+    overflow-y: auto;
+  }
+  .nsale__grid,
+  .nsale__sk .cm-sk__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-height: none;
+  }
+  .nsale__icon,
+  .nsale__title p,
+  .nsale__cancel,
+  .nsale__kbd {
+    display: none;
+  }
+  .nsale__x {
+    order: -1;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    background: none;
+    color: var(--cm-text);
+  }
+  .nsale__cat,
+  .nsale__type,
+  .nsale__search {
+    min-height: 48px;
+  }
+  .nsale__foot .cm-btn {
+    min-height: 56px;
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .nsale__grid,
+  .nsale__sk .cm-sk__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+} /* O + e os pontos sobre a foto são do celular; no resto o cartão fica como antes. */
+.nsale__add,
+.nsale__pts--photo,
+.nsale__count {
+  display: none;
+}
+@media (max-width: 640px) {
+  .nsale__add,
+  .nsale__pts--photo,
+  .nsale__count {
+    display: grid;
+  }
+  .nsale__pts--photo {
+    display: inline-flex;
+  }
+}
+/* Tablet: o número do produto na sacola aparece na foto, com a borda laranja. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .nsale__count {
+    display: grid;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: var(--cm-radius-full);
+    background: var(--cm-brand-600);
+    color: var(--cm-on-brand);
+    font-weight: 750;
+  }
+  .nsale__tile {
+    position: relative;
+  }
+  .nsale__tile[data-in] {
+    border-color: var(--cm-brand-500);
+    box-shadow: 0 0 0 1px var(--cm-brand-500);
+  }
+}
+/* Itens no painel: a lista inteira, quem rola é o painel. */
+@media (min-width: 641px) {
+  .nsale__side-body {
+    grid-auto-rows: max-content;
+  }
+  .nsale__side .nsale__items {
+    min-height: max-content;
+  }
+  .nsale__side .nsale__items,
+  .nsale__side .nsale__table {
+    flex: none;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}

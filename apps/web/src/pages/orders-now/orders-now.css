@@ -1,0 +1,422 @@
+/* =============================================================== Pedidos de agora (30/11)
+ * OrdersNow.tsx (lista) e OrderSheet.tsx (folha do pedido). Celular: a tela tem o próprio topo
+ * com o título grande; o topo da moldura sai. */
+@media (max-width: 640px) {
+  .cm-frame:has(> .cm-frame__panel > .cm-frame__content > .onow) {
+    --top-h: 0px;
+  }
+  .cm-frame:has(> .cm-frame__panel > .cm-frame__content > .onow) > .cm-frame__top {
+    display: none;
+  }
+  .cm-frame__content:has(> .onow) {
+    padding-top: calc(env(safe-area-inset-top) + 14px);
+  }
+}
+
+.onow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.onow__top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.onow__title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.onow__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cm-text);
+  cursor: pointer;
+}
+.onow__icon:active {
+  background: color-mix(in oklab, var(--cm-text) 8%, transparent);
+}
+/* Seletor de etapas: cabe na largura, com o número; Análise com pedido fica laranja. */
+.onow__stages.cm-seg {
+  border-radius: 14px;
+  padding: 4px;
+}
+.onow__stages .cm-seg__item {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 2px;
+  gap: 5px;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.onow__stages .cm-seg__item:first-child .cm-seg__count:not(:empty) {
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+}
+.onow__stages .cm-glider {
+  border-radius: 10px;
+}
+.onow__sum {
+  margin: 2px 0 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-md);
+}
+.onow__empty {
+  margin: 24px 0;
+  text-align: center;
+  color: var(--cm-text-muted);
+}
+.onow__list {
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--cm-surface);
+}
+.onow__list .cm-row {
+  min-height: 84px;
+}
+
+/* ---------------------------------------------------------------- folha do pedido */
+.osh__title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.osh__tag {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+}
+.osh {
+  display: grid;
+  gap: 14px;
+}
+.osh__grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.osh__steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.osh__steps li {
+  display: grid;
+  gap: 6px;
+}
+.osh__steps li > span {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cm-surface-sunken);
+}
+.osh__steps li[data-done] > span {
+  background: var(--cm-brand-500);
+}
+.osh__steps li[aria-current] {
+  color: var(--cm-brand-700);
+  font-weight: 650;
+}
+.osh__who,
+.osh__addr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--cm-border);
+}
+.osh__who .osh__grow {
+  display: grid;
+}
+.osh__who b {
+  font-size: var(--cm-text-lg);
+}
+.osh__who span {
+  color: var(--cm-text-muted);
+}
+.osh__round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: 50%;
+  color: var(--cm-text);
+}
+.osh__addr p {
+  margin: 0;
+  line-height: 1.35;
+}
+.osh__addr svg {
+  flex: none;
+  color: var(--cm-text-muted);
+}
+.osh__route {
+  min-height: 44px;
+}
+.osh__items {
+  border-top: 1px solid var(--cm-border);
+  padding-top: 12px;
+}
+.osh__items h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+  color: var(--cm-text-muted);
+}
+.osh__items h3 span {
+  font-weight: 450;
+}
+.osh__items ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.osh__items li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.osh__items li[data-off] {
+  color: var(--cm-text-subtle);
+  text-decoration: line-through;
+}
+.osh__items .osh__grow {
+  display: grid;
+}
+.osh__items small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.osh__q {
+  flex: none;
+  min-width: 26px;
+  color: var(--cm-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.osh__note {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--cm-warning-bg);
+  color: var(--cm-warning);
+}
+.osh__totals {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cm-border);
+}
+.osh__totals p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--cm-text-muted);
+}
+.osh__totals .osh__total {
+  color: var(--cm-text);
+  font-size: var(--cm-text-xl);
+  font-weight: 750;
+}
+.osh__pay {
+  justify-content: flex-start !important;
+  gap: 8px;
+  align-items: center;
+}
+.osh__pay > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cm-warning);
+}
+.osh__pay[data-paid] > span {
+  background: var(--cm-success);
+}
+.osh__foot {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.osh__foot > .cm-btn {
+  min-height: 52px;
+}
+.osh__foot > .cm-btn:first-child {
+  flex: none;
+  width: 52px;
+}
+.osh__foot > .cm-btn--primary {
+  flex: 1 1 auto;
+}
+.osh__reject {
+  color: var(--cm-danger);
+}
+
+/* ---------------------------------------------------------------- tablet (30/11)
+ * Lista à esquerda (432 px) e o pedido aberto no painel à direita, sem cobrir a lista. A tela tem
+ * o próprio topo (título e Pesquisar): o topo da moldura sai. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .cm-frame[data-trail]:has(> .cm-frame__panel > .cm-frame__content > .onow) {
+    --top-h: 0px;
+  }
+  .cm-frame[data-trail]:has(> .cm-frame__panel > .cm-frame__content > .onow) > .cm-frame__top {
+    display: none;
+  }
+  .cm-frame[data-trail] > .cm-frame__panel:has(> .cm-frame__content > .onow) {
+    border-top: 0;
+    border-top-left-radius: 0;
+  }
+  .cm-frame__content:has(> .onow[data-split]) {
+    padding: 0;
+    min-height: 0;
+    align-content: stretch;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .cm-frame[data-trail] > .cm-frame__panel:has(> .cm-frame__content > .onow[data-split]) {
+    overflow: hidden;
+  }
+  .onow__split .cm-split__list {
+    overflow-y: auto;
+  }
+  .cm-frame__content:has(> .onow:not([data-split])) {
+    padding-top: calc(env(safe-area-inset-top) + 20px);
+  }
+  .onow[data-split] {
+    height: 100%;
+    min-height: 0;
+  }
+  .onow__split.cm-split {
+    --cm-split-list: 460px;
+    height: 100%;
+  }
+  .onow__col {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    padding: calc(env(safe-area-inset-top) + 20px) 28px 28px;
+  }
+  .onow__stages .cm-seg__item,
+  .onow__list .cm-row__action .cm-btn,
+  .onow__icon {
+    min-height: 48px;
+  }
+  .onow__hint {
+    margin: 4px 0 0;
+    color: var(--cm-text-muted);
+    font-size: var(--cm-text-sm);
+  }
+  .onow__none {
+    display: grid;
+    place-items: center;
+    color: var(--cm-text-muted);
+  }
+  .onow__list .cm-row[data-selected] {
+    border-radius: 16px;
+  }
+  /* Painel: cliente e entrega lado a lado, contato em botões com nome. */
+  .cm-panel .osh {
+    padding: 16px 0 20px;
+    gap: 18px;
+  }
+  .cm-panel .osh__pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .cm-panel .osh__who,
+  .cm-panel .osh__addr {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--cm-border);
+    border-radius: 16px;
+  }
+  .cm-panel .osh__pin {
+    display: none;
+  }
+  .cm-panel .osh__cap {
+    display: block;
+    color: var(--cm-text-muted);
+    font-size: var(--cm-text-sm);
+  }
+  .cm-panel .osh__contact {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .cm-panel .osh__round {
+    width: auto;
+    height: 48px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--cm-surface-sunken);
+    display: flex;
+    gap: 8px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .cm-panel .osh__round span {
+    display: inline;
+  }
+  .cm-panel .osh__route {
+    min-height: 48px;
+    width: 100%;
+    justify-content: center;
+  }
+  .cm-panel .osh__items ul {
+    border: 1px solid var(--cm-border);
+    border-radius: 16px;
+    gap: 0;
+  }
+  .cm-panel .osh__items li {
+    padding: 14px 16px;
+  }
+  .cm-panel .osh__items li + li {
+    border-top: 1px solid var(--cm-border);
+  }
+  .cm-panel .osh__foot > .cm-btn {
+    min-height: 52px;
+  }
+  .cm-panel .osh__more {
+    display: none;
+  }
+}
+/* Fora do painel: o nome nos botões de contato só aparece no tablet. */
+.osh__round span,
+.osh__cap {
+  display: none;
+}
+.cm-sheet .osh__pair {
+  display: grid;
+}
