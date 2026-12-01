@@ -20,8 +20,10 @@ import {
   Card,
   EmptyState,
   Modal,
+  PillTabs,
   Segmented,
   TextField,
+  useDevice,
   useToast,
   Skeleton,
 } from '../design-system';
@@ -77,6 +79,15 @@ const methodLabel = (m: string) => SETTLE_METHODS.find(([k]) => k === m)?.[1] ??
 
 const TABS = ['overview', 'entries', 'closings', 'apps', 'reconcile', 'flow', 'dre'] as const;
 type FinanceTab = (typeof TABS)[number];
+const FINANCE_TABS: [FinanceTab, string][] = [
+  ['overview', 'Visão geral'],
+  ['entries', 'Contas'],
+  ['closings', 'Fechamentos'],
+  ['apps', 'Aplicativos'],
+  ['reconcile', 'Conciliação'],
+  ['flow', 'Fluxo de caixa'],
+  ['dre', 'DRE'],
+];
 
 /**
  * Financeiro: visão geral com gráficos e leituras do mês, contas a pagar e a receber, fechamentos de caixa (o dia vai sozinho para o
@@ -91,6 +102,7 @@ export function FinancePage() {
   });
   const toast = useToast();
   const canWrite = useCan('finance:write');
+  const compact = useDevice() !== 'desktop';
   const [settings, setSettings] = useState<FinanceSettings | null>(null);
   const [offset, setOffset] = useState(0);
   const [editing, setEditing] = useState(false);
@@ -115,6 +127,7 @@ export function FinancePage() {
       <h1 className="page-title cm-sr-only">Financeiro</h1>
       {settings && period && (
         <MonthBar
+          compact={compact}
           period={period}
           startDay={settings.monthStartDay}
           current={offset === 0}
@@ -123,19 +136,18 @@ export function FinancePage() {
           onTerms={() => setTerms(true)}
         />
       )}
-      <Tabs<FinanceTab>
-        value={tab}
-        onChange={setTab}
-        items={[
-          ['overview', 'Visão geral'],
-          ['entries', 'Contas'],
-          ['closings', 'Fechamentos'],
-          ['apps', 'Aplicativos'],
-          ['reconcile', 'Conciliação'],
-          ['flow', 'Fluxo de caixa'],
-          ['dre', 'DRE'],
-        ]}
-      />
+      {/* Celular e tablet (redesenho de 30/11): as abas em pílulas que correm de lado (as abas de
+          sempre cortavam "Aplicativ…" no celular). */}
+      {compact ? (
+        <PillTabs<FinanceTab>
+          label="Abas do Financeiro"
+          value={tab}
+          onChange={setTab}
+          items={FINANCE_TABS}
+        />
+      ) : (
+        <Tabs<FinanceTab> value={tab} onChange={setTab} items={FINANCE_TABS} />
+      )}
       {tab === 'overview' ? (
         <OverviewTab
           period={period}
@@ -203,6 +215,7 @@ export function FinancePage() {
 
 /** Mês financeiro em uso, com setas para ver os meses anteriores e o dia de início. */
 function MonthBar({
+  compact,
   period,
   startDay,
   current,
@@ -210,6 +223,8 @@ function MonthBar({
   onEdit,
   onTerms,
 }: {
+  /** Celular e tablet: uma linha só, com Taxas e prazos e Dia de início só no ícone. */
+  compact?: boolean;
   period: FinanceMonth;
   startDay: number;
   current: boolean;
@@ -218,18 +233,21 @@ function MonthBar({
   onTerms(): void;
 }) {
   const canWrite = useCan('finance:write');
+  const size = compact ? undefined : 'sm';
   return (
-    <div className="finance-month" aria-label="Mês financeiro">
+    <div className="finance-month" aria-label="Mês financeiro" data-compact={compact || undefined}>
       <div className="finance-month__nav">
         <Button
           variant="ghost"
-          size="sm"
+          size={size}
           aria-label="Mês anterior"
           icon={<ChevronLeft size={16} />}
           onClick={() => onShift(-1)}
         />
         <div className="finance-month__label">
-          <strong>Mês de {financeMonthName(period)}</strong>
+          <strong>
+            {compact ? financeMonthName(period) : `Mês de ${financeMonthName(period)}`}
+          </strong>
           <span className="cm-hint">
             {financeMonthRange(period)}
             {startDay === 1 ? ' · mês do calendário' : ` · começa todo dia ${startDay}`}
@@ -237,7 +255,7 @@ function MonthBar({
         </div>
         <Button
           variant="ghost"
-          size="sm"
+          size={size}
           aria-label="Próximo mês"
           icon={<ChevronRight size={16} />}
           onClick={() => onShift(1)}
@@ -245,30 +263,34 @@ function MonthBar({
       </div>
       <div className="actions-row">
         {!current && (
-          <Button variant="secondary" size="sm" onClick={() => onShift(0)}>
+          <Button variant="secondary" size={size} onClick={() => onShift(0)}>
             Mês atual
           </Button>
         )}
         {canWrite && (
           <Button
             variant="secondary"
-            size="sm"
+            size={size}
             icon={<Percent size={16} />}
             data-search-id="botao-taxas-prazos"
+            aria-label={compact ? 'Taxas e prazos' : undefined}
+            title={compact ? 'Taxas e prazos' : undefined}
             onClick={onTerms}
           >
-            Taxas e prazos
+            {!compact && 'Taxas e prazos'}
           </Button>
         )}
         {canWrite && (
           <Button
             variant="secondary"
-            size="sm"
+            size={size}
             icon={<CalendarDays size={16} />}
             data-search-id="botao-inicio-mes"
+            aria-label={compact ? 'Dia de início do mês' : undefined}
+            title={compact ? 'Dia de início do mês' : undefined}
             onClick={onEdit}
           >
-            Dia de início do mês
+            {!compact && 'Dia de início do mês'}
           </Button>
         )}
       </div>

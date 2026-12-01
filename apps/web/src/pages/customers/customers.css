@@ -541,7 +541,9 @@
 .cl-kpis--page dd {
   font-size: var(--cm-text-xl);
 }
-@media (max-width: 760px) {
+/* Até 900 px (tablet em pé incluso) os cinco números quebram em 2 por linha; em 820 px cinco numa
+   linha ficavam um por cima do outro ("R$ 239.045,50R$ 94,34"). */
+@media (max-width: 900px) {
   .cl-kpis--page {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -661,4 +663,110 @@
     font-size: var(--cm-text-xs);
     line-height: 1.3;
   }
+}
+
+/* =============================================================== celular e tablet (0.290+)
+ * Um cliente por linha (foto ou iniciais, nome, pedidos · último pedido, total gasto à direita),
+ * os aniversários num cartão e, no tablet deitado, a ficha no painel ao lado (cm-psplit). */
+.cl-rows {
+  margin: var(--cm-space-3) var(--cm-space-4) var(--cm-space-4);
+}
+.cm-psplit__list > .cl-rows {
+  margin: 0;
+}
+.cl-rows .cm-row__icon {
+  background: none;
+}
+.cl-rows .cl-avatar {
+  width: 40px;
+  height: 40px;
+}
+.cl-row__spent {
+  color: var(--cm-text);
+  font-size: var(--cm-text-md);
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .cl-rows {
+    margin: var(--cm-space-3);
+  }
+}
+
+.cl-bstrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.cl-bstrip:active {
+  transform: scale(0.98);
+}
+.cl-bstrip:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
+.cl-bstrip > svg {
+  flex: none;
+  color: var(--cm-text-subtle);
+}
+.cl-bstrip__faces {
+  display: flex;
+  flex: none;
+}
+.cl-bstrip__faces > * + * {
+  margin-left: -10px;
+}
+.cl-bstrip__faces > * {
+  box-shadow: 0 0 0 2px var(--cm-surface);
+  border-radius: 50%;
+}
+.cl-bstrip__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+}
+.cl-bstrip__text {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 1px;
+}
+.cl-bstrip__text strong {
+  font-size: var(--cm-text-md);
+  font-weight: 650;
+}
+.cl-bstrip__text span {
+  overflow: hidden;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-bstrip {
+    transition: none;
+  }
+}
+
+.cl-embed {
+  padding: var(--cm-space-4) var(--cm-space-4) var(--cm-space-5);
+}
+.cl-embed .cl-detail {
+  container: cl / inline-size;
 }

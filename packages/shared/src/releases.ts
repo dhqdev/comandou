@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.291.0',
+    date: '2026-12-01',
+    title: 'Clientes, Financeiro e Equipe no novo jeito do celular e do iPad',
+    summary:
+      'Mais três telas no desenho do app da equipe: um cliente e uma pessoa por linha, os aniversários num cartão, o Financeiro com o mês numa linha e as abas em pílulas, e no iPad deitado a ficha ao lado da lista.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Clientes no celular e no iPad: um cliente por linha com quantos pedidos fez, quando foi o último e quanto já gastou; os aniversários dos próximos 30 dias num cartão que abre os parabéns pelo WhatsApp; as abas numa linha que corre de lado.',
+      },
+      {
+        tag: 'novo',
+        text: 'Equipe no celular e no iPad: quem entrou hoje primeiro, uma pessoa por linha com o papel, quando foi vista e o que tem a receber; "Criar PIN" na linha de quem ainda não tem; tocar abre a ficha da pessoa (papel, acesso, ganhos e ações).',
+      },
+      {
+        tag: 'novo',
+        text: 'iPad deitado: a ficha do cliente e a da pessoa da equipe abrem ao lado da lista, sem cobrir a lista.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Financeiro no celular e no iPad: o mês numa linha só com as setas (Taxas e prazos e Dia de início no ícone ao lado), as abas em pílulas que correm de lado (antes cortavam "Aplicativ…") e, na Visão geral, os próximos vencimentos logo depois das leituras do mês.',
+      },
+      {
+        tag: 'correção',
+        text: 'Clientes no iPad em pé: os cinco números do topo não ficam mais um por cima do outro.',
+      },
+    ],
+  },
+  {
     version: '0.290.0',
     date: '2026-12-01',
     title: 'Estoque e Fiscal no novo jeito do celular e do iPad',

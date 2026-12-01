@@ -664,6 +664,7 @@ export function ListToolbar<T>({
   summary,
   dateCounts,
   sortInHeader,
+  tabsScroll,
 }: {
   lv: ListView<T>;
   searchLabel: string;
@@ -678,6 +679,11 @@ export function ListToolbar<T>({
   dateCounts?: Record<string, Record<string, number> | null>;
   /** A tabela ordena pelo cabeçalho das colunas: some o "Ordenar por" ao lado da busca. */
   sortInHeader?: boolean;
+  /**
+   * Celular: as abas numa linha só que corre de lado, em vez de quebrar em várias linhas (o padrão
+   * das listas). Para a lista que o redesenho de 30/11 desenhou assim (Clientes).
+   */
+  tabsScroll?: boolean;
 }) {
   const bar = useRef<HTMLDivElement>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -713,7 +719,7 @@ export function ListToolbar<T>({
 
   return (
     <div ref={bar} className="lv-bar">
-      <div className="lv-tabs">
+      <div className="lv-tabs" data-scroll={tabsScroll || undefined}>
         <div className="lv-tabs__list" role="tablist" aria-label="Abas da lista">
           {lv.tabs.map((t) => (
             <TabButton key={t.id} lv={lv} tab={t} />

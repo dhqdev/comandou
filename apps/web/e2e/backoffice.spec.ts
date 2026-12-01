@@ -1,5 +1,13 @@
 import { expect, Page, test } from '@playwright/test';
-import { account, nav, enterPanel, expectNoHorizontalScroll, isPhone } from './nav';
+import {
+  account,
+  closeTeamMember,
+  nav,
+  enterPanel,
+  expectNoHorizontalScroll,
+  isPhone,
+  teamMember,
+} from './nav';
 
 /**
  * Fluxo da Etapa 4 no navegador: equipe → estoque com ficha técnica → delivery com
@@ -47,13 +55,13 @@ test('retaguarda: equipe, estoque, entrega com rastreio, financeiro e impressão
   dialog = page.getByRole('dialog', { name: 'Pessoa adicionada' });
   await expect(dialog.getByTestId('staff-pin')).toHaveText(/^\s*[0-9]{6}\s*$/);
   await dialog.getByRole('button', { name: 'Pronto' }).click();
-  // Tabela no computador, cartões no celular: os dois têm data-search-id="membro-…".
-  const member = (who: string) => page.locator('[data-search-id^="membro-"]', { hasText: who });
-  const moto = member(`Moto ${tag}`);
+  // Cartões no computador; no celular, a linha abre a ficha numa folha (teamMember).
+  const moto = await teamMember(page, `Moto ${tag}`);
   await expect(moto).toBeVisible();
   await expect(moto.getByRole('button', { name: `Novo PIN para Moto ${tag}` })).toBeVisible();
   await expect(moto.getByRole('button', { name: /Nova senha/ })).toHaveCount(0);
   await shot(page, info.project.name, 'equipe');
+  await closeTeamMember(page, `Moto ${tag}`);
   // Quem entra com senha (balcão): esqueceu, o administrador define uma nova.
   await page.getByRole('button', { name: 'Adicionar pessoa' }).click();
   dialog = page.getByRole('dialog');
@@ -62,7 +70,7 @@ test('retaguarda: equipe, estoque, entrega com rastreio, financeiro e impressão
   await dialog.getByLabel('E-mail').fill(`balcao-${tag}@demo.local`);
   await dialog.getByLabel('Senha inicial').fill('senha-do-balcao-1');
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
-  const desk = member(`Balcão ${tag}`);
+  const desk = await teamMember(page, `Balcão ${tag}`);
   await desk.getByRole('button', { name: `Nova senha para Balcão ${tag}` }).click();
   dialog = page.getByRole('dialog', { name: 'Nova senha' });
   await dialog.getByLabel('Nova senha', { exact: true }).fill('senha-nova-balcao-1');

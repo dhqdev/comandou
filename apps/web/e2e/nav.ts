@@ -160,6 +160,27 @@ export async function skipTour(page: Page) {
     .click();
 }
 
+/**
+ * A ficha de uma pessoa da Equipe: no computador, o cartão na grade; no celular, uma linha por
+ * pessoa que abre a folha com o mesmo cartão (redesenho de 30/11). Feche a folha com
+ * `closeTeamMember` antes de usar o resto da tela.
+ */
+export async function teamMember(page: Page, who: string) {
+  const row = page.locator('[data-search-id^="membro-"]', { hasText: who });
+  if (!isPhone(page)) return row;
+  await row.click();
+  const sheet = page.getByRole('dialog', { name: who });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+export async function closeTeamMember(page: Page, who: string) {
+  if (!isPhone(page)) return;
+  const sheet = page.getByRole('dialog', { name: who });
+  if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Fechar' }).click();
+  await expect(sheet).toBeHidden();
+}
+
 /** Entra no painel do restaurante, pula a apresentação e espera o quadro de Pedidos do PDV. */
 export async function enterPanel(page: Page, email: string, password: string) {
   await page.goto('/');

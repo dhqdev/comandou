@@ -152,3 +152,53 @@
 .team-mc__actions .cm-btn[data-danger] {
   color: var(--cm-danger);
 }
+
+/* =============================================================== celular e tablet (0.291)
+ * Uma pessoa por linha (TeamRows), agrupada por quem entrou hoje, e a ficha (o cartão de sempre)
+ * numa folha ou no painel ao lado da lista no tablet deitado. */
+.team-rows {
+  display: grid;
+  gap: 10px;
+}
+.team-rows__sum {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.team-rows__group {
+  display: grid;
+  gap: 10px;
+}
+.team-rows .cm-row__icon {
+  background: none;
+}
+.team-row__owes {
+  color: var(--cm-text);
+}
+.team-one {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Na folha e no painel a ficha não precisa de moldura própria. */
+.team-one > .team-mc {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.team-split {
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  overflow: clip;
+}
+.team-split .cm-psplit__list {
+  padding: var(--cm-space-4);
+}
+/* Com a lista em linhas, o resumo "N pessoas ativas…" do topo fica só no notebook. */
+@media (max-width: 1099px), (max-width: 1400px) and (pointer: coarse) {
+  .team-summary:has(+ .team-rows),
+  .team-summary:has(+ .team-split) {
+    display: none;
+  }
+}

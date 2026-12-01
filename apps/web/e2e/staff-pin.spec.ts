@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
-import { enterPanel, expectNoHorizontalScroll } from './nav';
+import { enterPanel, expectNoHorizontalScroll, teamMember } from './nav';
 
 /**
  * Garçom pelo PIN: o gerente cadastra só com o nome em Equipe, vê o PIN uma vez, e o garçom entra
@@ -33,8 +33,8 @@ test('garçom: cadastro só com nome em Equipe e entrada pelo PIN', async ({
   expect(pin).toMatch(/^[0-9]{6}$/);
   await page.screenshot({ path: shot(`${info.project.name}-pin-criado`) });
   await page.getByRole('button', { name: 'Pronto' }).click();
-  // Tabela no computador, cartões no celular: os dois têm data-search-id="membro-…".
-  const row = page.locator('[data-search-id^="membro-"]', { hasText: name });
+  // Cartões no computador; no celular, a linha abre a ficha numa folha (teamMember).
+  const row = await teamMember(page, name);
   await expect(row).toContainText('PIN');
   await expect(row.getByRole('button', { name: `Novo PIN para ${name}` })).toBeVisible();
   // Quem entra só com PIN não tem senha para trocar.

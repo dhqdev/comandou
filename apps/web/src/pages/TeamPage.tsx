@@ -16,8 +16,13 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
+  Sheet,
+  TABLET_MQ,
   TextField,
+  useDevice,
+  useMedia,
   useToast,
   Select,
   Skeleton,
@@ -108,6 +113,63 @@ export function TeamPage() {
 
   const personOf = (id: string) => pay.data?.people.find((p) => p.userId === id) ?? null;
   const active = members?.filter((m) => m.status === 'active').length ?? 0;
+  // Celular e tablet (redesenho de 30/11): uma pessoa por linha, quem entrou hoje primeiro; tocar
+  // abre a ficha (folha no celular e no tablet em pé, painel ao lado no tablet deitado).
+  const device = useDevice();
+  const compact = device !== 'desktop';
+  const tablet = useMedia(TABLET_MQ);
+  const wide = useMedia('(min-width: 861px)');
+  const split = compact && tablet && wide;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const picked = split
+    ? (members?.find((m) => m.id === openId) ?? members?.[0] ?? null)
+    : (members?.find((m) => m.id === openId) ?? null);
+  /** A ficha de uma pessoa (o cartão de sempre). Na folha, a ação fecha a folha antes de abrir a
+   * janela dela (nunca janela em cima de janela). */
+  const card = (m: Member, inSheet = false, searchId = true) => {
+    const person = personOf(m.id);
+    const run =
+      (fn: () => void) =>
+      (...args: unknown[]) => {
+        if (inSheet) setOpenId(null);
+        (fn as (...a: unknown[]) => void)(...args);
+      };
+    return (
+      <MemberCard
+        key={m.id}
+        m={m}
+        self={m.id === me?.user.id}
+        searchId={searchId}
+        pay={canSeePay ? person : undefined}
+        onPay={
+          canPay && person && !person.courier
+            ? run(() => (person.hasRule ? setPaying(person) : setRuleFor(person)))
+            : undefined
+        }
+        onRole={(role) => update(m, { role }, 'Papel atualizado')}
+        onStatus={(status) =>
+          update(
+            m,
+            { status },
+            status === 'revoked' ? `${m.name} foi desativado` : `${m.name} foi reativado`,
+          )
+        }
+        onPin={run(() => setPinFor(m))}
+        onPassword={run(() => setPwFor(m.id === me?.user.id ? 'self' : m))}
+        onCopy={() => copyLink(linkOf(m.role as Role), m.name)}
+      />
+    );
+  };
+  const rows = members && (
+    <TeamRows
+      members={members}
+      selfId={me?.user.id}
+      pending={(id) => (canSeePay ? (personOf(id)?.pending ?? null) : null)}
+      selected={split ? (picked?.id ?? null) : null}
+      onOpen={(m) => setOpenId(m.id)}
+      onPin={(m) => setPinFor(m)}
+    />
+  );
 
   return (
     <>
@@ -155,36 +217,29 @@ export function TeamPage() {
         <Card>
           <EmptyState icon={<Users size={20} />} title="Ninguém na equipe ainda" />
         </Card>
+      ) : split ? (
+        <div className="cm-psplit team-split">
+          <div className="cm-psplit__list">{rows}</div>
+          <div className="cm-psplit__panel">
+            {picked && <ul className="team-one">{card(picked, false, false)}</ul>}
+          </div>
+        </div>
+      ) : compact ? (
+        rows
       ) : (
         <ul className="team-cards" aria-label="Pessoas da equipe">
-          {members.map((m) => {
-            const person = personOf(m.id);
-            return (
-              <MemberCard
-                key={m.id}
-                m={m}
-                self={m.id === me?.user.id}
-                pay={canSeePay ? person : undefined}
-                onPay={
-                  canPay && person && !person.courier
-                    ? () => (person.hasRule ? setPaying(person) : setRuleFor(person))
-                    : undefined
-                }
-                onRole={(role) => update(m, { role }, 'Papel atualizado')}
-                onStatus={(status) =>
-                  update(
-                    m,
-                    { status },
-                    status === 'revoked' ? `${m.name} foi desativado` : `${m.name} foi reativado`,
-                  )
-                }
-                onPin={() => setPinFor(m)}
-                onPassword={() => setPwFor(m.id === me?.user.id ? 'self' : m)}
-                onCopy={() => copyLink(linkOf(m.role as Role), m.name)}
-              />
-            );
-          })}
+          {members.map((m) => card(m))}
         </ul>
+      )}
+      {compact && !split && (
+        <Sheet
+          open={!!picked}
+          title={picked?.name ?? ''}
+          subtitle={picked ? ROLE_LABELS[picked.role as Role] : undefined}
+          onClose={() => setOpenId(null)}
+        >
+          {picked && <ul className="team-one">{card(picked, true, false)}</ul>}
+        </Sheet>
       )}
       <ChangePasswordModal open={pwFor === 'self'} onClose={() => setPwFor(null)} />
       <MemberPasswordModal
@@ -234,9 +289,113 @@ export function TeamPage() {
  * bolinha na cor da função com o ícone do serviço, nome e e-mail, o que a função faz; Papel,
  * Acesso, Visto e Ganhos com linha fina; e as ações num rodapé cinza.
  */
+/** "hoje às 18:05", "30/11" ou "ainda não entrou". */
+function seenText(iso: string | null, now = new Date()) {
+  if (!iso) return 'ainda não entrou';
+  const d = new Date(iso);
+  const today =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  return today
+    ? `visto às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+    : `visto em ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
+}
+const seenToday = (m: Member, now = new Date()) => {
+  if (!m.lastSeenAt) return false;
+  const d = new Date(m.lastSeenAt);
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+};
+
+/**
+ * Equipe no celular e no tablet (redesenho de 30/11): quem entrou hoje, os demais e os
+ * desativados, uma pessoa por linha (bolinha da função, nome, papel · quando foi visto, o que tem
+ * a receber à direita). Garçom ou entregador sem PIN ganha "Criar PIN" na própria linha.
+ */
+function TeamRows({
+  members,
+  selfId,
+  pending,
+  selected,
+  onOpen,
+  onPin,
+}: {
+  members: Member[];
+  selfId?: string;
+  pending(id: string): string | null;
+  selected: string | null;
+  onOpen(m: Member): void;
+  onPin(m: Member): void;
+}) {
+  const on = members.filter((m) => m.status === 'active');
+  const groups: [string, Member[]][] = [
+    ['Entraram hoje', on.filter((m) => seenToday(m))],
+    ['Não entraram hoje', on.filter((m) => !seenToday(m))],
+    ['Desativados', members.filter((m) => m.status !== 'active')],
+  ];
+  const row = (m: Member) => {
+    const role = m.role as Role;
+    const owes = pending(m.id);
+    const self = m.id === selfId;
+    const needsPin = m.status === 'active' && !self && isPinRole(m.role) && !m.hasPin;
+    const owed = owes && Number(owes) > 0 ? `${brl(owes)} a receber` : null;
+    return (
+      <ListRow
+        key={m.id}
+        searchId={`membro-${m.id}`}
+        icon={<RoleAvatar role={role} size={40} />}
+        title={m.name}
+        meta={self ? 'você' : undefined}
+        // Com o "Criar PIN" na linha, o que tem a receber desce para a linha de apoio (à direita
+        // não sobrava lugar para o nome no celular).
+        sub={[ROLE_LABELS[role], seenText(m.lastSeenAt), needsPin ? owed : null]
+          .filter(Boolean)
+          .join(' · ')}
+        side={
+          owed && !needsPin ? <span className="cm-money team-row__owes">{owed}</span> : undefined
+        }
+        selected={selected === m.id}
+        onOpen={() => onOpen(m)}
+        action={
+          needsPin ? (
+            <Button
+              variant="secondary"
+              onClick={() => onPin(m)}
+              aria-label={`Criar PIN para ${m.name}`}
+            >
+              Criar PIN
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  };
+  return (
+    <div className="team-rows">
+      <p className="team-rows__sum">
+        {groups[0][1].length} {groups[0][1].length === 1 ? 'entrou hoje' : 'entraram hoje'} ·{' '}
+        {on.length} {on.length === 1 ? 'pessoa ativa' : 'pessoas ativas'}
+      </p>
+      {groups
+        .filter(([, list]) => list.length > 0)
+        .map(([title, list]) => (
+          <section key={title} className="team-rows__group" aria-label={title}>
+            <h2 className="cm-list__title">{title}</h2>
+            <div className="cm-list">{list.map(row)}</div>
+          </section>
+        ))}
+    </div>
+  );
+}
+
 function MemberCard({
   m,
   self,
+  searchId = true,
   pay,
   onPay,
   onRole,
@@ -247,6 +406,8 @@ function MemberCard({
 }: {
   m: Member;
   self: boolean;
+  /** `data-search-id` do cartão (sai quando o cartão é a ficha aberta de uma linha). */
+  searchId?: boolean;
   /** Ganhos da pessoa (só para quem vê o financeiro; null enquanto carrega). */
   pay?: StaffPerson | null;
   onPay?: () => void;
@@ -274,7 +435,11 @@ function MemberCard({
       run: onPassword,
     };
   return (
-    <li className="team-mc" data-off={active ? undefined : ''} data-search-id={`membro-${m.id}`}>
+    <li
+      className="team-mc"
+      data-off={active ? undefined : ''}
+      data-search-id={searchId ? `membro-${m.id}` : undefined}
+    >
       <div className="team-mc__head">
         <RoleAvatar role={role} />
         <div className="team-mc__who">

@@ -442,10 +442,17 @@
 .cm-areas__item:active {
   transform: scale(0.97);
 }
-.cm-areas__item[aria-current='page'] {
+.cm-areas__item[aria-current='page'],
+.cm-areas__item[aria-selected='true'] {
   border-color: var(--cm-text);
   background: var(--cm-text);
   color: var(--cm-surface);
+}
+button.cm-areas__item {
+  font: inherit;
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+  cursor: pointer;
 }
 .cm-areas__item:focus-visible {
   outline: none;
@@ -462,7 +469,7 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.cm-areas__item[aria-current='page'] .cm-areas__n {
+.cm-areas__item:is([aria-current='page'], [aria-selected='true']) .cm-areas__n {
   background: color-mix(in oklab, var(--cm-surface) 22%, transparent);
   color: var(--cm-surface);
 }

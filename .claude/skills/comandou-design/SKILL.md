@@ -89,7 +89,7 @@ passos ficam como estão.
   ao lado enquanto a página rola; usado no Estoque e no Fiscal com o detalhe de verdade em modo
   `embedded`). Tela de retaguarda nova no celular/tablet: pílulas da área, uma linha por registro
   (nunca a tabela virando cartões "rótulo: valor"), o que pede ação em `NeedsYou` e, no tablet
-  deitado, `cm-psplit`.
+  deitado, `cm-psplit`. Abas que trocam o conteúdo sem mudar o endereço: `PillTabs` (0.291).
 - **Liga/desliga** (`.switch` + `.switch__track`): mora em `design-system/components.css` desde a
   0.290. Antes ficava no `home.css` do PDV e toda tela aberta direto (Cardápio, Loja online,
   Cozinha, Clientes…) mostrava a caixinha crua. Estilo que mais de uma tela usa vai no design
@@ -876,6 +876,27 @@ Nada de botão de 30px nas telas do Estoque (`pages/stock.css`, seção "botões
   Contar de um insumo ficam na tela dele (`.st-bar`). Tablet deitado: `cm-psplit` com
   `ItemDetail embedded` no painel. Notebook: a tabela de sempre. Números do topo (`st-kpis`) são 4
   numa linha ou 2 × 2 (nunca 3 + 1).
+
+## Clientes, Financeiro e Equipe no celular e tablet (0.291)
+
+Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda.
+- **Clientes:** os cinco números viram três no celular (2 por linha até 900 px, nunca cinco
+  espremidos no tablet em pé); cartão dos aniversários `BirthdayStrip` (`cl-bstrip`: até três
+  rostos, "N aniversários em 30 dias", quem é o próximo; abre Aniversários); um cliente por linha
+  (`ListRow` com a foto ou as iniciais, "N pedidos · hoje", total gasto à direita); abas numa
+  linha só que corre de lado (`ListToolbar tabsScroll`, exceção ao "abas quebram linha" das listas,
+  porque o redesenho desenhou assim); Pedido LGPD `ghost` na barra. Tablet deitado: `cm-psplit` com
+  a ficha `CustomerPanel embedded` (sem a gaveta).
+- **Financeiro:** `MonthBar compact` (uma linha: setas, "Dezembro de 2026" e o período; Taxas e
+  prazos e Dia de início só no ícone, com `aria-label`), abas em `PillTabs` (as mesmas pílulas do
+  `AreaNav`, mas `role="tab"`, para abas que não mudam o endereço) e, em uma coluna, os próximos
+  vencimentos sobem para depois das leituras.
+- **Equipe:** `TeamRows` agrupa por quem entrou hoje (`lastSeenAt` do dia), os demais e os
+  desativados; linha com `RoleAvatar`, "Papel · visto às 18:05", o que tem a receber à direita (com
+  "Criar PIN" na linha, ele desce para a linha de apoio). Tocar abre a ficha: o `MemberCard` de
+  sempre numa `Sheet` (celular e tablet em pé; a ação da ficha fecha a folha antes de abrir a
+  janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
+  `e2e/nav.ts` abrem a ficha nos dois jeitos.
 
 ## Fiscal (0.290, celular e tablet)
 

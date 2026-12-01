@@ -602,6 +602,16 @@
   }
 }
 
+/* Abas numa linha só que corre de lado (ListToolbar tabsScroll), com a ponta esmaecida. */
+@media (max-width: 640px) {
+  .lv-tabs[data-scroll] .lv-tabs__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+}
+
 /* Toque (celular e tablet, redesenho de 30/11): as abas da lista com 44 px de altura. */
 @media (pointer: coarse) {
   .lv-tab > button[role='tab'] {

@@ -4,6 +4,7 @@ import {
   Bell,
   Cake,
   CalendarDays,
+  ChevronRight,
   Clock,
   KeyRound,
   Mail,
@@ -15,7 +16,19 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../app/auth';
-import { Alert, Badge, Button, EmptyState, TextField, useToast, Skeleton } from '../design-system';
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyState,
+  ListRow,
+  TABLET_MQ,
+  TextField,
+  useDevice,
+  useMedia,
+  useToast,
+  Skeleton,
+} from '../design-system';
 import { SelectField } from '../features/forms';
 import { CHANNEL_LABELS, dateTime, ORDER_STATUS_LABELS, STATUS_TONE } from '../features/format';
 import {
@@ -83,10 +96,13 @@ function CustomerPanel({
   id,
   onClose,
   onChanged,
+  embedded,
 }: {
   id: string | null;
   onClose(): void;
   onChanged(): void;
+  /** Ficha no painel ao lado da lista (tablet deitado), sem a gaveta por cima. */
+  embedded?: boolean;
 }) {
   const { me } = useAuth();
   const toast = useToast();
@@ -121,8 +137,8 @@ function CustomerPanel({
     }
   }
 
-  return (
-    <SidePanel open={id !== null} title="Cliente" size="xl" onClose={onClose}>
+  const body = (
+    <>
       {!c ? (
         <Skeleton variant="detail" />
       ) : (
@@ -376,6 +392,12 @@ function CustomerPanel({
         </div>
       )}
       <OrderDetailModal orderId={order} onClose={() => setOrder(null)} />
+    </>
+  );
+  if (embedded) return <div className="cl-embed">{body}</div>;
+  return (
+    <SidePanel open={id !== null} title="Cliente" size="xl" onClose={onClose}>
+      {body}
     </SidePanel>
   );
 }
@@ -497,6 +519,32 @@ export function CustomersPage() {
   // Cliente novo ou pedido de cliente (pontos, total gasto) chega sozinho na lista.
   useLiveData(['customers'], () => void load(search), ['order.changed'], 1500);
   const rows = lv.visible;
+  // Celular e tablet (redesenho de 30/11): um cliente por linha com pedidos e quanto já gastou, e
+  // os aniversários num cartão. No tablet deitado, a ficha abre ao lado da lista.
+  const device = useDevice();
+  const compact = device !== 'desktop';
+  const tablet = useMedia(TABLET_MQ);
+  const wide = useMedia('(min-width: 861px)');
+  const split = compact && tablet && wide;
+  const picked = split ? (rows?.find((c) => c.id === open) ?? rows?.[0] ?? null) : null;
+  const canPrivacy = !!me?.permissions.includes('customers:manage');
+  const list = rows && (
+    <div className="cm-list cl-rows">
+      {rows.map((c) => (
+        <ListRow
+          key={c.id}
+          searchId={`cliente-${c.id}`}
+          icon={<ClAvatar c={c} />}
+          title={c.name}
+          meta={c.blocked ? 'bloqueado' : undefined}
+          sub={customerLine(c)}
+          side={<span className="cm-money cl-row__spent">{brl(c.spent)}</span>}
+          selected={picked?.id === c.id}
+          onOpen={() => setOpen(c.id)}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <>
@@ -531,31 +579,45 @@ export function CustomersPage() {
           </div>
         </dl>
       )}
+      {compact && data && <BirthdayStrip customers={data.customers} onOpen={() => setBday(true)} />}
       <section className="cm-card">
         <ListToolbar
           lv={lv}
+          tabsScroll
           searchLabel="Buscar cliente"
           searchHint="nome, celular ou e-mail"
           actions={
-            <>
-              <Button
-                variant="secondary"
-                icon={<Cake size={16} />}
-                data-search-id="botao-aniversarios"
-                onClick={() => setBday(true)}
-              >
-                Aniversários
-              </Button>
-              {me?.permissions.includes('customers:manage') && (
+            compact ? (
+              canPrivacy && (
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   icon={<ShieldCheck size={16} />}
                   onClick={() => setLgpd(true)}
                 >
                   Pedido LGPD
                 </Button>
-              )}
-            </>
+              )
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  icon={<Cake size={16} />}
+                  data-search-id="botao-aniversarios"
+                  onClick={() => setBday(true)}
+                >
+                  Aniversários
+                </Button>
+                {me?.permissions.includes('customers:manage') && (
+                  <Button
+                    variant="secondary"
+                    icon={<ShieldCheck size={16} />}
+                    onClick={() => setLgpd(true)}
+                  >
+                    Pedido LGPD
+                  </Button>
+                )}
+              </>
+            )
           }
           summary={
             rows &&
@@ -575,6 +637,23 @@ export function CustomersPage() {
                 : 'Quando alguém criar conta no cardápio online (/pedir), aparece aqui.'
             }
           />
+        ) : split ? (
+          <div className="cm-psplit">
+            <div className="cm-psplit__list">{list}</div>
+            <div className="cm-psplit__panel">
+              {picked && (
+                <CustomerPanel
+                  key={picked.id}
+                  id={picked.id}
+                  embedded
+                  onClose={() => setOpen(null)}
+                  onChanged={() => load(search)}
+                />
+              )}
+            </div>
+          </div>
+        ) : compact ? (
+          list
         ) : (
           <ListTable>
             <table className="cm-table cm-table--click lv-table">
@@ -671,7 +750,9 @@ export function CustomersPage() {
           clientes.
         </Alert>
       )}
-      <CustomerPanel id={open} onClose={() => setOpen(null)} onChanged={() => load(search)} />
+      {!split && (
+        <CustomerPanel id={open} onClose={() => setOpen(null)} onChanged={() => load(search)} />
+      )}
       <BirthdayPanel
         open={bday}
         onClose={() => setBday(false)}
@@ -686,6 +767,62 @@ export function CustomersPage() {
         onChanged={() => load(search)}
       />
     </>
+  );
+}
+
+/** "7 pedidos · hoje" (ou "nunca pediu"), com o aniversário da semana. */
+function customerLine(c: CustomerRow) {
+  const parts = [
+    c.orders === 0 ? 'nunca pediu' : `${c.orders} ${c.orders === 1 ? 'pedido' : 'pedidos'}`,
+    c.lastOrderAt ? ago(c.lastOrderAt) : null,
+  ];
+  const d = daysToBirthday(c);
+  if (d !== null && d <= 7) parts.push(`aniversário ${inDaysLabel(d)}`);
+  return parts.filter(Boolean).join(' · ');
+}
+
+/**
+ * Aniversários num cartão (celular e tablet): quantos fazem nos próximos 30 dias, quem é o
+ * próximo e as iniciais dos três primeiros; tocar abre Aniversários (parabéns pelo WhatsApp).
+ */
+function BirthdayStrip({ customers, onOpen }: { customers: CustomerRow[]; onOpen(): void }) {
+  const soon = customers
+    .map((c) => ({ c, d: daysToBirthday(c) }))
+    .filter((x): x is { c: CustomerRow; d: number } => x.d !== null && x.d <= 30)
+    .sort((a, b) => a.d - b.d);
+  const next = soon[0];
+  return (
+    <button
+      type="button"
+      className="cl-bstrip"
+      onClick={onOpen}
+      data-search-id="botao-aniversarios"
+    >
+      {soon.length > 0 ? (
+        <span className="cl-bstrip__faces" aria-hidden>
+          {soon.slice(0, 3).map(({ c }) => (
+            <ClAvatar key={c.id} c={c} />
+          ))}
+        </span>
+      ) : (
+        <span className="cl-bstrip__icon" aria-hidden>
+          <Cake size={20} />
+        </span>
+      )}
+      <span className="cl-bstrip__text">
+        <strong>
+          {soon.length === 0
+            ? 'Aniversários'
+            : `${soon.length} ${soon.length === 1 ? 'aniversário' : 'aniversários'} em 30 dias`}
+        </strong>
+        <span>
+          {next
+            ? `${next.c.name.split(' ')[0]} faz ${inDaysLabel(next.d)}`
+            : 'Parabéns pelo WhatsApp no dia do cliente'}
+        </span>
+      </span>
+      <ChevronRight size={20} aria-hidden />
+    </button>
   );
 }
 

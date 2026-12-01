@@ -295,3 +295,37 @@ export function AreaNav({
     </nav>
   );
 }
+
+/**
+ * Abas da tela em pílulas (celular e tablet): o mesmo desenho do `AreaNav`, para abas que trocam o
+ * conteúdo sem mudar o endereço (ex.: Visão geral, Contas, Fechamentos… no Financeiro). Continua
+ * sendo aba para o leitor de tela e para os testes (`role="tab"`).
+ */
+export function PillTabs<T extends string>({
+  label,
+  value,
+  onChange,
+  items,
+}: {
+  label: string;
+  value: T;
+  onChange(v: T): void;
+  items: readonly (readonly [T, string])[];
+}) {
+  return (
+    <div className="cm-areas" role="tablist" aria-label={label}>
+      {items.map(([v, text]) => (
+        <button
+          key={v}
+          type="button"
+          role="tab"
+          className="cm-areas__item"
+          aria-selected={v === value}
+          onClick={() => onChange(v)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}

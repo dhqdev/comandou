@@ -1049,3 +1049,34 @@ button.fin-insights__row:focus-visible {
 .fin-apps td {
   font-variant-numeric: tabular-nums;
 }
+
+/* =============================================================== celular e tablet (0.291)
+ * Mês numa linha só (setas, o mês e o período; Taxas e prazos e Dia de início só no ícone, ao
+ * lado) e as abas em pílulas (PillTabs). Na Visão geral em uma coluna, os próximos vencimentos
+ * sobem para logo depois das leituras do mês: é o que pede ação. */
+.finance-month[data-compact] {
+  flex-wrap: nowrap;
+  padding: var(--cm-space-2) var(--cm-space-3);
+}
+.finance-month[data-compact] .finance-month__nav {
+  flex: 1 1 auto;
+  width: auto;
+  justify-content: space-between;
+  text-align: center;
+}
+.finance-month[data-compact] > .actions-row {
+  flex: none;
+  flex-wrap: nowrap;
+  width: auto;
+}
+.finance-month[data-compact] > .actions-row > .cm-btn {
+  flex: none;
+}
+.finance-month[data-compact] .finance-month__label .cm-hint {
+  font-size: var(--cm-text-xs);
+}
+@media (max-width: 900px) {
+  .fin-ov__grid > :last-child {
+    order: -1;
+  }
+}
