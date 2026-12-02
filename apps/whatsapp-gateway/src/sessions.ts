@@ -1,6 +1,8 @@
 import { removeAuthState, savedTenants, useEncryptedAuthState } from './auth-store.js';
 import { newSessionCaches, type SessionCaches } from './cache.js';
 import {
+  MAX_INBOUND_MEDIA_BYTES,
+  mediaOf,
   parseInbound,
   unreadableReason,
   type InboundMessage,
@@ -27,7 +29,21 @@ type MessageContent =
   | { text: string }
   | { react: { text: string; key: WAKey } }
   | { document: Buffer; mimetype: string; fileName: string; caption?: string }
-  | { image: Buffer; mimetype: string; caption?: string };
+  | { image: Buffer; mimetype: string; caption?: string }
+  | { audio: Buffer; mimetype: string; ptt: boolean; seconds?: number };
+
+/** Áudio ou foto que a equipe manda pela caixa de conversas do sistema. */
+export type OutgoingMedia =
+  | { kind: 'audio'; data: Buffer; mimetype: string; seconds?: number }
+  | {
+      kind: 'image';
+      data: Buffer;
+      mimetype: 'image/jpeg' | 'image/png' | 'image/webp';
+      caption?: string;
+    };
+
+/** Maior áudio ou foto que a equipe manda pela caixa de conversas. */
+export const MAX_MEDIA_BYTES = 16 * 1024 * 1024;
 
 /** Maior arquivo que a API pode mandar pelo WhatsApp (cardápio do restaurante, calendário). */
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
@@ -136,6 +152,11 @@ export interface ManagerOptions {
   onInbound?: (msg: InboundMessage) => void;
   /** O WhatsApp recusou a versão anunciada (405): quem montou o socket busca a atual. */
   onVersionRejected?: () => void;
+  /**
+   * Baixa a mídia de uma mensagem recebida (áudio, foto, figurinha) para ir junto à API. Sem
+   * ela (testes), a mensagem vai só com o tipo, como antes.
+   */
+  downloadMedia?: (raw: WAMessageLike) => Promise<Buffer>;
 }
 
 interface Session {
@@ -173,6 +194,14 @@ interface Session {
   jids: Map<string, string | null>;
   /** Últimas mensagens enviadas (id → texto), para reenvio a pedido do destino. */
   recent: Map<string, string>;
+  /**
+   * Ids de tudo que o próprio gateway mandou (texto, foto, áudio, PDF): o WhatsApp devolve essas
+   * mensagens como "da própria conta" e elas não podem voltar para a API como se a loja tivesse
+   * respondido pelo celular (a API já registrou o envio).
+   */
+  own: Map<string, true>;
+  /** Mensagens recebidas por conversa, uma de cada vez (o download da mídia não troca a ordem). */
+  lanes: Map<string, Promise<void>>;
   /** Envios esperando a conexão voltar. */
   waiters: Set<() => void>;
   /** "online" ligado e o timer que volta para "offline". */
@@ -202,6 +231,7 @@ const R = {
 const QR_MAX_RETRIES = 3;
 
 const RECENT_MAX = 300;
+const OWN_MAX = 2000;
 const JID_CACHE_MAX = 2000;
 const SEND_TIMEOUT_MS = 15_000;
 const EXTRA_TIMEOUT_MS = 5_000;
@@ -345,6 +375,8 @@ export class SessionManager {
       unreadable: 0,
       jids: new Map(),
       recent: new Map(),
+      own: new Map(),
+      lanes: new Map(),
       waiters: new Set(),
       online: false,
       pauseTimers: new Map(),
@@ -449,9 +481,14 @@ export class SessionManager {
     sock.ev.on('messages.upsert', ({ messages, type }) => {
       if (!current()) return;
       s.lastRecvAt = Date.now();
-      if (type !== 'notify') return;
+      // "append" = mensagem que já existia ou mandada de outro aparelho da conta: só serve a da
+      // própria loja (o que alguém respondeu pelo celular).
+      if (type !== 'notify' && type !== 'append') return;
       for (const raw of messages) {
-        const why = unreadableReason(raw);
+        const mine = !!raw.key?.fromMe;
+        if (type === 'append' && !mine) continue;
+        if (mine && raw.key?.id && s.own.has(raw.key.id)) continue; // o próprio gateway mandou
+        const why = mine ? null : unreadableReason(raw);
         if (why) {
           s.unreadable++;
           this.log(
@@ -459,7 +496,7 @@ export class SessionManager {
           );
           continue;
         }
-        const msg = parseInbound(tenantId, raw);
+        const msg = parseInbound(tenantId, raw, { fromMe: true });
         if (!msg) continue;
         if (!this.opts.onInbound) {
           if (!this.warnedNoInbound.has(tenantId)) {
@@ -470,16 +507,56 @@ export class SessionManager {
           }
           continue;
         }
-        s.lastInboundAt = Date.now();
-        s.unreadable = 0;
+        if (!mine) {
+          s.lastInboundAt = Date.now();
+          s.unreadable = 0;
+        }
+        this.forward(tenantId, s, raw, msg);
+      }
+    });
+  }
+
+  /**
+   * Repassa à API na ordem da conversa. Com áudio, foto ou figurinha, baixa o arquivo antes (até
+   * MAX_INBOUND_MEDIA_BYTES); se não baixar, a mensagem vai do mesmo jeito, só com o tipo.
+   */
+  private forward(tenantId: string, s: Session, raw: WAMessageLike, msg: InboundMessage) {
+    const media = this.opts.downloadMedia ? mediaOf(raw) : null;
+    const push = () => {
+      try {
+        this.opts.onInbound!(msg);
+      } catch (e) {
+        this.log(
+          `restaurante ${tenantId}: mensagem recebida não repassada (${(e as Error).message})`,
+        );
+      }
+    };
+    const prev = s.lanes.get(msg.jid);
+    if (!media && !prev) return push();
+    const next = (prev ?? Promise.resolve()).then(async () => {
+      if (media && media.bytes <= MAX_INBOUND_MEDIA_BYTES) {
         try {
-          this.opts.onInbound(msg);
-        } catch (e) {
-          this.log(
-            `restaurante ${tenantId}: mensagem recebida não repassada (${(e as Error).message})`,
+          const data = await withTimeout(
+            this.opts.downloadMedia!(raw),
+            20_000,
+            () => new Error('demorou para baixar'),
           );
+          if (data.length && data.length <= MAX_INBOUND_MEDIA_BYTES)
+            msg.media = {
+              mimetype: media.mimetype,
+              data: data.toString('base64'),
+              ...(media.seconds ? { seconds: media.seconds } : {}),
+              ...(media.ptt ? { ptt: true } : {}),
+            };
+        } catch (e) {
+          this.log(`restaurante ${tenantId}: mídia recebida não baixou (${(e as Error).message})`);
         }
       }
+      push();
+    });
+    s.lanes.set(msg.jid, next);
+    void next.finally(() => {
+      if (s.lanes.get(msg.jid) === next) s.lanes.delete(msg.jid);
     });
   }
 
@@ -891,7 +968,10 @@ export class SessionManager {
         void this.goOnline(s, sock); // fica "online" mais um pouco e volta a "offline"
       }
       const id = r?.key?.id ?? null;
-      if (id) remember(s.recent, id, text, RECENT_MAX);
+      if (id) {
+        remember(s.recent, id, text, RECENT_MAX);
+        remember(s.own, id, true, OWN_MAX);
+      }
       return { id, jid };
     });
   }
@@ -916,7 +996,43 @@ export class SessionManager {
         this.t.sendTimeoutMs,
         () => new SendUncertainError(),
       );
-      return { id: r?.key?.id ?? null, jid };
+      const id = r?.key?.id ?? null;
+      if (id) remember(s.own, id, true, OWN_MAX);
+      return { id, jid };
+    });
+  }
+
+  /**
+   * Áudio (nota de voz, como gravado no WhatsApp) ou foto que a equipe manda pela caixa de
+   * conversas do sistema. Mesmo ritmo do texto.
+   */
+  async sendMedia(tenantId: string, dest: Target, media: OutgoingMedia) {
+    return this.run(tenantId, async (s, sock) => {
+      const jid = await this.target(s, sock, dest);
+      await this.pace(s);
+      const content: MessageContent =
+        media.kind === 'audio'
+          ? {
+              audio: media.data,
+              mimetype: media.mimetype,
+              // Nota de voz só em OGG/Opus (o formato do próprio WhatsApp); outro formato vai
+              // como arquivo de áudio, que o celular toca do mesmo jeito.
+              ptt: media.mimetype.startsWith('audio/ogg'),
+              ...(media.seconds ? { seconds: media.seconds } : {}),
+            }
+          : {
+              image: media.data,
+              mimetype: media.mimetype,
+              ...(media.caption ? { caption: media.caption } : {}),
+            };
+      const r = await withTimeout(
+        sock.sendMessage(jid, content),
+        this.t.sendTimeoutMs,
+        () => new SendUncertainError(),
+      );
+      const id = r?.key?.id ?? null;
+      if (id) remember(s.own, id, true, OWN_MAX);
+      return { id, jid };
     });
   }
 

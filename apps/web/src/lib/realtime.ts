@@ -59,7 +59,10 @@ export type RealtimeEvent =
   | { type: 'help.message'; messageId: string; sender: string }
   | { type: 'help.read' }
   // O Super Admin limpou o cache do restaurante: apaga o que o aparelho guardou e recarrega.
-  | { type: 'cache.clear'; at: string };
+  | { type: 'cache.clear'; at: string }
+  // Caixa de conversas do WhatsApp (só ids; a tela busca pela API).
+  | { type: 'wa.message'; chatId: string; messageId: string }
+  | { type: 'wa.chat'; chatId: string };
 
 type Listener = (e: RealtimeEvent) => void;
 type StatusListener = (s: RealtimeStatus) => void;

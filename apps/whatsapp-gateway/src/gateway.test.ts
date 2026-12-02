@@ -32,6 +32,7 @@ class FakeSocket implements SocketLike {
   reads: unknown[] = [];
   reacts: unknown[] = [];
   docs: { jid: string; fileName: string; caption?: string; size: number }[] = [];
+  audios: { jid: string; mimetype: string; ptt: boolean; size: number }[] = [];
   ws = { isOpen: true, on: () => undefined };
   /** Falha o próximo envio como se o socket tivesse morrido por baixo. */
   failNext = false;
@@ -62,7 +63,8 @@ class FakeSocket implements SocketLike {
       | { text: string }
       | { react: unknown }
       | { document: Buffer; fileName: string; caption?: string }
-      | { image: Buffer; caption?: string },
+      | { image: Buffer; caption?: string }
+      | { audio: Buffer; mimetype: string; ptt: boolean; seconds?: number },
   ) {
     if (this.failNext) {
       this.failNext = false;
@@ -84,6 +86,10 @@ class FakeSocket implements SocketLike {
     if ('react' in c) {
       this.reacts.push({ jid, ...c });
       return { key: { id: 'R' } };
+    }
+    if ('audio' in c) {
+      this.audios.push({ jid, mimetype: c.mimetype, ptt: c.ptt, size: c.audio.length });
+      return { key: { id: `AUD${this.audios.length}` } };
     }
     this.sent.push({ jid, text: c.text });
     return { key: { id: `MSG${this.sent.length}` } };
@@ -725,7 +731,7 @@ describe('religação e recursos do Baileys', () => {
     await mgr.logout(t);
   });
 
-  it('repassa mensagens de clientes (texto, legenda, LID) e ignora grupo, status e as próprias', async () => {
+  it('repassa mensagens de clientes (texto, legenda, LID) e da loja pelo celular; ignora grupo e status', async () => {
     const { t, sock } = await connected();
     inbound.length = 0;
     sock.emitUpsert([
@@ -788,12 +794,44 @@ describe('religação e recursos do Baileys', () => {
       ['A2', 'text', 'quero 2', '5511911112222', '123456789012345@lid'],
       ['A2b', 'text', 'menu', '5511933334444', '987654321098765@lid'],
       ['A3', 'image', 'essa aqui', '5511987654321', '5511987654321@s.whatsapp.net'],
+      // A loja respondeu pelo celular: vai marcada, para a caixa de conversas do sistema.
+      ['M1', 'text', 'minha', '5511987654321', '5511987654321@s.whatsapp.net'],
     ]);
+    expect(inbound.find((m) => m.id === 'M1')).toMatchObject({ fromMe: true, pushName: null });
+    expect(inbound.find((m) => m.id === 'A1')!.fromMe).toBeUndefined();
     expect(inbound[0]).toMatchObject({
       tenantId: t,
       pushName: 'Ana',
       timestamp: '2025-10-09T08:53:20.000Z',
     });
+    await mgr.logout(t);
+  });
+
+  it('o que o próprio gateway mandou não volta como resposta da loja; a do celular volta', async () => {
+    const { t, sock } = await connected();
+    inbound.length = 0;
+    const r = await call(`/v1/sessions/${t}/messages`, { to: '5511987654321', text: 'Oi!' });
+    expect(r.status).toBe(200);
+    const sentId = ((await r.json()) as { id: string }).id;
+    sock.emitUpsert(
+      [
+        {
+          key: { remoteJid: '5511987654321@s.whatsapp.net', id: sentId, fromMe: true },
+          message: { conversation: 'Oi!' },
+        },
+        {
+          key: { remoteJid: '5511987654321@s.whatsapp.net', id: 'CEL1', fromMe: true },
+          message: { conversation: 'pelo celular' },
+        },
+        // "append" de cliente (histórico) continua de fora.
+        {
+          key: { remoteJid: '5511987654321@s.whatsapp.net', id: 'H2' },
+          message: { conversation: 'velha' },
+        },
+      ],
+      'append',
+    );
+    expect(inbound.map((m) => [m.id, m.fromMe])).toEqual([['CEL1', true]]);
     await mgr.logout(t);
   });
 
@@ -1076,5 +1114,150 @@ describe('muitos restaurantes e mensagens', () => {
     expect(at).toHaveLength(3);
     expect(at[2] - at[0]).toBeGreaterThanOrEqual(110);
     mgr.close();
+  });
+});
+
+describe('mídia da caixa de conversas (áudio e foto)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wa-midia-'));
+  const socks: FakeSocket[] = [];
+  const inbound: InboundMessage[] = [];
+  /** Download falso: o áudio "A" demora, para provar que a mensagem seguinte espera. */
+  const mgr = new SessionManager(
+    dir,
+    key,
+    (_state, opts) => {
+      const s = new FakeSocket();
+      s.opts = opts;
+      socks.push(s);
+      return s;
+    },
+    undefined,
+    {
+      timings: { sendGapMs: 0, reconnectSpreadMs: 0, sendTimeoutMs: 300 },
+      onInbound: (m) => inbound.push(m),
+      downloadMedia: async (raw) => {
+        if (raw.key.id === 'FAIL') throw new Error('sem rede');
+        if (raw.key.id === 'AUD') await new Promise((r) => setTimeout(r, 60));
+        return Buffer.from(`bytes-${raw.key.id}`);
+      },
+    },
+  );
+  const server = createGatewayServer(mgr, TOKEN);
+  let base = '';
+  const call = (path: string, body: object) =>
+    fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  beforeAll(async () => {
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(() => {
+    mgr.close();
+    server.close();
+  });
+  async function connected() {
+    const t = randomUUID();
+    await mgr.start(t);
+    const sock = socks.at(-1)!;
+    sock.user = { id: '5511999990000:3@s.whatsapp.net' };
+    sock.emit({ connection: 'open' });
+    return { t, sock };
+  }
+
+  it('baixa o áudio e a foto e repassa junto, na ordem da conversa; sem download vai só o tipo', async () => {
+    const { t, sock } = await connected();
+    inbound.length = 0;
+    const jid = '5511987654321@s.whatsapp.net';
+    sock.emitUpsert([
+      {
+        key: { remoteJid: jid, id: 'AUD' },
+        message: {
+          audioMessage: {
+            mimetype: 'audio/ogg; codecs=opus',
+            seconds: 7,
+            ptt: true,
+            fileLength: 9,
+          },
+        },
+      },
+      { key: { remoteJid: jid, id: 'TXT' }, message: { conversation: 'ouviu?' } },
+      { key: { remoteJid: jid, id: 'FAIL' }, message: { imageMessage: { caption: 'foto' } } },
+      // Grande demais: nem tenta baixar.
+      {
+        key: { remoteJid: jid, id: 'BIG' },
+        message: { imageMessage: { mimetype: 'image/jpeg', fileLength: 50 * 1024 * 1024 } },
+      },
+    ]);
+    for (let i = 0; i < 50 && inbound.length < 4; i++) await wait(10);
+    expect(inbound.map((m) => m.id)).toEqual(['AUD', 'TXT', 'FAIL', 'BIG']);
+    expect(inbound[0]!.media).toEqual({
+      mimetype: 'audio/ogg',
+      data: Buffer.from('bytes-AUD').toString('base64'),
+      seconds: 7,
+      ptt: true,
+    });
+    expect(inbound[1]!.media).toBeUndefined();
+    expect(inbound[2]).toMatchObject({ kind: 'image', text: 'foto' });
+    expect(inbound[2]!.media).toBeUndefined();
+    expect(inbound[3]!.media).toBeUndefined();
+    await mgr.logout(t);
+  });
+
+  it('manda nota de voz (OGG) e foto pelo tipo real do arquivo; recusa o que não é áudio nem foto', async () => {
+    const { t, sock } = await connected();
+    const ogg = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(40, 1)]);
+    const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(40, 1)]);
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40, 1)]);
+    let r = await call(`/v1/sessions/${t}/media`, {
+      to: '5511987654321',
+      data: ogg.toString('base64'),
+      seconds: 4,
+    });
+    expect(r.status).toBe(200);
+    const audioId = ((await r.json()) as { id: string }).id;
+    r = await call(`/v1/sessions/${t}/media`, {
+      to: '5511987654321',
+      data: webm.toString('base64'),
+    });
+    expect(r.status).toBe(200);
+    expect(sock.audios).toEqual([
+      {
+        jid: '5511987654321@s.whatsapp.net',
+        mimetype: 'audio/ogg; codecs=opus',
+        ptt: true,
+        size: 44,
+      },
+      { jid: '5511987654321@s.whatsapp.net', mimetype: 'audio/webm', ptt: false, size: 44 },
+    ]);
+    r = await call(`/v1/sessions/${t}/media`, {
+      to: '5511987654321',
+      data: jpg.toString('base64'),
+      caption: 'olha',
+    });
+    expect(r.status).toBe(200);
+    expect(sock.docs.at(-1)).toMatchObject({ caption: 'olha', size: 44 });
+    r = await call(`/v1/sessions/${t}/media`, {
+      to: '5511987654321',
+      data: Buffer.from('%PDF-1.4 nada').toString('base64'),
+    });
+    expect(r.status).toBe(422);
+    // O áudio que o gateway mandou não volta como "resposta pelo celular".
+    inbound.length = 0;
+    sock.emitUpsert(
+      [
+        {
+          key: { remoteJid: '5511987654321@s.whatsapp.net', id: audioId, fromMe: true },
+          message: { audioMessage: {} },
+        },
+      ],
+      'append',
+    );
+    await wait(20);
+    expect(inbound).toEqual([]);
+    await mgr.logout(t);
   });
 });

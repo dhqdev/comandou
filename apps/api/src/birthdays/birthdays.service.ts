@@ -33,6 +33,7 @@ import { ENV, Env } from '../config/env';
 import { DatabaseService, Tx } from '../database/database.service';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 import { GatewayClient } from '../messaging/gateway.client';
+import { WaInboxService } from '../messaging/wa-inbox.service';
 import { normalizePhone } from '../messaging/messaging.service';
 import { WhatsAppUnavailableError } from '../messaging/whatsapp.client';
 import { PlanService } from '../plans/plan.service';
@@ -128,6 +129,7 @@ export class BirthdaysService implements OnModuleInit, OnApplicationBootstrap, O
     private readonly loyalty: LoyaltyService,
     private readonly plans: PlanService,
     private readonly audit: AuditService,
+    private readonly inbox: WaInboxService,
   ) {}
 
   onModuleInit() {
@@ -599,6 +601,17 @@ export class BirthdaysService implements OnModuleInit, OnApplicationBootstrap, O
         data: work.png,
         fileName: FILE_NAME,
         caption: work.caption,
+      });
+      // Entra na conversa do cliente na caixa do sistema (aviso automático, com a legenda).
+      await this.inbox.recordOut(job.tenantId, {
+        to: work.phone,
+        jid: r.ok ? r.jid : undefined,
+        author: 'system',
+        kind: 'image',
+        body: work.caption ?? '',
+        waId: r.ok ? (r.messageId ?? null) : null,
+        ok: r.ok,
+        error: r.ok ? null : (r.error ?? null),
       });
       if (r.ok)
         await this.mark(job.tenantId, id, {

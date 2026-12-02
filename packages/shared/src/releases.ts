@@ -20,6 +20,47 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.303.0',
+    date: '2026-12-02',
+    title: 'Conversas do WhatsApp dentro do sistema',
+    summary:
+      'Sistema › WhatsApp agora abre nas Conversas: responda os clientes por texto, foto ou áudio, no jeito do WhatsApp, e veja a IA atendendo. E despachar o entregador vale na hora.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Caixa de conversas no jeito do WhatsApp Web: lista com busca e filtros (não lidas, com a equipe, com a IA) e a conversa ao lado; no celular, uma de cada vez em tela cheia.',
+      },
+      {
+        tag: 'novo',
+        text: 'Balões por quem respondeu: a IA em roxo, os avisos automáticos de pedido em âmbar e o que alguém mandou pelo celular da loja em verde.',
+      },
+      {
+        tag: 'novo',
+        text: 'Áudio: ouça o que o cliente mandou (com a onda e 1×, 1,5× ou 2×) e grave a resposta direto na barra de envio; sai como nota de voz do WhatsApp.',
+      },
+      {
+        tag: 'novo',
+        text: 'Respostas rápidas: o botão do raio ou "/" no campo (ex.: /pix) e a lista editável. Emojis, foto da galeria ou da câmera e conversa nova pelo número.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Responder pela caixa deixa a IA quieta naquela conversa (pelo tempo da tela Assistente de IA); "Devolver para a IA" volta na hora.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Despachar o entregador fecha a janela na hora: não precisa mais tocar em "Pronto".',
+      },
+      {
+        tag: 'melhoria',
+        text: 'A conexão e os avisos de pedido ficam na aba Conexão e avisos; a lista de mensagens recentes saiu (está tudo na conversa).',
+      },
+      {
+        tag: 'segurança',
+        text: 'Áudios e fotos são conferidos pelo conteúdo (nunca SVG ou página), só quem gerencia o WhatsApp vê as conversas, e apagar o cliente pela LGPD leva as conversas dele.',
+      },
+    ],
+  },
+  {
     version: '0.302.0',
     date: '2026-12-02',
     title: 'Mesma tela de fechar conta para pedido, mesa e entrega',

@@ -775,9 +775,9 @@ const SECTIONS: StaticEntry[] = [
   {
     id: 'c-wa-mensagens',
     group: 'Seções',
-    title: 'Mensagens enviadas pelo WhatsApp',
+    title: 'Conversas do WhatsApp',
     hint: 'WhatsApp',
-    words: 'mensagens erro falhou enviadas fila reenviar',
+    words: 'mensagens conversas responder cliente audio erro falhou enviadas',
     icon: 'whatsapp',
     to: '/whatsapp?foco=secao-mensagens',
     perms: ['messaging:manage'],

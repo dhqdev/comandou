@@ -18,6 +18,10 @@ export interface WhatsAppInbound {
   text: string;
   pushName: string | null;
   timestamp: Date;
+  /** Mandada pelo celular da própria loja (não pelo cliente): só a caixa de conversas grava. */
+  fromMe?: boolean;
+  /** Áudio, foto ou figurinha que veio junto (base64). */
+  media?: { mimetype: string; data: string; seconds?: number; ptt?: boolean };
 }
 
 export type InboundHandler = (msg: WhatsAppInbound) => Promise<void> | void;
@@ -51,6 +55,8 @@ export class WhatsAppInboundService {
   private readonly logger = new Logger('WhatsAppInbound');
   private readonly handlers: InboundHandler[] = [];
   private readonly platformHandlers: InboundHandler[] = [];
+  /** Quem grava a conversa (caixa do sistema): roda antes de quem responde, e vê o fromMe. */
+  private readonly recorders: InboundHandler[] = [];
   private readonly seen = new Set<string>();
   /** fila por conversa: a próxima mensagem espera a anterior terminar */
   private readonly chains = new Map<string, Promise<void>>();
@@ -59,6 +65,14 @@ export class WhatsAppInboundService {
 
   onMessage(handler: InboundHandler) {
     return add(this.handlers, handler);
+  }
+
+  /**
+   * Grava a mensagem na conversa antes de a IA responder (a ordem da caixa fica a mesma do
+   * celular). Recebe também o que a loja respondeu pelo próprio celular (fromMe).
+   */
+  onRecord(handler: InboundHandler) {
+    return add(this.recorders, handler);
   }
 
   /** Mensagens que chegam no WhatsApp do painel (sessão PLATFORM_WA_ID). */
@@ -98,7 +112,13 @@ export class WhatsAppInboundService {
   }
 
   private async dispatch(msg: WhatsAppInbound) {
-    const list = msg.tenantId === PLATFORM_WA_ID ? this.platformHandlers : this.handlers;
+    const platform = msg.tenantId === PLATFORM_WA_ID;
+    // O que a própria loja mandou pelo celular só fica gravado: ninguém "responde" a ela.
+    const list = platform
+      ? msg.fromMe
+        ? []
+        : this.platformHandlers
+      : [...this.recorders, ...(msg.fromMe ? [] : this.handlers)];
     for (const h of list) {
       try {
         await h(msg);

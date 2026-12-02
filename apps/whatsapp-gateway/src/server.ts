@@ -2,6 +2,7 @@ import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import {
   MAX_DOCUMENT_BYTES,
+  MAX_MEDIA_BYTES,
   MAX_TYPING_MS,
   NotConnectedError,
   NotOnWhatsAppError,
@@ -14,7 +15,7 @@ import {
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const ROUTE = new RegExp(
-  `^/v1/sessions/(${UUID})(?:/(start|logout|restart|messages|document|typing|read|react|presence))?$`,
+  `^/v1/sessions/(${UUID})(?:/(start|logout|restart|messages|document|media|typing|read|react|presence))?$`,
   'i',
 );
 /** Conversa individual: número (@s.whatsapp.net) ou número escondido (@lid). */
@@ -26,6 +27,7 @@ const FILE_NAME = /^[\p{L}\p{N} ._-]{1,80}\.(pdf|jpe?g|png)$/iu;
 /** Corpo JSON comum (texto, presença) e o do PDF (base64 deixa ~4/3 maior). */
 const BODY_MAX = 16_384;
 const DOC_BODY_MAX = Math.ceil((MAX_DOCUMENT_BYTES * 4) / 3) + 8_192;
+const MEDIA_BODY_MAX = Math.ceil((MAX_MEDIA_BYTES * 4) / 3) + 8_192;
 
 const PDF_MAGIC = Buffer.from('%PDF-');
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -35,6 +37,26 @@ function fileType(b: Buffer): OutgoingFile['mimetype'] | null {
   if (b.subarray(0, 5).equals(PDF_MAGIC)) return 'application/pdf';
   if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
   if (b.subarray(0, 8).equals(PNG_MAGIC)) return 'image/png';
+  return null;
+}
+
+/**
+ * Tipo do áudio ou da foto da caixa de conversas pela assinatura: OGG (nota de voz do WhatsApp),
+ * WebM, MP4/M4A, MP3; JPEG, PNG ou WebP.
+ */
+export function mediaType(b: Buffer): { kind: 'audio' | 'image'; mimetype: string } | null {
+  const at = (i: number, txt: string) => b.subarray(i, i + txt.length).toString('latin1') === txt;
+  if (at(0, 'OggS')) return { kind: 'audio', mimetype: 'audio/ogg; codecs=opus' };
+  if (b.length > 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3)
+    return { kind: 'audio', mimetype: 'audio/webm' };
+  if (at(4, 'ftyp')) return { kind: 'audio', mimetype: 'audio/mp4' };
+  // Quadro do MP3 (0xFFE…). O JPEG começa com 0xFFD8, que não casa com esta máscara.
+  if (at(0, 'ID3') || (b.length > 2 && b[0] === 0xff && (b[1]! & 0xe0) === 0xe0))
+    return { kind: 'audio', mimetype: 'audio/mpeg' };
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff)
+    return { kind: 'image', mimetype: 'image/jpeg' };
+  if (b.subarray(0, 8).equals(PNG_MAGIC)) return { kind: 'image', mimetype: 'image/png' };
+  if (at(0, 'RIFF') && at(8, 'WEBP')) return { kind: 'image', mimetype: 'image/webp' };
   return null;
 }
 
@@ -101,8 +123,37 @@ export function createGatewayServer(
     if (req.method === 'POST' && action === 'restart')
       return send(res, 200, await sessions.restart(tenantId));
     if (req.method !== 'POST' || !action) return send(res, 405, { error: 'método não permitido' });
-    const body = await readJson(req, action === 'document' ? DOC_BODY_MAX : BODY_MAX);
+    const body = await readJson(
+      req,
+      action === 'document' ? DOC_BODY_MAX : action === 'media' ? MEDIA_BODY_MAX : BODY_MAX,
+    );
     try {
+      if (action === 'media') {
+        const dest = targetOf(body);
+        const caption = typeof body?.caption === 'string' ? body.caption : '';
+        const data = Buffer.from(typeof body?.data === 'string' ? body.data : '', 'base64');
+        // O tipo sai do conteúdo de verdade, nunca do que veio no pedido.
+        const t = mediaType(data);
+        if (!data.length || data.length > MAX_MEDIA_BYTES || !t || caption.length > 1000)
+          throw new BadRequest('arquivo inválido (áudio ou foto até 16 MB)');
+        const seconds = num(body?.seconds, 3600) || undefined;
+        return send(
+          res,
+          200,
+          await sessions.sendMedia(
+            tenantId,
+            dest,
+            t.kind === 'audio'
+              ? { kind: 'audio', data, mimetype: t.mimetype, seconds }
+              : {
+                  kind: 'image',
+                  data,
+                  mimetype: t.mimetype as 'image/jpeg' | 'image/png' | 'image/webp',
+                  caption: caption.trim() || undefined,
+                },
+          ),
+        );
+      }
       if (action === 'document') {
         const dest = targetOf(body);
         const fileName = typeof body?.fileName === 'string' ? body.fileName : '';

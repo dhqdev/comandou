@@ -178,129 +178,14 @@
   font-size: var(--cm-text-sm);
 }
 
-/* Mensagens recentes: filtros e a lista. */
-.wa-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.wa-filters > .cm-field {
-  flex: 1 1 200px;
-}
-.wa-events {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+/* Abas Conversas | Conexão e avisos (0.303). */
+.wa-tabs {
+  max-width: 440px;
   margin-bottom: var(--cm-space-3);
 }
-.wa-chip {
-  min-height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--cm-border-strong);
-  border-radius: 999px;
-  background: var(--cm-surface);
-  color: var(--cm-text);
-  font: inherit;
-  font-size: var(--cm-text-sm);
-  cursor: pointer;
-  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
-}
-.wa-chip:active {
-  transform: scale(0.97);
-}
-.wa-chip[aria-pressed='true'] {
-  border-color: var(--cm-brand-500);
-  background: color-mix(in oklab, var(--cm-brand-500) 10%, var(--cm-surface));
-  color: var(--cm-brand-700);
-  font-weight: 600;
-}
-.wa-chip:focus-visible {
-  outline: none;
-  box-shadow: var(--cm-focus);
-}
-.wa-msgs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-.wa-msg {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 2px;
-}
-.wa-msg + .wa-msg {
-  border-top: 1px solid var(--cm-border);
-}
-.wa-msg__icon {
-  flex: none;
-  margin-top: 1px;
-  color: var(--cm-text-muted);
-}
-.wa-msg[data-status='sent'] .wa-msg__icon {
-  color: var(--cm-success);
-}
-.wa-msg[data-status='failed'] .wa-msg__icon {
-  color: var(--cm-danger);
-}
-.wa-msg__main {
-  flex: 1;
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.wa-msg__main strong {
-  font-size: var(--cm-text-sm);
-}
-.wa-msg__order {
-  font-weight: 400;
-  color: var(--cm-text-muted);
-}
-.wa-msg__meta {
-  font-size: var(--cm-text-xs);
-  color: var(--cm-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.wa-msg__error {
-  font-size: var(--cm-text-xs);
-  color: var(--cm-danger);
-}
-.wa-msg__side {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-@media (max-width: 560px) {
-  .wa-msg {
-    flex-wrap: wrap;
-  }
-  .wa-msg__side {
-    margin-left: 30px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wa-chip {
-    transition: none;
-  }
-}
 
-/* Campo de busca só com "Pesquisar" dentro: o rótulo fica só para o leitor de tela. */
-.wa-search > .cm-label,
-.wa-search .cm-label-row {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Conexão, avisos e mensagens numa coluna; no tablet, conexão e mensagens lado a lado e os
-   avisos embaixo, na largura toda (0.298). */
+/* Conexão e avisos numa coluna; no tablet, lado a lado (as mensagens recentes saíram na 0.303:
+   agora está tudo na aba Conversas). */
 .wa-page {
   display: grid;
   gap: var(--cm-space-4);
@@ -313,16 +198,6 @@
 @media (min-width: 901px) and (max-width: 1400px) and (pointer: coarse) {
   .wa-page {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: 'conn msgs' 'notices notices';
     align-items: start;
-  }
-  .wa-page__conn {
-    grid-area: conn;
-  }
-  .wa-page__msgs {
-    grid-area: msgs;
-  }
-  .wa-page__notices {
-    grid-area: notices;
   }
 }

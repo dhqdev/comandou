@@ -125,6 +125,12 @@ test('integrações: dados fiscais, NFC-e no pedido e WhatsApp', async ({ page }
 
   // WhatsApp: só QR Code (a API oficial da Meta saiu), com aviso de risco
   await nav(page, 'WhatsApp');
+  // 0.303: abre na aba Conversas (caixa do WhatsApp); a conexão e os avisos ficam na outra aba.
+  await expect(page.getByRole('tab', { name: 'Conversas' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.getByRole('tab', { name: 'Conexão e avisos' }).click();
   // (0.279: cartão "Número conectado" e cada aviso abre o texto em "Editar texto")
   await expect(page.getByRole('heading', { name: 'Número conectado' })).toBeVisible();
   await expect(page.getByText(/pode bloquear o número/)).toBeVisible();
@@ -148,5 +154,5 @@ test('integrações: dados fiscais, NFC-e no pedido e WhatsApp', async ({ page }
 
 test('telas da etapa 5 não geram rolagem horizontal', async ({ page }) => {
   await login(page);
-  await expectNoHorizontalScroll(page, ['/nota-fiscal', '/whatsapp']);
+  await expectNoHorizontalScroll(page, ['/nota-fiscal', '/whatsapp', '/whatsapp?aba=conexao']);
 });

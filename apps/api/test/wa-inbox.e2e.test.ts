@@ -1,0 +1,399 @@
+import 'reflect-metadata';
+import type { INestApplication } from '@nestjs/common';
+import { createServer, Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/bootstrap';
+import { WaInboxService } from '../src/messaging/wa-inbox.service';
+import {
+  WhatsAppInboundService,
+  type WhatsAppInbound,
+} from '../src/messaging/whatsapp-inbound.service';
+import { testEnv } from './env';
+import { Fixture, PASSWORD, ownerQuery, seedTwoTenants } from './fixtures';
+
+/**
+ * Caixa de conversas do WhatsApp (0.303): o que o cliente manda (texto, áudio, foto), o que a
+ * loja responde pelo celular, a IA e os avisos entram na conversa; a equipe responde por texto e
+ * áudio, assume e devolve para a IA. Gateway falso no lugar do whatsapp-gateway.
+ */
+const HOST_A = 'wab-a.comandou.test';
+const HOST_B = 'wab-b.comandou.test';
+const CSRF = { 'X-Comandou-Request': '1' };
+const GW_TOKEN = 'token-interno-gateway-de-teste-456';
+const CUSTOMER = '5511987654321';
+const LID = '123456789012345@lid';
+const OGG = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(200, 7)]);
+
+const gw: { action: string; body: Record<string, unknown> }[] = [];
+let app: INestApplication;
+let gateway: Server;
+let fx: Fixture;
+let http: ReturnType<typeof request>;
+const cookies: Record<string, string> = {};
+
+const hostOf = (w: string) => (w.endsWith('B') ? HOST_B : HOST_A);
+const get = (w: string, url: string) =>
+  http
+    .get(`/api/v1${url}`)
+    .set('Host', hostOf(w))
+    .set('Cookie', cookies[w] ?? '');
+const post = (w: string, url: string, body: object = {}) =>
+  http
+    .post(`/api/v1${url}`)
+    .set('Host', hostOf(w))
+    .set('Cookie', cookies[w] ?? '')
+    .set(CSRF)
+    .send(body);
+const put = (w: string, url: string, body: object) =>
+  http
+    .put(`/api/v1${url}`)
+    .set('Host', hostOf(w))
+    .set('Cookie', cookies[w] ?? '')
+    .set(CSRF)
+    .send(body);
+const inbound = (body: object) =>
+  http
+    .post('/api/v1/internal/whatsapp/inbound')
+    .set('Authorization', `Bearer ${GW_TOKEN}`)
+    .set('Content-Type', 'application/vnd.comandou.wa+json')
+    .send(JSON.stringify(body));
+const msg = (id: string, extra: Partial<WhatsAppInbound> & Record<string, unknown> = {}) => ({
+  tenantId: fx.tenantA,
+  id,
+  jid: LID,
+  from: CUSTOMER,
+  kind: 'text',
+  text: 'Oi, ainda tem pizza?',
+  pushName: 'Ana Cliente',
+  timestamp: new Date(Date.now() - 1000).toISOString(),
+  ...extra,
+});
+
+async function login(host: string, email: string) {
+  const res = await http
+    .post('/api/v1/auth/login')
+    .set('Host', host)
+    .set(CSRF)
+    .send({ email, password: PASSWORD });
+  expect(res.status).toBe(200);
+  const raw = res.headers['set-cookie'] as unknown as string[];
+  return raw.find((c) => c.startsWith('cm_sid='))!.split(';')[0];
+}
+
+type Chat = {
+  id: string;
+  key: string;
+  name: string | null;
+  unread: number;
+  lastPreview: string;
+  lastAuthor: string;
+  aiPaused: boolean;
+};
+type Msg = {
+  id: string;
+  author: string;
+  kind: string;
+  body: string;
+  status: string;
+  staffName: string | null;
+  media: { url: string; mime: string; seconds: number | null } | null;
+};
+const chats = async (w = 'adminA', qs = '') =>
+  (await get(w, `/messaging/inbox/chats${qs}`).expect(200)).body as Chat[];
+const messagesOf = async (id: string) =>
+  (
+    (await get('adminA', `/messaging/inbox/chats/${id}/messages`).expect(200)).body as {
+      messages: Msg[];
+    }
+  ).messages;
+
+beforeAll(async () => {
+  gateway = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      const send = (code: number, b: unknown) => {
+        res.writeHead(code, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(b));
+      };
+      if (req.headers.authorization !== `Bearer ${GW_TOKEN}`) return send(401, {});
+      const m = /^\/v1\/sessions\/([0-9a-f-]{36})(?:\/([a-z]+))?$/.exec(req.url!);
+      if (!m) return send(404, {});
+      const action = m[2] ?? 'status';
+      if (action === 'status' || action === 'start')
+        return send(200, { status: 'connected', phone: '5511999990000' });
+      const body = JSON.parse(raw || '{}') as Record<string, unknown>;
+      gw.push({ action, body });
+      if (action === 'messages' || action === 'media') {
+        const to = (body.jid as string) ?? `${body.to as string}@s.whatsapp.net`;
+        return send(200, { id: `GW${gw.length}`, jid: to });
+      }
+      send(200, { ok: true });
+    });
+  });
+  await new Promise<void>((r) => gateway.listen(0, '127.0.0.1', r));
+  fx = await seedTwoTenants('wab');
+  app = await createApp(
+    testEnv({
+      AUTH_LOGIN_RATE_LIMIT: '1000',
+      WHATSAPP_GATEWAY_URL: `http://127.0.0.1:${(gateway.address() as AddressInfo).port}`,
+      WHATSAPP_GATEWAY_TOKEN: GW_TOKEN,
+    }),
+    { logger: false },
+  );
+  await app.listen(0, '127.0.0.1');
+  http = request(app.getHttpServer());
+  cookies.adminA = await login(HOST_A, 'admin@wab-a.test');
+  cookies.adminB = await login(HOST_B, 'admin@wab-b.test');
+  cookies.waiterA = await login(HOST_A, 'garcom@wab-a.test');
+  await put('adminA', '/messaging/settings', { provider: 'baileys', enabled: true }).expect(200);
+});
+afterAll(async () => {
+  await app?.close();
+  await new Promise((r) => gateway?.close(r));
+});
+
+describe('caixa de conversas do WhatsApp', () => {
+  let chatId = '';
+
+  it('o que o cliente manda entra na conversa (texto, áudio e foto), na ordem e uma vez só', async () => {
+    const answered: string[] = [];
+    const off = app.get(WhatsAppInboundService).onMessage((m) => {
+      answered.push(m.id);
+    });
+    await inbound(msg('IN1')).expect(202);
+    await inbound(
+      msg('IN2', {
+        kind: 'audio',
+        text: '',
+        media: { mimetype: 'audio/ogg', data: OGG.toString('base64'), seconds: 7, ptt: true },
+      }),
+    ).expect(202);
+    // Um "SVG" disfarçado de foto nunca vira arquivo servido pelo sistema.
+    await inbound(
+      msg('IN3', {
+        kind: 'image',
+        text: 'olha',
+        media: {
+          mimetype: 'image/svg+xml',
+          data: Buffer.from('<svg onload="alert(1)"/>').toString('base64'),
+        },
+      }),
+    ).expect(202);
+    // A loja respondeu pelo celular: entra como "pelo celular" e a IA não é chamada.
+    await inbound(msg('PH1', { fromMe: true, text: 'Tem sim!', pushName: 'Loja' })).expect(202);
+    await app.get(WhatsAppInboundService).idle();
+    off();
+    expect(answered).toEqual(['IN1', 'IN2', 'IN3']);
+    // A mesma mensagem gravada de novo (outra réplica, repetição) não duplica.
+    await app.get(WaInboxService).recordIn({
+      ...msg('IN1'),
+      kind: 'text',
+      timestamp: new Date(),
+    } as WhatsAppInbound);
+
+    const list = await chats();
+    expect(list).toHaveLength(1);
+    chatId = list[0]!.id;
+    expect(list[0]).toMatchObject({
+      key: CUSTOMER,
+      name: 'Ana Cliente',
+      lastAuthor: 'phone',
+      lastPreview: 'Tem sim!',
+      // Respondeu pelo celular: o contador zera, como no WhatsApp.
+      unread: 0,
+      aiPaused: false,
+    });
+    const ms = await messagesOf(chatId);
+    expect(ms.map((m) => [m.author, m.kind, m.body])).toEqual([
+      ['customer', 'text', 'Oi, ainda tem pizza?'],
+      ['customer', 'audio', ''],
+      ['customer', 'image', 'olha'],
+      ['phone', 'text', 'Tem sim!'],
+    ]);
+    expect(ms[1]!.media).toMatchObject({ mime: 'audio/ogg', seconds: 7 });
+    expect(ms[2]!.media).toBeNull();
+
+    // O áudio toca no navegador (inteiro ou por pedaço, como o Safari pede).
+    const url = ms[1]!.media!.url.replace('/api/v1', '');
+    const full = await get('adminA', url).buffer(true).expect(200);
+    expect(full.headers['content-type']).toBe('audio/ogg');
+    expect(full.headers['x-content-type-options']).toBe('nosniff');
+    expect(Buffer.compare(full.body as Buffer, OGG)).toBe(0);
+    const part = await get('adminA', url).set('Range', 'bytes=0-3').buffer(true).expect(206);
+    expect((part.body as Buffer).toString()).toBe('OggS');
+  });
+
+  it('abrir zera o contador e marca como lida no celular do cliente', async () => {
+    await inbound(msg('IN4', { text: 'e calabresa?' })).expect(202);
+    await app.get(WhatsAppInboundService).idle();
+    expect((await chats())[0]).toMatchObject({ unread: 1, lastPreview: 'e calabresa?' });
+    expect((await chats('adminA', '?filter=unread')).length).toBe(1);
+    gw.length = 0;
+    await post('adminA', `/messaging/inbox/chats/${chatId}/read`).expect(200);
+    expect((await chats())[0]!.unread).toBe(0);
+    expect(gw).toEqual([{ action: 'read', body: { jid: LID, id: 'IN4' } }]);
+  });
+
+  it('a equipe responde por texto e áudio; a IA fica quieta e volta pelo botão', async () => {
+    await ownerQuery(
+      `INSERT INTO ai_agent_settings (tenant_id, whatsapp_enabled, handoff_minutes)
+       VALUES ($1, false, 60)
+       ON CONFLICT (tenant_id) DO UPDATE SET handoff_minutes = 60`,
+      [fx.tenantA],
+    );
+    gw.length = 0;
+    const sent = (
+      await post('adminA', `/messaging/inbox/chats/${chatId}/messages`, {
+        text: 'Tem sim, R$ 45',
+      }).expect(201)
+    ).body as Msg;
+    expect(sent).toMatchObject({ author: 'staff', status: 'sent', staffName: 'Admin A' });
+    expect(gw[0]).toMatchObject({ action: 'messages', body: { jid: LID, text: 'Tem sim, R$ 45' } });
+    // Com a IA desligada, responder não mexe nela.
+    expect((await chats())[0]!.aiPaused).toBe(false);
+
+    await ownerQuery(`UPDATE ai_agent_settings SET whatsapp_enabled = true WHERE tenant_id = $1`, [
+      fx.tenantA,
+    ]);
+    const up = (
+      await http
+        .post('/api/v1/messaging/inbox/uploads?seconds=4')
+        .set('Host', HOST_A)
+        .set('Cookie', cookies.adminA)
+        .set(CSRF)
+        .set('Content-Type', 'audio/ogg')
+        .send(OGG)
+        .expect(201)
+    ).body as { id: string; kind: string };
+    expect(up.kind).toBe('audio');
+    const audio = (
+      await post('adminA', `/messaging/inbox/chats/${chatId}/messages`, {
+        mediaId: up.id,
+      }).expect(201)
+    ).body as Msg;
+    expect(audio).toMatchObject({
+      author: 'staff',
+      kind: 'audio',
+      media: { mime: 'audio/ogg', seconds: 4 },
+    });
+    // O mesmo arquivo não vai duas vezes.
+    await post('adminA', `/messaging/inbox/chats/${chatId}/messages`, { mediaId: up.id }).expect(
+      422,
+    );
+    expect(gw.at(-1)).toMatchObject({ action: 'media', body: { jid: LID, seconds: 4 } });
+    expect(
+      Buffer.from(gw.at(-1)!.body.data as string, 'base64')
+        .subarray(0, 4)
+        .toString(),
+    ).toBe('OggS');
+    // Com a IA ligada, quem respondeu assumiu: ela fica quieta (1 hora, o tempo da tela da IA).
+    const c = (await get('adminA', `/messaging/inbox/chats/${chatId}`).expect(200)).body as Chat & {
+      aiPausedUntil: string;
+    };
+    expect(c.aiPaused).toBe(true);
+    const mins = (new Date(c.aiPausedUntil).getTime() - Date.now()) / 60_000;
+    expect(mins).toBeGreaterThan(55);
+    expect(mins).toBeLessThan(61);
+    expect((await chats('adminA', '?filter=team')).length).toBe(1);
+
+    expect(
+      (await post('adminA', `/messaging/inbox/chats/${chatId}/ai`, { paused: false }).expect(200))
+        .body,
+    ).toMatchObject({ aiPaused: false });
+    expect((await chats('adminA', '?filter=ai')).length).toBe(1);
+
+    // Arquivo que não é áudio nem foto: recusado antes de chegar ao WhatsApp.
+    await http
+      .post('/api/v1/messaging/inbox/uploads')
+      .set('Host', HOST_A)
+      .set('Cookie', cookies.adminA)
+      .set(CSRF)
+      .set('Content-Type', 'audio/ogg')
+      .send(Buffer.from('<html>não</html>'))
+      .expect(422);
+  });
+
+  it('a IA e os avisos automáticos aparecem na conversa com o autor certo', async () => {
+    await app.get(WaInboxService).recordOut(fx.tenantA, {
+      to: LID,
+      key: CUSTOMER,
+      author: 'ai',
+      body: 'Oi! Sou a assistente da casa.',
+      waId: 'AI1',
+      ok: true,
+    });
+    await app.get(WaInboxService).recordOut(fx.tenantA, {
+      to: CUSTOMER,
+      jid: `${CUSTOMER}@s.whatsapp.net`,
+      author: 'system',
+      body: 'Pedido #12 saiu para entrega!',
+      waId: 'SYS1',
+      ok: true,
+    });
+    const ms = await messagesOf(chatId);
+    expect(ms.slice(-2).map((m) => [m.author, m.body])).toEqual([
+      ['ai', 'Oi! Sou a assistente da casa.'],
+      ['system', 'Pedido #12 saiu para entrega!'],
+    ]);
+    // Continua uma conversa só (mesma chave do telefone, mesmo com o JID @lid).
+    expect(await chats()).toHaveLength(1);
+  });
+
+  it('conversa nova pelo número e respostas rápidas', async () => {
+    const r = (
+      await post('adminA', '/messaging/inbox/chats', {
+        phone: '(11) 91234-5678',
+        text: 'Oi, aqui é da loja',
+      }).expect(201)
+    ).body as { chatId: string };
+    expect(gw.at(-1)).toMatchObject({ action: 'messages', body: { to: '5511912345678' } });
+    const list = await chats();
+    expect(list[0]).toMatchObject({ id: r.chatId, key: '5511912345678', lastAuthor: 'staff' });
+    expect((await chats('adminA', '?q=91234')).map((c) => c.id)).toEqual([r.chatId]);
+    expect((await chats('adminA', '?q=ana')).map((c) => c.id)).toEqual([chatId]);
+
+    const saved = (
+      await put('adminA', '/messaging/quick-replies', {
+        replies: [
+          { shortcut: '/Pix Já', body: 'Nossa chave Pix é o CNPJ.' },
+          { shortcut: 'pix-ja', body: 'repetida' },
+          { shortcut: 'horario', body: 'Abrimos às 18h.' },
+        ],
+      }).expect(200)
+    ).body as { shortcut: string }[];
+    expect(saved.map((x) => x.shortcut)).toEqual(['pix-ja', 'horario']);
+  });
+
+  it('só quem gerencia o WhatsApp vê; outro restaurante não enxerga as conversas', async () => {
+    await get('waiterA', '/messaging/inbox/chats').expect(403);
+    expect(await chats('adminB')).toEqual([]);
+    await get('adminB', `/messaging/inbox/chats/${chatId}/messages`).expect(404);
+    await post('adminB', `/messaging/inbox/chats/${chatId}/messages`, { text: 'oi' }).expect(404);
+    // O corpo grande do gateway não entra em outra rota.
+    await http
+      .post('/api/v1/auth/login')
+      .set('Host', HOST_A)
+      .set(CSRF)
+      .set('Content-Type', 'application/vnd.comandou.wa+json')
+      .send('{}')
+      .expect(415);
+  });
+
+  it('apagar o cliente pela LGPD leva as conversas dele (mensagens e áudios)', async () => {
+    const exp = (await post('adminA', '/privacy/phone/export', { phone: CUSTOMER }).expect(200))
+      .body as { caixaDoWhatsApp: { quem: string }[] };
+    expect(exp.caixaDoWhatsApp.length).toBeGreaterThan(5);
+    await post('adminA', '/privacy/phone/erase', { phone: CUSTOMER, confirm: 'APAGAR' }).expect(
+      200,
+    );
+    expect((await chats()).map((c) => c.key)).toEqual(['5511912345678']);
+    const left = await ownerQuery<{ n: number }>(
+      `SELECT count(*)::int AS n FROM wa_media WHERE tenant_id = $1`,
+      [fx.tenantA],
+    );
+    expect(left[0]!.n).toBe(0);
+  });
+});

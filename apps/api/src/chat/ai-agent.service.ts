@@ -19,6 +19,7 @@ import { one, q } from '../common/sql';
 import { ENV, Env } from '../config/env';
 import { DatabaseService, Tx } from '../database/database.service';
 import { GatewayClient } from '../messaging/gateway.client';
+import { WaInboxService } from '../messaging/wa-inbox.service';
 import { WhatsAppUnavailableError } from '../messaging/whatsapp.client';
 import { WhatsAppInbound, WhatsAppInboundService } from '../messaging/whatsapp-inbound.service';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -231,6 +232,7 @@ export class AiAgentService implements OnModuleInit {
     private readonly reservations: ReservationsService,
     private readonly waOrders: WaOrderService,
     private readonly waMedia: WaMediaService,
+    private readonly inbox: WaInboxService,
   ) {}
 
   onModuleInit() {
@@ -255,6 +257,22 @@ export class AiAgentService implements OnModuleInit {
     try {
       // Com foto (cartão da categoria, foto do item): o texto vai de legenda. Se a foto não sair,
       // manda o texto sozinho (a conversa nunca fica sem resposta por causa da foto).
+      // Tudo o que a IA manda entra na caixa de conversas do sistema (balão da IA).
+      const log = (
+        res: { ok: boolean; messageId?: string; error?: string },
+        kind: 'text' | 'image' | 'document',
+        body: string,
+      ) =>
+        this.inbox.recordOut(m.tenantId, {
+          to: m.jid,
+          key,
+          author: 'ai',
+          kind,
+          body,
+          waId: res.ok ? (res.messageId ?? null) : null,
+          ok: res.ok,
+          error: res.ok ? null : (res.error ?? null),
+        });
       let textDone = false;
       if (r.image) {
         const caption = r.text.length <= CAPTION_MAX ? r.text : undefined;
@@ -265,16 +283,19 @@ export class AiAgentService implements OnModuleInit {
         });
         textDone = pic.ok ? !!caption : !!pic.uncertain && !!caption;
         if (!pic.ok) this.logger.warn(`Foto do menu não saiu (${m.tenantId}): ${pic.error}`);
+        await log(pic, 'image', textDone ? r.text : '');
       }
       const sent = textDone
         ? { ok: true as const }
         : await this.gateway.send(m.tenantId, m.jid, r.text, {
             typingMs: Math.min(r.typingMs, 2500),
           });
+      if (!textDone) await log(sent, 'text', r.text);
       if (!sent.ok) this.logger.warn(`Resposta da IA não saiu (${m.tenantId}): ${sent.error}`);
       for (const d of r.documents) {
         const doc = await this.gateway.sendDocument(m.tenantId, m.jid, d);
         if (!doc.ok) this.logger.warn(`PDF da IA não saiu (${m.tenantId}): ${doc.error}`);
+        await log(doc, 'document', d.caption || d.fileName);
       }
     } catch (e) {
       if (e instanceof WhatsAppUnavailableError)

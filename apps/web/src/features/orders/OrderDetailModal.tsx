@@ -26,7 +26,6 @@ import {
   Pencil,
   CreditCard,
   MapPin,
-  MessageCircle,
   MessageSquare,
   NotebookPen,
   Phone,
@@ -1446,7 +1445,7 @@ interface Courier {
 /** Entregador sem app (sem PIN/login e sem link): o pedido não chega no celular dele. */
 const offApp = (c: Courier) => !c.userId && !c.linkCreatedAt;
 
-/** Escolhe o entregador e despacha sem sair da tela; depois oferece avisar pelo WhatsApp. */
+/** Escolhe o entregador e despacha sem sair da tela: despachou, vale (sem tela de "Pronto"). */
 function DispatchForm({
   order,
   onCancel,
@@ -1460,7 +1459,6 @@ function DispatchForm({
   const [couriers, setCouriers] = useState<Courier[] | null>(null);
   const [courierId, setCourierId] = useState('');
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<Courier | null>(null);
   useEffect(() => {
     api<Courier[]>('/couriers')
       .then((c) => {
@@ -1475,50 +1473,20 @@ function DispatchForm({
     setBusy(true);
     try {
       await api(`/orders/${order.id}/dispatch`, { method: 'POST', json: { courierId } });
-      toast(`Pedido #${order.number} saiu para entrega`, 'success');
-      setSent(couriers?.find((c) => c.id === courierId) ?? null);
+      // Despachou, valeu: a corrida já está no app do entregador e a janela volta sozinha.
+      const c = couriers?.find((x) => x.id === courierId);
+      toast(
+        c && offApp(c)
+          ? `Pedido #${order.number} saiu com ${c.name.split(' ')[0]} (sem o app: avise pelo WhatsApp)`
+          : `Pedido #${order.number} saiu para entrega${c ? ` com ${c.name.split(' ')[0]}` : ''}`,
+        'success',
+      );
+      onDone();
     } catch (e) {
       toast((e as Error).message, 'danger');
     } finally {
       setBusy(false);
     }
-  }
-  if (sent) {
-    const phone = sent.phone?.replace(/\D/g, '');
-    const text = [
-      `Entrega do pedido #${order.number}`,
-      order.customerName &&
-        `Cliente: ${order.customerName}${order.customerPhone ? ` (${order.customerPhone})` : ''}`,
-      order.deliveryAddress && `Endereço: ${order.deliveryAddress}`,
-      `Total: ${brl(order.total)}${toCents(order.balance) > 0 ? ` (cobrar ${brl(order.balance)}${order.paymentHint ? ` em ${PAYMENT_METHOD_LABELS[order.paymentHint]}` : ''}${order.changeFor ? `, troco para ${brl(order.changeFor)}` : ''})` : ' (pago)'}`,
-      changeToBring(order.changeFor, order.balance) &&
-        `Levar ${brl(changeToBring(order.changeFor, order.balance)!)} de troco`,
-    ]
-      .filter(Boolean)
-      .join('\n');
-    return (
-      <div className="inline-form">
-        <strong>{sent.name} está com o pedido.</strong>
-        <span className="cm-hint">
-          {offApp(sent)
-            ? `${sent.name.split(' ')[0]} não usa o app: avise pelo WhatsApp ou gere o link em Entregas.`
-            : 'A corrida já apareceu no app do entregador, com o som de chamada.'}
-        </span>
-        <div className="actions-row">
-          {phone && (
-            <a
-              className="cm-btn cm-btn--secondary"
-              href={`https://wa.me/${phone.length <= 11 ? `55${phone}` : phone}?text=${encodeURIComponent(text)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MessageCircle size={16} /> Avisar {sent.name.split(' ')[0]} no WhatsApp
-            </a>
-          )}
-          <Button onClick={onDone}>Pronto</Button>
-        </div>
-      </div>
-    );
   }
   return (
     <div className="inline-form">

@@ -2,6 +2,9 @@ import {
   AlertCircle,
   ArrowDown,
   Camera,
+  Mic,
+  Pencil,
+  Trash2,
   Check,
   CheckCheck,
   ChevronRight,
@@ -34,6 +37,7 @@ import {
 import { runInfo, useFreshKeys } from '../chat/bubbles';
 import { glide, glideShift, topOf } from '../chat/glide';
 import { avatarColors } from '../chat/util';
+import { WaText } from '../chat/wa-text';
 import {
   ChatMessage,
   ChatTicket,
@@ -43,7 +47,9 @@ import {
   Sender,
   uploadFile,
 } from './chat-media';
+import { AudioNote, clock } from './AudioNote';
 import { EMOJI_GROUPS, emojiCount, recentEmojis, rememberEmoji } from './emoji';
+import { canRecord, Recording, startRecording } from './voice-note';
 import './store-chat.css';
 
 /* ------------------------------------------------------------------ util */
@@ -145,7 +151,7 @@ function Media({
 }) {
   const url = m.localUrl ?? m.file?.url;
   const kind = m.file?.kind ?? (m.localUrl ? (m.fileGone ?? 'image') : null);
-  if (m.fileGone && !m.localUrl)
+  if (m.fileGone && !m.localUrl && m.fileGone !== 'audio')
     return (
       <span className="scx-gone">
         <ImageOff size={16} /> {m.fileGone === 'video' ? 'Vídeo' : 'Foto'} apagada para liberar
@@ -153,6 +159,14 @@ function Media({
       </span>
     );
   if (!url || !kind) return null;
+  if (kind === 'audio')
+    return (
+      <AudioNote
+        url={url}
+        seconds={m.file?.seconds ?? m.localSeconds}
+        mine={m.sender !== 'customer'}
+      />
+    );
   const ratio =
     m.file?.width && m.file?.height
       ? `${m.file.width} / ${m.file.height}`
@@ -204,6 +218,8 @@ export interface ThreadProps {
   empty?: ReactNode;
   /** Toque no cartão do chamado citado numa mensagem. */
   onTicket?(t: ChatTicket): void;
+  /** Mostra a formatação do WhatsApp (*negrito*, _itálico_, ~riscado~), como o cliente vê. */
+  whatsappFormat?: boolean;
   /**
    * Chave estável de cada mensagem: a enviada agora continua com a chave de quando estava indo
    * (o balão não some e volta quando o servidor responde, e o efeito de envio roda uma vez só).
@@ -250,6 +266,7 @@ function Thread({
   onRetry,
   empty,
   onTicket,
+  whatsappFormat,
   keyOf = (m) => m.id,
 }: ThreadProps) {
   const box = useRef<HTMLDivElement>(null);
@@ -419,10 +436,12 @@ function Thread({
             );
           const mine = m.sender === side;
           const hasMedia = !!(m.file || m.localUrl || m.fileGone);
+          // Áudio fica com o espaço de um balão de texto (a foto e o vídeo vão de ponta a ponta).
+          const visual = hasMedia && (m.file?.kind ?? m.fileGone) !== 'audio';
           const big = !hasMedia && !m.orderNumber && !m.ticket ? emojiCount(m.body) : 0;
           const status: Status | null = !mine
             ? null
-            : m.pending === 'failed'
+            : m.pending === 'failed' || m.failed
               ? 'failed'
               : m.pending
                 ? 'sending'
@@ -433,7 +452,8 @@ function Thread({
             m.authorName ||
             names?.[m.sender as 'customer' | 'staff'] ||
             (mine ? 'Você' : m.sender === 'customer' ? 'Cliente' : 'Equipe');
-          const showName = run.first && authors[m.sender].size > 1;
+          // Com rótulo próprio (IA, aviso, celular da loja), o rótulo já diz quem foi.
+          const showName = run.first && authors[m.sender].size > 1 && !m.tag;
           const [nameBg, nameFg] = avatarColors(`${m.sender}:${who}`);
           const meta = (
             <span className="scx-meta">
@@ -452,11 +472,14 @@ function Thread({
                 data-pending={m.pending}
                 data-emoji={big || undefined}
                 data-fresh={isNew || undefined}
+                data-tone={m.tone}
               >
                 <div
                   className="scx-bubble"
-                  data-media={hasMedia && !m.body ? 'solo' : hasMedia ? 'caption' : undefined}
+                  data-media={visual && !m.body ? 'solo' : visual ? 'caption' : undefined}
+                  data-audio={(hasMedia && !visual) || undefined}
                 >
+                  {m.tag && run.first && <span className="scx-tag">{m.tag}</span>}
                   {showName && (
                     <span
                       className="scx-who"
@@ -486,7 +509,11 @@ function Thread({
                   )}
                   {m.body ? (
                     <p className="scx-text">
-                      <Linkified text={m.body} />
+                      {whatsappFormat ? (
+                        <WaText text={m.body} plain={(t, k) => <Linkified key={k} text={t} />} />
+                      ) : (
+                        <Linkified text={m.body} />
+                      )}
                       {/* Lugar da hora no fim da última linha (a hora fica por cima dele). */}
                       {!big && <span className="scx-meta-gap" aria-hidden />}
                     </p>
@@ -497,6 +524,11 @@ function Thread({
                   <button type="button" className="scx-retry" onClick={() => onRetry?.(m)}>
                     <RotateCw size={13} /> Não foi. Tentar de novo
                   </button>
+                )}
+                {m.failed && !m.pending && (
+                  <span className="scx-fail">
+                    <AlertCircle size={13} aria-hidden /> Não chegou: {m.failed}
+                  </span>
                 )}
               </div>
             </Fragment>
@@ -664,6 +696,8 @@ export function SendButton({
 export interface SendInput {
   body: string;
   fileId?: string | null;
+  /** Duração da nota de voz (segundos). */
+  seconds?: number | null;
   orderNumber?: number | null;
   ticketId?: string | null;
 }
@@ -677,8 +711,19 @@ export interface ChatPaneProps extends Omit<ThreadProps, 'onRetry'> {
   disabled?: boolean;
   disabledHint?: ReactNode;
   placeholder?: string;
-  /** Respostas prontas (equipe). */
-  quickReplies?: string[];
+  /**
+   * Respostas prontas (equipe). Com atalho, digitar "/atalho" no campo também abre a lista já
+   * filtrada (caixa do WhatsApp).
+   */
+  quickReplies?: (string | QuickReply)[];
+  /** Botão "Editar respostas rápidas" no fim da lista. */
+  onEditQuickReplies?(): void;
+  /** Botão de gravar áudio (nota de voz) quando o campo está vazio. */
+  voice?: boolean;
+  /** Foto e vídeo, ou só foto (WhatsApp da loja: só foto). */
+  allowVideo?: boolean;
+  /** Formato da foto reduzida (o WhatsApp abre JPEG em qualquer celular). */
+  imageType?: 'image/webp' | 'image/jpeg';
   /** Pedido que vai junto da próxima mensagem. */
   orderNumber?: number | null;
   onClearOrder?(): void;
@@ -700,6 +745,11 @@ export interface ChatPaneProps extends Omit<ThreadProps, 'onRetry'> {
   autoFocus?: boolean;
 }
 
+export interface QuickReply {
+  shortcut: string | null;
+  body: string;
+}
+
 let localSeq = 0;
 
 /** Conversa completa: mensagens, emojis, foto/vídeo (arrastar, colar ou câmera) e envio. */
@@ -712,6 +762,10 @@ export function ChatPane(props: ChatPaneProps) {
     disabledHint,
     placeholder = 'Escreva uma mensagem',
     quickReplies,
+    onEditQuickReplies,
+    voice = false,
+    allowVideo = true,
+    imageType,
     orderNumber,
     onClearOrder,
     onOpenOrder,
@@ -725,6 +779,17 @@ export function ChatPane(props: ChatPaneProps) {
     ...thread
   } = props;
   const [text, setText] = useState(initialText);
+  const quick: QuickReply[] = (quickReplies ?? []).map((q) =>
+    typeof q === 'string' ? { shortcut: null, body: q } : q,
+  );
+  // "/pix": a lista de respostas rápidas abre filtrada pelo atalho (como no WhatsApp Business).
+  const slash = /^\/[a-z0-9_-]*$/i.test(text) ? text.slice(1).toLowerCase() : null;
+  const slashMatches =
+    slash === null ? [] : quick.filter((q) => q.shortcut && q.shortcut.startsWith(slash));
+  const [rec, setRec] = useState<Recording | null>(null);
+  const [recSecs, setRecSecs] = useState(0);
+  const [recLevels, setRecLevels] = useState<number[]>([]);
+  const [recBusy, setRecBusy] = useState(false);
   const [file, setFile] = useState<Prepared | null>(null);
   const [ticket, setTicket] = useState<ChatTicket | null>(initialTicket);
   useEffect(() => {
@@ -811,14 +876,19 @@ export function ChatPane(props: ChatPaneProps) {
       setPanel(null);
       setPreparing(true);
       try {
-        setFile(await prepareFile(f));
+        const prepared = await prepareFile(f, { imageType });
+        if (prepared.kind === 'video' && !allowVideo) {
+          URL.revokeObjectURL(prepared.previewUrl);
+          throw new Error('Aqui vai só foto (vídeo não sai pelo WhatsApp da loja)');
+        }
+        setFile(prepared);
       } catch (e) {
         onError?.((e as Error).message);
       } finally {
         setPreparing(false);
       }
     },
-    [onError],
+    [onError, imageType, allowVideo],
   );
 
   async function deliver(id: string, inputData: SendInput, prepared?: Prepared) {
@@ -859,17 +929,19 @@ export function ChatPane(props: ChatPaneProps) {
     }
   }
 
-  function submit() {
+  function submit(note?: Prepared) {
     const typingNow = document.activeElement === input.current;
-    const body = text.trim();
-    if (disabled || (!body && !file && !orderNumber && !ticket)) return;
+    // A nota de voz vai sozinha: o texto que estiver no campo continua lá.
+    const body = note ? '' : text.trim();
+    if (disabled || (!note && !body && !file && !orderNumber && !ticket)) return;
     const id = `local-${++localSeq}`;
     const inputData: SendInput = {
       body,
-      orderNumber: orderNumber ?? null,
-      ticketId: ticket?.id ?? null,
+      orderNumber: note ? null : (orderNumber ?? null),
+      ticketId: note ? null : (ticket?.id ?? null),
+      ...(note?.seconds ? { seconds: note.seconds } : {}),
     };
-    const prepared = file ?? undefined;
+    const prepared = note ?? file ?? undefined;
     if (prepared) sentPreviews.current.add(prepared.previewUrl);
     setPending((p) => [
       ...p,
@@ -881,27 +953,102 @@ export function ChatPane(props: ChatPaneProps) {
         file: null,
         fileGone: prepared ? prepared.kind : null,
         localUrl: prepared?.previewUrl,
-        orderNumber: orderNumber ?? null,
+        localSeconds: prepared?.seconds,
+        orderNumber: inputData.orderNumber ?? null,
         orderId: null,
-        ticket,
+        ticket: note ? null : ticket,
         createdAt: new Date().toISOString(),
         pending: 'sending',
         input: inputData,
         prepared,
       },
     ]);
-    setText('');
-    setFile(null);
-    setTicket(null);
+    if (!note) {
+      setText('');
+      setFile(null);
+      setTicket(null);
+      onClearOrder?.();
+    }
     setPanel(null);
     setFlights((n) => n + 1);
-    onClearOrder?.();
     void deliver(id, inputData, prepared);
     // Quem estava digitando continua digitando (no celular, o teclado não fecha).
     if (!coarse() || typingNow) input.current?.focus({ preventScroll: true });
   }
 
+  function applyQuick(q: QuickReply) {
+    setText(q.body);
+    setPanel(null);
+    requestAnimationFrame(() => {
+      const el = input.current;
+      if (!el) return;
+      el.focus();
+      el.selectionStart = el.selectionEnd = q.body.length;
+    });
+  }
+
+  // ---------------------------------------------------------------- nota de voz
+  useEffect(() => {
+    if (!rec) return;
+    const t = window.setInterval(() => {
+      setRecSecs(Math.floor((Date.now() - rec.startedAt) / 1000));
+      setRecLevels((l) => [...l.slice(-39), rec.level()]);
+    }, 120);
+    return () => window.clearInterval(t);
+  }, [rec]);
+  // Saiu da conversa gravando: joga fora (e solta o microfone).
+  const recRef = useRef<Recording | null>(null);
+  recRef.current = rec;
+  useEffect(() => () => recRef.current?.cancel(), []);
+  // Limite de 5 minutos por áudio (o WhatsApp aceita mais, mas a caixa sobe tudo de uma vez).
+  useEffect(() => {
+    if (rec && recSecs >= 300) void stopRec(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recSecs, rec]);
+
+  async function startRec() {
+    if (rec || recBusy || disabled) return;
+    setRecBusy(true);
+    try {
+      const r = await startRecording();
+      setRecSecs(0);
+      setRecLevels([]);
+      setRec(r);
+      onTyping?.();
+    } catch (e) {
+      onError?.((e as Error).message);
+    } finally {
+      setRecBusy(false);
+    }
+  }
+  async function stopRec(send: boolean) {
+    const r = rec;
+    if (!r) return;
+    setRec(null);
+    if (!send) return r.cancel();
+    setRecBusy(true);
+    try {
+      const note = await r.stop();
+      if (!note) return onError?.('Áudio curto demais: segure um pouco mais');
+      submit({
+        kind: 'audio',
+        blob: note.blob,
+        previewUrl: URL.createObjectURL(note.blob),
+        seconds: note.seconds,
+        name: 'audio.ogg',
+      });
+    } finally {
+      setRecBusy(false);
+    }
+  }
+
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
+    // "/atalho" + Enter (ou Tab): usa a primeira resposta rápida da lista.
+    if ((e.key === 'Enter' || e.key === 'Tab') && slashMatches.length && !e.shiftKey) {
+      e.preventDefault();
+      applyQuick(slashMatches[0]!);
+      return;
+    }
     // Computador: Enter envia, Shift+Enter quebra a linha. Celular: Enter quebra a linha.
     if (e.key === 'Enter' && !e.shiftKey && !coarse() && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -953,6 +1100,9 @@ export function ChatPane(props: ChatPaneProps) {
     ...pending.map((p) => ({ ...p, body: p.body })),
   ];
   const canSend = !disabled && !preparing && (!!text.trim() || !!file || !!orderNumber || !!ticket);
+  // Campo vazio e gravação ligada: no lugar do aviãozinho vem o microfone (como no WhatsApp).
+  const showMic = voice && !canSend && !preparing && canRecord();
+  const quickList = slash !== null ? slashMatches : quick;
 
   return (
     <div
@@ -1056,136 +1206,211 @@ export function ChatPane(props: ChatPaneProps) {
               </div>
             )}
             {panel === 'emoji' && <EmojiPanel onPick={insert} />}
-            {panel === 'quick' && quickReplies && (
-              <div className="scx-quick" role="menu">
-                {quickReplies.map((q) => (
+            {(panel === 'quick' || slashMatches.length > 0) && !rec && (
+              <div className="scx-quick" role="menu" aria-label="Respostas rápidas">
+                {quickList.length === 0 && (
+                  <p className="scx-quick__empty">
+                    Nenhuma resposta rápida ainda. Crie as mais usadas (Pix, horário, endereço).
+                  </p>
+                )}
+                {quickList.map((q, i) => (
                   <button
-                    key={q}
+                    key={`${q.shortcut ?? ''}:${i}`}
                     type="button"
                     role="menuitem"
-                    onClick={() => {
-                      setText(q);
-                      setPanel(null);
-                      requestAnimationFrame(() => input.current?.focus());
-                    }}
+                    data-slash={q.shortcut ? '' : undefined}
+                    onClick={() => applyQuick(q)}
                   >
-                    {q}
+                    {q.shortcut && <b className="scx-quick__key">/{q.shortcut}</b>}
+                    <span className="scx-quick__body">{q.body}</span>
                   </button>
                 ))}
+                {onEditQuickReplies && (
+                  <button
+                    type="button"
+                    className="scx-quick__edit"
+                    onClick={() => {
+                      setPanel(null);
+                      onEditQuickReplies();
+                    }}
+                  >
+                    <Pencil size={14} /> Editar respostas rápidas
+                  </button>
+                )}
               </div>
             )}
-            <div className="scx-compose__row">
-              {/* O menu do clipe flutua acima dele, sem empurrar a conversa para cima. */}
-              <div className="scx-anchor">
+            {rec ? (
+              <div className="scx-compose__row scx-rec" role="group" aria-label="Gravando áudio">
                 <button
                   type="button"
-                  className="scx-icon"
-                  data-on={panel === 'attach' || undefined}
-                  aria-label="Enviar foto ou vídeo"
-                  aria-haspopup="menu"
-                  aria-expanded={panel === 'attach'}
-                  title="Foto ou vídeo"
-                  onClick={() => setPanel((p) => (p === 'attach' ? null : 'attach'))}
+                  className="scx-icon scx-rec__cancel"
+                  aria-label="Apagar áudio"
+                  title="Apagar"
+                  onClick={() => void stopRec(false)}
                 >
-                  <Paperclip size={20} />
+                  <Trash2 size={20} />
                 </button>
-                {panel === 'attach' && (
-                  <div className="scx-menu" role="menu">
-                    <button type="button" role="menuitem" onClick={() => choose(gallery)}>
-                      <Paperclip size={18} /> Foto ou vídeo da galeria
-                    </button>
-                    <button type="button" role="menuitem" onClick={() => choose(photo)}>
-                      <Camera size={18} /> Tirar foto
-                    </button>
-                    <button type="button" role="menuitem" onClick={() => choose(video)}>
-                      <Video size={18} /> Gravar vídeo
-                    </button>
-                    {tickets && (
-                      <button type="button" role="menuitem" onClick={() => setPanel('ticket')}>
-                        <LifeBuoy size={18} /> Um chamado
-                      </button>
-                    )}
-                  </div>
-                )}
-                {panel === 'ticket' && tickets && (
-                  <div className="scx-menu scx-menu--tickets" role="menu" aria-label="Chamados">
-                    {tickets.length === 0 ? (
-                      <p className="scx-menu__empty">
-                        Nenhum chamado ainda. Abra um em Sistema › Chamados.
-                      </p>
-                    ) : (
-                      tickets.map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setTicket(t);
-                            setPanel(null);
-                            requestAnimationFrame(() => input.current?.focus());
-                          }}
-                        >
-                          <LifeBuoy size={18} />
-                          <span className="scx-menu__ticket">
-                            <strong>{t.title}</strong>
-                            <small>
-                              {t.code}
-                              {t.statusLabel ? ` · ${t.statusLabel}` : ''}
-                            </small>
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-              {quickReplies && quickReplies.length > 0 && (
-                <button
-                  type="button"
-                  className="scx-icon"
-                  data-on={panel === 'quick' || undefined}
-                  aria-label="Respostas prontas"
-                  title="Respostas prontas"
-                  onClick={() => setPanel((p) => (p === 'quick' ? null : 'quick'))}
-                >
-                  <Zap size={19} />
-                </button>
-              )}
-              <div className="scx-field">
-                <textarea
-                  ref={input}
-                  rows={1}
-                  value={text}
-                  maxLength={2000}
-                  placeholder={placeholder}
-                  aria-label="Mensagem"
-                  enterKeyHint={coarse() ? 'enter' : 'send'}
-                  onChange={(e) => changed(e.target.value)}
-                  onKeyDown={onKey}
-                  onPaste={onPaste}
-                  onFocus={() => panel === 'emoji' && coarse() && setPanel(null)}
+                <span className="scx-rec__dot" aria-hidden />
+                <span className="scx-rec__time" aria-live="off">
+                  {clock(recSecs)}
+                </span>
+                <span className="scx-rec__wave" aria-hidden>
+                  {Array.from({ length: 40 }, (_, i) => {
+                    const v = recLevels[recLevels.length - 40 + i];
+                    return (
+                      <span
+                        key={i}
+                        style={{ height: `${Math.round(15 + (v ?? 0) * 85)}%` }}
+                        data-on={v !== undefined || undefined}
+                      />
+                    );
+                  })}
+                </span>
+                <SendButton
+                  flights={flights}
+                  disabled={recBusy}
+                  onSend={() => void stopRec(true)}
+                  label="Enviar áudio"
+                  title="Enviar áudio"
                 />
-                <button
-                  type="button"
-                  className="scx-icon scx-icon--in"
-                  data-on={panel === 'emoji' || undefined}
-                  aria-label="Emojis"
-                  title="Emojis"
-                  onClick={() => {
-                    setPanel((p) => (p === 'emoji' ? null : 'emoji'));
-                    if (coarse()) input.current?.blur();
-                  }}
-                >
-                  <Smile size={20} />
-                </button>
               </div>
-              <SendButton flights={flights} disabled={!canSend} onSend={submit} />
-            </div>
+            ) : (
+              <div className="scx-compose__row">
+                {/* O menu do clipe flutua acima dele, sem empurrar a conversa para cima. */}
+                <div className="scx-anchor">
+                  <button
+                    type="button"
+                    className="scx-icon"
+                    data-on={panel === 'attach' || undefined}
+                    aria-label={allowVideo ? 'Enviar foto ou vídeo' : 'Enviar foto'}
+                    aria-haspopup="menu"
+                    aria-expanded={panel === 'attach'}
+                    title={allowVideo ? 'Foto ou vídeo' : 'Foto'}
+                    onClick={() => setPanel((p) => (p === 'attach' ? null : 'attach'))}
+                  >
+                    <Paperclip size={20} />
+                  </button>
+                  {panel === 'attach' && (
+                    <div className="scx-menu" role="menu">
+                      <button type="button" role="menuitem" onClick={() => choose(gallery)}>
+                        <Paperclip size={18} />{' '}
+                        {allowVideo ? 'Foto ou vídeo da galeria' : 'Foto da galeria'}
+                      </button>
+                      <button type="button" role="menuitem" onClick={() => choose(photo)}>
+                        <Camera size={18} /> Tirar foto
+                      </button>
+                      {allowVideo && (
+                        <button type="button" role="menuitem" onClick={() => choose(video)}>
+                          <Video size={18} /> Gravar vídeo
+                        </button>
+                      )}
+                      {(quick.length > 0 || onEditQuickReplies) && (
+                        <button type="button" role="menuitem" onClick={() => setPanel('quick')}>
+                          <Zap size={18} /> Resposta rápida
+                        </button>
+                      )}
+                      {tickets && (
+                        <button type="button" role="menuitem" onClick={() => setPanel('ticket')}>
+                          <LifeBuoy size={18} /> Um chamado
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {panel === 'ticket' && tickets && (
+                    <div className="scx-menu scx-menu--tickets" role="menu" aria-label="Chamados">
+                      {tickets.length === 0 ? (
+                        <p className="scx-menu__empty">
+                          Nenhum chamado ainda. Abra um em Sistema › Chamados.
+                        </p>
+                      ) : (
+                        tickets.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setTicket(t);
+                              setPanel(null);
+                              requestAnimationFrame(() => input.current?.focus());
+                            }}
+                          >
+                            <LifeBuoy size={18} />
+                            <span className="scx-menu__ticket">
+                              <strong>{t.title}</strong>
+                              <small>
+                                {t.code}
+                                {t.statusLabel ? ` · ${t.statusLabel}` : ''}
+                              </small>
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+                {(quick.length > 0 || onEditQuickReplies) && (
+                  <button
+                    type="button"
+                    className="scx-icon"
+                    data-on={panel === 'quick' || undefined}
+                    aria-label="Respostas rápidas"
+                    title="Respostas rápidas (ou digite /)"
+                    onClick={() => setPanel((p) => (p === 'quick' ? null : 'quick'))}
+                  >
+                    <Zap size={19} />
+                  </button>
+                )}
+                <div className="scx-field">
+                  <textarea
+                    ref={input}
+                    rows={1}
+                    value={text}
+                    maxLength={2000}
+                    placeholder={placeholder}
+                    aria-label="Mensagem"
+                    enterKeyHint={coarse() ? 'enter' : 'send'}
+                    onChange={(e) => changed(e.target.value)}
+                    onKeyDown={onKey}
+                    onPaste={onPaste}
+                    onFocus={() => panel === 'emoji' && coarse() && setPanel(null)}
+                  />
+                  <button
+                    type="button"
+                    className="scx-icon scx-icon--in"
+                    data-on={panel === 'emoji' || undefined}
+                    aria-label="Emojis"
+                    title="Emojis"
+                    onClick={() => {
+                      setPanel((p) => (p === 'emoji' ? null : 'emoji'));
+                      if (coarse()) input.current?.blur();
+                    }}
+                  >
+                    <Smile size={20} />
+                  </button>
+                </div>
+                {showMic ? (
+                  <button
+                    type="button"
+                    className="scx-send scx-mic"
+                    aria-label="Gravar áudio"
+                    title="Gravar áudio"
+                    disabled={recBusy || disabled}
+                    onClick={() => void startRec()}
+                  >
+                    <Mic size={20} />
+                  </button>
+                ) : (
+                  <SendButton flights={flights} disabled={!canSend} onSend={() => submit()} />
+                )}
+              </div>
+            )}
             <input
               ref={gallery}
               type="file"
               hidden
-              accept="image/*,video/mp4,video/quicktime,video/webm,.mov,.mp4"
+              accept={
+                allowVideo ? 'image/*,video/mp4,video/quicktime,video/webm,.mov,.mp4' : 'image/*'
+              }
               onChange={(e) => {
                 void pick(e.target.files?.[0]);
                 e.target.value = '';

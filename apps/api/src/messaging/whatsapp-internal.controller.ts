@@ -30,6 +30,20 @@ export const InboundBody = z.object({
   text: z.string().max(4000),
   pushName: z.string().max(100).nullable(),
   timestamp: z.coerce.date(),
+  /** Mandada pelo celular da própria loja: só fica gravada na conversa (a IA não responde). */
+  fromMe: z.boolean().optional(),
+  /** Áudio, foto ou figurinha (até 8 MB, em base64). */
+  media: z
+    .object({
+      mimetype: z.string().regex(/^(audio|image)\/[a-z0-9.+-]{1,40}$/),
+      data: z
+        .string()
+        .max(Math.ceil((8 * 1024 * 1024 * 4) / 3) + 4)
+        .regex(/^[A-Za-z0-9+/]*={0,2}$/),
+      seconds: z.number().int().min(0).max(3600).optional(),
+      ptt: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 /**

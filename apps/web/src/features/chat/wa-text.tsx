@@ -7,7 +7,10 @@ import { Fragment, type ReactNode } from 'react';
  */
 const TOKEN = /(```[^`]+```|`[^`\n]+`|\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~)/g;
 
-function inline(text: string, key: string): ReactNode[] {
+type Plain = (text: string, key: string) => ReactNode;
+const asText: Plain = (t, k) => <Fragment key={k}>{t}</Fragment>;
+
+function inline(text: string, key: string, plain: Plain = asText): ReactNode[] {
   return text.split(TOKEN).map((part, i) => {
     const k = `${key}-${i}`;
     if (!part) return null;
@@ -19,9 +22,9 @@ function inline(text: string, key: string): ReactNode[] {
       );
     if (part.length > 2 && part[0] === part[part.length - 1]) {
       const body = part.slice(1, -1);
-      if (part[0] === '*') return <strong key={k}>{inline(body, k)}</strong>;
-      if (part[0] === '_') return <em key={k}>{inline(body, k)}</em>;
-      if (part[0] === '~') return <s key={k}>{inline(body, k)}</s>;
+      if (part[0] === '*') return <strong key={k}>{inline(body, k, plain)}</strong>;
+      if (part[0] === '_') return <em key={k}>{inline(body, k, plain)}</em>;
+      if (part[0] === '~') return <s key={k}>{inline(body, k, plain)}</s>;
       if (part[0] === '`')
         return (
           <code key={k} className="wa-code">
@@ -29,11 +32,12 @@ function inline(text: string, key: string): ReactNode[] {
           </code>
         );
     }
-    return <Fragment key={k}>{part}</Fragment>;
+    return plain(part, k);
   });
 }
 
-export function WaText({ text }: { text: string }) {
+/** `plain`: como desenhar o texto sem formatação (ex.: com os links clicáveis, na conversa). */
+export function WaText({ text, plain }: { text: string; plain?: Plain }) {
   const lines = text.split('\n');
   return (
     <span className="wa-text">
@@ -41,12 +45,12 @@ export function WaText({ text }: { text: string }) {
         if (line.startsWith('> '))
           return (
             <span key={i} className="wa-quote">
-              {inline(line.slice(2), `q${i}`)}
+              {inline(line.slice(2), `q${i}`, plain)}
             </span>
           );
         return (
           <Fragment key={i}>
-            {inline(line, `l${i}`)}
+            {inline(line, `l${i}`, plain)}
             {i < lines.length - 1 && <br />}
           </Fragment>
         );

@@ -60,6 +60,9 @@ export type RealtimeEvent =
   // Conversa do restaurante com a Comandou (suporte da plataforma): o dono/gerente busca pela API.
   | { type: 'help.message'; messageId: string; sender: string }
   | { type: 'help.read' }
+  // Caixa de conversas do WhatsApp: mensagem nova numa conversa, ou a conversa mudou (lida, IA).
+  | { type: 'wa.message'; chatId: string; messageId: string }
+  | { type: 'wa.chat'; chatId: string }
   // O Super Admin limpou o cache deste restaurante: a tela apaga o que guardou e recarrega.
   | { type: 'cache.clear'; at: string };
 

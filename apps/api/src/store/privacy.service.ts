@@ -96,6 +96,7 @@ export class PrivacyService {
         reviews,
         storeChat,
         whatsapp,
+        inbox,
         coupons,
         member,
         birthdays,
@@ -188,6 +189,17 @@ export class PrivacyService {
               [phone],
             )
           : [],
+        // Caixa de conversas do WhatsApp (0.303): tudo o que passou no número da loja.
+        phone
+          ? q(
+              tx,
+              `SELECT m.author AS quem, m.kind AS tipo, m.body AS texto, m.created_at AS em
+                 FROM wa_messages m JOIN wa_chats c ON c.id = m.chat_id
+                WHERE app_phone_key(c.phone) = app_phone_key($1)
+                ORDER BY m.created_at LIMIT 5000`,
+              [phone],
+            )
+          : [],
         cid
           ? q(
               tx,
@@ -274,6 +286,7 @@ export class PrivacyService {
         avaliacoes: reviews,
         conversaComALoja: storeChat,
         conversaNoWhatsApp: whatsapp,
+        caixaDoWhatsApp: inbox,
         parabensDeAniversario: birthdays,
         comunidade: community,
       };
@@ -283,6 +296,14 @@ export class PrivacyService {
   /** Apaga os dados do titular (ou explica o que trava). */
   async erase(tenantId: string, s: Subject, who: Requester): Promise<EraseResult> {
     return this.db.withTenant({ tenantId, userId: who.userId ?? null }, async (tx) => {
+      const phoneKey =
+        (
+          await one<{ k: string | null }>(
+            tx,
+            `SELECT app_phone_key(COALESCE((SELECT phone FROM customers WHERE id = $1), $2)) AS k`,
+            [s.customerId ?? null, s.customerId ? null : (s.phone ?? null)],
+          )
+        )?.k ?? null;
       const r = await one<{
         r: Omit<Partial<EraseResult>, 'status'> & { status: string; reason?: string };
       }>(tx, `SELECT app_privacy_erase($1, $2) AS r`, [
@@ -298,6 +319,16 @@ export class PrivacyService {
           reason: out.reason,
         });
       const res = out as EraseResult;
+      // Caixa de conversas do WhatsApp (0.303): as conversas com o mesmo telefone saem inteiras
+      // (mensagens e arquivos junto). A chave veio antes de apagar a conta (ver phoneKey).
+      if (phoneKey) {
+        const gone = await q(
+          tx,
+          `DELETE FROM wa_chats WHERE phone IS NOT NULL AND app_phone_key(phone) = $1 RETURNING id`,
+          [phoneKey],
+        );
+        res.chats = (res.chats ?? 0) + gone.length;
+      }
       const { status: _s, ...summary } = res;
       await this.log(tx, tenantId, 'erase', who, summary);
       return res;

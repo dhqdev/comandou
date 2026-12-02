@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import makeWASocket, {
+  downloadMediaMessage,
   fetchLatestBaileysVersion,
   makeCacheableSignalKeyStore,
   type WAVersion,
@@ -105,6 +106,9 @@ const sessions = new SessionManager(
   {
     onInbound: forwarder ? (m) => forwarder.push(m) : undefined,
     onVersionRejected: versionRejected,
+    // Áudio, foto e figurinha que o cliente manda vão junto para a caixa de conversas do sistema.
+    downloadMedia: (raw) =>
+      downloadMediaMessage(raw as Parameters<typeof downloadMediaMessage>[0], 'buffer', {}),
   },
 );
 

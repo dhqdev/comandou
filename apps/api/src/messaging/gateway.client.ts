@@ -142,7 +142,7 @@ export class GatewayClient {
     to: string,
     doc: { data: Uint8Array; fileName: string; caption?: string },
   ): Promise<SendResult> {
-    const r = await this.call<{ id?: string | null }>(
+    const r = await this.call<{ id?: string | null; jid?: string }>(
       tenantId,
       'POST',
       '/document',
@@ -155,7 +155,35 @@ export class GatewayClient {
       SEND_TIMEOUT_MS,
       true,
     );
-    if (r.http === 200) return { ok: true, messageId: r.body.id ?? undefined };
+    if (r.http === 200) return { ok: true, messageId: r.body.id ?? undefined, jid: r.body.jid };
+    if (r.http === 409) throw new WhatsAppUnavailableError(r.body.error ?? 'WhatsApp desconectado');
+    if (r.body.uncertain) return { ok: false, error: UNCERTAIN_SEND, uncertain: true };
+    return { ok: false, error: r.body.error ?? `HTTP ${r.http}` };
+  }
+
+  /**
+   * Áudio (sai como nota de voz quando é OGG/Opus) ou foto da caixa de conversas, até 16 MB. O
+   * gateway confere o tipo pelo conteúdo. Mesmos códigos do envio de texto.
+   */
+  async sendMedia(
+    tenantId: string,
+    to: string,
+    media: { data: Uint8Array; seconds?: number; caption?: string },
+  ): Promise<SendResult> {
+    const r = await this.call<{ id?: string | null; jid?: string }>(
+      tenantId,
+      'POST',
+      '/media',
+      {
+        ...dest(to),
+        data: Buffer.from(media.data).toString('base64'),
+        ...(media.seconds ? { seconds: Math.round(media.seconds) } : {}),
+        ...(media.caption ? { caption: media.caption } : {}),
+      },
+      SEND_TIMEOUT_MS,
+      true,
+    );
+    if (r.http === 200) return { ok: true, messageId: r.body.id ?? undefined, jid: r.body.jid };
     if (r.http === 409) throw new WhatsAppUnavailableError(r.body.error ?? 'WhatsApp desconectado');
     if (r.body.uncertain) return { ok: false, error: UNCERTAIN_SEND, uncertain: true };
     return { ok: false, error: r.body.error ?? `HTTP ${r.http}` };

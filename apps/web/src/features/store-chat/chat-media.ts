@@ -10,11 +10,13 @@ export type Sender = 'customer' | 'staff' | 'system';
 
 export interface ChatFile {
   id: string;
-  kind: 'image' | 'video';
+  kind: 'image' | 'video' | 'audio';
   url: string;
   width: number | null;
   height: number | null;
   size: number;
+  /** Duração do áudio (caixa de conversas do WhatsApp). */
+  seconds?: number | null;
 }
 
 export interface ChatTicket {
@@ -32,7 +34,7 @@ export interface ChatMessage {
   authorName: string | null;
   body: string;
   file: ChatFile | null;
-  fileGone: 'image' | 'video' | null;
+  fileGone: 'image' | 'video' | 'audio' | null;
   orderNumber: number | null;
   orderId: string | null;
   /** Chamado de que a mensagem fala (só na conversa com a Comandou). */
@@ -41,15 +43,27 @@ export interface ChatMessage {
   /** Só na tela: mensagem ainda indo (ou que falhou). */
   pending?: 'sending' | 'failed';
   localUrl?: string;
+  /** Duração da nota de voz que ainda está indo. */
+  localSeconds?: number;
+  /**
+   * Caixa do WhatsApp: quem mandou do lado da loja muda a cor do balão (a IA, um aviso
+   * automático, alguém pelo celular da loja), com o rótulo `tag` em cima.
+   */
+  tone?: 'ai' | 'auto' | 'phone';
+  tag?: string | null;
+  /** Saiu do servidor mas o WhatsApp recusou (o motivo aparece embaixo do balão). */
+  failed?: string | null;
 }
 
 /** Arquivo pronto para subir: a foto já reduzida (WebP) ou o vídeo como veio. */
 export interface Prepared {
-  kind: 'image' | 'video';
+  kind: 'image' | 'video' | 'audio';
   blob: Blob;
   previewUrl: string;
   width?: number;
   height?: number;
+  /** Nota de voz gravada na conversa. */
+  seconds?: number;
   name: string;
 }
 
@@ -71,7 +85,11 @@ function videoType(file: File): string | null {
  * Prepara foto ou vídeo para a conversa. A foto é reduzida no próprio aparelho (lado maior até
  * 1600 px, WebP), então uma foto de 8 MB vira ~300 KB. O vídeo vai como foi gravado (até 20 MB).
  */
-export async function prepareFile(file: File): Promise<Prepared> {
+export async function prepareFile(
+  file: File,
+  /** WhatsApp: a foto vai em JPEG (o formato que todo celular abre como foto). */
+  opts: { imageType?: 'image/webp' | 'image/jpeg' } = {},
+): Promise<Prepared> {
   const vt = file.type.startsWith('video/') || !file.type ? videoType(file) : null;
   if (vt) {
     if (file.size > MAX_VIDEO_BYTES)
@@ -102,7 +120,7 @@ export async function prepareFile(file: File): Promise<Prepared> {
   g.imageSmoothingQuality = 'high';
   g.drawImage(bitmap, 0, 0, w, h);
   bitmap.close();
-  let blob = await toBlob(canvas, 'image/webp', 0.84);
+  let blob = opts.imageType === 'image/jpeg' ? null : await toBlob(canvas, 'image/webp', 0.84);
   if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', 0.86);
   if (!blob) throw new Error('Não foi possível preparar a foto');
   return {
@@ -120,10 +138,15 @@ export function uploadFile(
   path: string,
   p: Prepared,
   onProgress?: (fraction: number) => void,
-): Promise<{ id: string; kind: 'image' | 'video' }> {
+): Promise<{ id: string; kind: 'image' | 'video' | 'audio' }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    const qs = p.width && p.height ? `?w=${p.width}&h=${p.height}` : '';
+    const qs =
+      p.width && p.height
+        ? `?w=${p.width}&h=${p.height}`
+        : p.seconds
+          ? `?seconds=${Math.round(p.seconds)}`
+          : '';
     xhr.open('POST', `/api/v1${path}${qs}`);
     xhr.withCredentials = true;
     xhr.setRequestHeader('Content-Type', p.blob.type);

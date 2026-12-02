@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
@@ -10,6 +11,9 @@ import { apiHeaders } from './common/api-headers';
 import { requestContext } from './common/request-context';
 import { Env } from './config/env';
 import { CHUNK_LIMIT } from './migration/protocol';
+
+/** Mensagem do WhatsApp com áudio ou foto, vinda do gateway (ver apps/whatsapp-gateway/forwarder). */
+export const WA_MEDIA_JSON = 'application/vnd.comandou.wa+json';
 
 export async function createApp(
   env: Env,
@@ -31,7 +35,22 @@ export async function createApp(
   // Requisição em andamento para a auditoria (marca o que foi feito num acesso de suporte).
   app.use(requestContext);
   app.use(cookieParser());
+  // O corpo grande do gateway (abaixo) só entra na rota interna dele: em qualquer outra, 415 antes
+  // de ler (ninguém de fora manda 12 MB de JSON para uma rota pública).
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (
+      (req.headers['content-type'] ?? '').startsWith(WA_MEDIA_JSON) &&
+      !req.path.endsWith('/internal/whatsapp/inbound')
+    ) {
+      res.status(415).json({ statusCode: 415, message: 'Tipo de conteúdo não aceito' });
+      return;
+    }
+    next();
+  });
   app.useBodyParser('json', { limit: '256kb' });
+  // Mensagem recebida no WhatsApp com áudio ou foto (o gateway manda o arquivo junto, até 8 MB em
+  // base64). Tipo próprio do gateway: nenhuma outra rota aceita, e a interna confere o token.
+  app.useBodyParser('json', { limit: '12mb', type: WA_MEDIA_JSON });
   // Fotos (POST /media): o corpo é a própria imagem, já reduzida pelo navegador.
   app.useBodyParser('raw', { type: ['image/webp', 'image/jpeg', 'image/png'], limit: '3mb' });
   // PDF: comprovante do Pix e importação do cardápio (cada rota limita a 3 MB) e o cardápio que
@@ -41,6 +60,11 @@ export async function createApp(
   app.useBodyParser('raw', {
     type: ['video/mp4', 'video/webm', 'video/quicktime'],
     limit: '20mb',
+  });
+  // Áudio gravado na caixa de conversas do WhatsApp (até 16 MB; a rota confere a assinatura).
+  app.useBodyParser('raw', {
+    type: ['audio/ogg', 'audio/webm', 'audio/mp4', 'audio/mpeg'],
+    limit: '16mb',
   });
   // Migrar cliente: blocos do pacote vindos da instalação de origem (rota confere o token).
   app.useBodyParser('raw', { type: 'application/octet-stream', limit: CHUNK_LIMIT });

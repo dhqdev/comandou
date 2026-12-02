@@ -43,6 +43,49 @@ export interface InboundMessage {
   pushName: string | null;
   /** ISO */
   timestamp: string;
+  /**
+   * Mandada pelo próprio WhatsApp da loja (celular ou WhatsApp Web), não pelo cliente: a API só
+   * guarda na conversa (caixa de entrada do sistema), a IA não responde.
+   */
+  fromMe?: boolean;
+  /** Áudio, foto ou figurinha: o arquivo vai junto (base64), até MAX_INBOUND_MEDIA_BYTES. */
+  media?: { mimetype: string; data: string; seconds?: number; ptt?: boolean };
+}
+
+/** Mídia que o gateway baixa e repassa (áudio, foto, figurinha). Vídeo e documento ficam de fora. */
+export const MAX_INBOUND_MEDIA_BYTES = 8 * 1024 * 1024;
+
+/** Campo da mensagem do Baileys que tem a mídia que repassamos. */
+export type MediaField = 'audioMessage' | 'imageMessage' | 'stickerMessage';
+
+/** Qual mídia baixar desta mensagem (null = nenhuma), com o tamanho e a duração que ela diz ter. */
+export function mediaOf(
+  raw: WAMessageLike,
+): { field: MediaField; bytes: number; seconds?: number; ptt?: boolean; mimetype: string } | null {
+  const c = unwrap(raw.message);
+  if (!c) return null;
+  for (const field of ['audioMessage', 'imageMessage', 'stickerMessage'] as const) {
+    const m = c[field];
+    if (!m || typeof m !== 'object') continue;
+    const len = Number((m as { fileLength?: unknown }).fileLength ?? 0) || 0;
+    const secs = Number((m as { seconds?: unknown }).seconds ?? 0) || 0;
+    return {
+      field,
+      bytes: len,
+      ...(secs ? { seconds: secs } : {}),
+      ...((m as { ptt?: unknown }).ptt ? { ptt: true } : {}),
+      mimetype:
+        str((m as { mimetype?: unknown }).mimetype)
+          .split(';')[0]!
+          .trim() ||
+        (field === 'audioMessage'
+          ? 'audio/ogg'
+          : field === 'stickerMessage'
+            ? 'image/webp'
+            : 'image/jpeg'),
+    };
+  }
+  return null;
 }
 
 /** Embrulhos que o WhatsApp põe em volta do conteúdo (temporária, ver uma vez, editada...). */
@@ -85,13 +128,18 @@ export function unreadableReason(raw: WAMessageLike): string | null {
 
 /**
  * Converte a mensagem do Baileys no formato da API. Só conversas individuais de clientes:
- * grupos, status, canais, mensagens da própria conta e avisos de protocolo (apagou, reagiu,
- * votou) ficam de fora (null).
+ * grupos, status, canais e avisos de protocolo (apagou, reagiu, votou) ficam de fora (null).
+ * Mensagem da própria conta (fromMe) só passa com `opts.fromMe` (o que a loja respondeu pelo
+ * celular, para a conversa ficar inteira no sistema).
  */
-export function parseInbound(tenantId: string, raw: WAMessageLike): InboundMessage | null {
+export function parseInbound(
+  tenantId: string,
+  raw: WAMessageLike,
+  opts: { fromMe?: boolean } = {},
+): InboundMessage | null {
   const jid = raw.key?.remoteJid ?? '';
   const id = raw.key?.id ?? '';
-  if (!id || raw.key.fromMe) return null;
+  if (!id || (raw.key.fromMe && !opts.fromMe)) return null;
   const pm = PERSONAL.exec(jid);
   if (!pm) return null;
   const c = unwrap(raw.message);
@@ -155,7 +203,9 @@ export function parseInbound(tenantId: string, raw: WAMessageLike): InboundMessa
     from,
     kind,
     text: text.slice(0, 4000),
-    pushName: raw.pushName?.slice(0, 100) || null,
+    // Da própria loja, o pushName é o nome da loja, não do cliente.
+    pushName: raw.key.fromMe ? null : raw.pushName?.slice(0, 100) || null,
     timestamp: new Date(secs ? secs * 1000 : Date.now()).toISOString(),
+    ...(raw.key.fromMe ? { fromMe: true } : {}),
   };
 }

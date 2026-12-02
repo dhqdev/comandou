@@ -15,6 +15,7 @@ import { ENV, Env } from '../config/env';
 import { DatabaseService, Tx } from '../database/database.service';
 import { QueueService, TenantJob } from '../queue/queue.service';
 import { GatewayClient } from './gateway.client';
+import { WaInboxService } from './wa-inbox.service';
 import { WhatsAppClient, WhatsAppUnavailableError } from './whatsapp.client';
 import { PlanService } from '../plans/plan.service';
 
@@ -155,6 +156,7 @@ export class MessagingService implements OnModuleInit {
     private readonly gateway: GatewayClient,
     private readonly audit: AuditService,
     private readonly plans: PlanService,
+    private readonly inbox: WaInboxService,
   ) {}
 
   onModuleInit() {
@@ -620,7 +622,7 @@ export class MessagingService implements OnModuleInit {
       this.update(job.tenantId, id, { status: 'failed', last_error: last_error.slice(0, 500) });
     if (!s?.enabled) return fail('WhatsApp desativado');
 
-    let send: () => Promise<{ ok: boolean; messageId?: string; error?: string }>;
+    let send: () => Promise<{ ok: boolean; messageId?: string; error?: string; jid?: string }>;
     if (m.provider === 'baileys') {
       if (!this.gateway.configured) return fail('Serviço de WhatsApp não configurado no servidor');
       send = () => this.gateway.send(job.tenantId, m.to_phone, m.body ?? '');
@@ -649,6 +651,17 @@ export class MessagingService implements OnModuleInit {
     if (!claimed.rowCount) return;
     try {
       const r = await send();
+      // Aviso pelo QR Code: entra na conversa do cliente na caixa do sistema (balão "aviso").
+      if (m.provider === 'baileys' && m.body)
+        await this.inbox.recordOut(job.tenantId, {
+          to: m.to_phone,
+          jid: r.jid,
+          author: 'system',
+          body: m.body,
+          waId: r.ok ? (r.messageId ?? null) : null,
+          ok: r.ok,
+          error: r.ok ? null : (r.error ?? null),
+        });
       if (r.ok)
         await this.update(job.tenantId, id, {
           status: 'sent',

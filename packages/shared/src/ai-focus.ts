@@ -162,7 +162,7 @@ export const FOCUS_TARGETS: readonly FocusTarget[] = [
   {
     id: 'secao-mensagens',
     path: '/whatsapp',
-    title: 'Mensagens automáticas do WhatsApp',
+    title: 'Conversas do WhatsApp',
     perms: ['messaging:manage'],
   },
   {

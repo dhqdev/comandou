@@ -1,0 +1,492 @@
+/*
+ * Caixa de conversas do WhatsApp (Sistema › WhatsApp › Conversas), no jeito do WhatsApp Web:
+ * lista à esquerda, conversa à direita. iPad: as duas lado a lado, a lista mais estreita.
+ * Celular: a lista, e a conversa por cima ocupando a tela (voltar volta para a lista).
+ */
+.wab {
+  --wab-green: #1fa855;
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  height: max(
+    520px,
+    calc(
+      100dvh - var(--wab-top, 140px) - var(--wab-below, 24px) - var(--tabbar-h, 0px) -
+        var(--tabbar-pad, 0px)
+    )
+  );
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+}
+
+/* ---------------------------------------------------------------- lista */
+.wab__list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--cm-border);
+  background: var(--cm-surface);
+}
+.wab__tools {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid var(--cm-border);
+}
+.wab__tools-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wab__search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+}
+.wab__search:focus-within {
+  box-shadow: var(--cm-focus);
+}
+.wab__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--cm-text);
+  font: inherit;
+  font-size: 16px;
+}
+@media (min-width: 900px) {
+  .wab__search input {
+    font-size: var(--cm-text-sm);
+  }
+}
+.wab__icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cm-text-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s var(--cm-ease),
+    transform var(--cm-spring-snappy-dur, 0.28s) var(--cm-spring-snappy, ease);
+}
+.wab__icon-btn:hover:not(:disabled) {
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+}
+.wab__icon-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.wab__icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.wab__list ul {
+  flex: 1;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.wab__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s var(--cm-ease);
+}
+.wab__item:hover {
+  background: var(--cm-surface-sunken);
+}
+.wab__item[aria-current] {
+  background: color-mix(in oklab, var(--cm-brand-500) 10%, var(--cm-surface));
+}
+.wab__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.wab__item-text {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding-bottom: 10px;
+  margin-bottom: -10px;
+  border-bottom: 1px solid var(--cm-border);
+}
+.wab li:last-child .wab__item-text {
+  border-bottom: 0;
+}
+.wab__item-top,
+.wab__item-bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.wab__item-top strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wab__item-top time {
+  flex: none;
+  color: var(--cm-text-subtle);
+  font-size: var(--cm-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.wab__item[data-unread] .wab__item-top time {
+  color: var(--wab-green);
+  font-weight: 700;
+}
+.wab__preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wab__item[data-unread] .wab__preview {
+  color: var(--cm-text);
+  font-weight: 600;
+}
+.wab__prefix[data-author='ai'] {
+  color: #7357f6;
+  font-weight: 600;
+}
+.wab__count {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--wab-green);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.wab__chip {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.wab__chip[data-tone='team'] {
+  background: color-mix(in oklab, var(--cm-brand-500) 14%, transparent);
+  color: var(--cm-brand-700);
+}
+.wab__chip[data-tone='alert'] {
+  background: color-mix(in oklab, #e53935 14%, transparent);
+  color: #c62828;
+}
+
+/* ---------------------------------------------------------------- conversa */
+.wab__main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--cm-chat-wall);
+}
+.wab__main > .cm-alert {
+  margin: 10px;
+}
+.wab__conv {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  animation: wab-in 0.22s var(--cm-ease) both;
+}
+@keyframes wab-in {
+  from {
+    transform: translateX(14px);
+  }
+}
+.wab__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--cm-border);
+  background: var(--cm-surface);
+}
+.wab__head .wab__avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+.wab__back {
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cm-text);
+  cursor: pointer;
+}
+.wab__who {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.wab__who strong {
+  overflow: hidden;
+  font-size: var(--cm-text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wab__who small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+}
+.wab__who small a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.wab__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+.wab__state[data-tone='ai'] {
+  color: #7357f6;
+}
+.wab__state[data-tone='team'] {
+  color: var(--cm-brand-700);
+}
+.wab__state[data-tone='alert'] {
+  color: #c62828;
+}
+:root[data-theme='dark'] .wab__state[data-tone='ai'],
+:root[data-theme='dark'] .wab__prefix[data-author='ai'] {
+  color: #a896ff;
+}
+.wab__actions {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+.wab__actions .cm-btn {
+  gap: 6px;
+}
+.wab__empty {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  color: var(--cm-text-muted);
+  text-align: center;
+}
+.wab__empty p {
+  max-width: 340px;
+  margin: 0;
+  font-size: var(--cm-text-sm);
+}
+.wab__empty--main strong {
+  color: var(--cm-text);
+  font-size: var(--cm-text-lg);
+}
+.wab__hero {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--wab-green) 14%, var(--cm-surface));
+  color: var(--wab-green);
+}
+.wab__hint {
+  align-self: center;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+
+/* ---------------------------------------------------------------- janelas */
+.wab__modal-hint {
+  margin: 0 0 12px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.wab-quick {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.wab-quick__row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.wab-quick__body textarea {
+  min-height: 44px;
+  resize: vertical;
+}
+.wab-quick__del {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cm-text-muted);
+  cursor: pointer;
+}
+.wab-quick__del:hover {
+  background: var(--cm-surface-sunken);
+  color: #c62828;
+}
+.wab__new {
+  display: grid;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------------- tamanhos */
+@media (max-width: 1100px) {
+  .wab {
+    grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+  }
+}
+/* iPad em pé: lista estreita; os botões do topo da conversa ficam só com o ícone. */
+@media (max-width: 960px) {
+  .wab {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+  .wab__btn-text {
+    display: none;
+  }
+  .wab__item {
+    padding-inline: 12px;
+  }
+}
+/* Celular: uma coisa de cada vez; a conversa aberta ocupa a tela toda, por cima do menu. */
+@media (max-width: 760px) {
+  .wab {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .wab__list {
+    border-right: 0;
+    background: transparent;
+  }
+  .wab__tools {
+    padding: 0 0 10px;
+    border-bottom: 0;
+  }
+  .wab__list ul {
+    padding: 0;
+    overflow: visible;
+    border: 1px solid var(--cm-border);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+  }
+  .wab__main {
+    display: none;
+  }
+  .wab[data-open] .wab__main {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    height: var(--cm-vvh, 100dvh);
+    padding-top: env(safe-area-inset-top);
+  }
+  .wab[data-open] .wab__conv {
+    animation-name: wab-in-phone;
+    animation-duration: 0.26s;
+  }
+  @keyframes wab-in-phone {
+    from {
+      transform: translateX(32%);
+    }
+  }
+  .wab__back {
+    display: grid;
+  }
+  .wab__head {
+    gap: 8px;
+    padding: 6px 10px;
+  }
+  .wab__actions .cm-btn {
+    padding-inline: 10px;
+  }
+  .wab-quick__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .wab-quick__body {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wab__conv {
+    animation: none !important;
+  }
+}

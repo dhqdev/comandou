@@ -2,6 +2,9 @@ import type { InboundMessage } from './inbound.js';
 
 const RETRY_MS = [1000, 3000, 10_000, 30_000];
 
+/** Tipo do corpo da mensagem recebida com mídia (a API lê com limite maior só neste tipo). */
+export const WA_MEDIA_JSON = 'application/vnd.comandou.wa+json';
+
 export interface ForwarderOptions {
   /** espera entre tentativas quando a API está fora (depois disso desiste da mensagem) */
   retryMs?: number[];
@@ -143,7 +146,12 @@ export class InboundForwarder {
       try {
         const res = await this.o.fetchFn(this.url, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' },
+          headers: {
+            Authorization: `Bearer ${this.token}`,
+            // Com áudio ou foto o corpo passa do limite comum de JSON da API: tipo próprio, que só
+            // a rota interna aceita com o limite maior.
+            'Content-Type': msg.media ? WA_MEDIA_JSON : 'application/json',
+          },
           body: JSON.stringify(msg),
           signal: AbortSignal.timeout(this.o.timeoutMs),
         });

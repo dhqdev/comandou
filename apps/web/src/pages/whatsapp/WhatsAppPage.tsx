@@ -1,46 +1,18 @@
-import {
-  CheckCircle2,
-  Clock3,
-  LogOut,
-  MessageCircle,
-  Phone,
-  QrCode,
-  RefreshCw,
-  RotateCw,
-  Search,
-  Smartphone,
-  XCircle,
-} from 'lucide-react';
+import { LogOut, Phone, QrCode, RefreshCw, RotateCw, Smartphone, XCircle } from 'lucide-react';
 import QRCode from 'qrcode';
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Segmented,
-  TextField,
-  useToast,
-  Skeleton,
-} from '../../design-system';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { Alert, Button, Card, useToast, Skeleton } from '../../design-system';
 import { dateTime } from '../../features/ui/format';
 import { WaText } from '../../features/chat/wa-text';
 import { api } from '../../lib/api';
 import { NOTICE_KEYS, NoticeKey } from '../../lib/types';
 import type { MessagingSettings, OutboxMessage, WhatsAppSession } from '../../lib/types';
+import { SlideTabs } from '../../features/ui/SlideTabs';
+import { InboxState, WaInbox } from './WaInbox';
 import '../../app/home.css';
 import './whatsapp.css';
 
-const EVENT: Record<OutboxMessage['event'], string> = {
-  'order.accepted': 'Pedido aceito',
-  'order.ready': 'Pedido pronto',
-  'order.dispatched': 'Saiu para entrega',
-  'order.delivered': 'Pedido entregue',
-  'order.cancelled': 'Pedido cancelado',
-  test: 'Teste',
-};
 /** Cada aviso: nome na tela, quando ele sai e o evento das mensagens. */
 const NOTICE: Record<NoticeKey, { label: string; when: string; event: OutboxMessage['event'] }> = {
   Accepted: {
@@ -60,11 +32,6 @@ const NOTICE: Record<NoticeKey, { label: string; when: string; event: OutboxMess
     when: 'Delivery ou retirada cancelado pela loja',
     event: 'order.cancelled',
   },
-};
-const STATUS: Record<OutboxMessage['status'], [string, 'neutral' | 'success' | 'danger']> = {
-  queued: ['Em processo', 'neutral'],
-  sent: ['Enviada', 'success'],
-  failed: ['Com erro', 'danger'],
 };
 const SESSION: Record<WhatsAppSession['status'], string> = {
   disconnected: 'Desconectado',
@@ -96,20 +63,35 @@ const fillSample = (t: string) =>
   t.replace(/\{(cliente|pedido|restaurante)\}/g, (_, k: keyof typeof SAMPLE) => SAMPLE[k]);
 
 /**
- * WhatsApp do restaurante: o número conectado por QR Code (Baileys), os avisos de pedido e as
- * mensagens que saíram, com filtros. É a única forma de conexão oferecida (a API oficial da Meta
- * saiu na 0.222.1).
+ * WhatsApp do restaurante. Aba Conversas (0.303): a caixa de conversas no jeito do WhatsApp Web
+ * (responder por texto, foto e áudio, ver a IA atendendo). Aba Conexão e avisos: o número
+ * conectado por QR Code (Baileys) e os avisos de pedido. É a única forma de conexão oferecida
+ * (a API oficial da Meta saiu na 0.222.1).
  */
 export function WhatsAppPage() {
   const toast = useToast();
   const [s, setS] = useState<MessagingSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inbox, setInbox] = useState<InboxState | null>(null);
+  const [params, setParams] = useSearchParams();
+  // Aba no endereço (?aba=conexao): o "voltar" e o link direto caem na aba certa.
+  const tab = params.get('aba') === 'conexao' ? 'conexao' : 'conversas';
+  const setTab = (t: 'conversas' | 'conexao') => {
+    const next = new URLSearchParams(params);
+    if (t === 'conexao') next.set('aba', 'conexao');
+    else next.delete('aba');
+    next.delete('c');
+    setParams(next, { replace: true });
+  };
 
   useEffect(() => {
     api<MessagingSettings>('/messaging/settings')
       .then(setS)
       .catch((e: Error) => setError(e.message));
+    api<InboxState>('/messaging/inbox/state')
+      .then(setInbox)
+      .catch(() => setInbox({ available: false, enabled: false, ai: false, agentName: null }));
   }, []);
 
   async function save(json: Record<string, unknown>, ok = 'Configuração salva') {
@@ -144,19 +126,34 @@ export function WhatsAppPage() {
           </Button>
         </Alert>
       )}
-      {/* Tablet (redesenho de 30/11): a conexão e as mensagens lado a lado, os avisos embaixo;
-          no notebook e no celular, a ordem de sempre (uma coluna). */}
-      <div className="wa-page">
-        <div className="wa-page__conn">
-          <ConnectionCard s={s} />
+      <SlideTabs
+        className="wa-tabs"
+        label="WhatsApp"
+        value={tab}
+        onChange={(v) => setTab(v as 'conversas' | 'conexao')}
+        tabs={[
+          { value: 'conversas', label: 'Conversas' },
+          { value: 'conexao', label: 'Conexão e avisos' },
+        ]}
+      />
+      {tab === 'conversas' ? (
+        inbox ? (
+          <WaInbox state={inbox} />
+        ) : (
+          <Skeleton variant="detail" />
+        )
+      ) : (
+        // Tablet (redesenho de 30/11): a conexão e os avisos lado a lado; no notebook e no
+        // celular, uma coluna. As mensagens recentes saíram (0.303): agora está tudo na conversa.
+        <div className="wa-page">
+          <div className="wa-page__conn">
+            <ConnectionCard s={s} />
+          </div>
+          <div className="wa-page__notices">
+            <NoticesCard s={s} busy={busy} save={save} error={error} />
+          </div>
         </div>
-        <div className="wa-page__notices">
-          <NoticesCard s={s} busy={busy} save={save} error={error} />
-        </div>
-        <div className="wa-page__msgs">
-          <MessagesCard />
-        </div>
-      </div>
+      )}
     </>
   );
 }
@@ -539,185 +536,6 @@ function NoticesCard({
           </div>
         )}
       </form>
-    </Card>
-  );
-}
-
-type StatusFilter = 'all' | 'sent' | 'queued' | 'failed';
-interface Summary {
-  all: number;
-  queued: number;
-  sent: number;
-  failed: number;
-  today: number;
-}
-
-/** Mensagens que saíram: filtros por situação, aviso e telefone/pedido, e reenvio das com erro. */
-function MessagesCard() {
-  const toast = useToast();
-  const [msgs, setMsgs] = useState<OutboxMessage[] | null>(null);
-  const [sum, setSum] = useState<Summary | null>(null);
-  const [status, setStatus] = useState<StatusFilter>('all');
-  const [event, setEvent] = useState<OutboxMessage['event'] | ''>('');
-  const [term, setTerm] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    const q = new URLSearchParams({ limit: '100' });
-    if (status !== 'all') q.set('status', status);
-    if (event) q.set('event', event);
-    if (term.replace(/\D/g, '')) q.set('q', term.replace(/\D/g, ''));
-    try {
-      const [list, s] = await Promise.all([
-        api<OutboxMessage[]>(`/messaging/messages?${q}`),
-        api<Summary>('/messaging/messages/summary'),
-      ]);
-      setMsgs(list);
-      setSum(s);
-    } catch {
-      setMsgs((m) => m ?? []);
-    } finally {
-      setLoading(false);
-    }
-  }, [status, event, term]);
-
-  useEffect(() => {
-    const t = setTimeout(() => void load(), term ? 350 : 0);
-    return () => clearTimeout(t);
-  }, [load, term]);
-  // Mensagens em processo andam sozinhas: confere de novo enquanto houver alguma na fila.
-  useEffect(() => {
-    if (!sum?.queued) return;
-    const t = setInterval(() => !document.hidden && void load(), 10_000);
-    return () => clearInterval(t);
-  }, [sum?.queued, load]);
-
-  async function retry(id: string) {
-    try {
-      await api(`/messaging/messages/${id}/retry`, { method: 'POST', json: {} });
-      toast('Reenvio na fila', 'success');
-      setTimeout(() => void load(), 2500);
-      await load();
-    } catch (e) {
-      toast((e as Error).message, 'danger');
-    }
-  }
-
-  const events = useMemo(
-    () => (Object.keys(EVENT) as OutboxMessage['event'][]).filter((e) => e !== 'test'),
-    [],
-  );
-  const filtered = status !== 'all' || !!event || !!term.trim();
-  return (
-    <Card
-      searchId="secao-mensagens"
-      title="Mensagens recentes"
-      actions={
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<RefreshCw size={15} />}
-          loading={loading}
-          onClick={() => void load()}
-        >
-          Atualizar
-        </Button>
-      }
-    >
-      <div className="wa-filters">
-        <Segmented<StatusFilter>
-          label="Situação"
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: 'all', label: `Todas${sum ? ` ${sum.all}` : ''}` },
-            { value: 'sent', label: `Enviadas${sum ? ` ${sum.sent}` : ''}` },
-            { value: 'queued', label: `Em processo${sum ? ` ${sum.queued}` : ''}` },
-            { value: 'failed', label: `Com erro${sum ? ` ${sum.failed}` : ''}` },
-          ]}
-        />
-        <TextField
-          label="Pesquisar"
-          wrapClass="wa-search"
-          aria-label="Pesquisar por telefone ou número do pedido"
-          title="Telefone ou número do pedido"
-          leading={<Search size={16} />}
-          placeholder="Pesquisar"
-          inputMode="numeric"
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
-        />
-      </div>
-      <div className="wa-events" role="group" aria-label="Aviso">
-        <button
-          type="button"
-          className="wa-chip"
-          aria-pressed={!event}
-          onClick={() => setEvent('')}
-        >
-          Todos os avisos
-        </button>
-        {events.map((e) => (
-          <button
-            key={e}
-            type="button"
-            className="wa-chip"
-            aria-pressed={event === e}
-            onClick={() => setEvent(event === e ? '' : e)}
-          >
-            {EVENT[e]}
-          </button>
-        ))}
-      </div>
-      {!msgs ? (
-        <Skeleton variant="table" />
-      ) : msgs.length === 0 ? (
-        <EmptyState
-          icon={<MessageCircle size={20} />}
-          title={filtered ? 'Nenhuma mensagem com esse filtro' : 'Nenhuma mensagem ainda'}
-          description={filtered ? undefined : 'Os avisos de pedido aparecem aqui assim que saírem.'}
-        />
-      ) : (
-        <ul className="wa-msgs">
-          {msgs.map((m) => (
-            <li key={m.id} className="wa-msg" data-status={m.status}>
-              <span className="wa-msg__icon" aria-hidden>
-                {m.status === 'sent' ? (
-                  <CheckCircle2 size={18} />
-                ) : m.status === 'failed' ? (
-                  <XCircle size={18} />
-                ) : (
-                  <Clock3 size={18} />
-                )}
-              </span>
-              <span className="wa-msg__main">
-                <strong>
-                  {EVENT[m.event]}
-                  {m.orderNumber && (
-                    <span className="wa-msg__order"> · Pedido #{m.orderNumber}</span>
-                  )}
-                </strong>
-                <span className="wa-msg__meta">
-                  {phoneText(m.toPhone)} · {dateTime(m.sentAt ?? m.createdAt)}
-                  {m.attempts > 1 ? ` · ${m.attempts} tentativas` : ''}
-                </span>
-                {m.lastError && m.status !== 'sent' && (
-                  <span className="wa-msg__error">{m.lastError}</span>
-                )}
-              </span>
-              <span className="wa-msg__side">
-                <Badge tone={STATUS[m.status][1]}>{STATUS[m.status][0]}</Badge>
-                {m.status === 'failed' && (
-                  <Button variant="ghost" size="sm" onClick={() => void retry(m.id)}>
-                    Reenviar
-                  </Button>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
     </Card>
   );
 }
