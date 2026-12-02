@@ -436,13 +436,6 @@ export function useCloseBill({
                 ? { tone: 'warning', text: `Troco ${money(plan.change)}` }
                 : { tone: 'success', text: due > 0 ? 'Valor certo' : 'Nada a receber' };
 
-  /** O quanto cada ajuste mexeu no total, numa linha pequena embaixo dele. */
-  const mods = [
-    totals.surcharge > 0 && `+ ${money(totals.surcharge)} de taxa`,
-    totals.deliveryFee > 0 && `+ ${money(totals.deliveryFee)} de frete`,
-    totals.discount > 0 && `− ${money(totals.discount)} de desconto`,
-  ].filter((x): x is string => !!x);
-
   const form = (
     <div className="cb">
       <section className="cb-card" aria-labelledby={ids.sum}>
@@ -459,23 +452,21 @@ export function useCloseBill({
             </button>
           )}
         </header>
-        {/* Conta baixa (01/12, pedido do David: a coluna passava da tela): subtotal, os três
-            ajustes lado a lado (taxa, frete, desconto) e o total; o quanto cada ajuste mexeu vai
-            numa linha pequena embaixo do total. */}
-        <dl className="cb-lines">
-          <div className="cb-line">
-            <dt>Subtotal</dt>
-            <dd>
-              <span className="cb-num">{money(subtotal)}</span>
-            </dd>
+        {/* Conta em extrato (01/12, pedido do David: "bem encaixado e identado"): nome à
+            esquerda, o campo no meio e o valor à direita, com os campos e os valores alinhados
+            na mesma coluna (subgrade); o total embaixo da linha fina. */}
+        <div className="cb-ledger">
+          <div className="cb-ledger__row">
+            <span className="cb-ledger__label">Subtotal</span>
+            <span className="cb-ledger__val">{money(subtotal)}</span>
           </div>
-        </dl>
-        <div className="cb-adjust" data-one={pickup || undefined}>
           {!pickup && (
             <>
-              <div className="cb-field">
-                <label htmlFor={ids.fee}>Taxa de serviço</label>
-                <span className="cb-in" data-invalid={pct === null || undefined}>
+              <div className="cb-ledger__row">
+                <label className="cb-ledger__label" htmlFor={ids.fee}>
+                  Taxa de serviço
+                </label>
+                <span className="cb-in cb-in--pct" data-invalid={pct === null || undefined}>
                   <input
                     id={ids.fee}
                     inputMode="decimal"
@@ -486,10 +477,15 @@ export function useCloseBill({
                   />
                   <i aria-hidden>%</i>
                 </span>
+                <span className="cb-ledger__val">
+                  {totals.surcharge > 0 ? `+ ${money(totals.surcharge)}` : money(0)}
+                </span>
               </div>
-              <div className="cb-field">
-                <label htmlFor={ids.freight}>Frete</label>
-                <span className="cb-in" data-invalid={freightC === null || undefined}>
+              <div className="cb-ledger__row">
+                <label className="cb-ledger__label" htmlFor={ids.freight}>
+                  Frete
+                </label>
+                <span className="cb-in cb-in--brl" data-invalid={freightC === null || undefined}>
                   <i aria-hidden>R$</i>
                   <input
                     id={ids.freight}
@@ -500,12 +496,17 @@ export function useCloseBill({
                     onChange={(e) => adjust(setFreight, e.target.value)}
                   />
                 </span>
+                <span className="cb-ledger__val">
+                  {totals.deliveryFee > 0 ? `+ ${money(totals.deliveryFee)}` : money(0)}
+                </span>
               </div>
             </>
           )}
-          <div className="cb-field cb-field--disc">
-            <label htmlFor={ids.disc}>Desconto</label>
-            <span className="cb-field__row">
+          <div className="cb-ledger__row">
+            <label className="cb-ledger__label" htmlFor={ids.disc}>
+              Desconto
+            </label>
+            <span className="cb-ledger__ctl">
               <span className="cb-unit" role="radiogroup" aria-label="Tipo de desconto">
                 {(['brl', 'pct'] as const).map((u) => (
                   <button
@@ -526,7 +527,7 @@ export function useCloseBill({
                 ))}
               </span>
               <span
-                className="cb-in"
+                className="cb-in cb-in--disc"
                 data-invalid={
                   discountC === null || (discountC ?? 0) > subtotal || bigDiscount || undefined
                 }
@@ -543,27 +544,23 @@ export function useCloseBill({
                 />
               </span>
             </span>
+            <span className="cb-ledger__val" data-good={totals.discount > 0 || undefined}>
+              {totals.discount > 0 ? `− ${money(totals.discount)}` : money(0)}
+            </span>
           </div>
-        </div>
-        <dl className="cb-lines">
           {paid > 0 && (
-            <div className="cb-line">
-              <dt>Já pago</dt>
-              <dd>
-                <span className="cb-num" data-good>
-                  − {money(paid)}
-                </span>
-              </dd>
+            <div className="cb-ledger__row">
+              <span className="cb-ledger__label">Já pago</span>
+              <span className="cb-ledger__val" data-good>
+                − {money(paid)}
+              </span>
             </div>
           )}
-          <div className="cb-line cb-line--total">
-            <dt>{paid > 0 ? 'Falta receber' : 'Total'}</dt>
-            <dd>
-              <span className="cb-num">{money(due)}</span>
-            </dd>
+          <div className="cb-ledger__row cb-ledger__row--total">
+            <span className="cb-ledger__label">{paid > 0 ? 'Falta receber' : 'Total'}</span>
+            <span className="cb-ledger__val">{money(due)}</span>
           </div>
-        </dl>
-        {mods.length > 0 && <p className="cb-mods">{mods.join(' · ')}</p>}
+        </div>
         {pickup && <p className="cb-hint">Retirada no balcão: sem taxa de serviço e sem frete.</p>}
         {frozen && (
           <p className="cb-hint">
@@ -731,29 +728,29 @@ export function useCloseBill({
                         onChange={(e) => setRow(0, { amount: e.target.value })}
                       />
                     </span>
-                  </div>
-                )}
-                {quick.length > 0 && (
-                  <div className="cb-quick" role="group" aria-label="Notas do cliente">
-                    <button
-                      type="button"
-                      aria-pressed={centsOf(only.amount) === totals.balance}
-                      disabled={busy}
-                      onClick={() => setRow(0, { amount: input(totals.balance) })}
-                    >
-                      Exato
-                    </button>
-                    {quick.map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        aria-pressed={centsOf(only.amount) === v}
-                        disabled={busy}
-                        onClick={() => setRow(0, { amount: input(v) })}
-                      >
-                        {money(v).replace(',00', '')}
-                      </button>
-                    ))}
+                    {quick.length > 0 && (
+                      <div className="cb-quick" role="group" aria-label="Notas do cliente">
+                        <button
+                          type="button"
+                          aria-pressed={centsOf(only.amount) === totals.balance}
+                          disabled={busy}
+                          onClick={() => setRow(0, { amount: input(totals.balance) })}
+                        >
+                          Exato
+                        </button>
+                        {quick.map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            aria-pressed={centsOf(only.amount) === v}
+                            disabled={busy}
+                            onClick={() => setRow(0, { amount: input(v) })}
+                          >
+                            {money(v).replace(',00', '')}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </>
@@ -829,18 +826,18 @@ export function useCloseBill({
             )}
             <div className="cb-more">
               {due > 0 && (
-                <button type="button" className="cb-add" disabled={busy} onClick={addRow}>
-                  <Plus size={15} aria-hidden /> Outra forma
+                <button type="button" className="cb-link2" disabled={busy} onClick={addRow}>
+                  <Plus size={14} aria-hidden /> Outra forma
                 </button>
               )}
               {!docOpen && !taxDoc && (
                 <button
                   type="button"
-                  className="cb-add"
+                  className="cb-link2"
                   disabled={busy}
                   onClick={() => setDocOpen(true)}
                 >
-                  <Plus size={15} aria-hidden /> CPF na nota
+                  <Plus size={14} aria-hidden /> CPF na nota
                 </button>
               )}
             </div>

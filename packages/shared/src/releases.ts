@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.300.2',
+    date: '2026-12-01',
+    title: 'Conta parada no canto e alinhada',
+    summary:
+      'No notebook e no tablet a conta do pedido fica parada no canto direito, inteira, sem precisar rolar; ela se ajusta à altura da tela. A Conta virou um extrato alinhado e o Pagamento ficou mais limpo.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Fechar conta fixo: a janela do pedido não rola mais inteira. A coluna da conta fica parada e cabe na tela (espaçamento e botões encolhem em tela mais baixa); só a lista de itens rola quando o pedido é grande.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Conta em extrato: nome à esquerda, campo no meio e valor à direita (taxa de serviço, frete e desconto), todos alinhados na mesma coluna, e o total embaixo da linha fina.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Pagamento mais limpo: formas em botões leves, "Valor recebido" com as notas do cliente alinhadas embaixo do campo, e "Outra forma" e "CPF na nota" como links simples.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet em pé: a janela usa a largura toda, com o pedido e a conta lado a lado e o botão de fechar embaixo, na largura toda.',
+      },
+    ],
+  },
+  {
     version: '0.300.1',
     date: '2026-12-01',
     title: 'Fechar conta cabe na tela e vendas de hoje no celular',
