@@ -28,6 +28,7 @@ import {
   Fragment,
   KeyboardEvent,
   ReactNode,
+  TouchEvent,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -230,6 +231,11 @@ export interface ThreadProps {
    * (o balão não some e volta quando o servidor responde, e o efeito de envio roda uma vez só).
    */
   keyOf?(m: ChatMessage): string;
+  /**
+   * Botão redondo "Ir para o fim" quando a conversa não está embaixo. A caixa do WhatsApp não usa
+   * (pedido do David, 02/12: ele ficava por cima da última mensagem ao escrever).
+   */
+  jumpButton?: boolean;
 }
 
 type Status = 'sending' | 'failed' | 'sent' | 'read';
@@ -274,6 +280,7 @@ function Thread({
   whatsappFormat,
   audioFace,
   keyOf = (m) => m.id,
+  jumpButton = true,
 }: ThreadProps) {
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
@@ -527,6 +534,7 @@ function Thread({
                   ) : null}
                   {meta}
                 </div>
+                {!!m.reactions?.length && <Reactions list={m.reactions} />}
                 {m.pending === 'failed' && (
                   <button type="button" className="scx-retry" onClick={() => onRetry?.(m)}>
                     <RotateCw size={13} /> Não foi. Tentar de novo
@@ -554,7 +562,7 @@ function Thread({
           </div>
         )}
       </div>
-      {!atBottom && (
+      {!atBottom && jumpButton && (
         <button type="button" className="scx-down" onClick={toBottom} aria-label="Ir para o fim">
           <ArrowDown size={18} />
           {fresh > 0 && <span className="scx-down__n">{fresh}</span>}
@@ -565,7 +573,18 @@ function Thread({
   );
 }
 
-/** Cartão do chamado dentro da mensagem: número, título e em que pé está. */
+/** Reações embaixo do balão, como no WhatsApp: os emojis numa pílula pendurada na borda. */
+function Reactions({ list }: { list: { emoji: string; mine: boolean }[] }) {
+  const label = list.map((r) => `${r.mine ? 'Você' : 'Cliente'} reagiu com ${r.emoji}`).join('; ');
+  const same = list.length > 1 && list.every((r) => r.emoji === list[0]!.emoji);
+  return (
+    <span className="scx-react" role="img" aria-label={label} title={label}>
+      {same ? list[0]!.emoji : list.map((r, i) => <span key={i}>{r.emoji}</span>)}
+      {same && <small>{list.length}</small>}
+    </span>
+  );
+}
+
 /** O que foi dito no áudio: três linhas, e tocar mostra tudo. */
 function Transcript({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
@@ -585,6 +604,7 @@ function Transcript({ text }: { text: string }) {
   );
 }
 
+/** Cartão do chamado dentro da mensagem: número, título e em que pé está. */
 function TicketCard({ t, onOpen }: { t: ChatTicket; onOpen?(): void }) {
   const inner = (
     <>
@@ -667,6 +687,38 @@ const reducedMotion = () =>
   !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
+ * Toque num botão ao lado do campo sem tirar o foco dele: o teclado do celular fica aberto (antes
+ * ele fechava a cada envio e a conversa pulava para cima e voltava).
+ *
+ * No iPhone (principalmente no app instalado) não basta segurar o pointerdown: o primeiro toque
+ * fechava o teclado, a tela mudava de tamanho, o botão saía de baixo do dedo e o clique se
+ * perdia (era preciso tocar de novo). No toque a ação roda no touchend, que é cancelado: sem
+ * clique sintético, sem troca de foco. Mouse e teclado seguem pelo clique.
+ */
+export function keepFocusTap(action: () => void, disabled?: boolean) {
+  return {
+    onPointerDown: (e: { preventDefault(): void }) => e.preventDefault(),
+    onMouseDown: (e: { preventDefault(): void }) => e.preventDefault(),
+    onTouchEnd: (e: TouchEvent<HTMLButtonElement>) => {
+      const t = e.changedTouches[0];
+      const r = e.currentTarget.getBoundingClientRect();
+      // Dedo arrastado para fora do botão: não é toque (o navegador também não clicaria).
+      if (
+        !t ||
+        t.clientX < r.left ||
+        t.clientX > r.right ||
+        t.clientY < r.top ||
+        t.clientY > r.bottom
+      )
+        return;
+      e.preventDefault();
+      if (!disabled) action();
+    },
+    onClick: action,
+  };
+}
+
+/**
  * Botão redondo de enviar. Tocar nele não tira o foco do campo (o teclado do celular fica
  * aberto). A cada envio (`flights` sobe, pelo botão ou pelo Enter) o aviãozinho sai pelo canto
  * e um novo entra pelo outro, só com transform, e o botão segue na cor da loja até o voo acabar;
@@ -699,11 +751,7 @@ export function SendButton({
       title={title}
       disabled={disabled}
       data-flying={flying || undefined}
-      // Tocar em Enviar não tira o foco do campo: o teclado do celular fica aberto (antes ele
-      // fechava a cada envio e a conversa pulava para cima e voltava).
-      onPointerDown={(e) => e.preventDefault()}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onSend}
+      {...keepFocusTap(onSend, disabled)}
     >
       {icon ?? (
         <SendHorizontal
@@ -716,6 +764,47 @@ export function SendButton({
         />
       )}
     </button>
+  );
+}
+
+/** Quantas barras a onda da gravação guarda (a barra de envio mais larga que se usa). */
+const MAX_REC_BARS = 320;
+/** Cada barra da onda da gravação: 3 px de barra + 2 px de espaço. */
+const REC_BAR_STEP = 5;
+
+/**
+ * Onda ao vivo enquanto grava: ocupa toda a largura que sobra na barra de envio (pedido do
+ * David, 02/12), com a voz mais nova entrando pela direita.
+ */
+function RecWave({ levels }: { levels: number[] }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [count, setCount] = useState(40);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () =>
+      setCount(
+        Math.max(8, Math.min(MAX_REC_BARS, Math.floor((el.clientWidth + 2) / REC_BAR_STEP))),
+      );
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <span className="scx-rec__wave" ref={ref} aria-hidden>
+      {Array.from({ length: count }, (_, i) => {
+        const v = levels[levels.length - count + i];
+        return (
+          <span
+            key={i}
+            style={{ height: `${Math.round(15 + (v ?? 0) * 85)}%` }}
+            data-on={v !== undefined || undefined}
+          />
+        );
+      })}
+    </span>
   );
 }
 
@@ -1024,7 +1113,7 @@ export function ChatPane(props: ChatPaneProps) {
     if (!rec) return;
     const t = window.setInterval(() => {
       setRecSecs(Math.floor((Date.now() - rec.startedAt) / 1000));
-      setRecLevels((l) => [...l.slice(-39), rec.level()]);
+      setRecLevels((l) => [...l.slice(-(MAX_REC_BARS - 1)), rec.level()]);
     }, 120);
     return () => window.clearInterval(t);
   }, [rec]);
@@ -1032,6 +1121,27 @@ export function ChatPane(props: ChatPaneProps) {
   const recRef = useRef<Recording | null>(null);
   recRef.current = rec;
   useEffect(() => () => recRef.current?.cancel(), []);
+  // Saiu do app (ou trocou de aba) gravando: para na hora e solta o microfone (no iPhone ele
+  // seguia ligado com o app em segundo plano). O áudio pela metade não é enviado sozinho.
+  const errorRef = useRef(onError);
+  errorRef.current = onError;
+  useEffect(() => {
+    const stop = () => {
+      const r = recRef.current;
+      if (!r) return;
+      r.cancel();
+      recRef.current = null;
+      setRec(null);
+      errorRef.current?.('Gravação parada ao sair do app: o áudio não foi enviado');
+    };
+    const onVis = () => document.visibilityState === 'hidden' && stop();
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', stop);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', stop);
+    };
+  }, []);
   // Limite de 5 minutos por áudio (o WhatsApp aceita mais, mas a caixa sobe tudo de uma vez).
   useEffect(() => {
     if (rec && recSecs >= 300) void stopRec(true);
@@ -1043,6 +1153,8 @@ export function ChatPane(props: ChatPaneProps) {
     setRecBusy(true);
     try {
       const r = await startRecording();
+      // O app foi para segundo plano enquanto pedia o microfone: não começa a gravar escondido.
+      if (document.visibilityState === 'hidden') return r.cancel();
       setRecSecs(0);
       setRecLevels([]);
       setRec(r);
@@ -1291,18 +1403,7 @@ export function ChatPane(props: ChatPaneProps) {
                 <span className="scx-rec__time" aria-live="off">
                   {clock(recSecs)}
                 </span>
-                <span className="scx-rec__wave" aria-hidden>
-                  {Array.from({ length: 40 }, (_, i) => {
-                    const v = recLevels[recLevels.length - 40 + i];
-                    return (
-                      <span
-                        key={i}
-                        style={{ height: `${Math.round(15 + (v ?? 0) * 85)}%` }}
-                        data-on={v !== undefined || undefined}
-                      />
-                    );
-                  })}
-                </span>
+                <RecWave levels={recLevels} />
                 <SendButton
                   flights={flights}
                   disabled={recBusy}
@@ -1432,7 +1533,7 @@ export function ChatPane(props: ChatPaneProps) {
                     aria-label="Gravar áudio"
                     title="Gravar áudio"
                     disabled={recBusy || disabled}
-                    onClick={() => void startRec()}
+                    {...keepFocusTap(() => void startRec(), recBusy || disabled)}
                   >
                     <Mic size={20} />
                   </button>

@@ -26,7 +26,16 @@ export interface WAMessageLike {
 const CIPHERTEXT = 2;
 
 export type InboundKind =
-  'text' | 'image' | 'audio' | 'video' | 'document' | 'sticker' | 'location' | 'contact' | 'other';
+  | 'text'
+  | 'image'
+  | 'audio'
+  | 'video'
+  | 'document'
+  | 'sticker'
+  | 'location'
+  | 'contact'
+  | 'reaction'
+  | 'other';
 
 /** Mensagem de cliente que o gateway repassa para a API. */
 export interface InboundMessage {
@@ -50,6 +59,8 @@ export interface InboundMessage {
   fromMe?: boolean;
   /** Áudio, foto ou figurinha: o arquivo vai junto (base64), até MAX_INBOUND_MEDIA_BYTES. */
   media?: { mimetype: string; data: string; seconds?: number; ptt?: boolean };
+  /** Reação (kind 'reaction'): id da mensagem que recebeu o emoji (`text`; vazio = tirou). */
+  reactTo?: string;
 }
 
 /** Mídia que o gateway baixa e repassa (áudio, foto, figurinha). Vídeo e documento ficam de fora. */
@@ -128,7 +139,8 @@ export function unreadableReason(raw: WAMessageLike): string | null {
 
 /**
  * Converte a mensagem do Baileys no formato da API. Só conversas individuais de clientes:
- * grupos, status, canais e avisos de protocolo (apagou, reagiu, votou) ficam de fora (null).
+ * grupos, status, canais e avisos de protocolo (apagou, votou) ficam de fora (null). Reação vai
+ * como kind 'reaction' com o id da mensagem em `reactTo`.
  * Mensagem da própria conta (fromMe) só passa com `opts.fromMe` (o que a loja respondeu pelo
  * celular, para a conversa ficar inteira no sistema).
  */
@@ -146,6 +158,7 @@ export function parseInbound(
   if (!c) return null;
   let kind: InboundKind;
   let text = '';
+  let reactTo: string | undefined;
   const sub = (k: string) => c[k] as Record<string, unknown> | undefined;
   if (typeof c.conversation === 'string') {
     kind = 'text';
@@ -180,9 +193,16 @@ export function parseInbound(
   } else if (sub('templateButtonReplyMessage')) {
     kind = 'text';
     text = str(sub('templateButtonReplyMessage')!.selectedDisplayText);
+  } else if (sub('reactionMessage')) {
+    // Reação (👍 numa mensagem): vai para a caixa de conversas mostrar no balão, nunca para a IA.
+    const r = sub('reactionMessage')!;
+    const target = str((r.key as { id?: unknown } | undefined)?.id).slice(0, 128);
+    if (!target) return null;
+    kind = 'reaction';
+    text = str(r.text).slice(0, 32);
+    reactTo = target;
   } else if (
     sub('protocolMessage') ||
-    sub('reactionMessage') ||
     sub('pollUpdateMessage') ||
     Object.keys(c).every((k) => k === 'senderKeyDistributionMessage' || k === 'messageContextInfo')
   )
@@ -207,5 +227,6 @@ export function parseInbound(
     pushName: raw.key.fromMe ? null : raw.pushName?.slice(0, 100) || null,
     timestamp: new Date(secs ? secs * 1000 : Date.now()).toISOString(),
     ...(raw.key.fromMe ? { fromMe: true } : {}),
+    ...(reactTo ? { reactTo } : {}),
   };
 }

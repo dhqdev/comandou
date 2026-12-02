@@ -2,7 +2,16 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { QueueService } from '../queue/queue.service';
 
 export type InboundKind =
-  'text' | 'image' | 'audio' | 'video' | 'document' | 'sticker' | 'location' | 'contact' | 'other';
+  | 'text'
+  | 'image'
+  | 'audio'
+  | 'video'
+  | 'document'
+  | 'sticker'
+  | 'location'
+  | 'contact'
+  | 'reaction'
+  | 'other';
 
 /** Mensagem que um cliente mandou para o WhatsApp do restaurante (vem do gateway Baileys). */
 export interface WhatsAppInbound {
@@ -22,6 +31,8 @@ export interface WhatsAppInbound {
   fromMe?: boolean;
   /** Áudio, foto ou figurinha que veio junto (base64). */
   media?: { mimetype: string; data: string; seconds?: number; ptt?: boolean };
+  /** Reação (kind 'reaction'): id da mensagem que recebeu o emoji (`text`; vazio = tirou). */
+  reactTo?: string;
 }
 
 export type InboundHandler = (msg: WhatsAppInbound) => Promise<void> | void;
@@ -113,12 +124,14 @@ export class WhatsAppInboundService {
 
   private async dispatch(msg: WhatsAppInbound) {
     const platform = msg.tenantId === PLATFORM_WA_ID;
-    // O que a própria loja mandou pelo celular só fica gravado: ninguém "responde" a ela.
+    // O que a própria loja mandou pelo celular só fica gravado: ninguém "responde" a ela. Reação
+    // (👍 numa mensagem) também: só aparece na caixa de conversas, a IA não responde a emoji.
+    const quiet = msg.fromMe || msg.kind === 'reaction';
     const list = platform
-      ? msg.fromMe
+      ? quiet
         ? []
         : this.platformHandlers
-      : [...this.recorders, ...(msg.fromMe ? [] : this.handlers)];
+      : [...this.recorders, ...(quiet ? [] : this.handlers)];
     for (const h of list) {
       try {
         await h(msg);

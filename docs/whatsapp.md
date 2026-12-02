@@ -199,6 +199,25 @@ menu** (`ai_agent_settings.menu_mode`, padrão ligado; migração 0132).
 - **Sem rolagem de fora**: a aba Conversas usa o mesmo encaixe do PDV
   (`.cm-frame__content:has(> .wa-shell[data-tab='conversas'])`); o E2E confere que o painel não rola.
 
+### Reações, onda do áudio, ficha do cliente e microfone (0.305)
+
+- **Reações**: o gateway repassa `reactionMessage` como `kind: 'reaction'` com o id da mensagem em
+  `reactTo` (emoji vazio = tirou). A API só grava (nunca chega à IA nem ao WhatsApp do painel):
+  `wa_messages.reactions` (migração 0141), `{"customer": "👍", "store": "❤️"}`, uma por lado, e
+  avisa a tela por `wa.message`. Reação a mensagem que não está na caixa é ignorada.
+- **Onda do áudio**: o `AudioNote` abre o arquivo no navegador (`OfflineAudioContext` a 8 kHz,
+  dois de cada vez, quando a nota aparece na tela) e desenha o volume de cada pedaço
+  (`peaksOf`); sem suporte ao formato, fica a onda fixa. Gravando, a onda ocupa a largura toda
+  da barra de envio (`RecWave`).
+- **Ficha do cliente**: nome ou foto do topo da conversa abrem o `CustomerPanel` da tela Clientes
+  (cliente achado pelo número; precisa de `customers:read`).
+- **Microfone e áudio ao sair do app**: `visibilitychange`/`pagehide` param a gravação (o áudio
+  pela metade não vai) e pausam o áudio tocando; o gravador solta o microfone mesmo se o `onstop`
+  não vier (2 s) e volta o `navigator.audioSession` do Safari ao automático.
+- **iPhone**: Enviar e o microfone agem no `touchend` cancelado (`keepFocusTap`): o teclado não
+  fecha e um toque basta. A caixa do WhatsApp não mostra o botão "Ir para o fim"
+  (`jumpButton={false}`).
+
 ### Versão do WhatsApp Web sempre atual (0.303.1)
 
 - **Baileys 7.0.0** (estável, 01/12/2026). A versão do WhatsApp Web que o gateway anuncia nunca é

@@ -812,6 +812,11 @@ describe('religação e recursos do Baileys', () => {
         key: { remoteJid: '5511987654321@s.whatsapp.net', id: 'R1' },
         message: { reactionMessage: { text: '👍' } },
       },
+      // Reação a uma mensagem: vai com o id dela (sem o id, como a R1, fica de fora).
+      {
+        key: { remoteJid: '5511987654321@s.whatsapp.net', id: 'R2' },
+        message: { reactionMessage: { text: '❤️', key: { id: 'A1' } } },
+      },
     ]);
     sock.emitUpsert(
       [
@@ -829,7 +834,9 @@ describe('religação e recursos do Baileys', () => {
       ['A3', 'image', 'essa aqui', '5511987654321', '5511987654321@s.whatsapp.net'],
       // A loja respondeu pelo celular: vai marcada, para a caixa de conversas do sistema.
       ['M1', 'text', 'minha', '5511987654321', '5511987654321@s.whatsapp.net'],
+      ['R2', 'reaction', '❤️', '5511987654321', '5511987654321@s.whatsapp.net'],
     ]);
+    expect(inbound.find((m) => m.id === 'R2')!.reactTo).toBe('A1');
     expect(inbound.find((m) => m.id === 'M1')).toMatchObject({ fromMe: true, pushName: null });
     expect(inbound.find((m) => m.id === 'A1')!.fromMe).toBeUndefined();
     expect(inbound[0]).toMatchObject({

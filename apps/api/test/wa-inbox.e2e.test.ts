@@ -101,6 +101,7 @@ type Msg = {
   staffName: string | null;
   media: { url: string; mime: string; seconds: number | null } | null;
   transcript: string | null;
+  reactions: Record<string, string>;
 };
 const chats = async (w = 'adminA', qs = '') =>
   (await get(w, `/messaging/inbox/chats${qs}`).expect(200)).body as Chat[];
@@ -252,6 +253,39 @@ describe('caixa de conversas do WhatsApp', () => {
     await post('adminA', `/messaging/inbox/chats/${chatId}/read`).expect(200);
     expect((await chats())[0]!.unread).toBe(0);
     expect(gw).toEqual([{ action: 'read', body: { jid: LID, id: 'IN4' } }]);
+  });
+
+  it('reação do cliente e da loja aparece na mensagem, sem virar mensagem nem chamar a IA', async () => {
+    const answered: string[] = [];
+    const off = app.get(WhatsAppInboundService).onMessage((m) => {
+      answered.push(m.id);
+    });
+    const before = await chats();
+    await inbound(msg('RE1', { kind: 'reaction', text: '👍', reactTo: 'IN1' })).expect(202);
+    await inbound(
+      msg('RE2', { kind: 'reaction', text: '❤️', reactTo: 'IN1', fromMe: true, pushName: null }),
+    ).expect(202);
+    // Reação a mensagem que não está na caixa: ignorada.
+    await inbound(msg('RE3', { kind: 'reaction', text: '😂', reactTo: 'NAO-EXISTE' })).expect(202);
+    await app.get(WhatsAppInboundService).idle();
+    let ms = await messagesOf(chatId);
+    expect(ms.find((m) => m.body === 'Oi, ainda tem pizza?')!.reactions).toEqual({
+      customer: '👍',
+      store: '❤️',
+    });
+    expect(ms.some((m) => m.kind === 'reaction')).toBe(false);
+    expect(answered).toEqual([]);
+    // A lista não muda (nem prévia, nem contador).
+    expect((await chats())[0]).toMatchObject({
+      lastPreview: before[0]!.lastPreview,
+      unread: before[0]!.unread,
+    });
+    // Tirou a reação (emoji vazio): sai da mensagem.
+    await inbound(msg('RE4', { kind: 'reaction', text: '', reactTo: 'IN1' })).expect(202);
+    await app.get(WhatsAppInboundService).idle();
+    ms = await messagesOf(chatId);
+    expect(ms.find((m) => m.body === 'Oi, ainda tem pizza?')!.reactions).toEqual({ store: '❤️' });
+    off();
   });
 
   it('a equipe responde por texto e áudio; a IA fica quieta e volta pelo botão', async () => {

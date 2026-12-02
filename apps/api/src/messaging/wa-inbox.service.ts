@@ -93,6 +93,8 @@ export interface InboxMessage {
   media: { url: string; mime: string; seconds: number | null } | null;
   /** O que foi falado no áudio (a IA ouviu o cliente, ou o texto da resposta em áudio da IA). */
   transcript: string | null;
+  /** Reações do WhatsApp na mensagem: a do cliente e a da loja (pelo celular). */
+  reactions: { customer?: string; store?: string };
 }
 
 /** O que saiu pelo WhatsApp da loja e entra na conversa (IA, aviso, equipe). */
@@ -138,6 +140,7 @@ const CHAT_FROM = `wa_chats c
   LEFT JOIN wa_avatars av ON av.chat_key = c.chat_key`;
 
 const MSG_COLS = `m.id, m.direction, m.author, m.kind, m.body, m.status, m.error, m.transcript,
+  m.reactions,
   m.created_at AS "createdAt", u.name AS "staffName",
   m.media_id AS "mediaId", md.mime, md.seconds`;
 
@@ -184,6 +187,7 @@ export class WaInboxService implements OnModuleInit {
   async recordIn(m: WhatsAppInbound) {
     const key = chatKeyOf(m.from, m.jid);
     if (!/^[0-9]{5,20}$/.test(key)) return;
+    if (m.kind === 'reaction') return this.recordReaction(m, key);
     const author: WaAuthor = m.fromMe ? 'phone' : 'customer';
     const data = m.media ? Buffer.from(m.media.data, 'base64') : null;
     const mime = data ? sniffInboxMedia(data) : null;
@@ -216,6 +220,31 @@ export class WaInboxService implements OnModuleInit {
       void this.refreshAvatar(m.tenantId, key, m.jid, m.from ?? phoneOfJid(m.jid)).catch(
         () => undefined,
       );
+  }
+
+  /**
+   * Reação do WhatsApp (0.305): o cliente (ou a loja, pelo celular) pôs um emoji numa mensagem.
+   * Fica na própria mensagem, uma por lado da conversa, como no WhatsApp; emoji vazio tira.
+   * Reação a uma mensagem que não está na caixa (anterior à conexão) é ignorada.
+   */
+  private async recordReaction(m: WhatsAppInbound, key: string) {
+    const target = m.reactTo?.slice(0, 128);
+    if (!target) return;
+    const who = m.fromMe ? 'store' : 'customer';
+    const emoji = m.text.trim().slice(0, 32);
+    const r = await this.db.withTenant({ tenantId: m.tenantId }, (tx) =>
+      one<{ id: string; chatId: string }>(
+        tx,
+        `UPDATE wa_messages w
+            SET reactions = CASE WHEN $4 = '' THEN w.reactions - $3
+                                 ELSE w.reactions || jsonb_build_object($3::text, $4::text) END
+           FROM wa_chats c
+          WHERE c.chat_key = $1 AND w.chat_id = c.id AND w.wa_id = $2
+          RETURNING w.id, w.chat_id AS "chatId"`,
+        [key, target, who, emoji],
+      ),
+    );
+    if (r) this.notify(m.tenantId, r.chatId, r.id);
   }
 
   /**

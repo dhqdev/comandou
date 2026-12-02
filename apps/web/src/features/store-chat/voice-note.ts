@@ -126,11 +126,13 @@ export async function startRecording(): Promise<Recording> {
   const type = recordType();
   if (type === null) throw new Error('Este navegador não grava áudio');
   let stream: MediaStream;
+  setAudioSession('play-and-record');
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
     });
   } catch {
+    setAudioSession('auto');
     throw new Error('Libere o microfone no navegador para gravar o áudio');
   }
   const rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : {});
@@ -148,9 +150,16 @@ export async function startRecording(): Promise<Recording> {
     analyser = null;
   }
   const buf = new Uint8Array(128);
+  let released = false;
+  // Solta o microfone de vez: as trilhas, o medidor e o modo de gravação do iPhone (com o modo
+  // "gravar" ativo, o iOS seguia mostrando o microfone ligado depois de enviar e sair do app).
   const release = () => {
+    if (released) return;
+    released = true;
     stream.getTracks().forEach((t) => t.stop());
+    analyser?.disconnect();
     void ctx?.close().catch(() => undefined);
+    setAudioSession('auto');
   };
   const startedAt = Date.now();
   rec.start(250);
@@ -170,7 +179,11 @@ export async function startRecording(): Promise<Recording> {
     },
     stop() {
       return new Promise((resolve) => {
+        // Se o gravador não avisar que parou (já aconteceu no iPhone), o microfone sai do mesmo
+        // jeito em 2 s.
+        const guard = window.setTimeout(release, 2000);
         rec.onstop = async () => {
+          window.clearTimeout(guard);
           release();
           const seconds = Math.round((Date.now() - startedAt) / 1000);
           const raw = new Blob(chunks, { type: rec.mimeType || type || 'audio/webm' });
@@ -181,6 +194,19 @@ export async function startRecording(): Promise<Recording> {
       });
     },
   };
+}
+
+/**
+ * Modo de áudio do Safari (iOS 16.4+): "play-and-record" só enquanto grava; depois volta ao
+ * automático, que fecha o modo de gravação do aparelho. Nos outros navegadores não faz nada.
+ */
+function setAudioSession(type: 'auto' | 'play-and-record') {
+  try {
+    const s = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (s && s.type !== type) s.type = type;
+  } catch {
+    /* sem suporte */
+  }
 }
 
 /** Entrega no formato do WhatsApp quando dá (WebM → OGG); senão como gravou. */

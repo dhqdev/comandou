@@ -1529,3 +1529,28 @@ button.scx-ticket:active {
   border-left: 3px solid color-mix(in oklab, var(--scx-tone, var(--cm-text-muted)) 60%, transparent);
   color: var(--cm-text-muted);
 }
+
+/* Reações do WhatsApp (0.305): pílula pendurada embaixo do balão, como no celular. */
+.scx-react {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin: -8px 10px 0;
+  padding: 1px 6px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface);
+  box-shadow: 0 1px 2px color-mix(in oklab, #000 10%, transparent);
+  font-size: 15px;
+  line-height: 20px;
+}
+.scx-react small {
+  margin-left: 3px;
+  color: var(--cm-text-muted);
+  font-size: 12px;
+}
+.scx-msg:has(> .scx-react) + .scx-msg {
+  margin-top: 6px;
+}

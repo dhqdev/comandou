@@ -25,6 +25,7 @@ export const InboundBody = z.object({
     'sticker',
     'location',
     'contact',
+    'reaction',
     'other',
   ]),
   text: z.string().max(4000),
@@ -32,6 +33,8 @@ export const InboundBody = z.object({
   timestamp: z.coerce.date(),
   /** Mandada pelo celular da própria loja: só fica gravada na conversa (a IA não responde). */
   fromMe: z.boolean().optional(),
+  /** Reação (kind 'reaction'): id da mensagem que recebeu o emoji; `text` vazio = tirou. */
+  reactTo: z.string().min(1).max(128).optional(),
   /** Áudio, foto ou figurinha (até 8 MB, em base64). */
   media: z
     .object({

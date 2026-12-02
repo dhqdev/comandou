@@ -22,6 +22,95 @@ function bars(seed: string, n = 32) {
   return out;
 }
 
+/**
+ * Onda de verdade do áudio (0.305, pedido do David): o arquivo é aberto no navegador e cada
+ * barra é o volume daquele pedaço, como no WhatsApp. Guardada por endereço; enquanto abre, ou se
+ * o navegador não abrir o formato, fica a onda fixa de `bars`.
+ */
+const peaksCache = new Map<string, Promise<number[] | null>>();
+let decoding = 0;
+const waiting: (() => void)[] = [];
+
+async function decodePeaks(url: string, n: number): Promise<number[] | null> {
+  // Dois de cada vez: abrir muitos áudios juntos trava o celular.
+  if (decoding >= 2) await new Promise<void>((r) => waiting.push(r));
+  decoding++;
+  try {
+    const Ctx =
+      window.OfflineAudioContext ??
+      (window as Window & { webkitOfflineAudioContext?: typeof OfflineAudioContext })
+        .webkitOfflineAudioContext;
+    if (!Ctx) return null;
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) return null;
+    const data = await res.arrayBuffer();
+    // 8 kHz basta para a onda e ocupa pouca memória mesmo num áudio longo.
+    const ctx = new Ctx(1, 1, 8000);
+    const audio = await new Promise<AudioBuffer>((ok, fail) => {
+      const p = ctx.decodeAudioData(data, ok, fail) as Promise<AudioBuffer> | undefined;
+      p?.then(ok, fail);
+    });
+    return peaksOf(audio.getChannelData(0), n);
+  } catch {
+    return null;
+  } finally {
+    decoding--;
+    waiting.shift()?.();
+  }
+}
+
+/** Volume (RMS) de cada um dos `n` pedaços, de 0,12 a 1, o mais alto vira 1. */
+export function peaksOf(samples: Float32Array, n: number): number[] | null {
+  if (!samples.length) return null;
+  const size = Math.max(1, Math.floor(samples.length / n));
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    const end = Math.min(samples.length, (i + 1) * size);
+    for (let j = i * size; j < end; j++) sum += samples[j]! * samples[j]!;
+    out.push(Math.sqrt(sum / Math.max(1, end - i * size)));
+  }
+  const max = Math.max(...out);
+  if (!(max > 0)) return null;
+  return out.map((v) => Math.max(0.12, Math.min(1, v / max)));
+}
+
+/** Onda do áudio: a fixa na hora e a de verdade quando a nota aparece na tela. */
+function useWave(url: string, el: { current: HTMLElement | null }) {
+  const fallback = useMemo(() => bars(url), [url]);
+  const [real, setReal] = useState<number[] | null>(null);
+  useEffect(() => {
+    setReal(null);
+    const node = el.current;
+    let live = true;
+    const load = () => {
+      let p = peaksCache.get(url);
+      if (!p) {
+        p = decodePeaks(url, fallback.length);
+        peaksCache.set(url, p);
+      }
+      void p.then((w) => live && w && setReal(w));
+    };
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      load();
+      return () => {
+        live = false;
+      };
+    }
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      load();
+    });
+    io.observe(node);
+    return () => {
+      live = false;
+      io.disconnect();
+    };
+  }, [url, el, fallback.length]);
+  return real ?? fallback;
+}
+
 const SPEEDS = [1, 1.5, 2] as const;
 /** Só um áudio toca por vez em toda a tela (como no WhatsApp). */
 let playing: HTMLAudioElement | null = null;
@@ -48,15 +137,19 @@ export function AudioNote({
   const [duration, setDuration] = useState(seconds ?? 0);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const [failed, setFailed] = useState(false);
-  const wave = useMemo(() => bars(url), [url]);
+  const waveEl = useRef<HTMLDivElement>(null);
+  const wave = useWave(url, waveEl);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Saiu do app: o áudio para (no iPhone ele seguia tocando em segundo plano).
+    const onVis = () => document.visibilityState === 'hidden' && audio.current?.pause();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
       audio.current?.pause();
       if (playing === audio.current) playing = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   function el() {
     if (audio.current) return audio.current;
@@ -120,6 +213,7 @@ export function AudioNote({
         {on ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
       </button>
       <div
+        ref={waveEl}
         className="scx-audio__wave"
         role="slider"
         tabIndex={0}

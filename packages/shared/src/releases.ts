@@ -20,6 +20,47 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.305.0',
+    date: '2026-12-02',
+    title: 'WhatsApp: reações, onda do áudio e ficha do cliente',
+    summary:
+      'A conversa do WhatsApp mostra as reações, o áudio tem a onda de verdade, o nome do cliente abre a ficha dele e enviar no iPhone volta a ser um toque só.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Reações do WhatsApp aparecem embaixo da mensagem, a do cliente e a da loja.',
+      },
+      {
+        tag: 'novo',
+        text: 'Tocar no nome ou na foto do cliente no topo da conversa abre a ficha dele ao lado, achada pelo número.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O áudio mostra a onda de verdade da voz, e enquanto você grava a onda ocupa a barra de envio inteira.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Abas Conversas e Conexão e avisos mais bem posicionadas, e a conversa ocupa quase toda a área.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Avisos de pedido: tocar na caixinha da mensagem abre o texto, já preenchido, para mudar o que o cliente recebe.',
+      },
+      {
+        tag: 'correção',
+        text: 'Sair do app gravando para a gravação e desliga o microfone; o áudio que estava tocando também para.',
+      },
+      {
+        tag: 'correção',
+        text: 'iPhone: tocar em Enviar não fecha mais o teclado nem pede um segundo toque.',
+      },
+      {
+        tag: 'correção',
+        text: 'A seta de ir para o fim não fica mais por cima da última mensagem ao escrever.',
+      },
+    ],
+  },
+  {
     version: '0.304.1',
     date: '2026-12-02',
     title: 'WhatsApp: teclado do iPhone, busca e respostas rápidas',

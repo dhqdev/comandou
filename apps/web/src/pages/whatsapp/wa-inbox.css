@@ -1084,3 +1084,49 @@
   appearance: none;
   display: none;
 }
+
+/* Nome e foto do topo da conversa abrem a ficha do cliente (0.305). */
+.wab__face-btn,
+.wab__name-btn {
+  display: inline-flex;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.wab__face-btn {
+  flex: none;
+  border-radius: 50%;
+  transition: transform var(--cm-dur-fast) var(--cm-ease);
+}
+.wab__face-btn:active {
+  transform: scale(0.94);
+}
+.wab__name-btn {
+  justify-self: start;
+  max-width: 100%;
+}
+.wab__name-btn strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .wab__name-btn:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.wab__face-btn:focus-visible,
+.wab__name-btn:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.wab__face-btn:focus-visible {
+  border-radius: 50%;
+}

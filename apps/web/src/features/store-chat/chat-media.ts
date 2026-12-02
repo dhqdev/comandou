@@ -55,6 +55,8 @@ export interface ChatMessage {
   failed?: string | null;
   /** O que foi dito no áudio (a IA ouviu ou falou), embaixo do balão para a equipe ler. */
   transcript?: string | null;
+  /** Reações do WhatsApp na mensagem (uma por pessoa da conversa): o emoji e se foi a loja. */
+  reactions?: { emoji: string; mine: boolean }[] | null;
 }
 
 /** Arquivo pronto para subir: a foto já reduzida (WebP) ou o vídeo como veio. */

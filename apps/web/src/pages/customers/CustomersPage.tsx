@@ -96,8 +96,9 @@ const initials = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join('');
 
-/** Ficha do cliente: contato, endereços, números, favoritos, pedidos e observações da equipe. */
-function CustomerPanel({
+/** Ficha do cliente: contato, endereços, números, favoritos, pedidos e observações da equipe.
+ * Também abre pela conversa do WhatsApp (tocar no nome ou na foto do cliente). */
+export function CustomerPanel({
   id,
   onClose,
   onChanged,

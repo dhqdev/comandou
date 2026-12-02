@@ -37,6 +37,10 @@ import './wa-inbox.css';
 const OrderDetailModal = lazy(() =>
   import('../../features/orders/OrderDetailModal').then((m) => ({ default: m.OrderDetailModal })),
 );
+/** Ficha do cliente (a mesma da tela Clientes), aberta pelo nome ou pela foto da conversa. */
+const CustomerPanel = lazy(() =>
+  import('../customers/CustomersPage').then((m) => ({ default: m.CustomerPanel })),
+);
 
 /* ------------------------------------------------------------------ tipos da API */
 
@@ -78,6 +82,8 @@ interface InboxMessage {
   staffName: string | null;
   media: { url: string; mime: string; seconds: number | null } | null;
   transcript?: string | null;
+  /** Reações do WhatsApp: a do cliente e a da loja (pelo celular). */
+  reactions?: { customer?: string; store?: string } | null;
 }
 
 type Filter = 'all' | 'unread' | 'team' | 'ai';
@@ -176,6 +182,10 @@ export function toChat(m: InboxMessage, agentName: string | null): ChatMessage {
             : null,
     failed: m.status === 'failed' ? m.error || 'o WhatsApp não confirmou' : null,
     transcript: m.transcript ?? null,
+    reactions: [
+      ...(m.reactions?.customer ? [{ emoji: m.reactions.customer, mine: false }] : []),
+      ...(m.reactions?.store ? [{ emoji: m.reactions.store, mine: true }] : []),
+    ],
   };
 }
 
@@ -210,6 +220,8 @@ function Conversation({
   const canOrders = useCan('orders:read');
   const [customer, setCustomer] = useState<ChatCustomer | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
+  const canCustomers = useCan('customers:read');
+  const [profileId, setProfileId] = useState<string | null>(null);
 
   // Cliente e pedido do topo: na abertura, e de novo quando um pedido muda (o cliente acabou de
   // pedir, a cozinha mudou a situação).
@@ -342,6 +354,19 @@ function Conversation({
       avatarAt={chat.avatarAt}
     />
   );
+  const bigFace = (
+    <WaAvatar
+      chatId={chat.id}
+      seed={chat.key}
+      name={name}
+      hasAvatar={chat.hasAvatar}
+      avatarAt={chat.avatarAt}
+      size={42}
+    />
+  );
+  // Cliente cadastrado com este número: tocar no nome ou na foto abre a ficha dele ao lado.
+  const customerId = customer?.customerId;
+  const profile = canCustomers && customerId ? () => setProfileId(customerId) : null;
   return (
     <div className="wab__conv">
       <header className="wab__head" ref={head}>
@@ -349,16 +374,32 @@ function Conversation({
           <button type="button" className="wab__back" aria-label="Voltar" onClick={onBack}>
             <ArrowLeft size={20} />
           </button>
-          <WaAvatar
-            chatId={chat.id}
-            seed={chat.key}
-            name={name}
-            hasAvatar={chat.hasAvatar}
-            avatarAt={chat.avatarAt}
-            size={42}
-          />
+          {profile ? (
+            <button
+              type="button"
+              className="wab__face-btn"
+              aria-label={`Abrir a ficha de ${name}`}
+              title="Ver o perfil do cliente"
+              onClick={profile}
+            >
+              {bigFace}
+            </button>
+          ) : (
+            bigFace
+          )}
           <div className="wab__who">
-            <strong>{name}</strong>
+            {profile ? (
+              <button
+                type="button"
+                className="wab__name-btn"
+                title="Ver o perfil do cliente"
+                onClick={profile}
+              >
+                <strong>{name}</strong>
+              </button>
+            ) : (
+              <strong>{name}</strong>
+            )}
             <small>
               {chat.phone && (
                 <a href={`tel:+${chat.phone}`} title="Ligar">
@@ -444,6 +485,7 @@ function Conversation({
           })
         }
         audioFace={(m) => (m.sender === 'customer' ? face : undefined)}
+        jumpButton={false}
         myName={myName}
         disabled={!state.available || !state.enabled}
         disabledHint={
@@ -496,6 +538,15 @@ function Conversation({
       {orderId && (
         <Suspense fallback={null}>
           <OrderDetailModal orderId={orderId} onClose={() => setOrderId(null)} />
+        </Suspense>
+      )}
+      {profileId && (
+        <Suspense fallback={null}>
+          <CustomerPanel
+            id={profileId}
+            onClose={() => setProfileId(null)}
+            onChanged={loadCustomer}
+          />
         </Suspense>
       )}
     </div>

@@ -1,4 +1,13 @@
-import { LogOut, Phone, QrCode, RefreshCw, RotateCw, Smartphone, XCircle } from 'lucide-react';
+import {
+  LogOut,
+  Pencil,
+  Phone,
+  QrCode,
+  RefreshCw,
+  RotateCw,
+  Smartphone,
+  XCircle,
+} from 'lucide-react';
 import QRCode from 'qrcode';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -499,9 +508,29 @@ function NoticesCard({
                   </span>
                 </div>
               ) : null}
-              <div className="wa-notice__bubble">
-                <WaText text={fillSample(t || '…')} />
-              </div>
+              {/* A caixinha é o que o cliente recebe: tocar nela abre o texto para mudar (já vem
+                  com o texto atual; pedido do David, 02/12). */}
+              {editing ? (
+                <div className="wa-notice__preview">
+                  <span className="wa-notice__preview-label">Como o cliente recebe</span>
+                  <div className="wa-notice__bubble">
+                    <WaText text={fillSample(t || '…')} />
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="wa-notice__bubble wa-notice__bubble--edit"
+                  title="Tocar para mudar o texto"
+                  aria-label={`Mudar o texto: ${NOTICE[k].label.toLowerCase()}`}
+                  onClick={() => setOpen(k)}
+                >
+                  <WaText text={fillSample(t || '…')} />
+                  <span className="wa-notice__edit-hint" aria-hidden>
+                    <Pencil size={13} /> Toque para editar
+                  </span>
+                </button>
+              )}
             </div>
           );
         })}
