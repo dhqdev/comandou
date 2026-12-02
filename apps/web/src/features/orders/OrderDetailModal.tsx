@@ -915,227 +915,89 @@ export function OrderDetailModal({
           // Conta fechada aqui: a janela segue larga até fechar (não encolhe de repente).
           data-closed={(!!closeNote && !inlinePay) || undefined}
         >
-          {/* Gaveta larga (computador): o pedido à esquerda e o dinheiro à direita (ops.css). */}
-          <div className="od-main">
-            <div className="od-card">
-              <dl className="od-facts">
-                {showClient && (
-                  <Fact icon={<User size={15} />} label="Cliente" hue="blue">
-                    {order.customerName || '—'}
-                  </Fact>
-                )}
-                {order.customerPhone && (
-                  <Fact icon={<Phone size={15} />} label="Telefone" hue="green">
-                    {maskPhone(localPhone(order.customerPhone))}
-                  </Fact>
-                )}
-                <Fact icon={<CalendarClock size={15} />} label="Feito em" hue="violet">
-                  {dateTime(order.createdAt)}
-                  {OPEN_STATUSES.has(order.status) && (
-                    <span className="od-fact__muted">
-                      {' '}
-                      · há {elapsed(minutesSince(order.createdAt))}
-                    </span>
+          {/* Gaveta larga (computador): o pedido à esquerda e o dinheiro à direita (ops.css).
+              `od-col` é a coluna do pedido: some do layout (display: contents) fora da conta
+              à vista; com a conta, no notebook e no tablet, ela rola sozinha e a conta fica
+              parada à direita (01/12, pedido do David). */}
+          <div className="od-col">
+            <div className="od-main">
+              <div className="od-card">
+                <dl className="od-facts">
+                  {showClient && (
+                    <Fact icon={<User size={15} />} label="Cliente" hue="blue">
+                      {order.customerName || '—'}
+                    </Fact>
                   )}
-                </Fact>
-                {launchedBy && (
-                  <Fact icon={<User size={15} />} label="Lançado por" hue="slate">
-                    {launchedBy}
-                  </Fact>
-                )}
-                {order.scheduledFor && (
-                  <Fact icon={<CalendarClock size={15} />} label="Agendado para" hue="amber">
-                    {dateTime(order.scheduledFor)}
-                  </Fact>
-                )}
-                {order.servedAt && (
-                  <Fact icon={<UtensilsCrossed size={15} />} label="Entregue na mesa" hue="green">
-                    {time(order.servedAt)}
-                  </Fact>
-                )}
-                <Fact
-                  icon={<Timer size={15} />}
-                  label="Status do pedido"
-                  hue={STATUS_TONE[order.status]}
-                >
-                  <Badge tone={STATUS_TONE[order.status]}>
-                    {ORDER_STATUS_LABELS[order.status]}
-                  </Badge>
-                </Fact>
-                {/* Com a conta à vista, ela já diz o que falta pagar (sem repetir aqui). */}
-                {!inlinePay && (
-                  <Fact
-                    icon={<CreditCard size={15} />}
-                    label="Pagamento"
-                    hue={PAYMENT_STATUS_TONE[order.paymentStatus]}
-                  >
-                    <span className="od-pay">
-                      <Badge tone={PAYMENT_STATUS_TONE[order.paymentStatus]}>
-                        {PAYMENT_STATUS_LABEL[order.paymentStatus]}
-                      </Badge>
-                    </span>
-                  </Fact>
-                )}
-                {order.source === 'online' && order.paymentHint && (
-                  <Fact icon={<Wallet size={15} />} label="Vai pagar com" hue="teal">
-                    {PAYMENT_METHOD_LABELS[order.paymentHint]}
-                    {order.changeFor && ` · troco para ${brl(order.changeFor)}`}
-                    {/* Quanto separar de troco (pedido do David): já aparece dentro do pedido. */}
-                    {changeDue && (
-                      <span className="od-change">
-                        Levar <strong>{brl(changeDue)}</strong> de troco
+                  {order.customerPhone && (
+                    <Fact icon={<Phone size={15} />} label="Telefone" hue="green">
+                      {maskPhone(localPhone(order.customerPhone))}
+                    </Fact>
+                  )}
+                  <Fact icon={<CalendarClock size={15} />} label="Feito em" hue="violet">
+                    {dateTime(order.createdAt)}
+                    {OPEN_STATUSES.has(order.status) && (
+                      <span className="od-fact__muted">
+                        {' '}
+                        · há {elapsed(minutesSince(order.createdAt))}
                       </span>
                     )}
                   </Fact>
-                )}
-                {order.pixReceipts?.[0] && (
-                  <Fact icon={<Receipt size={15} />} label="Comprovante Pix" hue="teal" wide>
-                    {dateTime(order.pixReceipts[0].createdAt)}
-                    {order.pixReceipts[0].hasFile ? (
-                      <>
-                        {' · '}
-                        <button
-                          type="button"
-                          className="od-fact__link"
-                          onClick={() =>
-                            setReceiptView(
-                              receiptFile(
-                                order.id,
-                                order.pixReceipts![0],
-                                `Comprovante do Pix · Pedido #${order.number}`,
-                              ),
-                            )
-                          }
-                        >
-                          Abrir
-                        </button>
-                      </>
-                    ) : (
-                      ' · arquivo já apagado'
-                    )}
+                  {launchedBy && (
+                    <Fact icon={<User size={15} />} label="Lançado por" hue="slate">
+                      {launchedBy}
+                    </Fact>
+                  )}
+                  {order.scheduledFor && (
+                    <Fact icon={<CalendarClock size={15} />} label="Agendado para" hue="amber">
+                      {dateTime(order.scheduledFor)}
+                    </Fact>
+                  )}
+                  {order.servedAt && (
+                    <Fact icon={<UtensilsCrossed size={15} />} label="Entregue na mesa" hue="green">
+                      {time(order.servedAt)}
+                    </Fact>
+                  )}
+                  <Fact
+                    icon={<Timer size={15} />}
+                    label="Status do pedido"
+                    hue={STATUS_TONE[order.status]}
+                  >
+                    <Badge tone={STATUS_TONE[order.status]}>
+                      {ORDER_STATUS_LABELS[order.status]}
+                    </Badge>
                   </Fact>
-                )}
-                {order.deliveryAddress && (
-                  <Fact icon={<MapPin size={15} />} label="Endereço" hue="rose" wide>
-                    <span className="od-address">
-                      <span>{order.deliveryAddress}</span>
-                      <a
-                        className="od-address__map"
-                        href={mapsPlaceUrl(order)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Abrir endereço do cliente no Google Maps"
-                        title="Abrir no Google Maps"
-                      >
-                        <ArrowUpRight size={16} aria-hidden />
-                      </a>
-                    </span>
-                  </Fact>
-                )}
-              </dl>
-              {(order.notes || !inlinePay) && (
-                <div className="od-note" data-hue={order.notes ? 'amber' : undefined}>
-                  <MessageSquare size={15} aria-hidden />
-                  <div>
-                    <span>Observação do pedido</span>
-                    <strong>{order.notes || 'Sem observação'}</strong>
-                  </div>
-                </div>
-              )}
-              {order.app && <AppOrderNote app={order.app} order={order} />}
-              {order.app && canFinance && order.status !== 'awaiting' && (
-                <AppOrderFinance orderId={order.id} />
-              )}
-              {order.app && ['completed', 'cancelled'].includes(order.status) && (
-                <OrderReviewNote orderId={order.id} />
-              )}
-              {order.app && order.channel === 'delivery' && (
-                <AppDriverCard orderId={order.id} canManage={canManage} />
-              )}
-              {order.app?.disputes?.slice(0, 3).map((d) => (
-                <AppDisputeCard
-                  key={d.id}
-                  dispute={d}
-                  canAnswer={canManage}
-                  onDone={() => void load()}
-                />
-              ))}
-              {order.fiadoAt && (
-                <div className="od-note" data-tone="warning">
-                  <CalendarClock size={15} aria-hidden />
-                  <div>
-                    <span>
-                      Fiado
-                      {order.fiadoDueAt ? ` · paga em ${dateTime(order.fiadoDueAt)}` : ''}
-                    </span>
-                    <strong>
-                      {order.fiadoName}
-                      {order.fiadoPhone ? ` · ${localPhone(order.fiadoPhone)}` : ''}
-                    </strong>
-                  </div>
-                </div>
-              )}
-              {order.receivableAt && (
-                <div className="od-note" data-tone="danger">
-                  <Wallet size={15} aria-hidden />
-                  <div>
-                    <span>Concluído a receber · {dateTime(order.receivableAt)}</span>
-                    <strong>{order.receivableReason || '—'}</strong>
-                  </div>
-                </div>
-              )}
-              {order.cancelReason && (
-                <div className="od-note" data-tone="danger">
-                  <XCircle size={15} aria-hidden />
-                  <div>
-                    <span>Motivo do cancelamento</span>
-                    <strong>{order.cancelReason}</strong>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {(order.payOnline || !!order.onlineCharges?.length) && (
-              <OnlineCharges order={order} onDone={(o) => setOrder(o)} />
-            )}
-
-            {order.tabId && (
-              <section className="od-block od-card">
-                <TabPixHistory tabId={order.tabId} />
-              </section>
-            )}
-
-            {order.pixStatus && (
-              <section className="od-block od-card">
-                <h3 className="od-block__title">
-                  Pix pelo cardápio <PixReceiptChip order={order} />
-                </h3>
-                {order.pixReceipts?.[0] ? (
-                  <PixReceiptReview
-                    key={order.pixReceipts[0].id}
-                    order={order}
-                    receipt={order.pixReceipts[0]}
-                    onDone={(o) => setOrder(o)}
-                  />
-                ) : (
-                  <p className="od-empty">
-                    O cliente escolheu Pix e ainda não mandou o comprovante. Ele pode mandar pelo
-                    acompanhamento do pedido.
-                  </p>
-                )}
-                {(order.pixReceipts?.length ?? 0) > 1 && (
-                  <ul className="pix-history" aria-label="Comprovantes anteriores">
-                    {order.pixReceipts!.slice(1).map((r) => (
-                      <li key={r.id}>
-                        {dateTime(r.createdAt)} ·{' '}
-                        {r.status === 'replaced'
-                          ? 'trocado pelo cliente'
-                          : r.status === 'rejected'
-                            ? `recusado${r.rejectReason ? `: ${r.rejectReason}` : ''}`
-                            : r.status === 'refunded'
-                              ? 'devolvido'
-                              : r.status}{' '}
-                        {r.hasFile && (
+                  {/* Com a conta à vista, ela já diz o que falta pagar (sem repetir aqui). */}
+                  {!inlinePay && (
+                    <Fact
+                      icon={<CreditCard size={15} />}
+                      label="Pagamento"
+                      hue={PAYMENT_STATUS_TONE[order.paymentStatus]}
+                    >
+                      <span className="od-pay">
+                        <Badge tone={PAYMENT_STATUS_TONE[order.paymentStatus]}>
+                          {PAYMENT_STATUS_LABEL[order.paymentStatus]}
+                        </Badge>
+                      </span>
+                    </Fact>
+                  )}
+                  {order.source === 'online' && order.paymentHint && (
+                    <Fact icon={<Wallet size={15} />} label="Vai pagar com" hue="teal">
+                      {PAYMENT_METHOD_LABELS[order.paymentHint]}
+                      {order.changeFor && ` · troco para ${brl(order.changeFor)}`}
+                      {/* Quanto separar de troco (pedido do David): já aparece dentro do pedido. */}
+                      {changeDue && (
+                        <span className="od-change">
+                          Levar <strong>{brl(changeDue)}</strong> de troco
+                        </span>
+                      )}
+                    </Fact>
+                  )}
+                  {order.pixReceipts?.[0] && (
+                    <Fact icon={<Receipt size={15} />} label="Comprovante Pix" hue="teal" wide>
+                      {dateTime(order.pixReceipts[0].createdAt)}
+                      {order.pixReceipts[0].hasFile ? (
+                        <>
+                          {' · '}
                           <button
                             type="button"
                             className="od-fact__link"
@@ -1143,128 +1005,285 @@ export function OrderDetailModal({
                               setReceiptView(
                                 receiptFile(
                                   order.id,
-                                  r,
-                                  `Comprovante anterior · Pedido #${order.number}`,
+                                  order.pixReceipts![0],
+                                  `Comprovante do Pix · Pedido #${order.number}`,
                                 ),
                               )
                             }
                           >
-                            ver
+                            Abrir
+                          </button>
+                        </>
+                      ) : (
+                        ' · arquivo já apagado'
+                      )}
+                    </Fact>
+                  )}
+                  {order.deliveryAddress && (
+                    <Fact icon={<MapPin size={15} />} label="Endereço" hue="rose" wide>
+                      <span className="od-address">
+                        <span>{order.deliveryAddress}</span>
+                        <a
+                          className="od-address__map"
+                          href={mapsPlaceUrl(order)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Abrir endereço do cliente no Google Maps"
+                          title="Abrir no Google Maps"
+                        >
+                          <ArrowUpRight size={16} aria-hidden />
+                        </a>
+                      </span>
+                    </Fact>
+                  )}
+                </dl>
+                {(order.notes || !inlinePay) && (
+                  <div className="od-note" data-hue={order.notes ? 'amber' : undefined}>
+                    <MessageSquare size={15} aria-hidden />
+                    <div>
+                      <span>Observação do pedido</span>
+                      <strong>{order.notes || 'Sem observação'}</strong>
+                    </div>
+                  </div>
+                )}
+                {order.app && <AppOrderNote app={order.app} order={order} />}
+                {order.app && canFinance && order.status !== 'awaiting' && (
+                  <AppOrderFinance orderId={order.id} />
+                )}
+                {order.app && ['completed', 'cancelled'].includes(order.status) && (
+                  <OrderReviewNote orderId={order.id} />
+                )}
+                {order.app && order.channel === 'delivery' && (
+                  <AppDriverCard orderId={order.id} canManage={canManage} />
+                )}
+                {order.app?.disputes?.slice(0, 3).map((d) => (
+                  <AppDisputeCard
+                    key={d.id}
+                    dispute={d}
+                    canAnswer={canManage}
+                    onDone={() => void load()}
+                  />
+                ))}
+                {order.fiadoAt && (
+                  <div className="od-note" data-tone="warning">
+                    <CalendarClock size={15} aria-hidden />
+                    <div>
+                      <span>
+                        Fiado
+                        {order.fiadoDueAt ? ` · paga em ${dateTime(order.fiadoDueAt)}` : ''}
+                      </span>
+                      <strong>
+                        {order.fiadoName}
+                        {order.fiadoPhone ? ` · ${localPhone(order.fiadoPhone)}` : ''}
+                      </strong>
+                    </div>
+                  </div>
+                )}
+                {order.receivableAt && (
+                  <div className="od-note" data-tone="danger">
+                    <Wallet size={15} aria-hidden />
+                    <div>
+                      <span>Concluído a receber · {dateTime(order.receivableAt)}</span>
+                      <strong>{order.receivableReason || '—'}</strong>
+                    </div>
+                  </div>
+                )}
+                {order.cancelReason && (
+                  <div className="od-note" data-tone="danger">
+                    <XCircle size={15} aria-hidden />
+                    <div>
+                      <span>Motivo do cancelamento</span>
+                      <strong>{order.cancelReason}</strong>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {(order.payOnline || !!order.onlineCharges?.length) && (
+                <OnlineCharges order={order} onDone={(o) => setOrder(o)} />
+              )}
+
+              {order.tabId && (
+                <section className="od-block od-card">
+                  <TabPixHistory tabId={order.tabId} />
+                </section>
+              )}
+
+              {order.pixStatus && (
+                <section className="od-block od-card">
+                  <h3 className="od-block__title">
+                    Pix pelo cardápio <PixReceiptChip order={order} />
+                  </h3>
+                  {order.pixReceipts?.[0] ? (
+                    <PixReceiptReview
+                      key={order.pixReceipts[0].id}
+                      order={order}
+                      receipt={order.pixReceipts[0]}
+                      onDone={(o) => setOrder(o)}
+                    />
+                  ) : (
+                    <p className="od-empty">
+                      O cliente escolheu Pix e ainda não mandou o comprovante. Ele pode mandar pelo
+                      acompanhamento do pedido.
+                    </p>
+                  )}
+                  {(order.pixReceipts?.length ?? 0) > 1 && (
+                    <ul className="pix-history" aria-label="Comprovantes anteriores">
+                      {order.pixReceipts!.slice(1).map((r) => (
+                        <li key={r.id}>
+                          {dateTime(r.createdAt)} ·{' '}
+                          {r.status === 'replaced'
+                            ? 'trocado pelo cliente'
+                            : r.status === 'rejected'
+                              ? `recusado${r.rejectReason ? `: ${r.rejectReason}` : ''}`
+                              : r.status === 'refunded'
+                                ? 'devolvido'
+                                : r.status}{' '}
+                          {r.hasFile && (
+                            <button
+                              type="button"
+                              className="od-fact__link"
+                              onClick={() =>
+                                setReceiptView(
+                                  receiptFile(
+                                    order.id,
+                                    r,
+                                    `Comprovante anterior · Pedido #${order.number}`,
+                                  ),
+                                )
+                              }
+                            >
+                              ver
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
+
+              {order.channel === 'delivery' && order.status === 'dispatched' && canDispatch && (
+                <OrderLiveMap orderId={order.id} />
+              )}
+
+              <section className="od-block">
+                <h3 className="od-block__title">
+                  {mode === 'edit' ? 'Editar itens do pedido' : 'Itens do pedido'}
+                  {mode !== 'edit' && (
+                    <span className="od-pill">
+                      {order.items.length} {order.items.length === 1 ? 'item' : 'itens'}
+                    </span>
+                  )}
+                  {canEdit && !mode && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="od-block__edit"
+                      icon={<Pencil size={14} />}
+                      onClick={() => setMode('edit')}
+                    >
+                      Editar
+                    </Button>
+                  )}
+                </h3>
+                {mode === 'edit' ? (
+                  <OrderEditor order={order} onSaved={setOrder} onClose={() => setMode(null)} />
+                ) : (
+                  <ul className="od-items">
+                    {order.items.map((i) => (
+                      <li
+                        key={i.id}
+                        className="od-item"
+                        data-cancelled={i.status === 'cancelled' || undefined}
+                      >
+                        <div className="od-item__top">
+                          <ItemThumb src={mediaUrl(i.imageId)} name={i.name} size={32} />
+                          <div className="od-item__main">
+                            <div className="od-item__name">
+                              <strong>{i.name}</strong>
+                              <span
+                                className="od-item__status"
+                                data-hue={ITEM_STATUS_HUE[i.status]}
+                              >
+                                {ITEM_STATUS_LABEL[i.status]}
+                              </span>
+                              {order.app?.unlinked.includes(i.id) && (
+                                <Link
+                                  className="od-item__status"
+                                  data-hue="amber"
+                                  to="/integracoes"
+                                >
+                                  sem vínculo
+                                </Link>
+                              )}
+                            </div>
+                            {i.options.length > 0 && (
+                              <div className="od-item__sub">
+                                {i.options.map((o) => o.name).join(' · ')}
+                              </div>
+                            )}
+                            {i.notes && <div className="od-item__sub">Obs.: {i.notes}</div>}
+                            {i.status !== 'cancelled' && (i.readyAt || i.startedAt) && (
+                              <div className="od-item__sub">
+                                {i.readyAt
+                                  ? `Pronto às ${time(i.readyAt)}`
+                                  : `Em preparo desde ${time(i.startedAt!)}`}
+                              </div>
+                            )}
+                            {i.cancelReason && (
+                              <div className="od-item__sub">Cancelado: {i.cancelReason}</div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="od-item__bottom">
+                          <span>
+                            {i.unit === 'kg'
+                              ? `${qtyLabel(i.quantity, 'kg')} × ${brl(i.unitPrice)}/kg`
+                              : `${qty(i.quantity)} UN × ${brl(i.unitPrice)}`}
+                          </span>
+                          <strong>{brl(i.total)}</strong>
+                        </div>
+                        {canCancelItem && i.status !== 'cancelled' && (
+                          <button
+                            type="button"
+                            className="od-item__cancel"
+                            aria-label={`Cancelar ${i.name}`}
+                            onClick={() =>
+                              // O último item só sai cancelando o pedido inteiro (regra do servidor).
+                              setMode(activeItems > 1 ? { cancelItem: i } : 'cancel')
+                            }
+                          >
+                            <XCircle size={14} aria-hidden /> Cancelar item
                           </button>
                         )}
+                        {mode &&
+                          typeof mode === 'object' &&
+                          'cancelItem' in mode &&
+                          mode.cancelItem.id === i.id && (
+                            <ReasonForm
+                              label={`Motivo do cancelamento de ${i.name} (opcional)`}
+                              confirm="Cancelar item"
+                              danger
+                              optional
+                              busy={busy}
+                              onCancel={() => setMode(null)}
+                              onConfirm={(r) => void cancelItem(i, r)}
+                            />
+                          )}
                       </li>
                     ))}
                   </ul>
                 )}
               </section>
+            </div>
+            {inlinePay && (
+              <div className="od-extra">
+                {(order.payments?.length ?? 0) > 0 && paymentsBlock}
+                {historyBlock}
+                {printsBlock}
+              </div>
             )}
-
-            {order.channel === 'delivery' && order.status === 'dispatched' && canDispatch && (
-              <OrderLiveMap orderId={order.id} />
-            )}
-
-            <section className="od-block">
-              <h3 className="od-block__title">
-                {mode === 'edit' ? 'Editar itens do pedido' : 'Itens do pedido'}
-                {mode !== 'edit' && (
-                  <span className="od-pill">
-                    {order.items.length} {order.items.length === 1 ? 'item' : 'itens'}
-                  </span>
-                )}
-                {canEdit && !mode && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="od-block__edit"
-                    icon={<Pencil size={14} />}
-                    onClick={() => setMode('edit')}
-                  >
-                    Editar
-                  </Button>
-                )}
-              </h3>
-              {mode === 'edit' ? (
-                <OrderEditor order={order} onSaved={setOrder} onClose={() => setMode(null)} />
-              ) : (
-                <ul className="od-items">
-                  {order.items.map((i) => (
-                    <li
-                      key={i.id}
-                      className="od-item"
-                      data-cancelled={i.status === 'cancelled' || undefined}
-                    >
-                      <div className="od-item__top">
-                        <ItemThumb src={mediaUrl(i.imageId)} name={i.name} size={32} />
-                        <div className="od-item__main">
-                          <div className="od-item__name">
-                            <strong>{i.name}</strong>
-                            <span className="od-item__status" data-hue={ITEM_STATUS_HUE[i.status]}>
-                              {ITEM_STATUS_LABEL[i.status]}
-                            </span>
-                            {order.app?.unlinked.includes(i.id) && (
-                              <Link className="od-item__status" data-hue="amber" to="/integracoes">
-                                sem vínculo
-                              </Link>
-                            )}
-                          </div>
-                          {i.options.length > 0 && (
-                            <div className="od-item__sub">
-                              {i.options.map((o) => o.name).join(' · ')}
-                            </div>
-                          )}
-                          {i.notes && <div className="od-item__sub">Obs.: {i.notes}</div>}
-                          {i.status !== 'cancelled' && (i.readyAt || i.startedAt) && (
-                            <div className="od-item__sub">
-                              {i.readyAt
-                                ? `Pronto às ${time(i.readyAt)}`
-                                : `Em preparo desde ${time(i.startedAt!)}`}
-                            </div>
-                          )}
-                          {i.cancelReason && (
-                            <div className="od-item__sub">Cancelado: {i.cancelReason}</div>
-                          )}
-                        </div>
-                      </div>
-                      <div className="od-item__bottom">
-                        <span>
-                          {i.unit === 'kg'
-                            ? `${qtyLabel(i.quantity, 'kg')} × ${brl(i.unitPrice)}/kg`
-                            : `${qty(i.quantity)} UN × ${brl(i.unitPrice)}`}
-                        </span>
-                        <strong>{brl(i.total)}</strong>
-                      </div>
-                      {canCancelItem && i.status !== 'cancelled' && (
-                        <button
-                          type="button"
-                          className="od-item__cancel"
-                          aria-label={`Cancelar ${i.name}`}
-                          onClick={() =>
-                            // O último item só sai cancelando o pedido inteiro (regra do servidor).
-                            setMode(activeItems > 1 ? { cancelItem: i } : 'cancel')
-                          }
-                        >
-                          <XCircle size={14} aria-hidden /> Cancelar item
-                        </button>
-                      )}
-                      {mode &&
-                        typeof mode === 'object' &&
-                        'cancelItem' in mode &&
-                        mode.cancelItem.id === i.id && (
-                          <ReasonForm
-                            label={`Motivo do cancelamento de ${i.name} (opcional)`}
-                            confirm="Cancelar item"
-                            danger
-                            optional
-                            busy={busy}
-                            onCancel={() => setMode(null)}
-                            onConfirm={(r) => void cancelItem(i, r)}
-                          />
-                        )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
           </div>
 
           <div className="od-side">
@@ -1290,16 +1309,9 @@ export function OrderDetailModal({
             )}
           </div>
           {/* Conta à vista: no celular as ações de apoio vêm depois dela; pagamentos anteriores,
-              histórico e impressões descem para baixo do pedido (fechados). A nota fiscal só
-              existe depois de pago, então sai daqui até lá. */}
+              histórico e impressões (od-extra, na coluna do pedido) descem para o fim pela
+              ordem do CSS. A nota fiscal só existe depois de pago, então sai daqui até lá. */}
           {inlinePay && phone && tools}
-          {inlinePay && (
-            <div className="od-extra">
-              {(order.payments?.length ?? 0) > 0 && paymentsBlock}
-              {historyBlock}
-              {printsBlock}
-            </div>
-          )}
           <ReceiptPreview
             target={previewKind ? { kind: 'order', id: order.id, doc: previewKind } : null}
             onClose={() => setPreviewKind(null)}

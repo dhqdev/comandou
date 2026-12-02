@@ -485,11 +485,10 @@ lado do nome, dividindo a largura. Nada de ações no topo do pedido.
 **Fechar conta na própria janela (0.300, pedido do David: "não dá pra ser tudo na mesma aba?"):**
 o `CloseOrderPanel` (segundo painel por cima) saiu. `useCloseBill` (`features/payments/CloseBill.tsx`)
 devolve `form` (corpo) e `actions` (rodapé). Pedido com saldo e quem recebe: a coluna do
-dinheiro (`od-side`) mostra o cartão **Conta** (subtotal; taxa de serviço %, frete e desconto R$|%
-**lado a lado numa linha** com o rótulo pequeno em cima, `cb-adjust`, desconto embaixo quando a
-coluna é estreita; já pago; total em 26 px e, embaixo dele, a linha pequena `cb-mods` com quanto
-cada ajuste mexeu — 0.300.1, para caber sem rolar num notebook de ~785 px de altura útil) e o
-cartão **Pagamento** (Dividir − N + no canto, Receber agora | Deixar a
+dinheiro (`od-side`) mostra o cartão **Conta** em extrato (0.300.2, pedido do David: "bem encaixado
+e identado"): `cb-ledger` com subgrade de 3 colunas — nome | campo | valor —, taxa de serviço %,
+frete e desconto R$|% com os campos alinhados à direita da coluna do meio e todos os valores na
+coluna da direita; total embaixo da linha fina em `--cb-total`) e o cartão **Pagamento** (Dividir − N + no canto, Receber agora | Deixar a
 receber, as 6 formas em botões, numa fileira com o ícone em cima quando o cartão passa de 400 px,
 "Valor recebido" grande na mesma linha do rótulo, notas do cliente no dinheiro — Exato, R$ 55,
 R$ 60, R$ 100 por `cashSuggestions`, que pula passo menor que 2,5% do saldo e maior que o dobro
@@ -508,6 +507,18 @@ com `clamp(600px, 84vw, 1140px)` quando tem a conta e segue larga depois de fech
 (`data-closed`), sem encolher de repente; fiado não oferece "Deixar a receber"; duas colunas a partir de 820 px de moldura
 (notebook e tablet deitado), uma no tablet em pé e no celular (no celular a barra de ícones desce
 para o fim do corpo). Conta aberta por cima de outra janela continua sendo esta, nunca um painel.
+
+**Conta parada (0.300.2, pedido do David: "não quero rolar, quero que fique fixo e se adapte à
+tela", notebooks e tablets):** a partir de 760 px de largura a gaveta com a conta não rola inteira
+(`side-panel__body` em coluna com `overflow: hidden`); `od-col` (o pedido) e `od-side` (a conta)
+ocupam a altura que sobra e rolam cada uma sozinha — o pedido quando tem muitos itens, a conta só
+se nem apertada couber. As medidas da conta são variáveis `--cb-*` que encolhem por faixa de
+altura (≤900 e ≤760 px; toque nunca abaixo de 40 px; ≤680 px a Conta perde o título). Campos
+preenchidos (`--cm-field-*`), formas em botões leves sem contorno até escolher, notas do cliente
+alinhadas embaixo do campo e "Outra forma"/"CPF na nota" como links sem caixa. Duas colunas a
+partir de 720 px de moldura: no tablet em pé a gaveta vai a 100vw, as colunas dividem ao meio, os
+dados do topo usam quantas colunas couberem e o rodapé empilha (ações do pedido em cima, fechar
+embaixo); a partir de 900 px a conta tem 340 px ou mais e o rodapé repete as colunas.
 
 Formulário de ação (fiado, desconto, cancelar, despachar, a receber, estorno) abre no lugar das
 colunas do pedido (`od-takeover`: Voltar ao pedido, título e o formulário centralizado até 720px),

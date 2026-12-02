@@ -2194,13 +2194,40 @@ button.pay-part {
 /* Fechar conta na própria janela do pedido (01/12, pedido do David: "tudo na mesma aba"). A
    coluna do dinheiro vira a conta (CloseBill) e o rodapé põe o botão de fechar embaixo dela; as
    ações do pedido seguem embaixo do pedido. A janela abre mais larga para caber as duas colunas no
-   notebook e no tablet deitado; no tablet em pé e no celular é uma coluna só. */
+   notebook e no tablet (no tablet em pé, a largura toda); no celular é uma coluna só. */
 @media (min-width: 1100px) {
   .side-panel:has(
     > .side-panel__inner > .side-panel__body > .order-detail:is([data-pay], [data-closed])
   ) {
     width: clamp(600px, 84vw, 1140px);
   }
+}
+@media (min-width: 760px) and (max-width: 1099px) {
+  .side-panel:has(> .side-panel__inner > .side-panel__body > .order-detail[data-pay]) {
+    width: 100vw;
+  }
+}
+/* Coluna do pedido: fora da conta à vista ela não existe no layout (os blocos ficam na grade de
+   sempre). Com a conta numa coluna só (celular), a ordem é: pedido, conta, ações, o resto. */
+.od-col {
+  display: contents;
+}
+/* Com a conta à vista a coluna do pedido fica mais estreita: os dados do topo em quantas colunas
+   couberem (2 no tablet em pé), sem espremer o nome do cliente ou o telefone. */
+.order-detail[data-pay] .od-facts {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.order-detail[data-pay] > .od-col > .od-main {
+  order: 1;
+}
+.order-detail[data-pay] > .od-side {
+  order: 2;
+}
+.order-detail[data-pay] > .od-tools {
+  order: 3;
+}
+.order-detail[data-pay] > .od-col > .od-extra {
+  order: 4;
 }
 .od-extra {
   display: grid;
@@ -2251,30 +2278,37 @@ button.pay-part {
 .od-foot__order:empty {
   display: none;
 }
-@container od (min-width: 820px) {
+/* Duas colunas com a conta à vista a partir de 720 px de moldura (notebook, tablet deitado e o
+   tablet em pé com a janela na largura toda): o pedido à esquerda e a conta à direita. */
+@container od (min-width: 720px) {
   .order-detail[data-pay] {
-    grid-template-columns: minmax(0, 1.25fr) minmax(350px, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
   }
-  .order-detail[data-pay] > .od-main {
-    grid-column: 1;
-    grid-row: 1;
+  .order-detail[data-pay] > .od-col {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    min-width: 0;
   }
   .order-detail[data-pay] > .od-side {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+    order: 0;
+    gap: 12px;
   }
-  .order-detail[data-pay] > .od-extra {
-    grid-column: 1;
-    grid-row: 2;
+}
+/* Notebook e tablet deitado: a conta com 340 px ou mais e o rodapé repetindo as colunas. No
+   tablet em pé (720 a 900 px) as colunas dividem ao meio e o rodapé empilha: as ações do pedido
+   em cima e o botão de fechar embaixo, cada um na largura toda. */
+@container od (min-width: 900px) {
+  .order-detail[data-pay] {
+    grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr);
   }
   .od-foot[data-pay] {
-    grid-template-columns: minmax(0, 1.25fr) minmax(350px, 1fr);
-    grid-template-rows: auto auto;
-    align-items: end;
-  }
-  .od-foot[data-pay] {
+    grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr);
+    column-gap: 20px;
     grid-template-rows: auto;
+    align-items: end;
   }
   .od-foot[data-pay] > .od-foot__order {
     grid-column: 1;
@@ -2315,6 +2349,62 @@ button.pay-part {
   .od-foot__order > .od-bar:only-child {
     flex-direction: row;
     grid-column: 1 / -1;
+  }
+}
+/* Conta parada (01/12, pedido do David: "não quero rolar para cima ou para baixo, quero que fique
+   fixo e se adapte ao tamanho da tela"): no notebook e no tablet a gaveta com a conta não rola
+   inteira. As duas colunas ocupam a altura que sobra entre o topo e o rodapé; a do pedido rola
+   sozinha se tiver muitos itens e a da conta fica parada, apertando o espaçamento conforme a
+   altura da tela (faixas abaixo, em close-order.css). Se mesmo apertada não couber (tela muito
+   baixa, conta dividida em várias pessoas), só a coluna da conta rola. */
+@media (min-width: 760px) {
+  .side-panel__body:has(> .order-detail[data-pay]) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-block: 16px;
+  }
+  .side-panel__body > .order-detail[data-pay] {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .side-panel__body > .order-detail[data-pay] > .od-col,
+  .side-panel__body > .order-detail[data-pay] > .od-side {
+    position: static;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .side-panel__body > .order-detail[data-pay] > .od-col {
+    padding-right: 6px;
+    margin-right: -6px;
+  }
+}
+@media (min-width: 760px) and (max-height: 760px) {
+  .side-panel__body:has(> .order-detail[data-pay]) {
+    padding-block: 10px;
+  }
+  .side-panel:has(> .side-panel__inner > .side-panel__body > .order-detail[data-pay])
+    > .side-panel__inner
+    > .side-panel__head {
+    padding-block: 8px;
+  }
+  .side-panel__foot:has(> .od-foot[data-pay]) {
+    padding-block: 8px;
+  }
+  .od-foot[data-pay] .od-tools {
+    padding: 5px 8px;
+  }
+  .od-foot[data-pay] .od-tool {
+    gap: 3px;
+    padding: 3px 2px 2px;
+  }
+  .od-foot[data-pay] .od-tool__icon {
+    width: 34px;
+    height: 34px;
   }
 }
 .settings-link + .inline-add {
