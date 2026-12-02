@@ -25,6 +25,7 @@ const GW_TOKEN = 'token-interno-gateway-de-teste-456';
 const CUSTOMER = '5511987654321';
 const LID = '123456789012345@lid';
 const OGG = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(200, 7)]);
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 1, 2, 3]);
 
 const gw: { action: string; body: Record<string, unknown> }[] = [];
 let app: INestApplication;
@@ -99,6 +100,7 @@ type Msg = {
   status: string;
   staffName: string | null;
   media: { url: string; mime: string; seconds: number | null } | null;
+  transcript: string | null;
 };
 const chats = async (w = 'adminA', qs = '') =>
   (await get(w, `/messaging/inbox/chats${qs}`).expect(200)).body as Chat[];
@@ -126,6 +128,21 @@ beforeAll(async () => {
         return send(200, { status: 'connected', phone: '5511999990000' });
       const body = JSON.parse(raw || '{}') as Record<string, unknown>;
       gw.push({ action, body });
+      // Foto do perfil: só o cliente principal tem (os outros escondem ou não têm).
+      if (action === 'avatar')
+        return send(
+          200,
+          body.jid === LID || body.to === CUSTOMER ? { data: JPEG.toString('base64') } : {},
+        );
+      // Agenda do celular da loja.
+      if (action === 'contacts')
+        return send(200, {
+          contacts: [
+            { phone: '5521988887777', name: 'Diego Agenda', jid: '5521988887777@s.whatsapp.net' },
+            { phone: CUSTOMER, name: 'Ana da Agenda', jid: `${CUSTOMER}@s.whatsapp.net` },
+            { phone: 'x', name: 'inválido', jid: 'x' },
+          ],
+        });
       if (action === 'messages' || action === 'media') {
         const to = (body.jid as string) ?? `${body.to as string}@s.whatsapp.net`;
         return send(200, { id: `GW${gw.length}`, jid: to });
@@ -355,16 +372,117 @@ describe('caixa de conversas do WhatsApp', () => {
     expect((await chats('adminA', '?q=91234')).map((c) => c.id)).toEqual([r.chatId]);
     expect((await chats('adminA', '?q=ana')).map((c) => c.id)).toEqual([chatId]);
 
+    // As respostas prontas do Comandou entram na primeira vez.
+    const ready = (await get('adminA', '/messaging/quick-replies').expect(200)).body as {
+      shortcut: string;
+      title: string;
+    }[];
+    expect(ready.length).toBeGreaterThanOrEqual(8);
+    expect(ready.find((x) => x.shortcut === 'cardapio')?.title).toBe('Cardápio e pedido online');
     const saved = (
       await put('adminA', '/messaging/quick-replies', {
         replies: [
           { shortcut: '/Pix Já', body: 'Nossa chave Pix é o CNPJ.' },
           { shortcut: 'pix-ja', body: 'repetida' },
-          { shortcut: 'horario', body: 'Abrimos às 18h.' },
+          { shortcut: 'horario', title: 'Horário', body: 'Abrimos às 18h.' },
         ],
       }).expect(200)
-    ).body as { shortcut: string }[];
-    expect(saved.map((x) => x.shortcut)).toEqual(['pix-ja', 'horario']);
+    ).body as { shortcut: string; title: string | null }[];
+    expect(saved.map((x) => [x.shortcut, x.title])).toEqual([
+      ['pix-ja', null],
+      ['horario', 'Horário'],
+    ]);
+    // Depois de salvar, as prontas não voltam sozinhas (nem apagando todas).
+    await put('adminA', '/messaging/quick-replies', { replies: [] }).expect(200);
+    expect((await get('adminA', '/messaging/quick-replies').expect(200)).body).toEqual([]);
+  });
+
+  it('foto do perfil do cliente, pedido no topo e transcrição do áudio', async () => {
+    // A foto chega em segundo plano quando o cliente escreve; o topo pede pelo endereço.
+    const img = await get('adminA', `/messaging/inbox/chats/${chatId}/avatar`)
+      .buffer(true)
+      .expect(200);
+    expect(img.headers['content-type']).toBe('image/jpeg');
+    expect(Buffer.compare(img.body as Buffer, JPEG)).toBe(0);
+    expect((await chats()).find((c) => c.id === chatId)).toMatchObject({ hasAvatar: true });
+    const other = (await chats()).find((c) => c.id !== chatId)!;
+    await get('adminA', `/messaging/inbox/chats/${other.id}/avatar`).expect(404);
+    // Sem foto fica guardado: não pergunta ao WhatsApp de novo a cada vez.
+    gw.length = 0;
+    await get('adminA', `/messaging/inbox/chats/${other.id}/avatar`).expect(404);
+    expect(gw.filter((g) => g.action === 'avatar')).toEqual([]);
+
+    // Pedido do cliente (pelo telefone): o em andamento vem no topo, com os itens.
+    const [{ id: productId }] = await ownerQuery<{ id: string }>(
+      `SELECT id FROM products WHERE tenant_id = $1 LIMIT 1`,
+      [fx.tenantA],
+    );
+    const [{ id: orderId }] = await ownerQuery<{ id: string }>(
+      `INSERT INTO orders (tenant_id, number, channel, status, customer_name, customer_phone,
+                           subtotal, total)
+       VALUES ($1, 9001, 'delivery', 'in_production', 'Ana', '(11) 98765-4321', 45, 45)
+       RETURNING id`,
+      [fx.tenantA],
+    );
+    await ownerQuery(
+      `INSERT INTO order_items (tenant_id, order_id, product_id, quantity, unit_price, name, total)
+       VALUES ($1, $2, $3, 2, 22.5, 'Pizza de calabresa', 45)`,
+      [fx.tenantA, orderId, productId],
+    );
+    const cust = (await get('adminA', `/messaging/inbox/chats/${chatId}/customer`).expect(200))
+      .body as { orders: number; order: Record<string, unknown> };
+    expect(cust.orders).toBe(1);
+    expect(cust.order).toMatchObject({
+      id: orderId,
+      number: 9001,
+      status: 'in_production',
+      channel: 'delivery',
+      total: '45.00',
+      itemCount: 1,
+      items: [{ name: 'Pizza de calabresa', quantity: 2 }],
+    });
+    await get('adminB', `/messaging/inbox/chats/${chatId}/customer`).expect(404);
+    // Pedido terminado (a LGPD do fim não apaga cliente com pedido em andamento).
+    await ownerQuery(`UPDATE orders SET status = 'completed' WHERE id = $1`, [orderId]);
+
+    // A IA ouviu o áudio do cliente: o texto aparece embaixo do áudio.
+    await app.get(WaInboxService).setTranscript(fx.tenantA, CUSTOMER, 'IN2', 'Quero uma pizza');
+    const audio = (await messagesOf(chatId)).find(
+      (m) => m.kind === 'audio' && m.author === 'customer',
+    );
+    expect(audio).toMatchObject({ transcript: 'Quero uma pizza' });
+  });
+
+  it('importa a agenda do celular e lista os contatos com os clientes do Comandou', async () => {
+    const r = (await post('adminA', '/messaging/inbox/contacts/import').expect(200)).body as {
+      found: number;
+      total: number;
+    };
+    expect(r).toMatchObject({ found: 2, total: 2 });
+    expect(gw.at(-1)).toMatchObject({ action: 'contacts' });
+    await ownerQuery(
+      `INSERT INTO customers (tenant_id, name, phone, password_hash)
+       VALUES ($1, 'Bruno Cliente', '31977771111', 'x')`,
+      [fx.tenantA],
+    );
+    const list = (await get('adminA', '/messaging/inbox/contacts').expect(200)).body as {
+      contacts: { phone: string; name: string; source: string; chatId: string | null }[];
+      imported: number;
+    };
+    expect(list.imported).toBe(2);
+    const by = Object.fromEntries(list.contacts.map((c) => [c.name, c]));
+    expect(by['Diego Agenda']).toMatchObject({ source: 'agenda', chatId: null });
+    // Quem já tem conversa vem com ela (abre a conversa em vez de começar outra).
+    expect(by['Ana da Agenda']).toMatchObject({ chatId });
+    expect(by['Bruno Cliente']).toMatchObject({ source: 'cliente', phone: '31977771111' });
+    const found = (await get('adminA', '/messaging/inbox/contacts?q=diego').expect(200)).body as {
+      contacts: { name: string }[];
+    };
+    expect(found.contacts.map((c) => c.name)).toEqual(['Diego Agenda']);
+    expect(
+      ((await get('adminB', '/messaging/inbox/contacts').expect(200)).body as { imported: number })
+        .imported,
+    ).toBe(0);
   });
 
   it('só quem gerencia o WhatsApp vê; outro restaurante não enxerga as conversas', async () => {
@@ -395,5 +513,12 @@ describe('caixa de conversas do WhatsApp', () => {
       [fx.tenantA],
     );
     expect(left[0]!.n).toBe(0);
+    // A foto do perfil e o contato importado saem junto.
+    const rest = await ownerQuery<{ a: number; c: number }>(
+      `SELECT (SELECT count(*)::int FROM wa_avatars WHERE tenant_id = $1 AND chat_key = $2) AS a,
+              (SELECT count(*)::int FROM wa_contacts WHERE tenant_id = $1 AND phone = $2) AS c`,
+      [fx.tenantA, CUSTOMER],
+    );
+    expect(rest[0]).toEqual({ a: 0, c: 0 });
   });
 });

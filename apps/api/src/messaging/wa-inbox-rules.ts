@@ -99,3 +99,6 @@ export function cleanShortcut(raw: string): string | null {
     .slice(0, 24);
   return s || null;
 }
+
+// Respostas rápidas prontas e variáveis: @comandou/shared (quick-reply.ts), usadas na tela também.
+export { DEFAULT_QUICK_REPLIES, type QuickReplyDraft } from '@comandou/shared';

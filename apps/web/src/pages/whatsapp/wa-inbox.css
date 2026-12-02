@@ -7,13 +7,7 @@
   --wab-green: #1fa855;
   display: grid;
   grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
-  height: max(
-    520px,
-    calc(
-      100dvh - var(--wab-top, 140px) - var(--wab-below, 24px) - var(--tabbar-h, 0px) -
-        var(--tabbar-pad, 0px)
-    )
-  );
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--cm-border);
@@ -31,6 +25,7 @@
 }
 .wab__tools {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 12px;
   border-bottom: 1px solid var(--cm-border);
@@ -38,7 +33,18 @@
 .wab__tools-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+}
+.wab__tools-row .wab__search {
+  margin-right: 4px;
+}
+/* Filtros ocupam a largura da lista; sem espaço, rolam de lado dentro deles. */
+.wab__tools .slide-tabs {
+  display: flex;
+}
+.wab__tools .slide-tabs__tab {
+  flex: 1 0 auto;
+  justify-content: center;
 }
 .wab__search {
   flex: 1;
@@ -125,15 +131,32 @@
   background: color-mix(in oklab, var(--cm-brand-500) 10%, var(--cm-surface));
 }
 .wab__avatar {
+  --wab-av: 46px;
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: var(--wab-av);
+  height: var(--wab-av);
+  overflow: hidden;
   border-radius: 50%;
-  font-size: 15px;
+  font-size: calc(var(--wab-av) * 0.33);
   font-weight: 700;
   letter-spacing: 0.02em;
+  user-select: none;
+}
+/* Foto do perfil do WhatsApp por cima das iniciais: aparece suave quando carrega. */
+.wab__avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.2s var(--cm-ease);
+}
+.wab__avatar[data-photo] img {
+  opacity: 1;
 }
 .wab__item-text {
   flex: 1;
@@ -221,6 +244,7 @@
 
 /* ---------------------------------------------------------------- conversa */
 .wab__main {
+  container: wab-main / inline-size;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -244,19 +268,174 @@
   }
 }
 .wab__head {
+  position: relative;
+  z-index: 2;
   flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 8px 14px 10px;
+  border-bottom: 1px solid var(--cm-border);
+  background: var(--cm-surface);
+  scroll-margin-top: 12px;
+}
+.wab__head-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 62px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--cm-border);
-  background: var(--cm-surface);
+  min-width: 0;
+  min-height: 46px;
 }
-.wab__head .wab__avatar {
-  width: 40px;
-  height: 40px;
-  font-size: 14px;
+.wab__fact {
+  font-weight: 600;
+  color: var(--cm-text-muted);
+}
+
+/* Pedido do cliente no topo: a situação com a cor, o número e os itens, o canal e o total. */
+.wab-order {
+  --wab-tone: var(--cm-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 7px 10px 7px 8px;
+  border: 1px solid color-mix(in oklab, var(--wab-tone) 22%, var(--cm-border));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--wab-tone) 6%, var(--cm-surface));
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s var(--cm-ease),
+    transform var(--cm-spring-snappy-dur, 0.28s) var(--cm-spring-snappy, ease);
+}
+.wab-order:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--wab-tone) 11%, var(--cm-surface));
+}
+.wab-order:active:not(:disabled) {
+  transform: scale(0.99);
+}
+.wab-order:disabled {
+  cursor: default;
+}
+.wab-order[data-tone='wait'] {
+  --wab-tone: #e08a00;
+}
+.wab-order[data-tone='cook'] {
+  --wab-tone: #2f6fed;
+}
+.wab-order[data-tone='ready'] {
+  --wab-tone: #1e9e5a;
+}
+.wab-order[data-tone='road'] {
+  --wab-tone: #7357f6;
+}
+.wab-order[data-tone='bad'] {
+  --wab-tone: #d93a3a;
+}
+.wab-order__status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--wab-tone) 14%, transparent);
+  color: color-mix(in oklab, var(--wab-tone) 82%, var(--cm-text));
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wab-order__status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wab-tone);
+}
+.wab-order[data-tone='wait'] .wab-order__status i,
+.wab-order[data-tone='cook'] .wab-order__status i {
+  animation: wab-pulse 1.6s ease-in-out infinite;
+}
+@keyframes wab-pulse {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--wab-tone) 22%, transparent);
+  }
+}
+.wab-order__num {
+  flex: none;
+  font-size: var(--cm-text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wab-order__items {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wab-order__meta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  white-space: nowrap;
+}
+.wab-order__channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.wab-order__total {
+  color: var(--cm-text);
+  font-size: var(--cm-text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.wab-order__paid {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, #1e9e5a 14%, transparent);
+  color: #178049;
+  font-size: 11px;
+  font-weight: 700;
+}
+:root[data-theme='dark'] .wab-order__paid {
+  color: #5fd39a;
+}
+.wab-order__go {
+  flex: none;
+  color: var(--cm-text-subtle);
+}
+/* Topo estreito (iPad com a lista do lado, celular): os itens descem para uma segunda linha e o
+   canal fica só com o ícone. */
+@container wab-main (max-width: 620px) {
+  .wab-order {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .wab-order {
+    column-gap: 8px;
+  }
+  .wab-order__items {
+    order: 5;
+    flex-basis: 100%;
+    padding-left: 2px;
+    font-size: var(--cm-text-xs);
+  }
+  .wab-order__meta {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .wab-order__go,
+  .wab-order__channel span,
+  .wab-order__meta time {
+    display: none;
+  }
 }
 .wab__back {
   display: none;
@@ -365,39 +544,6 @@
   color: var(--cm-text-muted);
   font-size: var(--cm-text-sm);
 }
-.wab-quick {
-  display: grid;
-  gap: 12px;
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-}
-.wab-quick__row {
-  display: grid;
-  grid-template-columns: 130px minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 10px;
-}
-.wab-quick__body textarea {
-  min-height: 44px;
-  resize: vertical;
-}
-.wab-quick__del {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 2px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--cm-text-muted);
-  cursor: pointer;
-}
-.wab-quick__del:hover {
-  background: var(--cm-surface-sunken);
-  color: #c62828;
-}
 .wab__new {
   display: grid;
   gap: 12px;
@@ -421,18 +567,19 @@
     padding-inline: 12px;
   }
 }
-/* Celular: uma coisa de cada vez; a conversa aberta ocupa a tela toda, por cima do menu. */
+/* Celular: uma coisa de cada vez; a conversa aberta ocupa a tela toda, por cima do menu. A lista
+   cabe na tela e rola por dentro (a página não rola). */
 @media (max-width: 760px) {
   .wab {
-    display: block;
-    height: auto;
-    min-height: 0;
+    display: flex;
+    flex-direction: column;
     overflow: visible;
     border: 0;
     border-radius: 0;
     background: transparent;
   }
   .wab__list {
+    flex: 1;
     border-right: 0;
     background: transparent;
   }
@@ -442,7 +589,6 @@
   }
   .wab__list ul {
     padding: 0;
-    overflow: visible;
     border: 1px solid var(--cm-border);
     border-radius: var(--cm-radius-lg);
     background: var(--cm-surface);
@@ -471,22 +617,404 @@
     display: grid;
   }
   .wab__head {
+    padding: 6px 10px 8px;
+  }
+  .wab__head-row {
     gap: 8px;
-    padding: 6px 10px;
   }
   .wab__actions .cm-btn {
     padding-inline: 10px;
-  }
-  .wab-quick__row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .wab-quick__body {
-    grid-column: 1 / -1;
-    grid-row: 2;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .wab__conv {
     animation: none !important;
   }
+}
+
+/* ---------------------------------------------------------------- respostas rápidas */
+.wab-qr {
+  display: grid;
+  gap: 14px;
+}
+.wab-qr__how {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--cm-brand-500) 8%, var(--cm-surface));
+}
+.wab-qr__how-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+}
+.wab-qr__how p {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  line-height: 1.5;
+}
+.wab-qr__how p svg {
+  vertical-align: -2px;
+  color: var(--cm-brand-600);
+}
+.wab-qr__how b {
+  color: var(--cm-text);
+  font-weight: 600;
+}
+.wab-qr__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.wab-qr__count {
+  flex: 1;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+}
+.wab-qr__bar .cm-btn {
+  gap: 6px;
+}
+.wab-qr__empty {
+  padding: 28px 16px;
+  border: 1px dashed var(--cm-border);
+  border-radius: 14px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  text-align: center;
+}
+.wab-qr__empty p {
+  margin: 0;
+}
+.wab-qr__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wab-qr__item {
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  transition:
+    border-color 0.15s var(--cm-ease),
+    box-shadow 0.15s var(--cm-ease);
+}
+.wab-qr__item[data-open] {
+  border-color: color-mix(in oklab, var(--cm-brand-500) 45%, var(--cm-border));
+  box-shadow: var(--cm-shadow-sm, 0 2px 8px rgb(0 0 0 / 0.06));
+}
+.wab-qr__item[data-error]:not([data-open]) {
+  border-color: color-mix(in oklab, #d93a3a 45%, var(--cm-border));
+}
+.wab-qr__head {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 11px 44px 11px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wab-qr__head:hover {
+  background: var(--cm-surface-sunken);
+}
+.wab-qr__item[data-open] .wab-qr__head:hover {
+  background: transparent;
+}
+.wab-qr__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.wab-qr__line strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wab-qr__key {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cm-brand-600) 10%, transparent);
+  color: var(--cm-brand-700);
+  font-family: var(--cm-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 600;
+}
+.wab-qr__peek {
+  overflow: hidden;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wab-qr__err {
+  margin: 0;
+  color: #c62828;
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+}
+.wab-qr__chev {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  margin-top: -9px;
+  color: var(--cm-text-subtle);
+  transition: transform 0.2s var(--cm-ease);
+}
+.wab-qr__item[data-open] .wab-qr__chev {
+  transform: rotate(180deg);
+}
+.wab-qr__edit {
+  display: grid;
+  gap: 12px;
+  padding: 2px 14px 14px;
+  animation: wab-qr-open 0.18s var(--cm-ease) both;
+}
+@keyframes wab-qr-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.wab-qr__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 180px);
+  gap: 10px;
+}
+.wab-qr__slash {
+  position: relative;
+  display: block;
+}
+.wab-qr__slash b {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--cm-brand-700);
+  font-family: var(--cm-font-mono, ui-monospace, monospace);
+  pointer-events: none;
+}
+.wab-qr__slash input {
+  width: 100%;
+  padding-left: 24px;
+  font-family: var(--cm-font-mono, ui-monospace, monospace);
+}
+.wab-qr__edit textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.wab-qr__vars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: -4px;
+}
+.wab-qr__vars > span {
+  color: var(--cm-text-subtle);
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+}
+.wab-qr__vars button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--cm-border);
+  border-radius: 999px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.wab-qr__vars button:hover {
+  border-color: var(--cm-brand-500);
+  color: var(--cm-brand-700);
+}
+.wab-qr__preview {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--cm-chat-wall);
+}
+.wab-qr__preview > span {
+  color: var(--cm-text-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.wab-qr__bubble {
+  justify-self: end;
+  max-width: min(100%, 420px);
+  margin: 0;
+  padding: 7px 11px;
+  border: 1px solid var(--cm-chat-mine-line);
+  border-radius: 12px 4px 12px 12px;
+  background: var(--cm-chat-mine);
+  color: var(--cm-text);
+  font-size: var(--cm-text-sm);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wab-qr__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wab-qr__actions .cm-btn {
+  gap: 6px;
+}
+.wab-qr__del {
+  color: #c62828;
+}
+@media (max-width: 560px) {
+  .wab-qr__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------------- contatos */
+.wab-ct {
+  display: grid;
+  gap: 12px;
+}
+.wab-ct__import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--wab-green, #1fa855) 9%, var(--cm-surface));
+}
+.wab-ct__import-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #1fa855;
+  color: #fff;
+}
+.wab-ct__import-text {
+  flex: 1 1 220px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.wab-ct__import-text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  line-height: 1.4;
+}
+.wab-ct__import .cm-btn {
+  gap: 6px;
+}
+.wab-ct__search {
+  flex: none;
+}
+.wab-ct__empty {
+  margin: 0;
+  padding: 24px 12px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  text-align: center;
+}
+.wab-ct__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wab-ct__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wab-ct__item:hover {
+  background: var(--cm-surface-sunken);
+}
+.wab-ct__who {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.wab-ct__who strong {
+  overflow: hidden;
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wab-ct__who small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+}
+.wab-ct__tag {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cm-surface-sunken);
+  font-size: 11px;
+  font-weight: 700;
+}
+.wab-ct__tag[data-source='cliente'] {
+  background: color-mix(in oklab, var(--cm-brand-500) 14%, transparent);
+  color: var(--cm-brand-700);
+}
+.wab-ct__go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: var(--cm-brand-700);
+  font-size: var(--cm-text-xs);
+  font-weight: 700;
+  opacity: 0.85;
+}
+.wab-ct__item:hover .wab-ct__go {
+  background: color-mix(in oklab, var(--cm-brand-500) 12%, transparent);
+  opacity: 1;
 }

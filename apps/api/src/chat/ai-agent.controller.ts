@@ -67,6 +67,8 @@ const Settings = z
       .int()
       .refine((n) => n === 0 || (n >= 15 && n <= 10080), 'Tempo inválido'),
     handoffMenuReturn: z.boolean(),
+    listenAudio: z.boolean(),
+    voiceReply: z.boolean(),
   })
   .partial();
 

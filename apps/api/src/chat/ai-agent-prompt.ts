@@ -73,6 +73,10 @@ export interface AgentSettings {
   handoffMinutes: number;
   /** O cliente volta para o atendimento automático mandando `menu`. */
   handoffMenuReturn: boolean;
+  /** Ouvir o áudio do cliente (transcrição) e responder ao que ele falou (0.304). */
+  listenAudio: boolean;
+  /** Quem mandou áudio recebe a resposta em áudio (nota de voz), quando dá para falar. */
+  voiceReply: boolean;
 }
 
 export const AGENT_DEFAULTS: AgentSettings = {
@@ -104,6 +108,8 @@ export const AGENT_DEFAULTS: AgentSettings = {
   showInfo: true,
   handoffMinutes: 720,
   handoffMenuReturn: true,
+  listenAudio: true,
+  voiceReply: true,
 };
 
 /**

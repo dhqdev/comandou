@@ -10,6 +10,7 @@ import { NOTICE_KEYS, NoticeKey } from '../../lib/types';
 import type { MessagingSettings, OutboxMessage, WhatsAppSession } from '../../lib/types';
 import { SlideTabs } from '../../features/ui/SlideTabs';
 import { InboxState, WaInbox } from './WaInbox';
+import { phoneText } from './wa-util';
 import '../../app/home.css';
 import './whatsapp.css';
 
@@ -41,13 +42,7 @@ const SESSION: Record<WhatsAppSession['status'], string> = {
   logged_out: 'Desconectado no celular',
 };
 
-/** "5519994455157" → "+55 19 99445-5157". */
-export function phoneText(p: string | undefined | null): string {
-  if (!p) return '';
-  const d = p.replace(/\D/g, '');
-  const m = /^(55)(\d{2})(\d{4,5})(\d{4})$/.exec(d);
-  return m ? `+${m[1]} ${m[2]} ${m[3]}-${m[4]}` : `+${d}`;
-}
+export { phoneText } from './wa-util';
 
 /** "há 3 min", "há 2 h", "ontem"… a partir de uma data ISO. */
 function ago(iso: string): string {
@@ -110,8 +105,9 @@ export function WhatsAppPage() {
   }
 
   if (!s) return error ? <Alert tone="danger">{error}</Alert> : <Skeleton variant="detail" />;
+  // Conversas: a tela inteira cabe na janela (só a lista e as mensagens rolam por dentro).
   return (
-    <>
+    <div className="wa-shell" data-tab={tab}>
       <h1 className="page-title cm-sr-only">WhatsApp</h1>
       {s.provider !== 'baileys' && (
         <Alert tone="warning">
@@ -154,7 +150,7 @@ export function WhatsAppPage() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
 

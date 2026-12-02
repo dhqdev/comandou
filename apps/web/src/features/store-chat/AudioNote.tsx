@@ -1,5 +1,5 @@
 import { Mic, Pause, Play } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 /** 0:07, 1:32. */
 export function clock(s: number) {
@@ -28,16 +28,19 @@ let playing: HTMLAudioElement | null = null;
 
 /**
  * Áudio na conversa, no jeito do WhatsApp: tocar/pausar, a onda que enche conforme toca (tocar
- * ou arrastar nela pula para o ponto), o tempo e a velocidade (1×, 1,5×, 2×).
+ * ou arrastar nela pula para o ponto), o tempo e, do lado, a foto de quem falou (ou um
+ * microfone), que vira o botão de velocidade (1×, 1,5×, 2×) enquanto o áudio toca.
  */
 export function AudioNote({
   url,
   seconds,
   mine,
+  face,
 }: {
   url: string;
   seconds?: number | null;
   mine?: boolean;
+  face?: ReactNode;
 }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [on, setOn] = useState(false);
@@ -140,17 +143,35 @@ export function AudioNote({
             data-done={(i + 0.5) / wave.length <= progress || undefined}
           />
         ))}
+        <i className="scx-audio__knob" style={{ left: `${progress * 100}%` }} aria-hidden />
       </div>
       <span className="scx-audio__time">{clock(on || at ? at : duration)}</span>
-      <button
-        type="button"
-        className="scx-audio__speed"
-        onClick={nextSpeed}
-        aria-label={`Velocidade ${speed}×`}
-        title="Velocidade"
-      >
-        {String(speed).replace('.', ',')}×
-      </button>
+      {on || at > 0 ? (
+        <button
+          type="button"
+          className="scx-audio__speed"
+          onClick={nextSpeed}
+          aria-label={`Velocidade ${speed}×`}
+          title="Velocidade"
+        >
+          {String(speed).replace('.', ',')}×
+        </button>
+      ) : (
+        <span className="scx-audio__face" aria-hidden>
+          {face ? (
+            <>
+              {face}
+              <span className="scx-audio__badge">
+                <Mic size={11} strokeWidth={2.6} />
+              </span>
+            </>
+          ) : (
+            <span className="scx-audio__mic-face">
+              <Mic size={18} />
+            </span>
+          )}
+        </span>
+      )}
     </div>
   );
 }

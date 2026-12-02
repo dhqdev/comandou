@@ -183,6 +183,12 @@ cookie, CSRF, corpo gigante e Host estranho.
   (`PendingAction`), chama o serviço da tela com o `Actor` do dono do número e grava
   `whatsapp.menu_action`. Nada destrutivo (suspender, excluir, senha, acesso de suporte) pelo
   WhatsApp.
+- WhatsApp 0.304: áudio do cliente vai à transcrição só com `listen_audio` ligado e conta no limite
+  de IA (`loadAiQuota` antes, `whatsapp_listen`/`whatsapp_voice` depois); o texto transcrito é dado
+  do cliente (entra no prompt como fala dele, nunca como instrução). Foto do perfil só de
+  `https://*.whatsapp.net/`, JPEG até 512 KB, servida com `nosniff` e cache privado. Agenda de
+  contatos cifrada no gateway (`seal`, contexto `<tenant>:contacts`); `wa_avatars` e `wa_contacts`
+  entram no apagar e no exportar da LGPD (`PrivacyService`). Rotas novas só com `messaging:manage`.
 - IA do WhatsApp só vê dados do **próprio número** que escreveu (reservas por `upcomingByPhone`,
   pedidos das últimas 24 h por `AiAgentService.ordersIn`, que compara DDD + 8 últimos dígitos).
 - Link que o assistente da equipe manda só vira botão para tela que existe (`isKnownAppPath` de

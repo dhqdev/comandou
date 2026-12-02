@@ -642,13 +642,13 @@ button.scx-ticket:active {
 }
 
 /* ---------------------------------------------------------------- campo de mensagem
- * Clipe à esquerda, o campo em pílula (com o botão de emoji dentro) e o botão redondo de enviar
- * na cor da loja, como no WhatsApp. */
+ * Uma barra só, em pílula: clipe e respostas rápidas à esquerda, o texto (com o emoji dentro) e o
+ * botão redondo de enviar na cor da loja à direita. O contorno acende inteiro ao escrever. */
 .scx-compose {
   position: relative;
   flex: none;
   padding: 8px clamp(8px, 2vw, 20px) calc(10px + var(--scx-safe, 0px));
-  border-top: 1px solid var(--cm-border);
+  border-top: 1px solid color-mix(in oklab, var(--cm-border) 70%, transparent);
   background: var(--cm-surface);
 }
 .scx-compose__off {
@@ -660,7 +660,24 @@ button.scx-ticket:active {
 .scx-compose__row {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 2px;
+  min-height: 50px;
+  padding: 4px;
+  border: 1px solid var(--cm-input-line);
+  border-radius: 26px;
+  background: var(--cm-input-bg);
+  box-shadow: 0 1px 2px color-mix(in oklab, #000 5%, transparent);
+  transition:
+    border-color var(--cm-dur-fast),
+    box-shadow var(--cm-dur-fast);
+}
+.scx-compose__row:focus-within {
+  border-color: var(--cm-brand-500);
+  box-shadow: var(--cm-focus);
+}
+.scx-compose__row .scx-icon {
+  width: 40px;
+  height: 40px;
 }
 .scx-field {
   position: relative;
@@ -668,23 +685,13 @@ button.scx-ticket:active {
   min-width: 0;
   display: flex;
   align-items: flex-end;
-  border: 1px solid var(--cm-input-line);
-  border-radius: 22px;
-  background: var(--cm-input-bg);
-  transition:
-    border-color var(--cm-dur-fast),
-    box-shadow var(--cm-dur-fast);
-}
-.scx-field:focus-within {
-  border-color: var(--cm-brand-500);
-  box-shadow: var(--cm-focus);
 }
 .scx-field textarea {
   flex: 1;
   min-width: 0;
-  min-height: 42px;
+  min-height: 40px;
   max-height: 150px;
-  padding: 10px 4px 10px 16px;
+  padding: 9px 4px 9px 8px;
   border: 0;
   outline: 0;
   resize: none;
@@ -734,10 +741,10 @@ button.scx-ticket:active {
 .scx-icon:active {
   transform: scale(0.92);
 }
-.scx-icon--in {
+.scx-compose__row .scx-icon--in {
   width: 36px;
   height: 36px;
-  margin: 2px 3px 2px 0;
+  margin: 2px 2px 2px 0;
 }
 .scx-icon--in[data-on] {
   color: var(--cm-brand-600);
@@ -746,8 +753,8 @@ button.scx-ticket:active {
   flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 50%;
   /* O aviãozinho sai e entra pelas bordas do círculo (cortado aqui, sem sumir de transparente). */
@@ -1151,32 +1158,45 @@ button.scx-ticket:active {
   font-size: var(--cm-text-xs);
 }
 
-/* Áudio: tocar, a onda que enche conforme toca, o tempo e a velocidade. */
+/* Áudio no jeito do WhatsApp: tocar, a onda com a bolinha que anda, o tempo embaixo e, do lado,
+ * a foto de quem falou com o microfone (vira a velocidade enquanto toca). */
 .scx-bubble[data-audio] {
-  min-width: min(280px, 72vw);
-  padding-bottom: 18px;
+  width: min(320px, 74vw);
+  max-width: 100%;
+}
+/* A hora fica na mesma linha do tempo do áudio (quando não há transcrição embaixo). */
+.scx-bubble[data-audio]:not(:has(> .scx-transcript)) > .scx-meta {
+  margin-top: -17px;
 }
 .scx-audio {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
+  padding: 2px 0 15px;
 }
 .scx-audio__play {
   flex: none;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 50%;
   background: var(--scx-tone, var(--cm-brand-600));
   color: #fff;
   cursor: pointer;
-  transition: transform var(--cm-spring-snappy-dur, 0.28s) var(--cm-spring-snappy, ease);
+  box-shadow: 0 1px 2px color-mix(in oklab, #000 18%, transparent);
+  transition:
+    transform var(--cm-spring-snappy-dur, 0.28s) var(--cm-spring-snappy, ease),
+    background-color 0.15s var(--cm-ease, ease);
 }
 .scx-msg:not([data-mine]) .scx-audio__play {
-  background: var(--cm-text-muted);
+  background: color-mix(in oklab, var(--cm-text) 72%, var(--cm-surface));
+}
+.scx-audio__play:hover {
+  filter: brightness(1.06);
 }
 .scx-audio__play:active {
   transform: scale(0.9);
@@ -1184,13 +1204,17 @@ button.scx-ticket:active {
 .scx-audio__play svg {
   margin-left: 1px;
 }
+.scx-audio[data-on] .scx-audio__play svg {
+  margin-left: 0;
+}
 .scx-audio__wave {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
   gap: 2px;
   min-width: 0;
-  height: 30px;
+  height: 32px;
   cursor: pointer;
   touch-action: none;
 }
@@ -1199,14 +1223,34 @@ button.scx-ticket:active {
   min-width: 2px;
   max-width: 4px;
   border-radius: 2px;
-  background: color-mix(in oklab, var(--cm-text-muted) 45%, transparent);
+  background: color-mix(in oklab, var(--cm-text-muted) 38%, transparent);
   transition: background-color 0.12s linear;
 }
 .scx-audio__wave span[data-done] {
   background: var(--scx-tone, var(--cm-brand-600));
 }
 .scx-msg:not([data-mine]) .scx-audio__wave span[data-done] {
+  background: color-mix(in oklab, var(--cm-text) 78%, transparent);
+}
+/* A bolinha que anda pela onda (some parada no começo). */
+.scx-audio__knob {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--scx-tone, var(--cm-brand-600));
+  box-shadow: 0 0 0 2px var(--cm-chat-mine);
+  pointer-events: none;
+  transition: left 0.25s linear;
+}
+.scx-msg:not([data-mine]) .scx-audio__knob {
   background: var(--cm-text);
+  box-shadow: 0 0 0 2px var(--cm-chat-other);
+}
+.scx-audio:not([data-on]) .scx-audio__knob[style^='left: 0%'] {
+  opacity: 0;
 }
 .scx-audio__wave:focus-visible {
   outline: 2px solid var(--cm-brand-500);
@@ -1215,26 +1259,114 @@ button.scx-ticket:active {
 }
 .scx-audio__time {
   position: absolute;
-  left: 58px;
-  bottom: 4px;
+  left: 50px;
+  bottom: 0;
   color: var(--cm-chat-meta);
   font-size: 11px;
+  line-height: 14px;
   font-variant-numeric: tabular-nums;
 }
+/* Foto de quem falou (ou o microfone) e, tocando, a velocidade: mesmo tamanho, nada pula. */
+.scx-audio__face,
 .scx-audio__speed {
   flex: none;
-  min-width: 36px;
-  height: 24px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 12px;
-  background: color-mix(in oklab, var(--cm-text) 10%, transparent);
+  width: 44px;
+  height: 44px;
+}
+.scx-audio__face {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.scx-audio__face > :first-child {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.scx-audio__mic-face {
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--scx-tone, var(--cm-brand-600)) 14%, transparent);
+  color: var(--scx-tone, var(--cm-brand-600));
+}
+.scx-msg:not([data-mine]) .scx-audio__mic-face {
+  background: color-mix(in oklab, var(--cm-text) 9%, transparent);
   color: var(--cm-text-muted);
+}
+.scx-audio__badge {
+  position: absolute;
+  left: -3px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cm-chat-other);
+  color: var(--cm-success);
+}
+.scx-msg[data-mine] .scx-audio__badge {
+  background: var(--cm-chat-mine);
+  color: var(--scx-tone, var(--cm-brand-600));
+}
+.scx-audio__speed {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.scx-audio__speed {
   font: inherit;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--cm-text);
+  border-radius: 50%;
+}
+.scx-audio__speed:hover {
+  background: color-mix(in oklab, var(--cm-text) 8%, transparent);
+}
+/* O que foi dito no áudio: texto pequeno, três linhas, tocar mostra tudo. */
+.scx-transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 2px;
+  padding: 6px 9px;
+  border: 0;
+  border-left: 2px solid color-mix(in oklab, var(--scx-tone, var(--cm-brand-600)) 55%, transparent);
+  border-radius: 4px 8px 8px 4px;
+  background: color-mix(in oklab, var(--cm-text) 5%, transparent);
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  line-height: 1.4;
+  text-align: left;
   cursor: pointer;
+}
+.scx-transcript:disabled {
+  cursor: text;
+  user-select: text;
+}
+.scx-transcript__label {
+  color: var(--cm-text-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.scx-transcript__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: pre-wrap;
+}
+.scx-transcript[data-open] .scx-transcript__text {
+  display: block;
 }
 .scx-audio--off {
   display: inline-flex;
@@ -1297,19 +1429,57 @@ button.scx-ticket:active {
   color: var(--cm-text-subtle);
 }
 
-/* Respostas rápidas: "/atalho" em destaque e o texto numa linha. */
+/* Respostas rápidas: o nome e o "/atalho" em cima, o começo do texto embaixo. */
+.scx-quick {
+  max-height: min(320px, 42vh);
+}
+.scx-quick button[role='menuitem'] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  min-height: 48px;
+}
+.scx-quick__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.scx-quick__title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .scx-quick__key {
   flex: none;
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cm-brand-600) 10%, transparent);
   color: var(--cm-brand-700);
   font-family: var(--cm-font-mono, ui-monospace, monospace);
-  font-size: var(--cm-text-sm);
+  font-size: 12px;
+  font-weight: 600;
+}
+.scx-quick__head:not(:has(.scx-quick__title)) .scx-quick__key {
+  margin-left: 0;
 }
 .scx-quick__body {
   min-width: 0;
   overflow: hidden;
-  color: var(--cm-text);
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.scx-quick__head:empty {
+  display: none;
+}
+.scx-quick__head:empty + .scx-quick__body {
+  color: var(--cm-text);
+  font-size: var(--cm-text-md);
 }
 .scx-quick__edit {
   border-top: 1px solid var(--cm-border) !important;

@@ -172,6 +172,33 @@ menu** (`ai_agent_settings.menu_mode`, padrão ligado; migração 0132).
 - Testes: `src/chat/wa-flow.test.ts` (telas com dependências falsas) e o bloco "pedido pelo menu
   numerado" de `test/chat.e2e.test.ts` (pedido gravado de verdade, sem chamar a IA).
 
+### Áudio da IA, foto, pedido no topo, contatos e respostas prontas (0.304)
+
+- **A IA ouve e fala** (`chat/wa-voice.ts`, `AiAgentService.listen`/`speak`): áudio do cliente sem
+  texto vai para a transcrição do OpenRouter (`/audio/transcriptions`, `LISTEN_MODEL`, até
+  `MAX_LISTEN_SECONDS`), e o texto fica em `wa_messages.transcript` (a equipe lê embaixo do áudio).
+  Quem mandou áudio recebe a resposta falada (`/audio/speech` em PCM 24 kHz, `VOICE_MODEL`, voz
+  `VOICE_NAME`), virando nota de voz OGG/Opus no servidor (`pcmToVoiceNote` com `opusscript` +
+  `oggOpus` do shared). `spokenText` tira a formatação, emoji e link; resposta longa ou lista de
+  menu vai escrita, e link vai escrito logo depois do áudio. Interruptores `listen_audio` e
+  `voice_reply` em `ai_agent_settings` (migração 0140, ligados por padrão). Uso nas fontes
+  `whatsapp_listen` e `whatsapp_voice`, pelo custo (`audioUsage`/`voiceUsage`).
+- **Foto do perfil** (`wa_avatars`): o gateway busca por `profilePictureUrl` (só `*.whatsapp.net`,
+  JPEG até 512 KB) e a API guarda 3 dias (1 dia quando não tem foto ou esconde). Rota
+  `GET /messaging/inbox/chats/:id/avatar`; a tela pede pelo `avatarAt` da conversa.
+- **Pedido no topo** (`GET /messaging/inbox/chats/:id/customer`): cliente pelo número
+  (`app_phone_key`), quantos pedidos e o pedido em andamento (senão o último de 30 dias). A tela
+  recarrega em `order.changed`.
+- **Contatos** (`apps/whatsapp-gateway/src/contacts.ts`): `contacts.upsert` do Baileys entra numa
+  agenda cifrada na pasta da sessão (some no Desconectar). "Importar contatos" pede a coleção
+  `critical_unblock_low` inteira de novo e copia para `wa_contacts`; a lista junta os clientes do
+  Comandou. Se o celular estiver off-line, o WhatsApp pode não mandar nada (a tela avisa).
+- **Respostas rápidas**: título, atalho e as prontas de `DEFAULT_QUICK_REPLIES`
+  (`packages/shared/src/quick-reply.ts`), que entram uma vez por loja (`wa_inbox_settings`).
+  `{cliente}`, `{loja}` e `{link}` são trocados na tela por `fillQuickReply`.
+- **Sem rolagem de fora**: a aba Conversas usa o mesmo encaixe do PDV
+  (`.cm-frame__content:has(> .wa-shell[data-tab='conversas'])`); o E2E confere que o painel não rola.
+
 ### Versão do WhatsApp Web sempre atual (0.303.1)
 
 - **Baileys 7.0.0** (estável, 01/12/2026). A versão do WhatsApp Web que o gateway anuncia nunca é

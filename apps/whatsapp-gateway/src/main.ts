@@ -8,6 +8,7 @@ import makeWASocket, {
 } from 'baileys';
 import pino from 'pino';
 import { DEVICE_BROWSER } from './device.js';
+import { ContactBook } from './contacts.js';
 import { InboundForwarder } from './forwarder.js';
 import { createGatewayServer } from './server.js';
 import { DEFAULT_TIMINGS, SessionManager, type SocketLike } from './sessions.js';
@@ -121,6 +122,8 @@ const sessions = new SessionManager(
     // Áudio, foto e figurinha que o cliente manda vão junto para a caixa de conversas do sistema.
     downloadMedia: (raw) =>
       downloadMediaMessage(raw as Parameters<typeof downloadMediaMessage>[0], 'buffer', {}),
+    // Agenda do celular da loja (para importar os contatos na caixa de conversas), cifrada.
+    contacts: new ContactBook(dataDir, key),
   },
 );
 

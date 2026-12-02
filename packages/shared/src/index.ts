@@ -40,3 +40,5 @@ export * from './search-links';
 export * from './ai-focus';
 export * from './ai-places';
 export * from './print-layout';
+export * from './ogg-opus';
+export * from './quick-reply';

@@ -53,11 +53,17 @@ import {
   customerPrompt,
   hoursText,
 } from './ai-agent-prompt';
-import { chatFallbacks } from './ai-models';
+import { chatFallbacks, LISTEN_MODEL, VOICE_MODEL, VOICE_NAME } from './ai-models';
 import { type AiConfig, loadAiQuota, recordAiUsage } from './ai-quota';
 import { AI_KEY_CONTEXT } from './ai.service';
 import { ChatService } from './chat.service';
-import { ChatTurn, OpenRouterClient, OpenRouterError } from './openrouter';
+import {
+  ChatTurn,
+  IMAGE_TOKENS_PER_USD,
+  OpenRouterClient,
+  OpenRouterError,
+  type Usage,
+} from './openrouter';
 import {
   clean,
   findItem,
@@ -69,6 +75,13 @@ import {
 } from './wa-flow';
 import { type FlowDeps, type FlowImage, type FlowStore, WaFlowEngine } from './wa-flow-engine';
 import { WaMediaService } from './wa-media';
+import {
+  audioFormat,
+  MAX_LISTEN_SECONDS,
+  pcmSeconds,
+  pcmToVoiceNote,
+  spokenText,
+} from './wa-voice';
 import { WaOrderService } from './wa-order.service';
 
 /** Mensagens anteriores da conversa com o cliente que vão junto (memória curta). */
@@ -137,7 +150,8 @@ const SETTINGS_COLS = `whatsapp_enabled AS "whatsappEnabled", agent_name AS "age
   guest_orders AS "guestOrders", order_delivery AS "orderDelivery", order_pickup AS "orderPickup",
   pay_methods AS "payMethods", understand_text AS "understandText", item_notes AS "itemNotes",
   send_tracking AS "sendTracking", free_chat AS "freeChat", show_info AS "showInfo",
-  handoff_minutes AS "handoffMinutes", handoff_menu_return AS "handoffMenuReturn"`;
+  handoff_minutes AS "handoffMinutes", handoff_menu_return AS "handoffMenuReturn",
+  listen_audio AS "listenAudio", voice_reply AS "voiceReply"`;
 
 const COLUMN: Record<keyof AgentSettings, string> = {
   whatsappEnabled: 'whatsapp_enabled',
@@ -168,6 +182,8 @@ const COLUMN: Record<keyof AgentSettings, string> = {
   showInfo: 'show_info',
   handoffMinutes: 'handoff_minutes',
   handoffMenuReturn: 'handoff_menu_return',
+  listenAudio: 'listen_audio',
+  voiceReply: 'voice_reply',
 };
 
 /** Mensagem recebida no WhatsApp do restaurante (entregue pelo gateway). */
@@ -192,6 +208,28 @@ export interface AgentReply {
   documents: { data: Uint8Array; fileName: string; caption?: string }[];
   /** Foto que leva o texto de legenda (cartão da categoria, foto do item). */
   image?: { data: Uint8Array; fileName: string };
+}
+
+/**
+ * Uso do áudio no limite do mês (contado em tokens): a transcrição devolve os tokens; se vier só
+ * o custo, conta pelo custo, na mesma régua das imagens.
+ */
+export function audioUsage(u: Usage): Usage {
+  if (u.promptTokens + u.completionTokens > 0) return u;
+  return { ...u, completionTokens: Math.max(1, Math.ceil(u.costUsd * IMAGE_TOKENS_PER_USD)) };
+}
+
+/**
+ * Voz da IA: o OpenRouter não devolve o uso; conta pelo preço do GPT-4o Mini TTS (US$ 0,60 por
+ * milhão de caracteres de texto + ~US$ 0,015 por minuto falado), na régua das imagens.
+ */
+export function voiceUsage(text: string, seconds: number): Usage {
+  const costUsd = (text.length / 1e6) * 0.6 + (seconds / 60) * 0.015;
+  return {
+    promptTokens: Math.ceil(text.length / 4),
+    completionTokens: Math.max(1, Math.ceil(costUsd * IMAGE_TOKENS_PER_USD)),
+    costUsd,
+  };
 }
 
 /** Legenda de foto no WhatsApp: acima disso, a foto vai sem legenda e o texto logo depois. */
@@ -244,13 +282,19 @@ export class AiAgentService implements OnModuleInit {
    * quando a IA vai mesmo responder, e responde na mesma conversa (m.jid, que pode ser @lid).
    */
   async onWhatsApp(m: WhatsAppInbound) {
-    if (!m.text?.trim()) return;
     const key = m.from ?? m.jid.split('@')[0]!.replace(/\D/g, '');
+    let text = m.text?.trim() ?? '';
+    // Áudio do cliente (0.304): a IA ouve (transcrição) e responde ao que ele falou.
+    const heard = !text && m.kind === 'audio' && m.media ? await this.listen(m, key) : null;
+    if (heard) text = heard.text;
+    if (!text) return;
     const r = await this.handle(
-      { tenantId: m.tenantId, from: key, jid: m.jid, id: m.id, text: m.text, pushName: m.pushName },
+      { tenantId: m.tenantId, from: key, jid: m.jid, id: m.id, text, pushName: m.pushName },
       async () => {
         await this.gateway.markRead(m.tenantId, m.jid, m.id).catch(() => false);
-        await this.gateway.typing(m.tenantId, m.jid, 25_000).catch(() => false);
+        await this.gateway
+          .typing(m.tenantId, m.jid, 25_000, heard?.voice ? 'recording' : 'typing')
+          .catch(() => false);
       },
     );
     if (!r) return;
@@ -260,8 +304,9 @@ export class AiAgentService implements OnModuleInit {
       // Tudo o que a IA manda entra na caixa de conversas do sistema (balão da IA).
       const log = (
         res: { ok: boolean; messageId?: string; error?: string },
-        kind: 'text' | 'image' | 'document',
+        kind: 'text' | 'image' | 'document' | 'audio',
         body: string,
+        extra: { mediaId?: string | null; transcript?: string | null } = {},
       ) =>
         this.inbox.recordOut(m.tenantId, {
           to: m.jid,
@@ -272,9 +317,28 @@ export class AiAgentService implements OnModuleInit {
           waId: res.ok ? (res.messageId ?? null) : null,
           ok: res.ok,
           error: res.ok ? null : (res.error ?? null),
+          ...extra,
         });
       let textDone = false;
-      if (r.image) {
+      // Cliente mandou áudio: a resposta vai em áudio (nota de voz). Link e menu numerado vão
+      // escritos (o link junto, logo depois do áudio); se a voz falhar, vai o texto de sempre.
+      if (heard?.voice && !r.image) {
+        const spoken = spokenText(r.text);
+        const voice = spoken ? await this.speak(m.tenantId, spoken.text) : null;
+        if (voice) {
+          const sent = await this.gateway.sendMedia(m.tenantId, m.jid, {
+            data: voice.ogg,
+            seconds: voice.seconds,
+          });
+          const mediaId = sent.ok
+            ? await this.inbox.saveOutMedia(m.tenantId, voice.ogg, voice.seconds)
+            : null;
+          await log(sent, 'audio', '', { mediaId, transcript: spoken!.text });
+          textDone = sent.ok && !spoken!.hasLink;
+          if (!sent.ok) this.logger.warn(`Áudio da IA não saiu (${m.tenantId}): ${sent.error}`);
+        }
+      }
+      if (r.image && !textDone) {
         const caption = r.text.length <= CAPTION_MAX ? r.text : undefined;
         const pic = await this.gateway.sendDocument(m.tenantId, m.jid, {
           data: r.image.data,
@@ -301,6 +365,54 @@ export class AiAgentService implements OnModuleInit {
       if (e instanceof WhatsAppUnavailableError)
         this.logger.warn(`WhatsApp desconectado; resposta da IA perdida (${m.tenantId})`);
       else throw e;
+    }
+  }
+
+  /**
+   * Ouve o áudio do cliente (transcrição pelo OpenRouter) quando a IA do WhatsApp está ligada com
+   * "Ouvir áudios". O texto fica na mensagem da caixa de conversas (a equipe lê) e vira a
+   * mensagem que a IA responde. `voice`: responder em áudio. Null = não ouviu (desligado, sem
+   * cota, áudio longo demais ou a transcrição falhou): fica como antes, sem resposta da IA.
+   */
+  private async listen(m: WhatsAppInbound, key: string) {
+    const audio = Buffer.from(m.media!.data, 'base64');
+    const format = audioFormat(audio);
+    if (!format || (m.media!.seconds ?? 0) > MAX_LISTEN_SECONDS) return null;
+    const ctx = { tenantId: m.tenantId, userId: null };
+    try {
+      const settings = await this.db.withTenant(ctx, (tx) => this.settingsIn(tx));
+      if (!settings.whatsappEnabled || !settings.listenAudio) return null;
+      const ai = await this.client(ctx);
+      const r = await ai.client.transcribe(LISTEN_MODEL, audio, format, { language: 'pt' });
+      await this.recordUsage(ctx, LISTEN_MODEL, audioUsage(r.usage), 'whatsapp_listen');
+      const text = r.text.replace(/\s+/g, ' ').trim().slice(0, 2000);
+      if (!text) return null;
+      await this.inbox.setTranscript(m.tenantId, key, m.id, text);
+      return { text, voice: settings.voiceReply };
+    } catch (e) {
+      this.logger.warn(`Áudio do cliente não foi ouvido (${m.tenantId}): ${(e as Error).message}`);
+      return null;
+    }
+  }
+
+  /** A resposta falada (nota de voz OGG/Opus), ou null se a voz falhou (vai em texto). */
+  private async speak(tenantId: string, text: string) {
+    const ctx = { tenantId, userId: null };
+    try {
+      const ai = await this.client(ctx);
+      const r = await ai.client.speech(VOICE_MODEL, text, {
+        voice: VOICE_NAME,
+        format: 'pcm',
+        instructions:
+          'Fale em português do Brasil, com voz simpática e natural de atendente de restaurante, ritmo tranquilo.',
+      });
+      const seconds = pcmSeconds(r.audio);
+      const ogg = pcmToVoiceNote(r.audio);
+      await this.recordUsage(ctx, VOICE_MODEL, voiceUsage(text, seconds), 'whatsapp_voice');
+      return { ogg, seconds: Math.max(1, Math.round(seconds)) };
+    } catch (e) {
+      this.logger.warn(`Resposta em áudio falhou (${tenantId}): ${(e as Error).message}`);
+      return null;
     }
   }
 
@@ -646,7 +758,7 @@ export class AiAgentService implements OnModuleInit {
     ctx: { tenantId: string; userId: string | null },
     model: string,
     usage: { promptTokens: number; completionTokens: number; costUsd: number },
-    source: 'whatsapp' | 'agent_test',
+    source: 'whatsapp' | 'agent_test' | 'whatsapp_listen' | 'whatsapp_voice',
   ) {
     await this.db.withCentral(ctx, (tx) =>
       recordAiUsage(tx, { userId: ctx.userId, model, usage, source }),

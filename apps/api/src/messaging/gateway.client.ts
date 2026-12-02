@@ -189,6 +189,30 @@ export class GatewayClient {
     return { ok: false, error: r.body.error ?? `HTTP ${r.http}` };
   }
 
+  /**
+   * Agenda do celular da loja (contatos que o WhatsApp sincroniza com o aparelho conectado). Com
+   * `sync`, o gateway pede a agenda inteira de novo ao WhatsApp antes de responder.
+   */
+  async contacts(
+    tenantId: string,
+    sync = false,
+  ): Promise<{ phone: string; name: string | null; jid: string }[]> {
+    const r = await this.call<{
+      contacts?: { phone: string; name: string | null; jid: string }[];
+      error?: string;
+    }>(tenantId, sync ? 'POST' : 'GET', '/contacts', undefined, sync ? 45_000 : 15_000);
+    if (r.http === 409) throw new WhatsAppUnavailableError(r.body.error ?? 'WhatsApp desconectado');
+    return Array.isArray(r.body.contacts) ? r.body.contacts : [];
+  }
+
+  /** Foto do perfil do contato (JPEG pequeno), ou null quando ele não tem ou esconde. */
+  async avatar(tenantId: string, to: string): Promise<Buffer | null> {
+    const r = await this.call<{ data?: string }>(tenantId, 'POST', '/avatar', dest(to), 20_000);
+    if (r.http !== 200 || typeof r.body.data !== 'string' || !r.body.data) return null;
+    const b = Buffer.from(r.body.data, 'base64');
+    return b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? b : null;
+  }
+
   /** Ações acessórias (digitando, lido, reação, online): falha não interrompe a conversa. */
   private async extra(tenantId: string, path: string, body: unknown) {
     const r = await this.call<{ ok?: boolean }>(tenantId, 'POST', path, body, 10_000);

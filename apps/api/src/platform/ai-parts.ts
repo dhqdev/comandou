@@ -10,7 +10,11 @@ export interface AiPartDef {
 }
 
 export const AI_PARTS: readonly AiPartDef[] = [
-  { key: 'whatsapp', label: 'IA do WhatsApp', sources: ['whatsapp', 'agent_test'] },
+  {
+    key: 'whatsapp',
+    label: 'IA do WhatsApp',
+    sources: ['whatsapp', 'agent_test', 'whatsapp_listen', 'whatsapp_voice'],
+  },
   { key: 'chat', label: 'Chat com a IA', sources: ['chat'] },
   { key: 'print', label: 'Modelo de impressão', sources: ['print_template'] },
   {
@@ -31,6 +35,8 @@ export const OTHER_PART: AiPartDef = { key: 'other', label: 'Outros', sources: [
 export const TENANT_SOURCE_LABEL: Record<string, string> = {
   whatsapp: 'Respostas no WhatsApp',
   agent_test: 'Teste do assistente do WhatsApp',
+  whatsapp_listen: 'Áudios ouvidos no WhatsApp',
+  whatsapp_voice: 'Respostas em áudio no WhatsApp',
   chat: 'Chat da equipe com a IA',
   print_template: 'IA do modelo de impressão',
   photo_tune: 'Melhorar a foto do item',

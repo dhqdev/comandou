@@ -1,6 +1,6 @@
 import { Inject, Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { z } from 'zod';
-import { CHAT_FALLBACK_MODEL, MODEL_NOTES } from '../chat/ai-models';
+import { CHAT_FALLBACK_MODEL, LISTEN_MODEL, MODEL_NOTES, VOICE_MODEL } from '../chat/ai-models';
 import { MONTH_START } from '../chat/ai-quota';
 import { listModels, ModelInfo, OpenRouterClient } from '../chat/openrouter';
 import { open, seal } from '../common/secret-box';
@@ -126,6 +126,8 @@ const SOURCE_LABEL: Record<string, string> = {
   menu_photo: 'Foto do cardápio',
   menu_place: 'Busca no Google Maps',
   agent_test: 'Teste do assistente do WhatsApp',
+  whatsapp_listen: 'Áudios ouvidos no WhatsApp',
+  whatsapp_voice: 'Respostas em áudio no WhatsApp',
   site_page: 'Página do restaurante',
   site_ia: 'Sites com IA (comandou.com)',
   criacao: 'Criação pelo site (cardápio, estoque e primeiros passos)',
@@ -162,6 +164,14 @@ const MODEL_ROLES = {
     label: 'Atendimento no WhatsApp',
     detail:
       'Perguntas livres e pedidos escritos no WhatsApp dos restaurantes (o menu numerado não gasta IA)',
+  },
+  listen: {
+    label: 'Ouvir áudios',
+    detail: 'Transcreve o áudio que o cliente manda no WhatsApp para a IA responder',
+  },
+  voice: {
+    label: 'Responder em áudio',
+    detail: 'Fala a resposta da IA no WhatsApp quando o cliente mandou áudio',
   },
   pipeline: { label: 'Esteira de chamados', detail: 'Agentes da triagem, do código e do PR' },
   sites: {
@@ -564,6 +574,8 @@ export class PlatformAiService {
       ['image', r.image_model],
       ['import', r.import_model],
       ['whatsapp', r.whatsapp_model],
+      ['listen', LISTEN_MODEL],
+      ['voice', VOICE_MODEL],
       ['pipeline', other.pipeline || r.model],
       ['sites', other.sites || ''],
     ];

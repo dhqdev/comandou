@@ -28,6 +28,20 @@ export const IMAGE_MODEL = 'openai/gpt-image-2';
  */
 export const IMPORT_MODEL = 'google/gemini-2.5-flash';
 
+/**
+ * Ouvir o áudio do cliente no WhatsApp (0.304): GPT-4o Mini Transcribe, US$ 1,25 / 5 por milhão
+ * (~US$ 0,003 por minuto de áudio), entende bem português falado e nota de voz em OGG/Opus.
+ */
+export const LISTEN_MODEL = 'openai/gpt-4o-mini-transcribe';
+
+/**
+ * Responder em áudio no WhatsApp (0.304): GPT-4o Mini TTS (~US$ 0,015 por minuto falado), voz
+ * natural em português e aceita o jeito de falar (`instructions`).
+ */
+export const VOICE_MODEL = 'openai/gpt-4o-mini-tts-2025-12-15';
+/** Voz da resposta em áudio (feminina, simpática; soa bem em português). */
+export const VOICE_NAME = 'coral';
+
 /** Modelos de reserva da conversa para o modelo escolhido (nenhum se já for a reserva). */
 export function chatFallbacks(model: string): string[] {
   return model === CHAT_FALLBACK_MODEL ? [] : [CHAT_FALLBACK_MODEL];
@@ -64,6 +78,18 @@ export const MODEL_NOTES: Record<
     name: 'GPT Image 2',
     priceNote: '~US$ 0,014 por foto',
     why: 'Refaz o fundo e cria a foto do item com boa qualidade pelo menor preço por imagem.',
+  },
+  [LISTEN_MODEL]: {
+    name: 'GPT-4o Mini Transcribe',
+    promptPerM: 1.25,
+    completionPerM: 5,
+    priceNote: '~US$ 0,003 por minuto de áudio',
+    why: 'Ouve o áudio que o cliente manda no WhatsApp para a IA responder; barato e bom em português.',
+  },
+  [VOICE_MODEL]: {
+    name: 'GPT-4o Mini TTS',
+    priceNote: '~US$ 0,015 por minuto falado',
+    why: 'Fala a resposta da IA em áudio quando o cliente mandou áudio, com voz natural.',
   },
   [IMPORT_MODEL]: {
     name: 'Gemini 2.5 Flash',

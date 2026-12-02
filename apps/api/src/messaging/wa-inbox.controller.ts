@@ -42,6 +42,7 @@ const Start = z.object({
   text: z.string().trim().min(1).max(4000),
 });
 const Ai = z.object({ paused: z.boolean() });
+const ContactsQuery = z.object({ q: z.string().trim().max(60).optional() });
 const Typing = z.object({ kind: z.enum(['typing', 'recording']).default('typing') });
 const UploadQuery = z.object({ seconds: z.coerce.number().min(0).max(3600).optional() });
 const Quick = z.object({
@@ -49,6 +50,7 @@ const Quick = z.object({
     .array(
       z.object({
         shortcut: z.string().trim().min(1).max(40),
+        title: z.string().trim().max(60).nullable().optional(),
         body: z.string().trim().min(1).max(1000),
       }),
     )
@@ -108,6 +110,60 @@ export class WaInboxController {
     @CurrentUser() u: AuthenticatedUser,
   ) {
     return this.inbox.chat(ctxOf(t, u), id);
+  }
+
+  /** Cliente da conversa: cadastro, quantos pedidos e o pedido do topo (status e itens). */
+  @Get('inbox/chats/:id/customer')
+  customer(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.inbox.customer(ctxOf(t, u), id);
+  }
+
+  /** Foto do perfil do cliente no WhatsApp (JPEG pequeno); 404 quando ele não tem ou esconde. */
+  @Get('inbox/chats/:id/avatar')
+  @Throttle({ default: { ttl: 60_000, limit: 240 } })
+  async avatar(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Res() res: Response,
+  ) {
+    const img = await this.inbox.avatar(ctxOf(t, u), id);
+    // Foto de cliente: só este navegador guarda, por algumas horas (o endereço muda com a foto).
+    res.setHeader('Cache-Control', 'private, max-age=21600');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (!img) {
+      res.status(404).json({ statusCode: 404, message: 'Sem foto' });
+      return;
+    }
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Content-Length', String(img.length));
+    res.end(img);
+  }
+
+  /** Agenda importada do celular da loja + clientes do Comandou, para começar uma conversa. */
+  @Get('inbox/contacts')
+  contacts(
+    @Query(new ZodPipe(ContactsQuery)) f: z.infer<typeof ContactsQuery>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.inbox.contacts(ctxOf(t, u), f);
+  }
+
+  /** Importa a agenda do celular da loja (o WhatsApp manda os contatos de novo). */
+  @Post('inbox/contacts/import')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 3 } })
+  importContacts(
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    return this.inbox.importContacts(ctxOf(t, u, req));
   }
 
   @Get('inbox/chats/:id/messages')

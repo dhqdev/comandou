@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -9,12 +10,14 @@ import {
 import { AuditService } from '../audit/audit.service';
 import type { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
+import { ENV, Env } from '../config/env';
 import { DatabaseService, Tx } from '../database/database.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { GatewayClient } from './gateway.client';
 import {
   chatKeyOf,
   cleanShortcut,
+  DEFAULT_QUICK_REPLIES,
   phoneOfJid,
   previewOf,
   sniffInboxMedia,
@@ -42,6 +45,39 @@ export interface InboxChat {
   aiPausedUntil: string | null;
   /** A própria IA chamou a equipe (a conversa precisa de alguém). */
   handoff: boolean;
+  /** Foto do perfil: true = tem (GET …/avatar), false = não tem ou esconde, null = ainda não sabe. */
+  hasAvatar: boolean | null;
+  avatarAt: string | null;
+}
+
+/** Pedido do cliente no topo da conversa (o em andamento, senão o último). */
+export interface ChatOrder {
+  id: string;
+  number: number;
+  status: string;
+  channel: string;
+  total: string;
+  paymentStatus: string;
+  createdAt: string;
+  items: { name: string; quantity: number }[];
+  itemCount: number;
+}
+
+/** Quem é o cliente da conversa, para o topo: cadastro, pedido e quantos já fez. */
+export interface ChatCustomer {
+  customerId: string | null;
+  name: string | null;
+  orders: number;
+  since: string | null;
+  order: ChatOrder | null;
+}
+
+/** Contato para começar uma conversa: agenda do celular da loja ou cliente do Comandou. */
+export interface InboxContact {
+  phone: string;
+  name: string | null;
+  source: 'agenda' | 'cliente';
+  chatId: string | null;
 }
 
 export interface InboxMessage {
@@ -55,6 +91,8 @@ export interface InboxMessage {
   createdAt: string;
   staffName: string | null;
   media: { url: string; mime: string; seconds: number | null } | null;
+  /** O que foi falado no áudio (a IA ouviu o cliente, ou o texto da resposta em áudio da IA). */
+  transcript: string | null;
 }
 
 /** O que saiu pelo WhatsApp da loja e entra na conversa (IA, aviso, equipe). */
@@ -73,6 +111,7 @@ export interface OutRecord {
   error?: string | null;
   staffUserId?: string | null;
   mediaId?: string | null;
+  transcript?: string | null;
 }
 
 const PAGE_CHATS = 40;
@@ -89,9 +128,16 @@ const CHAT_COLS = `c.id, c.chat_key AS "key", c.phone, c.name,
   c.last_at AS "lastAt", c.last_preview AS "lastPreview", c.last_author AS "lastAuthor", c.unread,
   COALESCE(a.paused_until > now(), false) AS "aiPaused",
   CASE WHEN a.paused_until > now() THEN a.paused_until END AS "aiPausedUntil",
-  COALESCE(a.paused_until > now() AND a.handoff_at IS NOT NULL, false) AS handoff`;
+  COALESCE(a.paused_until > now() AND a.handoff_at IS NOT NULL, false) AS handoff,
+  CASE WHEN av.chat_key IS NULL THEN NULL ELSE av.data IS NOT NULL END AS "hasAvatar",
+  av.fetched_at AS "avatarAt"`;
 
-const MSG_COLS = `m.id, m.direction, m.author, m.kind, m.body, m.status, m.error,
+/** Conversa com o que a lista e o topo mostram (IA da conversa e foto do perfil). */
+const CHAT_FROM = `wa_chats c
+  LEFT JOIN ai_customer_chats a ON a.phone = c.chat_key
+  LEFT JOIN wa_avatars av ON av.chat_key = c.chat_key`;
+
+const MSG_COLS = `m.id, m.direction, m.author, m.kind, m.body, m.status, m.error, m.transcript,
   m.created_at AS "createdAt", u.name AS "staffName",
   m.media_id AS "mediaId", md.mime, md.seconds`;
 
@@ -120,6 +166,7 @@ export class WaInboxService implements OnModuleInit {
   private readonly logger = new Logger('WaInbox');
 
   constructor(
+    @Inject(ENV) private readonly env: Env,
     private readonly db: DatabaseService,
     private readonly realtime: RealtimeService,
     private readonly inbound: WhatsAppInboundService,
@@ -164,6 +211,11 @@ export class WaInboxService implements OnModuleInit {
       return msg ? { chat, msg } : null;
     });
     if (r) this.notify(m.tenantId, r.chat, r.msg);
+    // Cliente chamou: a foto do perfil dele já aparece na lista (busca em segundo plano).
+    if (r && !m.fromMe)
+      void this.refreshAvatar(m.tenantId, key, m.jid, m.from ?? phoneOfJid(m.jid)).catch(
+        () => undefined,
+      );
   }
 
   /**
@@ -195,6 +247,7 @@ export class WaInboxService implements OnModuleInit {
           error: o.error ?? null,
           staffUserId: o.staffUserId ?? null,
           mediaId: o.mediaId ?? null,
+          transcript: o.transcript ?? null,
         });
         return msg ? { chat, msg } : null;
       });
@@ -273,14 +326,15 @@ export class WaInboxService implements OnModuleInit {
       mediaId: string | null;
       seconds?: number | null;
       at?: Date;
+      transcript?: string | null;
     },
   ) {
     const row = await one<{ id: string }>(
       tx,
       `INSERT INTO wa_messages
          (tenant_id, chat_id, direction, author, staff_user_id, kind, body, media_id, wa_id,
-          status, error, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, COALESCE($12, now()))
+          status, error, created_at, transcript)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, COALESCE($12, now()), $13)
        ON CONFLICT (chat_id, wa_id) WHERE wa_id IS NOT NULL DO NOTHING
        RETURNING id`,
       [
@@ -297,6 +351,7 @@ export class WaInboxService implements OnModuleInit {
         m.error?.slice(0, 300) ?? null,
         // A hora do WhatsApp só vale se não for do futuro (relógio do aparelho errado).
         m.at && m.at.getTime() <= Date.now() ? m.at : null,
+        m.transcript?.slice(0, 4000) || null,
       ],
     );
     if (!row) {
@@ -318,6 +373,42 @@ export class WaInboxService implements OnModuleInit {
     return row.id;
   }
 
+  /**
+   * A IA ouviu o áudio do cliente: a transcrição entra na mensagem (a equipe lê embaixo do áudio)
+   * e a prévia da lista mostra o que ele falou.
+   */
+  async setTranscript(tenantId: string, key: string, waId: string, text: string) {
+    try {
+      const r = await this.db.withTenant({ tenantId }, (tx) =>
+        one<{ id: string; chatId: string }>(
+          tx,
+          `UPDATE wa_messages m SET transcript = $3
+             FROM wa_chats c
+            WHERE c.chat_key = $1 AND m.chat_id = c.id AND m.wa_id = $2
+            RETURNING m.id, m.chat_id AS "chatId"`,
+          [key, waId.slice(0, 128), text.slice(0, 4000)],
+        ),
+      );
+      if (r)
+        this.realtime.publish(tenantId, { type: 'wa.message', chatId: r.chatId, messageId: r.id });
+    } catch (e) {
+      this.logger.warn(`transcrição ficou fora da conversa (${tenantId}): ${(e as Error).message}`);
+    }
+  }
+
+  /** Guarda o áudio que a IA mandou (para tocar na conversa). Null se não deu para guardar. */
+  async saveOutMedia(tenantId: string, data: Buffer, seconds: number) {
+    const mime = sniffInboxMedia(data);
+    if (!mime) return null;
+    try {
+      return await this.db.withTenant({ tenantId }, (tx) =>
+        this.saveMedia(tx, tenantId, data, mime, seconds),
+      );
+    } catch {
+      return null;
+    }
+  }
+
   private notify(tenantId: string, chatId: string, messageId: string) {
     this.realtime.publish(tenantId, { type: 'wa.message', chatId, messageId });
   }
@@ -336,13 +427,37 @@ export class WaInboxService implements OnModuleInit {
            LEFT JOIN ai_agent_settings a ON true`,
       ),
     );
+    const store = await this.store(ctx).catch(() => ({ name: null, url: null }));
     return {
       // A caixa precisa do WhatsApp pelo QR Code (a API oficial da Meta só manda modelos).
       available: !!s && s.provider === 'baileys' && this.gateway.configured,
       enabled: !!s?.enabled,
       ai: !!s?.ai,
       agentName: s?.agentName ?? null,
+      // {loja} e {link} das respostas rápidas.
+      storeName: store.name,
+      storeUrl: store.url,
     };
+  }
+
+  /** Nome da loja e o endereço do cardápio online (domínio próprio ou subdomínio). */
+  private store(ctx: { tenantId: string }) {
+    return this.db.withCentral(ctx, async (tx) => {
+      const t = await one<{ name: string; slug: string; host: string | null }>(
+        tx,
+        `SELECT t.name, t.slug,
+                (SELECT d.hostname::text FROM tenant_domains d
+                  WHERE d.tenant_id = t.id AND d.verified_at IS NOT NULL AND d.removed_at IS NULL
+                  ORDER BY d.verified_at DESC LIMIT 1) AS host
+           FROM tenants t WHERE t.id = $1`,
+        [ctx.tenantId],
+      );
+      if (!t) return { name: null, url: null };
+      const base = this.env.COMANDOU_BASE_DOMAIN;
+      const host = t.host ?? `${t.slug}.${base}`;
+      const scheme = base.endsWith('localhost') && !t.host ? 'http' : 'https';
+      return { name: t.name, url: `${scheme}://${host}/pedir` };
+    });
   }
 
   listChats(ctx: Ctx, f: { q?: string; before?: string; filter?: 'unread' | 'team' | 'ai' }) {
@@ -352,7 +467,7 @@ export class WaInboxService implements OnModuleInit {
       q<InboxChat>(
         tx,
         `SELECT ${CHAT_COLS}
-           FROM wa_chats c LEFT JOIN ai_customer_chats a ON a.phone = c.chat_key
+           FROM ${CHAT_FROM}
           WHERE ($1::text IS NULL OR lower(coalesce(c.name, '')) LIKE '%' || $1 || '%'
                  OR ($2::text IS NOT NULL AND coalesce(c.phone, c.chat_key) LIKE '%' || $2 || '%')
                  OR EXISTS (SELECT 1 FROM customers cu
@@ -378,12 +493,7 @@ export class WaInboxService implements OnModuleInit {
 
   async chat(ctx: Ctx, id: string) {
     const c = await this.db.withTenant(ctx, (tx) =>
-      one<InboxChat>(
-        tx,
-        `SELECT ${CHAT_COLS} FROM wa_chats c LEFT JOIN ai_customer_chats a ON a.phone = c.chat_key
-          WHERE c.id = $1`,
-        [id],
-      ),
+      one<InboxChat>(tx, `SELECT ${CHAT_COLS} FROM ${CHAT_FROM} WHERE c.id = $1`, [id]),
     );
     if (!c) throw new NotFoundException('Conversa não encontrada');
     return c;
@@ -659,23 +769,311 @@ export class WaInboxService implements OnModuleInit {
     }
   }
 
-  // ------------------------------------------------------------ respostas rápidas
+  // ------------------------------------------------------------ foto do perfil
 
-  quickReplies(ctx: Ctx) {
-    return this.db.withTenant(ctx, (tx) =>
-      q<{ id: string; shortcut: string; body: string }>(
+  /** Buscas de foto em andamento (a mesma conversa não pergunta duas vezes ao mesmo tempo). */
+  private readonly avatarLoads = new Map<string, Promise<Buffer | null>>();
+
+  /**
+   * Foto do perfil do cliente. Guardada: com foto, 3 dias; sem foto (ou escondida), 1 dia. Depois
+   * disso pergunta de novo ao WhatsApp. Sem WhatsApp conectado, fica a que já tinha.
+   */
+  async avatar(ctx: Ctx, chatId: string): Promise<Buffer | null> {
+    const c = await this.db.withTenant(ctx, (tx) =>
+      one<{ key: string; jid: string; phone: string | null }>(
         tx,
-        `SELECT id, shortcut, body FROM wa_quick_replies ORDER BY position, shortcut`,
+        `SELECT chat_key AS key, jid, phone FROM wa_chats WHERE id = $1`,
+        [chatId],
       ),
     );
+    if (!c) throw new NotFoundException('Conversa não encontrada');
+    return this.refreshAvatar(ctx.tenantId, c.key, c.jid, c.phone);
+  }
+
+  private refreshAvatar(
+    tenantId: string,
+    key: string,
+    jid: string,
+    phone: string | null,
+  ): Promise<Buffer | null> {
+    const id = `${tenantId}:${key}`;
+    const going = this.avatarLoads.get(id);
+    if (going) return going;
+    const p = (async () => {
+      const ctx = { tenantId };
+      const have = await this.db.withTenant(ctx, (tx) =>
+        one<{ data: Buffer | null; fresh: boolean }>(
+          tx,
+          `SELECT data, fetched_at > now() - CASE WHEN data IS NULL THEN interval '1 day'
+                                                  ELSE interval '3 days' END AS fresh
+             FROM wa_avatars WHERE chat_key = $1`,
+          [key],
+        ),
+      );
+      if (have?.fresh || !this.gateway.configured) return have?.data ?? null;
+      let data: Buffer | null;
+      try {
+        data = await this.gateway.avatar(tenantId, jid);
+      } catch {
+        return have?.data ?? null; // WhatsApp desconectado: fica a que já tinha
+      }
+      await this.db.withTenant(ctx, (tx) =>
+        q(
+          tx,
+          `INSERT INTO wa_avatars (tenant_id, chat_key, phone, data) VALUES ($1, $2, $3, $4)
+           ON CONFLICT (tenant_id, chat_key) DO UPDATE SET data = EXCLUDED.data,
+             phone = COALESCE(EXCLUDED.phone, wa_avatars.phone), fetched_at = now()`,
+          [tenantId, key, phone && /^[0-9]{8,20}$/.test(phone) ? phone : phoneOfJid(jid), data],
+        ),
+      );
+      // A lista e o topo da conversa trocam a inicial pela foto.
+      if ((data ? 1 : 0) !== (have?.data ? 1 : 0) || !have) {
+        const chat = await this.db.withTenant(ctx, (tx) =>
+          one<{ id: string }>(tx, `SELECT id FROM wa_chats WHERE chat_key = $1`, [key]),
+        );
+        if (chat) this.realtime.publish(tenantId, { type: 'wa.chat', chatId: chat.id });
+      }
+      return data;
+    })().finally(() => this.avatarLoads.delete(id));
+    this.avatarLoads.set(id, p);
+    return p;
+  }
+
+  // ------------------------------------------------------------ cliente e pedido
+
+  /**
+   * Quem é o cliente da conversa: o cadastro (pelo telefone), quantos pedidos já fez e o pedido
+   * do topo (o em andamento mais novo, senão o último dos 30 dias).
+   */
+  async customer(ctx: Ctx, chatId: string): Promise<ChatCustomer> {
+    return this.db.withTenant(ctx, async (tx) => {
+      const c = await one<{ phone: string | null }>(
+        tx,
+        `SELECT phone FROM wa_chats WHERE id = $1`,
+        [chatId],
+      );
+      if (!c) throw new NotFoundException('Conversa não encontrada');
+      if (!c.phone) return { customerId: null, name: null, orders: 0, since: null, order: null };
+      const who = await one<{
+        customerId: string | null;
+        name: string | null;
+        orders: number;
+        since: string | null;
+      }>(
+        tx,
+        `SELECT cu.id AS "customerId", cu.name,
+                (SELECT count(*)::int FROM orders o
+                  WHERE o.customer_phone IS NOT NULL AND o.status <> 'cancelled'
+                    AND app_phone_key(o.customer_phone) = app_phone_key($1)) AS orders,
+                cu.created_at AS since
+           FROM (SELECT 1) x
+           LEFT JOIN LATERAL (SELECT id, name, created_at FROM customers
+                               WHERE app_phone_key(phone) = app_phone_key($1)
+                               ORDER BY created_at LIMIT 1) cu ON true`,
+        [c.phone],
+      );
+      const order = await one<Omit<ChatOrder, 'items' | 'itemCount'>>(
+        tx,
+        `SELECT o.id, o.number, o.status, o.channel, o.total::text AS total,
+                o.payment_status AS "paymentStatus", o.created_at AS "createdAt"
+           FROM orders o
+          WHERE o.customer_phone IS NOT NULL AND o.created_at > now() - interval '30 days'
+            AND app_phone_key(o.customer_phone) = app_phone_key($1)
+          ORDER BY (o.status NOT IN ('completed', 'cancelled')) DESC, o.created_at DESC
+          LIMIT 1`,
+        [c.phone],
+      );
+      let full: ChatOrder | null = null;
+      if (order) {
+        const items = await q<{ name: string; quantity: number }>(
+          tx,
+          `SELECT name, quantity::float AS quantity FROM order_items
+            WHERE order_id = $1 AND status <> 'cancelled' ORDER BY created_at, id`,
+          [order.id],
+        );
+        full = {
+          ...order,
+          number: Number(order.number),
+          items: items.slice(0, 4),
+          itemCount: items.length,
+        };
+      }
+      return {
+        customerId: who?.customerId ?? null,
+        name: who?.name ?? null,
+        orders: who?.orders ?? 0,
+        since: who?.since ?? null,
+        order: full,
+      };
+    });
+  }
+
+  // ------------------------------------------------------------ contatos
+
+  /**
+   * Importa a agenda do celular da loja (o WhatsApp manda a agenda inteira de novo ao aparelho
+   * conectado). Devolve quantos contatos com número ficaram guardados.
+   */
+  async importContacts(ctx: Ctx) {
+    const st = await this.state(ctx);
+    if (!st.available)
+      throw new ConflictException('Conecte o WhatsApp pelo QR Code para importar os contatos');
+    let list: Awaited<ReturnType<GatewayClient['contacts']>>;
+    try {
+      list = await this.gateway.contacts(ctx.tenantId, true);
+    } catch (e) {
+      if (e instanceof WhatsAppUnavailableError)
+        throw new ConflictException('WhatsApp desconectado: reconecte para importar os contatos');
+      throw e;
+    }
+    const clean = list
+      .filter(
+        (c) =>
+          /^[0-9]{8,20}$/.test(c.phone) && /^[0-9]{5,20}@(s\.whatsapp\.net|lid)$/.test(c.jid ?? ''),
+      )
+      .slice(0, 5000);
+    const before = await this.db.withTenant(ctx, async (tx) => {
+      const n = await one<{ n: number }>(tx, `SELECT count(*)::int AS n FROM wa_contacts`);
+      for (let i = 0; i < clean.length; i += 500) {
+        const part = clean.slice(i, i + 500);
+        await q(
+          tx,
+          `INSERT INTO wa_contacts (tenant_id, phone, name, jid)
+           SELECT $1, x.phone, NULLIF(left(x.name, 100), ''), x.jid
+             FROM unnest($2::text[], $3::text[], $4::text[]) AS x(phone, name, jid)
+           ON CONFLICT (tenant_id, phone) DO UPDATE
+             SET name = COALESCE(EXCLUDED.name, wa_contacts.name), jid = EXCLUDED.jid,
+                 imported_at = now()`,
+          [
+            ctx.tenantId,
+            part.map((c) => c.phone),
+            part.map((c) => c.name?.trim() ?? ''),
+            part.map((c) => c.jid),
+          ],
+        );
+      }
+      await q(
+        tx,
+        `INSERT INTO wa_inbox_settings (tenant_id, contacts_at) VALUES ($1, now())
+         ON CONFLICT (tenant_id) DO UPDATE SET contacts_at = now()`,
+        [ctx.tenantId],
+      );
+      await this.audit.record(tx, {
+        tenantId: ctx.tenantId,
+        actorUserId: ctx.userId,
+        action: 'messaging.contacts_imported',
+        entity: 'wa_contacts',
+        entityId: ctx.tenantId,
+        data: { count: clean.length },
+        ip: ctx.ip,
+      });
+      return n?.n ?? 0;
+    });
+    const total = await this.db.withTenant(ctx, (tx) =>
+      one<{ n: number }>(tx, `SELECT count(*)::int AS n FROM wa_contacts`),
+    );
+    return {
+      found: clean.length,
+      added: Math.max(0, (total?.n ?? 0) - before),
+      total: total?.n ?? 0,
+    };
+  }
+
+  /**
+   * Contatos para começar uma conversa: a agenda importada do celular e os clientes cadastrados
+   * no Comandou (sem repetir o mesmo número). Quem já tem conversa vem com o `chatId`.
+   */
+  async contacts(ctx: Ctx, f: { q?: string }) {
+    const term =
+      f.q
+        ?.trim()
+        .toLowerCase()
+        .replace(/[%_\\]/g, '') || null;
+    const digits = term?.replace(/\D/g, '') || null;
+    return this.db.withTenant(ctx, async (tx) => {
+      const rows = await q<InboxContact>(
+        tx,
+        `WITH people AS (
+           SELECT phone, name, 'agenda'::text AS source, 1 AS rank FROM wa_contacts
+           UNION ALL
+           SELECT regexp_replace(phone, '[^0-9]', '', 'g'), name, 'cliente', 2 FROM customers
+            WHERE phone IS NOT NULL AND length(regexp_replace(phone, '[^0-9]', '', 'g')) >= 10
+         ), one_each AS (
+           SELECT DISTINCT ON (app_phone_key(phone)) phone, name, source
+             FROM people
+            WHERE ($1::text IS NULL OR lower(coalesce(name, '')) LIKE '%' || $1 || '%'
+                   OR ($2::text IS NOT NULL AND phone LIKE '%' || $2 || '%'))
+            ORDER BY app_phone_key(phone), rank, name NULLS LAST
+         )
+         SELECT p.phone, p.name, p.source,
+                (SELECT c.id FROM wa_chats c
+                  WHERE c.phone IS NOT NULL AND app_phone_key(c.phone) = app_phone_key(p.phone)
+                  ORDER BY c.last_at DESC LIMIT 1) AS "chatId"
+           FROM one_each p
+          ORDER BY p.name IS NULL, lower(p.name), p.phone
+          LIMIT 300`,
+        [term, digits && digits.length >= 3 ? digits : null],
+      );
+      const meta = await one<{ total: number; at: string | null }>(
+        tx,
+        `SELECT (SELECT count(*)::int FROM wa_contacts) AS total,
+                (SELECT contacts_at FROM wa_inbox_settings) AS at`,
+      );
+      return { contacts: rows, imported: meta?.total ?? 0, importedAt: meta?.at ?? null };
+    });
+  }
+
+  // ------------------------------------------------------------ respostas rápidas
+
+  /**
+   * Respostas rápidas da loja. Na primeira vez, entram as prontas do Comandou (as que a loja já
+   * tinha ficam; atalho repetido não entra). Apagar todas depois não traz as prontas de volta.
+   */
+  async quickReplies(ctx: Ctx) {
+    return this.db.withTenant(ctx, async (tx) => {
+      const seeded = await one<{ quickSeeded: boolean }>(
+        tx,
+        `SELECT quick_seeded AS "quickSeeded" FROM wa_inbox_settings`,
+      );
+      if (!seeded?.quickSeeded) {
+        const base = await one<{ n: number }>(
+          tx,
+          `SELECT COALESCE(max(position) + 1, 0)::int AS n FROM wa_quick_replies`,
+        );
+        for (const [i, r] of DEFAULT_QUICK_REPLIES.entries())
+          await q(
+            tx,
+            `INSERT INTO wa_quick_replies (tenant_id, shortcut, title, body, position)
+             VALUES ($1, $2, $3, $4, $5) ON CONFLICT (tenant_id, shortcut) DO NOTHING`,
+            [ctx.tenantId, r.shortcut, r.title, r.body, (base?.n ?? 0) + i],
+          );
+        await q(
+          tx,
+          `INSERT INTO wa_inbox_settings (tenant_id, quick_seeded) VALUES ($1, true)
+           ON CONFLICT (tenant_id) DO UPDATE SET quick_seeded = true`,
+          [ctx.tenantId],
+        );
+      }
+      return q<{ id: string; shortcut: string; title: string | null; body: string }>(
+        tx,
+        `SELECT id, shortcut, title, body FROM wa_quick_replies ORDER BY position, shortcut`,
+      );
+    });
   }
 
   /** Troca a lista inteira (a tela edita tudo de uma vez). */
-  async saveQuickReplies(ctx: Ctx, list: { shortcut: string; body: string }[]) {
+  async saveQuickReplies(
+    ctx: Ctx,
+    list: { shortcut: string; title?: string | null; body: string }[],
+  ) {
     const seen = new Set<string>();
     const clean = list
-      .map((r) => ({ shortcut: cleanShortcut(r.shortcut), body: r.body.trim().slice(0, 1000) }))
-      .filter((r): r is { shortcut: string; body: string } => {
+      .map((r) => ({
+        shortcut: cleanShortcut(r.shortcut),
+        title: r.title?.trim().slice(0, 60) || null,
+        body: r.body.trim().slice(0, 1000),
+      }))
+      .filter((r): r is { shortcut: string; title: string | null; body: string } => {
         if (!r.shortcut || !r.body || seen.has(r.shortcut)) return false;
         seen.add(r.shortcut);
         return true;
@@ -686,9 +1084,17 @@ export class WaInboxService implements OnModuleInit {
       for (const [i, r] of clean.entries())
         await q(
           tx,
-          `INSERT INTO wa_quick_replies (tenant_id, shortcut, body, position) VALUES ($1,$2,$3,$4)`,
-          [ctx.tenantId, r.shortcut, r.body, i],
+          `INSERT INTO wa_quick_replies (tenant_id, shortcut, title, body, position)
+           VALUES ($1,$2,$3,$4,$5)`,
+          [ctx.tenantId, r.shortcut, r.title, r.body, i],
         );
+      // Salvou a lista: as prontas não entram mais sozinhas (nem depois de apagar todas).
+      await q(
+        tx,
+        `INSERT INTO wa_inbox_settings (tenant_id, quick_seeded) VALUES ($1, true)
+         ON CONFLICT (tenant_id) DO UPDATE SET quick_seeded = true`,
+        [ctx.tenantId],
+      );
       await this.audit.record(tx, {
         tenantId: ctx.tenantId,
         actorUserId: ctx.userId,

@@ -53,6 +53,8 @@ export interface ChatMessage {
   tag?: string | null;
   /** Saiu do servidor mas o WhatsApp recusou (o motivo aparece embaixo do balão). */
   failed?: string | null;
+  /** O que foi dito no áudio (a IA ouviu ou falou), embaixo do balão para a equipe ler. */
+  transcript?: string | null;
 }
 
 /** Arquivo pronto para subir: a foto já reduzida (WebP) ou o vídeo como veio. */

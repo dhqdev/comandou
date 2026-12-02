@@ -156,3 +156,18 @@ test('telas da etapa 5 não geram rolagem horizontal', async ({ page }) => {
   await login(page);
   await expectNoHorizontalScroll(page, ['/nota-fiscal', '/whatsapp']);
 });
+
+test('WhatsApp › Conversas cabe na tela, sem rolagem de fora', async ({ page }) => {
+  await login(page);
+  await page.goto('/whatsapp');
+  await expect(page.locator('.wab')).toBeVisible();
+  // Só a lista e as mensagens rolam por dentro (pedido do David, 0.304).
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const p = document.querySelector('.cm-frame__panel')!;
+        return p.scrollHeight - p.clientHeight;
+      }),
+    )
+    .toBeLessThanOrEqual(1);
+});

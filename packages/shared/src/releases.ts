@@ -20,6 +20,47 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.304.0',
+    date: '2026-12-02',
+    title: 'WhatsApp: a IA ouve e responde em áudio',
+    summary:
+      'A IA entende os áudios dos clientes e responde falando. A conversa mostra a foto do cliente e o pedido dele no topo, dá para importar os contatos do celular, e as respostas rápidas ganharam modelos prontos.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'A IA ouve os áudios do cliente e responde em áudio, como nota de voz do WhatsApp. O que foi dito aparece escrito embaixo do áudio. Liga e desliga em Assistente de IA › Áudio.',
+      },
+      {
+        tag: 'novo',
+        text: 'Foto do perfil do WhatsApp do cliente na lista, no topo da conversa e nos áudios (quando o cliente não esconde a foto).',
+      },
+      {
+        tag: 'novo',
+        text: 'Pedido do cliente no topo da conversa: a situação com cor, os itens, o canal e o total. Tocar abre o pedido.',
+      },
+      {
+        tag: 'novo',
+        text: 'Contatos: importe a agenda do celular da loja e comece uma conversa com qualquer número, junto com os clientes do Comandou.',
+      },
+      {
+        tag: 'novo',
+        text: 'Respostas rápidas prontas (boas-vindas, cardápio, pedido saiu, Pix…) com nome, atalho e {cliente}, {loja} e {link} trocados na hora. A tela mostra como o cliente recebe.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Barra de envio numa pílula só e áudio no jeito do WhatsApp, com a bolinha que anda pela onda e a velocidade.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'A tela do WhatsApp cabe inteira na janela em qualquer aparelho: só a lista e as mensagens rolam.',
+      },
+      {
+        tag: 'segurança',
+        text: 'A agenda importada fica cifrada no serviço do WhatsApp, e apagar o cliente pela LGPD apaga também a foto e o contato dele.',
+      },
+    ],
+  },
+  {
     version: '0.303.1',
     date: '2026-12-02',
     title: 'WhatsApp: QR Code sem o erro 405',

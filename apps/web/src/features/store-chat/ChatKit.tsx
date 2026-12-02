@@ -145,9 +145,11 @@ export function MediaViewer({
 function Media({
   m,
   onOpen,
+  face,
 }: {
   m: ChatMessage;
   onOpen(item: { kind: 'image' | 'video'; url: string }): void;
+  face?: ReactNode;
 }) {
   const url = m.localUrl ?? m.file?.url;
   const kind = m.file?.kind ?? (m.localUrl ? (m.fileGone ?? 'image') : null);
@@ -165,6 +167,7 @@ function Media({
         url={url}
         seconds={m.file?.seconds ?? m.localSeconds}
         mine={m.sender !== 'customer'}
+        face={face}
       />
     );
   const ratio =
@@ -220,6 +223,8 @@ export interface ThreadProps {
   onTicket?(t: ChatTicket): void;
   /** Mostra a formatação do WhatsApp (*negrito*, _itálico_, ~riscado~), como o cliente vê. */
   whatsappFormat?: boolean;
+  /** Foto (ou iniciais) ao lado do áudio, como no WhatsApp. Sem ela, um microfone. */
+  audioFace?(m: ChatMessage): ReactNode;
   /**
    * Chave estável de cada mensagem: a enviada agora continua com a chave de quando estava indo
    * (o balão não some e volta quando o servidor responde, e o efeito de envio roda uma vez só).
@@ -267,6 +272,7 @@ function Thread({
   empty,
   onTicket,
   whatsappFormat,
+  audioFace,
   keyOf = (m) => m.id,
 }: ThreadProps) {
   const box = useRef<HTMLDivElement>(null);
@@ -488,7 +494,8 @@ function Thread({
                       {who}
                     </span>
                   )}
-                  {hasMedia && <Media m={m} onOpen={setViewer} />}
+                  {hasMedia && <Media m={m} onOpen={setViewer} face={audioFace?.(m)} />}
+                  {m.transcript && <Transcript text={m.transcript} />}
                   {m.orderNumber && (
                     <button
                       type="button"
@@ -559,6 +566,25 @@ function Thread({
 }
 
 /** Cartão do chamado dentro da mensagem: número, título e em que pé está. */
+/** O que foi dito no áudio: três linhas, e tocar mostra tudo. */
+function Transcript({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 160;
+  return (
+    <button
+      type="button"
+      className="scx-transcript"
+      data-open={open || undefined}
+      aria-expanded={long ? open : undefined}
+      disabled={!long}
+      onClick={() => setOpen((o) => !o)}
+    >
+      <span className="scx-transcript__label">Transcrição</span>
+      <span className="scx-transcript__text">{text}</span>
+    </button>
+  );
+}
+
 function TicketCard({ t, onOpen }: { t: ChatTicket; onOpen?(): void }) {
   const inner = (
     <>
@@ -718,6 +744,8 @@ export interface ChatPaneProps extends Omit<ThreadProps, 'onRetry'> {
   quickReplies?: (string | QuickReply)[];
   /** Botão "Editar respostas rápidas" no fim da lista. */
   onEditQuickReplies?(): void;
+  /** Troca as variáveis da resposta rápida ({cliente}, {loja}, {link}) antes de ir ao campo. */
+  fillQuick?(body: string): string;
   /** Botão de gravar áudio (nota de voz) quando o campo está vazio. */
   voice?: boolean;
   /** Foto e vídeo, ou só foto (WhatsApp da loja: só foto). */
@@ -747,6 +775,8 @@ export interface ChatPaneProps extends Omit<ThreadProps, 'onRetry'> {
 
 export interface QuickReply {
   shortcut: string | null;
+  /** Nome curto que aparece na lista (ex.: "Chave Pix"). */
+  title?: string | null;
   body: string;
 }
 
@@ -763,6 +793,7 @@ export function ChatPane(props: ChatPaneProps) {
     placeholder = 'Escreva uma mensagem',
     quickReplies,
     onEditQuickReplies,
+    fillQuick,
     voice = false,
     allowVideo = true,
     imageType,
@@ -977,13 +1008,14 @@ export function ChatPane(props: ChatPaneProps) {
   }
 
   function applyQuick(q: QuickReply) {
-    setText(q.body);
+    const body = (fillQuick ? fillQuick(q.body) : q.body).slice(0, 2000);
+    setText(body);
     setPanel(null);
     requestAnimationFrame(() => {
       const el = input.current;
       if (!el) return;
       el.focus();
-      el.selectionStart = el.selectionEnd = q.body.length;
+      el.selectionStart = el.selectionEnd = body.length;
     });
   }
 
@@ -1221,7 +1253,10 @@ export function ChatPane(props: ChatPaneProps) {
                     data-slash={q.shortcut ? '' : undefined}
                     onClick={() => applyQuick(q)}
                   >
-                    {q.shortcut && <b className="scx-quick__key">/{q.shortcut}</b>}
+                    <span className="scx-quick__head">
+                      {q.title && <strong className="scx-quick__title">{q.title}</strong>}
+                      {q.shortcut && <b className="scx-quick__key">/{q.shortcut}</b>}
+                    </span>
                     <span className="scx-quick__body">{q.body}</span>
                   </button>
                 ))}

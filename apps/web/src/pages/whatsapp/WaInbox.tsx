@@ -1,21 +1,21 @@
+import { fillQuickReply } from '@comandou/shared';
 import {
   ArrowLeft,
+  BookUser,
   Bot,
   Hand,
   MessageCirclePlus,
   MessageSquareText,
   Phone,
-  Plus,
   Search,
   Sparkles,
-  Trash2,
   UserRound,
+  Zap,
 } from 'lucide-react';
-import { CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { useAuth } from '../../app/auth';
-import { Alert, Button, Modal, Skeleton, TextField, useToast } from '../../design-system';
-import { avatarColors } from '../../features/chat/util';
+import { useAuth, useCan } from '../../app/auth';
+import { Alert, Button, Skeleton, useToast } from '../../design-system';
 import {
   ChatMessage,
   ChatPane,
@@ -26,8 +26,16 @@ import { SlideTabs } from '../../features/ui/SlideTabs';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
 import { playSound } from '../../lib/sounds';
-import { phoneText } from './WhatsAppPage';
+import { WaAvatar } from './wa-avatar';
+import { ContactsModal, NewChatModal } from './wa-contacts';
+import { OrderStrip, type ChatCustomer } from './wa-order';
+import { QuickRepliesModal } from './wa-quick';
+import { phoneText } from './wa-util';
 import './wa-inbox.css';
+
+const OrderDetailModal = lazy(() =>
+  import('../../features/orders/OrderDetailModal').then((m) => ({ default: m.OrderDetailModal })),
+);
 
 /* ------------------------------------------------------------------ tipos da API */
 
@@ -37,6 +45,9 @@ export interface InboxState {
   enabled: boolean;
   ai: boolean;
   agentName: string | null;
+  /** Nome e link do cardápio da loja: {loja} e {link} das respostas rápidas. */
+  storeName?: string | null;
+  storeUrl?: string | null;
 }
 interface InboxChat {
   id: string;
@@ -51,6 +62,8 @@ interface InboxChat {
   aiPaused: boolean;
   aiPausedUntil: string | null;
   handoff: boolean;
+  hasAvatar?: boolean | null;
+  avatarAt?: string | null;
 }
 interface InboxMessage {
   id: string;
@@ -63,6 +76,7 @@ interface InboxMessage {
   createdAt: string;
   staffName: string | null;
   media: { url: string; mime: string; seconds: number | null } | null;
+  transcript?: string | null;
 }
 
 type Filter = 'all' | 'unread' | 'team' | 'ai';
@@ -71,16 +85,6 @@ type Filter = 'all' | 'unread' | 'team' | 'ai';
 
 const displayName = (c: InboxChat) =>
   c.customerName || c.name || (c.phone ? phoneText(c.phone) : 'Contato do WhatsApp');
-
-function initials(name: string) {
-  const w = name
-    .replace(/[^\p{L}\p{N} ]/gu, '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (!w.length) return '#';
-  return (w[0]![0]! + (w.length > 1 ? w[w.length - 1]![0]! : '')).toUpperCase();
-}
 
 /** "14:32", "Ontem", "seg.", "12/11" (lista de conversas, como no WhatsApp). */
 function when(iso: string) {
@@ -163,6 +167,7 @@ export function toChat(m: InboxMessage, agentName: string | null): ChatMessage {
             ? 'Pelo celular da loja'
             : null,
     failed: m.status === 'failed' ? m.error || 'o WhatsApp não confirmou' : null,
+    transcript: m.transcript ?? null,
   };
 }
 
@@ -193,6 +198,26 @@ function Conversation({
   changed.current = onChanged;
   const loaded = useRef(false);
   const agent = state.agentName;
+  const head = useRef<HTMLElement>(null);
+  const canOrders = useCan('orders:read');
+  const [customer, setCustomer] = useState<ChatCustomer | null>(null);
+  const [orderId, setOrderId] = useState<string | null>(null);
+
+  // Cliente e pedido do topo: na abertura, e de novo quando um pedido muda (o cliente acabou de
+  // pedir, a cozinha mudou a situação).
+  const loadCustomer = useCallback(
+    () =>
+      void api<ChatCustomer>(`/messaging/inbox/chats/${id}/customer`)
+        .then(setCustomer)
+        .catch(() => undefined),
+    [id],
+  );
+  useEffect(() => {
+    setCustomer(null);
+    loadCustomer();
+  }, [loadCustomer]);
+  const orderTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(orderTimer.current), []);
 
   const markRead = useCallback(() => {
     if (document.visibilityState !== 'visible') return;
@@ -245,9 +270,22 @@ function Conversation({
           })
           .catch(() => undefined);
       else if (e.type === 'wa.chat' && e.chatId === id) void loadChat().catch(() => undefined);
+      else if (e.type === 'order.changed') {
+        window.clearTimeout(orderTimer.current);
+        orderTimer.current = window.setTimeout(loadCustomer, 800);
+      }
     },
-    () => void load(),
+    () => {
+      void load();
+      loadCustomer();
+    },
   );
+
+  // Abriu a conversa: o topo (quem é o cliente e o pedido) fica à vista, mesmo em tela baixa.
+  const ready = !!chat && !!messages;
+  useEffect(() => {
+    if (ready) head.current?.scrollIntoView({ block: 'nearest' });
+  }, [ready]);
 
   useEffect(() => {
     const onVis = () => document.visibilityState === 'visible' && void load();
@@ -285,71 +323,96 @@ function Conversation({
       </div>
     );
   const name = displayName(chat);
-  const [bg, fg] = avatarColors(chat.key);
   const until = chat.aiPausedUntil ? new Date(chat.aiPausedUntil) : null;
   const soon = until && until.getTime() - Date.now() < 24 * 3_600_000;
+  const face = (
+    <WaAvatar
+      chatId={chat.id}
+      seed={chat.key}
+      name={name}
+      hasAvatar={chat.hasAvatar}
+      avatarAt={chat.avatarAt}
+    />
+  );
   return (
     <div className="wab__conv">
-      <header className="wab__head">
-        <button type="button" className="wab__back" aria-label="Voltar" onClick={onBack}>
-          <ArrowLeft size={20} />
-        </button>
-        <span
-          className="wab__avatar"
-          style={{ background: bg, color: fg } as CSSProperties}
-          aria-hidden
-        >
-          {initials(name)}
-        </span>
-        <div className="wab__who">
-          <strong>{name}</strong>
-          <small>
-            {chat.phone && (
-              <a href={`tel:+${chat.phone}`} title="Ligar">
-                <Phone size={12} aria-hidden /> {phoneText(chat.phone)}
-              </a>
-            )}
-            {state.ai &&
-              (chat.aiPaused ? (
-                <span className="wab__state" data-tone={chat.handoff ? 'alert' : 'team'}>
-                  <UserRound size={12} aria-hidden />
-                  {chat.handoff ? 'A IA chamou a equipe' : 'Com a equipe'}
-                  {until &&
-                    ` até ${soon ? hm(until.toISOString()) : until.toLocaleDateString('pt-BR')}`}
+      <header className="wab__head" ref={head}>
+        <div className="wab__head-row">
+          <button type="button" className="wab__back" aria-label="Voltar" onClick={onBack}>
+            <ArrowLeft size={20} />
+          </button>
+          <WaAvatar
+            chatId={chat.id}
+            seed={chat.key}
+            name={name}
+            hasAvatar={chat.hasAvatar}
+            avatarAt={chat.avatarAt}
+            size={42}
+          />
+          <div className="wab__who">
+            <strong>{name}</strong>
+            <small>
+              {chat.phone && (
+                <a href={`tel:+${chat.phone}`} title="Ligar">
+                  <Phone size={12} aria-hidden /> {phoneText(chat.phone)}
+                </a>
+              )}
+              {customer?.customerId && (
+                <span className="wab__fact" title="Pedidos deste número">
+                  {customer.orders === 0
+                    ? 'Cliente sem pedidos'
+                    : customer.orders === 1
+                      ? '1 pedido'
+                      : `${customer.orders} pedidos`}
                 </span>
-              ) : (
-                <span className="wab__state" data-tone="ai">
-                  <Sparkles size={12} aria-hidden /> {agent || 'IA'} atendendo
-                </span>
-              ))}
-          </small>
-        </div>
-        {state.ai && (
-          <div className="wab__actions">
-            {chat.aiPaused ? (
-              <Button
-                variant="secondary"
-                loading={busy}
-                aria-label="Devolver para a IA"
-                title="Devolver para a IA"
-                onClick={() => void setAi(false)}
-              >
-                <Bot size={16} />
-                <span className="wab__btn-text">Devolver para a IA</span>
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                loading={busy}
-                aria-label="Assumir conversa"
-                title="Assumir conversa (a IA fica quieta)"
-                onClick={() => void setAi(true)}
-              >
-                <Hand size={16} />
-                <span className="wab__btn-text">Assumir conversa</span>
-              </Button>
-            )}
+              )}
+              {state.ai &&
+                (chat.aiPaused ? (
+                  <span className="wab__state" data-tone={chat.handoff ? 'alert' : 'team'}>
+                    <UserRound size={12} aria-hidden />
+                    {chat.handoff ? 'A IA chamou a equipe' : 'Com a equipe'}
+                    {until &&
+                      ` até ${soon ? hm(until.toISOString()) : until.toLocaleDateString('pt-BR')}`}
+                  </span>
+                ) : (
+                  <span className="wab__state" data-tone="ai">
+                    <Sparkles size={12} aria-hidden /> {agent || 'IA'} atendendo
+                  </span>
+                ))}
+            </small>
           </div>
+          {state.ai && (
+            <div className="wab__actions">
+              {chat.aiPaused ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={busy}
+                  aria-label="Devolver para a IA"
+                  title="Devolver para a IA"
+                  onClick={() => void setAi(false)}
+                >
+                  <Bot size={16} />
+                  <span className="wab__btn-text">Devolver para a IA</span>
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={busy}
+                  aria-label="Assumir conversa"
+                  title="Assumir conversa (a IA fica quieta)"
+                  onClick={() => void setAi(true)}
+                >
+                  <Hand size={16} />
+                  <span className="wab__btn-text">Assumir conversa</span>
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+        {customer?.order && (
+          <OrderStrip order={customer.order} onOpen={canOrders ? setOrderId : undefined} />
         )}
       </header>
       <ChatPane
@@ -365,6 +428,14 @@ function Conversation({
         imageType="image/jpeg"
         quickReplies={quick}
         onEditQuickReplies={onEditQuick}
+        fillQuick={(b) =>
+          fillQuickReply(b, {
+            cliente: customer?.name || chat.customerName || chat.name,
+            loja: state.storeName,
+            link: state.storeUrl,
+          })
+        }
+        audioFace={(m) => (m.sender === 'customer' ? face : undefined)}
         myName={myName}
         disabled={!state.available || !state.enabled}
         disabledHint={
@@ -414,194 +485,12 @@ function Conversation({
         placeholder="Mensagem"
         empty={<p className="wab__hint">Nenhuma mensagem ainda.</p>}
       />
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ respostas rápidas */
-
-function QuickRepliesModal({
-  open,
-  list,
-  onClose,
-  onSaved,
-}: {
-  open: boolean;
-  list: QuickReply[];
-  onClose(): void;
-  onSaved(l: QuickReply[]): void;
-}) {
-  const toast = useToast();
-  const [rows, setRows] = useState<{ shortcut: string; body: string }[]>([]);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (open)
-      setRows(
-        list.length
-          ? list.map((q) => ({ shortcut: q.shortcut ?? '', body: q.body }))
-          : [
-              { shortcut: 'pix', body: 'Nossa chave Pix é ' },
-              { shortcut: 'horario', body: 'Abrimos de terça a domingo, das 18h às 23h.' },
-            ],
-      );
-  }, [open, list]);
-  async function save() {
-    setBusy(true);
-    try {
-      const saved = await api<{ shortcut: string; body: string }[]>('/messaging/quick-replies', {
-        method: 'PUT',
-        json: { replies: rows.filter((r) => r.shortcut.trim() && r.body.trim()) },
-      });
-      onSaved(saved);
-      toast('Respostas rápidas salvas', 'success');
-      onClose();
-    } catch (e) {
-      toast((e as Error).message, 'danger');
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Respostas rápidas"
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button loading={busy} onClick={() => void save()}>
-            Salvar
-          </Button>
-        </>
-      }
-    >
-      <p className="wab__modal-hint">
-        Na conversa, toque no raio ou digite <b>/</b> e o atalho (ex.: <b>/pix</b>) para usar.
-      </p>
-      <ul className="wab-quick">
-        {rows.map((r, i) => (
-          <li key={i} className="wab-quick__row">
-            <TextField
-              label="Atalho"
-              value={r.shortcut}
-              maxLength={24}
-              placeholder="pix"
-              onChange={(e) =>
-                setRows((x) => x.map((y, k) => (k === i ? { ...y, shortcut: e.target.value } : y)))
-              }
-            />
-            <label className="cm-field wab-quick__body">
-              <span className="cm-label">Mensagem</span>
-              <textarea
-                className="cm-input"
-                rows={2}
-                maxLength={1000}
-                value={r.body}
-                onChange={(e) =>
-                  setRows((x) => x.map((y, k) => (k === i ? { ...y, body: e.target.value } : y)))
-                }
-              />
-            </label>
-            <button
-              type="button"
-              className="wab-quick__del"
-              aria-label="Tirar esta resposta"
-              onClick={() => setRows((x) => x.filter((_, k) => k !== i))}
-            >
-              <Trash2 size={16} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {rows.length < 50 && (
-        <Button variant="ghost" onClick={() => setRows((x) => [...x, { shortcut: '', body: '' }])}>
-          <Plus size={16} /> Nova resposta
-        </Button>
+      {orderId && (
+        <Suspense fallback={null}>
+          <OrderDetailModal orderId={orderId} onClose={() => setOrderId(null)} />
+        </Suspense>
       )}
-    </Modal>
-  );
-}
-
-/* ------------------------------------------------------------------ conversa nova */
-
-function NewChatModal({
-  open,
-  onClose,
-  onStarted,
-}: {
-  open: boolean;
-  onClose(): void;
-  onStarted(chatId: string): void;
-}) {
-  const toast = useToast();
-  const [phone, setPhone] = useState('');
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (open) {
-      setPhone('');
-      setText('');
-    }
-  }, [open]);
-  async function start() {
-    setBusy(true);
-    try {
-      const r = await api<{ chatId: string }>('/messaging/inbox/chats', {
-        method: 'POST',
-        json: { phone, text },
-      });
-      onStarted(r.chatId);
-      onClose();
-    } catch (e) {
-      toast((e as Error).message, 'danger');
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Nova conversa"
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            loading={busy}
-            disabled={!phone.trim() || !text.trim()}
-            onClick={() => void start()}
-          >
-            Enviar
-          </Button>
-        </>
-      }
-    >
-      <div className="wab__new">
-        <TextField
-          label="WhatsApp do cliente"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="(11) 91234-5678"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
-        <label className="cm-field">
-          <span className="cm-label">Mensagem</span>
-          <textarea
-            className="cm-input"
-            rows={3}
-            maxLength={4000}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Oi! Aqui é da loja…"
-          />
-        </label>
-      </div>
-    </Modal>
+    </div>
   );
 }
 
@@ -627,31 +516,10 @@ export function WaInbox({ state }: { state: InboxState }) {
   const [list, setList] = useState<InboxChat[] | null>(null);
   const [quick, setQuick] = useState<QuickReply[]>([]);
   const [editQuick, setEditQuick] = useState(false);
-  const [newChat, setNewChat] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const [newChat, setNewChat] = useState<{ phone: string } | null>(null);
+  const [contacts, setContacts] = useState(false);
   const seenUnread = useRef<number | null>(null);
-
-  // A caixa ocupa o que sobra da tela (a lista e a conversa rolam por dentro).
-  useLayoutEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    // Topo da caixa e o espaço que a página deixa embaixo dela (o respiro do fim da página):
-    // a caixa cabe certinho na tela e a página não rola.
-    const fit = () => {
-      const r = el.getBoundingClientRect();
-      const top = r.top + window.scrollY;
-      const below = Math.max(
-        0,
-        document.documentElement.scrollHeight - (r.bottom + window.scrollY),
-      );
-      el.style.setProperty('--wab-top', `${Math.max(0, top)}px`);
-      el.style.setProperty('--wab-below', `${Math.min(below, 64)}px`);
-    };
-
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, []);
+  const connected = state.available && state.enabled;
 
   const open = useCallback(
     (id: string | null) => {
@@ -698,19 +566,14 @@ export function WaInbox({ state }: { state: InboxState }) {
   }, load);
 
   return (
-    <div
-      className="wab"
-      ref={root}
-      data-open={current ? '' : undefined}
-      data-search-id="secao-mensagens"
-    >
+    <div className="wab" data-open={current ? '' : undefined} data-search-id="secao-mensagens">
       <aside className="wab__list" aria-label="Conversas">
         <div className="wab__tools">
           <div className="wab__tools-row">
             <label className="wab__search">
               <Search size={16} aria-hidden />
               <input
-                placeholder="Pesquisar nome ou número"
+                placeholder="Pesquisar conversa"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 aria-label="Buscar conversa"
@@ -721,10 +584,19 @@ export function WaInbox({ state }: { state: InboxState }) {
               className="wab__icon-btn"
               aria-label="Nova conversa"
               title="Nova conversa"
-              disabled={!state.available || !state.enabled}
-              onClick={() => setNewChat(true)}
+              disabled={!connected}
+              onClick={() => setNewChat({ phone: '' })}
             >
               <MessageCirclePlus size={20} />
+            </button>
+            <button
+              type="button"
+              className="wab__icon-btn"
+              aria-label="Contatos"
+              title="Contatos (importar a agenda do celular)"
+              onClick={() => setContacts(true)}
+            >
+              <BookUser size={19} />
             </button>
             <button
               type="button"
@@ -733,7 +605,7 @@ export function WaInbox({ state }: { state: InboxState }) {
               title="Respostas rápidas"
               onClick={() => setEditQuick(true)}
             >
-              <MessageSquareText size={19} />
+              <Zap size={19} />
             </button>
           </div>
           <SlideTabs
@@ -770,7 +642,6 @@ export function WaInbox({ state }: { state: InboxState }) {
           <ul>
             {list.map((c) => {
               const name = displayName(c);
-              const [bg, fg] = avatarColors(c.key);
               return (
                 <li key={c.id}>
                   <button
@@ -780,13 +651,13 @@ export function WaInbox({ state }: { state: InboxState }) {
                     data-unread={c.unread > 0 || undefined}
                     onClick={() => open(c.id)}
                   >
-                    <span
-                      className="wab__avatar"
-                      style={{ background: bg, color: fg } as CSSProperties}
-                      aria-hidden
-                    >
-                      {initials(name)}
-                    </span>
+                    <WaAvatar
+                      chatId={c.id}
+                      seed={c.key}
+                      name={name}
+                      hasAvatar={c.hasAvatar}
+                      avatarAt={c.avatarAt}
+                    />
                     <span className="wab__item-text">
                       <span className="wab__item-top">
                         <strong>{name}</strong>
@@ -852,10 +723,29 @@ export function WaInbox({ state }: { state: InboxState }) {
       <QuickRepliesModal
         open={editQuick}
         list={quick}
+        store={{ name: state.storeName ?? null, url: state.storeUrl ?? null }}
         onClose={() => setEditQuick(false)}
         onSaved={setQuick}
       />
-      <NewChatModal open={newChat} onClose={() => setNewChat(false)} onStarted={(id) => open(id)} />
+      <ContactsModal
+        open={contacts}
+        canImport={connected}
+        onClose={() => setContacts(false)}
+        onOpenChat={(id) => {
+          setContacts(false);
+          open(id);
+        }}
+        onNewChat={(phone) => {
+          setContacts(false);
+          if (connected) setNewChat({ phone });
+        }}
+      />
+      <NewChatModal
+        open={!!newChat}
+        phone={newChat?.phone}
+        onClose={() => setNewChat(null)}
+        onStarted={(id) => open(id)}
+      />
     </div>
   );
 }

@@ -364,6 +364,85 @@ export class OpenRouterClient {
     return { mime, bytes: Buffer.from(b64, 'base64'), usage: imageUsage(j.usage) };
   }
 
+  /**
+   * Áudio → texto (POST /audio/transcriptions, corpo JSON com o áudio em base64). `format` é a
+   * extensão do arquivo ("ogg" para a nota de voz do WhatsApp). O uso volta em `usage` (custo em
+   * US$ e, nos modelos por token, os tokens).
+   */
+  async transcribe(
+    model: string,
+    audio: Uint8Array,
+    format: string,
+    opts: { language?: string; signal?: AbortSignal } = {},
+  ): Promise<{ text: string; usage: Usage; seconds: number | null }> {
+    const res = await fetch(`${this.baseUrl}/audio/transcriptions`, {
+      method: 'POST',
+      headers: this.headers(),
+      body: JSON.stringify({
+        model,
+        input_audio: { data: Buffer.from(audio).toString('base64'), format },
+        ...(opts.language ? { language: opts.language } : {}),
+        temperature: 0,
+      }),
+      signal: opts.signal ?? AbortSignal.timeout(60_000),
+    });
+    const body = await res.text().catch(() => '');
+    if (!res.ok) throw new OpenRouterError(friendly(res.status, body), res.status);
+    let j: { text?: string; usage?: Record<string, unknown>; error?: { message?: string } };
+    try {
+      j = JSON.parse(body);
+    } catch {
+      throw new OpenRouterError('O OpenRouter devolveu uma resposta que não deu para ler');
+    }
+    if (j.error) throw new OpenRouterError(`OpenRouter: ${j.error.message ?? 'erro'}`);
+    const u = j.usage;
+    return {
+      text: typeof j.text === 'string' ? j.text.trim() : '',
+      seconds: num(u?.seconds),
+      usage: {
+        promptTokens: num(u?.input_tokens ?? u?.prompt_tokens) ?? 0,
+        completionTokens: num(u?.output_tokens ?? u?.completion_tokens) ?? 0,
+        costUsd: num(u?.cost) ?? 0,
+      },
+    };
+  }
+
+  /**
+   * Texto → voz (POST /audio/speech). Volta o áudio cru: em "pcm", 16 bits, mono, 24 kHz (o
+   * padrão dos modelos de voz); em "mp3", o arquivo pronto. Sem uso na resposta (cobrado por
+   * caractere no OpenRouter).
+   */
+  async speech(
+    model: string,
+    input: string,
+    opts: {
+      voice: string;
+      format?: 'pcm' | 'mp3';
+      instructions?: string;
+      signal?: AbortSignal;
+    },
+  ): Promise<{ audio: Buffer; mime: string }> {
+    const res = await fetch(`${this.baseUrl}/audio/speech`, {
+      method: 'POST',
+      headers: this.headers(),
+      body: JSON.stringify({
+        model,
+        input,
+        voice: opts.voice,
+        response_format: opts.format ?? 'pcm',
+        ...(opts.instructions ? { instructions: opts.instructions } : {}),
+      }),
+      signal: opts.signal ?? AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new OpenRouterError(friendly(res.status, body), res.status);
+    }
+    const audio = Buffer.from(await res.arrayBuffer());
+    if (!audio.length) throw new OpenRouterError('A IA não devolveu o áudio');
+    return { audio, mime: res.headers.get('content-type') ?? 'application/octet-stream' };
+  }
+
   private async get(path: string): Promise<Record<string, unknown>> {
     const res = await fetch(`${this.baseUrl}${path}`, {
       headers: this.headers(),

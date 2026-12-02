@@ -110,6 +110,23 @@ function fakeOpenRouter() {
         res.end('{}');
         return;
       }
+      // Ouvir o áudio do cliente (0.304): a transcrição.
+      if (req.url === '/audio/transcriptions') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            text: ' Vocês entregam no centro? ',
+            usage: { seconds: 3, input_tokens: 40, output_tokens: 8, cost: 0.0001 },
+          }),
+        );
+        return;
+      }
+      // Responder em áudio: meio segundo de PCM (16 bits, mono, 24 kHz).
+      if (req.url === '/audio/speech') {
+        res.writeHead(200, { 'Content-Type': 'audio/pcm' });
+        res.end(Buffer.alloc(24_000));
+        return;
+      }
       // Foto ilustrativa do item (modelo de imagem): devolve um PNG de 1x1 em data URL.
       if (req.url === '/chat/completions' && Array.isArray(body?.modalities)) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -1548,6 +1565,72 @@ describe('IA que atende o cliente (configurada pelo gerente)', () => {
       'Para abrir o caixa, vá em **Caixa**.',
       expect.objectContaining({ typingMs: expect.any(Number) }),
     );
+    vi.restoreAllMocks();
+  });
+
+  it('áudio do cliente: a IA ouve, responde em áudio (nota de voz) e conta o uso', async () => {
+    const gw = app.get(GatewayClient);
+    vi.spyOn(gw, 'markRead').mockResolvedValue(true);
+    const typing = vi.spyOn(gw, 'typing').mockResolvedValue(true);
+    const sendWa = vi.spyOn(gw, 'send').mockResolvedValue({ ok: true, messageId: 'x' });
+    const media = vi.spyOn(gw, 'sendMedia').mockResolvedValue({ ok: true, messageId: 'v' });
+    const before = orCalls.length;
+    const voiceNote = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(64, 1)]).toString('base64');
+    await app.get(AiAgentService).onWhatsApp({
+      tenantId: fx.tenantA,
+      id: 'AUD1',
+      jid: '5511977776666@s.whatsapp.net',
+      from: '5511977776666',
+      kind: 'audio',
+      text: '',
+      pushName: 'Rita',
+      timestamp: new Date(),
+      media: { mimetype: 'audio/ogg; codecs=opus', data: voiceNote, seconds: 3, ptt: true },
+    });
+    const calls = orCalls.slice(before);
+    const stt = calls.find((c) => c.path === '/audio/transcriptions')!;
+    expect(stt.body).toMatchObject({
+      model: 'openai/gpt-4o-mini-transcribe',
+      input_audio: { format: 'ogg', data: voiceNote },
+      language: 'pt',
+    });
+    // A IA respondeu ao que foi falado.
+    const asked = calls.find((c) => c.path === '/chat/completions')!;
+    expect(JSON.stringify(asked.body)).toContain('Vocês entregam no centro?');
+    expect(calls.find((c) => c.path === '/audio/speech')!.body).toMatchObject({
+      model: 'openai/gpt-4o-mini-tts-2025-12-15',
+      input: 'Para abrir o caixa, vá em Caixa.',
+      response_format: 'pcm',
+    });
+    // "Gravando áudio..." e a resposta como nota de voz OGG/Opus, sem o texto repetido.
+    expect(typing).toHaveBeenCalledWith(fx.tenantA, expect.any(String), 25_000, 'recording');
+    expect(media).toHaveBeenCalledTimes(1);
+    const sent = media.mock.calls[0]![2];
+    expect(Buffer.from(sent.data).subarray(0, 4).toString()).toBe('OggS');
+    expect(sent.seconds).toBe(1);
+    expect(sendWa).not.toHaveBeenCalled();
+    const used = await ownerQuery<{ source: string }>(
+      `SELECT source FROM ai_usage WHERE tenant_id = $1 AND source LIKE 'whatsapp_%'`,
+      [fx.tenantA],
+    );
+    expect(used.map((u) => u.source).sort()).toEqual(['whatsapp_listen', 'whatsapp_voice']);
+
+    // Com "Ouvir áudios" desligado, o áudio fica sem resposta da IA (como antes).
+    await send('adminA', 'put', '/ai-agent', { listenAudio: false }).expect(200);
+    const n = orCalls.length;
+    await app.get(AiAgentService).onWhatsApp({
+      tenantId: fx.tenantA,
+      id: 'AUD2',
+      jid: '5511977776666@s.whatsapp.net',
+      from: '5511977776666',
+      kind: 'audio',
+      text: '',
+      pushName: 'Rita',
+      timestamp: new Date(),
+      media: { mimetype: 'audio/ogg', data: voiceNote, seconds: 2, ptt: true },
+    });
+    expect(orCalls.length).toBe(n);
+    await send('adminA', 'put', '/ai-agent', { listenAudio: true }).expect(200);
     vi.restoreAllMocks();
   });
 });

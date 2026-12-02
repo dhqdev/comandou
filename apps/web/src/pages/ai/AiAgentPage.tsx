@@ -72,6 +72,10 @@ export interface AgentSettings {
   handoffMinutes: number;
   /** O cliente volta para o atendimento automático mandando "menu". */
   handoffMenuReturn: boolean;
+  /** A IA ouve os áudios do cliente (0.304). */
+  listenAudio: boolean;
+  /** Quem mandou áudio recebe a resposta em áudio também. */
+  voiceReply: boolean;
 }
 
 /** Quanto tempo a IA fica quieta depois de chamar alguém da equipe. */
@@ -510,6 +514,21 @@ export function AiAgentPage() {
                   />
                 </OptGroup>
               )}
+              <OptGroup title="Áudio">
+                <Toggle
+                  label="Ouvir os áudios do cliente"
+                  hint="A IA entende o que o cliente falou e responde. O que foi dito aparece escrito embaixo do áudio, na conversa."
+                  checked={form.listenAudio}
+                  onChange={set('listenAudio')}
+                />
+                <Toggle
+                  label="Responder em áudio"
+                  hint="Quem mandou áudio recebe a resposta falada, como uma nota de voz. Respostas longas, listas e links vão escritos."
+                  checked={form.voiceReply && form.listenAudio}
+                  disabled={!form.listenAudio}
+                  onChange={set('voiceReply')}
+                />
+              </OptGroup>
               <OptGroup title="Arquivos">
                 <Toggle
                   label="Mandar o cardápio e o calendário"

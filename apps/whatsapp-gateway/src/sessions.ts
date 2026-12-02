@@ -1,5 +1,6 @@
 import { removeAuthState, savedTenants, useEncryptedAuthState } from './auth-store.js';
 import { newSessionCaches, type SessionCaches } from './cache.js';
+import type { ContactBook, RawContact, WaContact } from './contacts.js';
 import {
   MAX_INBOUND_MEDIA_BYTES,
   mediaOf,
@@ -65,6 +66,20 @@ export interface SocketLike {
       event: 'messages.upsert',
       fn: (u: { messages: WAMessageLike[]; type: string }) => void,
     ): void;
+    /** Agenda do celular da loja (no pareamento e quando a loja pede para importar). */
+    on(event: 'contacts.upsert' | 'contacts.update', fn: (c: RawContact[]) => void): void;
+  };
+  /** Foto do perfil de um contato (endereço temporário do WhatsApp). */
+  profilePictureUrl?(
+    jid: string,
+    type?: 'preview' | 'image',
+    timeoutMs?: number,
+  ): Promise<string | undefined>;
+  /** Busca de novo o estado do aplicativo (agenda de contatos, entre outros). */
+  resyncAppState?(collections: readonly string[], isInitialSync: boolean): Promise<void>;
+  /** Chaves do socket (para pedir a agenda inteira de novo, do zero). */
+  authState?: {
+    keys: { set(data: Record<string, Record<string, unknown>>): Promise<void> | void };
   };
   /** WebSocket por baixo: qualquer quadro recebido prova que a conexão está viva. */
   ws?: { isOpen?: boolean; on?(event: 'message', fn: () => void): unknown };
@@ -161,6 +176,10 @@ export interface ManagerOptions {
    * ela (testes), a mensagem vai só com o tipo, como antes.
    */
   downloadMedia?: (raw: WAMessageLike) => Promise<Buffer>;
+  /** Agenda de contatos de cada restaurante (cifrada em disco). Sem ela, não guarda contatos. */
+  contacts?: ContactBook;
+  /** Baixa a foto do perfil (testes trocam por uma falsa). */
+  fetchImage?: (url: string) => Promise<Buffer | null>;
 }
 
 interface Session {
@@ -281,6 +300,26 @@ function withTimeout<T>(p: Promise<T>, ms: number, msg: string | (() => Error)):
       t = setTimeout(() => rej(typeof msg === 'string' ? new Error(msg) : msg()), ms);
     }),
   ]).finally(() => clearTimeout(t));
+}
+
+/** Coleção do estado do aplicativo onde o WhatsApp guarda a agenda de contatos. */
+const CONTACTS_COLLECTION = 'critical_unblock_low';
+/** Foto do perfil: a pequena tem poucos KB; mais que isso não é foto de perfil. */
+export const MAX_AVATAR_BYTES = 512 * 1024;
+
+/** Baixa a foto do perfil do servidor do WhatsApp (só JPEG, até MAX_AVATAR_BYTES). */
+export async function fetchImage(url: string): Promise<Buffer | null> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000), redirect: 'error' });
+    if (!res.ok) return null;
+    const len = Number(res.headers.get('content-length') ?? 0);
+    if (len > MAX_AVATAR_BYTES) return null;
+    const b = Buffer.from(await res.arrayBuffer());
+    if (!b.length || b.length > MAX_AVATAR_BYTES) return null;
+    return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? b : null;
+  } catch {
+    return null;
+  }
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -555,6 +594,17 @@ export class SessionManager {
         this.forward(tenantId, s, raw, msg);
       }
     });
+    const book = this.opts.contacts;
+    if (book) {
+      const add = (list: RawContact[]) => {
+        if (!current() || !Array.isArray(list)) return;
+        void book
+          .add(tenantId, list)
+          .catch((e: Error) => this.log(`restaurante ${tenantId}: agenda (${e.message})`));
+      };
+      sock.ev.on('contacts.upsert', add);
+      sock.ev.on('contacts.update', add);
+    }
   }
 
   /**
@@ -913,6 +963,7 @@ export class SessionManager {
     }
     await s?.saving;
     await s?.removing;
+    this.opts.contacts?.forget(tenantId);
     await removeAuthState(this.dataDir, tenantId);
     return this.status(tenantId);
   }
@@ -1146,6 +1197,61 @@ export class SessionManager {
       EXTRA_TIMEOUT_MS,
     );
     return { ok: true };
+  }
+
+  /**
+   * Agenda do celular da loja. Com `sync`, pede ao WhatsApp a agenda inteira de novo (do zero,
+   * como no pareamento) e espera os contatos chegarem (até syncMs).
+   */
+  async contacts(tenantId: string, sync = false, syncMs = 20_000): Promise<WaContact[]> {
+    const book = this.opts.contacts;
+    if (!book) return [];
+    if (sync)
+      await this.run(
+        tenantId,
+        async (_s, sock) => {
+          if (!sock.resyncAppState) return;
+          // Sem a versão guardada, o WhatsApp manda o retrato inteiro da agenda (snapshot).
+          await sock.authState?.keys.set({
+            'app-state-sync-version': { [CONTACTS_COLLECTION]: null },
+          });
+          await withTimeout(
+            sock.resyncAppState([CONTACTS_COLLECTION], true),
+            syncMs,
+            'o WhatsApp demorou para mandar a agenda',
+          ).catch((e: Error) => this.log(`restaurante ${tenantId}: agenda (${e.message})`));
+        },
+        EXTRA_TIMEOUT_MS,
+      );
+    return book.list(tenantId);
+  }
+
+  /**
+   * Foto do perfil do contato, pequena ("preview"). Null quando ele não tem foto ou esconde a
+   * foto de quem não está na agenda dele (o WhatsApp responde "não autorizado").
+   */
+  async avatar(tenantId: string, dest: Target): Promise<Buffer | null> {
+    return this.run(
+      tenantId,
+      async (s, sock) => {
+        if (!sock.profilePictureUrl) return null;
+        const jid = await this.target(s, sock, dest);
+        let url: string | undefined;
+        try {
+          url = await withTimeout(
+            sock.profilePictureUrl(jid, 'preview', 8000),
+            10_000,
+            'o WhatsApp não respondeu a foto',
+          );
+        } catch (e) {
+          if (isConnectionError(e)) throw e;
+          return null; // sem foto, foto escondida ou WhatsApp sem resposta: fica a inicial
+        }
+        if (!url || !/^https:\/\/[a-z0-9.-]+\.whatsapp\.net\//i.test(url)) return null;
+        return (this.opts.fetchImage ?? fetchImage)(url);
+      },
+      EXTRA_TIMEOUT_MS,
+    );
   }
 
   /** "online" por ms (padrão onlineMs) ou "offline" na hora. */

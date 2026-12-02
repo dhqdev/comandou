@@ -97,6 +97,7 @@ export class PrivacyService {
         storeChat,
         whatsapp,
         inbox,
+        waContacts,
         coupons,
         member,
         birthdays,
@@ -193,10 +194,20 @@ export class PrivacyService {
         phone
           ? q(
               tx,
-              `SELECT m.author AS quem, m.kind AS tipo, m.body AS texto, m.created_at AS em
+              `SELECT m.author AS quem, m.kind AS tipo, m.body AS texto, m.transcript AS transcricao,
+                      m.created_at AS em
                  FROM wa_messages m JOIN wa_chats c ON c.id = m.chat_id
                 WHERE app_phone_key(c.phone) = app_phone_key($1)
                 ORDER BY m.created_at LIMIT 5000`,
+              [phone],
+            )
+          : [],
+        // Contato importado da agenda do celular da loja (0.304).
+        phone
+          ? q(
+              tx,
+              `SELECT name AS nome, phone AS telefone, imported_at AS importado_em
+                 FROM wa_contacts WHERE app_phone_key(phone) = app_phone_key($1)`,
               [phone],
             )
           : [],
@@ -287,6 +298,7 @@ export class PrivacyService {
         conversaComALoja: storeChat,
         conversaNoWhatsApp: whatsapp,
         caixaDoWhatsApp: inbox,
+        contatoNoWhatsAppDaLoja: waContacts,
         parabensDeAniversario: birthdays,
         comunidade: community,
       };
@@ -328,6 +340,11 @@ export class PrivacyService {
           [phoneKey],
         );
         res.chats = (res.chats ?? 0) + gone.length;
+        // Foto do perfil e o contato importado do celular da loja (0.304).
+        await q(tx, `DELETE FROM wa_avatars WHERE app_phone_key(COALESCE(phone, chat_key)) = $1`, [
+          phoneKey,
+        ]);
+        await q(tx, `DELETE FROM wa_contacts WHERE app_phone_key(phone) = $1`, [phoneKey]);
       }
       const { status: _s, ...summary } = res;
       await this.log(tx, tenantId, 'erase', who, summary);

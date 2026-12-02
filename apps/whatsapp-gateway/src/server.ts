@@ -15,7 +15,7 @@ import {
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const ROUTE = new RegExp(
-  `^/v1/sessions/(${UUID})(?:/(start|logout|restart|messages|document|media|typing|read|react|presence))?$`,
+  `^/v1/sessions/(${UUID})(?:/(start|logout|restart|messages|document|media|typing|read|react|presence|contacts|avatar))?$`,
   'i',
 );
 /** Conversa individual: número (@s.whatsapp.net) ou número escondido (@lid). */
@@ -122,6 +122,16 @@ export function createGatewayServer(
       return send(res, 200, await sessions.logout(tenantId));
     if (req.method === 'POST' && action === 'restart')
       return send(res, 200, await sessions.restart(tenantId));
+    // Agenda do celular da loja (GET: a guardada; POST: pede ao WhatsApp a agenda inteira de novo).
+    if (action === 'contacts' && (req.method === 'GET' || req.method === 'POST'))
+      try {
+        return send(res, 200, {
+          contacts: await sessions.contacts(tenantId, req.method === 'POST'),
+        });
+      } catch (e) {
+        if (e instanceof NotConnectedError) return send(res, 409, { error: e.message });
+        return send(res, 502, { error: (e as Error).message.slice(0, 200) });
+      }
     if (req.method !== 'POST' || !action) return send(res, 405, { error: 'método não permitido' });
     const body = await readJson(
       req,
@@ -176,6 +186,11 @@ export function createGatewayServer(
             caption: caption.trim() || undefined,
           }),
         );
+      }
+      if (action === 'avatar') {
+        // Foto do perfil do cliente (JPEG pequeno). Sem foto: `data` vazio.
+        const img = await sessions.avatar(tenantId, targetOf(body));
+        return send(res, 200, img ? { data: img.toString('base64'), mimetype: 'image/jpeg' } : {});
       }
       if (action === 'messages') {
         const dest = targetOf(body);
