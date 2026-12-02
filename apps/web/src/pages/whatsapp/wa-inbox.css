@@ -58,8 +58,52 @@
   background: var(--cm-surface-sunken);
   color: var(--cm-text-muted);
 }
+.wab__search {
+  border: 1px solid transparent;
+  transition:
+    border-color 0.15s var(--cm-ease),
+    background-color 0.15s var(--cm-ease),
+    box-shadow 0.15s var(--cm-ease);
+}
 .wab__search:focus-within {
-  box-shadow: var(--cm-focus);
+  border-color: var(--cm-brand-500);
+  background: var(--cm-surface);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cm-brand-500) 18%, transparent);
+  color: var(--cm-brand-600);
+}
+/* O contorno fica na pílula inteira, não no texto dentro dela. */
+.wab__search input:focus,
+.wab__search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border: 0;
+}
+.wab__search-clear {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--cm-text) 12%, transparent);
+  color: var(--cm-text-muted);
+  cursor: pointer;
+}
+/* Busca: contatos (agenda e clientes) que ainda não têm conversa, embaixo das conversas. */
+.wab__section {
+  padding: 12px 16px 6px;
+  color: var(--cm-text-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wab__item-new {
+  flex: none;
+  color: var(--cm-brand-700);
+  font-size: var(--cm-text-xs);
+  font-weight: 700;
 }
 .wab__search input {
   flex: 1;
@@ -604,6 +648,20 @@
     height: var(--cm-vvh, 100dvh);
     padding-top: env(safe-area-inset-top);
   }
+  .wab[data-open] .scx {
+    --scx-safe: env(safe-area-inset-bottom, 0px);
+  }
+  /* Teclado aberto no iPhone (viewport.ts): a conversa fica presa ao pedaço visível da tela,
+     com o topo no alto e o campo logo acima do teclado (sem a página deslizar por baixo). */
+  html.cm-kb-open .wab[data-open] .wab__main {
+    top: var(--cm-vvtop, 0px);
+    bottom: auto;
+    height: var(--cm-vvh, 100dvh);
+    padding-top: 0;
+  }
+  html.cm-kb-open .wab[data-open] .scx {
+    --scx-safe: 0px;
+  }
   .wab[data-open] .wab__conv {
     animation-name: wab-in-phone;
     animation-duration: 0.26s;
@@ -1017,4 +1075,12 @@
 .wab-ct__item:hover .wab-ct__go {
   background: color-mix(in oklab, var(--cm-brand-500) 12%, transparent);
   opacity: 1;
+}
+.wab__search input {
+  appearance: none;
+}
+.wab__search input::-webkit-search-cancel-button,
+.wab__search input::-webkit-search-decoration {
+  appearance: none;
+  display: none;
 }

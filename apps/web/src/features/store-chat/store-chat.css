@@ -1429,15 +1429,23 @@ button.scx-ticket:active {
   color: var(--cm-text-subtle);
 }
 
-/* Respostas rápidas: o nome e o "/atalho" em cima, o começo do texto embaixo. */
+/* Respostas rápidas: o nome e o "/atalho" em cima, o começo do texto embaixo (duas linhas). */
 .scx-quick {
-  max-height: min(320px, 42vh);
+  max-height: min(360px, 46vh);
+  padding: 6px;
+  gap: 2px;
+  box-shadow: var(--cm-shadow-lg);
+}
+/* Lista que rola: cada resposta fica do tamanho dela (não espreme para caber). */
+.scx-quick > * {
+  flex: none;
 }
 .scx-quick button[role='menuitem'] {
   flex-direction: column;
   align-items: stretch;
-  gap: 1px;
-  min-height: 48px;
+  gap: 3px;
+  min-height: 0;
+  padding: 9px 12px;
 }
 .scx-quick__head {
   display: flex;
@@ -1467,12 +1475,15 @@ button.scx-ticket:active {
   margin-left: 0;
 }
 .scx-quick__body {
+  display: -webkit-box;
   min-width: 0;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--cm-text-muted);
   font-size: var(--cm-text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
+  white-space: normal;
 }
 .scx-quick__head:empty {
   display: none;

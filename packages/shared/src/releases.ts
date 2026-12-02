@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.304.1',
+    date: '2026-12-02',
+    title: 'WhatsApp: teclado do iPhone, busca e respostas rápidas',
+    summary:
+      'Ajustes na caixa do WhatsApp: o teclado do iPhone não desmonta mais a conversa, a busca acha os contatos importados e as respostas rápidas ficaram fáceis de ler.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'iPhone: ao tocar para responder, a conversa fica presa à parte visível da tela, com o topo no lugar e o campo logo acima do teclado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'A busca das conversas também mostra os contatos importados e os clientes, conforme você digita; tocar começa a conversa.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Campo de busca com contorno limpo ao tocar e botão para limpar.',
+      },
+      {
+        tag: 'correção',
+        text: 'Lista de respostas rápidas legível: cada uma com o nome, o atalho e duas linhas do texto já com o nome do cliente.',
+      },
+    ],
+  },
+  {
     version: '0.304.0',
     date: '2026-12-02',
     title: 'WhatsApp: a IA ouve e responde em áudio',

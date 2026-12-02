@@ -1257,7 +1257,9 @@ export function ChatPane(props: ChatPaneProps) {
                       {q.title && <strong className="scx-quick__title">{q.title}</strong>}
                       {q.shortcut && <b className="scx-quick__key">/{q.shortcut}</b>}
                     </span>
-                    <span className="scx-quick__body">{q.body}</span>
+                    <span className="scx-quick__body">
+                      {fillQuick ? fillQuick(q.body) : q.body}
+                    </span>
                   </button>
                 ))}
                 {onEditQuickReplies && (

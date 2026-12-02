@@ -10,6 +10,7 @@ import {
   Search,
   Sparkles,
   UserRound,
+  X,
   Zap,
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
@@ -80,6 +81,13 @@ interface InboxMessage {
 }
 
 type Filter = 'all' | 'unread' | 'team' | 'ai';
+
+interface FoundContact {
+  phone: string;
+  name: string | null;
+  source: 'agenda' | 'cliente';
+  chatId: string | null;
+}
 
 /* ------------------------------------------------------------------ util */
 
@@ -551,6 +559,29 @@ export function WaInbox({ state }: { state: InboxState }) {
     const t = window.setTimeout(load, q ? 250 : 0);
     return () => window.clearTimeout(t);
   }, [load, q]);
+
+  // Buscando: os contatos importados (e clientes) que ainda não têm conversa aparecem embaixo,
+  // conforme digita, para começar a conversa com um toque.
+  const [found, setFound] = useState<FoundContact[]>([]);
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) {
+      setFound([]);
+      return;
+    }
+    let live = true;
+    const t = window.setTimeout(() => {
+      void api<{ contacts: FoundContact[] }>(
+        `/messaging/inbox/contacts?${new URLSearchParams({ q: term })}`,
+      )
+        .then((r) => live && setFound(r.contacts.filter((c) => !c.chatId).slice(0, 30)))
+        .catch(() => live && setFound([]));
+    }, 250);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [q]);
   useEffect(() => {
     void api<QuickReply[]>('/messaging/quick-replies')
       .then(setQuick)
@@ -573,11 +604,23 @@ export function WaInbox({ state }: { state: InboxState }) {
             <label className="wab__search">
               <Search size={16} aria-hidden />
               <input
-                placeholder="Pesquisar conversa"
+                type="search"
+                placeholder="Pesquisar nome ou número"
                 value={q}
+                enterKeyHint="search"
                 onChange={(e) => setQ(e.target.value)}
-                aria-label="Buscar conversa"
+                aria-label="Buscar conversa ou contato"
               />
+              {q && (
+                <button
+                  type="button"
+                  className="wab__search-clear"
+                  aria-label="Limpar busca"
+                  onClick={() => setQ('')}
+                >
+                  <X size={14} />
+                </button>
+              )}
             </label>
             <button
               type="button"
@@ -629,12 +672,12 @@ export function WaInbox({ state }: { state: InboxState }) {
           <div className="wab__empty">
             <Skeleton />
           </div>
-        ) : list.length === 0 ? (
+        ) : list.length === 0 && found.length === 0 ? (
           <div className="wab__empty">
             <MessageCirclePlus size={30} aria-hidden />
             <p>
               {q || filter !== 'all'
-                ? 'Nenhuma conversa com esse filtro.'
+                ? 'Nenhuma conversa ou contato com esse nome ou número.'
                 : 'As conversas do WhatsApp da loja aparecem aqui assim que um cliente escrever.'}
             </p>
           </div>
@@ -682,6 +725,38 @@ export function WaInbox({ state }: { state: InboxState }) {
                           </span>
                         )}
                         {c.unread > 0 && <b className="wab__count">{c.unread}</b>}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+            {found.length > 0 && (
+              <li className="wab__section" aria-hidden>
+                Contatos
+              </li>
+            )}
+            {found.map((c) => {
+              const name = c.name || phoneText(c.phone);
+              return (
+                <li key={`ct-${c.phone}`}>
+                  <button
+                    type="button"
+                    className="wab__item"
+                    disabled={!connected}
+                    onClick={() => setNewChat({ phone: c.phone })}
+                  >
+                    <WaAvatar seed={c.phone} name={name} hasAvatar={false} />
+                    <span className="wab__item-text">
+                      <span className="wab__item-top">
+                        <strong>{name}</strong>
+                        <span className="wab__item-new">Conversar</span>
+                      </span>
+                      <span className="wab__item-bottom">
+                        <span className="wab__preview">
+                          {c.name ? `${phoneText(c.phone)} · ` : ''}
+                          {c.source === 'cliente' ? 'Cliente' : 'Agenda do celular'}
+                        </span>
                       </span>
                     </span>
                   </button>
