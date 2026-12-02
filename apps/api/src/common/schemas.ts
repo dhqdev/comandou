@@ -127,12 +127,19 @@ export const Adjust = z
     surcharge: money.optional(),
     /** Frete (taxa de entrega) do pedido, ao fechar a conta. */
     deliveryFee: money.optional(),
+    /**
+     * Fechar conta com o cliente escolhido (01/12): a recompensa dos pontos ou o cupom dele entra
+     * no desconto. Um por pedido; os pontos e o uso do cupom só saem quando o ajuste é gravado.
+     */
+    rewardId: uuid.optional(),
+    couponCode: z.string().trim().min(2).max(30).optional(),
     reason,
   })
   .refine(
     (b) => b.discount !== undefined || b.surcharge !== undefined || b.deliveryFee !== undefined,
     'informe desconto, acréscimo ou frete',
-  );
+  )
+  .refine((b) => !(b.rewardId && b.couponCode), 'use um cupom ou uma recompensa por pedido');
 
 export const Payment = z.object({
   cashSessionId: uuid,

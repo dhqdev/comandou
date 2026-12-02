@@ -481,6 +481,12 @@ export class OrdersService {
           ),
         }
       : null;
+    // Cliente da ficha e a recompensa/cupom já usados: o Fechar conta liga o desconto a eles.
+    const owner = await one<{ customerId: string | null }>(
+      tx,
+      `SELECT customer_id AS "customerId" FROM orders WHERE id = $1`,
+      [id],
+    );
     return {
       ...o,
       app,
@@ -489,7 +495,48 @@ export class OrdersService {
       pixReceipts,
       payOnline: online?.payOnline ?? null,
       onlineCharges,
+      customerId: owner?.customerId ?? null,
+      perk: await this.perkOfIn(tx, id),
     };
+  }
+
+  /**
+   * Recompensa dos pontos ou cupom usados no pedido (no máximo um; devolvido não conta), com o
+   * desconto que deram. Cupom de entrega grátis não entra no desconto: ele zera o frete.
+   */
+  async perkOfIn(
+    tx: Tx,
+    orderId: string,
+  ): Promise<{
+    kind: 'reward' | 'coupon';
+    name: string;
+    discount: string;
+    freeDelivery: boolean;
+  } | null> {
+    const r = await one<{ name: string; discount: string }>(
+      tx,
+      `SELECT e.note AS name, COALESCE(e.discount, 0)::text AS discount
+         FROM loyalty_entries e
+        WHERE e.order_id = $1 AND e.kind = 'redeem'
+          AND NOT EXISTS (SELECT 1 FROM loyalty_entries f WHERE f.order_id = $1 AND f.kind = 'refund')`,
+      [orderId],
+    );
+    if (r) return { kind: 'reward', name: r.name, discount: r.discount, freeDelivery: false };
+    const c = await one<{ code: string; discount: string; kind: string }>(
+      tx,
+      `SELECT c.code, r.discount::text, c.kind
+         FROM coupon_redemptions r JOIN coupons c ON c.id = r.coupon_id
+        WHERE r.order_id = $1 AND r.refunded_at IS NULL`,
+      [orderId],
+    );
+    if (c)
+      return {
+        kind: 'coupon',
+        name: `Cupom ${c.code}`,
+        discount: c.discount,
+        freeDelivery: c.kind === 'free_delivery',
+      };
+    return null;
   }
 
   list(
@@ -1679,7 +1726,14 @@ export class OrdersService {
   async adjust(
     ctx: Ctx,
     id: string,
-    b: { discount?: string; surcharge?: string; deliveryFee?: string; reason: string },
+    b: {
+      discount?: string;
+      surcharge?: string;
+      deliveryFee?: string;
+      rewardId?: string;
+      couponCode?: string;
+      reason: string;
+    },
   ) {
     const res = await this.db.withTenant(ctx, async (tx) => {
       const o = await this.lock(tx, id);
@@ -1699,6 +1753,71 @@ export class OrdersService {
       await this.assertNoLiveFiscalDocument(tx, o.id, 'mudar o valor');
       const subtotal = toCents(o.subtotal);
       const discount = b.discount !== undefined ? toCents(b.discount) : toCents(o.discount);
+      // Recompensa ou cupom do cliente (Fechar conta, 01/12): o desconto que vem já inclui o deles.
+      // A parte da recompensa/cupom não conta no limite de desconto da equipe.
+      const existing = await this.perkOfIn(tx, id);
+      const existingCents = existing && !existing.freeDelivery ? toCents(existing.discount) : 0;
+      const pickupOrder = o.channel === 'pickup';
+      const askedFee = pickupOrder
+        ? 0
+        : b.deliveryFee !== undefined
+          ? toCents(b.deliveryFee)
+          : toCents(o.delivery_fee);
+      let reward: RedeemQuote | null = null;
+      let coupon: CouponQuote | null = null;
+      let perkCustomer: string | null = null;
+      if (b.rewardId || b.couponCode) {
+        if (existing) throw new ConflictException('Este pedido já usa uma recompensa ou um cupom');
+        perkCustomer =
+          (
+            await one<{ id: string | null }>(
+              tx,
+              `SELECT customer_id AS id FROM orders WHERE id = $1`,
+              [id],
+            )
+          )?.id ?? null;
+        if (!perkCustomer)
+          throw new UnprocessableEntityException(
+            'Escolha um cliente cadastrado para usar os pontos ou o cupom',
+          );
+        if (b.rewardId) {
+          const lines = await q<{ productId: string; price: string; quantity: string }>(
+            tx,
+            `SELECT oi.product_id AS "productId", p.price::text, oi.quantity::text
+               FROM order_items oi JOIN products p ON p.id = oi.product_id
+              WHERE oi.order_id = $1 AND oi.status <> 'cancelled'`,
+            [id],
+          );
+          reward = await this.loyalty.quoteRedeemIn(
+            tx,
+            perkCustomer,
+            b.rewardId,
+            lines.map((l) => ({
+              productId: l.productId,
+              unitBaseCents: toCents(l.price),
+              lineBaseCents: multiplyCents(toCents(l.price), Number(l.quantity)),
+            })),
+            subtotal,
+          );
+        } else
+          coupon = await this.coupons.quoteIn(
+            tx,
+            perkCustomer,
+            b.couponCode!,
+            subtotal,
+            askedFee,
+            o.channel,
+          );
+      }
+      const newPerkCents =
+        reward?.discountCents ?? (coupon && !coupon.freeDelivery ? coupon.discountCents : 0);
+      const staffDiscount = discount - existingCents - newPerkCents;
+      if (staffDiscount < 0)
+        throw new UnprocessableEntityException(
+          'O desconto ficou menor que o da recompensa ou do cupom. Confira os valores e tente de novo.',
+        );
+      if (discount > subtotal)
+        throw new UnprocessableEntityException('Desconto maior que o valor do pedido');
       // Comanda com taxa de serviço: mudar o desconto refaz a taxa (se o acréscimo não veio junto).
       const fee =
         b.surcharge === undefined && o.tab_id
@@ -1719,12 +1838,9 @@ export class OrdersService {
           : fee
             ? serviceFeeCents(subtotal - discount, fee)
             : toCents(o.surcharge);
-      this.checkDiscount(ctx, discount, subtotal);
-      const deliveryFee = pickup
-        ? 0
-        : b.deliveryFee !== undefined
-          ? toCents(b.deliveryFee)
-          : toCents(o.delivery_fee);
+      this.checkDiscount(ctx, staffDiscount, subtotal);
+      // Cupom de entrega grátis: zera o frete (o desconto dos itens não muda).
+      const deliveryFee = coupon?.freeDelivery ? 0 : askedFee;
       const total = subtotal - discount + surcharge + deliveryFee;
       const paid = toCents(o.paid_amount);
       if (total < paid) throw new ConflictException('Novo total ficaria menor que o valor já pago');
@@ -1755,9 +1871,17 @@ export class OrdersService {
             deliveryFee: fromCents(deliveryFee),
           },
           reason: b.reason,
+          perk: reward
+            ? { reward: reward.name, discount: fromCents(reward.discountCents) }
+            : coupon
+              ? { coupon: coupon.code, discount: fromCents(coupon.discountCents) }
+              : undefined,
         },
         ip: ctx.ip,
       });
+      if (reward) await this.loyalty.recordRedeemIn(tx, ctx.tenantId, perkCustomer!, id, reward);
+      if (coupon)
+        await this.coupons.recordIn(tx, ctx.tenantId, perkCustomer!, id, coupon, ctx.userId);
       return this.detail(tx, id);
     });
     this.realtime.publish(ctx.tenantId, { type: 'order.changed', orderId: id });

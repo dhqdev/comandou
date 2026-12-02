@@ -309,6 +309,42 @@ describe('Programa de fidelidade', () => {
     expect((await admin.get(`/loyalty/customers/${anaId}/pin`).expect(200)).body.balance).toBe(61);
   });
 
+  it('Fechar conta: a recompensa dos pontos entra no desconto do ajuste (só com cliente)', async () => {
+    const make = (extra: object = {}) =>
+      admin
+        .send('post', '/orders', {
+          channel: 'counter',
+          items: [{ productId: fx.prodA, quantity: 1 }],
+          ...extra,
+        })
+        .set('Idempotency-Key', key())
+        .expect(201);
+    const close = (id: string, body: object) =>
+      admin.send('patch', `/orders/${id}/adjustments`, { reason: 'Fechamento', ...body });
+    // Sem cliente no pedido: não há de quem tirar os pontos.
+    const loose = await make();
+    await close(loose.body.id, { discount: '10.00', rewardId: discountReward }).expect(422);
+    const o = await make({ customerId: anaId });
+    expect(o.body).toMatchObject({ customerId: anaId, perk: null });
+    // O desconto que vem tem de cobrir a recompensa (a tela soma a do caixa com a dos pontos).
+    await close(o.body.id, { discount: '5.00', rewardId: discountReward }).expect(422);
+    const adj = await close(o.body.id, { discount: '10.00', rewardId: discountReward }).expect(200);
+    expect(adj.body).toMatchObject({
+      discount: '10.00',
+      total: '15.90',
+      perk: { kind: 'reward', discount: '10.00', freeDelivery: false },
+    });
+    expect((await admin.get(`/loyalty/customers/${anaId}/pin`).expect(200)).body.balance).toBe(11);
+    // Uma por pedido; mudar só a taxa depois mantém a recompensa (não conta no limite do caixa).
+    await close(o.body.id, { discount: '20.00', rewardId: discountReward }).expect(409);
+    await close(o.body.id, { surcharge: '1.00' }).expect(200);
+    // Cancelar devolve os pontos.
+    await admin
+      .send('post', `/orders/${o.body.id}/status`, { to: 'cancelled', reason: 'Teste' })
+      .expect(201);
+    expect((await admin.get(`/loyalty/customers/${anaId}/pin`).expect(200)).body.balance).toBe(61);
+  });
+
   it('Nova venda mostra os pontos de cada item só quando a venda da equipe pontua', async () => {
     const pointsOf = async (who = 'adminA') => {
       const cats = (await admin.get('/menu?channel=counter', who).expect(200)).body as {

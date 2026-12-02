@@ -108,11 +108,17 @@ export function SalePerks({
   onCustomer,
   perk,
   onPerk,
+  pick = true,
 }: {
   customer: OrderCustomer;
   onCustomer(c: OrderCustomer): void;
   perk: SalePerk | null;
   onPerk(p: SalePerk | null): void;
+  /**
+   * Mostra as recompensas e os cupons para usar. Na Nova venda vem desligado (01/12): lá só o PIN,
+   * o nível e o saldo; usar fica para o Fechar conta.
+   */
+  pick?: boolean;
 }) {
   const [data, setData] = useState<Loaded | null>(null);
   const [coupons, setCoupons] = useState<PinCoupon[]>([]);
@@ -238,93 +244,99 @@ export function SalePerks({
       {!data.enabled && (
         <p className="sperk__note">O programa de fidelidade está pausado: os pontos não trocam.</p>
       )}
-
-      {rewards.length > 0 && (
-        <>
-          <h4 className="sperk__sec">
-            <Gift size={14} aria-hidden /> Recompensas
-          </h4>
-          <ul className="sperk__list">
-            {rewards.map((r) => {
-              const short = data.balance < r.cost;
-              const on = chosenReward === r.id;
-              return (
-                <li key={r.id} data-on={on || undefined} data-off={short || undefined}>
-                  <span className="sperk__item">
-                    <strong>{r.name}</strong>
-                    <small>
-                      {int(r.cost)} {unitOf(data.mode, r.cost)} ·{' '}
-                      {r.kind === 'discount'
-                        ? `${brl(r.amount ?? '0')} de desconto`
-                        : `${r.productName ?? 'Produto'} grátis`}
-                    </small>
-                  </span>
-                  <button
-                    type="button"
-                    className="sperk__use"
-                    aria-pressed={on}
-                    disabled={short && !on}
-                    onClick={() => onPerk(on ? null : { kind: 'reward', reward: r })}
-                  >
-                    {on ? (
-                      <>
-                        <Check size={14} aria-hidden /> Usando
-                      </>
-                    ) : short ? (
-                      `Faltam ${int(r.cost - data.balance)}`
-                    ) : (
-                      'Usar'
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+      {!pick && (rewards.length > 0 || usable.length > 0) && (
+        <p className="sperk__note">Recompensas e cupons: use na hora de fechar a conta.</p>
       )}
-
-      {usable.length > 0 && (
+      {pick && (
         <>
-          <h4 className="sperk__sec">
-            <TicketPercent size={14} aria-hidden /> Cupons
-          </h4>
-          <ul className="sperk__list">
-            {usable.map((c) => {
-              const on = chosenCoupon === c.id;
-              return (
-                <li key={c.id} data-on={on || undefined}>
-                  <span className="sperk__item">
-                    <strong>
-                      <code className="sperk__code">{c.code}</code> {couponHeadline(c)}
-                    </strong>
-                    <small>
-                      {toCents(c.minOrder) > 0
-                        ? `${c.title} · pedido mínimo ${brl(c.minOrder)}`
-                        : c.title}
-                    </small>
-                  </span>
-                  <button
-                    type="button"
-                    className="sperk__use"
-                    aria-pressed={on}
-                    onClick={() => onPerk(on ? null : { kind: 'coupon', coupon: c })}
-                  >
-                    {on ? (
-                      <>
-                        <Check size={14} aria-hidden /> Usando
-                      </>
-                    ) : (
-                      'Usar'
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          {rewards.length > 0 && (
+            <>
+              <h4 className="sperk__sec">
+                <Gift size={14} aria-hidden /> Recompensas
+              </h4>
+              <ul className="sperk__list">
+                {rewards.map((r) => {
+                  const short = data.balance < r.cost;
+                  const on = chosenReward === r.id;
+                  return (
+                    <li key={r.id} data-on={on || undefined} data-off={short || undefined}>
+                      <span className="sperk__item">
+                        <strong>{r.name}</strong>
+                        <small>
+                          {int(r.cost)} {unitOf(data.mode, r.cost)} ·{' '}
+                          {r.kind === 'discount'
+                            ? `${brl(r.amount ?? '0')} de desconto`
+                            : `${r.productName ?? 'Produto'} grátis`}
+                        </small>
+                      </span>
+                      <button
+                        type="button"
+                        className="sperk__use"
+                        aria-pressed={on}
+                        disabled={short && !on}
+                        onClick={() => onPerk(on ? null : { kind: 'reward', reward: r })}
+                      >
+                        {on ? (
+                          <>
+                            <Check size={14} aria-hidden /> Usando
+                          </>
+                        ) : short ? (
+                          `Faltam ${int(r.cost - data.balance)}`
+                        ) : (
+                          'Usar'
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+
+          {usable.length > 0 && (
+            <>
+              <h4 className="sperk__sec">
+                <TicketPercent size={14} aria-hidden /> Cupons
+              </h4>
+              <ul className="sperk__list">
+                {usable.map((c) => {
+                  const on = chosenCoupon === c.id;
+                  return (
+                    <li key={c.id} data-on={on || undefined}>
+                      <span className="sperk__item">
+                        <strong>
+                          <code className="sperk__code">{c.code}</code> {couponHeadline(c)}
+                        </strong>
+                        <small>
+                          {toCents(c.minOrder) > 0
+                            ? `${c.title} · pedido mínimo ${brl(c.minOrder)}`
+                            : c.title}
+                        </small>
+                      </span>
+                      <button
+                        type="button"
+                        className="sperk__use"
+                        aria-pressed={on}
+                        onClick={() => onPerk(on ? null : { kind: 'coupon', coupon: c })}
+                      >
+                        {on ? (
+                          <>
+                            <Check size={14} aria-hidden /> Usando
+                          </>
+                        ) : (
+                          'Usar'
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+          {rewards.length === 0 && usable.length === 0 && data.enabled && (
+            <p className="sperk__note">Sem recompensas ou cupons para usar agora.</p>
+          )}
         </>
-      )}
-      {rewards.length === 0 && usable.length === 0 && data.enabled && (
-        <p className="sperk__note">Sem recompensas ou cupons para usar agora.</p>
       )}
     </section>
   );
