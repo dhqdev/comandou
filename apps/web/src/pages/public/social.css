@@ -504,8 +504,50 @@
   font-size: 28px;
 }
 
+/* Comunidade (0.301): botão "Assistir" ao lado do nome da categoria no cardápio (fica aqui, no
+   CSS do cardápio, para aparecer pronto antes de a comunidade baixar). */
+.sec__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.sec__head > h2.sec__title.sec__title--cat {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.sec__watch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: 999px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.sec__watch::after {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.sec__watch {
+  position: relative;
+}
+.sec__watch:active {
+  transform: scale(0.94);
+}
+
 /* Com o botão do meio subindo para fora da barra (Início novo), esconder o menu leva o botão
-   junto (antes a bolinha laranja sobrava no pé das telas sem menu: sacola, produto). */
+   junto (antes a bolinha laranja sobrava no pé das telas sem menu: post, publicar, sacola). */
 .sf[data-social] .mnav[data-hidden],
 :root[data-sf-typing] .sf[data-social] .mnav {
   transform: translateY(calc(100% + 34px));

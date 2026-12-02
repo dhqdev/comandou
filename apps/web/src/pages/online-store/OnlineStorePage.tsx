@@ -44,6 +44,7 @@ import { LogoAi } from '../../features/media/LogoAi';
 import { LoyaltyPanel } from '../../features/loyalty/LoyaltyPanel';
 import { SlideTabs } from '../../features/ui/SlideTabs';
 import { StoreSettingsCard } from '../../features/store/StoreSettingsCard';
+import { CommunityPanel } from '../../features/store/CommunityPanel';
 import { openSitePage, SitePageCard } from '../../features/store/SitePageCard';
 import { PixSettingsCard } from '../../features/payments/PixSettingsCard';
 import { OnlinePaySettingsCard } from '../../features/payments/OnlinePaySettingsCard';
@@ -63,6 +64,7 @@ type Tab =
   | 'fidelidade'
   | 'cupons'
   | 'app'
+  | 'comunidade'
   | 'funcionamento'
   | 'pix'
   | 'pagamentos';
@@ -856,6 +858,7 @@ const STORE_SECTIONS: [Tab, string, string][] = [
   ['fidelidade', 'Fidelidade', 'Pontos, níveis e recompensas'],
   ['cupons', 'Cupons', 'Descontos com código'],
   ['app', 'App do cliente', 'Avisos, ajuda e sobre a loja'],
+  ['comunidade', 'Comunidade', 'Posts dos clientes, curtidas e comentários'],
   ['funcionamento', 'Funcionamento', 'Horários, entrega, retirada e mesa'],
   ['pix', 'Pix', 'A chave Pix do checkout'],
   ['pagamentos', 'Pagamentos', 'Pagamento online no cardápio'],
@@ -884,6 +887,7 @@ export function OnlineStorePage() {
         'fidelidade',
         'cupons',
         'app',
+        'comunidade',
         'funcionamento',
         'pix',
         'pagamentos',
@@ -946,6 +950,7 @@ export function OnlineStorePage() {
               { value: 'fidelidade', label: 'Fidelidade' },
               { value: 'cupons', label: 'Cupons' },
               { value: 'app', label: 'App do cliente' },
+              { value: 'comunidade', label: 'Comunidade' },
               { value: 'funcionamento', label: 'Funcionamento' },
               { value: 'pix', label: 'Pix' },
               { value: 'pagamentos', label: 'Pagamentos' },
@@ -1021,6 +1026,7 @@ export function OnlineStorePage() {
               )}
               {current === 'cupons' && <CouponsPanel canManage={canManage} onSaved={refresh} />}
               {current === 'app' && <AppContentPanel canManage={canManage} products={sorted} />}
+              {current === 'comunidade' && <CommunityPanel canManage={canManage} />}
               {current === 'funcionamento' && <StoreSettingsCard canManage={canManage} />}
               {current === 'pix' && <PixSettingsCard canManage={canManage} />}
               {current === 'pagamentos' && <OnlinePaySettingsCard canManage={canManage} />}

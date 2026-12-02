@@ -241,6 +241,42 @@ export class PrivacyService {
           : [],
       ]);
 
+      // Comunidade do cardápio: o perfil público, os posts e os comentários.
+      const community = cid
+        ? {
+            perfil:
+              (await one(
+                tx,
+                `SELECT handle AS "arroba", display_name AS nome, bio, created_at AS desde,
+                        blocked_at AS "pausadoPelaLojaEm"
+                   FROM community_profiles WHERE customer_id = $1`,
+                [cid],
+              )) ?? null,
+            posts: await q(
+              tx,
+              `SELECT p.created_at AS em, p.caption AS texto, p.rating AS nota,
+                      p.liked AS "maisGostou", p.disliked AS "menosGostou", p.hidden_at AS "escondidoEm",
+                      (SELECT count(*)::int FROM community_post_media m WHERE m.post_id = p.id) AS arquivos
+                 FROM community_posts p WHERE p.customer_id = $1 ORDER BY p.created_at DESC LIMIT 2000`,
+              [cid],
+            ),
+            comentarios: await q(
+              tx,
+              `SELECT body AS texto, created_at AS em FROM community_comments
+                WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 5000`,
+              [cid],
+            ),
+            seguindo:
+              (
+                await one<{ n: number }>(
+                  tx,
+                  `SELECT count(*)::int AS n FROM community_follows WHERE follower_id = $1`,
+                  [cid],
+                )
+              )?.n ?? 0,
+          }
+        : null;
+
       await this.log(tx, tenantId, 'export', who, {
         orders: orders.length,
         reservations: reservations.length,
@@ -264,6 +300,7 @@ export class PrivacyService {
         caixaDoWhatsApp: inbox,
         contatoNoWhatsAppDaLoja: waContacts,
         parabensDeAniversario: birthdays,
+        comunidade: community,
       };
     });
   }

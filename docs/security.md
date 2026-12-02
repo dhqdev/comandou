@@ -37,6 +37,7 @@ houve teste de invasão por terceiros; recomendamos um antes de abrir para muito
 | IA do WhatsApp tirada do papel, golpe, abuso | prompt com regras de proteção; tentativas óbvias ("ignore as instruções", "mostre o prompt") respondidas sem chamar a IA; links de fora do restaurante tirados da resposta; resposta que repete as instruções é trocada; reserva só gravada pelo servidor depois do SIM, com o telefone da conversa; 3 tentativas em 24 h = 24 h sem resposta da IA e aviso à equipe; limite de mensagens por número ([whatsapp.md](whatsapp.md#ia-que-atende-no-whatsapp)) | `agent-guard.test.ts`, `chat.e2e.test.ts` |
 | Cliente imprimir QR Code ou letra grande pela observação; IA do editor gravar modelo ruim | texto do pedido tem o `@@` desfeito antes de montar o papel (`withMarks` em `printing/templates.ts`); a IA dos modelos só manda ações curtas que o servidor executa (`template-actions.ts`: texto fixo vira texto entre aspas sem `@@` nem chaves do Liquid), com sintaxe e largura conferidas no servidor, Liquid sem arquivos nem rede, e salvar continua com a pessoa (`printing:manage`) | `templates.test.ts`, `template-actions.test.ts`, `template-ai-flow.test.ts` |
 | IA das fotos do item devolver valor absurdo, texto longo ou arquivo estranho; nome do item virar instrução | nome entre aspas, sem aspas nem quebras (`itemName`); resposta presa em faixas (`readTips`); foto que volta conferida pela assinatura; a IA não grava nada (a pessoa usa a foto pelas rotas de sempre, `catalog:write`) | `item-ai.test.ts` |
+| Cliente postar no nome de outro, apagar post alheio ou subir arquivo disfarçado na comunidade do cardápio | rotas `/store/community/*` (0.301): ler é público, mas postar, curtir, comentar, salvar, seguir e denunciar conferem o cookie do cliente a cada chamada, com limite por minuto; corpo pelo Zod, ids por uuid, dono no SQL (`customer_id` da sessão; só o autor apaga o post e o autor do comentário ou o dono do post apaga o comentário); foto pela assinatura (`sniff`, 3 MB) e vídeo MP4/MOV pela assinatura e pela duração lida no próprio arquivo (`mp4DurationMs`, até 30 s, 20 MB); foto e vídeo do cliente ficam fora da memória do servidor e fora do limite da loja; 5 denúncias escondem o post até a loja olhar; tudo do cliente sai com a conta (FK em cascata a partir de `customers`) e entra no "baixar meus dados" | `community.e2e.test.ts`, `mp4-duration.test.ts`, `security-sweep.e2e.test.ts` |
 | Dados pessoais guardados demais | limpeza automática de sessões, chaves de idempotência e posição do entregador | `security.e2e.test.ts` |
 | Pedido de titular (LGPD) mal atendido ou usado para apagar dado de outra pessoa | o cliente baixa e apaga só a conta do cookie, apagar pede a senha (conta no bloqueio do login) e a palavra APAGAR; a equipe só com `customers:manage` (dono e gerente), telefone no corpo e nunca na URL; apagar é a função `app_privacy_erase` (0122), que filtra pelo restaurante em todo comando, trava com pedido em andamento, valor em aberto, Pix a devolver ou reserva marcada, e mantém pedidos, pagamentos e notas sem nome, telefone, endereço e CPF (o CPF só fica com nota autorizada); o registro `privacy_requests` não guarda dado pessoal | `privacy.e2e.test.ts`, `security-sweep.e2e.test.ts` |
 | Dono de um restaurante tomar a conta que a pessoa usa em outro (mesmo banco) | conta compartilhada não ganha PIN (409) nem entra por PIN (403); trocar a própria senha de conta compartilhada pede a senha atual, conferida de novo no banco (`app_set_own_password`, migração 0101) | `pin-login.e2e.test.ts`, `backoffice.e2e.test.ts` |
@@ -103,6 +104,21 @@ da 0.235) e o chamado segue a conferência de localização; o corpo passa pelo 
 e-mail, nome, valor em texto decimal); CPF e e-mail não são gravados no Comandou. Gerar o Pix trava
 a comanda por no máximo 10 minutos, e qualquer um na mesa pode soltar ("Pagar de outro jeito");
 um Pix solto e pago depois é achado pela conferência e devolvido se a conta já foi paga.
+
+## Revisão de 2026-12-02 (0.301, comunidade do cardápio)
+
+26 rotas públicas novas em `/store/community/*` (na lista revisada da varredura). Leitura (feed,
+item, Assistir, perfis, post) é pública e só mostra o que está visível: post escondido pela loja e
+autor pausado somem, e o autor ainda vê o próprio post com o aviso. Escrita só com o cookie do
+cliente conferido em cada chamada (`CustomersService.resolve`), limite por minuto por rota (posts
+10/min, envio de vídeo 6/min) e limites no banco por cliente (20 posts e 80 arquivos por dia, 60
+comentários por hora). Arquivo pela assinatura; o vídeo tem a duração lida no `mvhd` do próprio
+MP4/MOV (o aparelho confere antes, mas a palavra final é do servidor). Pontos por post só com
+pedido do próprio cliente, não cancelado e dos últimos 60 dias, uma vez por pedido (trava
+`pg_advisory_xact_lock` + conferência no extrato). Moderação (`/community/*`) só com
+`settings:manage` e cada ação no histórico (`community.*`). Foto de cliente não entra na
+`MediaMemory` (apagada, some na hora). LGPD: perfil, posts, comentários, curtidas, seguidores e
+arquivos saem com a conta (cascata a partir de `customers`) e vão no export.
 
 ## Riscos que continuam
 

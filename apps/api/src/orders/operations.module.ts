@@ -70,6 +70,8 @@ import {
   SupportChatController,
 } from '../store-chat/store-chat.controller';
 import { StoreChatService } from '../store-chat/store-chat.service';
+import { CommunityController, StoreCommunityController } from '../community/community.controller';
+import { CommunityService } from '../community/community.service';
 import { LoyaltyController } from '../loyalty/loyalty.controller';
 import { CouponsController, StoreCouponsController } from '../coupons/coupons.controller';
 import { CouponsService } from '../coupons/coupons.service';
@@ -127,6 +129,8 @@ import { OrdersService } from './orders.service';
     StaffPrivacyController,
     CustomersController,
     StoreReviewsController,
+    StoreCommunityController,
+    CommunityController,
     StorePixelController,
     MenuPixelReportController,
     SearchController,
@@ -177,6 +181,7 @@ import { OrdersService } from './orders.service';
     CustomerMailService,
     ReservationsService,
     LoyaltyService,
+    CommunityService,
     CouponsService,
     AppContentService,
     StoreChatService,
