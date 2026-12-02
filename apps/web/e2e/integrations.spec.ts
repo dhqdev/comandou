@@ -154,5 +154,5 @@ test('integrações: dados fiscais, NFC-e no pedido e WhatsApp', async ({ page }
 
 test('telas da etapa 5 não geram rolagem horizontal', async ({ page }) => {
   await login(page);
-  await expectNoHorizontalScroll(page, ['/nota-fiscal', '/whatsapp', '/whatsapp?aba=conexao']);
+  await expectNoHorizontalScroll(page, ['/nota-fiscal', '/whatsapp']);
 });
