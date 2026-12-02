@@ -3,9 +3,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Order } from '../../lib/types';
 
 vi.mock('../../lib/api', () => ({
-  api: vi.fn(async (url: string) =>
-    url.startsWith('/cash/sessions') ? [{ id: 's1', registerName: 'Caixa', number: 1 }] : {},
-  ),
+  api: vi.fn(async (url: string) => {
+    if (url.startsWith('/cash/sessions')) return [{ id: 's1', registerName: 'Caixa', number: 1 }];
+    // Pontos do cliente (PIN, saldo e recompensas) e os cupons dele.
+    if (url.startsWith('/loyalty/customers/'))
+      return {
+        pin: '123456',
+        enabled: true,
+        mode: 'points',
+        balance: 300,
+        earned: 300,
+        levels: [],
+        rewards: [
+          { id: 'r1', name: 'R$ 10 de desconto', cost: 100, kind: 'discount', amount: '10.00' },
+        ],
+      };
+    if (url.startsWith('/coupons/pin/')) return [];
+    return {};
+  }),
   ApiError: class extends Error {},
 }));
 vi.mock('../../app/auth', () => ({ useCan: () => true }));
@@ -113,5 +128,23 @@ describe('Fechar conta na janela do pedido', () => {
     await act(async () => {});
     fireEvent.click(screen.getByRole('button', { name: 'Agora não' }));
     expect(onCancel).toHaveBeenCalled();
+  });
+
+  it('com cliente, a recompensa dos pontos entra no desconto e dá para tirar', async () => {
+    render(<Bill o={order({ channel: 'counter', customerId: 'c1', customerName: 'Ana' })} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: /Pontos e cupons do cliente/ }));
+    await act(async () => {});
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar', hidden: true }));
+    expect(screen.getByText('R$ 10 de desconto')).toBeTruthy();
+    expect((screen.getByLabelText('Valor recebido') as HTMLInputElement).value).toBe('133,70');
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar' }));
+    expect((screen.getByLabelText('Valor recebido') as HTMLInputElement).value).toBe('143,70');
+  });
+
+  it('sem cliente, não oferece pontos nem cupons', async () => {
+    render(<Bill o={order({ channel: 'counter' })} />);
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: /Pontos e cupons/ })).toBeNull();
   });
 });

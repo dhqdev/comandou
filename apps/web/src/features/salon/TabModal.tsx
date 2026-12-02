@@ -1,20 +1,11 @@
 import { toCents, qtyLabel } from '@comandou/shared';
-import {
-  ArrowRightLeft,
-  BellRing,
-  ChefHat,
-  CircleCheck,
-  Plus,
-  ReceiptText,
-  Wallet,
-  X,
-} from 'lucide-react';
+import { ArrowRightLeft, BellRing, ChefHat, CircleCheck, Plus, ReceiptText, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, DetailPanel, EmptyState, Modal, useToast, Skeleton } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { NewSaleModal } from '../orders/NewSaleModal';
 import { OrderDetailModal } from '../orders/OrderDetailModal';
-import { PaymentModal } from '../payments/PaymentModal';
+import { useCloseTab } from '../payments/CloseTab';
 import { PixReceiptChip } from '../payments/PixReceipt';
 import { TabPixHistory, TabPixPanel, TabReceiptModal, useTabReceipts } from './TableCalls';
 import { ReceiptPreview } from '../printing/ReceiptPreview';
@@ -78,7 +69,11 @@ export function TabModal({
       .catch(() => undefined);
   }, [tabId]);
   const [adding, setAdding] = useState(false);
-  const [paying, setPaying] = useState(false);
+  /**
+   * Fechar conta na própria janela da mesa (01/12, pedido do David: a mesma tela de fechamento do
+   * PDV para todos): a coluna da conta vira Conta + Pagamento e o rodapé, o botão de fechar.
+   */
+  const [closing, setClosing] = useState(false);
   const [transfer, setTransfer] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,10 +84,6 @@ export function TabModal({
 
   /** Ação do menu ainda por fazer (uma vez, assim que a comanda chega). */
   const pending = useRef<TabIntent | null>(null);
-  /** Recebimento aberto pelo "Fechar conta": pago tudo, a conta fecha junto. */
-  const closeAfterPay = useRef(false);
-  /** Pergunta antes de fechar: fechar a conta libera a mesa e não tem volta. */
-  const [confirming, setConfirming] = useState(false);
 
   const load = useCallback(async () => {
     if (!tabId) return null;
@@ -119,8 +110,7 @@ export function TabModal({
     setTransfer(false);
     setReviewPix(null);
     pending.current = intent;
-    closeAfterPay.current = false;
-    setConfirming(false);
+    setClosing(false);
     void load();
     // A ação do menu vale só para a comanda que abriu com ela.
   }, [load]);
@@ -159,32 +149,6 @@ export function TabModal({
     } catch (e) {
       toast((e as Error).message, 'danger');
       void load();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function close(target: Tab | null = tab) {
-    if (!target) return;
-    setBusy(true);
-    try {
-      const res = await api(`/tabs/${target.id}/close`, { method: 'POST' });
-      setConfirming(false);
-      onChanged();
-      // Sem internet: fechada neste aparelho (a fila sobe depois). O comprovante sai do servidor,
-      // então a janela só fecha e a mesa já aparece livre (offline-overlay.ts).
-      if (isOfflineResult(res)) {
-        toast(
-          `Conta da comanda ${target.number} fechada neste aparelho. Sobe para a nuvem quando a internet voltar.`,
-          'success',
-        );
-        onClose();
-        return;
-      }
-      toast(`Conta da comanda ${target.number} fechada`, 'success');
-      setReceipt({ afterClose: true });
-    } catch (e) {
-      toast((e as Error).message, 'danger');
     } finally {
       setBusy(false);
     }
@@ -241,10 +205,7 @@ export function TabModal({
     } else if (canPay) {
       // Comprovante do Pix esperando: fechar a conta é conferir o Pix (cobrar de novo é barrado).
       if (tab.pixReceiptAt) setReviewPix({ reject: false });
-      else if (toCents(tab.balance) > 0) {
-        closeAfterPay.current = true;
-        setPaying(true);
-      } else setConfirming(true);
+      else setClosing(true);
     }
   }, [tab, tabId, canOperate, canPay]);
 
@@ -270,9 +231,31 @@ export function TabModal({
     : [];
   const kitchenWait = cooking.length > 0;
   const waitWhat = owes ? 'A conta se recebe' : 'A conta fecha';
+  const bill = useCloseTab({
+    tab,
+    active: closing && !!tab && open,
+    blocked: pixWaiting
+      ? 'A mesa mandou o comprovante do Pix: confira antes de fechar.'
+      : kitchenWait
+        ? 'Falta a cozinha terminar. Marque os pedidos como prontos.'
+        : null,
+    canFee: canManage,
+    defaultFee,
+    onFee: setFee,
+    onCancel: () => setClosing(false),
+    onDone: (note, closed) => {
+      setClosing(false);
+      onChanged();
+      toast(note.text, note.tone === 'warning' ? 'neutral' : 'success');
+      if (closed) setReceipt({ afterClose: true });
+      else onClose();
+    },
+  });
   // Rodapé fixo (padrão das folhas): lançar mais e a ação principal (receber ou fechar a conta).
   const footer =
-    !tab || !open ? undefined : (
+    !tab || !open ? undefined : closing && bill.actions ? (
+      <div className="tabm-closefoot">{bill.actions}</div>
+    ) : (
       <>
         {canOperate && (
           <Button
@@ -298,25 +281,21 @@ export function TabModal({
           ) : kitchenWait ? (
             <Button
               size="lg"
-              icon={owes ? <Wallet size={18} /> : <CircleCheck size={18} />}
+              variant="success"
+              icon={<CircleCheck size={18} />}
               disabled
               title="Falta a cozinha terminar. Marque os pedidos como prontos."
             >
-              {owes ? `Receber ${brl(tab.balance)}` : 'Fechar conta'}
-            </Button>
-          ) : owes ? (
-            <Button size="lg" icon={<Wallet size={18} />} onClick={() => setPaying(true)}>
-              Receber {brl(tab.balance)}
+              Fechar conta{owes ? ` · ${brl(tab.balance)}` : ''}
             </Button>
           ) : (
             <Button
               variant="success"
               size="lg"
-              loading={busy}
               icon={<CircleCheck size={18} />}
-              onClick={() => setConfirming(true)}
+              onClick={() => setClosing(true)}
             >
-              Fechar conta
+              Fechar conta{owes ? ` · ${brl(tab.balance)}` : ''}
             </Button>
           ))}
       </>
@@ -391,160 +370,166 @@ export function TabModal({
             </section>
 
             {/* Conta: quanto falta (o número que importa), de onde ele vem e o que dá para fazer. */}
-            <aside className="tabm__bill" aria-label="Conta">
-              <div className="tabm-due" data-paid={!owes || undefined}>
-                <span className="tabm-due__label">{owes ? 'Falta receber' : 'Conta paga'}</span>
-                <strong className="tabm-due__value">{brl(tab.balance)}</strong>
-                {owes && (
-                  <span className="tabm-due__hint">
-                    {parts > 1
-                      ? `Dividida em ${parts}: cerca de ${brl(
-                          (toCents(tab.balance) / parts / 100).toFixed(2),
-                        )} por pessoa.`
-                      : 'Ao receber, dá para dividir entre as pessoas.'}
-                  </span>
-                )}
-                {kitchenWait && (
-                  <div className="tabm-kitchen" role="status">
-                    <ChefHat size={18} aria-hidden />
-                    <span>
-                      <strong>Falta a cozinha terminar</strong>
-                      {cooking.length === 1
-                        ? `O pedido #${cooking[0]!.number} ainda está na cozinha (${ORDER_STATUS_LABELS[cooking[0]!.status as keyof typeof ORDER_STATUS_LABELS] ?? cooking[0]!.status}). ${waitWhat} quando estiver pronto.`
-                        : `Os pedidos ${cooking.map((o) => `#${o.number}`).join(', ')} ainda estão na cozinha. ${waitWhat} quando tudo estiver pronto.`}
+            {closing && bill.form ? (
+              <aside className="tabm__bill tabm__bill--close" aria-label="Fechar conta">
+                {bill.form}
+              </aside>
+            ) : (
+              <aside className="tabm__bill" aria-label="Conta">
+                <div className="tabm-due" data-paid={!owes || undefined}>
+                  <span className="tabm-due__label">{owes ? 'Falta receber' : 'Conta paga'}</span>
+                  <strong className="tabm-due__value">{brl(tab.balance)}</strong>
+                  {owes && (
+                    <span className="tabm-due__hint">
+                      {parts > 1
+                        ? `Dividida em ${parts}: cerca de ${brl(
+                            (toCents(tab.balance) / parts / 100).toFixed(2),
+                          )} por pessoa.`
+                        : 'Ao receber, dá para dividir entre as pessoas.'}
                     </span>
-                    {canReady && cooking.every((o) => o.status !== 'cancel_requested') && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        loading={busy}
-                        onClick={() => void markReady(cooking)}
-                      >
-                        Marcar {cooking.length === 1 ? 'pronto' : 'prontos'}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-              <dl className="tabm-lines">
-                <div>
-                  <dt>Consumo</dt>
-                  <dd>{brl(((toCents(tab.total) - feeCents) / 100).toFixed(2))}</dd>
-                </div>
-                {(tab.serviceFeePercent || (open && Number(defaultFee) > 0)) && (
-                  <div className="tabm-fee">
-                    <dt>
-                      {tab.serviceFeePercent
-                        ? `Taxa de serviço (${pct(tab.serviceFeePercent)})`
-                        : 'Taxa de serviço'}
-                      <span className="tabm-fee__hint">
-                        {tab.serviceFeePercent
-                          ? 'Opcional: tire se o cliente não quiser pagar.'
-                          : 'Não cobrada nesta comanda.'}
+                  )}
+                  {kitchenWait && (
+                    <div className="tabm-kitchen" role="status">
+                      <ChefHat size={18} aria-hidden />
+                      <span>
+                        <strong>Falta a cozinha terminar</strong>
+                        {cooking.length === 1
+                          ? `O pedido #${cooking[0]!.number} ainda está na cozinha (${ORDER_STATUS_LABELS[cooking[0]!.status as keyof typeof ORDER_STATUS_LABELS] ?? cooking[0]!.status}). ${waitWhat} quando estiver pronto.`
+                          : `Os pedidos ${cooking.map((o) => `#${o.number}`).join(', ')} ainda estão na cozinha. ${waitWhat} quando tudo estiver pronto.`}
                       </span>
-                    </dt>
-                    <dd>
-                      {tab.serviceFeePercent ? brl(tab.serviceFee ?? '0') : '—'}
-                      {open &&
-                        canManage &&
-                        (tab.serviceFeePercent ? (
-                          <button
-                            type="button"
-                            className="link-btn"
-                            onClick={() => void setFee(null)}
-                          >
-                            Tirar taxa
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="link-btn"
-                            onClick={() => void setFee(defaultFee)}
-                          >
-                            Cobrar {pct(defaultFee)}
-                          </button>
-                        ))}
-                    </dd>
-                  </div>
-                )}
-                <div className="tabm-lines__total">
-                  <dt>Total da conta</dt>
-                  <dd>{brl(tab.total)}</dd>
-                </div>
-                <div data-paid={paidCents > 0 || undefined}>
-                  <dt>Já pago</dt>
-                  <dd>{brl(tab.paid)}</dd>
-                </div>
-              </dl>
-
-              {transfer ? (
-                <div className="tabm-move">
-                  <h3 className="tabm__heading">Transferir para qual mesa?</h3>
-                  {tables.filter((t) => !t.tabId).length === 0 ? (
-                    <p className="cm-hint">Nenhuma mesa livre agora.</p>
-                  ) : (
-                    <div className="chips">
-                      {tables
-                        .filter((t) => !t.tabId)
-                        .map((t) => (
-                          <button key={t.id} className="chip" onClick={() => moveTo(t.id)}>
-                            Mesa {t.label}
-                          </button>
-                        ))}
+                      {canReady && cooking.every((o) => o.status !== 'cancel_requested') && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          loading={busy}
+                          onClick={() => void markReady(cooking)}
+                        >
+                          Marcar {cooking.length === 1 ? 'pronto' : 'prontos'}
+                        </Button>
+                      )}
                     </div>
                   )}
-                  <Button variant="ghost" onClick={() => setTransfer(false)}>
-                    Cancelar
-                  </Button>
                 </div>
-              ) : (
-                <div className="tabm-tools">
-                  <h3 className="tabm__heading">Mais opções</h3>
-                  {open && canOperate && (
+                <dl className="tabm-lines">
+                  <div>
+                    <dt>Consumo</dt>
+                    <dd>{brl(((toCents(tab.total) - feeCents) / 100).toFixed(2))}</dd>
+                  </div>
+                  {(tab.serviceFeePercent || (open && Number(defaultFee) > 0)) && (
+                    <div className="tabm-fee">
+                      <dt>
+                        {tab.serviceFeePercent
+                          ? `Taxa de serviço (${pct(tab.serviceFeePercent)})`
+                          : 'Taxa de serviço'}
+                        <span className="tabm-fee__hint">
+                          {tab.serviceFeePercent
+                            ? 'Opcional: tire se o cliente não quiser pagar.'
+                            : 'Não cobrada nesta comanda.'}
+                        </span>
+                      </dt>
+                      <dd>
+                        {tab.serviceFeePercent ? brl(tab.serviceFee ?? '0') : '—'}
+                        {open &&
+                          canManage &&
+                          (tab.serviceFeePercent ? (
+                            <button
+                              type="button"
+                              className="link-btn"
+                              onClick={() => void setFee(null)}
+                            >
+                              Tirar taxa
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="link-btn"
+                              onClick={() => void setFee(defaultFee)}
+                            >
+                              Cobrar {pct(defaultFee)}
+                            </button>
+                          ))}
+                      </dd>
+                    </div>
+                  )}
+                  <div className="tabm-lines__total">
+                    <dt>Total da conta</dt>
+                    <dd>{brl(tab.total)}</dd>
+                  </div>
+                  <div data-paid={paidCents > 0 || undefined}>
+                    <dt>Já pago</dt>
+                    <dd>{brl(tab.paid)}</dd>
+                  </div>
+                </dl>
+
+                {transfer ? (
+                  <div className="tabm-move">
+                    <h3 className="tabm__heading">Transferir para qual mesa?</h3>
+                    {tables.filter((t) => !t.tabId).length === 0 ? (
+                      <p className="cm-hint">Nenhuma mesa livre agora.</p>
+                    ) : (
+                      <div className="chips">
+                        {tables
+                          .filter((t) => !t.tabId)
+                          .map((t) => (
+                            <button key={t.id} className="chip" onClick={() => moveTo(t.id)}>
+                              Mesa {t.label}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                    <Button variant="ghost" onClick={() => setTransfer(false)}>
+                      Cancelar
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="tabm-tools">
+                    <h3 className="tabm__heading">Mais opções</h3>
+                    {open && canOperate && (
+                      <button
+                        type="button"
+                        className="tabm-tool"
+                        aria-pressed={!!tab.billRequestedAt}
+                        onClick={() => billRequest(!tab.billRequestedAt)}
+                      >
+                        <BellRing size={18} aria-hidden />
+                        <span className="tabm-tool__text">
+                          <strong>
+                            {tab.billRequestedAt ? 'Desfazer pedido de conta' : 'Pediu a conta'}
+                          </strong>
+                          <span>
+                            {tab.billRequestedAt
+                              ? `A mesa pediu às ${time(tab.billRequestedAt)}${
+                                  parts > 1 ? `, dividida em ${parts}` : ''
+                                }.`
+                              : 'Avisa o caixa que a mesa quer fechar.'}
+                          </span>
+                        </span>
+                      </button>
+                    )}
+                    {open && canOperate && tab.tableId && (
+                      <button type="button" className="tabm-tool" onClick={() => setTransfer(true)}>
+                        <ArrowRightLeft size={18} aria-hidden />
+                        <span className="tabm-tool__text">
+                          <strong>Transferir mesa</strong>
+                          <span>Leva a comanda inteira para outra mesa livre.</span>
+                        </span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="tabm-tool"
-                      aria-pressed={!!tab.billRequestedAt}
-                      onClick={() => billRequest(!tab.billRequestedAt)}
+                      onClick={() => setReceipt({ afterClose: false })}
                     >
-                      <BellRing size={18} aria-hidden />
+                      <ReceiptText size={18} aria-hidden />
                       <span className="tabm-tool__text">
-                        <strong>
-                          {tab.billRequestedAt ? 'Desfazer pedido de conta' : 'Pediu a conta'}
-                        </strong>
-                        <span>
-                          {tab.billRequestedAt
-                            ? `A mesa pediu às ${time(tab.billRequestedAt)}${
-                                parts > 1 ? `, dividida em ${parts}` : ''
-                              }.`
-                            : 'Avisa o caixa que a mesa quer fechar.'}
-                        </span>
+                        <strong>Comprovante</strong>
+                        <span>Mostra ou imprime a conta para o cliente conferir.</span>
                       </span>
                     </button>
-                  )}
-                  {open && canOperate && tab.tableId && (
-                    <button type="button" className="tabm-tool" onClick={() => setTransfer(true)}>
-                      <ArrowRightLeft size={18} aria-hidden />
-                      <span className="tabm-tool__text">
-                        <strong>Transferir mesa</strong>
-                        <span>Leva a comanda inteira para outra mesa livre.</span>
-                      </span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="tabm-tool"
-                    onClick={() => setReceipt({ afterClose: false })}
-                  >
-                    <ReceiptText size={18} aria-hidden />
-                    <span className="tabm-tool__text">
-                      <strong>Comprovante</strong>
-                      <span>Mostra ou imprime a conta para o cliente conferir.</span>
-                    </span>
-                  </button>
-                </div>
-              )}
-            </aside>
+                  </div>
+                )}
+              </aside>
+            )}
           </div>
           <NewSaleModal
             open={adding}
@@ -556,31 +541,6 @@ export function TabModal({
               onChanged();
             }}
           />
-          <PaymentModal
-            open={paying}
-            onClose={() => {
-              setPaying(false);
-              closeAfterPay.current = false;
-            }}
-            onPaid={() => {
-              setPaying(false);
-              const andClose = closeAfterPay.current;
-              closeAfterPay.current = false;
-              void load().then((t) => {
-                // Pago tudo pelo "Fechar conta": ainda pergunta antes de fechar.
-                if (andClose && t?.status === 'open' && toCents(t.balance) <= 0)
-                  setConfirming(true);
-              });
-              onChanged();
-            }}
-            target={{
-              kind: 'tab',
-              id: tab.id,
-              number: tab.number,
-              balance: tab.balance,
-              splitParts: tab.billSplitParts,
-            }}
-          />
           <OrderDetailModal
             orderId={orderId}
             onClose={() => {
@@ -588,43 +548,6 @@ export function TabModal({
               void load();
             }}
           />
-          <Modal
-            open={confirming && tab.status === 'open'}
-            onClose={() => setConfirming(false)}
-            title={`Fechar a conta da comanda ${tab.number}?`}
-            footer={
-              <>
-                <Button variant="secondary" onClick={() => setConfirming(false)}>
-                  Cancelar
-                </Button>
-                <Button
-                  variant="success"
-                  loading={busy}
-                  icon={<CircleCheck size={18} />}
-                  onClick={() => void close()}
-                >
-                  Fechar conta
-                </Button>
-              </>
-            }
-          >
-            <div className="tab-summary">
-              <div>
-                <span>Total</span>
-                <strong>{brl(tab.total)}</strong>
-              </div>
-              <div>
-                <span>Pago</span>
-                <strong>{brl(tab.paid)}</strong>
-              </div>
-            </div>
-            <p className="cm-hint">
-              {tab.tableLabel
-                ? `A mesa ${tab.tableLabel} fica livre e a comanda sai do salão. `
-                : 'A comanda sai do salão. '}
-              Nenhum pagamento novo é lançado: só fecha o que já foi pago.
-            </p>
-          </Modal>
           {reviewPix && pix && (
             <TabReceiptModal
               receipt={pix}

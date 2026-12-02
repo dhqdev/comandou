@@ -354,6 +354,13 @@ export interface Payment {
   appMethod?: PaymentMethod | null;
   appBrand?: string | null;
 }
+/** Recompensa ou cupom usado no pedido; cupom de entrega grátis zera o frete (não é desconto). */
+export interface OrderPerk {
+  kind: 'reward' | 'coupon';
+  name: string;
+  discount: string;
+  freeDelivery: boolean;
+}
 export interface Order {
   id: string;
   number: number;
@@ -429,6 +436,10 @@ export interface Order {
     at: string;
     actorName: string | null;
   }[];
+  /** Cliente da ficha (Nova venda ou conta do cardápio): o Fechar conta usa os pontos e cupons dele. */
+  customerId?: string | null;
+  /** Recompensa dos pontos ou cupom já usados no pedido (no máximo um). */
+  perk?: OrderPerk | null;
 }
 
 export interface AppOrderInfo {

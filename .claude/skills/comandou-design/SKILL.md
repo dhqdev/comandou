@@ -520,6 +520,20 @@ partir de 720 px de moldura: no tablet em pé a gaveta vai a 100vw, as colunas d
 dados do topo usam quantas colunas couberem e o rodapé empilha (ações do pedido em cima, fechar
 embaixo); a partir de 900 px a conta tem 340 px ou mais e o rodapé repete as colunas.
 
+**Mesma tela de fechar para todos (0.302, pedido do David):** a mesa/comanda fecha na própria
+janela da mesa com `useCloseTab` (`features/payments/CloseTab.tsx`, mesmas classes `cb-*`):
+Consumo, Taxa de serviço com Tirar/Cobrar (na hora, `/tabs/:id/service-fee`), Já pago, Falta
+receber e o mesmo Pagamento; sem frete, sem desconto (é de cada pedido) e sem "deixar a receber".
+O botão recebe cada linha em `/tabs/:id/payments` e fecha em `/tabs/:id/close` (a janela
+"Receber — comanda" e a confirmação separada saíram do `TabModal`). Entrega usa o mesmo Fechar
+conta pelo botão (`payOpen`), sem "deixar a receber" e com o aviso do acerto do entregador.
+**Pontos e cupons no fechamento:** com `order.customerId`, o link "Pontos e cupons do cliente"
+abaixo do Desconto abre o `SalePerks` numa janela; o escolhido vira a linha `cb-ledger__row--perk`
+(com Tirar) e vai no `PATCH /orders/:id/adjustments` como `rewardId`/`couponCode`: o servidor
+confere de novo (mesmas regras da criação), grava o resgate e não conta essa parte no limite de 10%
+da equipe. O campo Desconto é só o da equipe; o pedido traz `perk` (já usado) e `customerId`. A
+Nova venda não tem mais desconto nem escolha de recompensa (o `SalePerks` vem com `pick={false}`).
+
 Formulário de ação (fiado, desconto, cancelar, despachar, a receber, estorno) abre no lugar das
 colunas do pedido (`od-takeover`: Voltar ao pedido, título e o formulário centralizado até 720px),
 nunca embaixo dos itens; editar itens e cancelar item seguem dentro da lista (0.211.4).

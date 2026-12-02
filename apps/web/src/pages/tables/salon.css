@@ -1539,3 +1539,26 @@
     font-size: var(--cm-text-xs);
   }
 }
+
+/* Fechar conta da mesa (01/12): a coluna da conta vira o Fechar conta do PDV (CloseTab) e o rodapé
+   leva a situação do pagamento e o botão de fechar, à direita. */
+.tabm__bill--close {
+  display: grid;
+  order: -1;
+  align-content: start;
+  min-width: 0;
+}
+@container tabm (min-width: 720px) {
+  .tabm:has(> .tabm__bill--close) {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+  }
+  .tabm__bill--close {
+    order: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+.tabm-closefoot {
+  width: min(100%, 480px);
+  margin-left: auto;
+}

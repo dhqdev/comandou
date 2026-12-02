@@ -232,26 +232,22 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   await settled(page);
   await expect(dialog.locator('.tabm-due')).toContainText('R$ 40,00');
   // Cozinha ainda preparando: a conta espera (0.285) e o "Marcar pronto" da janela libera.
-  await expect(dialog.getByRole('button', { name: /^Receber R\$ 40,00/ })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: /^Fechar conta/ })).toBeDisabled();
   await expect(dialog.locator('.tabm-kitchen')).toContainText('Falta a cozinha terminar');
   await dialog.getByRole('button', { name: 'Marcar pronto' }).click();
   await expect(dialog.locator('.tabm-kitchen')).toBeHidden();
-  await dialog.getByRole('button', { name: /^Receber R\$ 40,00/ }).click();
-  const tabPay = page.getByRole('dialog').filter({ hasText: 'Receber — comanda' });
-  await pickCaixa(tabPay, tag);
-  await tabPay.getByRole('button', { name: '2', exact: true }).click();
-  await expect(tabPay.getByLabel('Valor')).toHaveValue('20,00');
+  // Fechar conta da mesa: a mesma tela do PDV (01/12), na própria janela da mesa.
+  await dialog.getByRole('button', { name: /^Fechar conta/ }).click();
+  await pickCaixa(dialog, tag);
+  await dialog.getByRole('button', { name: 'Mais uma pessoa' }).click();
+  await expect(dialog.getByLabel('Valor 1')).toHaveValue('20,00');
+  await expect(dialog.getByLabel('Valor 2')).toHaveValue('20,00');
   await shot(page, info.project.name, 'dividir-conta');
-  // Cada pessoa paga a sua parte; a janela passa sozinha para a próxima.
-  await tabPay.getByRole('button', { name: /Receber parte 1 · R\$ 20,00/ }).click();
-  await expect(tabPay.locator('.pay-balance')).toContainText('Falta');
-  await tabPay.getByRole('button', { name: /Receber parte 2 · R\$ 20,00/ }).click();
-  await expect(page.getByRole('dialog', { name: /^Receber — comanda/ })).toBeHidden();
-  await expect(dialog.getByRole('button', { name: 'Fechar conta' })).toBeEnabled();
-  await dialog.getByRole('button', { name: 'Fechar conta' }).click();
-  // Fechar a conta pergunta antes (total e pago).
-  const confirmClose = page.getByRole('dialog', { name: /^Fechar a conta da comanda/ });
-  await confirmClose.getByRole('button', { name: 'Fechar conta' }).click();
+  // Um botão recebe as duas partes e fecha a comanda.
+  await dialog
+    .locator('.cb-actions')
+    .getByRole('button', { name: /^Fechar conta/ })
+    .click();
   await expect(page.getByText(/Conta da comanda \d+ fechada/)).toBeVisible();
   // Depois de fechar, abre a prévia do comprovante de fechamento.
   const receipt = page.getByRole('dialog', { name: 'Comprovante de fechamento' });

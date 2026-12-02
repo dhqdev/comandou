@@ -419,16 +419,6 @@ export function OrderDetailModal({
               },
             ]
           : []),
-        ...(receiveOnDelivery && !inlinePay
-          ? [
-              {
-                label: 'Receber agora',
-                icon: <Wallet size={20} />,
-                hue: 'green' as const,
-                run: () => setPayOpen(true),
-              },
-            ]
-          : []),
         ...(canFiado
           ? [
               {
@@ -457,6 +447,7 @@ export function OrderDetailModal({
     !mode &&
     (nextSteps.length > 0 ||
       (canCloseBill && !inlinePay) ||
+      (receiveOnDelivery && !inlinePay) ||
       canSend ||
       canReject ||
       canServe ||
@@ -638,6 +629,13 @@ export function OrderDetailModal({
               <ChevronRight size={18} aria-hidden className="od-bar__chev" />
             </Button>
           </>
+        )}
+        {/* Entrega (01/12): o mesmo Fechar conta, adaptado (o entregador também pode receber
+            na porta e acertar ao voltar). */}
+        {receiveOnDelivery && !inlinePay && (
+          <Button variant="secondary" icon={<Wallet size={18} />} onClick={() => setPayOpen(true)}>
+            Fechar conta
+          </Button>
         )}
         {canCloseBill && !inlinePay && (
           <Button

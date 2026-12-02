@@ -513,8 +513,19 @@
   border-color: var(--cm-brand-500);
 }
 
-/* Produto: nome, complementos e a observação, um embaixo do outro, no mesmo recuo. */
+/* Produto: a foto pequena à esquerda (01/12) e, ao lado, nome, complementos e a observação, um
+   embaixo do outro, no mesmo recuo. */
 .nsale__prod {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 12px;
+  min-width: 0;
+}
+.nsale__prod > .cm-thumb {
+  border-radius: var(--cm-radius-md);
+}
+.nsale__prod-text {
   display: grid;
   gap: 3px;
   min-width: 0;
@@ -642,11 +653,19 @@
   }
 }
 
-/* Lista estreita (tablet em pé, celular): cada item vira um bloco. Nome e lixeira em cima,
-   complementos e observação embaixo do nome, e quantidade e total na última linha. */
+/* Lista estreita (painel da direita no notebook e no tablet, sacola do celular): cada item vira
+   um cartãozinho separado (01/12, pedido do David: "deixe melhor separado"). Foto e nome em cima
+   com a lixeira no canto; complementos e observação embaixo do nome; quantidade e total na
+   última linha, começando no mesmo recuo do nome (depois da foto). */
 @container nsale-items (max-width: 480px) {
   .nsale__row--head {
     display: none;
+  }
+  .nsale__table {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 0 10px 10px;
   }
   .nsale__row {
     grid-template-columns: minmax(0, 1fr) auto 36px;
@@ -655,10 +674,20 @@
       'qty sum sum';
     row-gap: 10px;
     column-gap: var(--cm-space-2);
-    padding-block: 12px;
+    padding: 12px 10px 12px 12px;
+    border: 1px solid var(--cm-border);
+    border-radius: var(--cm-radius-md);
+    background: var(--cm-surface);
+  }
+  .nsale__row:not(.nsale__row--head):hover {
+    background: var(--cm-surface);
+    border-color: var(--cm-border-strong);
+  }
+  .nsale__c-qty {
+    padding-left: 56px;
   }
   .nsale__row--head + .nsale__row {
-    border-top: 0;
+    border-top: 1px solid var(--cm-border);
   }
   .nsale__c-del {
     align-self: start;

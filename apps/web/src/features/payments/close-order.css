@@ -136,6 +136,66 @@
   letter-spacing: -0.015em;
 }
 
+/* Recompensa ou cupom do cliente, logo abaixo do Desconto (01/12): o nome com o presente, o Tirar
+   na coluna dos campos e o valor na coluna dos valores. Sem escolha: um link para abrir. */
+.cb-ledger__row--perk {
+  min-height: calc(var(--cb-row) - 6px);
+}
+.cb-perk__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cm-text);
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+}
+.cb-perk__name > svg {
+  flex: none;
+  color: var(--cm-brand-600);
+}
+.cb-perk__x {
+  grid-column: 2;
+  justify-self: end;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--cm-radius-full);
+  background: color-mix(in oklab, var(--cm-text) 6%, transparent);
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cb-perk__x:hover:not(:disabled) {
+  color: var(--cm-danger);
+}
+.cb-perk__open {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cm-brand-700, var(--cm-brand-600));
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cb-perk__open:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cb-perk__open:focus-visible {
+  outline: none;
+  border-radius: var(--cm-radius-sm);
+  box-shadow: var(--cm-focus);
+}
+
 /* Campo preenchido com a unidade dentro (R$ antes, % depois). */
 .cb-in {
   display: inline-flex;

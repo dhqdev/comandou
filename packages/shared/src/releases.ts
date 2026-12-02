@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.302.0',
+    date: '2026-12-02',
+    title: 'Mesma tela de fechar conta para pedido, mesa e entrega',
+    summary:
+      'A mesa e a comanda agora fecham na mesma tela do PDV, e a entrega também. O desconto saiu da Nova venda: fica no fechamento, junto com os pontos e cupons do cliente. Os itens da Nova venda ganharam foto e ficaram mais separados.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Fechar conta da mesa e da comanda na própria janela da mesa, igual ao do PDV: consumo, taxa de serviço (tirar ou cobrar), dividir por pessoa, formas em botões, notas do cliente e um botão só que recebe e fecha a comanda, liberando a mesa.',
+      },
+      {
+        tag: 'novo',
+        text: 'Pontos e cupons do cliente no fechamento: com cliente escolhido, "Pontos e cupons do cliente" abre o PIN, o saldo, as recompensas e os cupons; o escolhido entra no desconto (com Tirar) e os pontos só saem quando a conta fecha.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Entrega: o mesmo botão Fechar conta, adaptado. Receba aqui se o cliente já pagou; se ele paga na porta, o entregador recebe e acerta ao voltar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Nova venda sem o campo Desconto e sem escolher recompensa ou cupom (isso ficou para o fechamento). O cliente continua mostrando PIN, nível e saldo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Itens do pedido na Nova venda em cartõezinhos separados, com uma foto pequena de cada item.',
+      },
+    ],
+  },
+  {
     version: '0.301.0',
     date: '2026-12-02',
     title: 'Cardápio social: comunidade com fotos e vídeos dos clientes',

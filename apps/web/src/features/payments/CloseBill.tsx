@@ -15,6 +15,7 @@ import {
   CircleAlert,
   CreditCard,
   Ellipsis,
+  Gift,
   Minus,
   Plus,
   Printer,
@@ -24,7 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Select, TextField } from '../../design-system';
+import { Alert, Button, Modal, Select, TextField } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { api, ApiError } from '../../lib/api';
 import { newIdempotencyKey } from '../../lib/idempotency';
@@ -43,10 +44,14 @@ import {
 } from './close-math';
 import { PAYMENT_METHOD_LABELS } from '../ui/format';
 import { useOpenSessions } from './open-sessions';
+import { perkQuote, SalePerks, type SalePerk } from '../orders/SalePerks';
 import { printReceiptNow } from '../printing/ReceiptPreview';
 import './close-order.css';
 
 const money = (cents: number) => formatBRL(cents);
+/** Parte do desconto que já veio da recompensa ou do cupom do pedido (entrega grátis não conta). */
+const perkCentsOf = (o: Order | null) =>
+  o?.perk && !o.perk.freeDelivery ? toCents(o.perk.discount) : 0;
 const input = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 
 /** Linha de pagamento com chave própria; `done` = confirmada numa tentativa que parou no meio. */
@@ -133,6 +138,13 @@ export function useCloseBill({
   /** CPF na nota aberto (fica fechado até o cliente pedir, para a conta caber sem rolar). */
   const [docOpen, setDocOpen] = useState(false);
   const [reason, setReason] = useState('');
+  /**
+   * Recompensa ou cupom do cliente escolhido agora (01/12, pedido do David: o desconto ligado aos
+   * pontos e cupons do cliente na hora de fechar). Só vale quando a conta fecha: o ajuste leva o
+   * id e o servidor confere de novo, tira os pontos e marca o cupom.
+   */
+  const [perk, setPerk] = useState<SalePerk | null>(null);
+  const [perkOpen, setPerkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Retirada não tem taxa de serviço nem frete (o servidor também zera os dois).
@@ -150,7 +162,10 @@ export function useCloseBill({
     setFeePct(pickup ? '0' : percentFrom(toCents(order.surcharge), base0));
     setFreight(pickup ? '0,00' : input(toCents(order.deliveryFee)));
     setDiscMode('brl');
-    setDisc(input(toCents(order.discount)));
+    // O campo é o desconto da equipe: a parte da recompensa/cupom já usado aparece numa linha à parte.
+    setDisc(input(Math.max(toCents(order.discount) - perkCentsOf(order), 0)));
+    setPerk(null);
+    setPerkOpen(false);
     setWhen('now');
     setFresh(null);
     setRows([newRow(order.paymentHint ?? 'cash', Math.max(toCents(order.balance), 0))]);
@@ -165,10 +180,33 @@ export function useCloseBill({
   }, [active, order?.id]);
 
   const pct = pickup ? 0 : percentOf(feePct);
-  const freightC = pickup ? 0 : centsOf(freight);
+  const typedFreight = pickup ? 0 : centsOf(freight);
   const discRaw = discMode === 'brl' ? centsOf(disc) : percentOf(disc);
-  const discountC =
+  /** Desconto que a equipe digitou (sem a recompensa ou o cupom). */
+  const staffC =
     discRaw === null ? null : discMode === 'brl' ? discRaw : percentCents(subtotal, discRaw);
+  // Recompensa/cupom: o já usado no pedido e o escolhido agora (mesma conta do servidor).
+  const existingPerk = perkCentsOf(live);
+  const unitByProduct = new Map<string, number>();
+  for (const i of live?.items ?? []) {
+    if (i.status === 'cancelled' || !i.productId) continue;
+    const base = toCents(i.unitPrice) - i.options.reduce((n, op) => n + toCents(op.priceDelta), 0);
+    const one = Math.min(base, Math.round(base * Number(i.quantity)));
+    unitByProduct.set(i.productId, Math.max(one, unitByProduct.get(i.productId) ?? 0));
+  }
+  const perkInfo = perkQuote(perk, {
+    channel: live?.channel ?? 'counter',
+    subtotalCents: subtotal,
+    feeCents: typedFreight ?? 0,
+    unitByProduct,
+  });
+  const perkOk = !!perk && !perkInfo.problem;
+  const freeDelivery = perkOk && perkInfo.freeDelivery;
+  const newPerk = perkOk && !perkInfo.freeDelivery ? perkInfo.discountCents : 0;
+  const freightC = freeDelivery ? 0 : typedFreight;
+  /** Desconto do pedido: o da equipe mais a recompensa/cupom. */
+  const discountC = staffC === null ? null : staffC + existingPerk + newPerk;
+  const canPerks = canAdjust && !!live?.customerId && !live?.perk && live?.channel !== undefined;
   const surchargeC =
     pct === null || discountC === null
       ? null
@@ -195,13 +233,17 @@ export function useCloseBill({
   const changedValues =
     !!live &&
     valid &&
-    (totals.discount !== toCents(live.discount) ||
+    (perkOk ||
+      totals.discount !== toCents(live.discount) ||
       totals.surcharge !== toCents(live.surcharge) ||
       totals.deliveryFee !== toCents(live.deliveryFee));
   // Mesma regra do servidor (OrdersService.adjust): acima de 10% de desconto, só o gerente.
-  const discountPct = subtotal > 0 ? ((discountC ?? 0) * 100) / subtotal : 0;
+  // Só a parte da equipe conta (a recompensa e o cupom vêm do programa da loja).
+  const discountPct = subtotal > 0 ? ((staffC ?? 0) * 100) / subtotal : 0;
   const bigDiscount =
-    !canBigDiscount && discountPct > 10 && (discountC ?? 0) !== toCents(live?.discount ?? '0');
+    !canBigDiscount &&
+    discountPct > 10 &&
+    (staffC ?? 0) !== toCents(live?.discount ?? '0') - existingPerk;
 
   // Total mudou e o caixa ainda não mexeu nas linhas: refaz a divisão sobre o novo saldo
   // (o que já foi recebido fica; linha com valor novo ganha chave nova). Durante o envio espera:
@@ -235,7 +277,10 @@ export function useCloseBill({
     canTransition(order.status, 'completed', order.channel);
   // Pedido já concluído (a receber) só recebe: não tem "deixar a receber" de novo.
   // Fiado já é conta para depois: também não oferece "deixar a receber".
-  const offerLater = !!order && canReceivable && order.status !== 'completed' && !order.fiadoAt;
+  // Entrega ainda na rua: quem não paga agora paga ao entregador (acerto na volta), sem a receber.
+  const deliveryOpen = !!order && order.channel === 'delivery' && order.status !== 'completed';
+  const offerLater =
+    !!order && canReceivable && order.status !== 'completed' && !order.fiadoAt && !deliveryOpen;
   const laterBlocked = !canComplete ? 'Fica disponível quando o pedido estiver pronto.' : null;
 
   /**
@@ -279,6 +324,7 @@ export function useCloseBill({
     !!order &&
     valid &&
     !bigDiscount &&
+    !(perk && perkInfo.problem) &&
     !taxError &&
     !busy &&
     (nowReady || laterReady || (totals.balance === 0 && canComplete));
@@ -311,10 +357,14 @@ export function useCloseBill({
             discount: fromCents(totals.discount),
             surcharge: fromCents(totals.surcharge),
             deliveryFee: fromCents(totals.deliveryFee),
+            rewardId: perkOk && perk?.kind === 'reward' ? perk.reward.id : undefined,
+            couponCode: perkOk && perk?.kind === 'coupon' ? perk.coupon.code : undefined,
             reason: 'Ajuste no fechamento da conta',
           },
         });
         setFresh(current);
+        // Gravada a recompensa/cupom, ela já vem no pedido (não conta duas vezes).
+        if (perkOk) setPerk(null);
         if (toCents(current.balance) !== totals.balance) {
           setError(
             'O pedido mudou enquanto a conta era fechada. Confira os valores e tente de novo.',
@@ -490,8 +540,8 @@ export function useCloseBill({
                   <input
                     id={ids.freight}
                     inputMode="decimal"
-                    value={freight}
-                    disabled={!canAdjust || busy}
+                    value={freeDelivery ? '0,00' : freight}
+                    disabled={!canAdjust || busy || freeDelivery}
                     aria-invalid={freightC === null || undefined}
                     onChange={(e) => adjust(setFreight, e.target.value)}
                   />
@@ -548,6 +598,50 @@ export function useCloseBill({
               {totals.discount > 0 ? `− ${money(totals.discount)}` : money(0)}
             </span>
           </div>
+          {live?.perk ? (
+            <div className="cb-ledger__row cb-ledger__row--perk">
+              <span className="cb-ledger__label cb-perk__name">
+                <Gift size={14} aria-hidden /> {live.perk.name}
+              </span>
+              <span className="cb-ledger__val" data-good>
+                {live.perk.freeDelivery ? 'Entrega grátis' : `− ${money(existingPerk)}`}
+              </span>
+            </div>
+          ) : perk ? (
+            <div className="cb-ledger__row cb-ledger__row--perk">
+              <span className="cb-ledger__label cb-perk__name">
+                <Gift size={14} aria-hidden />{' '}
+                {perk.kind === 'reward' ? perk.reward.name : `Cupom ${perk.coupon.code}`}
+              </span>
+              <button
+                type="button"
+                className="cb-perk__x"
+                disabled={busy}
+                onClick={() => {
+                  typed.current = false;
+                  setPerk(null);
+                }}
+              >
+                Tirar
+              </button>
+              <span className="cb-ledger__val" data-good={perkOk || undefined}>
+                {!perkOk ? '—' : freeDelivery ? 'Entrega grátis' : `− ${money(newPerk)}`}
+              </span>
+            </div>
+          ) : (
+            canPerks && (
+              <div className="cb-ledger__row cb-ledger__row--perk">
+                <button
+                  type="button"
+                  className="cb-perk__open"
+                  disabled={busy}
+                  onClick={() => setPerkOpen(true)}
+                >
+                  <Gift size={14} aria-hidden /> Pontos e cupons do cliente
+                </button>
+              </div>
+            )
+          )}
           {paid > 0 && (
             <div className="cb-ledger__row">
               <span className="cb-ledger__label">Já pago</span>
@@ -561,7 +655,36 @@ export function useCloseBill({
             <span className="cb-ledger__val">{money(due)}</span>
           </div>
         </div>
+        {perk && perkInfo.problem && <Alert tone="warning">{perkInfo.problem}</Alert>}
+        {canPerks && live?.customerId && (
+          <Modal
+            open={perkOpen}
+            onClose={() => setPerkOpen(false)}
+            title={`Pontos e cupons${live.customerName ? ` · ${live.customerName}` : ''}`}
+          >
+            <SalePerks
+              customer={{
+                id: live.customerId,
+                name: live.customerName ?? '',
+                phone: live.customerPhone ?? '',
+              }}
+              onCustomer={() => undefined}
+              perk={perk}
+              onPerk={(p) => {
+                typed.current = false;
+                setPerk(p);
+                if (p) setPerkOpen(false);
+              }}
+            />
+          </Modal>
+        )}
         {pickup && <p className="cb-hint">Retirada no balcão: sem taxa de serviço e sem frete.</p>}
+        {deliveryOpen && (
+          <p className="cb-hint">
+            Entrega: receba aqui se o cliente já pagou (ex.: Pix). Se ele paga na porta, o
+            entregador recebe e acerta quando voltar.
+          </p>
+        )}
         {frozen && (
           <p className="cb-hint">
             {order.source === 'app'
