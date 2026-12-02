@@ -116,6 +116,9 @@ Antes da 1ª tela o app da equipe baixava ~600 KB (gzip); hoje ~300 KB. Para nã
 4. `latest` passa para a versão nova só com as 4 imagens publicadas, as 4 juntas
    (`docker buildx imagetools create`): imagem que falha ou run cancelado não deixa o `latest`
    misturado. Nunca volte a pôr `:latest` nas `tags` do job de imagens;
+   O GHCR às vezes responde 503: o login, o envio da imagem e o `latest` tentam de novo sozinhos e
+   uma imagem que falha não cancela as outras (`fail-fast: false`). Se ainda assim falhar, use
+   "Re-run failed jobs" no run (a tag só nasce no fim, então não há versão pela metade);
 5. Tag e Release. **Publicar não implanta**: o deploy é o workflow manual "Deploy (produção)",
    o botão Atualizar do painel ou o instalador.
 
