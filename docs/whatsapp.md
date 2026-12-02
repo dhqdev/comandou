@@ -60,8 +60,9 @@ Super Admin, que passam pelo mesmo gateway.
 | Erro de um restaurante | Exceção sem tratamento é registrada e não derruba o processo (o WhatsApp dos outros continua). |
 | Religação de um restaurante | Os caches do Baileys ficam na sessão do restaurante, não no socket (`cache.ts`, 0.280): o contador de reenvio de cada mensagem (1 h, 5 mil itens) e os aparelhos de cada contato (5 min) passam para o socket novo. Antes, cada religação começava do zero: mensagem que pedia reenvio no meio ficava "aguardando" e todos os aparelhos eram consultados de novo. |
 | Logo depois de ler o QR Code | O WhatsApp pede para reiniciar (515) na hora; a religação **espera a gravação das credenciais** novas antes de reabrir (sem isso, um disco lento trazia as de antes do pareamento e a tela pedia outro QR). |
-| QR Code recusado (ex.: 405) | Sessão ainda não pareada tenta 3 vezes e para com "Tente de novo em alguns minutos", em vez de ficar em "Conectando..." para sempre. |
-| WhatsApp recusa a versão (405) | Além da busca a cada 12 h, o gateway busca a versão atual do WhatsApp Web logo depois de um 405 (no máximo uma vez a cada 10 min). |
+| QR Code recusado (outro motivo) | Sessão ainda não pareada tenta 3 vezes e para com "Tente de novo em alguns minutos", em vez de ficar em "Conectando..." para sempre. |
+| WhatsApp recusa a versão (405) | A versão anunciada é lida do próprio `web.whatsapp.com` (`fetchLatestWaWebVersion`; sem resposta, a lista do Baileys; sem rede, a última boa): ao iniciar, a cada 6 h, antes de cada "Gerar QR Code" e depois de cada 405 (a sessão espera a busca, até 8 s). Antes de parear, um 405 tenta mais 2 vezes buscando a versão; na 3ª para e mostra "erro 405" na tela. Sessão pareada segue religando com espera, buscando a versão a cada 405. |
+| Gerar QR Code com sobra de tentativa anterior | Credenciais em disco que nunca parearam são apagadas antes de abrir (chaves novas). |
 | Mensagem de cliente que não abriu | O Baileys pede de novo ao celular do cliente; o gateway registra no log ("chegou sem abrir") e a tela WhatsApp avisa. Comum nos primeiros minutos depois de ler o QR Code. |
 
 ## Monitorar
@@ -170,6 +171,15 @@ menu** (`ai_agent_settings.menu_mode`, padrão ligado; migração 0132).
   e `GET /messaging/messages/summary`).
 - Testes: `src/chat/wa-flow.test.ts` (telas com dependências falsas) e o bloco "pedido pelo menu
   numerado" de `test/chat.e2e.test.ts` (pedido gravado de verdade, sem chamar a IA).
+
+### Versão do WhatsApp Web sempre atual (0.303.1)
+
+- **Baileys 7.0.0** (estável, 01/12/2026). A versão do WhatsApp Web que o gateway anuncia nunca é
+  fixa no código: `refreshVersion` de `apps/whatsapp-gateway/src/main.ts` lê a do site e a
+  `SessionManager` chama (`refreshVersion('qr' | 'rejected')`). Se voltar o 405 em massa, confira
+  no log do gateway a linha "versão do WhatsApp Web" e se o serviço alcança `web.whatsapp.com`.
+- Ao sair uma versão estável nova do Baileys, suba em `apps/whatsapp-gateway/package.json`
+  (versão fixa) e rode os testes do gateway.
 
 ### Baileys 7, avisos formatados e fora do assunto (0.281)
 

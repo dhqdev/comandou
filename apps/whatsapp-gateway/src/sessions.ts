@@ -150,8 +150,12 @@ export interface ManagerOptions {
   timings?: Partial<Timings>;
   /** Mensagem de cliente que chegou (só conversas individuais; grupos e status ficam de fora). */
   onInbound?: (msg: InboundMessage) => void;
-  /** O WhatsApp recusou a versão anunciada (405): quem montou o socket busca a atual. */
-  onVersionRejected?: () => void;
+  /**
+   * Busca de novo a versão do WhatsApp Web que o socket anuncia (quem monta o socket guarda a
+   * atual). Chamada antes de cada QR Code novo ('qr') e depois de um 405 ('rejected'); a sessão
+   * espera terminar antes de abrir a conexão.
+   */
+  refreshVersion?: (why: 'qr' | 'rejected') => Promise<unknown>;
   /**
    * Baixa a mídia de uma mensagem recebida (áudio, foto, figurinha) para ir junto à API. Sem
    * ela (testes), a mensagem vai só com o tipo, como antes.
@@ -169,6 +173,8 @@ interface Session {
   /** Motivo da última parada sem reconexão automática (mostrado na tela). */
   error?: string;
   retries: number;
+  /** 405 seguidos antes de parear (versão recusada): passa de VERSION_MAX_RETRIES, para e avisa. */
+  rejected: number;
   timer?: NodeJS.Timeout;
   /** Sem QR nem "open" nesse prazo: o servidor não respondeu. */
   openTimer?: NodeJS.Timeout;
@@ -229,6 +235,10 @@ const R = {
 
 /** Tentativas seguidas de abrir o QR Code (sessão ainda não pareada) antes de parar e avisar. */
 const QR_MAX_RETRIES = 3;
+/** Novas tentativas, com a versão buscada de novo, depois de um 405 antes de parear. */
+const VERSION_MAX_RETRIES = 2;
+/** Espera máxima pela versão atual antes de abrir a conexão (sem rede, fica a que já tinha). */
+const VERSION_WAIT_MS = 8_000;
 
 const RECENT_MAX = 300;
 const OWN_MAX = 2000;
@@ -370,6 +380,7 @@ export class SessionManager {
       gen: 0,
       status: 'connecting',
       retries: 0,
+      rejected: 0,
       registered: false,
       lastRecvAt: Date.now(),
       unreadable: 0,
@@ -386,11 +397,16 @@ export class SessionManager {
     s.status = 'connecting';
     s.error = undefined;
     s.retries = 0;
+    s.rejected = 0;
     s.unreadable = 0;
     this.sessions.set(tenantId, s);
+    const gen = ++s.gen;
     await s.removing;
+    // "Gerar QR Code": a versão do WhatsApp Web muda toda semana; com a velha o WhatsApp recusa
+    // (405) antes de mostrar o QR. Busca a atual antes de abrir.
+    if (!restoring && !s.registered) await this.freshVersion('qr');
     try {
-      await this.connect(tenantId, s, ++s.gen, restoring);
+      await this.connect(tenantId, s, gen, restoring, !restoring);
     } catch (e) {
       // Sessão ilegível (chave trocada ou arquivo corrompido): "Desconectar" apaga e recomeça.
       s.status = 'disconnected';
@@ -400,13 +416,37 @@ export class SessionManager {
     return this.status(tenantId);
   }
 
-  private async connect(tenantId: string, s: Session, gen: number, restoring = false) {
+  /** Busca a versão atual do WhatsApp Web, sem esperar mais que VERSION_WAIT_MS nem falhar. */
+  private async freshVersion(why: 'qr' | 'rejected') {
+    if (!this.opts.refreshVersion) return;
+    let t: NodeJS.Timeout | undefined;
+    await Promise.race([
+      this.opts.refreshVersion(why).catch(() => undefined),
+      new Promise((r) => (t = setTimeout(r, VERSION_WAIT_MS))),
+    ]).finally(() => clearTimeout(t));
+  }
+
+  /**
+   * `fresh` (Gerar QR Code): credenciais em disco que nunca parearam são de uma tentativa
+   * anterior (chaves e QR velhos que o WhatsApp pode recusar); apaga e começa do zero.
+   */
+  private async connect(
+    tenantId: string,
+    s: Session,
+    gen: number,
+    restoring = false,
+    fresh = false,
+  ) {
     if (this.closed || s.gen !== gen) return;
     s.opening = true;
     let auth: Awaited<ReturnType<typeof useEncryptedAuthState>>;
     try {
       await s.saving; // credenciais da conexão anterior gravadas antes de ler (ver `saving`)
       auth = await useEncryptedAuthState(this.dataDir, tenantId, this.key);
+      if (fresh && !restoring && !auth.state.creds.me) {
+        await removeAuthState(this.dataDir, tenantId);
+        auth = await useEncryptedAuthState(this.dataDir, tenantId, this.key);
+      }
     } finally {
       s.opening = false;
     }
@@ -470,6 +510,7 @@ export class SessionManager {
         s.qr = undefined;
         s.error = undefined;
         s.retries = 0;
+        s.rejected = 0;
         s.registered = true;
         s.lastRecvAt = Date.now();
         s.phone = sock.user?.id?.split(':')[0]?.split('@')[0];
@@ -666,7 +707,26 @@ export class SessionManager {
       );
     if (!registered && code === R.timedOut)
       return stop('disconnected', 'O QR Code expirou sem ser lido. Gere outro.', true);
-    if (code === R.versionRejected) this.opts.onVersionRejected?.();
+    if (code === R.versionRejected) {
+      // Versão do WhatsApp Web recusada: busca a atual e só então tenta de novo.
+      const paired = registered || s.registered;
+      if (!paired && ++s.rejected > VERSION_MAX_RETRIES) {
+        this.log(`restaurante ${tenantId}: versão recusada (405) ${s.rejected} vezes seguidas`);
+        return stop(
+          'disconnected',
+          'O WhatsApp recusou a conexão (erro 405: versão do WhatsApp Web não aceita). Já buscamos a versão atual e tentamos de novo. Espere alguns minutos e gere outro QR Code.',
+          true,
+        );
+      }
+      this.log(`restaurante ${tenantId}: versão recusada (405); buscando a atual do WhatsApp Web`);
+      s.status = 'connecting';
+      s.opening = true; // o vigia não religa enquanto busca
+      void this.freshVersion('rejected').finally(() => {
+        s.opening = false;
+        this.scheduleReconnect(tenantId, s, gen, paired ? 'backoff' : 'now');
+      });
+      return;
+    }
     // Ainda sem parear (esperando o QR Code): não fica em "Conectando..." para sempre se o
     // WhatsApp recusar de novo e de novo; para, apaga a sessão incompleta e diz o que fazer.
     if (!registered && !s.registered && code !== R.restartRequired && s.retries >= QR_MAX_RETRIES) {
@@ -820,6 +880,7 @@ export class SessionManager {
     s.status = 'connecting';
     s.error = undefined;
     s.retries = 0;
+    s.rejected = 0;
     this.wake(s);
     void this.reconnect(tenantId, s, gen);
     return this.status(tenantId);

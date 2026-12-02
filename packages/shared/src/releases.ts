@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.303.1',
+    date: '2026-12-02',
+    title: 'WhatsApp: QR Code sem o erro 405',
+    summary:
+      'O WhatsApp parou de recusar a conexão ao gerar o QR Code: o sistema agora usa sempre a versão atual do WhatsApp Web.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Gerar o QR Code não falha mais com o erro 405: a versão do WhatsApp Web é buscada na hora, antes de cada QR Code, a cada 6 horas e logo depois de uma recusa.',
+      },
+      {
+        tag: 'correção',
+        text: 'Se o WhatsApp recusar a versão, o sistema busca a atual e tenta mais duas vezes; se ainda assim não der, a tela diz o motivo em vez de ficar em "Conectando...".',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Gerar o QR Code começa do zero, sem reaproveitar o que sobrou de uma tentativa anterior que não chegou a conectar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Biblioteca do WhatsApp atualizada para a versão estável mais nova (Baileys 7.0.0).',
+      },
+    ],
+  },
+  {
     version: '0.303.0',
     date: '2026-12-02',
     title: 'Conversas do WhatsApp dentro do sistema',

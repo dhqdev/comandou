@@ -486,13 +486,15 @@ describe('religação e recursos do Baileys', () => {
   const dir = mkdtempSync(join(tmpdir(), 'wa-'));
   const socks: FakeSocket[] = [];
   const inbound: InboundMessage[] = [];
-  let versionRejected = 0;
+  const versionRefreshes: string[] = [];
+  const states: Parameters<ConstructorParameters<typeof SessionManager>[2]>[0][] = [];
   const mgr = new SessionManager(
     dir,
     key,
-    (_state, opts) => {
+    (state, opts) => {
       const s = new FakeSocket();
       s.opts = opts;
+      states.push(state);
       socks.push(s);
       return s;
     },
@@ -511,7 +513,9 @@ describe('religação e recursos do Baileys', () => {
         sendTimeoutMs: 300,
       },
       onInbound: (m) => inbound.push(m),
-      onVersionRejected: () => versionRejected++,
+      refreshVersion: async (why) => {
+        versionRefreshes.push(why);
+      },
     },
   );
   const server = createGatewayServer(mgr, TOKEN);
@@ -658,29 +662,58 @@ describe('religação e recursos do Baileys', () => {
     await mgr.logout(t);
   });
 
-  it('QR Code recusado de novo e de novo: para e avisa, em vez de ficar "Conectando..."', async () => {
-    const t = randomUUID();
-    const first = socks.length;
-    versionRejected = 0;
-    await mgr.start(t);
-    // O WhatsApp derruba antes de mostrar o QR Code (405: versão recusada).
+  /** Derruba cada socket novo com `code` até a sessão parar de tentar. */
+  async function refuseUntilStop(t: string, code: number) {
     for (let i = 0; i < 10 && mgr.status(t).status === 'connecting'; i++) {
       const sock = socks.at(-1)!;
-      close(sock, 405);
+      close(sock, code);
       for (let j = 0; j < 100 && socks.at(-1) === sock; j++) {
         if (mgr.status(t).status !== 'connecting') break;
         await wait(5);
       }
     }
+  }
+
+  it('405 antes do QR Code: busca a versão do WhatsApp Web a cada vez, tenta mais 2 e diz o motivo', async () => {
+    const t = randomUUID();
+    const first = socks.length;
+    versionRefreshes.length = 0;
+    await mgr.start(t);
+    expect(versionRefreshes).toEqual(['qr']); // "Gerar QR Code" busca a versão antes de abrir
+    await refuseUntilStop(t, 405);
+    const st = mgr.status(t);
+    expect(st.status).toBe('disconnected');
+    expect(st.error).toMatch(/erro 405/);
+    expect(socks.length - first).toBe(3); // a primeira + 2 tentativas
+    expect(versionRefreshes).toEqual(['qr', 'rejected', 'rejected']); // a 3ª recusa para sem buscar
+    await wait(50);
+    expect(existsSync(tenantDir(dir, t))).toBe(false); // sessão incompleta apagada
+    // Gerar o QR Code de novo volta a tentar (e busca a versão de novo).
+    expect((await mgr.start(t)).status).toBe('connecting');
+    expect(versionRefreshes.at(-1)).toBe('qr');
+    await mgr.logout(t);
+  });
+
+  it('QR Code recusado de novo e de novo (outro motivo): para e avisa, em vez de ficar "Conectando..."', async () => {
+    const t = randomUUID();
+    const first = socks.length;
+    await mgr.start(t);
+    await refuseUntilStop(t, 500);
     const st = mgr.status(t);
     expect(st.status).toBe('disconnected');
     expect(st.error).toMatch(/Tente de novo em alguns minutos/);
     expect(socks.length - first).toBe(4); // a primeira + 3 tentativas
-    expect(versionRejected).toBe(4); // cada 405 pede a versão atual (main.ts limita a frequência)
-    await wait(50);
-    expect(existsSync(tenantDir(dir, t))).toBe(false); // sessão incompleta apagada
-    // Gerar o QR Code de novo volta a tentar.
-    expect((await mgr.start(t)).status).toBe('connecting');
+    await mgr.logout(t);
+  });
+
+  it('Gerar QR Code apaga as credenciais de uma tentativa anterior que nunca pareou', async () => {
+    const t = randomUUID();
+    const old = await useEncryptedAuthState(dir, t, key);
+    await old.saveCreds();
+    const oldNoise = Buffer.from(old.state.creds.noiseKey.public).toString('hex');
+    await mgr.start(t);
+    const used = Buffer.from(states.at(-1)!.creds.noiseKey.public).toString('hex');
+    expect(used).not.toBe(oldNoise);
     await mgr.logout(t);
   });
 

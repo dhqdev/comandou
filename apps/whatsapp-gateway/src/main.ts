@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import makeWASocket, {
   downloadMediaMessage,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   makeCacheableSignalKeyStore,
   type WAVersion,
 } from 'baileys';
@@ -37,27 +38,38 @@ process.on('unhandledRejection', (reason) => {
 // O Baileys registra muita coisa (inclusive dados de mensagens): fica só em "error".
 const baileysLogger = logger.child({ module: 'baileys' }, { level: 'error' });
 
-// Versão do WhatsApp Web anunciada na conexão. A que vem no pacote envelhece e o WhatsApp passa
-// a recusar (erro 405): busca a atual ao iniciar, a cada 12 h e logo depois de um 405 (no máximo
-// uma vez a cada 10 min); sem rede, fica a do pacote.
+// Versão do WhatsApp Web anunciada na conexão. A que vem no pacote envelhece em dias e o
+// WhatsApp passa a recusar a conexão (erro 405, o QR Code nem aparece). Por isso ela é lida na
+// hora do próprio web.whatsapp.com (fetchLatestWaWebVersion): ao iniciar, a cada 6 h, antes de
+// cada "Gerar QR Code" e depois de um 405. Se o site não responder, tenta a lista do Baileys; sem
+// rede nenhuma, fica a última que deu certo (ou a do pacote).
 let waVersion: WAVersion | undefined;
-let versionAt = 0;
-async function refreshVersion() {
-  versionAt = Date.now();
-  const r = await fetchLatestBaileysVersion({ signal: AbortSignal.timeout(5000) }).catch(
+let versionInFlight: Promise<void> | undefined;
+async function lookupVersion(): Promise<WAVersion | undefined> {
+  const web = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(5000) }).catch(
     () => undefined,
   );
-  if (r?.isLatest) waVersion = r.version;
-  logger.info(
-    `versão do WhatsApp Web: ${(r?.version ?? []).join('.')}${r?.isLatest ? '' : ' (do pacote)'}`,
+  if (web?.isLatest) return web.version;
+  const lib = await fetchLatestBaileysVersion({ signal: AbortSignal.timeout(5000) }).catch(
+    () => undefined,
   );
+  return lib?.isLatest ? lib.version : undefined;
 }
-setInterval(() => void refreshVersion(), 12 * 3600_000).unref();
-function versionRejected() {
-  if (Date.now() - versionAt < 10 * 60_000) return;
-  logger.warn('o WhatsApp recusou a versão (405): buscando a atual');
-  void refreshVersion();
+function refreshVersion(): Promise<void> {
+  // Pedidos ao mesmo tempo (vários restaurantes gerando QR) usam uma busca só.
+  versionInFlight ??= lookupVersion()
+    .then((v) => {
+      const before = waVersion?.join('.');
+      if (v) waVersion = v;
+      const now = waVersion?.join('.');
+      if (!v)
+        logger.warn(`versão do WhatsApp Web não encontrada; seguindo com ${now ?? 'a do pacote'}`);
+      else if (now !== before) logger.info(`versão do WhatsApp Web: ${now}`);
+    })
+    .finally(() => (versionInFlight = undefined));
+  return versionInFlight;
 }
+setInterval(() => void refreshVersion(), 6 * 3600_000).unref();
 
 // Mensagens que os clientes mandam vão para a API (o atendimento por IA responde por lá).
 // Ex.: http://api:3000/api/v1/internal/whatsapp/inbound. Sem a variável, não repassa nada.
@@ -105,7 +117,7 @@ const sessions = new SessionManager(
   (msg) => logger.info(msg),
   {
     onInbound: forwarder ? (m) => forwarder.push(m) : undefined,
-    onVersionRejected: versionRejected,
+    refreshVersion,
     // Áudio, foto e figurinha que o cliente manda vão junto para a caixa de conversas do sistema.
     downloadMedia: (raw) =>
       downloadMediaMessage(raw as Parameters<typeof downloadMediaMessage>[0], 'buffer', {}),
