@@ -161,4 +161,18 @@ test('cliente posta a foto do pedido, curte, comenta e a loja modera', async ({
   const feed = await call<{ posts: { id: string }[] }>(c, 'GET', '/store/community/feed');
   expect(feed.posts.map((p) => p.id)).not.toContain(mine.id);
   await customer.close();
+
+  // O pedido do cliente fica "Em análise" e mudaria a aba que Pedidos abre nos outros testes
+  // (no celular a lista abre na aba com pedido esperando): cancela ao terminar.
+  const waiting = await call<{ id: string; number: number }[]>(
+    page,
+    'GET',
+    '/orders?status=awaiting',
+  );
+  const placed = waiting.find((o) => o.number === order.number);
+  if (placed)
+    await call(page, 'POST', `/orders/${placed.id}/status`, {
+      to: 'cancelled',
+      reason: 'Pedido de teste da comunidade',
+    });
 });
