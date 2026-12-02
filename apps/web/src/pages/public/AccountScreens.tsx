@@ -1,7 +1,6 @@
 import {
   Bell,
   CalendarDays,
-  Camera,
   CreditCard,
   Download,
   ChevronRight,
@@ -683,16 +682,6 @@ export function AccountScreen() {
             icon={<UserRound />}
             label="Minha conta"
             hint={me.email ?? 'Nome, e-mail e foto'}
-          />
-        )}
-        {/* Comunidade (0.301): o perfil público com os posts, seguidores e salvos. */}
-        {me && menu.community && (
-          <Tile
-            i={n++}
-            to="/pedir/perfil"
-            icon={<Camera />}
-            label="Seu perfil"
-            hint="Posts, seguidores e salvos"
           />
         )}
         <Tile

@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.305.0',
+    date: '2026-12-02',
+    title: 'Cardápio volta ao jeito de antes, sem a comunidade',
+    summary:
+      'A comunidade do cardápio (perfis, posts com fotos e vídeos dos clientes, curtidas, comentários e o Assistir) saiu, a pedido. O cardápio, o Início e o pedido do cliente voltam a ser como eram antes da 0.301.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cardápio do cliente sem o feed "Do pessoal", as bolinhas das categorias, o botão Assistir, o "Do pessoal" no item, o perfil, publicar e os avisos da comunidade.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Loja online sem a aba Comunidade no painel.',
+      },
+    ],
+  },
+  {
     version: '0.304.1',
     date: '2026-12-02',
     title: 'WhatsApp: teclado do iPhone, busca e respostas rápidas',

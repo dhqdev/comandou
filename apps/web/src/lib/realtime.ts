@@ -7,7 +7,7 @@ import { checkCacheEpoch, wipeTenantCache } from './tenant-cache';
 export { onRealtimeReady } from './realtime-ready';
 
 /** Áreas sem evento próprio: qualquer gravação nelas avisa as outras telas abertas. */
-export type LiveArea = 'finance' | 'customers' | 'team' | 'agenda' | 'community';
+export type LiveArea = 'finance' | 'customers' | 'team' | 'agenda';
 
 export type RealtimeEvent =
   | { type: 'data.changed'; area: LiveArea }

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { Server } from 'socket.io';
 
 /** Áreas sem evento próprio, avisadas pelo `LiveChangesInterceptor` a cada gravação. */
-export type LiveArea = 'finance' | 'customers' | 'team' | 'agenda' | 'community';
+export type LiveArea = 'finance' | 'customers' | 'team' | 'agenda';
 
 export type RealtimeEvent =
   // Gravação numa área sem evento próprio (Financeiro, Clientes, Equipe, Agenda).

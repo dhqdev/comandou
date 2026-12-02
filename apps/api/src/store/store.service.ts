@@ -26,7 +26,6 @@ import {
 import { createHash } from 'node:crypto';
 import { AuditService } from '../audit/audit.service';
 import { Ctx, onlineCtx } from '../common/context';
-import { publicCommunityIn } from '../community/community-settings';
 import { one, q } from '../common/sql';
 import { DatabaseService, Tx } from '../database/database.service';
 import { OrdersService } from '../orders/orders.service';
@@ -992,8 +991,6 @@ export class StoreService {
           : null,
         coupons,
         notices,
-        // Comunidade (posts dos clientes): feed no Início, fotos e opinião no item e o Assistir.
-        community: await publicCommunityIn(tx, s.accountsEnabled),
         // Banner que aponta para produto/categoria fora do cardápio vira banner sem link.
         banners: banners.map(({ imageId, videoId, active: _a, position: _p, ...b }) => {
           const ok =

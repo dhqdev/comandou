@@ -8,7 +8,7 @@ import {
 import { sizedMedia } from '../../lib/media-size';
 import { Scale } from 'lucide-react';
 import { Check, ChevronDown, ChevronLeft, Minus, Plus, Share2 } from 'lucide-react';
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { track } from './pixel';
 import { Link, useNavigate, useParams } from 'react-router';
 import { brl } from '../../lib/money';
@@ -18,13 +18,6 @@ import { useStore } from './context';
 import { closeTarget, photoFrame, photoRest, reducedMotion, takeMorph } from './morph';
 import { ProductGallery } from './ProductGallery';
 import { ProductReviews, RatingChip } from './ProductReviews';
-import { lazyPage } from '../../lib/lazy-page';
-
-// Fotos e opinião dos clientes (comunidade, 0.301): arquivo à parte, chega logo depois do item.
-const ProductCommunity = lazyPage(
-  () => import('./community/ProductCommunity'),
-  (m) => m.ProductCommunity,
-);
 import { optionNamesOf } from './store';
 import { HeartButton, Stepper } from './ui';
 
@@ -573,11 +566,6 @@ export function ProductScreen() {
           />
         </label>
 
-        {menu.community?.showOnItem && (
-          <Suspense fallback={null}>
-            <ProductCommunity productId={p.id} name={p.name} />
-          </Suspense>
-        )}
         <ProductReviews productId={p.id} />
       </div>
 

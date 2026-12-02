@@ -19,8 +19,6 @@ const AREAS = new Map<string, { area: LiveArea; personal?: boolean }>(
     // Pagamento da equipe lança no Financeiro: avisa a tela Financeiro (a Equipe ouve as duas).
     'staff-pay': { area: 'finance' },
     agenda: { area: 'agenda', personal: true },
-    // Comunidade do cardápio (moderação em Loja online › Comunidade).
-    community: { area: 'community' },
   } satisfies Record<string, { area: LiveArea; personal?: boolean }>),
 );
 

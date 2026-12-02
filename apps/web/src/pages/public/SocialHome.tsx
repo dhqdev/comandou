@@ -9,7 +9,7 @@ import {
   UserRound,
   UtensilsCrossed,
 } from 'lucide-react';
-import { CSSProperties, Suspense, useEffect, useMemo, useState } from 'react';
+import { CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Mascot } from '../../design-system';
 import { SlideTabs } from '../../features/ui/SlideTabs';
@@ -32,22 +32,6 @@ import {
 import { loyaltyUnit, type PublicBanner, recentOrders, seenNotices } from './store';
 import { track } from './pixel';
 import { Photo } from './ui';
-import { lazyPage } from '../../lib/lazy-page';
-
-// Comunidade (0.301): as bolinhas das categorias, o feed e os botões do topo vêm à parte (o
-// Início aparece antes; eles chegam logo em seguida).
-const CategoryStories = lazyPage(
-  () => import('./community/Feed'),
-  (m) => m.CategoryStories,
-);
-const CommunityFeed = lazyPage(
-  () => import('./community/Feed'),
-  (m) => m.CommunityFeed,
-);
-const CommunityTools = lazyPage(
-  () => import('./community/Feed'),
-  (m) => m.CommunityTools,
-);
 
 const MODE_KEY = 'cm-sf-home-mode';
 function savedMode() {
@@ -86,11 +70,6 @@ function SocialTop({ phone }: { phone: boolean }) {
       </div>
       <div className="so-top__tools">
         <OpenBadge open={menu.store.isOpen} />
-        {menu.community?.interact && (
-          <Suspense fallback={null}>
-            <CommunityTools phone={phone} />
-          </Suspense>
-        )}
         {live.length > 0 && (
           <Link
             className="hm-iconbtn"
@@ -185,7 +164,6 @@ export function SocialHome() {
   const [info, setInfo] = useState(false);
   const r = menu.restaurant;
   const s = menu.store;
-  const community = menu.community;
   const menuPath = menuPathOf(menu);
   const modes = homeModes(menu, { reservations: rules.reservations });
   const [mode, setModeState] = useState<HomeMode>(() => startMode(modes, savedMode()));
@@ -315,11 +293,6 @@ export function SocialHome() {
         <>
           <div className="sf-wrap">
             <SocialTop phone />
-            {community?.showWatch && (
-              <Suspense fallback={<div className="cy-stories cy-stories--wait" />}>
-                <CategoryStories />
-              </Suspense>
-            )}
             {storeBtn}
             {modeTabs}
           </div>
@@ -331,11 +304,6 @@ export function SocialHome() {
         // os atalhos e os pontos numa coluna (no tablet em pé, a coluna desce para baixo dele).
         <div className="sf-wrap">
           <SocialTop phone={false} />
-          {community?.showWatch && (
-            <Suspense fallback={<div className="cy-stories cy-stories--wait" />}>
-              <CategoryStories />
-            </Suspense>
-          )}
           <div className="so-hero">
             <div className="so-hero__media">{carousel}</div>
             <div className="so-hero__side">
@@ -359,7 +327,7 @@ export function SocialHome() {
           </section>
         )}
 
-        {cats.length > 0 && !community?.showWatch && (
+        {cats.length > 0 && (
           <section className="sec so-sec" aria-labelledby="so-cats">
             <div className="so-sec__head">
               <h2 className="sec__title" id="so-cats">
@@ -395,12 +363,6 @@ export function SocialHome() {
         <Link className="cta so-cta" to={menuPath}>
           Ver o cardápio completo <ChevronRight size={18} aria-hidden />
         </Link>
-
-        {community?.showFeed && (
-          <Suspense fallback={null}>
-            <CommunityFeed />
-          </Suspense>
-        )}
 
         <footer className="store-foot">
           <p className="store-foot__brand">

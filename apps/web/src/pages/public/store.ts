@@ -34,21 +34,6 @@ export interface PublicProduct {
   loyaltyPoints?: number | null;
   optionGroups: MenuGroup[];
 }
-/** Comunidade do cardápio (0.301): o que a loja ligou (null = desligada). */
-export interface PublicCommunity {
-  whoPosts: 'ordered' | 'account';
-  /** Postar, curtir, comentar e seguir (pedem as contas de cliente ligadas). */
-  interact: boolean;
-  allowVideo: boolean;
-  allowComments: boolean;
-  allowFollow: boolean;
-  showFeed: boolean;
-  showOnItem: boolean;
-  showWatch: boolean;
-  postPoints: number;
-  likedTags: string[];
-  dislikedTags: string[];
-}
 export interface PublicCategory {
   id: string;
   name: string;
@@ -124,8 +109,6 @@ export interface PublicMenu {
   coupons?: number;
   /** Ids dos avisos da loja no ar (o sino do início mostra a bolinha se houver um novo). */
   notices?: string[];
-  /** Comunidade (posts dos clientes); null ou ausente = desligada. */
-  community?: PublicCommunity | null;
   banners: PublicBanner[];
   /** Ids dos produtos que mais saíram nos últimos 30 dias. */
   popular: string[];
