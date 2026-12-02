@@ -242,6 +242,10 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   await dialog.getByRole('button', { name: 'Mais uma pessoa' }).click();
   await expect(dialog.getByLabel('Valor 1')).toHaveValue('20,00');
   await expect(dialog.getByLabel('Valor 2')).toHaveValue('20,00');
+  // A conta abre em Dinheiro e a divisão repete o meio: as duas pessoas pagam no Pix, para a
+  // gaveta conferida no fim do teste ter só o dinheiro do balcão.
+  await dialog.getByLabel('Meio de pagamento 1').selectOption('pix');
+  await dialog.getByLabel('Meio de pagamento 2').selectOption('pix');
   await shot(page, info.project.name, 'dividir-conta');
   // Um botão recebe as duas partes e fecha a comanda.
   await dialog
