@@ -46,6 +46,12 @@ offline sobe sozinho quando a conexão volta. Os dados de um restaurante nunca a
 O cliente pede pelo celular ou pelo computador, cria conta, salva endereços, junta pontos e
 acompanha o pedido. A loja é montada pelo próprio restaurante, com prévia ao vivo.
 
+**Comunidade (cardápio social):** cada cliente tem um perfil e posta fotos e vídeos (até 30 s) do
+que pediu, com a nota, o que mais gostou e o que menos gostou; os outros curtem, comentam, salvam e
+seguem. Os posts aparecem no Início (feed), no item (fotos e opinião dos clientes) e no Assistir (a
+categoria em tela cheia). O post de um pedido rende pontos da fidelidade, e a loja controla tudo em
+Loja online › Comunidade (o que aparece, quem posta, moderação, denúncias e números).
+
 | Loja no computador | Tema escuro |
 | --- | --- |
 | ![Loja online com capa, banner da promoção, categorias e a sacola ao lado](docs/assets/screens/loja-cliente-claro.webp) | ![A mesma loja no tema escuro](docs/assets/screens/loja-cliente-escuro.webp) |

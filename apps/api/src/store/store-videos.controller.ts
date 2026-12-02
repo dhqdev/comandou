@@ -72,12 +72,13 @@ export class StoreVideosController {
       await q(
         tx,
         `DELETE FROM store_videos v
-          WHERE v.created_at < now() - interval '1 day'
+          WHERE v.created_at < now() - interval '1 day' AND v.customer_id IS NULL
             AND NOT EXISTS (SELECT 1 FROM store_banners b WHERE b.video_id = v.id)`,
       );
       const used = await one<{ n: string }>(
         tx,
-        `SELECT COALESCE(sum(size), 0)::text AS n FROM store_videos`,
+        // Vídeos dos clientes (comunidade) têm o espaço deles.
+        `SELECT COALESCE(sum(size), 0)::text AS n FROM store_videos WHERE customer_id IS NULL`,
       );
       if (Number(used!.n) + body.length > VIDEOS_QUOTA)
         throw new UnprocessableEntityException(

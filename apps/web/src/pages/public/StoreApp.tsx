@@ -149,6 +149,34 @@ const AboutScreen = lazyPage(
   () => import('./AppScreens'),
   (m) => m.AboutScreen,
 );
+// Comunidade (0.301): post aberto, perfil, Assistir, publicar e avisos.
+const PostScreen = lazyPage(
+  () => import('./community/PostScreen'),
+  (m) => m.PostScreen,
+);
+const CommunityProfile = lazyPage(
+  () => import('./community/ProfileScreen'),
+  (m) => m.ProfileScreen,
+);
+const WatchScreen = lazyPage(
+  () => import('./community/WatchScreen'),
+  (m) => m.WatchScreen,
+);
+const PublishScreen = lazyPage(
+  () => import('./community/PublishScreen'),
+  (m) => m.PublishScreen,
+);
+const ActivityScreen = lazyPage(
+  () => import('./community/ActivityScreen'),
+  (m) => m.ActivityScreen,
+);
+const COMMUNITY_SCREENS = [
+  PostScreen,
+  CommunityProfile,
+  WatchScreen,
+  PublishScreen,
+  ActivityScreen,
+];
 const LATER_SCREENS = [
   CartScreen,
   OrdersScreen,
@@ -299,7 +327,9 @@ const dot = (n: number) => <Dot n={n} />;
 function BottomNav() {
   const { pathname } = useLocation();
   // Produto e sacola têm a própria barra embaixo (adicionar / finalizar).
-  const focused = /^\/pedir\/(produto|sacola|reservar|conversa)/.test(pathname);
+  const focused = /^\/pedir\/(produto|sacola|reservar|conversa|post|assistir|publicar)/.test(
+    pathname,
+  );
   return (
     <MagicNav tabs={useNavTabs(true)} hidden={focused} label="Navegação do cardápio" dot={dot} />
   );
@@ -398,6 +428,12 @@ function Allowed({ screen, el }: { screen: string; el: ReactElement }) {
   return storeScreenAllowed(rules, screen) ? el : <Navigate to="/pedir" replace />;
 }
 
+/** Tela da comunidade: só com ela ligada na loja (senão volta para o início). */
+function Community({ el }: { el: ReactElement }) {
+  const { menu } = useStore();
+  return menu.community ? el : <Navigate to="/pedir" replace />;
+}
+
 /** Início: o novo, no estilo de app, quando a loja ligou; senão o cardápio, como sempre. */
 function Home() {
   const { menu } = useStore();
@@ -454,6 +490,12 @@ function Screens() {
             element={<Allowed screen="reservas" el={<ReservationStatusScreen />} />}
           />
           <Route path="conversa" element={<Allowed screen="conversa" el={<ChatScreen />} />} />
+          <Route path="post/:id" element={<Community el={<PostScreen />} />} />
+          <Route path="perfil" element={<Community el={<CommunityProfile />} />} />
+          <Route path="perfil/:handle" element={<Community el={<CommunityProfile />} />} />
+          <Route path="assistir/:categoryId" element={<Community el={<WatchScreen />} />} />
+          <Route path="publicar" element={<Community el={<PublishScreen />} />} />
+          <Route path="atividade" element={<Community el={<ActivityScreen />} />} />
           <Route path="conta" element={<AccountScreen />} />
           <Route path="conta/dados" element={<ProfileScreen />} />
           <Route path="conta/enderecos" element={<AddressesScreen />} />
@@ -497,6 +539,9 @@ function Chrome() {
   const confirmHere = !!table?.confirmLocation && !here;
   // Cardápio na tela: as outras telas baixam quando o navegador fica livre.
   useEffect(() => preloadPages(LATER_SCREENS), []);
+  // Comunidade ligada: as telas dela baixam logo (abrir um post já é na hora, com a transição).
+  const community = !!menu.community;
+  useEffect(() => (community ? preloadPages(COMMUNITY_SCREENS) : undefined), [community]);
   useHomeScreenMeta(menu.restaurant.name);
   // Aviso de instalar o app: só nas telas de olhar o cardápio (não no meio da sacola).
   const installSpot = /^\/pedir(\/cardapio|\/favoritos|\/pedidos|\/cupons|\/fidelidade)?\/?$/.test(

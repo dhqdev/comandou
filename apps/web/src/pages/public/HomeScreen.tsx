@@ -8,6 +8,7 @@ import {
   HandPlatter,
   MapPin,
   Moon,
+  Play,
   Plus,
   Search,
   SlidersHorizontal,
@@ -33,6 +34,7 @@ import { brl } from '../../lib/money';
 import { CookingArt, DeliveryArt, FavoritesArt, SearchArt } from './art';
 import { CustomerAvatar } from './avatars';
 import { useStore } from './context';
+import { go } from './community/motion';
 import { reducedMotion, setMorph } from './morph';
 import {
   buildSections,
@@ -932,6 +934,8 @@ export function HomeScreen() {
   // banners e os atalhos já estão no Início, então aqui fica só o título e os produtos.
   const social = socialHomeOn(menu);
   const nav = useNavigationType();
+  const navigate = useNavigate();
+  const watch = !!menu.community?.showWatch;
   const open = useOpenProduct();
   const [search, setSearch] = useState('');
   const [picked, setFilters] = useState<Filters>(kept.filters);
@@ -1151,9 +1155,26 @@ export function HomeScreen() {
                     className="sec sf-sec"
                     aria-labelledby={`sec-${c.id}-t`}
                   >
-                    <h2 className="sec__title sec__title--cat" id={`sec-${c.id}-t`}>
-                      {c.name}
-                    </h2>
+                    <div className="sec__head">
+                      <h2 className="sec__title sec__title--cat" id={`sec-${c.id}-t`}>
+                        {c.name}
+                      </h2>
+                      {/* Comunidade (0.301): a categoria em tela cheia, com as fotos dos clientes. */}
+                      {watch && !c.id.startsWith('__') && c.products.length > 0 && (
+                        <button
+                          type="button"
+                          className="sec__watch"
+                          onClick={(e) =>
+                            go(navigate, `/pedir/assistir/${c.id}`, 'zoom', {
+                              from: e.currentTarget,
+                              name: 'cy-watch',
+                            })
+                          }
+                        >
+                          <Play size={13} fill="currentColor" aria-hidden /> Assistir
+                        </button>
+                      )}
+                    </div>
                     {c.products.length ? (
                       <ProductGrid list={c.products} ranked={c.id === '__popular'} />
                     ) : (

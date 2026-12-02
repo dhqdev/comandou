@@ -1,0 +1,547 @@
+import 'reflect-metadata';
+import type { INestApplication } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/bootstrap';
+import { testEnv } from './env';
+import { type Fixture, PASSWORD, seedTwoTenants } from './fixtures';
+
+/**
+ * Comunidade do cardápio (0.301): a loja liga em Loja online › Comunidade; o cliente com conta
+ * posta fotos e vídeos (até 30 s) do que pediu, ganha os pontos uma vez por pedido, e os outros
+ * curtem, comentam, salvam e seguem. A loja esconde, destaca, responde e pausa quem abusa.
+ */
+const HOST = 'comu-a.comandou.test';
+const OTHER = 'comu-b.comandou.test';
+const CSRF = { 'X-Comandou-Request': '1' };
+const FAKE_WEBP = Buffer.concat([
+  Buffer.from('RIFF'),
+  Buffer.from([0x1a, 0, 0, 0]),
+  Buffer.from('WEBPVP8 '),
+  Buffer.alloc(14, 1),
+]);
+
+const box = (type: string, body: Buffer) => {
+  const h = Buffer.alloc(8);
+  h.writeUInt32BE(8 + body.length, 0);
+  h.write(type, 4, 'ascii');
+  return Buffer.concat([h, body]);
+};
+/** MP4 mínimo com a duração no mvhd (o servidor lê a duração no arquivo). */
+function fakeMp4(seconds: number) {
+  const mvhd = Buffer.alloc(100);
+  mvhd.writeUInt32BE(1000, 12);
+  mvhd.writeUInt32BE(Math.round(seconds * 1000), 16);
+  return Buffer.concat([
+    box('ftyp', Buffer.from('isom\0\0\0\0isomiso2mp41')),
+    box('moov', box('mvhd', mvhd)),
+    box('mdat', Buffer.alloc(2000, 3)),
+  ]);
+}
+
+let app: INestApplication;
+let http: ReturnType<typeof request>;
+let fx: Fixture;
+let staff = '';
+let staffB = '';
+let waiter = '';
+let seq = 0;
+
+const cookieFrom = (res: request.Response, name: string) =>
+  ((res.headers['set-cookie'] as unknown as string[]) ?? [])
+    .find((c) => c.startsWith(`${name}=`))
+    ?.split(';')[0];
+const as = (r: request.Test, cookie = staff, host = HOST) =>
+  r.set('Host', host).set('Cookie', cookie).set(CSRF);
+const pub = (r: request.Test, cookie?: string, host = HOST) => {
+  r.set('Host', host).set(CSRF);
+  return cookie ? r.set('Cookie', cookie) : r;
+};
+async function login(host: string, email: string) {
+  const res = await http
+    .post('/api/v1/auth/login')
+    .set('Host', host)
+    .set(CSRF)
+    .send({ email, password: PASSWORD });
+  expect(res.status).toBe(200);
+  return cookieFrom(res, 'cm_sid')!;
+}
+async function signup(name: string, phone: string) {
+  const r = await pub(http.post('/api/v1/store/account/signup'))
+    .send({ name, phone, password: 'segredo1' })
+    .expect(201);
+  return cookieFrom(r, 'cm_cid')!;
+}
+async function order(cookie: string) {
+  return pub(http.post('/api/v1/store/orders'), cookie)
+    .set('Idempotency-Key', `comu-${Date.now()}-${++seq}`)
+    .send({
+      channel: 'pickup',
+      token: randomBytes(24).toString('base64url'),
+      customerName: 'Cliente',
+      customerPhone: '(11) 95555-0000',
+      paymentMethod: 'pix',
+      items: [{ productId: fx.prodA, quantity: 1 }],
+    })
+    .expect(201);
+}
+async function photo(cookie: string) {
+  const r = await pub(http.post('/api/v1/store/community/media?w=800&h=1000'), cookie)
+    .set('Content-Type', 'image/webp')
+    .send(FAKE_WEBP)
+    .expect(201);
+  return r.body.id as string;
+}
+const settings = (over: Record<string, unknown> = {}) => ({
+  enabled: true,
+  whoPosts: 'ordered',
+  allowVideo: true,
+  allowComments: true,
+  allowFollow: true,
+  showFeed: true,
+  showOnItem: true,
+  showWatch: true,
+  postPoints: 20,
+  likedTags: ['Sabor', 'Ponto da carne', 'Chegou rápido'],
+  dislikedTags: ['Demorou', 'Chegou frio'],
+  blockedWords: [],
+  ...over,
+});
+
+beforeAll(async () => {
+  fx = await seedTwoTenants('comu');
+  app = await createApp(testEnv({ AUTH_LOGIN_RATE_LIMIT: '1000' }), { logger: false });
+  await app.init();
+  http = request(app.getHttpServer());
+  staff = await login(HOST, 'admin@comu-a.test');
+  staffB = await login(OTHER, 'admin@comu-b.test');
+  waiter = await login(HOST, 'garcom@comu-a.test');
+  await as(http.patch('/api/v1/store/settings')).send({ enabled: true, isOpen: true }).expect(200);
+});
+
+afterAll(async () => {
+  await app?.close();
+});
+
+let ana = '';
+let bia = '';
+let anaPost = '';
+let anaHandle = '';
+let anaImage = '';
+let anaOrder = '';
+
+describe('ligar a comunidade', () => {
+  it('desligada: o cardápio não mostra e as rotas respondem 404', async () => {
+    expect((await pub(http.get('/api/v1/store')).expect(200)).body.community).toBeNull();
+    await pub(http.get('/api/v1/store/community/feed')).expect(404);
+  });
+
+  it('só o gerente configura; ligar liga o Início no estilo de app', async () => {
+    await as(http.get('/api/v1/community/settings'), waiter).expect(403);
+    await as(http.put('/api/v1/community/settings'), waiter).send(settings()).expect(403);
+    await pub(http.get('/api/v1/community/settings')).expect(401);
+    await as(http.put('/api/v1/community/settings'))
+      .send(settings({ likedTags: [] }))
+      .expect(422);
+    const s = (
+      await as(http.put('/api/v1/community/settings'))
+        .send(settings({ likedTags: ['Sabor', ' sabor ', 'Ponto da carne', 'Chegou rápido'] }))
+        .expect(200)
+    ).body;
+    expect(s).toMatchObject({
+      enabled: true,
+      likedTags: ['Sabor', 'Ponto da carne', 'Chegou rápido'],
+    });
+    const menu = (await pub(http.get('/api/v1/store')).expect(200)).body;
+    expect(menu.appearance.socialHome).toBe(true);
+    expect(menu.community).toMatchObject({ interact: true, showFeed: true, postPoints: 20 });
+    expect(menu.community.blockedWords).toBeUndefined();
+    // O outro restaurante segue desligado.
+    expect(
+      (await as(http.get('/api/v1/community/settings'), staffB, OTHER).expect(200)).body.enabled,
+    ).toBe(false);
+  });
+});
+
+describe('postar', () => {
+  it('sem conta não participa; sem pedido não posta (só quem já pediu)', async () => {
+    await pub(http.post('/api/v1/store/community/media'))
+      .set('Content-Type', 'image/webp')
+      .send(FAKE_WEBP)
+      .expect(401);
+    ana = await signup('Ana Lima', '11955550001');
+    bia = await signup('Bia Nogueira', '11955550002');
+    const me = (await pub(http.get('/api/v1/store/community/me'), ana).expect(200)).body;
+    expect(me).toMatchObject({
+      profile: null,
+      canPost: false,
+      reason: 'order',
+      suggestedHandle: 'ana.lima',
+      suggestedName: 'Ana L.',
+    });
+    const img = await photo(ana);
+    await pub(http.post('/api/v1/store/community/posts'), ana)
+      .send({ media: [{ imageId: img }], productIds: [fx.prodA] })
+      .expect(403);
+  });
+
+  it('post de um pedido ganha os pontos uma vez; as marcações são só as da loja', async () => {
+    await as(http.patch('/api/v1/loyalty'))
+      .send({ enabled: true, mode: 'points', pointsPerReal: '1.00' })
+      .expect(200);
+    const o = await order(ana);
+    const postable = (await pub(http.get('/api/v1/store/community/postable'), ana).expect(200))
+      .body;
+    expect(postable.points).toBe(20);
+    expect(postable.orders[0]).toMatchObject({ number: o.body.number, points: 20 });
+    anaOrder = postable.orders[0].id;
+    expect(postable.orders[0].items[0]).toMatchObject({ id: fx.prodA, name: 'X-Burguer A' });
+    anaImage = await photo(ana);
+    const r = (
+      await pub(http.post('/api/v1/store/community/posts'), ana)
+        .send({
+          orderId: postable.orders[0].id,
+          productIds: [fx.prodA],
+          media: [{ imageId: anaImage }],
+          rating: 5,
+          liked: ['sabor', 'Inventada', 'Ponto da carne'],
+          disliked: ['Demorou'],
+          caption: 'Crocante por fora, suculento por dentro.',
+        })
+        .expect(201)
+    ).body;
+    expect(r.points).toBe(20);
+    expect(r.post).toMatchObject({
+      ordered: true,
+      rating: 5,
+      liked: ['Sabor', 'Ponto da carne'],
+      disliked: ['Demorou'],
+      items: [{ id: fx.prodA, name: 'X-Burguer A' }],
+      author: { handle: 'ana.lima', name: 'Ana L.', mine: true },
+      likes: 0,
+      comments: 0,
+    });
+    expect(r.post.media[0]).toMatchObject({ width: 800, height: 1000, videoUrl: null });
+    anaPost = r.post.id;
+    anaHandle = r.post.author.handle;
+    // A mesma foto não vai em dois posts.
+    await pub(http.post('/api/v1/store/community/posts'), ana)
+      .send({ media: [{ imageId: anaImage }] })
+      .expect(422);
+    // Segundo post do mesmo pedido: sai, mas sem pontos.
+    const second = await photo(ana);
+    const again = (
+      await pub(http.post('/api/v1/store/community/posts'), ana)
+        .send({ orderId: postable.orders[0].id, media: [{ imageId: second }] })
+        .expect(201)
+    ).body;
+    expect(again.points).toBe(0);
+    const history = (await pub(http.get('/api/v1/store/loyalty'), ana).expect(200)).body.account
+      .history as { kind: string; points: number }[];
+    expect(history.filter((h) => h.kind === 'bonus')).toEqual([
+      expect.objectContaining({ points: 20 }),
+    ]);
+    // Pedido de outra pessoa não pode ser marcado (Bia ainda não pediu: nem posta).
+    const biaPhoto = await photo(bia);
+    await pub(http.post('/api/v1/store/community/posts'), bia)
+      .send({ orderId: postable.orders[0].id, media: [{ imageId: biaPhoto }] })
+      .expect(403);
+  });
+
+  it('o feed, o item e o Assistir mostram o post; a foto é servida', async () => {
+    const feed = (await pub(http.get('/api/v1/store/community/feed')).expect(200)).body;
+    expect(feed.posts.map((p: { id: string }) => p.id)).toContain(anaPost);
+    const p = feed.posts.find((x: { id: string }) => x.id === anaPost);
+    expect(p.author.mine).toBe(false);
+    const img = await http.get(p.media[0].imageUrl).set('Host', HOST).expect(200);
+    expect(img.headers['content-type']).toBe('image/webp');
+    const item = (await pub(http.get(`/api/v1/store/community/products/${fx.prodA}`)).expect(200))
+      .body;
+    expect(item).toMatchObject({ count: 1, average: 5 });
+    expect(item.opinions[0]).toMatchObject({ tag: 'Ponto da carne', good: true, pct: 100 });
+    expect(item.media[0]).toMatchObject({ postId: anaPost });
+    const watch = (await pub(http.get(`/api/v1/store/community/watch/${fx.catA}`)).expect(200))
+      .body;
+    expect(watch.items[fx.prodA].map((x: { id: string }) => x.id)).toContain(anaPost);
+  });
+
+  it('vídeo: MP4 de até 30 s; mais longo, WebM ou falso é recusado', async () => {
+    const ok = await pub(http.post('/api/v1/store/community/videos?w=720&h=1280'), ana)
+      .set('Content-Type', 'video/mp4')
+      .send(fakeMp4(12))
+      .expect(201);
+    expect(ok.body.durationMs).toBe(12_000);
+    await pub(http.post('/api/v1/store/community/videos'), ana)
+      .set('Content-Type', 'video/mp4')
+      .send(fakeMp4(41))
+      .expect(422);
+    await pub(http.post('/api/v1/store/community/videos'), ana)
+      .set('Content-Type', 'video/mp4')
+      .send(Buffer.concat([Buffer.from([0, 0, 0, 20]), Buffer.from('ftypisom'), Buffer.alloc(30)]))
+      .expect(422);
+    await pub(http.post('/api/v1/store/community/videos'), ana)
+      .set('Content-Type', 'video/webm')
+      .send(Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(40)]))
+      .expect(422);
+    const cover = await photo(ana);
+    const post = (
+      await pub(http.post('/api/v1/store/community/posts'), ana)
+        .send({ media: [{ imageId: cover, videoId: ok.body.id }], productIds: [fx.prodA] })
+        .expect(201)
+    ).body.post;
+    expect(post.media[0]).toMatchObject({ durationMs: 12_000 });
+    expect(post.media[0].videoUrl).toMatch(/^\/api\/v1\/videos\//);
+    // Vídeo desligado pela loja: recusa.
+    await as(http.put('/api/v1/community/settings'))
+      .send(settings({ allowVideo: false }))
+      .expect(200);
+    await pub(http.post('/api/v1/store/community/videos'), ana)
+      .set('Content-Type', 'video/mp4')
+      .send(fakeMp4(5))
+      .expect(403);
+    await as(http.put('/api/v1/community/settings')).send(settings()).expect(200);
+  });
+});
+
+describe('curtir, comentar, seguir e os avisos', () => {
+  it('curtir e salvar; o autor recebe o aviso e marca como visto', async () => {
+    await pub(http.post(`/api/v1/store/community/posts/${anaPost}/like`))
+      .send({ liked: true })
+      .expect(401);
+    expect(
+      (
+        await pub(http.post(`/api/v1/store/community/posts/${anaPost}/like`), bia)
+          .send({ liked: true })
+          .expect(201)
+      ).body,
+    ).toEqual({ liked: true, likes: 1 });
+    // Curtir de novo não conta duas vezes.
+    await pub(http.post(`/api/v1/store/community/posts/${anaPost}/like`), bia)
+      .send({ liked: true })
+      .expect(201);
+    await pub(http.post(`/api/v1/store/community/posts/${anaPost}/save`), bia)
+      .send({ saved: true })
+      .expect(201);
+    const saved = (await pub(http.get('/api/v1/store/community/me/saved'), bia).expect(200)).body;
+    expect(saved.posts.map((p: { id: string }) => p.id)).toEqual([anaPost]);
+    const c = (
+      await pub(http.post(`/api/v1/store/community/posts/${anaPost}/comments`), bia)
+        .send({ body: '  Pedi também, muito bom!  ' })
+        .expect(201)
+    ).body;
+    expect(c.comment).toMatchObject({ body: 'Pedi também, muito bom!', house: false });
+    const reply = (
+      await pub(http.post(`/api/v1/store/community/posts/${anaPost}/comments`), ana)
+        .send({ body: 'Valeu!', parentId: c.comment.id })
+        .expect(201)
+    ).body;
+    expect(reply.comment.parentId).toBe(c.comment.id);
+    const me = (await pub(http.get('/api/v1/store/community/me'), ana).expect(200)).body;
+    expect(me.unseen).toBe(2);
+    const act = (await pub(http.get('/api/v1/store/community/activity'), ana).expect(200)).body;
+    expect(act.items.map((a: { kind: string }) => a.kind)).toEqual(
+      expect.arrayContaining(['like', 'comment', 'points']),
+    );
+    await pub(http.post('/api/v1/store/community/activity/seen'), ana).expect(201);
+    expect((await pub(http.get('/api/v1/store/community/me'), ana).expect(200)).body.unseen).toBe(
+      0,
+    );
+    const post = (await pub(http.get(`/api/v1/store/community/posts/${anaPost}`), bia).expect(200))
+      .body;
+    expect(post.post).toMatchObject({ likes: 1, comments: 2, likedByMe: true, savedByMe: true });
+    expect(post.comments).toHaveLength(2);
+  });
+
+  it('seguir: aparece no "Seguindo" e nos números do perfil', async () => {
+    await pub(http.post(`/api/v1/store/community/profiles/${anaHandle}/follow`), ana)
+      .send({ following: true })
+      .expect(422);
+    expect(
+      (
+        await pub(http.post(`/api/v1/store/community/profiles/${anaHandle}/follow`), bia)
+          .send({ following: true })
+          .expect(201)
+      ).body,
+    ).toEqual({ following: true, followers: 1 });
+    const following = (
+      await pub(http.get('/api/v1/store/community/feed?tab=following'), bia).expect(200)
+    ).body;
+    expect(following.posts.length).toBeGreaterThan(0);
+    expect(
+      following.posts.every((p: { author: { handle: string } }) => p.author.handle === anaHandle),
+    ).toBe(true);
+    const prof = (
+      await pub(http.get(`/api/v1/store/community/profiles/${anaHandle}`), bia).expect(200)
+    ).body;
+    expect(prof.profile).toMatchObject({
+      followers: 1,
+      following: 0,
+      followedByMe: true,
+      mine: false,
+    });
+    expect(prof.posts.length).toBe(3);
+    const followers = (
+      await pub(http.get(`/api/v1/store/community/profiles/${anaHandle}/followers`)).expect(200)
+    ).body;
+    expect(followers).toEqual([expect.objectContaining({ handle: 'bia.nogueira' })]);
+  });
+
+  it('palavra bloqueada não sai; o @ é único', async () => {
+    await as(http.put('/api/v1/community/settings'))
+      .send(settings({ blockedWords: ['lixo'] }))
+      .expect(200);
+    await pub(http.post(`/api/v1/store/community/posts/${anaPost}/comments`), bia)
+      .send({ body: 'Que LIXO' })
+      .expect(422);
+    await as(http.put('/api/v1/community/settings')).send(settings()).expect(200);
+    await pub(http.put('/api/v1/store/community/me'), ana)
+      .send({ handle: 'bia.nogueira', name: 'Ana' })
+      .expect(409);
+    await pub(http.put('/api/v1/store/community/me'), ana)
+      .send({ handle: 'a b', name: 'Ana' })
+      .expect(422);
+    const r = (
+      await pub(http.put('/api/v1/store/community/me'), ana)
+        .send({ handle: '@Ana.Lima', name: 'Ana Lima', bio: 'Smash, batata e milk-shake.' })
+        .expect(200)
+    ).body;
+    expect(r).toMatchObject({
+      handle: 'ana.lima',
+      name: 'Ana Lima',
+      bio: 'Smash, batata e milk-shake.',
+    });
+  });
+});
+
+describe('moderação da loja', () => {
+  it('denúncia vai para a lista; esconder tira do cardápio e o autor ainda vê', async () => {
+    await pub(http.post(`/api/v1/store/community/posts/${anaPost}/report`), ana)
+      .send({ reason: 'spam' })
+      .expect(422);
+    await pub(http.post(`/api/v1/store/community/posts/${anaPost}/report`), bia)
+      .send({ reason: 'falso' })
+      .expect(201);
+    const list = (await as(http.get('/api/v1/community/posts?filter=reported')).expect(200)).body;
+    expect(list.posts).toEqual([
+      expect.objectContaining({
+        id: anaPost,
+        reports: 1,
+        reasons: ['falso'],
+        customerName: 'Ana Lima',
+      }),
+    ]);
+    expect(list.counts.reported).toBe(1);
+    await as(http.post(`/api/v1/community/posts/${anaPost}/hide`), waiter)
+      .send({ hidden: true })
+      .expect(403);
+    await as(http.post(`/api/v1/community/posts/${anaPost}/hide`))
+      .send({ hidden: true })
+      .expect(201);
+    const feed = (await pub(http.get('/api/v1/store/community/feed')).expect(200)).body;
+    expect(feed.posts.map((p: { id: string }) => p.id)).not.toContain(anaPost);
+    await pub(http.get(`/api/v1/store/community/posts/${anaPost}`), bia).expect(404);
+    const mine = (await pub(http.get(`/api/v1/store/community/posts/${anaPost}`), ana).expect(200))
+      .body;
+    expect(mine.post.hidden).toBe(true);
+    expect(
+      (await as(http.get('/api/v1/community/posts?filter=reported')).expect(200)).body.posts,
+    ).toEqual([]);
+    await as(http.post(`/api/v1/community/posts/${anaPost}/hide`))
+      .send({ hidden: false })
+      .expect(201);
+  });
+
+  it('destacar põe no topo; a resposta da casa aparece e avisa o autor', async () => {
+    await as(http.post(`/api/v1/community/posts/${anaPost}/pin`))
+      .send({ pinned: true })
+      .expect(201);
+    const feed = (await pub(http.get('/api/v1/store/community/feed')).expect(200)).body;
+    expect(feed.pinned.map((p: { id: string }) => p.id)).toEqual([anaPost]);
+    expect(feed.posts.map((p: { id: string }) => p.id)).not.toContain(anaPost);
+    await as(http.post(`/api/v1/community/posts/${anaPost}/reply`))
+      .send({ body: 'Obrigado, Ana! Volte sempre.' })
+      .expect(201);
+    const post = (await pub(http.get(`/api/v1/store/community/posts/${anaPost}`)).expect(200)).body;
+    expect(post.comments.at(-1)).toMatchObject({
+      house: true,
+      author: null,
+      body: 'Obrigado, Ana! Volte sempre.',
+    });
+    const act = (await pub(http.get('/api/v1/store/community/activity'), ana).expect(200)).body;
+    expect(act.items[0]).toMatchObject({ kind: 'house' });
+    const staffView = (await as(http.get(`/api/v1/community/posts/${anaPost}`)).expect(200)).body;
+    expect(staffView.comments.at(-1)).toMatchObject({ house: true, staffName: 'Admin A' });
+  });
+
+  it('pausar o cliente tira os posts e impede de postar', async () => {
+    const list = (await as(http.get('/api/v1/community/posts')).expect(200)).body;
+    const anaId = list.posts.find((p: { id: string }) => p.id === anaPost).customerId;
+    await as(http.post(`/api/v1/community/profiles/${anaId}/block`))
+      .send({ blocked: true })
+      .expect(201);
+    const feed = (await pub(http.get('/api/v1/store/community/feed')).expect(200)).body;
+    expect([...feed.pinned, ...feed.posts].map((p: { id: string }) => p.id)).not.toContain(anaPost);
+    await pub(http.post(`/api/v1/store/community/posts/${anaPost}/comments`), ana)
+      .send({ body: 'oi' })
+      .expect(403);
+    await pub(http.get(`/api/v1/store/community/profiles/${anaHandle}`), bia).expect(404);
+    await as(http.post(`/api/v1/community/profiles/${anaId}/block`))
+      .send({ blocked: false })
+      .expect(201);
+    const stats = (await as(http.get('/api/v1/community/stats')).expect(200)).body;
+    expect(stats).toMatchObject({ posts: 3, likes: 1, follows: 1, profiles: 2, points: 20 });
+    expect(stats.items[0]).toMatchObject({ productId: fx.prodA, posts: 2 });
+  });
+
+  it('outro restaurante não vê nem mexe nos posts daqui', async () => {
+    await as(http.put('/api/v1/community/settings'), staffB, OTHER).send(settings()).expect(200);
+    expect(
+      (await as(http.get('/api/v1/community/posts'), staffB, OTHER).expect(200)).body.posts,
+    ).toEqual([]);
+    await as(http.post(`/api/v1/community/posts/${anaPost}/hide`), staffB, OTHER)
+      .send({ hidden: true })
+      .expect(404);
+    await pub(http.get(`/api/v1/store/community/posts/${anaPost}`), undefined, OTHER).expect(404);
+    // O cookie do cliente daqui não vale lá.
+    const other = (await pub(http.get('/api/v1/store/community/me'), ana, OTHER).expect(200)).body;
+    expect(other.profile).toBeNull();
+  });
+});
+
+describe('apagar e LGPD', () => {
+  it('o export do cliente traz o perfil, os posts e os comentários', async () => {
+    const e = (
+      await pub(http.post('/api/v1/store/account/privacy/export'), ana).send({}).expect(200)
+    ).body;
+    expect(e.comunidade.perfil).toMatchObject({ arroba: 'ana.lima', nome: 'Ana Lima' });
+    expect(e.comunidade.posts).toHaveLength(3);
+    expect(e.comunidade.comentarios).toEqual([expect.objectContaining({ texto: 'Valeu!' })]);
+  });
+
+  it('apagar o post leva a foto junto; sair da comunidade leva o perfil', async () => {
+    await pub(http.delete(`/api/v1/store/community/posts/${anaPost}`), bia).expect(404);
+    await pub(http.delete(`/api/v1/store/community/posts/${anaPost}`), ana).expect(200);
+    await http.get(`/api/v1/media/${anaImage}`).set('Host', HOST).expect(404);
+    await pub(http.delete('/api/v1/store/community/me'), bia).expect(200);
+    const prof = (await pub(http.get(`/api/v1/store/community/profiles/${anaHandle}`)).expect(200))
+      .body;
+    expect(prof.profile.followers).toBe(0);
+    expect(
+      (await pub(http.get('/api/v1/store/community/me'), bia).expect(200)).body.profile,
+    ).toBeNull();
+  });
+
+  it('apagar a conta pela LGPD leva perfil, posts e arquivos', async () => {
+    // Pedido em aberto trava o apagar: o cliente cancela antes.
+    await pub(http.post(`/api/v1/store/account/orders/${anaOrder}/cancel`), ana)
+      .send({})
+      .expect(200);
+    await pub(http.post('/api/v1/store/account/privacy/erase'), ana)
+      .send({ password: 'segredo1', confirm: 'APAGAR' })
+      .expect(200);
+    const feed = (await pub(http.get('/api/v1/store/community/feed')).expect(200)).body;
+    expect([...feed.pinned, ...feed.posts]).toEqual([]);
+    await pub(http.get(`/api/v1/store/community/profiles/${anaHandle}`)).expect(404);
+  });
+});

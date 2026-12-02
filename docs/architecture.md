@@ -47,6 +47,7 @@
 | `health` | ✅ | `live`, `ready` (banco, Redis, WhatsApp) e métricas Prometheus (inclui idade do último backup) |
 | `maintenance` | ✅ | limpeza periódica de dados vencidos pela função `app_purge_expired()` |
 | `mail` | ✅ | e-mail próprio: fila de saída com novas tentativas, entregue pelo Resend ([email.md](email.md)) |
+| `community` | ✅ | comunidade do cardápio (0.301): perfis, posts com fotos e vídeos (até 30 s, duração lida no MP4 por `mp4-duration.ts`), curtidas, comentários (resposta da casa), seguidores, salvos, denúncias e a moderação em Loja online › Comunidade; rotas do cliente em `store/community/*` e da equipe em `community/*`; ajustes em `community_settings` (migração 0138) lidos pelo `GET /store` (`publicCommunityIn`) |
 | demais | ⏳ | ver [roadmap](roadmap.md) |
 
 Ordem dos guards globais: **Throttler → CSRF → Tenant → Sessão → Permissão**.

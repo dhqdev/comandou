@@ -663,7 +663,11 @@ export class MediaController {
     if (sniff(body) !== mime)
       throw new UnprocessableEntityException('O arquivo não é uma imagem válida');
     const row = await this.db.withTenant({ tenantId: t.id, userId: u.id }, async (tx) => {
-      const n = await one<{ n: number }>(tx, `SELECT count(*)::int AS n FROM media`);
+      // Fotos dos clientes (posts da comunidade) não contam no limite da loja.
+      const n = await one<{ n: number }>(
+        tx,
+        `SELECT count(*)::int AS n FROM media WHERE customer_id IS NULL`,
+      );
       if (n!.n >= MAX_IMAGES_PER_TENANT)
         throw new UnprocessableEntityException('Limite de imagens atingido; apague fotos antigas');
       const m = await one<{ id: string }>(
@@ -702,7 +706,8 @@ export class MediaController {
       const found = await this.load(t.id, id, w);
       if (!found) throw new NotFoundException('Imagem não encontrada');
       ({ media: m, immutable } = found);
-      if (immutable) this.memory.set(key, m);
+      // Foto de cliente (post da comunidade) não fica na memória: apagada, some na hora.
+      if (immutable && !found.community) this.memory.set(key, m);
     }
     res.setHeader('Content-Type', m.type);
     // A original no lugar da miniatura (fila cheia) vale só por pouco tempo: na próxima visita
@@ -717,7 +722,13 @@ export class MediaController {
 
   /** Lê a foto (ou a miniatura) no banco; a miniatura que falta é montada e guardada uma vez. */
   private async load(tenantId: string, id: string, w: ThumbWidth | undefined) {
-    type Row = { type: string; bytes: Buffer; thumb_type: string | null; thumb: Buffer | null };
+    type Row = {
+      type: string;
+      bytes: Buffer;
+      thumb_type: string | null;
+      thumb: Buffer | null;
+      community: boolean;
+    };
     const row = await this.db.withTenant({ tenantId }, (tx) =>
       w
         ? one<Row>(
@@ -725,7 +736,8 @@ export class MediaController {
             // A original só vem quando a miniatura ainda não existe.
             `SELECT m.content_type AS type,
                     CASE WHEN t.bytes IS NULL THEN m.bytes END AS bytes,
-                    t.content_type AS thumb_type, t.bytes AS thumb
+                    t.content_type AS thumb_type, t.bytes AS thumb,
+                    m.customer_id IS NOT NULL AS community
                FROM media m
                LEFT JOIN media_thumbs t ON t.media_id = m.id AND t.width = $2
               WHERE m.id = $1`,
@@ -733,15 +745,18 @@ export class MediaController {
           )
         : one<Row>(
             tx,
-            `SELECT content_type AS type, bytes, NULL AS thumb_type, NULL AS thumb
+            `SELECT content_type AS type, bytes, NULL AS thumb_type, NULL AS thumb,
+                    customer_id IS NOT NULL AS community
                FROM media WHERE id = $1`,
             [id],
           ),
     );
     if (!row) return null;
-    if (row.thumb) return { media: { type: row.thumb_type!, bytes: row.thumb }, immutable: true };
+    const community = row.community;
+    if (row.thumb)
+      return { media: { type: row.thumb_type!, bytes: row.thumb }, immutable: true, community };
     const original = { type: row.type, bytes: row.bytes! };
-    if (!w) return { media: original, immutable: true };
+    if (!w) return { media: original, immutable: true, community };
     const job = () =>
       this.thumbs.run(`${tenantId}:${id}:${w}`, async () => {
         const made = await makeThumb(original, w);
@@ -758,14 +773,14 @@ export class MediaController {
     if (this.thumbs.busy) {
       // Fila cheia: a original agora, a miniatura fica pronta para a próxima.
       job().catch((e: unknown) => this.log.warn(`Miniatura ${id}: ${String(e)}`));
-      return { media: original, immutable: false };
+      return { media: original, immutable: false, community };
     }
     try {
-      return { media: await job(), immutable: true };
+      return { media: await job(), immutable: true, community };
     } catch (e) {
       // Foto que o decodificador não abre: segue a original, como sempre foi.
       this.log.warn(`Miniatura ${id}: ${String(e)}`);
-      return { media: original, immutable: false };
+      return { media: original, immutable: false, community };
     }
   }
 }

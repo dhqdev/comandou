@@ -296,7 +296,11 @@ export class ChatController {
     if (sniff(body) !== mime)
       throw new UnprocessableEntityException('O arquivo não é uma imagem válida');
     const row = await this.db.withTenant({ tenantId: t.id, userId: u.id }, async (tx) => {
-      const n = await one<{ n: number }>(tx, `SELECT count(*)::int AS n FROM media`);
+      // Fotos dos clientes (posts da comunidade) não contam no limite da loja.
+      const n = await one<{ n: number }>(
+        tx,
+        `SELECT count(*)::int AS n FROM media WHERE customer_id IS NULL`,
+      );
       if (n!.n >= MAX_IMAGES_PER_TENANT)
         throw new UnprocessableEntityException('Limite de imagens atingido; apague fotos antigas');
       return (await one<{ id: string }>(

@@ -91,6 +91,15 @@ cookie, CSRF, corpo gigante e Host estranho.
 - Foto do perfil da equipe (0.273, `member_photos`): só a própria pessoa lê, troca e tira
   (`/account/photo`, filtro por `user_id` além do RLS); não crie rota que devolva a foto de outra
   pessoa sem decidir antes quem pode ver. Upload pelo `checkMemberPhoto` (assinatura, 1 MB).
+- Comunidade do cardápio (0.301, `store/community/*`): ler é público e só mostra o visível (post
+  escondido e autor pausado somem; o autor vê o dele com o aviso); toda escrita confere o cookie
+  do cliente (`CustomersService.resolve`) e passa por `actorIn` (comunidade ligada, contas ligadas,
+  perfil não pausado). Dono sempre no SQL (`customer_id` da sessão). Foto pela assinatura (3 MB);
+  vídeo só MP4/MOV, assinatura + duração do `mvhd` (`mp4DurationMs`, até 30 s) e 20 MB. Arquivo de
+  cliente nunca entra na `MediaMemory` (apagado tem que sumir na hora) nem no limite da loja.
+  Pontos por post: pedido do próprio cliente, não cancelado, 60 dias, uma vez por pedido com
+  `pg_advisory_xact_lock`. Tabela nova da comunidade com dado do cliente: FK em cascata para
+  `customers`/`community_profiles` e linha no export da LGPD.
 - Dado pessoal novo de cliente (nome, telefone, endereço, CPF, conversa) numa tabela: entra no
   `app_privacy_erase` e no export da LGPD (`store/privacy.service.ts`), senão o pedido do titular
   deixa o dado para trás. Função SECURITY DEFINER filtra `app_current_tenant()` em todo comando (o

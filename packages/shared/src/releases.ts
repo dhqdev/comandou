@@ -20,6 +20,51 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.301.0',
+    date: '2026-12-02',
+    title: 'Cardápio social: comunidade com fotos e vídeos dos clientes',
+    summary:
+      'O cardápio virou uma rede social: cada cliente tem um perfil, posta fotos e vídeos de até 30 segundos do que pediu, com a nota, o que mais gostou e o que menos gostou, e os outros curtem, comentam, salvam e seguem. Os posts aparecem no Início, no item e no Assistir (a categoria em tela cheia), com transições entre as telas. A loja liga e controla tudo em Loja online › Comunidade.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Feed no Início ("Do pessoal"): fotos e vídeos de quem pediu, com o item marcado na foto (toca e abre o item), a nota, o que mais gostou e o que menos gostou. Toque duplo na foto curte; dá para comentar, enviar e salvar. Abas Para você e Seguindo.',
+      },
+      {
+        tag: 'novo',
+        text: 'Assistir: as categorias viram bolinhas no topo do Início e um botão ao lado do nome da categoria no cardápio. Abre a categoria em tela cheia, um item por tela: para cima vai ao próximo, para o lado mostra as fotos da casa e as dos clientes, com Adicionar ali mesmo.',
+      },
+      {
+        tag: 'novo',
+        text: 'No item, "Do pessoal": a nota dos posts, o que mais e o que menos gostam em barras, a grade com as fotos e os vídeos dos clientes e o convite para postar.',
+      },
+      {
+        tag: 'novo',
+        text: 'Perfil do cliente (@nome, nome que aparece e bio) com os posts em grade, seguidores, seguindo e salvos. Seguir e deixar de seguir, e a tela de avisos com quem curtiu, comentou, respondeu ou começou a seguir.',
+      },
+      {
+        tag: 'novo',
+        text: 'Publicar: foto (reduzida no aparelho) ou vídeo de até 30 segundos, o item do pedido já marcado, a nota, o que mais e o que menos gostou e a legenda. O post sai na hora e, se veio de um pedido, rende os pontos da fidelidade uma vez por pedido.',
+      },
+      {
+        tag: 'novo',
+        text: 'Loja online › Comunidade: ligar e desligar, onde aparece (feed, item, Assistir), quem posta (só quem já pediu ou qualquer conta), vídeo, comentários, seguir, pontos por post, as opções de "mais gostou" e "menos gostou" e as palavras bloqueadas. Posts com denúncias, esconder, destacar no topo, responder como a casa e pausar quem abusa, e os números do período.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Transições entre as telas da comunidade: a tela nova entra de lado, o post sobe de baixo e a foto do cartão cresce até o post aberto; o coração pula e solta bolinhas ao curtir. Só movimento (sem esmaecer), nada passa de 300 ms e "reduzir movimento" desliga.',
+      },
+      {
+        tag: 'correção',
+        text: 'Com o Início no estilo de app, o botão do meio (Cardápio) sobrava no pé das telas sem menu (sacola, publicar). Agora some junto com o menu.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Postar, curtir, comentar e seguir conferem a conta do cliente a cada chamada, com limite por minuto; foto e vídeo conferidos pelo conteúdo (o vídeo tem a duração lida no próprio arquivo); só o autor apaga o que é dele; os dados da comunidade entram no "baixar meus dados" e saem junto com a conta pela LGPD.',
+      },
+    ],
+  },
+  {
     version: '0.300.1',
     date: '2026-12-01',
     title: 'Fechar conta cabe na tela e vendas de hoje no celular',
