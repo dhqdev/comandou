@@ -9,7 +9,6 @@ import {
   MessageCircle,
   ReceiptText,
   ShoppingBag,
-  TicketPercent,
   UserRound,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -121,10 +120,6 @@ const ForgotPasswordScreen = lazyPage(
   () => import('./AccountScreens'),
   (m) => m.ForgotPasswordScreen,
 );
-const CouponsScreen = lazyPage(
-  () => import('./CouponScreens'),
-  (m) => m.CouponsScreen,
-);
 // Aba da conta com a comunidade (0.306): o perfil no jeito do Instagram e o menu lateral.
 const MeScreen = lazyPage(
   () => import('./MeScreen'),
@@ -191,7 +186,6 @@ const LATER_SCREENS = [
   ForgotPasswordScreen,
   PublicOrderPage,
   ChatScreen,
-  CouponsScreen,
 ];
 
 /** Quantas abas cabem embaixo (celular) e na barra do topo (tablet). */
@@ -227,7 +221,6 @@ function useNavTabs(fit = false): MagicTab[] {
   // Cada cardápio só mostra as abas que as regras dele deixam (store-rules.ts): na mesa, o
   // cardápio, a aba do meio (chamar o garçom e fechar a conta) e os pedidos da mesa.
   const atTable = rules.mode === 'table';
-  const coupons = rules.coupons && (menu.coupons ?? 0) > 0;
   // Pontos pedem a conta do cliente (o saldo é de quem entrou).
   const points = rules.loyalty && rules.accountTab && !!menu.loyalty;
   const base: MagicTab[] = [
@@ -235,7 +228,6 @@ function useNavTabs(fit = false): MagicTab[] {
     ...(rules.tableService
       ? [{ to: '/pedir/mesa', label: 'Garçom', icon: BellRing, badge: 0 }]
       : []),
-    ...(coupons ? [{ to: '/pedir/cupons', label: 'Cupons', icon: TicketPercent, badge: 0 }] : []),
     ...(points
       ? [
           {
@@ -261,12 +253,11 @@ function useNavTabs(fit = false): MagicTab[] {
       ? [{ to: '/pedir/conversa', label: 'Conversa', icon: MessageCircle, badge: chat.unread }]
       : []),
   ];
-  // Início no estilo de app (0.289): Início, Pedidos, o Cardápio no meio, Pontos (ou Cupons, ou
+  // Início no estilo de app (0.289): Início, Pedidos, o Cardápio no meio, Pontos (ou
   // Favoritos) e Você.
   if (socialHomeOn(menu)) {
     const fourth =
       base.find((t) => t.to === '/pedir/fidelidade') ??
-      base.find((t) => t.to === '/pedir/cupons') ??
       extras.find((t) => t.to === '/pedir/favoritos');
     const main: MagicTab[] = [
       base[0]!,
@@ -408,10 +399,9 @@ function CartPill() {
   const { count, subtotal, bump } = useStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  // Só nas telas de navegar pelo cardápio (início, cardápio, favoritos, cupons, pontos e pedidos).
+  // Só nas telas de navegar pelo cardápio (início, cardápio, favoritos, pontos e pedidos).
   const hidden =
-    count === 0 ||
-    !/^\/pedir(\/cardapio|\/favoritos|\/pedidos|\/cupons|\/fidelidade)?\/?$/.test(pathname);
+    count === 0 || !/^\/pedir(\/cardapio|\/favoritos|\/pedidos|\/fidelidade)?\/?$/.test(pathname);
   return (
     <button
       type="button"
@@ -555,7 +545,8 @@ function Screens() {
           />
           <Route path="conta/ajuda" element={<HelpScreen />} />
           <Route path="conta/sobre" element={<AboutScreen />} />
-          <Route path="cupons" element={<Allowed screen="cupons" el={<CouponsScreen />} />} />
+          {/* Cupom só no checkout (0.311): o link antigo cai na sacola. */}
+          <Route path="cupons" element={<Navigate to="/pedir/sacola" replace />} />
           <Route
             path="fidelidade"
             element={<Allowed screen="fidelidade" el={<LoyaltyScreen />} />}
@@ -585,9 +576,7 @@ function Chrome() {
   useEffect(() => (community ? preloadPages(COMMUNITY_SCREENS) : undefined), [community]);
   useHomeScreenMeta(menu.restaurant.name);
   // Aviso de instalar o app: só nas telas de olhar o cardápio (não no meio da sacola).
-  const installSpot = /^\/pedir(\/cardapio|\/favoritos|\/pedidos|\/cupons|\/fidelidade)?\/?$/.test(
-    pathname,
-  );
+  const installSpot = /^\/pedir(\/cardapio|\/favoritos|\/pedidos|\/fidelidade)?\/?$/.test(pathname);
   // Telas de escolher produto (cardápio e favoritos): no notebook largo a sacola fica ao lado.
   const social = socialHomeOn(menu);
   const browse = isMenuPath(pathname, social) || /^\/pedir\/favoritos\/?$/.test(pathname);

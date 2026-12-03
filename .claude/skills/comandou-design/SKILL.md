@@ -1273,3 +1273,9 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
 - Fotos: cartão 320/640, foto grande `w={1080}` (`?w=1080`, migração 0143), original só no zoom. `eager` ganha `fetchPriority="high"`.
 - Finalizar pedido: `.ck-hero__strip` com os itens (`.ck-hi`: foto 76px, quantidade, preço); endereço `.ck-addr` com os campos num painel (`--cm-surface-sunken`) e número + bairro na mesma linha no celular.
 - "O que menos gostou" do post é texto livre (`dislikedText`, até 200); só as marcações da loja viram barras no item.
+
+### Cupom só no Finalizar pedido (0.311)
+
+- Não existe mais aba, página ou atalho de cupons no cardápio do cliente (`/pedir/cupons` redireciona para a sacola). O cupom mora só no `CouponCheckout` (`CouponScreens.tsx`): campo do código + `.ck-coupon__list` com os cupons da loja (`.ck-tk`, tíquete tracejado na cor da loja, toque aplica).
+- Cupom valeu: `.ck-coupon__chip[data-cheer]` (pulo `ck-cp-pop`, selo verde girando `ck-cp-seal`, brilho `::after`, confetes `.ck-coupon__burst`). A festa roda uma vez por código (`cheered` ref): conferir de novo ao mudar a sacola não repete. Erro = `ck-cp-shake`. Tudo some com `prefers-reduced-motion`.
+- Enquanto confere de novo com um desconto já valendo, o tíquete continua verde (`couponApplied`), sem piscar.

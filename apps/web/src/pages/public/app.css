@@ -792,14 +792,96 @@
 .ck-coupon__apply {
   min-height: 46px;
 }
-.ck-coupon__see {
-  display: inline-flex;
-  min-height: 36px;
+/* Cupons da loja na finalização (0.311): tíquetes que deslizam de lado; tocar aplica. */
+.ck-coupon__list {
+  display: flex;
+  gap: 10px;
+  margin: 10px -16px 0;
+  padding: 2px 16px 4px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+}
+.ck-coupon__list::-webkit-scrollbar {
+  display: none;
+}
+.ck-coupon__list li {
+  flex: none;
+  scroll-snap-align: start;
+  animation: ck-tk-in 380ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.ck-tk {
+  width: 196px;
+  min-height: 100%;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 12px 14px 10px;
+  border: 1.5px dashed color-mix(in oklab, var(--cm-brand-500) 45%, transparent);
+  border-radius: var(--sf-r);
+  background: color-mix(in oklab, var(--cm-brand-500) 7%, var(--cm-surface));
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 220ms var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+.ck-tk:active {
+  transform: scale(0.96);
+  transition-duration: 80ms;
+}
+.ck-tk:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
+.ck-tk__head {
+  color: var(--cm-brand-700, var(--cm-brand-600));
+  font-size: var(--cm-text-md);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.ck-tk__rules {
+  color: var(--cm-text-muted);
+  font-size: 12px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ck-tk__code {
+  margin-top: 6px;
+  padding-top: 8px;
+  display: flex;
   align-items: center;
-  margin-top: 4px;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px dashed var(--cm-border-strong);
+  font-weight: 800;
   font-size: var(--cm-text-sm);
+  letter-spacing: 0.04em;
+}
+.ck-tk__use {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--cm-brand-500);
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+@keyframes ck-tk-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px) scale(0.96);
+  }
 }
 .ck-coupon__chip {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -818,10 +900,150 @@
 }
 .ck-coupon__ic {
   flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
   color: var(--cm-brand-600);
+  background: color-mix(in oklab, var(--cm-brand-500) 12%, transparent);
 }
 .ck-coupon__chip[data-state='ok'] .ck-coupon__ic {
-  color: var(--cm-success);
+  color: #fff;
+  background: var(--cm-success);
+}
+.ck-coupon__chip[data-state='checking'] .ck-coupon__ic {
+  animation: ck-cp-wait 900ms ease-in-out infinite alternate;
+}
+
+/* Cupom valeu: o tíquete pula, o selo gira, um brilho passa e os confetes saem. */
+.ck-coupon__chip[data-cheer] {
+  animation: ck-cp-pop 560ms var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+.ck-coupon__chip[data-cheer]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in oklab, #fff 70%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  animation: ck-cp-shine 900ms 120ms ease-out both;
+  pointer-events: none;
+}
+.ck-coupon__chip[data-cheer] .ck-coupon__ic {
+  animation: ck-cp-seal 620ms var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+.ck-coupon__chip[data-cheer] .ck-coupon__what {
+  animation: ck-cp-text 420ms 160ms ease-out both;
+}
+.ck-coupon__burst {
+  position: absolute;
+  left: 30px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ck-coupon__burst i {
+  --a: calc(var(--k) * 30deg);
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px;
+  border-radius: 2px;
+  background: var(--cm-brand-500);
+  opacity: 0;
+  animation: ck-cp-burst 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.ck-coupon__burst i:nth-child(3n + 1) {
+  background: var(--cm-success);
+  border-radius: 50%;
+}
+.ck-coupon__burst i:nth-child(3n + 2) {
+  background: #f5a524;
+}
+.ck-coupon__burst i:nth-child(even) {
+  --d: 46px;
+}
+/* Cupom não valeu: o tíquete balança. */
+.ck-coupon__chip[data-state='error'] {
+  animation: ck-cp-shake 380ms ease;
+}
+@keyframes ck-cp-pop {
+  0% {
+    transform: scale(0.94);
+  }
+  45% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes ck-cp-seal {
+  0% {
+    transform: scale(0.3) rotate(-120deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes ck-cp-shine {
+  to {
+    background-position: -120% 0;
+  }
+}
+@keyframes ck-cp-text {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes ck-cp-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(var(--d, 34px)) scale(0.4);
+  }
+}
+@keyframes ck-cp-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes ck-cp-wait {
+  to {
+    transform: rotate(-12deg) scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ck-coupon__list li,
+  .ck-coupon__chip[data-cheer],
+  .ck-coupon__chip[data-cheer]::after,
+  .ck-coupon__chip[data-cheer] .ck-coupon__ic,
+  .ck-coupon__chip[data-cheer] .ck-coupon__what,
+  .ck-coupon__chip[data-state='error'],
+  .ck-coupon__chip[data-state='checking'] .ck-coupon__ic {
+    animation: none;
+  }
+  .ck-coupon__burst {
+    display: none;
+  }
 }
 .ck-coupon__text {
   flex: 1;

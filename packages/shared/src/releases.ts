@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.311.0',
+    date: '2026-12-03',
+    title: 'Cupom só na hora de finalizar, com animação',
+    summary:
+      'A aba Cupons saiu do cardápio: o cupom agora fica só no Finalizar pedido. Ali o cliente digita o código ou toca num dos cupons da loja, e quando o cupom vale o tíquete pula, fica verde, brilha e solta confetes, mostrando quanto ele economiza.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cupons só no Finalizar pedido: saíram a aba Cupons de baixo, os quadradinhos e o item Cupons do perfil e do menu da conta, e a página de cupons. Quem abrir o link antigo cai na sacola.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cupons da loja no Finalizar pedido: tíquetes que deslizam de lado, com o desconto, as regras e o botão Usar.',
+      },
+      {
+        tag: 'novo',
+        text: 'Animação do cupom aplicado: o tíquete pula, o selo verde gira, um brilho passa e saem confetes; o texto mostra "Você economiza R$ …". Se o cupom não vale, o tíquete balança e diz o motivo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O "Usar o cupom" dos avisos da loja leva direto para o Finalizar pedido com o cupom aplicado.',
+      },
+    ],
+  },
+  {
     version: '0.310.0',
     date: '2026-12-03',
     title: 'Cardápio mais rápido, fotos mais leves e entregador em tempo real',

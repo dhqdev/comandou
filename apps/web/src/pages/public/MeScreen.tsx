@@ -21,7 +21,6 @@ import {
   ShieldCheck,
   Store,
   Sun,
-  TicketPercent,
   UserPlus,
   UserRound,
   X,
@@ -275,15 +274,6 @@ function MyProfile({ me }: { me: CustomerAccount }) {
             to="/pedir/fidelidade"
           />
         )}
-        {rules.coupons && (
-          <GShortcut
-            i={n++}
-            tone="pink"
-            icon={<TicketPercent />}
-            label="Cupons"
-            to="/pedir/cupons"
-          />
-        )}
         {rules.favorites && (
           <GShortcut i={n++} tone="red" icon={<Heart />} label="Favoritos" to="/pedir/favoritos" />
         )}
@@ -478,7 +468,7 @@ function AccountDrawer({ open, onClose }: { open: boolean; onClose(): void }) {
 }
 
 function DrawerBody({ onClose, inline = false }: { onClose(): void; inline?: boolean }) {
-  const { account, logout, menu, rules, favs, customer, coupon } = useStore();
+  const { account, logout, menu, rules, favs, customer } = useStore();
   const chat = useStoreChat();
   const loyalty = useLoyalty();
   const toast = useToast();
@@ -561,23 +551,6 @@ function DrawerBody({ onClose, inline = false }: { onClose(): void; inline?: boo
               : 'Junte a cada pedido'
           }
           to="/pedir/fidelidade"
-          onClick={pick}
-        />
-      )}
-      {rules.coupons && (
-        <GItem
-          i={i++}
-          tone="pink"
-          icon={<TicketPercent />}
-          title="Cupons"
-          hint={
-            coupon
-              ? `${coupon} no próximo pedido`
-              : menu.coupons
-                ? `${menu.coupons} na loja`
-                : 'Tem um código?'
-          }
-          to="/pedir/cupons"
           onClick={pick}
         />
       )}

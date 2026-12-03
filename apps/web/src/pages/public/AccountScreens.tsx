@@ -7,7 +7,6 @@ import {
   Info,
   LifeBuoy,
   Store,
-  TicketPercent,
   UserPlus,
   Eye,
   EyeOff,
@@ -896,7 +895,7 @@ function LoyaltyTile({ l, i }: { l: LoyaltyOn; i: number }) {
  * privacidade numa lista curta embaixo. Sem a conta, os quadrados que não pedem login seguem.
  */
 export function AccountScreen() {
-  const { account, logout, menu, rules, favs, customer, coupon } = useStore();
+  const { account, logout, menu, rules, favs, customer } = useStore();
   const chat = useStoreChat();
   const loyalty = useLoyalty();
   const [theme] = useTheme();
@@ -1004,21 +1003,6 @@ export function AccountScreen() {
             icon={<CreditCard />}
             label="Pagamento"
             hint={payLabel ? `Preferida: ${payLabel}` : 'Formas de pagar'}
-          />
-        )}
-        {rules.coupons && (
-          <Tile
-            i={n++}
-            to="/pedir/cupons"
-            icon={<TicketPercent />}
-            label="Cupons"
-            hint={
-              coupon
-                ? `${coupon} no próximo pedido`
-                : menu.coupons
-                  ? `${menu.coupons} na loja`
-                  : 'Tem um código?'
-            }
           />
         )}
         {rules.loyalty && referral && (

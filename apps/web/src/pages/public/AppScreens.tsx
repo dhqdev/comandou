@@ -141,7 +141,7 @@ function NoticeCard({ n, fresh }: { n: StoreNotice; fresh: boolean }) {
             className="ntc__go"
             onClick={() => {
               setCoupon(coupon);
-              navigate('/pedir/cupons');
+              navigate('/pedir/sacola', { state: { checkout: true } });
             }}
           >
             <TicketPercent size={16} aria-hidden /> Usar o cupom {coupon}
