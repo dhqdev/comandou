@@ -2990,9 +2990,11 @@ html.cm-kb-open .cy-postpage:not([data-layout='desktop']) .cy-postpage__side {
 .cy-cm {
   animation: none;
 }
+/* Só o deslize, sem começar invisível: no iPhone a folha dos comentários às vezes não era
+   redesenhada e os comentários ficavam presos no primeiro quadro (opacidade 0), com a folha em
+   branco (0.315.1). */
 @keyframes cy-cm-in {
   from {
-    opacity: 0;
     transform: translateY(10px);
   }
 }

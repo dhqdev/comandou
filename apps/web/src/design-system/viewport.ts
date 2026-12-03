@@ -88,6 +88,15 @@ export function overscrolled() {
   return y < 0 || (end > 0 && y >= end - 1);
 }
 
+/** Força o redesenho das janelas abertas (o iPhone às vezes não as pinta de novo sozinho). */
+function repaintDialogs() {
+  if (typeof requestAnimationFrame !== 'function') return;
+  for (const d of document.querySelectorAll<HTMLElement>('dialog[open]')) {
+    d.style.setProperty('will-change', 'transform');
+    requestAnimationFrame(() => d.style.removeProperty('will-change'));
+  }
+}
+
 /** Marcador invisível preso no fim da área das peças fixas. */
 function fixedProbe() {
   const el = document.createElement('div');
@@ -125,8 +134,14 @@ export function trackViewport(): () => void {
     } else if (layout > full) full = layout;
     return full - layout > LAYOUT_KB && typing() ? full : layout;
   };
+  let lastVvh = 0;
   const apply = (vvh: number, top: number, kb: number, open: boolean) => {
-    root.style.setProperty('--cm-vvh', `${Math.round(vvh)}px`);
+    const h = Math.round(vvh);
+    // A parte visível mudou (barra do Safari, teclado) com uma janela aberta: ela é redesenhada,
+    // senão o iPhone às vezes a deixava em branco ou no tamanho antigo (0.315.1).
+    if (lastVvh && h !== lastVvh) repaintDialogs();
+    lastVvh = h;
+    root.style.setProperty('--cm-vvh', `${h}px`);
     root.style.setProperty('--cm-vvtop', `${Math.round(open ? top : 0)}px`);
     root.style.setProperty('--cm-kb', `${Math.round(open ? kb : 0)}px`);
     root.classList.toggle('cm-kb-open', open);
@@ -180,10 +195,7 @@ export function trackViewport(): () => void {
     window.clearTimeout(settleTimer);
     settleTimer = window.setTimeout(() => {
       schedule();
-      for (const d of document.querySelectorAll<HTMLElement>('dialog[open]')) {
-        d.style.setProperty('will-change', 'transform');
-        requestAnimationFrame(() => d.style.removeProperty('will-change'));
-      }
+      repaintDialogs();
     }, 350);
   };
   const schedule = () => {

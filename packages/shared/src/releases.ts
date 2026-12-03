@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.315.1',
+    date: '2026-12-03',
+    title: 'Comentários abrem certos no iPhone',
+    summary:
+      'No iPhone, a folha dos comentários do item às vezes abria em branco e terminando no meio da tela, com o menu do cardápio aparecendo embaixo. Agora ela abre com os comentários à vista e encostada no fim da tela.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Comentários do item no iPhone: os comentários aparecem na hora (não ficam mais invisíveis esperando a animação) e a folha vai até o fim da tela.',
+      },
+      {
+        tag: 'correção',
+        text: 'Janelas no celular: terminam onde termina a parte visível da tela, mesmo quando a barra do Safari muda de tamanho.',
+      },
+    ],
+  },
+  {
     version: '0.315.0',
     date: '2026-12-03',
     title: 'Conferência do caixa, quem recebeu e NFC-e completa',

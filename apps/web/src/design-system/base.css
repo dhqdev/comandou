@@ -363,6 +363,16 @@ html.cm-kb-open :is(.cm-tabbar, .wt-tabs, .dnav, .mnav) {
 html:not(.cm-kb-open) dialog:modal {
   bottom: calc(-1 * var(--cm-fixgap, 0px));
 }
+/* No toque, a janela termina onde termina a parte visível (--cm-vvh), medida a partir do topo: o
+   topo das peças fixas não erra no iOS 26, só o pé. A folga medida nem sempre estava em dia (no
+   fim da página ela não é medida) e a folha dos comentários ainda abria terminando no meio da
+   tela, com o menu do cardápio aparecendo embaixo (0.315.1). `100%` é a altura da área de
+   layout, errada ou não: o pé fica em top + --cm-vvh. */
+@media (pointer: coarse) {
+  html:not(.cm-kb-open) dialog:modal {
+    bottom: calc(100% - var(--cm-vvh, 100%));
+  }
+}
 /* Folhas que sobem de baixo: um respiro em cima para a alça continuar à vista. */
 html.cm-kb-open .cm-modal:modal,
 html.cm-kb-open .cm-sheet:modal {

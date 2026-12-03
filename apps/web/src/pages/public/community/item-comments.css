@@ -177,6 +177,12 @@
   font-size: var(--cm-text-sm);
 }
 
+/* Dentro da folha dos comentários nada entra animado: a folha já sobe inteira, e no iPhone a
+   folha às vezes não era redesenhada no meio da entrada e ficava em branco (0.315.1). */
+.cy-cmsheet :is(.ic-cm, .ic-avg, .cy-thread) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ic-cm,
   .ic-avg,
