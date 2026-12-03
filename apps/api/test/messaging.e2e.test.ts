@@ -516,7 +516,7 @@ describe('mensagens recebidas e recursos do Baileys', () => {
     expect(gwExtras.map((e) => [e.action, e.body])).toEqual([
       ['read', { jid, id: 'W1' }],
       ['typing', { jid, ms: 3000, kind: 'typing' }],
-      ['react', { jid, id: 'W1', emoji: '👍' }],
+      ['react', { jid, id: 'W1', emoji: '👍', fromMe: false }],
       ['presence', { state: 'available' }],
     ]);
     // número continua funcionando como antes (avisos de pedido)
