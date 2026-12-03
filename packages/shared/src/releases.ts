@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.314.0',
+    date: '2026-12-03',
+    title: 'Mesa no layout novo do cardápio',
+    summary:
+      'Quem lê o QR Code da mesa agora vê o mesmo cardápio novo do online, com as mesmas abas. No lugar do Delivery e da Retirada fica a mesa, com Garçom, Pagar (Pix ou cartão pelo PagBank, o que a loja ligou) e os pedidos da mesa. Na mesa não dá para trocar para entrega ou retirada.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Mesa do QR Code com o layout novo: Início (feed), Minha mesa, Cardápio no meio, Garçom e a conta do cliente, as mesmas abas do cardápio online.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cartão da mesa no topo do Cardápio e do Início: "Você está na Mesa 1", serviço da mesa e os atalhos Garçom, Pagar e Pedidos.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Na mesa, Favoritos e Pontos funcionam como no online (os pontos do pedido da mesa já entravam na conta do cliente).',
+      },
+      {
+        tag: 'correção',
+        text: 'Finalizar pedido na mesa: saiu a troca Delivery/Retirar/Na mesa. Quem leu o QR Code pede só para a mesa.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O layout antigo da mesa (saudação, "Peça direto por aqui" e os quadrados da conta) foi apagado do código.',
+      },
+    ],
+  },
+  {
     version: '0.313.3',
     date: '2026-12-03',
     title: 'Pedido abre no primeiro toque e endereço no lugar certo no mapa',

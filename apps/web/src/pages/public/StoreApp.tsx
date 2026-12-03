@@ -46,7 +46,7 @@ import { StoreChatProvider, useStoreChat } from './chat';
 import { StoreProvider, useStore } from './context';
 import { FavoritesScreen, HomeScreen } from './HomeScreen';
 import { SocialHome } from './SocialHome';
-import { isMenuPath, socialHomeOn } from './social-home';
+import { isMenuPath } from './social-home';
 import { LoyaltyScreen } from './LoyaltyScreens';
 import { ProductScreen } from './ProductScreen';
 import { MyReservationsScreen, ReservationStatusScreen, ReserveScreen } from './ReservationScreens';
@@ -95,10 +95,6 @@ const PublicOrderPage = lazyPage(
 const ChatScreen = lazyPage(
   () => import('./ChatScreen'),
   (m) => m.ChatScreen,
-);
-const AccountScreen = lazyPage(
-  () => import('./AccountScreens'),
-  (m) => m.AccountScreen,
 );
 const SignupStepsScreen = lazyPage(
   () => import('./SignupSteps'),
@@ -182,7 +178,6 @@ const COMMUNITY_SCREENS = [
 const LATER_SCREENS = [
   CartScreen,
   OrdersScreen,
-  AccountScreen,
   ProfileScreen,
   AddressesScreen,
   PasswordScreen,
@@ -222,33 +217,23 @@ function useNavTabs(fit = false): MagicTab[] {
         : UserRound,
     [me],
   );
-  // Cada cardápio só mostra as abas que as regras dele deixam (store-rules.ts): na mesa, o
-  // cardápio, a aba do meio (chamar o garçom e fechar a conta) e os pedidos da mesa.
+  // Cada cardápio só mostra as abas que as regras dele deixam (store-rules.ts). Mesmas abas na
+  // mesa e online (0.314): Início, Pedidos (na mesa, "Minha mesa"), o Cardápio no meio, a quarta
+  // (Garçom na mesa; Pontos ou Favoritos online) e Você.
   const atTable = rules.mode === 'table';
   // Pontos pedem a conta do cliente (o saldo é de quem entrou).
   const points = rules.loyalty && rules.accountTab && !!menu.loyalty;
-  const base: MagicTab[] = [
-    { to: '/pedir', label: atTable ? 'Cardápio' : 'Início', icon: House, end: true, badge: 0 },
-    ...(rules.tableService
-      ? [{ to: '/pedir/mesa', label: 'Garçom', icon: BellRing, badge: 0 }]
-      : []),
-    ...(points
-      ? [
-          {
-            to: '/pedir/fidelidade',
-            label: menu.loyalty?.mode === 'stamps' ? 'Carimbos' : 'Pontos',
-            icon: Gift,
-            badge: 0,
-          },
-        ]
-      : []),
-    {
-      to: '/pedir/pedidos',
-      label: atTable ? 'Minha mesa' : 'Pedidos',
-      icon: atTable ? HandPlatter : ReceiptText,
-      badge: 0,
-    },
-  ];
+  const pointsTab: MagicTab | null = points
+    ? {
+        to: '/pedir/fidelidade',
+        label: menu.loyalty?.mode === 'stamps' ? 'Carimbos' : 'Pontos',
+        icon: Gift,
+        badge: 0,
+      }
+    : null;
+  const waiterTab: MagicTab | null = rules.tableService
+    ? { to: '/pedir/mesa', label: 'Garçom', icon: BellRing, badge: 0 }
+    : null;
   const extras: MagicTab[] = [
     ...(rules.favorites
       ? [{ to: '/pedir/favoritos', label: 'Favoritos', icon: Heart, badge: 0 }]
@@ -257,54 +242,30 @@ function useNavTabs(fit = false): MagicTab[] {
       ? [{ to: '/pedir/conversa', label: 'Conversa', icon: MessageCircle, badge: chat.unread }]
       : []),
   ];
-  // Início no estilo de app (0.289): Início, Pedidos, o Cardápio no meio, Pontos (ou
-  // Favoritos) e Você.
-  if (socialHomeOn(menu)) {
-    const fourth =
-      base.find((t) => t.to === '/pedir/fidelidade') ??
-      extras.find((t) => t.to === '/pedir/favoritos');
-    const main: MagicTab[] = [
-      base[0]!,
-      base.find((t) => t.to === '/pedir/pedidos')!,
-      { to: '/pedir/cardapio', label: 'Cardápio', icon: UtensilsCrossed, badge: 0, center: true },
-      ...(fourth ? [fourth] : []),
-    ];
-    const rest = extras.filter((t) => t !== fourth);
-    // No celular cabem 5: o que sobra (Favoritos, Conversa) mora nos quadrados da conta; sem a
-    // aba da conta, entra nas abas enquanto couber.
-    const shownRest = !fit ? rest : rules.accountTab ? [] : rest.slice(0, MAX_TABS - main.length);
-    const unread = rest.filter((t) => !shownRest.includes(t)).reduce((n, t) => n + t.badge, 0);
-    return [
-      ...main,
-      ...shownRest,
-      ...(rules.accountTab
-        ? [{ to: '/pedir/conta', label: name ?? 'Você', icon: meIcon, badge: unread }]
-        : []),
-    ];
-  }
-  const accountTab = rules.accountTab ? 1 : 0;
-  // Sem a aba Conta, Favoritos e Conversa ficam sempre (não teriam outro lugar).
-  const room = !fit || !accountTab ? extras.length : MAX_TABS - base.length - accountTab;
-  const shown = extras.slice(0, Math.max(0, room));
-  const hidden = extras.slice(shown.length);
-  // A conversa que não coube nas abas leva a bolinha das respostas novas para a Conta.
-  const unread = hidden.reduce((n, t) => n + t.badge, 0);
-  const pedidos = base.pop()!;
+  const fourth = waiterTab ?? pointsTab ?? extras.find((t) => t.to === '/pedir/favoritos');
+  const main: MagicTab[] = [
+    { to: '/pedir', label: 'Início', icon: House, end: true, badge: 0 },
+    {
+      to: '/pedir/pedidos',
+      label: atTable ? 'Minha mesa' : 'Pedidos',
+      icon: atTable ? HandPlatter : ReceiptText,
+      badge: 0,
+    },
+    { to: '/pedir/cardapio', label: 'Cardápio', icon: UtensilsCrossed, badge: 0, center: true },
+    ...(fourth ? [fourth] : []),
+  ];
+  // Pontos, Favoritos e Conversa que não viraram a quarta aba moram nos quadrados da conta; sem
+  // a aba da conta, entram nas abas enquanto couber.
+  const rest = [...(pointsTab && pointsTab !== fourth ? [pointsTab] : []), ...extras].filter(
+    (t) => t !== fourth,
+  );
+  const shownRest = !fit ? rest : rules.accountTab ? [] : rest.slice(0, MAX_TABS - main.length);
+  const unread = rest.filter((t) => !shownRest.includes(t)).reduce((n, t) => n + t.badge, 0);
   return [
-    ...base,
-    ...shown.filter((t) => t.to === '/pedir/favoritos'),
-    pedidos,
-    ...shown.filter((t) => t.to !== '/pedir/favoritos'),
+    ...main,
+    ...shownRest,
     ...(rules.accountTab
-      ? [
-          {
-            to: '/pedir/conta',
-            // Na mesa a aba é o Perfil do cliente (sem nada da entrega).
-            label: atTable && !name ? 'Perfil' : (name ?? 'Entrar'),
-            icon: meIcon,
-            badge: unread,
-          },
-        ]
+      ? [{ to: '/pedir/conta', label: name ?? 'Você', icon: meIcon, badge: unread }]
       : []),
   ];
 }
@@ -448,31 +409,6 @@ function Community({ el }: { el: ReactElement }) {
   return menu.community ? el : <Navigate to="/pedir" replace />;
 }
 
-/**
- * Aba da conta: no cardápio online, o perfil no jeito do Instagram com o menu lateral (MeScreen,
- * 0.306); na mesa, os quadrados da conta (sem rede social: o cliente só vai pedir).
- */
-function AccountRoute() {
-  const { menu } = useStore();
-  return socialHomeOn(menu) ? <MeScreen /> : <AccountScreen />;
-}
-
-/** "Meu perfil" (sem @): no cardápio online é a própria aba da conta. */
-function MyProfileRoute() {
-  const { menu } = useStore();
-  return socialHomeOn(menu) ? (
-    <Navigate to="/pedir/conta" replace />
-  ) : (
-    <Community el={<CommunityProfile />} />
-  );
-}
-
-/** Início: no cardápio online, o Início no estilo de app; na mesa, o cardápio direto. */
-function Home() {
-  const { menu } = useStore();
-  return socialHomeOn(menu) ? <SocialHome /> : <HomeScreen />;
-}
-
 /** Tela que ainda não chegou (só se o cliente tocar antes de ela baixar). */
 function ScreenLoading() {
   return (
@@ -497,7 +433,7 @@ function Screens() {
     <div className="screen" key={location.pathname}>
       <Suspense fallback={<ScreenLoading />}>
         <Routes location={location}>
-          <Route index element={<Home />} />
+          <Route index element={<SocialHome />} />
           <Route path="cardapio" element={<HomeScreen />} />
           <Route path="produto/:id" element={<ProductScreen />} />
           <Route path="sacola" element={<CartScreen />} />
@@ -525,13 +461,14 @@ function Screens() {
           <Route path="conversa" element={<Allowed screen="conversa" el={<ChatScreen />} />} />
           <Route path="post/:id" element={<Community el={<PostScreen />} />} />
           <Route path="loja" element={<StoreProfileScreen />} />
-          <Route path="perfil" element={<MyProfileRoute />} />
+          {/* "Meu perfil" (sem @) é a própria aba da conta. */}
+          <Route path="perfil" element={<Navigate to="/pedir/conta" replace />} />
           <Route path="perfil/:handle" element={<Community el={<CommunityProfile />} />} />
           <Route path="assistir/:categoryId" element={<Community el={<WatchScreen />} />} />
           <Route path="publicar" element={<Community el={<PublishScreen />} />} />
           {/* Os avisos da comunidade e as notificações saíram do cardápio (02/12). */}
           <Route path="atividade" element={<Navigate to="/pedir" replace />} />
-          <Route path="conta" element={<AccountRoute />} />
+          <Route path="conta" element={<MeScreen />} />
           <Route path="conta/completar" element={<SignupStepsScreen />} />
           <Route path="conta/dados" element={<ProfileScreen />} />
           <Route path="conta/enderecos" element={<AddressesScreen />} />
@@ -556,7 +493,7 @@ function Screens() {
             path="fidelidade"
             element={<Allowed screen="fidelidade" el={<LoyaltyScreen />} />}
           />
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={<SocialHome />} />
         </Routes>
       </Suspense>
     </div>
@@ -583,15 +520,14 @@ function Chrome() {
   // Aviso de instalar o app: só nas telas de olhar o cardápio (não no meio da sacola).
   const installSpot = /^\/pedir(\/cardapio|\/favoritos|\/pedidos|\/fidelidade)?\/?$/.test(pathname);
   // Telas de escolher produto (cardápio e favoritos): no notebook largo a sacola fica ao lado.
-  const social = socialHomeOn(menu);
-  const browse = isMenuPath(pathname, social) || /^\/pedir\/favoritos\/?$/.test(pathname);
+  const browse = isMenuPath(pathname) || /^\/pedir\/favoritos\/?$/.test(pathname);
   return (
     <main
       className="sf"
       data-layout={layout}
       data-mode={rules.mode}
       data-browse={browse || undefined}
-      data-social={social || undefined}
+      data-social
     >
       {layout === 'desktop' && <SideBar tabs={tabs} dot={dot} />}
       <div className="sf-main">

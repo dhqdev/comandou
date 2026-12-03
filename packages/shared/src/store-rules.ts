@@ -1,9 +1,11 @@
 /**
  * Regras de cada cardápio do cliente. O mesmo cardápio online abre de dois jeitos:
  *
- * - **Mesa** (`table`): o cliente leu o QR Code da mesa e já está sentado. Ele só escolhe, envia e
- *   acompanha; a conversa com a loja, a entrega, a retirada, a reserva, os favoritos, a fidelidade
- *   e o aviso de instalar o app ficam de fora (quem resolve qualquer coisa é o garçom). O cliente
+ * - **Mesa** (`table`): o cliente leu o QR Code da mesa e já está sentado. O cardápio é o mesmo do
+ *   online (layout novo, mesmas abas, favoritos e pontos, 0.314), com a mesa no lugar do
+ *   Delivery/Retirar: chamar o garçom, pagar a conta e os pedidos da mesa. A conversa com a loja, a
+ *   entrega, a retirada, a reserva e o aviso de instalar o app ficam de fora (quem resolve qualquer
+ *   coisa é o garçom). O cliente
  *   pode entrar na conta dele (`accountLogin`): o pedido da mesa vai no nome dele e fica no
  *   histórico. Com o Perfil na mesa ligado pela loja (`tableAccount`), ganha a aba Perfil (dados,
  *   CPF, avisos, a loja; nada de endereço, pagamento ou entrega) e, com os Cupons na mesa
@@ -69,8 +71,8 @@ export function storeRules(mode: StoreMode, t: StoreToggles = {}): StoreRules {
       accountLogin: accounts,
       delivery: false,
       reservations: false,
-      favorites: false,
-      loyalty: false,
+      favorites: true,
+      loyalty: true,
       coupons: profile && t.tableCoupons === true,
       installHint: false,
       tableService: true,

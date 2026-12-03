@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { storeRules, storeScreenAllowed } from './store-rules';
 
 describe('regras de cada cardápio', () => {
-  it('mesa: só pedir e acompanhar, mesmo com conversa e contas ligadas', () => {
+  it('mesa: o cardápio do online sem conversa, entrega nem reserva (0.314)', () => {
     const r = storeRules('table', { chatEnabled: true, accountsEnabled: true });
     expect(r).toMatchObject({
       mode: 'table',
@@ -12,18 +12,15 @@ describe('regras de cada cardápio', () => {
       accountLogin: true,
       delivery: false,
       reservations: false,
-      favorites: false,
-      loyalty: false,
+      favorites: true,
+      loyalty: true,
       coupons: false,
       installHint: false,
       tableService: true,
     });
     for (const s of [
       'conversa',
-      'favoritos',
-      'fidelidade',
       'cupons',
-      'conta/indique',
       'reservar',
       'reservas',
       'reservas/abc',
@@ -40,6 +37,9 @@ describe('regras de cada cardápio', () => {
       'conta/dados',
       'mesa',
       'mesa/conta',
+      'favoritos',
+      'fidelidade',
+      'conta/indique',
     ])
       expect(storeScreenAllowed(r, s)).toBe(true);
   });
@@ -50,7 +50,7 @@ describe('regras de cada cardápio', () => {
       tableAccount: true,
       tableCoupons: true,
     });
-    expect(r).toMatchObject({ accountTab: true, coupons: true, delivery: false, loyalty: false });
+    expect(r).toMatchObject({ accountTab: true, coupons: true, delivery: false, loyalty: true });
     for (const s of ['conta', 'conta/dados', 'cupons']) expect(storeScreenAllowed(r, s)).toBe(true);
     for (const s of ['conta/enderecos', 'conta/pagamento', 'reservas', 'conversa'])
       expect(storeScreenAllowed(r, s)).toBe(false);

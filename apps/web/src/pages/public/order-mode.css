@@ -244,3 +244,87 @@
     animation: none;
   }
 }
+
+/*
+ * Mesa do QR Code (TableCard.tsx, 0.314): no lugar do "Como você vai pedir?", a mesa em destaque
+ * e os atalhos dela (Garçom, Pagar, Minha mesa) nos mesmos cartões do Delivery/Retirar.
+ */
+.tc__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tc__badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-width: 56px;
+  height: 56px;
+  padding: 0 8px;
+  border-radius: 18px;
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+  line-height: 1;
+}
+.tc__badge small {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.tc__badge strong {
+  margin-top: 3px;
+  max-width: 7ch;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tc__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tc__text strong {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.tc__text small {
+  color: var(--cm-text-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.tc__act {
+  text-decoration: none;
+}
+.tc__act .om__mode-ic {
+  background: color-mix(in oklab, var(--cm-brand-500) 12%, var(--cm-surface));
+  color: var(--cm-brand-600);
+}
+.tc__sent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+  font-size: 14px;
+  text-decoration: none;
+}
+.tc__sent span {
+  flex: 1;
+  min-width: 0;
+}
+.tc__sent b {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--cm-brand-600);
+  font-weight: 650;
+}

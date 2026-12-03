@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  bannersFor,
-  greeting,
-  homeModes,
-  isMenuPath,
-  menuPathOf,
-  socialHomeOn,
-  startMode,
-} from './social-home';
+import { bannersFor, greeting, homeModes, isMenuPath, menuPathOf, startMode } from './social-home';
 import type { PublicBanner, PublicMenu } from './store';
 
 const menu = (table = false) =>
@@ -24,18 +16,11 @@ const banner = (id: string, audience?: PublicBanner['audience']) =>
   ({ id, audience }) as unknown as PublicBanner;
 
 describe('Início no estilo de app', () => {
-  it('é o cardápio online (o único desde a 0.313); na mesa o cardápio abre direto', () => {
-    expect(socialHomeOn(menu())).toBe(true);
-    expect(socialHomeOn(menu(true))).toBe(false);
-  });
-
-  it('o cardápio mora em /pedir/cardapio (na mesa, em /pedir)', () => {
+  it('o cardápio mora em /pedir/cardapio, online e na mesa (0.314)', () => {
     expect(menuPathOf(menu())).toBe('/pedir/cardapio');
-    expect(menuPathOf(menu(true))).toBe('/pedir');
-    expect(isMenuPath('/pedir/cardapio', true)).toBe(true);
-    expect(isMenuPath('/pedir', true)).toBe(false);
-    expect(isMenuPath('/pedir/', false)).toBe(true);
-    expect(isMenuPath('/pedir/cardapio', false)).toBe(false);
+    expect(menuPathOf(menu(true))).toBe('/pedir/cardapio');
+    expect(isMenuPath('/pedir/cardapio')).toBe(true);
+    expect(isMenuPath('/pedir')).toBe(false);
   });
 
   it('Salão com mesas ou reservas, Delivery com entrega ou retirada', () => {

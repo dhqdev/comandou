@@ -1,19 +1,16 @@
-import { levelOf, scheduleText, toCents } from '@comandou/shared';
+import { scheduleText, toCents } from '@comandou/shared';
 import {
   Bike,
-  ChevronRight,
   Clock,
   Gift,
   HandPlatter,
   MapPin,
-  Moon,
   Play,
   Plus,
   Search,
   SlidersHorizontal,
   Star,
   Store,
-  UserRound,
   Wallet,
   X,
 } from 'lucide-react';
@@ -27,11 +24,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Link, useNavigate, useNavigationType } from 'react-router';
-import { Button, Mascot, Modal } from '../../design-system';
+import { useNavigate, useNavigationType } from 'react-router';
+import { Button, Modal } from '../../design-system';
 import { brl } from '../../lib/money';
 import { CookingArt, DeliveryArt, FavoritesArt, SearchArt } from './art';
-import { CustomerAvatar } from './avatars';
 import { useStore } from './context';
 import { go } from './community/motion';
 import { reducedMotion, setMorph } from './morph';
@@ -47,24 +43,12 @@ import {
   useActiveSection,
   useLayout,
 } from './sections';
-import {
-  loyaltyUnit,
-  productPoints,
-  PublicBanner,
-  PublicProduct,
-  ptsText,
-  recentOrders,
-} from './store';
+import { productPoints, PublicBanner, PublicProduct, ptsText } from './store';
 import { track } from './pixel';
 import { LoopRail } from './LoopRail';
-import { useLoyalty } from './LoyaltyScreens';
-import { ReserveCard } from './ReservationScreens';
-import { AtTableTile } from './AtTableTile';
 import { OrderModeCard } from './OrderMode';
-import { TableWelcome } from './TableWelcome';
 import { productGlyph } from './food-glyph';
 import { HeartButton, Photo, MenuLink } from './ui';
-import { socialHomeOn } from './social-home';
 
 /** Produto sem escolha obrigatória pode ir direto para a sacola pelo "+" (por peso abre o item). */
 const quickAddable = (p: PublicProduct) =>
@@ -513,120 +497,6 @@ export function OpenBadge({ open }: { open: boolean }) {
   );
 }
 
-/**
- * Topo do app (todas as telas): a saudação com o nível e os pontos, o sino dos avisos da loja, a
- * loja (logo, nome e endereço, que abrem as informações) e a faixa do horário: "Aberta até 23h" ou
- * "Fechada. Abre hoje às 10h30". A entrega e a retirada ficam na sacola, não no início.
- */
-function AppTop({ onInfo }: { onInfo(): void }) {
-  const { menu, account, table, rules } = useStore();
-  const l = useLoyalty();
-  const me = account?.customer ?? null;
-  const r = menu.restaurant;
-  const s = menu.store;
-  const first = me?.name.trim().split(/\s+/)[0];
-  const acc = l?.account ?? null;
-  const level = acc && l?.levels?.length ? levelOf(l.levels, acc.earned ?? 0).current : null;
-  const status =
-    table && !s.isOpen ? 'Pedidos pelo celular pausados' : scheduleText(s.isOpen, s.schedule);
-  // O "aberta/fechada" é o selo do canto (0.270, celular e notebook; no notebook saiu a faixa
-  // "Aberta agora · 30–40 min"). Fechada, o horário de abrir vai na linha de baixo do cartão.
-  const closedHere = !s.isOpen && !table;
-  return (
-    <section className="hm-top" aria-label="Sua conta e a loja">
-      <div className="hm-hello">
-        <div className="hm-hello__text">
-          <p className="hm-hello__hi">
-            {first ? (
-              <>
-                Olá, <strong>{first}</strong>
-              </>
-            ) : (
-              <strong>Olá!</strong>
-            )}
-          </p>
-          {l && acc ? (
-            <Link className="hm-hello__pts" to="/pedir/fidelidade">
-              {level && (
-                <span
-                  className="hm-level"
-                  style={level.color ? ({ '--lv': level.color } as CSSProperties) : undefined}
-                >
-                  {level.name}
-                </span>
-              )}
-              <Gift size={15} aria-hidden />
-              <b>{acc.balance.toLocaleString('pt-BR')}</b> {loyaltyUnit(l, acc.balance)}
-              <ChevronRight size={15} aria-hidden className="hm-hello__go" />
-            </Link>
-          ) : l && rules.accountLogin && !me ? (
-            <Link className="hm-hello__pts hm-hello__pts--join" to="/pedir/conta">
-              <Gift size={15} aria-hidden /> Entre e ganhe {loyaltyUnit(l)} a cada pedido
-              <ChevronRight size={15} aria-hidden className="hm-hello__go" />
-            </Link>
-          ) : !me && rules.accountLogin ? (
-            <Link className="hm-hello__pts hm-hello__pts--join" to="/pedir/conta">
-              Entre na sua conta
-              <ChevronRight size={15} aria-hidden className="hm-hello__go" />
-            </Link>
-          ) : (
-            menu.appearance.headline && <p className="hm-hello__line">{menu.appearance.headline}</p>
-          )}
-        </div>
-        <div className="hm-hello__tools">
-          <OpenBadge open={s.isOpen} />
-          {rules.accountLogin && (
-            <Link
-              className="hm-iconbtn hm-iconbtn--me"
-              to="/pedir/conta"
-              aria-label="Minha conta"
-              data-me={me ? '' : undefined}
-            >
-              {me ? <CustomerAvatar customer={me} size={40} decorative /> : <UserRound size={20} />}
-            </Link>
-          )}
-        </div>
-      </div>
-      <button type="button" className="hm-store" onClick={onInfo}>
-        <Photo src={r.logoUrl} alt={r.name} className="hm-store__logo" eager />
-        <span className="hm-store__text">
-          <strong>{r.name}</strong>
-          <small>
-            {closedHere ? (
-              <span className="hm-store__closed" role="status">
-                <Moon size={13} aria-hidden /> {status}
-              </span>
-            ) : table ? (
-              <>
-                <HandPlatter size={13} aria-hidden /> Mesa {table.label}
-                {!s.isOpen && ' · chame o garçom'}
-              </>
-            ) : (
-              <span className="hm-store__addr">{r.address || 'Horários, entrega e retirada'}</span>
-            )}
-          </small>
-        </span>
-        <ChevronRight size={18} aria-hidden className="hm-store__more" />
-      </button>
-      {r.waOrder && !table && (
-        <a
-          className="hm-wa"
-          href={`https://wa.me/${r.waOrder}?text=${encodeURIComponent('Oi! Quero fazer um pedido')}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <WaIcon />
-          <span className="hm-wa__text">
-            <strong>Pedir pelo WhatsApp</strong>
-            <small>Nosso atendente monta o pedido com você na conversa</small>
-          </span>
-          <ChevronRight size={18} aria-hidden />
-        </a>
-      )}
-    </section>
-  );
-}
-
 /** Ícone do WhatsApp (traço simples, na cor do texto). */
 export function WaIcon() {
   return (
@@ -910,23 +780,19 @@ function useFirstViewOnly() {
 
 export function HomeScreen() {
   useFirstViewOnly();
-  const { menu, product, table, rules } = useStore();
+  const { menu } = useStore();
   const layout = useLayout();
   const phone = layout === 'phone';
-  // Com o Início novo (0.289), este é o "Cardápio" do botão do meio: a saudação, a loja, os
-  // banners e os atalhos já estão no Início, então aqui fica só o título e os produtos.
-  const social = socialHomeOn(menu);
+  // Este é o "Cardápio" do botão do meio (online e na mesa): a saudação e o feed estão no Início,
+  // então aqui ficam o título, como pedir (ou a mesa, TableCard) e os produtos.
   const nav = useNavigationType();
   const navigate = useNavigate();
   const watch = !!menu.community?.showWatch;
-  const open = useOpenProduct();
   const [search, setSearch] = useState('');
   const [picked, setFilters] = useState<Filters>(kept.filters);
   // Sem busca nem filtro no celular: lá vale o cardápio na ordem da loja.
   const filters = phone ? NO_FILTERS : picked;
   const [sheet, setSheet] = useState<'info' | 'filter' | null>(null);
-  // Pedidos da mesa ficam no bloco da mesa (e saem do celular quando a conta é paga).
-  const recent = useMemo(() => recentOrders().filter((o) => !o.tableId), []);
   const r = menu.restaurant;
   const term = phone ? '' : search.trim().toLowerCase();
   const { bar, under, stuck, past } = useStickySearch(term);
@@ -999,38 +865,20 @@ export function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function pickBanner(b: PublicBanner) {
-    track('click_banner', { targetId: b.id });
-    if (b.targetType === 'product') {
-      const p = product(b.targetId!);
-      if (p) open(p);
-    } else if (b.targetType === 'category') requestJump(b.targetId!);
-  }
   const chips = phone && !term && wheel.length > 1;
 
   const body = (
     <>
       <div className="sf-hero">
         <div className="sf-wrap">
-          {social ? (
-            <>
-              <header className="so-mhead">
-                <h1 className="so-mhead__title">Cardápio</h1>
-                <OpenBadge open={menu.store.isOpen} />
-              </header>
-              {/* Como vai pedir (Delivery, Retirar ou Na mesa) e o local confirmado (0.306). */}
-              {!term && <OrderModeCard />}
-            </>
-          ) : (
-            <AppTop onInfo={() => setSheet('info')} />
-          )}
+          <header className="so-mhead">
+            <h1 className="so-mhead__title">Cardápio</h1>
+            <OpenBadge open={menu.store.isOpen} />
+          </header>
+          {/* Como vai pedir (Delivery, Retirar ou Na mesa) e o local confirmado (0.306); na mesa
+              do QR Code, a mesa com Garçom, Pagar e Minha mesa (0.314). */}
+          {!term && <OrderModeCard />}
         </div>
-        {/* Mesa do QR Code: boas-vindas e os passos (chamar o garçom, a conta). */}
-        {table && phone && (
-          <div className="sf-wrap sf-ridewrap">
-            <TableWelcome onInfo={() => setSheet('info')} />
-          </div>
-        )}
       </div>
       <div
         className="searchbar"
@@ -1080,12 +928,6 @@ export function HomeScreen() {
         )}
         {chips && <CategoryChips sections={wheel} show={past} />}
       </div>
-      {/* O banner (ou a capa da loja) vem antes dos grupos, como na vitrine de um app. */}
-      {!term && !social && (
-        <div className="sf-wrap hm-banners">
-          <Banners banners={menu.banners} cover={r.coverUrl} name={r.name} onPick={pickBanner} />
-        </div>
-      )}
       {chips && <CategoryTiles sections={wheel} box={under} />}
 
       <div className="sf-wrap sf-body">
@@ -1110,24 +952,6 @@ export function HomeScreen() {
           </section>
         ) : (
           <>
-            {!social && (
-              <div className="sf-perks">
-                {/* Na mesa, os pedidos enviados ficam no bloco da mesa. */}
-                {recent[0] && !table && (
-                  <Link className="ongoing" to={`/pedido/${recent[0].token}`}>
-                    <span className="ongoing__dot" aria-hidden />
-                    Pedido #{recent[0].number}
-                    <ChevronRight size={16} />
-                  </Link>
-                )}
-                {!phone && table && <TableWelcome onInfo={() => setSheet('info')} />}
-                {/* Quem já está sentado na mesa não precisa reservar (store-rules.ts). */}
-                {rules.reservations && <ReserveCard />}
-                {/* Já no restaurante: lê o QR Code da mesa e pede para ela (sem entrega). */}
-                <AtTableTile />
-              </div>
-            )}
-
             {wheel.length === 0 ? (
               <div className="empty-state">
                 <CookingArt live className="empty-state__art" />
@@ -1172,15 +996,6 @@ export function HomeScreen() {
               </>
             )}
           </>
-        )}
-
-        {/* No Início de app o "Pedidos online por Comandou" saiu (02/12). */}
-        {!social && (
-          <footer className="store-foot">
-            <p className="store-foot__brand">
-              <Mascot size={20} badge /> Pedidos online por <strong>Comandou</strong>
-            </p>
-          </footer>
         )}
       </div>
     </>

@@ -17,6 +17,7 @@ import { api, ApiError } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { AddressFields } from './AddressFields';
 import { useStore } from './context';
+import { TableCard } from './TableCard';
 import {
   addressLine,
   type AccountState,
@@ -52,7 +53,8 @@ export function OrderModeCard() {
   const [scan, setScan] = useState(false);
   const [locate, setLocate] = useState(false);
   const s = menu.store;
-  if (table) return null;
+  // Mesa do QR Code: no lugar do Delivery/Retirar, a mesa e os atalhos dela.
+  if (table) return <TableCard />;
   const options: { value: Mode; label: string; hint: string; icon: ReactElement }[] = [];
   if (s.acceptsDelivery)
     options.push({
@@ -350,22 +352,24 @@ function LocateModal({
 /**
  * Forma de pedir dentro do Finalizar pedido (03/12, David: "no checkout dê a opção de mudar a
  * entrega, selecionar uma das três"): Delivery, Retirar e Na mesa, as mesmas do "Como você vai
- * pedir?" do cardápio. Na mesa lê o QR Code; sair da mesa volta para entrega ou retirada.
+ * pedir?" do cardápio. "Na mesa" lê o QR Code. Já na mesa (QR Code lido), a troca some: o pedido
+ * é só para a mesa (0.314).
  */
 export function CheckoutModes() {
-  const { menu, customer, setCustomer, table, enterTable, leaveTable } = useStore();
+  const { menu, customer, setCustomer, table, enterTable } = useStore();
   const toast = useToast();
   const [scan, setScan] = useState(false);
   const s = menu.store;
+  // Quem leu o QR Code da mesa pede só para ela (0.314): sem a troca para Delivery ou Retirar.
+  if (table) return null;
   const options: { value: Mode; label: string; icon: ReactElement }[] = [];
   if (s.acceptsDelivery) options.push({ value: 'delivery', label: 'Delivery', icon: <Bike /> });
   if (s.acceptsPickup) options.push({ value: 'pickup', label: 'Retirar', icon: <ShoppingBag /> });
-  if (table || (s.tables && s.isOpen))
+  if (s.tables && s.isOpen)
     options.push({ value: 'table', label: 'Na mesa', icon: <UtensilsCrossed /> });
   if (options.length < 2) return null;
-  const mode: Mode = table
-    ? 'table'
-    : customer.channel === 'pickup' && s.acceptsPickup
+  const mode: Mode =
+    customer.channel === 'pickup' && s.acceptsPickup
       ? 'pickup'
       : s.acceptsDelivery
         ? 'delivery'
@@ -379,7 +383,6 @@ export function CheckoutModes() {
     if (m === mode) return;
     navigator.vibrate?.(6);
     if (m === 'table') return setScan(true);
-    if (table) leaveTable();
     setCustomer((c) => ({ ...c, channel: m }));
   };
 

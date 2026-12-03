@@ -6,6 +6,7 @@ import { SlideTabs } from '../../features/ui/SlideTabs';
 import { brl } from '../../lib/money';
 import { useStore } from './context';
 import { AtTableTile } from './AtTableTile';
+import { TableCard } from './TableCard';
 import { Banners, OpenBadge, ProductGrid, StoreInfo, useOpenProduct } from './HomeScreen';
 import { nextGoal, useLoyalty } from './LoyaltyScreens';
 import { ReserveCard } from './ReservationScreens';
@@ -136,7 +137,7 @@ function PointsCard() {
  * Início da fase 1 (abaixo).
  */
 export function SocialHome() {
-  const { menu } = useStore();
+  const { menu, table } = useStore();
   const community = menu.community;
   useFirstVisitFade();
   if (!community?.showFeed) return <ClassicSocialHome />;
@@ -149,6 +150,8 @@ export function SocialHome() {
             <CategoryStories />
           </Suspense>
         )}
+        {/* Mesa do QR Code (0.314): a mesa e os atalhos dela antes do feed. */}
+        {table && <TableCard />}
       </div>
       <div className="sf-wrap so-body">
         <Suspense fallback={null}>
@@ -175,7 +178,7 @@ function useFirstVisitFade() {
  * pedido em andamento, os pontos, os mais pedidos e as categorias.
  */
 function ClassicSocialHome() {
-  const { menu, rules, product } = useStore();
+  const { menu, rules, product, table } = useStore();
   const phone = useLayout() === 'phone';
   const navigate = useNavigate();
   const open = useOpenProduct();
@@ -184,7 +187,10 @@ function ClassicSocialHome() {
   const s = menu.store;
   const community = menu.community;
   const menuPath = menuPathOf(menu);
-  const modes = homeModes(menu, { reservations: rules.reservations });
+  // Na mesa do QR Code o jeito é um só (Salão), sem Delivery nem Retirar (0.314).
+  const modes: HomeMode[] = table
+    ? ['salao']
+    : homeModes(menu, { reservations: rules.reservations });
   const [mode, setModeState] = useState<HomeMode>(() => startMode(modes, savedMode()));
   const setMode = (m: HomeMode) => {
     saveMode(m);
@@ -244,7 +250,12 @@ function ClassicSocialHome() {
       onPick={pickBanner}
     />
   );
-  const quick = (
+  const quick = table ? (
+    <>
+      <TableCard />
+      <PointsCard />
+    </>
+  ) : (
     <>
       <nav className="so-quick" aria-label="Atalhos">
         {mode === 'salao' ? (

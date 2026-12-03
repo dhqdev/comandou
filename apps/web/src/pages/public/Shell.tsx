@@ -85,9 +85,9 @@ export function SideBar({ tabs, dot }: { tabs: MagicTab[]; dot(n: number): React
   const active = useActiveSection();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  // Com o Início novo (0.289) o cardápio mora em /pedir/cardapio.
-  const menuPath = menuPathOf(menu);
-  const onHome = isMenuPath(pathname, menuPath !== '/pedir');
+  // Com o Início novo (0.289) o cardápio mora em /pedir/cardapio (na mesa também, 0.314).
+  const menuPath = menuPathOf();
+  const onHome = isMenuPath(pathname);
   const list = useRef<HTMLDivElement>(null);
   const r = menu.restaurant;
 

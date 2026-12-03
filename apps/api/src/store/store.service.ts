@@ -977,9 +977,9 @@ export class StoreService {
           accountsEnabled: s.accountsEnabled,
           tableAccount: s.tableAccount,
           tableCoupons: s.tableCoupons,
-          // Início estilo rede social: o único desde a 0.313 no cardápio online (na mesa o cliente
-          // já vai pedir). Continua no JSON para quem ainda está com o app antigo em cache.
-          socialHome: !table,
+          // Início estilo rede social: o único layout (online desde a 0.313, na mesa desde a
+          // 0.314). Continua no JSON para quem ainda está com o app antigo em cache.
+          socialHome: true,
           // Na mesa não há conversa: quem resolve é o garçom.
           chatEnabled: rules.chat,
         },

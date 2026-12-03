@@ -9,18 +9,14 @@ import type { PublicBanner, PublicMenu } from './store';
 export type HomeMode = 'salao' | 'delivery';
 
 /**
- * O Início no estilo de rede social é o cardápio online (o único desde a 0.313); na mesa (QR
- * Code) o cardápio abre direto.
+ * Onde mora o cardápio: o Início de app é o único layout (online desde a 0.313 e na mesa desde a
+ * 0.314, com a mesa no lugar do Delivery/Retirar), então o cardápio é sempre `/pedir/cardapio`.
  */
-export const socialHomeOn = (menu: Pick<PublicMenu, 'table'>) => !menu.table;
-
-/** Onde mora o cardápio: com o Início novo ele vira `/pedir/cardapio`. */
-export const menuPathOf = (menu: Pick<PublicMenu, 'table'>) =>
-  socialHomeOn(menu) ? '/pedir/cardapio' : '/pedir';
+export const MENU_PATH = '/pedir/cardapio';
+export const menuPathOf = (_menu?: unknown) => MENU_PATH;
 
 /** Caminho que é o cardápio (para as telas de escolher produto: sacola ao lado, pílula). */
-export const isMenuPath = (pathname: string, social: boolean) =>
-  social ? /^\/pedir\/cardapio\/?$/.test(pathname) : /^\/pedir\/?$/.test(pathname);
+export const isMenuPath = (pathname: string) => /^\/pedir\/cardapio\/?$/.test(pathname);
 
 /**
  * Jeitos que a loja tem: Salão com mesas ou reservas, Delivery com entrega ou retirada. Um só:
