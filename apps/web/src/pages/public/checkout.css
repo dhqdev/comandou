@@ -1,0 +1,355 @@
+/* Finalização do pedido (CartScreen, passo "checkout"), 03/12: resumo de como o pedido chega no
+   topo, cartões numerados que entram um depois do outro, pagamento em quadradinhos com ícone e,
+   no iPad em pé, o resumo numa barra mais baixa. Prefixo `ck-`. */
+
+/* ------------------------------------------------------------ topo: como o pedido chega */
+.ck-hero {
+  --tone: var(--cm-brand-600);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--sf-r, 20px);
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in oklab, var(--tone) 18%, transparent),
+      transparent 60%
+    ),
+    var(--cm-surface);
+  border: 1px solid color-mix(in oklab, var(--tone) 22%, var(--cm-border));
+  animation: ck-in 420ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+}
+.ck-hero[data-mode='pickup'] {
+  --tone: #0d9488;
+}
+.ck-hero[data-mode='table'] {
+  --tone: #7c3aed;
+}
+.ck-hero__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--tone);
+  color: #fff;
+  box-shadow: 0 10px 22px -12px var(--tone);
+}
+.ck-hero__icon svg {
+  width: 24px;
+  height: 24px;
+}
+.ck-hero[data-mode='delivery'] .ck-hero__icon svg {
+  animation: ck-ride 1.6s ease-in-out infinite;
+}
+@keyframes ck-ride {
+  50% {
+    transform: translateX(3px) rotate(-3deg);
+  }
+}
+.ck-hero__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.25;
+}
+.ck-hero__text strong {
+  font-size: var(--cm-text-lg);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.ck-hero__text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+}
+.ck-hero__items {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.ck-hero__items small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  font-weight: 700;
+}
+.ck-hero .acct-stack img {
+  width: 36px;
+  height: 36px;
+}
+
+/* ------------------------------------------------------------ cartões numerados */
+.checkout {
+  /* Coluna que encolhe: sem isso a grade toma a largura natural do texto mais longo (a dica do
+     CEP) e os cartões passam da borda do celular. */
+  grid-template-columns: minmax(0, 1fr);
+  counter-reset: ck;
+}
+.checkout > .ck-card {
+  counter-increment: ck;
+  position: relative;
+  padding: 16px 16px 18px;
+  border-radius: 22px;
+  animation: ck-in 440ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  transition:
+    border-color 200ms,
+    box-shadow 200ms;
+}
+.checkout > .ck-card:nth-of-type(1) {
+  animation-delay: 60ms;
+}
+.checkout > .ck-card:nth-of-type(2) {
+  animation-delay: 110ms;
+}
+.checkout > .ck-card:nth-of-type(3) {
+  animation-delay: 160ms;
+}
+.checkout > .ck-card:nth-of-type(4) {
+  animation-delay: 210ms;
+}
+.checkout > .ck-card:nth-of-type(n + 5) {
+  animation-delay: 260ms;
+}
+.checkout > .ck-card:focus-within {
+  border-color: color-mix(in oklab, var(--cm-brand-500) 45%, var(--cm-border));
+  box-shadow: 0 10px 30px -22px var(--cm-brand-600);
+}
+@keyframes ck-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* Título: o ícone numa bolinha colorida e o número do passo no canto. */
+.checkout .ck-card__title {
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: var(--cm-text-md);
+}
+.checkout .ck-card__title > svg:first-child {
+  box-sizing: content-box;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 8px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--cm-brand-500) 14%, var(--cm-surface));
+  color: var(--cm-brand-600);
+}
+.checkout > .ck-card:not(.ck-pickup) > .ck-card__title::after {
+  content: counter(ck);
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-subtle);
+  font-size: var(--cm-text-xs);
+  font-weight: 800;
+}
+/* Com o desenho no canto (moto, bandeja), o número sai. */
+.checkout > .ck-card > .ck-card__title:has(.ck-card__art)::after {
+  content: none;
+}
+.checkout .ck-card__title .ck-card__art {
+  width: 84px;
+}
+
+/* Seus dados: uma linha com a foto, o nome e o telefone. */
+.checkout .ck-who {
+  gap: 2px 12px;
+  margin-top: 0;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--cm-surface-sunken);
+}
+.checkout .ck-who strong {
+  font-size: var(--cm-text-md);
+}
+
+/* Endereços salvos: o escolhido ganha o check e a borda da loja. */
+.checkout .addr-opt {
+  transition:
+    transform var(--cm-spring-snappy-dur, 200ms) var(--cm-spring-snappy, ease),
+    border-color 160ms,
+    background 160ms;
+}
+.checkout .addr-opt:active {
+  transform: scale(0.98);
+}
+
+/* ------------------------------------------------------------ pagamento em quadradinhos */
+.ck-pays.pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.ck-pays .pill {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 78px;
+  padding: 10px 6px;
+  border-radius: 18px;
+  border: 1.5px solid var(--cm-border);
+  background: var(--cm-surface);
+  font-size: var(--cm-text-sm);
+  line-height: 1.2;
+  text-align: center;
+  transition:
+    transform var(--cm-spring-snappy-dur, 200ms) var(--cm-spring-snappy, ease),
+    border-color 160ms,
+    background 160ms,
+    color 160ms;
+}
+.ck-pays .pill svg {
+  width: 22px;
+  height: 22px;
+  color: var(--cm-text-muted);
+  transition:
+    transform 300ms var(--cm-spring, ease),
+    color 160ms;
+}
+.ck-pays .pill:active {
+  transform: scale(0.94);
+}
+.ck-pays .pill[aria-checked='true'] {
+  border-color: var(--cm-brand-500);
+  background: color-mix(in oklab, var(--cm-brand-500) 10%, var(--cm-surface));
+  color: var(--cm-brand-700);
+}
+.ck-pays .pill[aria-checked='true'] svg {
+  color: var(--cm-brand-600);
+  transform: scale(1.15) rotate(-6deg);
+}
+/* Check no canto do escolhido, entrando com um pulinho. */
+.ck-pays .pill[aria-checked='true']::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--cm-brand-600)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / 10px no-repeat;
+  animation: ck-check 320ms var(--cm-spring, ease) both;
+}
+@keyframes ck-check {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* ------------------------------------------------------------ observação */
+.ck-notes textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+  transition:
+    border-color 160ms,
+    background 160ms;
+}
+.ck-notes textarea:focus {
+  outline: none;
+  border-color: var(--cm-brand-500);
+  background: var(--cm-surface);
+}
+
+/* ------------------------------------------------------------ iPad em pé (700–899px) */
+/* A barra de baixo fica numa linha: o total à esquerda e o botão grande à direita. */
+@media (min-width: 700px) and (max-width: 899px) {
+  .cart-page:has(.checkout) .checkout-bar__inner {
+    max-width: 760px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    column-gap: 20px;
+  }
+  .cart-page:has(.checkout) .checkout-bar__inner > :not(.sum):not(.cta) {
+    grid-column: 1 / -1;
+  }
+  .cart-page:has(.checkout) .checkout-bar .cta {
+    min-height: 54px;
+  }
+  .checkout .ck-pays.pills {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ck-hero,
+  .checkout > .ck-card,
+  .ck-hero[data-mode='delivery'] .ck-hero__icon svg,
+  .ck-pays .pill[aria-checked='true']::after {
+    animation: none;
+  }
+  .ck-pays .pill,
+  .ck-pays .pill svg {
+    transition: none;
+  }
+}
+
+/* Itens no resumo ao lado (só com as duas colunas, de 900px para cima). */
+.ck-sumitems {
+  display: none;
+}
+@media (min-width: 900px) {
+  .ck-sumitems {
+    display: grid;
+    gap: 8px;
+    max-height: 260px;
+    margin: 0;
+    padding: 0 0 12px;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--cm-border);
+    list-style: none;
+  }
+  .ck-sumitems li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--cm-text-sm);
+    animation: ck-in 380ms var(--cm-spring, ease) both;
+  }
+  .ck-sumitems li > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ck-sumitems li small {
+    color: var(--cm-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .ck-sumitems__photo {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    overflow: hidden;
+    aspect-ratio: 1 !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ck-sumitems li {
+    animation: none;
+  }
+}

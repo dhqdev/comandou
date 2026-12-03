@@ -1259,3 +1259,8 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
 - Sacola ao lado do cardápio (`CartPanel`): sem Entrega/Retirada; a escolha mora no "Como você vai pedir?" do meio.
 - Início no notebook: `.so--feed .sf-wrap` até 1280px, feed 680px e "Em alta" até 400px, bolinhas de 84px.
 - Perfil (`MeScreen`): tablet e notebook usam `.me-dh` (foto grande à esquerda; @, botões e ícones numa linha; números com a palavra ao lado). Com 1360px ou mais, o menu da conta (`DrawerBody inline`) fica aberto ao lado (`.me-desk` / `.me-side`) e o ☰ some.
+
+### Finalizar pedido e avaliações como comentários (0.309)
+
+- Finalizar pedido (`CartScreen` + `checkout.css`): sem abas Entrega/Retirada (a escolha é do "Como você vai pedir?"). Topo = `.ck-hero[data-mode]` (ícone, tempo e `PhotoStack` dos itens). Cartões `.ck-card` numerados por `counter(ck)`, entrando em sequência; pagamento em `.ck-pays` (quadradinhos com ícone e visto). `.checkout` usa `minmax(0, 1fr)`. iPad em pé (700–899px): rodapé em 2 colunas; ≥900px mostra `.ck-sumitems`.
+- Avaliação de item = comentário (`community/ItemComments.tsx`): `useItemReviews` (cache por item), `ReviewComment` (linha `cy-cm` com `ic-stars` ao lado do nome e "Pediu este item"), `ReviewCompose` (5 estrelas em cima do `cy-compose`; sem nota, `ic-shake`), `ItemCommentsSheet` (Modal `cy-cmsheet`, nota média no topo) e `ItemCommentsPreview` (o mais curtido + "Ver os N comentários", busca só com o post perto da tela). A tela do item usa a mesma linha.

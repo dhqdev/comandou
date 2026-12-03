@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.309.0',
+    date: '2026-12-03',
+    title: 'Finalizar pedido mais bonito e avaliações do item como comentários',
+    summary:
+      'A tela de finalizar o pedido não repete mais Entrega/Retirada (a escolha já foi feita no cardápio): mostra no topo como o pedido vai chegar, com as fotos dos itens, e cada etapa numerada em cartões que entram em sequência, inclusive no iPad. As notas e avaliações dos itens agora aparecem como comentários: no post do item no Início há o balão com a contagem, o comentário mais curtido e a folha com todos, onde dá para comentar dando a nota.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Finalizar pedido: sem as abas Entrega/Retirar na loja no topo. No lugar, um cartão com o ícone animado (moto, loja ou mesa), o tempo e as fotos dos itens.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Finalizar pedido: etapas numeradas, formas de pagamento em quadradinhos com ícone e visto, observação num cartão próprio e o resumo com os itens ao lado no iPad deitado e no notebook. No iPad em pé, o rodapé fica em duas colunas.',
+      },
+      {
+        tag: 'novo',
+        text: 'Avaliações como comentários: no post do item, o balão de comentários com a contagem, o comentário mais curtido embaixo e "Ver os N comentários", que abre a folha com a nota média, cada avaliação com as estrelas ao lado do nome e o coração para curtir.',
+      },
+      {
+        tag: 'novo',
+        text: 'Comentar dando nota: na folha, as cinco estrelas ficam em cima do campo; o texto é opcional e sem nota as estrelas tremem. Quem já avaliou vê a própria nota para editar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Na tela do item, a seção virou "Comentários", com as avaliações no mesmo jeito do feed.',
+      },
+    ],
+  },
+  {
     version: '0.308.0',
     date: '2026-12-03',
     title: 'Cardápio no notebook: menu mais arrumado, perfil de rede social e Início mais largo',

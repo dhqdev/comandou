@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   Grid3x3,
   MapPin,
+  MessageCircle,
   Plus,
   Send,
   Share2,
@@ -21,6 +22,7 @@ import { menuPathOf } from '../social-home';
 import type { PublicMenu, PublicProduct } from '../store';
 import { Photo } from '../ui';
 import { back, go, tap } from './motion';
+import { ItemCommentsPreview, ItemCommentsSheet } from './ItemComments';
 import { BigHeart, HeartIcon } from './parts';
 
 /**
@@ -135,7 +137,26 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
   const lastTap = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   const media = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
+  // Comentários do item (as avaliações): a folha só monta no primeiro toque; a prévia só busca
+  // quando o post chega perto da tela.
+  const [sheet, setSheet] = useState<'off' | 'open' | 'shut'>('off');
+  const [near, setNear] = useState(false);
+  const reviews = p.rating?.count ?? 0;
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    const el = card.current;
+    if (!el || near || !reviews) return;
+    if (typeof IntersectionObserver === 'undefined') return setNear(true);
+    const io = new IntersectionObserver(
+      (es) => {
+        if (es.some((e) => e.isIntersecting)) setNear(true);
+      },
+      { rootMargin: '400px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near, reviews]);
   const like = (to = !fav) => {
     if (to) setPop((n) => n + 1);
     if (to !== fav) toggleFav(p.id);
@@ -155,6 +176,7 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
   const rating = p.rating?.average;
   return (
     <article
+      ref={card}
       className="cy-post mp-post"
       aria-label={`${p.name}, do cardápio de ${menu.restaurant.name}`}
       style={{ '--i': Math.min(index, 6) } as CSSProperties}
@@ -208,6 +230,15 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
         </button>
         <button
           type="button"
+          className="cy-act mp-cmt"
+          aria-label={reviews ? `Comentários (${reviews})` : 'Comentar'}
+          onClick={() => setSheet('open')}
+        >
+          <MessageCircle size={23} aria-hidden />
+          {reviews > 0 && <span>{reviews}</span>}
+        </button>
+        <button
+          type="button"
           className="cy-act"
           aria-label="Enviar para alguém"
           onClick={() => void share(p)}
@@ -235,6 +266,10 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
         ) : null}
       </p>
       {p.description && <p className="cy-caption mp-post__caption">{p.description}</p>}
+      <ItemCommentsPreview product={p} visible={near} onOpen={() => setSheet('open')} />
+      {sheet !== 'off' && (
+        <ItemCommentsSheet product={p} open={sheet === 'open'} onClose={() => setSheet('shut')} />
+      )}
     </article>
   );
 }

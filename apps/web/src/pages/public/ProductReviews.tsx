@@ -6,6 +6,7 @@ import { useToast } from '../../design-system';
 import { api, ApiError } from '../../lib/api';
 import { AvatarArt } from './avatars';
 import { useStore } from './context';
+import { ReviewComment } from './community/ItemComments';
 
 export interface ProductReview {
   id: string;
@@ -20,7 +21,7 @@ export interface ProductReview {
   ordered: boolean;
   mine: boolean;
 }
-interface ReviewsState {
+export interface ReviewsState {
   average: number | null;
   count: number;
   /** Quantas de 1 a 5 estrelas (posição 0 = 1 estrela). */
@@ -138,7 +139,7 @@ export function ProductReviews({ productId }: { productId: string }) {
     <section id="avaliacoes" className="prv" aria-labelledby="prv-title">
       <div className="prv__head">
         <h2 id="prv-title" className="pdp__section">
-          Avaliações
+          Comentários
         </h2>
         {allowed && !writing && (
           <button
@@ -194,41 +195,11 @@ export function ProductReviews({ productId }: { productId: string }) {
       )}
 
       {data.reviews.length > 0 && (
-        <ul className="prv__list">
-          {data.reviews.map((r) => (
-            <li key={r.id} className="prv__item">
-              <span className="prv__avatar" aria-hidden>
-                <AvatarArt id={r.avatar} />
-              </span>
-              <div className="prv__body">
-                <div className="prv__who">
-                  <strong>{r.mine ? 'Você' : r.name}</strong>
-                  {r.ordered && (
-                    <span className="prv__badge">
-                      <BadgeCheck size={13} aria-hidden /> Pediu este item
-                    </span>
-                  )}
-                </div>
-                <div className="prv__meta">
-                  <Stars value={r.rating} size={12} />
-                  <span>{when(r.createdAt)}</span>
-                </div>
-                {r.comment && <p className="prv__text">{r.comment}</p>}
-              </div>
-              <button
-                type="button"
-                className="prv__like"
-                data-on={r.liked || undefined}
-                aria-pressed={r.liked}
-                aria-label={r.liked ? 'Descurtir avaliação' : 'Curtir avaliação'}
-                onClick={() => void like(r)}
-              >
-                <Heart size={18} aria-hidden key={String(r.liked)} />
-                {r.likes > 0 && <span>{r.likes}</span>}
-              </button>
-            </li>
+        <div className="prv__list prv__list--cm">
+          {data.reviews.map((r, i) => (
+            <ReviewComment key={r.id} r={r} i={i} onLike={() => void like(r)} />
           ))}
-        </ul>
+        </div>
       )}
     </section>
   );

@@ -2,21 +2,28 @@ import { AddressEdit } from './AddressEdit';
 import { AddressFields, addressPayload } from './AddressFields';
 import { fromCents, isValidCpf, toCents } from '@comandou/shared';
 import {
+  Banknote,
   Bike,
   ChevronRight,
+  CreditCard,
   HandPlatter,
   Loader2,
   LockKeyhole,
   MapPin,
+  MessageSquareText,
   Moon,
   Pencil,
   Plus,
+  QrCode,
   Store,
+  TicketCheck,
   UserRound,
+  Wallet,
 } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { SlideTabs } from '../../features/ui/SlideTabs';
+import { PhotoStack } from './AccountScreens';
+import './checkout.css';
 import { MotoboyArt, PickupArt, WaiterArt } from './art';
 import { CustomerAvatar } from './avatars';
 import { reducedMotion } from './morph';
@@ -66,6 +73,15 @@ import { Field, Photo, ScreenHeader, Stepper, Switch, MenuLink } from './ui';
 
 /** Mapa do endereço (Leaflet): só carrega nas lojas com áreas de entrega. */
 const AddressPin = lazy(() => import('./AddressPin'));
+
+/** Ícone de cada forma de pagamento nos quadradinhos da finalização. */
+const PAY_ICON: Record<string, ReactNode> = {
+  pix: <QrCode aria-hidden />,
+  credit: <CreditCard aria-hidden />,
+  debit: <CreditCard aria-hidden />,
+  cash: <Banknote aria-hidden />,
+  voucher: <TicketCheck aria-hidden />,
+};
 
 /** Sacola e finalização: com a conta aberta, nome, telefone e endereços já vêm preenchidos. */
 /** "52998224725" → "529.982.247-25", enquanto digita. */
@@ -183,7 +199,7 @@ export function CartScreen() {
 
   const s = menu.store;
   // Na mesa (QR Code) o pedido é sempre para ela; fora, entrega ou retirada.
-  const { channels, channel } = useChannel();
+  const { channel } = useChannel();
   const atTable = channel === 'table';
   const zones = !!s.deliveryZones && channel === 'delivery';
   const [pinned, setPinned] = useState<PinnedQuote | null>(null);
@@ -608,17 +624,35 @@ export function CartScreen() {
             <div />
           </header>
 
-          {channels.length > 1 && (
-            <SlideTabs
-              label="Entrega ou retirada"
-              value={channel as 'delivery' | 'pickup'}
-              onChange={(v) => set('channel', v)}
-              tabs={[
-                { value: 'delivery', label: 'Entrega' },
-                { value: 'pickup', label: 'Retirar na loja' },
-              ]}
-            />
-          )}
+          {/* Entrega ou retirada já foi escolhida no cardápio ("Como você vai pedir?"): aqui só o
+              resumo de como o pedido chega, com as fotos dos itens (03/12). */}
+          <div className="ck-hero" data-mode={atTable ? 'table' : channel}>
+            <span className="ck-hero__icon" aria-hidden>
+              {atTable ? <HandPlatter /> : channel === 'delivery' ? <Bike /> : <Store />}
+            </span>
+            <span className="ck-hero__text">
+              <strong>
+                {atTable
+                  ? `Pedido para a Mesa ${table?.label ?? ''}`
+                  : channel === 'delivery'
+                    ? 'Entrega'
+                    : 'Retirada na loja'}
+              </strong>
+              <small>
+                {atTable
+                  ? 'Vai direto para a sua mesa'
+                  : channel === 'delivery'
+                    ? `Chega em ${s.etaMin}–${s.etaMax} min`
+                    : 'Você retira no balcão'}
+              </small>
+            </span>
+            <span className="ck-hero__items">
+              <PhotoStack photos={cart.map((l) => l.imageUrl)} />
+              <small>
+                {count} {count === 1 ? 'item' : 'itens'}
+              </small>
+            </span>
+          </div>
 
           <section
             className="ck-card"
@@ -904,11 +938,12 @@ export function CartScreen() {
               data-invalid={invalid('pay') || undefined}
             >
               <h2 className="ck-card__title">
+                <Wallet size={16} />{' '}
                 {pixOnline || op
                   ? 'Pagamento'
                   : `Pagamento na ${channel === 'delivery' ? 'entrega' : 'retirada'}`}
               </h2>
-              <div className="pills" role="radiogroup" aria-label="Forma de pagamento">
+              <div className="pills ck-pays" role="radiogroup" aria-label="Forma de pagamento">
                 {op?.card && (
                   <button
                     type="button"
@@ -920,7 +955,7 @@ export function CartScreen() {
                       setPayInApp(true);
                     }}
                   >
-                    Cartão pelo app
+                    <CreditCard aria-hidden /> Cartão pelo app
                   </button>
                 )}
                 {PAYMENT_OPTIONS.map((o) => (
@@ -937,6 +972,7 @@ export function CartScreen() {
                       if (o.value === 'credit') setPayInApp(false);
                     }}
                   >
+                    {PAY_ICON[o.value]}
                     {o.value === 'credit' && op?.card
                       ? `Crédito na ${channel === 'delivery' ? 'entrega' : 'retirada'}`
                       : o.value === 'pix' && op?.pix
@@ -1003,20 +1039,37 @@ export function CartScreen() {
             }
           />
 
-          <Field label="Observação do pedido (opcional)" wide>
+          <section className="ck-card ck-notes">
+            <h2 className="ck-card__title">
+              <MessageSquareText size={16} /> Observação
+            </h2>
             <textarea
               rows={2}
               maxLength={300}
+              placeholder="Algum recado para a loja? (opcional)"
+              aria-label="Observação do pedido (opcional)"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
-          </Field>
+          </section>
         </div>
       )}
 
       <div className="checkout-bar">
         <div className="checkout-bar__inner">
           <h2 className="checkout-bar__title">Resumo do pedido</h2>
+          {/* Só no resumo ao lado (iPad deitado e notebook): os itens com a foto. */}
+          <ul className="ck-sumitems" aria-label="Itens">
+            {cart.map((l) => (
+              <li key={l.key}>
+                <Photo src={l.imageUrl} alt="" className="ck-sumitems__photo" w={320} />
+                <span>
+                  <b>{l.quantity}×</b> {l.name}
+                </span>
+                <small>{brl(fromCents(lineTotal(l)))}</small>
+              </li>
+            ))}
+          </ul>
           <dl className="sum">
             <dt>Subtotal</dt>
             <dd>{brl(fromCents(subtotal))}</dd>
