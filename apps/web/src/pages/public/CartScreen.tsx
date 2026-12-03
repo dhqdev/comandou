@@ -56,6 +56,7 @@ import { brl, parseBrlInput } from '../../lib/money';
 import { useStore } from './context';
 import { track } from './pixel';
 import { CouponCheckout, couponApplied, useCouponQuote } from './CouponScreens';
+import { CheckoutModes } from './OrderMode';
 import { LoyaltyCheckout, useLoyalty } from './LoyaltyScreens';
 import {
   addressLine,
@@ -583,16 +584,19 @@ export function CartScreen() {
           <ul className="bag">
             {cart.map((l, i) => (
               <li key={l.key} className="bag__line" style={{ ['--i' as string]: i }}>
-                <Photo src={l.imageUrl} alt={l.name} className="bag__photo" w={320} />
-                <div className="bag__info">
-                  <strong>{l.name}</strong>
-                  {product(l.productId)?.soldOut && (
-                    <span className="bag__soldout">Esgotado agora · remova para continuar</span>
-                  )}
-                  {l.optionNames.length > 0 && <span>{l.optionNames.join(', ')}</span>}
-                  {l.notes && <span>Obs.: {l.notes}</span>}
-                  <b>{brl(fromCents(lineTotal(l)))}</b>
-                </div>
+                {/* Tocar no item abre a página dele (03/12). */}
+                <Link className="bag__go" to={`/pedir/produto/${l.productId}`}>
+                  <Photo src={l.imageUrl} alt={l.name} className="bag__photo" w={320} />
+                  <div className="bag__info">
+                    <strong>{l.name}</strong>
+                    {product(l.productId)?.soldOut && (
+                      <span className="bag__soldout">Esgotado agora · remova para continuar</span>
+                    )}
+                    {l.optionNames.length > 0 && <span>{l.optionNames.join(', ')}</span>}
+                    {l.notes && <span>Obs.: {l.notes}</span>}
+                    <b>{brl(fromCents(lineTotal(l)))}</b>
+                  </div>
+                </Link>
                 <Stepper
                   min={0}
                   size="sm"
@@ -632,8 +636,9 @@ export function CartScreen() {
             <div />
           </header>
 
-          {/* Entrega ou retirada já foi escolhida no cardápio ("Como você vai pedir?"): aqui só o
-              resumo de como o pedido chega, com as fotos dos itens (03/12). */}
+          {/* A forma de pedir vem do cardápio ("Como você vai pedir?") e dá para trocar aqui mesmo
+              (03/12); embaixo, o resumo de como o pedido chega, com as fotos dos itens. */}
+          <CheckoutModes />
           <div className="ck-hero" data-mode={atTable ? 'table' : channel}>
             <span className="ck-hero__icon" aria-hidden>
               {atTable ? <HandPlatter /> : channel === 'delivery' ? <Bike /> : <Store />}

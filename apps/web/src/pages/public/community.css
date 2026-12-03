@@ -2919,6 +2919,8 @@
 .cy-cmsheet .cm-modal__body {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-top: 4px;
@@ -2931,8 +2933,10 @@
   position: static;
   margin: 0;
 }
+/* Ocupa a folha sem passar dela: com min-height 100% mais o respiro de cima, a folha sem
+   comentários rolava um pouco ao tocar (03/12). */
 .cy-cmsheet__list {
-  min-height: 100%;
+  flex: 1 0 auto;
 }
 /* Cada conversa entra subindo, uma depois da outra (sem pular a tela). */
 .cy-thread {

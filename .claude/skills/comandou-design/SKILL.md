@@ -1279,3 +1279,13 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
 - Não existe mais aba, página ou atalho de cupons no cardápio do cliente (`/pedir/cupons` redireciona para a sacola). O cupom mora só no `CouponCheckout` (`CouponScreens.tsx`): campo do código + `.ck-coupon__list` com os cupons da loja (`.ck-tk`, tíquete tracejado na cor da loja, toque aplica).
 - Cupom valeu: `.ck-coupon__chip[data-cheer]` (pulo `ck-cp-pop`, selo verde girando `ck-cp-seal`, brilho `::after`, confetes `.ck-coupon__burst`). A festa roda uma vez por código (`cheered` ref): conferir de novo ao mudar a sacola não repete. Erro = `ck-cp-shake`. Tudo some com `prefers-reduced-motion`.
 - Enquanto confere de novo com um desconto já valendo, o tíquete continua verde (`couponApplied`), sem piscar.
+
+### Toques, checkout e mapa (0.312)
+
+- Puxar para atualizar (`pull-refresh.ts`): o gesto só começa depois de `TAP_SLOP` (16 px) e nunca nos menus de baixo (`.mnav, .cm-tabbar, .wt-tabs, .dnav`). Com 8 px o `preventDefault` do touchmove cancelava o toque no iPhone e era preciso tocar duas vezes. Nenhum gesto pode chamar `preventDefault` num movimento que o iPhone ainda conta como toque.
+- `MagicNav`: a aba tocada acende na hora (`pressed`); o roteador desenha a tela nova como transição e a resposta não pode esperar por ela.
+- Janelas (`useLiquidDialog`): ao fechar, o campo focado perde o foco já no começo da saída e a rolagem da página volta para onde estava quando a janela abriu (mesmo caminho).
+- Finalizar pedido: `CheckoutModes` (`OrderMode.tsx`) no topo, segmentado com o fundo `.ck-modes__thumb` deslizando (`--k`) na cor de cada forma (laranja, verde-água, roxo).
+- `AddressPin`: com ponto salvo, nasce travado (`data-locked`, cadeado no canto, sem arrastar o mapa nem o pino) e se reajusta sozinho com `ResizeObserver` + `invalidateSize`. "Ajustar o ponto" destrava.
+- Sacola: foto + nome do item são um link (`.bag__go`, `.sf-cart__go`) para `/pedir/produto/:id`.
+- Perfil no celular: `.me-shorts .gk-short` com `flex: 1 1 0` e o círculo pela largura (`cqi`).

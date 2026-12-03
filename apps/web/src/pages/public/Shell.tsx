@@ -254,15 +254,17 @@ export function CartPanel() {
         <ul className="sf-cart__lines">
           {cart.map((l) => (
             <li key={l.key} className="sf-cart__line">
-              <Photo src={l.imageUrl} alt={l.name} className="sf-cart__photo" w={320} />
-              <span className="sf-cart__info">
-                <strong>{l.name}</strong>
-                {l.optionNames.length > 0 && <small>{l.optionNames.join(', ')}</small>}
-                {product(l.productId)?.soldOut && (
-                  <small className="sf-cart__soldout">Esgotado agora</small>
-                )}
-                <b>{brl(fromCents(lineTotal(l)))}</b>
-              </span>
+              <Link className="sf-cart__go" to={`/pedir/produto/${l.productId}`}>
+                <Photo src={l.imageUrl} alt={l.name} className="sf-cart__photo" w={320} />
+                <span className="sf-cart__info">
+                  <strong>{l.name}</strong>
+                  {l.optionNames.length > 0 && <small>{l.optionNames.join(', ')}</small>}
+                  {product(l.productId)?.soldOut && (
+                    <small className="sf-cart__soldout">Esgotado agora</small>
+                  )}
+                  <b>{brl(fromCents(lineTotal(l)))}</b>
+                </span>
+              </Link>
               <Stepper
                 min={0}
                 size="sm"

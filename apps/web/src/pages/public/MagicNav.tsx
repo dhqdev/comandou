@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import './magic-nav.css';
 
@@ -37,7 +38,10 @@ export function MagicNav({
   dot(n: number): React.ReactNode;
 }) {
   const { pathname } = useLocation();
-  const idx = activeIndex(tabs, pathname);
+  // A aba tocada acende na hora (03/12, "menus lentos"): a tela nova pode levar um instante para
+  // desenhar, e sem resposta o cliente tocava de novo. Vale até o caminho mudar.
+  const [pressed, setPressed] = useState<{ i: number; from: string } | null>(null);
+  const idx = pressed && pressed.from === pathname ? pressed.i : activeIndex(tabs, pathname);
   return (
     <nav className="mnav" data-hidden={hidden || undefined} aria-label={label}>
       <div className="mnav__items">
@@ -49,6 +53,13 @@ export function MagicNav({
             className="mnav__item"
             data-on={i === idx || undefined}
             data-center={t.center || undefined}
+            onClick={(e) => {
+              if (!e.defaultPrevented && !e.metaKey && !e.ctrlKey && i !== idx) {
+                setPressed({ i, from: pathname });
+                // Navegação barrada (sem trocar de caminho): a aba volta a ser a de verdade.
+                window.setTimeout(() => setPressed(null), 1500);
+              }
+            }}
           >
             <span className="mnav__icon">
               <t.icon size={21} aria-hidden strokeWidth={i === idx ? 2.3 : 2} />

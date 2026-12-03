@@ -59,7 +59,17 @@ export function rubber(distance: number, max: number) {
 
 const SKIP =
   'dialog, [role="dialog"], [aria-modal="true"], .leaflet-container, input, textarea, select, ' +
-  '[contenteditable=""], [contenteditable="true"], [data-no-pull]';
+  '[contenteditable=""], [contenteditable="true"], [data-no-pull], ' +
+  // Menus presos embaixo: tocar numa aba nunca começa a puxada (03/12, "menus lentos").
+  '.mnav, .cm-tabbar, .wt-tabs, .dnav';
+
+/**
+ * Quanto o dedo anda antes de o gesto virar puxada (03/12, David: "preciso clicar duas vezes").
+ * O iPhone ainda conta como toque um dedo que anda uns 10 a 15 px; com 8 px a puxada assumia o
+ * toque, o preventDefault do touchmove cancelava o clique e era preciso tocar de novo (nas telas
+ * curtas, como a lista de pedidos, qualquer tremida no topo ou no fim virava puxada).
+ */
+export const TAP_SLOP = 16;
 
 /** Elementos que rolam na vertical, do mais perto do dedo até a página. */
 export function scrollChain(target: Element | null): HTMLElement[] {
@@ -265,7 +275,7 @@ export function installPullToRefresh(opts: Options = {}): () => void {
     }
 
     if (mode === 'pending') {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) < TAP_SLOP && Math.abs(dy) < TAP_SLOP) return;
       // Deslizar para os lados (carrosséis, abas) não é com a gente.
       if (Math.abs(dx) > Math.abs(dy)) return reset();
       if (dy > 0 && chain.every(atTop)) {

@@ -1,6 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Check, LocateFixed, MapPin, RotateCw } from 'lucide-react';
+import { Check, LocateFixed, Lock, MapPin, Move, RotateCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
@@ -71,6 +71,14 @@ export default function AddressPin({
   const [quote, setQuote] = useState<DeliveryQuote | null>(null);
   const [status, setStatus] = useState<'idle' | 'searching' | 'error'>('idle');
   const [retry, setRetry] = useState(0);
+  /**
+   * Endereço já cadastrado (com o ponto salvo): o mapa fica parado no ponto e o pino não sai do
+   * lugar com um toque sem querer (03/12, David: "que ele não consiga mudar com tanta
+   * facilidade"). Para mudar, o cliente toca em "Ajustar o ponto".
+   */
+  const [locked, setLocked] = useState(!!saved);
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
   const cb = useRef(onChange);
   cb.current = onChange;
   const district = address?.district.trim().slice(0, 80) ?? '';
@@ -94,8 +102,10 @@ export default function AddressPin({
       setPoint(saved);
       setConfirmed(true);
       setPrecision('saved');
+      setLocked(true);
       return;
     }
+    setLocked(false);
     setQuote(null);
     cb.current(null);
     if (!params) {
@@ -166,6 +176,7 @@ export default function AddressPin({
         attribution: '&copy; OpenStreetMap',
       }).addTo(m);
       const mark = (lat: number, lng: number) => {
+        if (lockedRef.current) return;
         setPrecision('marked');
         setConfirmed(true);
         setPoint({ lat: round(lat), lng: round(lng) });
@@ -180,12 +191,40 @@ export default function AddressPin({
       m.on('click', (e: L.LeafletMouseEvent) => mark(e.latlng.lat, e.latlng.lng));
       m.setView([point.lat, point.lng], zoom);
       map.current = m;
+      // A folha abre animando: com o tamanho errado o Leaflet desenhava o mapa pela metade (cinza)
+      // até um toque. Mudou o tamanho, o mapa se ajusta sozinho e volta para o ponto.
+      if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver(() => {
+          m.invalidateSize();
+          const at = marker.current?.getLatLng();
+          if (at && lockedRef.current) m.setView(at, m.getZoom(), { animate: false });
+        });
+        ro.observe(el.current);
+        m.on('unload', () => ro.disconnect());
+      }
     } else {
       marker.current?.setLatLng([point.lat, point.lng]);
       if (precision === 'marked') map.current.panTo([point.lat, point.lng]);
       else map.current.setView([point.lat, point.lng], zoom);
     }
   }, [point, precision]);
+  // Travado: sem arrastar o mapa nem o pino (a página rola por cima do mapa normalmente).
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const handlers = [m.dragging, m.touchZoom, m.doubleClickZoom, m.scrollWheelZoom, m.boxZoom];
+    for (const h of handlers) {
+      if (!h) continue;
+      if (locked) h.disable();
+      else h.enable();
+    }
+    const d = marker.current?.dragging;
+    if (d) {
+      if (locked) d.disable();
+      else d.enable();
+    }
+    el.current?.toggleAttribute('data-locked', locked);
+  }, [locked, point]);
   useEffect(
     () => () => {
       map.current?.remove();
@@ -236,9 +275,11 @@ export default function AddressPin({
       ) : point ? (
         <p className="form-hint">
           <MapPin size={14} />
-          {precision === 'saved'
-            ? 'Confira o pino: arraste até a sua porta se precisar.'
-            : 'Pronto: a entrega vai para o ponto marcado. Arraste o pino se precisar.'}
+          {locked
+            ? 'Entrega no ponto já cadastrado deste endereço.'
+            : precision === 'saved'
+              ? 'Arraste o pino até a sua porta ou toque no mapa.'
+              : 'Pronto: a entrega vai para o ponto marcado. Arraste o pino se precisar.'}
         </p>
       ) : status === 'error' ? (
         <p className="form-hint">
@@ -264,9 +305,29 @@ export default function AddressPin({
             <Check size={16} /> É aqui, confirmar local
           </button>
         )}
-        <button type="button" className="addr-map__locate" onClick={useMyLocation}>
-          <LocateFixed size={16} /> Usar minha localização
-        </button>
+        {locked ? (
+          <button
+            type="button"
+            className="addr-map__unlock"
+            onClick={() => {
+              navigator.vibrate?.(6);
+              setLocked(false);
+            }}
+          >
+            <Move size={16} /> Ajustar o ponto
+          </button>
+        ) : (
+          <>
+            {saved && (
+              <button type="button" className="addr-map__unlock" onClick={() => setLocked(true)}>
+                <Lock size={16} /> Pronto
+              </button>
+            )}
+            <button type="button" className="addr-map__locate" onClick={useMyLocation}>
+              <LocateFixed size={16} /> Usar minha localização
+            </button>
+          </>
+        )}
       </div>
       {quote &&
         confirmed &&

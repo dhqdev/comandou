@@ -20,6 +20,43 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.312.0',
+    date: '2026-12-03',
+    title: 'Toques na hora, troca de entrega no checkout e mapa travado',
+    summary:
+      'No app instalado, tocar num pedido ou no menu de baixo não precisa mais de dois toques, e a aba acende na hora. O Finalizar pedido ganhou a troca entre Delivery, Retirar e Na mesa. Endereço já cadastrado abre no mapa travado no ponto salvo. Na sacola, tocar no item abre o item. As bolinhas do perfil ocupam a linha toda e a folha de comentários não deixa mais a faixa branca ao fechar.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Toque duplo no app instalado: o "puxar para atualizar" assumia o gesto com o dedo andando 8 px e o iPhone cancelava o toque. Agora só vira puxada depois de 16 px, e nunca começa no menu de baixo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Menu de baixo: a aba tocada acende na hora, sem esperar a tela nova desenhar.',
+      },
+      {
+        tag: 'correção',
+        text: 'Folha de comentários: ao fechar, o teclado desce junto e a página volta para onde estava (antes ficava uma faixa branca no iPhone). A folha sem comentários não rola mais.',
+      },
+      {
+        tag: 'novo',
+        text: 'Finalizar pedido: Delivery, Retirar e Na mesa lado a lado para trocar ali mesmo, com o fundo deslizando até a escolhida. Na mesa lê o QR Code.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Endereço já cadastrado: o mapa abre parado no ponto salvo, com um cadeado, e se ajusta sozinho. Para mudar, o cliente toca em "Ajustar o ponto".',
+      },
+      {
+        tag: 'novo',
+        text: 'Sacola: tocar no item (foto ou nome) abre a página dele.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Perfil: sem o Cupons, as bolinhas que ficaram dividem a linha e crescem para ocupar o espaço.',
+      },
+    ],
+  },
+  {
     version: '0.311.0',
     date: '2026-12-03',
     title: 'Cupom só na hora de finalizar, com animação',

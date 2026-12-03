@@ -346,3 +346,83 @@ function LocateModal({
     </Modal>
   );
 }
+
+/**
+ * Forma de pedir dentro do Finalizar pedido (03/12, David: "no checkout dê a opção de mudar a
+ * entrega, selecionar uma das três"): Delivery, Retirar e Na mesa, as mesmas do "Como você vai
+ * pedir?" do cardápio. Na mesa lê o QR Code; sair da mesa volta para entrega ou retirada.
+ */
+export function CheckoutModes() {
+  const { menu, customer, setCustomer, table, enterTable, leaveTable } = useStore();
+  const toast = useToast();
+  const [scan, setScan] = useState(false);
+  const s = menu.store;
+  const options: { value: Mode; label: string; icon: ReactElement }[] = [];
+  if (s.acceptsDelivery) options.push({ value: 'delivery', label: 'Delivery', icon: <Bike /> });
+  if (s.acceptsPickup) options.push({ value: 'pickup', label: 'Retirar', icon: <ShoppingBag /> });
+  if (table || (s.tables && s.isOpen))
+    options.push({ value: 'table', label: 'Na mesa', icon: <UtensilsCrossed /> });
+  if (options.length < 2) return null;
+  const mode: Mode = table
+    ? 'table'
+    : customer.channel === 'pickup' && s.acceptsPickup
+      ? 'pickup'
+      : s.acceptsDelivery
+        ? 'delivery'
+        : 'pickup';
+  const idx = Math.max(
+    0,
+    options.findIndex((o) => o.value === mode),
+  );
+
+  const pick = (m: Mode) => {
+    if (m === mode) return;
+    navigator.vibrate?.(6);
+    if (m === 'table') return setScan(true);
+    if (table) leaveTable();
+    setCustomer((c) => ({ ...c, channel: m }));
+  };
+
+  return (
+    <>
+      <div
+        className="ck-modes"
+        role="radiogroup"
+        aria-label="Como você vai pedir"
+        style={{ '--n': options.length, '--k': idx } as React.CSSProperties}
+      >
+        <span className="ck-modes__thumb" data-mode={mode} aria-hidden />
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={mode === o.value}
+            className="ck-modes__opt"
+            data-mode={o.value}
+            onClick={() => pick(o.value)}
+          >
+            {o.icon}
+            <span>{o.label}</span>
+          </button>
+        ))}
+      </div>
+      {scan && (
+        <Suspense fallback={null}>
+          <QrScanner
+            open
+            onClose={() => setScan(false)}
+            title="Pedir na mesa"
+            hint="Aponte para o QR Code colado na mesa. Depois a gente confere se você está no restaurante."
+            onResult={(text) => {
+              setScan(false);
+              const id = tableIdFromQr(text, window.location.host);
+              if (!id) return toast('Este QR Code não é de uma mesa deste restaurante', 'danger');
+              enterTable(id);
+            }}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}

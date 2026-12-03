@@ -175,6 +175,26 @@ span.me-stat,
 .me-shorts::-webkit-scrollbar {
   display: none;
 }
+/* Sem o Cupons (0.311), as bolinhas que ficaram dividem a linha toda e crescem para ocupar o
+   lugar dele: cada uma pega uma parte igual e o círculo acompanha a largura da parte. */
+.me[data-layout='phone'] .me-shorts .gk-short {
+  align-content: start;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 64px;
+  container-type: inline-size;
+}
+.me[data-layout='phone'] .me-shorts .gk-short .gk-icon {
+  width: clamp(58px, 82cqi, 76px);
+  height: clamp(58px, 82cqi, 76px);
+}
+.me[data-layout='phone'] .me-shorts .gk-short .gk-icon svg {
+  width: clamp(26px, 34cqi, 32px);
+  height: clamp(26px, 34cqi, 32px);
+}
+.me[data-layout='phone'] .me-shorts .gk-short__label {
+  font-size: 13px;
+}
 
 /* ---------------------------------------------------------------- abas e grade */
 .me-tabs {

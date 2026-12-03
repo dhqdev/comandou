@@ -188,11 +188,35 @@ export function useLiquidDialog(
   const [closing, setClosing] = useState(false);
   const anchor = useRef<Element | null>(null);
   const m = useRef<Morph>({ anims: [], timer: 0 });
+  /** Rolagem da página quando a janela abriu (o teclado do iPhone empurra a página). */
+  const pageY = useRef<{ y: number; path: string } | null>(null);
 
   useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
     const s = m.current;
+    /**
+     * Fechou: a página volta para onde estava (03/12, David: "quando fecho fica uma parte
+     * branca"). No iPhone, tocar no campo da folha abre o teclado e ele desliza a página; com a
+     * folha fechada a página ficava deslocada, com uma faixa vazia embaixo.
+     */
+    const restore = () => {
+      const at = pageY.current;
+      pageY.current = null;
+      // Trocou de tela com a janela aberta, ou ainda há outra por cima: deixa como está.
+      if (!at || at.path !== window.location.pathname || document.querySelector('dialog[open]'))
+        return;
+      if (Math.abs(window.scrollY - at.y) > 1) window.scrollTo({ top: at.y, behavior: 'instant' });
+    };
+    const dropFocus = () => {
+      const a = document.activeElement;
+      if (
+        a instanceof HTMLElement &&
+        d.contains(a) &&
+        a.matches('input, textarea, select, [contenteditable]')
+      )
+        a.blur();
+    };
     const reset = () => {
       clearTimeout(s.timer);
       s.anims.forEach((a) => a.cancel());
@@ -208,20 +232,25 @@ export function useLiquidDialog(
         return;
       }
       if (d.open) return;
+      pageY.current = { y: window.scrollY, path: window.location.pathname };
       anchor.current = showLiquid(d, kind, s);
       return;
     }
     if (!d.open) {
       reset();
       setClosing(false);
+      restore();
       return;
     }
+    // O teclado desce junto com a folha, não depois dela.
+    dropFocus();
     // Navegador de teste (Playwright): fecha na hora, como antes. O conteúdo que ainda está saindo
     // repetiria textos da tela e confundiria as buscas por texto dos testes.
     if (!canAnimate(d) || !d.isConnected || navigator.webdriver) {
       reset();
       d.close?.();
       setClosing(false);
+      restore();
       return;
     }
     setClosing(true);
@@ -230,6 +259,7 @@ export function useLiquidDialog(
       d.close?.();
       reset();
       setClosing(false);
+      restore();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

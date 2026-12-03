@@ -2547,6 +2547,31 @@ html.sf-root {
   border: 1px solid var(--cm-border);
   animation: sf-rise 0.2s calc(var(--i, 0) * 25ms) var(--sf-ease) both;
 }
+.bag__go,
+.sf-cart__go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--sf-r-sm, 10px);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--cm-ease, ease);
+}
+.sf-cart__go {
+  gap: 10px;
+}
+.bag__go:active,
+.sf-cart__go:active {
+  transform: scale(0.98);
+}
+.bag__go:focus-visible,
+.sf-cart__go:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
 .bag__photo {
   width: 64px;
   flex: none;
@@ -3687,10 +3712,43 @@ html.sf-root {
   align-items: center;
   margin: 0;
 }
+/* Dica com o ícone na frente: ícone e texto na mesma linha (o texto quebra ao lado dele). */
+.addr-map .form-hint:has(> svg:first-child) {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.addr-map .form-hint > svg:first-child {
+  flex: none;
+  margin-top: 0.2em;
+}
 .addr-map .form-hint .link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+/* Ponto já cadastrado: mapa parado, com um cadeado no canto (o pino só muda em "Ajustar"). */
+.addr-map__map[data-locked] {
+  position: relative;
+  cursor: default;
+}
+.addr-map__map[data-locked]::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 500;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--cm-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E")
+    center / 15px no-repeat;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+}
+.addr-map__unlock:active,
+.addr-map__locate:active {
+  transform: scale(0.96);
 }
 /* Só achou o bairro (ou nada): o cliente marca a casa no mapa. */
 .addr-map__map[data-rough] {
@@ -3703,7 +3761,8 @@ html.sf-root {
 .addr-map__ask svg {
   flex: none;
 }
-.addr-map__locate {
+.addr-map__locate,
+.addr-map__unlock {
   justify-self: start;
   display: inline-flex;
   align-items: center;
