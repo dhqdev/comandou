@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.307.1',
+    date: '2026-12-03',
+    title: 'Lixeira do item alinhada na Nova venda',
+    summary:
+      'No PDV, o item do pedido não passa mais por baixo da lixeira: o nome e a observação encolhem com o cartão em qualquer tela, e a lixeira fica alinhada com o nome.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Nova venda: no cartão do item (painel do pedido no notebook, no iPad e na sacola do celular), o nome, os complementos e a observação encolhem com o cartão e não passam mais por baixo da lixeira; a lixeira fica alinhada com o nome e a observação vai até a borda, alinhada com o total.',
+      },
+    ],
+  },
+  {
     version: '0.307.0',
     date: '2026-12-03',
     title:

@@ -1246,3 +1246,8 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
 - **Pedido aberto no celular**: o cartão do status estica (`flex: 1`, fundo na cor `--tone`),
   o resumo fica do tamanho dos itens. Nada de animar opacidade nessa tela (teste confere), e
   nenhuma animação infinita pode mexer em opacidade no cardápio (`motion.test.tsx`).
+
+### Cartão do item na Nova venda (0.307.1)
+
+- `.nsale__prod-text` usa `grid-template-columns: minmax(0, 1fr)`: sem isso o `<input>` da observação impõe a largura natural (~250px) e o texto passa por baixo da lixeira. Toda coluna de grade com campo dentro precisa de `minmax(0, 1fr)`.
+- No cartão (container ≤480px) a lixeira sobe 7px para ficar no meio da linha do nome, e a observação vai até a borda do cartão (`width: calc(100% + 36px + var(--cm-space-2))`), alinhada com o total.

@@ -527,6 +527,9 @@
 }
 .nsale__prod-text {
   display: grid;
+  /* Coluna que encolhe: o campo de observação não pode impor a largura natural do <input>
+     (~250px), senão o texto passa por baixo da lixeira nas telas estreitas (03/12). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   min-width: 0;
 }
@@ -689,8 +692,15 @@
   .nsale__row--head + .nsale__row {
     border-top: 1px solid var(--cm-border);
   }
+  /* Lixeira alinhada pelo meio com a linha do nome (botão de 34px, nome de ~20px). */
   .nsale__c-del {
     align-self: start;
+    margin: -7px -4px 0 0;
+  }
+  /* A observação passa por baixo da lixeira e termina na borda do cartão, alinhada ao total. */
+  .nsale__note {
+    width: calc(100% + 36px + var(--cm-space-2));
+    max-width: none;
   }
   .nsale__c-sum {
     padding-right: 2px;
