@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.314.2',
+    date: '2026-12-03',
+    title: 'Tela parada ao abrir janelas no computador',
+    summary:
+      'No computador, abrir uma janela (pagamento do entregador, editar item e as demais) não faz mais a barra de rolagem sumir nem a tela pular para o lado.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Janelas no computador: a barra de rolagem do painel continua no lugar e a tela não anda para o lado ao abrir ou fechar uma janela. Vale também para o cardápio aberto no computador.',
+      },
+    ],
+  },
+  {
     version: '0.314.1',
     date: '2026-12-03',
     title: 'Mapa confere a rua, comentários sem travar e avatares novos',

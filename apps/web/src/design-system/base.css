@@ -68,11 +68,23 @@ body {
 html:has(dialog[open]:modal) {
   overflow: hidden;
 }
-/* No app da equipe quem rola é o painel (não a página): com a janela aberta ele também fica
-   parado, senão rolar dentro da folha rolava a tela de trás no iPhone (pedido do David, 02/12).
-   A posição da rolagem fica onde estava. */
-html:has(dialog[open]:modal) .cm-frame__panel {
-  overflow: hidden;
+/* Mouse: a barra de rolagem da página não some ao abrir a janela (sumia e a tela pulava uns
+   12 px para o lado; pedido do David, 03/12). O espaço dela fica reservado. Nas telas com a
+   moldura quem rola é o painel, e a página não precisa do espaço. */
+@media (hover: hover) and (pointer: fine) {
+  html:not(.cm-framed) {
+    scrollbar-gutter: stable;
+  }
+}
+/* No app da equipe quem rola é o painel (não a página): no toque, com a janela aberta ele também
+   fica parado, senão rolar dentro da folha rolava a tela de trás no iPhone (pedido do David,
+   02/12). A posição da rolagem fica onde estava. No mouse o painel continua como está: a roda
+   sobre o fundo da janela não chega até ele, e tirar a rolagem fazia a barra sumir e a tela
+   inteira pular para o lado. */
+@media not ((hover: hover) and (pointer: fine)) {
+  html:has(dialog[open]:modal) .cm-frame__panel {
+    overflow: hidden;
+  }
 }
 /* A rolagem que chega ao fim dentro da janela para nela (não passa para a tela de trás). */
 :is(.cm-modal__body, .cm-sheet__body, .side-panel__body) {
