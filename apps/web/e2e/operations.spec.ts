@@ -116,9 +116,8 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   await dialog.getByLabel(/Fundo de troco/).fill('100,00');
   await dialog.getByRole('button', { name: 'Abrir caixa' }).click();
   await expect(page.getByText(/^Aberto em /)).toBeVisible();
-  // Celular (redesenho de 30/11): a gaveta primeiro; a linha do tempo fica no "Ver todos".
-  if (isPhone(page)) await expect(page.locator('.ccx')).toBeVisible();
-  else await expect(page.getByRole('heading', { name: 'Linha do tempo do caixa' })).toBeVisible();
+  // Caixa (0.315): a conferência vem primeiro em todo aparelho; as movimentações ficam fechadas.
+  await expect(page.getByRole('heading', { name: 'Conferência do caixa' })).toBeVisible();
 
   // PDV: venda de balcão com variação, pagamento em dinheiro com troco
   await nav(page, 'PDV');
@@ -264,7 +263,10 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   // Caixa: sangria e fechamento com diferença (exige observação)
   await nav(page, 'Caixa');
   await pickTerminal(page, tag);
-  if (isPhone(page)) await expect(page.locator('.ccx__moves li').first()).toContainText('Venda');
+  // "Todas as movimentações" abre no Mostrar: lista no toque, tabela no computador.
+  await page.locator('.cash-timeline').getByRole('button', { name: 'Mostrar' }).click();
+  if (isPhone(page))
+    await expect(page.locator('.ccx__moves li', { hasText: 'Venda' }).first()).toBeVisible();
   else await expect(page.locator('.cash-table tr[data-kind="sale"]').first()).toBeVisible();
   await shot(page, info.project.name, 'caixa-linha-do-tempo');
   await page.getByRole('button', { name: 'Sangria' }).click();
@@ -273,11 +275,9 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   await dialog.getByLabel('Motivo').fill('cofre');
   await dialog.getByRole('button', { name: 'Registrar' }).click();
   // 100 + 28,50 (dinheiro) − 10 = 118,50
-  if (isPhone(page)) await expect(page.locator('.ccx__big')).toContainText('R$ 118,50');
-  else
-    await expect(page.locator('.cash-kpi', { hasText: 'Dinheiro esperado' })).toContainText(
-      'R$ 118,50',
-    );
+  await expect(page.locator('.cx-methods button', { hasText: 'Dinheiro na gaveta' })).toContainText(
+    'R$ 118,50',
+  );
   await page.getByRole('button', { name: 'Fechar caixa' }).click();
   dialog = page.getByRole('dialog').filter({ hasText: 'Fechamento conferido' });
   // "Confirmar valores esperados" preenche o contado; depois a pessoa corrige o que não bateu.
