@@ -496,7 +496,8 @@ describe('Personalização do cardápio', () => {
       .send('post', '/store/banners', { title: 'Já passou', endsAt: '2001-01-01T00:00:00Z' })
       .expect(201);
 
-    await admin.send('patch', '/store/settings', { socialHome: true }).expect(200);
+    // O Início no estilo de app é o único desde a 0.313: a escolha antiga não existe mais.
+    await admin.send('patch', '/store/settings', { socialHome: false }).expect(400);
     const m = (await c.get('/store').expect(200)).body;
     expect(m.appearance.socialHome).toBe(true);
     const titles = m.banners.map((b: { title: string }) => b.title);
@@ -510,7 +511,6 @@ describe('Personalização do cardápio', () => {
     // A lista do painel mostra todos, com o período.
     const all = (await admin.get('/store/banners').expect(200)).body as { title: string }[];
     expect(all.map((b) => b.title)).toEqual(expect.arrayContaining(['Ainda não', 'Já passou']));
-    await admin.send('patch', '/store/settings', { socialHome: false }).expect(200);
   });
 
   it('restaurante pode desligar as contas', async () => {

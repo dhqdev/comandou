@@ -156,7 +156,6 @@ export const store: StoreSettings = {
   tableSelfPickup: false,
   tableAccount: true,
   tableCoupons: true,
-  socialHome: false,
   openNow: true,
   hasSite: true,
 };

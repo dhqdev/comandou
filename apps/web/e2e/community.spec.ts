@@ -73,7 +73,6 @@ test('cliente posta a foto do pedido, curte, comenta e a loja modera', async ({
   });
   await call(page, 'PATCH', '/loyalty', { enabled: true, mode: 'points', pointsPerReal: '1.00' });
   await call(page, 'PUT', '/community/settings', {
-    enabled: true,
     whoPosts: 'ordered',
     allowVideo: true,
     allowComments: true,

@@ -278,18 +278,6 @@ export function StoreSettingsCard({ canManage }: { canManage: boolean }) {
           </div>
         </div>
       </Card>
-
-      <Card title="Início do app do cliente" searchId="secao-inicio-social">
-        <div className="os-flags">
-          <div className="os-toggles os-toggles--lead os-flags__grid">
-            {toggle(
-              'socialHome',
-              'Início no estilo de app',
-              'O cardápio online abre num início com os banners (foto ou vídeo), Salão e Delivery, reservar e os seus pontos; o cardápio vira o botão do meio. Na mesa (QR Code) segue abrindo direto no cardápio.',
-            )}
-          </div>
-        </div>
-      </Card>
     </div>
   );
 }
@@ -303,8 +291,7 @@ type StoreFlag =
   | 'tableCheckLocation'
   | 'tableSelfPickup'
   | 'tableAccount'
-  | 'tableCoupons'
-  | 'socialHome';
+  | 'tableCoupons';
 
 const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;

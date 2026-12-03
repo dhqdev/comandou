@@ -1289,3 +1289,10 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
 - `AddressPin`: com ponto salvo, nasce travado (`data-locked`, cadeado no canto, sem arrastar o mapa nem o pino) e se reajusta sozinho com `ResizeObserver` + `invalidateSize`. "Ajustar o ponto" destrava.
 - Sacola: foto + nome do item são um link (`.bag__go`, `.sf-cart__go`) para `/pedir/produto/:id`.
 - Perfil no celular: `.me-shorts .gk-short` com `flex: 1 1 0` e o círculo pela largura (`cqi`).
+
+### Cardápio rede social padrão, cadastro em etapas e conta do PDV (0.313)
+
+- O cardápio rede social é o único modelo: sem `socialHome` nos ajustes da loja nem `enabled` na comunidade (migração 0144). `socialHomeOn(menu)` = `!menu.table`; a mesa (QR) continua no cardápio direto.
+- Comunidade no admin (`CommunityPanel › SettingsTab`): `.cya-hero` com resumo em chips e ajustes em `.cya-tile[data-on]` (ícone, texto e chave), agrupados em Cards.
+- Cadastro do cliente: a conta nasce com celular e nome (código ou senha) e vai para `/pedir/conta/completar` (`SignupSteps.tsx`, `signup-steps.css`). Abas `.su-tabs` (bolinhas com ícone, linha `.su-tabs__bar` que enche, visto nas feitas), etapa entra deslizando pelo lado (`data-dir`), campos `.su-field` com ícone colorido, CPF grande `.su-big` conferido na hora, endereço com `AddressFields` + `AddressPin`, e o Pronto com confete e resumo (`.su-sum`, "Adicionar" no que faltou). Toda etapa opcional tem "Agora não"; "Depois" sai. Faltando CPF ou endereço, o perfil mostra `.me-complete` (anel de progresso).
+- Conta do PDV (`CloseBill`): taxa de serviço, frete e desconto usam o mesmo `UnitSwitch` (R$/%); trocar a unidade converte o valor. Sem valor no pedido, a mesa recebe a taxa de `/salon/settings` e a entrega a taxa de `/store/settings` (`useBillDefaults`). CPF na nota é `.cb-doc` que abre e fecha (`grid-template-rows` 0fr→1fr, `inert` fechado).

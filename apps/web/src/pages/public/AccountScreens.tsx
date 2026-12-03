@@ -117,6 +117,8 @@ function useAfterLogin() {
     back,
     /** Aba que abre primeiro ("Já sou cliente" = Entrar, "Criar conta" = Criar conta). */
     mode: state?.mode,
+    /** Conta nova: abre o cadastro em etapas (CPF, onde mora…) e depois segue para onde ia. */
+    created: () => navigate('/pedir/conta/completar', { replace: true, state: { back } }),
     done: (fallback: () => void) =>
       back === 'checkout'
         ? navigate('/pedir/sacola', { replace: true, state: { checkout: true } })
@@ -257,6 +259,7 @@ function CodeLogin({ onPassword }: { onPassword(): void }) {
       withName ? 'Conta criada!' : `Bem-vindo de volta, ${acc.customer.name.split(' ')[0]}!`,
       'success',
     );
+    if (withName) return after.created();
     after.done(() => {
       if (window.history.state?.idx > 0) navigate(-1);
     });
@@ -431,10 +434,7 @@ function PasswordForms() {
   const [form, setForm] = useState({
     name: customer.customerName,
     phone: customer.customerPhone,
-    email: '',
-    cpf: customer.customerCpf ?? '',
     password: '',
-    optIn: false,
   });
   const [showPass, setShowPass] = useState(false);
   // Com o WhatsApp da loja ligado, a conta nova só nasce com o código que chegou no celular.
@@ -443,12 +443,7 @@ function PasswordForms() {
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({
       ...f,
-      [k]:
-        k === 'phone'
-          ? maskPhone(e.target.value)
-          : k === 'cpf'
-            ? maskDocument(e.target.value)
-            : e.target.value,
+      [k]: k === 'phone' ? maskPhone(e.target.value) : e.target.value,
     }));
   const codeStep = mode === 'signup' && code !== null && code.phone === form.phone;
 
@@ -480,10 +475,7 @@ function PasswordForms() {
             : {
                 name: form.name.trim(),
                 phone: form.phone,
-                email: form.email.trim() || undefined,
-                cpf: onlyDigits(form.cpf) || undefined,
                 password: form.password,
-                marketingOptIn: form.optIn,
                 code: codeStep ? code!.value : undefined,
               },
       }),
@@ -496,7 +488,8 @@ function PasswordForms() {
         : 'Conta criada!',
       'success',
     );
-    // Quem veio da sacola volta para finalizar, com tudo o que já tinha escolhido.
+    // Conta nova completa o cadastro em etapas; quem entrou volta para onde estava.
+    if (mode === 'signup') return after.created();
     after.done(() => {
       if (window.history.state?.idx > 0) navigate(-1);
     });
@@ -565,29 +558,6 @@ function PasswordForms() {
               />
             </span>
           </Field>
-          {mode === 'signup' && (
-            <Field label="E-mail (opcional)">
-              <input
-                type="email"
-                autoComplete="email"
-                maxLength={254}
-                value={form.email}
-                onChange={set('email')}
-              />
-            </Field>
-          )}
-          {mode === 'signup' && (
-            <Field label="CPF (opcional)" hint="Já vai na nota quando você pedir pela mesa.">
-              <input
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="000.000.000-00"
-                maxLength={18}
-                value={form.cpf}
-                onChange={set('cpf')}
-              />
-            </Field>
-          )}
           <Field
             label="Senha"
             hint={mode === 'signup' ? 'Pelo menos 8 caracteres, sem senha óbvia.' : undefined}
@@ -613,16 +583,6 @@ function PasswordForms() {
               </button>
             </span>
           </Field>
-          {mode === 'signup' && (
-            <label className="ck-toggle">
-              <span>Quero receber promoções da loja</span>
-              <Switch
-                label="Receber promoções"
-                checked={form.optIn}
-                onChange={(v) => setForm((f) => ({ ...f, optIn: v }))}
-              />
-            </label>
-          )}
           {codeStep && (
             <Field
               label="Código do WhatsApp"

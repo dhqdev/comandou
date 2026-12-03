@@ -284,7 +284,6 @@ const Settings = z
     tableSelfPickup: z.boolean(),
     tableAccount: z.boolean(),
     tableCoupons: z.boolean(),
-    socialHome: z.boolean(),
   })
   .partial()
   .refine((o) => Object.keys(o).length > 0, 'nada para atualizar');

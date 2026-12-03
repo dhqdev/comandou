@@ -110,8 +110,6 @@ export interface PublicMenu {
     /** Aba Perfil no cardápio da mesa e os cupons da conta no pedido da mesa. */
     tableAccount?: boolean;
     tableCoupons?: boolean;
-    /** Início no estilo de rede social (só no cardápio online). */
-    socialHome?: boolean;
     /** Conversa com a loja pelo cardápio (no lugar do WhatsApp). */
     chatEnabled: boolean;
   };

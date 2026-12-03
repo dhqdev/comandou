@@ -206,7 +206,6 @@ export interface NewPostInput {
 }
 
 export interface SettingsInput {
-  enabled: boolean;
   whoPosts: 'ordered' | 'account';
   allowVideo: boolean;
   allowComments: boolean;
@@ -257,11 +256,11 @@ export class CommunityService {
       .withTenant({ tenantId, userId }, async (tx) => {
         const r = await one<CommunitySettings>(
           tx,
-          `INSERT INTO community_settings (tenant_id, enabled, who_posts, allow_video, allow_comments,
+          `INSERT INTO community_settings (tenant_id, who_posts, allow_video, allow_comments,
             allow_follow, show_feed, show_on_item, show_watch, post_points, liked_tags,
             disliked_tags, blocked_words, updated_by, updated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, now())
-         ON CONFLICT (tenant_id) DO UPDATE SET enabled = EXCLUDED.enabled,
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, now())
+         ON CONFLICT (tenant_id) DO UPDATE SET
             who_posts = EXCLUDED.who_posts, allow_video = EXCLUDED.allow_video,
             allow_comments = EXCLUDED.allow_comments, allow_follow = EXCLUDED.allow_follow,
             show_feed = EXCLUDED.show_feed, show_on_item = EXCLUDED.show_on_item,
@@ -272,7 +271,6 @@ export class CommunityService {
          RETURNING ${SETTINGS_COLS}`,
           [
             tenantId,
-            s.enabled,
             s.whoPosts,
             s.allowVideo,
             s.allowComments,
@@ -287,20 +285,12 @@ export class CommunityService {
             userId,
           ],
         );
-        // A comunidade mora no Início no estilo de app: ligar uma liga o outro.
-        if (s.enabled)
-          await q(
-            tx,
-            `INSERT INTO tenant_store_settings (tenant_id, social_home) VALUES ($1, true)
-           ON CONFLICT (tenant_id) DO UPDATE SET social_home = true`,
-            [tenantId],
-          );
         await this.audit.record(tx, {
           tenantId,
           actorUserId: userId,
           action: 'community.settings_updated',
           entity: 'community_settings',
-          data: { enabled: s.enabled, whoPosts: s.whoPosts, postPoints: s.postPoints },
+          data: { whoPosts: s.whoPosts, postPoints: s.postPoints },
           ip,
         });
         return r!;
@@ -308,7 +298,7 @@ export class CommunityService {
       .finally(() => this.realtime.publish(tenantId, { type: 'menu.changed' }));
   }
 
-  /** Ajustes para o painel, com o que muda o efeito deles (contas, Início novo, pontos). */
+  /** Ajustes para o painel, com o que muda o efeito deles (contas e pontos). */
   async staffSettings(tenantId: string, userId: string) {
     return this.db.withTenant({ tenantId, userId }, async (tx) => {
       const s = await this.settingsIn(tx);
@@ -320,7 +310,6 @@ export class CommunityService {
       return {
         ...s,
         accountsEnabled: store.accountsEnabled,
-        socialHome: store.socialHome,
         loyalty: lp?.enabled ? (lp.mode as 'points' | 'stamps') : null,
       };
     });
@@ -328,12 +317,11 @@ export class CommunityService {
 
   // ---------------------------------------------------------------- portas de entrada
 
-  /** Comunidade ligada no cardápio (senão 404, como se não existisse). */
+  /** Cardápio online ligado (senão 404, como se não existisse). */
   private async openIn(tx: Tx) {
     const store = await this.store.settingsIn(tx);
     if (!store.enabled) throw new NotFoundException('Cardápio online desativado');
     const s = await this.settingsIn(tx);
-    if (!s.enabled) throw new NotFoundException('Comunidade desligada');
     return { s, store };
   }
 

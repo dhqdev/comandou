@@ -67,7 +67,7 @@ export function MeScreen() {
 }
 
 function MyProfile({ me }: { me: CustomerAccount }) {
-  const { menu, rules } = useStore();
+  const { menu, rules, account } = useStore();
   const navigate = useNavigate();
   const layout = useLayout();
   const toast = useToast();
@@ -254,6 +254,30 @@ function MyProfile({ me }: { me: CustomerAccount }) {
           <ChevronRight className="acct-row__chev" aria-hidden />
         </Link>
       )}
+
+      {/* Falta CPF ou endereço: um toque abre o cadastro em etapas (0.313). */}
+      {(() => {
+        const missing = [
+          !me.cpf && 'CPF',
+          rules.delivery && !account?.addresses.length && 'endereço',
+        ].filter(Boolean);
+        return missing.length ? (
+          <Link className="me-complete" to="/pedir/conta/completar">
+            <span
+              className="me-complete__ring"
+              aria-hidden
+              style={{ '--p': 1 - missing.length / 3 } as CSSProperties}
+            >
+              <UserRound size={18} />
+            </span>
+            <span className="me-complete__text">
+              <strong>Complete seu cadastro</strong>
+              <small>Falta {missing.join(' e ')}</small>
+            </span>
+            <ChevronRight aria-hidden />
+          </Link>
+        ) : null;
+      })()}
 
       {/* Destaques: os atalhos da conta em bolinhas coloridas, como nos apps do Google. */}
       <nav className="me-shorts" aria-label="Atalhos da conta">

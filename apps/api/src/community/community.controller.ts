@@ -71,7 +71,6 @@ const Profile = z.object({
 const Report = z.object({ reason: z.enum(['spam', 'ofensivo', 'falso', 'outro']) });
 const Tags = z.array(z.string().max(60)).max(40);
 const Settings = z.object({
-  enabled: z.boolean(),
   whoPosts: z.enum(['ordered', 'account']),
   allowVideo: z.boolean(),
   allowComments: z.boolean(),

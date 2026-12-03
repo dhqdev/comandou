@@ -94,7 +94,6 @@ async function photo(cookie: string) {
   return r.body.id as string;
 }
 const settings = (over: Record<string, unknown> = {}) => ({
-  enabled: true,
   whoPosts: 'ordered',
   allowVideo: true,
   allowComments: true,
@@ -131,13 +130,15 @@ let anaHandle = '';
 let anaImage = '';
 let anaOrder = '';
 
-describe('ligar a comunidade', () => {
-  it('desligada: o cardápio não mostra e as rotas respondem 404', async () => {
-    expect((await pub(http.get('/api/v1/store')).expect(200)).body.community).toBeNull();
-    await pub(http.get('/api/v1/store/community/feed')).expect(404);
+describe('ajustes da comunidade', () => {
+  it('faz parte de todo cardápio online (0.313): sem ajuste salvo, valem os padrões', async () => {
+    const menu = (await pub(http.get('/api/v1/store')).expect(200)).body;
+    expect(menu.appearance.socialHome).toBe(true);
+    expect(menu.community).toMatchObject({ whoPosts: 'ordered', showFeed: true });
+    await pub(http.get('/api/v1/store/community/feed')).expect(200);
   });
 
-  it('só o gerente configura; ligar liga o Início no estilo de app', async () => {
+  it('só o gerente configura', async () => {
     await as(http.get('/api/v1/community/settings'), waiter).expect(403);
     await as(http.put('/api/v1/community/settings'), waiter).send(settings()).expect(403);
     await pub(http.get('/api/v1/community/settings')).expect(401);
@@ -149,18 +150,15 @@ describe('ligar a comunidade', () => {
         .send(settings({ likedTags: ['Sabor', ' sabor ', 'Ponto da carne', 'Chegou rápido'] }))
         .expect(200)
     ).body;
-    expect(s).toMatchObject({
-      enabled: true,
-      likedTags: ['Sabor', 'Ponto da carne', 'Chegou rápido'],
-    });
+    expect(s).toMatchObject({ likedTags: ['Sabor', 'Ponto da carne', 'Chegou rápido'] });
+    expect(s.enabled).toBeUndefined();
     const menu = (await pub(http.get('/api/v1/store')).expect(200)).body;
-    expect(menu.appearance.socialHome).toBe(true);
     expect(menu.community).toMatchObject({ interact: true, showFeed: true, postPoints: 20 });
     expect(menu.community.blockedWords).toBeUndefined();
-    // O outro restaurante segue desligado.
+    // O outro restaurante segue com os padrões (o ajuste é de cada loja).
     expect(
-      (await as(http.get('/api/v1/community/settings'), staffB, OTHER).expect(200)).body.enabled,
-    ).toBe(false);
+      (await as(http.get('/api/v1/community/settings'), staffB, OTHER).expect(200)).body.likedTags,
+    ).not.toEqual(['Sabor', 'Ponto da carne', 'Chegou rápido']);
   });
 });
 

@@ -12,10 +12,12 @@ import {
 import {
   Banknote,
   Check,
+  ChevronDown,
   CircleAlert,
   CreditCard,
   Ellipsis,
   Gift,
+  IdCard,
   Minus,
   Plus,
   Printer,
@@ -52,6 +54,64 @@ const money = (cents: number) => formatBRL(cents);
 /** Parte do desconto que já veio da recompensa ou do cupom do pedido (entrega grátis não conta). */
 const perkCentsOf = (o: Order | null) =>
   o?.perk && !o.perk.freeDelivery ? toCents(o.perk.discount) : 0;
+type Unit = 'brl' | 'pct';
+
+/** R$ ou %: o mesmo botão duplo da taxa de serviço, do frete e do desconto. */
+function UnitSwitch({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: Unit;
+  disabled?: boolean;
+  onChange(u: Unit): void;
+}) {
+  return (
+    <span className="cb-unit" role="radiogroup" aria-label={label}>
+      {(['brl', 'pct'] as const).map((u) => (
+        <button
+          key={u}
+          type="button"
+          role="radio"
+          aria-checked={value === u}
+          disabled={disabled}
+          onClick={() => value !== u && onChange(u)}
+        >
+          {u === 'brl' ? 'R$' : '%'}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** Taxa de serviço do salão e taxa de entrega da loja (uma busca por sessão do caixa). */
+type BillDefaults = { serviceFeePercent: string | null; deliveryFee: string | null };
+let defaultsCache: Promise<BillDefaults> | null = null;
+function useBillDefaults(active: boolean) {
+  const [d, setD] = useState<BillDefaults | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    let live = true;
+    defaultsCache ??= Promise.all([
+      api<{ serviceFeePercent?: string | null }>('/salon/settings').catch(() => null),
+      api<{ deliveryFee?: string | null }>('/store/settings').catch(() => null),
+    ]).then(([salon, store]) => ({
+      serviceFeePercent: salon?.serviceFeePercent ?? null,
+      deliveryFee: store?.deliveryFee ?? null,
+    }));
+    void defaultsCache.then((v) => live && setD(v));
+    // Configuração pode mudar: a próxima conta aberta busca de novo.
+    const t = window.setTimeout(() => (defaultsCache = null), 60_000);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [active]);
+  return d;
+}
+
 const input = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 
 /** Linha de pagamento com chave própria; `done` = confirmada numa tentativa que parou no meio. */
@@ -128,7 +188,10 @@ export function useCloseBill({
   const paid = toCents(live?.paidAmount ?? '0');
   const base0 = subtotal - toCents(live?.discount ?? '0');
   const [feePct, setFeePct] = useState('0');
+  /** Taxa de serviço e frete em % ou em R$ (0.313, pedido do David), como o desconto. */
+  const [feeMode, setFeeMode] = useState<Unit>('pct');
   const [freight, setFreight] = useState('0,00');
+  const [freightMode, setFreightMode] = useState<Unit>('brl');
   const [discMode, setDiscMode] = useState<'brl' | 'pct'>('brl');
   const [disc, setDisc] = useState('0,00');
   const [when, setWhen] = useState<'now' | 'later'>('now');
@@ -160,7 +223,9 @@ export function useCloseBill({
   useEffect(() => {
     if (!active || !order) return;
     setFeePct(pickup ? '0' : percentFrom(toCents(order.surcharge), base0));
+    setFeeMode('pct');
     setFreight(pickup ? '0,00' : input(toCents(order.deliveryFee)));
+    setFreightMode('brl');
     setDiscMode('brl');
     // O campo é o desconto da equipe: a parte da recompensa/cupom já usado aparece numa linha à parte.
     setDisc(input(Math.max(toCents(order.discount) - perkCentsOf(order), 0)));
@@ -179,8 +244,35 @@ export function useCloseBill({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, order?.id]);
 
-  const pct = pickup ? 0 : percentOf(feePct);
-  const typedFreight = pickup ? 0 : centsOf(freight);
+  // Valores já configurados nas outras telas (0.313): a taxa de serviço do salão entra na conta
+  // da mesa e a taxa de entrega da loja na entrega, quando o pedido chegou sem elas.
+  const defaults = useBillDefaults(active);
+  const seeded = useRef<string | null>(null);
+  useEffect(() => {
+    if (!active || !order || !defaults || seeded.current === order.id || frozen) return;
+    seeded.current = order.id;
+    const fee = Number(defaults.serviceFeePercent ?? 0);
+    if (order.channel === 'table' && !order.tabId && toCents(order.surcharge) === 0 && fee > 0)
+      setFeePct(String(fee).replace('.', ','));
+    const ship = toCents(defaults.deliveryFee ?? '0');
+    if (order.channel === 'delivery' && toCents(order.deliveryFee) === 0 && ship > 0)
+      setFreight(input(ship));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, order?.id, defaults]);
+  useEffect(() => {
+    if (!active) seeded.current = null;
+  }, [active]);
+
+  const feeIn = feeMode === 'pct' ? percentOf(feePct) : centsOf(feePct);
+  const pct = pickup ? 0 : feeMode === 'pct' ? feeIn : 0;
+  const freightIn = freightMode === 'brl' ? centsOf(freight) : percentOf(freight);
+  const typedFreight = pickup
+    ? 0
+    : freightIn === null
+      ? null
+      : freightMode === 'brl'
+        ? freightIn
+        : percentCents(subtotal, freightIn);
   const discRaw = discMode === 'brl' ? centsOf(disc) : percentOf(disc);
   /** Desconto que a equipe digitou (sem a recompensa ou o cupom). */
   const staffC =
@@ -208,17 +300,20 @@ export function useCloseBill({
   const discountC = staffC === null ? null : staffC + existingPerk + newPerk;
   const canPerks = canAdjust && !!live?.customerId && !live?.perk && live?.channel !== undefined;
   const surchargeC =
-    pct === null || discountC === null
+    pct === null || feeIn === null || discountC === null
       ? null
       : pickup
         ? 0
-        : // Mantém o centavo já cobrado quando o percentual não mudou (ex.: 10% arredondado).
-          feePct === percentFrom(toCents(live?.surcharge ?? '0'), base0) &&
-            discountC === toCents(live?.discount ?? '0')
-          ? toCents(live?.surcharge ?? '0')
-          : percentCents(subtotal - discountC, pct);
+        : feeMode === 'brl'
+          ? feeIn
+          : // Mantém o centavo já cobrado quando o percentual não mudou (ex.: 10% arredondado).
+            feePct === percentFrom(toCents(live?.surcharge ?? '0'), base0) &&
+              discountC === toCents(live?.discount ?? '0')
+            ? toCents(live?.surcharge ?? '0')
+            : percentCents(subtotal - discountC, pct);
   const valid =
     pct !== null &&
+    feeIn !== null &&
     freightC !== null &&
     discountC !== null &&
     surchargeC !== null &&
@@ -516,16 +611,30 @@ export function useCloseBill({
                 <label className="cb-ledger__label" htmlFor={ids.fee}>
                   Taxa de serviço
                 </label>
-                <span className="cb-in cb-in--pct" data-invalid={pct === null || undefined}>
-                  <input
-                    id={ids.fee}
-                    inputMode="decimal"
-                    value={feePct}
+                <span className="cb-ledger__ctl">
+                  <UnitSwitch
+                    label="Taxa de serviço em"
+                    value={feeMode}
                     disabled={!canAdjust || busy}
-                    aria-invalid={pct === null || undefined}
-                    onChange={(e) => adjust(setFeePct, e.target.value)}
+                    onChange={(u) => {
+                      const c = surchargeC ?? 0;
+                      typed.current = false;
+                      setFeeMode(u);
+                      setFeePct(
+                        u === 'brl' ? input(c) : percentFrom(c, subtotal - (discountC ?? 0)),
+                      );
+                    }}
                   />
-                  <i aria-hidden>%</i>
+                  <span className="cb-in cb-in--disc" data-invalid={feeIn === null || undefined}>
+                    <input
+                      id={ids.fee}
+                      inputMode="decimal"
+                      value={feePct}
+                      disabled={!canAdjust || busy}
+                      aria-invalid={feeIn === null || undefined}
+                      onChange={(e) => adjust(setFeePct, e.target.value)}
+                    />
+                  </span>
                 </span>
                 <span className="cb-ledger__val">
                   {totals.surcharge > 0 ? `+ ${money(totals.surcharge)}` : money(0)}
@@ -535,16 +644,28 @@ export function useCloseBill({
                 <label className="cb-ledger__label" htmlFor={ids.freight}>
                   Frete
                 </label>
-                <span className="cb-in cb-in--brl" data-invalid={freightC === null || undefined}>
-                  <i aria-hidden>R$</i>
-                  <input
-                    id={ids.freight}
-                    inputMode="decimal"
-                    value={freeDelivery ? '0,00' : freight}
+                <span className="cb-ledger__ctl">
+                  <UnitSwitch
+                    label="Frete em"
+                    value={freightMode}
                     disabled={!canAdjust || busy || freeDelivery}
-                    aria-invalid={freightC === null || undefined}
-                    onChange={(e) => adjust(setFreight, e.target.value)}
+                    onChange={(u) => {
+                      const c = freightC ?? 0;
+                      typed.current = false;
+                      setFreightMode(u);
+                      setFreight(u === 'brl' ? input(c) : percentFrom(c, subtotal));
+                    }}
                   />
+                  <span className="cb-in cb-in--disc" data-invalid={freightC === null || undefined}>
+                    <input
+                      id={ids.freight}
+                      inputMode="decimal"
+                      value={freeDelivery ? (freightMode === 'brl' ? '0,00' : '0') : freight}
+                      disabled={!canAdjust || busy || freeDelivery}
+                      aria-invalid={freightC === null || undefined}
+                      onChange={(e) => adjust(setFreight, e.target.value)}
+                    />
+                  </span>
                 </span>
                 <span className="cb-ledger__val">
                   {totals.deliveryFee > 0 ? `+ ${money(totals.deliveryFee)}` : money(0)}
@@ -557,25 +678,17 @@ export function useCloseBill({
               Desconto
             </label>
             <span className="cb-ledger__ctl">
-              <span className="cb-unit" role="radiogroup" aria-label="Tipo de desconto">
-                {(['brl', 'pct'] as const).map((u) => (
-                  <button
-                    key={u}
-                    type="button"
-                    role="radio"
-                    aria-checked={discMode === u}
-                    disabled={!canAdjust || busy}
-                    onClick={() => {
-                      if (discMode === u) return;
-                      typed.current = false;
-                      setDiscMode(u);
-                      setDisc(u === 'pct' ? '0' : '0,00');
-                    }}
-                  >
-                    {u === 'brl' ? 'R$' : '%'}
-                  </button>
-                ))}
-              </span>
+              <UnitSwitch
+                label="Desconto em"
+                value={discMode}
+                disabled={!canAdjust || busy}
+                onChange={(u) => {
+                  const c = staffC ?? 0;
+                  typed.current = false;
+                  setDiscMode(u);
+                  setDisc(u === 'brl' ? input(c) : percentFrom(c, subtotal));
+                }}
+              />
               <span
                 className="cb-in cb-in--disc"
                 data-invalid={
@@ -933,34 +1046,51 @@ export function useCloseBill({
                 Só dinheiro pode passar do total (vira troco). Ajuste os valores.
               </Alert>
             )}
-            {(docOpen || !!taxDoc) && (
-              <TextField
-                label="CPF/CNPJ na nota (opcional)"
-                inputMode="numeric"
-                placeholder="Só se o cliente pedir"
-                value={taxDoc}
-                maxLength={18}
+            {/* CPF na nota abre e fecha num toque (0.313); fechado, o número fica no botão. */}
+            <div className="cb-doc" data-open={docOpen || undefined}>
+              <button
+                type="button"
+                className="cb-doc__head"
+                aria-expanded={docOpen}
                 disabled={busy}
-                autoFocus={docOpen && !taxDoc}
-                onChange={(e) => setTaxDoc(e.target.value)}
-                onBlur={() => taxDigits && !taxError && setTaxDoc(formatDocument(taxDigits))}
-                error={taxError}
-              />
-            )}
+                onClick={(e) => {
+                  const open = !docOpen;
+                  setDocOpen(open);
+                  const box = e.currentTarget.parentElement;
+                  if (open) window.setTimeout(() => box?.querySelector('input')?.focus(), 60);
+                }}
+              >
+                <IdCard size={16} aria-hidden />
+                <span className="cb-doc__title">CPF na nota</span>
+                {taxDigits && !docOpen && (
+                  <span className="cb-doc__val" data-bad={!!taxError || undefined}>
+                    {taxError ? 'Conferir' : formatDocument(taxDigits)}
+                  </span>
+                )}
+                <ChevronDown size={16} className="cb-doc__chev" aria-hidden />
+              </button>
+              <div className="cb-doc__body" inert={!docOpen}>
+                <div>
+                  {
+                    <TextField
+                      label="CPF/CNPJ na nota (opcional)"
+                      inputMode="numeric"
+                      placeholder="Só se o cliente pedir"
+                      value={taxDoc}
+                      maxLength={18}
+                      disabled={busy}
+                      onChange={(e) => setTaxDoc(e.target.value)}
+                      onBlur={() => taxDigits && !taxError && setTaxDoc(formatDocument(taxDigits))}
+                      error={taxError}
+                    />
+                  }
+                </div>
+              </div>
+            </div>
             <div className="cb-more">
               {due > 0 && (
                 <button type="button" className="cb-link2" disabled={busy} onClick={addRow}>
                   <Plus size={14} aria-hidden /> Outra forma
-                </button>
-              )}
-              {!docOpen && !taxDoc && (
-                <button
-                  type="button"
-                  className="cb-link2"
-                  disabled={busy}
-                  onClick={() => setDocOpen(true)}
-                >
-                  <Plus size={14} aria-hidden /> CPF na nota
                 </button>
               )}
             </div>

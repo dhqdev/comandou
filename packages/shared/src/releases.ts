@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.313.0',
+    date: '2026-12-03',
+    title: 'Cardápio rede social como padrão, cadastro em etapas e conta do PDV em R$ ou %',
+    summary:
+      'O cardápio no jeito de rede social agora é o único modelo: saiu a opção do estilo antigo e a comunidade fica sempre ligada. A aba Comunidade da Loja online foi refeita com quadrinhos para ligar e desligar cada parte. O cliente que cria a conta completa o cadastro em abas (Você, CPF, Onde mora e Pronto). Na conta do PDV, taxa de serviço, frete e desconto aceitam R$ ou %, já vêm com os valores configurados e o CPF na nota abre e fecha num toque.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cardápio rede social como padrão: a escolha "Início do app do cliente" saiu dos ajustes e a comunidade não tem mais o botão de desligar. A mesa (QR) continua abrindo direto no cardápio.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Loja online > Comunidade: ajustes em quadrinhos com ícone e chave (onde aparece, quem participa, pontos por post e opções do post), com um resumo no topo.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cadastro do cliente em etapas: depois de criar a conta, abas animadas pedem nome, e-mail e aniversário, o CPF (conferido na hora) e o endereço com o ponto no mapa. Cada etapa pode ficar para depois.',
+      },
+      {
+        tag: 'novo',
+        text: 'Perfil do cliente mostra "Complete seu cadastro" enquanto faltar CPF ou endereço.',
+      },
+      {
+        tag: 'novo',
+        text: 'PDV: taxa de serviço, frete e desconto em R$ ou %; trocar a unidade mantém o mesmo valor. A conta da mesa já vem com a taxa de serviço do salão e a entrega com a taxa da loja.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'PDV: o CPF na nota abre e fecha num toque; fechado, o número aparece no botão.',
+      },
+    ],
+  },
+  {
     version: '0.312.0',
     date: '2026-12-03',
     title: 'Toques na hora, troca de entrega no checkout e mapa travado',

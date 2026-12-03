@@ -4,7 +4,6 @@ import type { Tx } from '../database/database.service';
 
 /** O que a loja liga e mostra na comunidade (Loja online › Comunidade). */
 export interface CommunitySettings {
-  enabled: boolean;
   whoPosts: 'ordered' | 'account';
   allowVideo: boolean;
   allowComments: boolean;
@@ -19,7 +18,6 @@ export interface CommunitySettings {
 }
 
 export const DEFAULT_COMMUNITY: CommunitySettings = {
-  enabled: false,
   whoPosts: 'ordered',
   allowVideo: true,
   allowComments: true,
@@ -33,24 +31,24 @@ export const DEFAULT_COMMUNITY: CommunitySettings = {
   blockedWords: [],
 };
 
-export const SETTINGS_COLS = `enabled, who_posts AS "whoPosts", allow_video AS "allowVideo",
+export const SETTINGS_COLS = `who_posts AS "whoPosts", allow_video AS "allowVideo",
   allow_comments AS "allowComments", allow_follow AS "allowFollow", show_feed AS "showFeed",
   show_on_item AS "showOnItem", show_watch AS "showWatch", post_points AS "postPoints",
   liked_tags AS "likedTags", disliked_tags AS "dislikedTags", blocked_words AS "blockedWords"`;
 
-/** Ajustes da comunidade (sem linha no banco = os padrões, com a comunidade desligada). */
+/** Ajustes da comunidade (sem linha no banco = os padrões). */
 export async function communitySettingsIn(tx: Tx): Promise<CommunitySettings> {
   const r = await one<CommunitySettings>(tx, `SELECT ${SETTINGS_COLS} FROM community_settings`);
   return r ?? DEFAULT_COMMUNITY;
 }
 
 /**
- * O que o cardápio precisa saber da comunidade (null = desligada). Vai no `GET /store` para o
- * Início, o item e o Assistir já saberem o que mostrar sem outra chamada.
+ * O que o cardápio precisa saber da comunidade. Vai no `GET /store` para o Início, o item e o
+ * Assistir já saberem o que mostrar sem outra chamada. Desde a 0.313 a comunidade faz parte de
+ * todo cardápio online (não há mais como desligar).
  */
 export async function publicCommunityIn(tx: Tx, accountsEnabled: boolean) {
   const s = await communitySettingsIn(tx);
-  if (!s.enabled) return null;
   return {
     whoPosts: s.whoPosts,
     // Postar, curtir, comentar e seguir pedem a conta do cliente.

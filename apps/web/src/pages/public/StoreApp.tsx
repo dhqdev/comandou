@@ -100,6 +100,10 @@ const AccountScreen = lazyPage(
   () => import('./AccountScreens'),
   (m) => m.AccountScreen,
 );
+const SignupStepsScreen = lazyPage(
+  () => import('./SignupSteps'),
+  (m) => m.SignupStepsScreen,
+);
 const ProfileScreen = lazyPage(
   () => import('./AccountScreens'),
   (m) => m.ProfileScreen,
@@ -445,25 +449,25 @@ function Community({ el }: { el: ReactElement }) {
 }
 
 /**
- * Aba da conta: com a comunidade ligada, o perfil no jeito do Instagram com o menu lateral
- * (MeScreen, 0.306); sem ela, os quadrados da conta de sempre.
+ * Aba da conta: no cardápio online, o perfil no jeito do Instagram com o menu lateral (MeScreen,
+ * 0.306); na mesa, os quadrados da conta (sem rede social: o cliente só vai pedir).
  */
 function AccountRoute() {
   const { menu } = useStore();
-  return menu.community && socialHomeOn(menu) ? <MeScreen /> : <AccountScreen />;
+  return socialHomeOn(menu) ? <MeScreen /> : <AccountScreen />;
 }
 
-/** "Meu perfil" (sem @): com a comunidade, é a própria aba da conta. */
+/** "Meu perfil" (sem @): no cardápio online é a própria aba da conta. */
 function MyProfileRoute() {
   const { menu } = useStore();
-  return menu.community && socialHomeOn(menu) ? (
+  return socialHomeOn(menu) ? (
     <Navigate to="/pedir/conta" replace />
   ) : (
     <Community el={<CommunityProfile />} />
   );
 }
 
-/** Início: o novo, no estilo de app, quando a loja ligou; senão o cardápio, como sempre. */
+/** Início: no cardápio online, o Início no estilo de app; na mesa, o cardápio direto. */
 function Home() {
   const { menu } = useStore();
   return socialHomeOn(menu) ? <SocialHome /> : <HomeScreen />;
@@ -528,6 +532,7 @@ function Screens() {
           {/* Os avisos da comunidade e as notificações saíram do cardápio (02/12). */}
           <Route path="atividade" element={<Navigate to="/pedir" replace />} />
           <Route path="conta" element={<AccountRoute />} />
+          <Route path="conta/completar" element={<SignupStepsScreen />} />
           <Route path="conta/dados" element={<ProfileScreen />} />
           <Route path="conta/enderecos" element={<AddressesScreen />} />
           <Route path="conta/senha" element={<PasswordScreen />} />

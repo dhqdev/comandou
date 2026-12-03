@@ -122,8 +122,6 @@ export interface StoreSettings {
   tableAccount: boolean;
   /** Cupons da conta no pedido da mesa (pede o Perfil na mesa). */
   tableCoupons: boolean;
-  /** Início do app no estilo de rede social (o cardápio vai para /pedir/cardapio). */
-  socialHome: boolean;
   /** Recebe pedido agora (botão "aberta" + horário). Só na leitura. */
   openNow?: boolean; /** A página do restaurante (/site) já foi criada. Só na leitura. */
   hasSite?: boolean;

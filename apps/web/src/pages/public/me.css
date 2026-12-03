@@ -563,3 +563,52 @@ span.me-stat,
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
+
+/* Falta CPF ou endereço (0.313): o anel mostra quanto do cadastro já foi. */
+.me-complete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in oklab, var(--cm-brand-600) 30%, var(--cm-border));
+  background: color-mix(in oklab, var(--cm-brand-600) 7%, var(--cm-surface));
+  color: var(--cm-text);
+  text-decoration: none;
+  animation: me-complete-in 480ms var(--cm-spring, ease) both;
+}
+.me-complete:active {
+  transform: scale(0.98);
+}
+.me-complete__ring {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--cm-brand-600);
+  background:
+    radial-gradient(closest-side, var(--cm-surface) 78%, transparent 80%),
+    conic-gradient(var(--cm-brand-600) calc(var(--p) * 360deg), var(--cm-border) 0);
+}
+.me-complete__text {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.me-complete__text small {
+  color: var(--cm-text-muted);
+}
+.me-complete > svg:last-child {
+  flex: none;
+  width: 18px;
+  color: var(--cm-text-subtle);
+}
+@keyframes me-complete-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

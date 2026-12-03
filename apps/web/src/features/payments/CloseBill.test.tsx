@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, act } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, act, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Order } from '../../lib/types';
 
@@ -114,12 +114,28 @@ describe('Fechar conta na janela do pedido', () => {
     expect(screen.getByLabelText('Taxa de serviço')).toBeTruthy();
   });
 
-  it('CPF na nota fica guardado até o cliente pedir', async () => {
+  it('CPF na nota abre e fecha num toque', async () => {
     render(<Bill o={order({})} />);
     await act(async () => {});
-    expect(screen.queryByLabelText('CPF/CNPJ na nota (opcional)')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /CPF na nota/ }));
+    const head = screen.getByRole('button', { name: /CPF na nota/ });
+    expect(head.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(head);
+    expect(head.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByLabelText('CPF/CNPJ na nota (opcional)')).toBeTruthy();
+    fireEvent.click(head);
+    expect(head.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('taxa de serviço, frete e desconto trocam entre R$ e % mantendo o valor', async () => {
+    render(<Bill o={order({ channel: 'delivery', subtotal: '100.00', deliveryFee: '10.00' })} />);
+    await act(async () => {});
+    const freight = screen.getByRole('radiogroup', { name: 'Frete em' });
+    fireEvent.click(within(freight).getByRole('radio', { name: '%' }));
+    expect((screen.getByLabelText('Frete') as HTMLInputElement).value).toBe('10');
+    const fee = screen.getByRole('radiogroup', { name: 'Taxa de serviço em' });
+    fireEvent.change(screen.getByLabelText('Taxa de serviço'), { target: { value: '10' } });
+    fireEvent.click(within(fee).getByRole('radio', { name: 'R$' }));
+    expect((screen.getByLabelText('Taxa de serviço') as HTMLInputElement).value).toBe('10,00');
   });
 
   it('aberta por um botão, "Agora não" fecha a conta', async () => {

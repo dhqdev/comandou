@@ -64,7 +64,7 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   await bulk.getByLabel('Nome da mesa (opcional)').fill(`M${tag}`);
   await bulk.getByRole('radio', { name: 'Redonda' }).click();
   await editor.getByRole('button', { name: 'Criar 1 mesa' }).click();
-  await expect(editor.getByText(`Mesa M${tag}`)).toBeVisible();
+  await expect(editor.getByText(`Mesa M${tag}`, { exact: true })).toBeVisible();
   await shot(page, info.project.name, 'editor-salao');
   await editor.getByRole('button', { name: 'Concluir' }).click();
 

@@ -8,12 +8,14 @@ import type { PublicBanner, PublicMenu } from './store';
 /** Jeito do Início: quem vem ao restaurante (Salão) ou quem pede em casa (Delivery). */
 export type HomeMode = 'salao' | 'delivery';
 
-/** O Início novo vale só no cardápio online com a opção ligada (na mesa, o cardápio abre direto). */
-export const socialHomeOn = (menu: Pick<PublicMenu, 'appearance' | 'table'>) =>
-  !!menu.appearance.socialHome && !menu.table;
+/**
+ * O Início no estilo de rede social é o cardápio online (o único desde a 0.313); na mesa (QR
+ * Code) o cardápio abre direto.
+ */
+export const socialHomeOn = (menu: Pick<PublicMenu, 'table'>) => !menu.table;
 
 /** Onde mora o cardápio: com o Início novo ele vira `/pedir/cardapio`. */
-export const menuPathOf = (menu: Pick<PublicMenu, 'appearance' | 'table'>) =>
+export const menuPathOf = (menu: Pick<PublicMenu, 'table'>) =>
   socialHomeOn(menu) ? '/pedir/cardapio' : '/pedir';
 
 /** Caminho que é o cardápio (para as telas de escolher produto: sacola ao lado, pílula). */

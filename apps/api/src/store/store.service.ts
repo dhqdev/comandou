@@ -89,8 +89,6 @@ export interface StoreSettings {
   tableAccount: boolean;
   /** Cupons da conta no pedido da mesa (com o Perfil na mesa). */
   tableCoupons: boolean;
-  /** Início no estilo de rede social (0.289): `/pedir` vira o início e o cardápio, `/pedir/cardapio`. */
-  socialHome: boolean;
   showPopular: boolean;
   /** Conversa do cliente com a loja no cardápio (no lugar de levar ao WhatsApp). */
   chatEnabled: boolean;
@@ -222,7 +220,7 @@ const SETTINGS_COLS = `enabled, is_open AS "isOpen", auto_accept AS "autoAccept"
   hours_enabled AS "hoursEnabled", hours, pix_enabled AS "pixEnabled",
   pix_key_type AS "pixKeyType", pix_key AS "pixKey", pix_name AS "pixName", pix_city AS "pixCity",
   table_check_location AS "tableCheckLocation", table_self_pickup AS "tableSelfPickup",
-  table_account AS "tableAccount", table_coupons AS "tableCoupons", social_home AS "socialHome"`;
+  table_account AS "tableAccount", table_coupons AS "tableCoupons"`;
 
 const DEFAULTS: StoreSettings = {
   enabled: true,
@@ -247,7 +245,6 @@ const DEFAULTS: StoreSettings = {
   accountsEnabled: true,
   tableAccount: true,
   tableCoupons: true,
-  socialHome: false,
   showPopular: true,
   chatEnabled: true,
   chatGreeting: null,
@@ -293,7 +290,6 @@ const COLUMN: Record<keyof StoreSettings, string> = {
   accountsEnabled: 'accounts_enabled',
   tableAccount: 'table_account',
   tableCoupons: 'table_coupons',
-  socialHome: 'social_home',
   showPopular: 'show_popular',
   chatEnabled: 'chat_enabled',
   chatGreeting: 'chat_greeting',
@@ -981,8 +977,9 @@ export class StoreService {
           accountsEnabled: s.accountsEnabled,
           tableAccount: s.tableAccount,
           tableCoupons: s.tableCoupons,
-          // Início estilo rede social: só no cardápio online (na mesa o cliente já vai pedir).
-          socialHome: !table && s.socialHome,
+          // Início estilo rede social: o único desde a 0.313 no cardápio online (na mesa o cliente
+          // já vai pedir). Continua no JSON para quem ainda está com o app antigo em cache.
+          socialHome: !table,
           // Na mesa não há conversa: quem resolve é o garçom.
           chatEnabled: rules.chat,
         },

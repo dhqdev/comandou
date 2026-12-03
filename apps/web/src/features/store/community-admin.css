@@ -537,3 +537,185 @@
 .cya-new__found button:disabled {
   color: var(--cm-text-subtle);
 }
+
+/* ------------------------------------------------------------ ajustes (0.313) */
+
+/* Cabeçalho: o cardápio é uma rede social (sempre), com o resumo do que está valendo. */
+.cya-hero {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 18px;
+  border-radius: var(--cm-radius-lg, 16px);
+  border: 1px solid color-mix(in oklab, var(--cm-brand-500) 22%, var(--cm-border));
+  background:
+    radial-gradient(
+      120% 160% at 0% 0%,
+      color-mix(in oklab, var(--cm-brand-500) 16%, transparent),
+      transparent 60%
+    ),
+    var(--cm-surface);
+  animation: cya-in 360ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+}
+/* Três "posts" empilhados, como um feed em miniatura. */
+.cya-hero__art {
+  flex: none;
+  position: relative;
+  width: 68px;
+  height: 76px;
+}
+.cya-hero__art span {
+  position: absolute;
+  width: 46px;
+  height: 58px;
+  border-radius: 10px;
+  border: 2px solid var(--cm-surface);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+  animation: cya-card 520ms var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+}
+.cya-hero__art span:nth-child(1) {
+  left: 0;
+  top: 10px;
+  transform: rotate(-10deg);
+  background: linear-gradient(160deg, #fdba74, #f97316);
+}
+.cya-hero__art span:nth-child(2) {
+  left: 11px;
+  top: 4px;
+  background: linear-gradient(160deg, #f9a8d4, #db2777);
+  animation-delay: 70ms;
+}
+.cya-hero__art span:nth-child(3) {
+  left: 22px;
+  top: 0;
+  transform: rotate(9deg);
+  background: linear-gradient(160deg, #a5b4fc, #4f46e5);
+  animation-delay: 140ms;
+}
+.cya-hero__text {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.cya-hero__text strong {
+  font-size: var(--cm-text-lg, 18px);
+  font-weight: 750;
+}
+.cya-hero__text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  line-height: 1.45;
+}
+.cya-hero__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.cya-hero__chips span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.cya-hero__chips span[data-on] {
+  background: var(--cm-success-bg);
+  color: var(--cm-success);
+}
+
+/* Quadros com ícone: o quadro todo liga e desliga. */
+.cya-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 10px;
+}
+.cya-tiles + .cya-tiles,
+.cya-hint + .cya-tiles {
+  margin-top: 10px;
+}
+.cya-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border-radius: var(--cm-radius-md, 12px);
+  border: 1px solid var(--cm-border);
+  background: var(--cm-surface);
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 160ms var(--cm-ease, ease);
+  animation: cya-in 320ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.cya-tile:active {
+  transform: scale(0.985);
+}
+.cya-tile[data-on] {
+  border-color: color-mix(in oklab, var(--cm-brand-500) 40%, var(--cm-border));
+  background: color-mix(in oklab, var(--cm-brand-500) 6%, var(--cm-surface));
+}
+.cya-tile__ic {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.cya-tile__ic svg {
+  width: 20px;
+  height: 20px;
+}
+.cya-tile[data-on] .cya-tile__ic {
+  background: var(--cm-brand-500);
+  color: #fff;
+}
+.cya-tile__text {
+  display: grid;
+  gap: 2px;
+}
+.cya-tile__text strong {
+  font-size: var(--cm-text-md, 15px);
+}
+.cya-tile__text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  line-height: 1.35;
+}
+@keyframes cya-in {
+  from {
+    transform: translateY(8px);
+  }
+}
+@keyframes cya-card {
+  from {
+    transform: translateY(14px) scale(0.8);
+  }
+}
+.cya[data-device='phone'] .cya-hero {
+  padding: 14px;
+  gap: 12px;
+  align-items: flex-start;
+}
+.cya[data-device='phone'] .cya-hero__art {
+  transform: scale(0.8);
+  transform-origin: top left;
+  width: 56px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cya-hero,
+  .cya-hero__art span,
+  .cya-tile {
+    animation: none;
+  }
+}

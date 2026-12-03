@@ -1,6 +1,7 @@
 import { compactCount, postAge } from '@comandou/shared';
 import {
   Ban,
+  Clapperboard,
   Eye,
   EyeOff,
   Flag,
@@ -10,12 +11,23 @@ import {
   PinOff,
   Play,
   Plus,
+  Rss,
   Send,
   Star,
   Trash2,
+  UserPlus,
+  Video,
   X,
 } from 'lucide-react';
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type CSSProperties,
+  type FormEvent,
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   Alert,
   Button,
@@ -35,7 +47,6 @@ import './community-admin.css';
 
 /** Ajustes da comunidade (a API devolve também o que muda o efeito deles). */
 interface Settings {
-  enabled: boolean;
   whoPosts: 'ordered' | 'account';
   allowVideo: boolean;
   allowComments: boolean;
@@ -48,7 +59,6 @@ interface Settings {
   dislikedTags: string[];
   blockedWords: string[];
   accountsEnabled: boolean;
-  socialHome: boolean;
   loyalty: 'points' | 'stamps' | null;
 }
 interface StaffPost {
@@ -178,6 +188,65 @@ function TagEditor({
   );
 }
 
+/** Onde a comunidade aparece no cardápio: cada lugar num quadro com ícone e o liga/desliga. */
+const PLACES: {
+  k: 'showFeed' | 'showOnItem' | 'showWatch';
+  icon: ReactElement;
+  title: string;
+  hint: string;
+}[] = [
+  {
+    k: 'showFeed',
+    icon: <Rss />,
+    title: 'Feed no Início',
+    hint: 'Posts da loja e dos clientes, com os destacados no topo.',
+  },
+  {
+    k: 'showOnItem',
+    icon: <Star />,
+    title: 'Fotos e opinião no item',
+    hint: 'Nota, o que mais gostam, comentários e as fotos dos clientes.',
+  },
+  {
+    k: 'showWatch',
+    icon: <Clapperboard />,
+    title: 'Assistir',
+    hint: 'A categoria em tela cheia, como stories.',
+  },
+];
+
+/** O que os clientes podem fazer: cada um com o seu ícone. */
+const ACTIONS: {
+  k: 'allowVideo' | 'allowComments' | 'allowFollow';
+  icon: ReactElement;
+  title: string;
+  hint: string;
+}[] = [
+  {
+    k: 'allowVideo',
+    icon: <Video />,
+    title: 'Vídeos de até 30 s',
+    hint: 'Além das fotos. O celular confere o tempo antes de enviar.',
+  },
+  {
+    k: 'allowComments',
+    icon: <MessageCircle />,
+    title: 'Comentários',
+    hint: 'Clientes comentam e respondem; a casa responde como a loja.',
+  },
+  {
+    k: 'allowFollow',
+    icon: <UserPlus />,
+    title: 'Seguir',
+    hint: 'Clientes seguem uns aos outros.',
+  },
+];
+
+/**
+ * Ajustes da comunidade (revistos na 0.313: o cardápio no estilo de rede social é o único, então
+ * não há mais "ligar a comunidade"). A loja escolhe onde ela aparece, quem participa, quanto um
+ * post rende e as opções do post.
+ */
 function SettingsTab({ canManage }: { canManage: boolean }) {
   const toast = useToast();
   const [s, setS] = useState<Settings | null>(null);
@@ -198,9 +267,9 @@ function SettingsTab({ canManage }: { canManage: boolean }) {
     setS(next);
     setBusy(true);
     try {
-      const { accountsEnabled, socialHome, loyalty, ...body } = next;
+      const { accountsEnabled, loyalty, ...body } = next;
       const r = await api<Settings>('/community/settings', { method: 'PUT', json: body });
-      setS({ ...r, accountsEnabled, socialHome: next.enabled ? true : socialHome, loyalty });
+      setS({ ...r, accountsEnabled, loyalty });
       toast('Salvo', 'success');
     } catch (e) {
       setS(s);
@@ -209,61 +278,71 @@ function SettingsTab({ canManage }: { canManage: boolean }) {
       setBusy(false);
     }
   };
-  const toggle = (k: keyof Settings, label: string, hint: string, off?: boolean) => (
-    <label className="os-toggle os-toggle--lead">
-      <span>
-        <strong>{label}</strong>
-        <small>{hint}</small>
+  /** Quadro com ícone, nome, explicação e o interruptor (o quadro todo liga e desliga). */
+  const tile = (
+    o: { k: keyof Settings; icon: ReactElement; title: string; hint: string },
+    i: number,
+  ) => (
+    <label
+      key={o.k}
+      className="cya-tile"
+      data-on={s[o.k] ? '' : undefined}
+      style={{ '--i': i } as CSSProperties}
+    >
+      <span className="cya-tile__ic" aria-hidden>
+        {o.icon}
+      </span>
+      <span className="cya-tile__text">
+        <strong>{o.title}</strong>
+        <small>{o.hint}</small>
       </span>
       <span className="switch">
         <input
           type="checkbox"
-          checked={!!s[k]}
-          disabled={!canManage || busy || off}
-          onChange={(e) => void save({ [k]: e.target.checked })}
+          checked={!!s[o.k]}
+          disabled={!canManage || busy}
+          onChange={(e) => void save({ [o.k]: e.target.checked })}
         />
         <span className="switch__track" aria-hidden />
       </span>
     </label>
   );
   const pts = Math.max(0, Math.min(1000, Math.round(Number(points) || 0)));
+  const shown = PLACES.filter((p) => s[p.k]).length;
   return (
-    <div className="os-stack">
-      <Card title="Comunidade no cardápio">
-        {toggle(
-          'enabled',
-          'Clientes postam fotos e vídeos do que pediram',
-          'Liga o feed no Início, as fotos dos clientes no item e o Assistir. Os posts saem na hora; aqui você esconde, destaca e responde.',
-        )}
-        {s.enabled && !s.accountsEnabled && (
-          <Alert tone="warning">
-            As contas de cliente estão desligadas em Funcionamento: o pessoal vê os posts, mas
-            ninguém consegue postar, curtir ou comentar.
-          </Alert>
-        )}
-      </Card>
+    <div className="os-stack cya-settings">
+      <section className="cya-hero" aria-label="Cardápio no estilo rede social">
+        <span className="cya-hero__art" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </span>
+        <span className="cya-hero__text">
+          <strong>Seu cardápio é uma rede social</strong>
+          <small>
+            O cliente abre num Início com o feed: posts da loja, fotos de quem pediu, curtidas e
+            comentários. O cardápio fica no botão do meio. Aqui você ajusta o que aparece e quem
+            participa.
+          </small>
+          <span className="cya-hero__chips">
+            <span data-on={shown > 0 || undefined}>
+              {shown === 3 ? 'Aparece em tudo' : `Aparece em ${shown} de 3 lugares`}
+            </span>
+            <span data-on={s.accountsEnabled || undefined}>
+              {s.accountsEnabled ? 'Clientes participam' : 'Só leitura (contas desligadas)'}
+            </span>
+          </span>
+        </span>
+      </section>
+      {!s.accountsEnabled && (
+        <Alert tone="warning">
+          As contas de cliente estão desligadas em Funcionamento: o pessoal vê os posts, mas ninguém
+          consegue postar, curtir ou comentar.
+        </Alert>
+      )}
 
       <Card title="Onde aparece">
-        <div className="os-toggles os-toggles--lead">
-          {toggle(
-            'showFeed',
-            'Feed no Início',
-            'Os posts mais novos, com os destacados no topo.',
-            !s.enabled,
-          )}
-          {toggle(
-            'showOnItem',
-            'Fotos e opinião no item',
-            'Nota, o que mais e menos gostam e as fotos dos clientes.',
-            !s.enabled,
-          )}
-          {toggle(
-            'showWatch',
-            'Assistir',
-            'A categoria em tela cheia, com as fotos da casa e dos clientes.',
-            !s.enabled,
-          )}
-        </div>
+        <div className="cya-tiles">{PLACES.map(tile)}</div>
       </Card>
 
       <Card title="Quem participa">
@@ -278,29 +357,10 @@ function SettingsTab({ canManage }: { canManage: boolean }) {
         />
         <p className="cm-hint cya-hint">
           {s.whoPosts === 'ordered'
-            ? 'Recomendado: o post mostra o selo "Pediu aqui" e todo mundo sabe que a foto é de verdade.'
+            ? 'Recomendado: o post ganha o selo "Pediu aqui" e todo mundo sabe que a foto é de verdade.'
             : 'Qualquer pessoa com conta posta, mesmo sem ter pedido.'}
         </p>
-        <div className="os-toggles os-toggles--lead">
-          {toggle(
-            'allowVideo',
-            'Vídeos de até 30 segundos',
-            'Além das fotos. O aparelho confere o tempo antes de enviar.',
-            !s.enabled,
-          )}
-          {toggle(
-            'allowComments',
-            'Comentários',
-            'Clientes comentam e respondem; a casa responde como a loja.',
-            !s.enabled,
-          )}
-          {toggle(
-            'allowFollow',
-            'Seguir',
-            'Clientes seguem uns aos outros e veem a aba Seguindo.',
-            !s.enabled,
-          )}
-        </div>
+        <div className="cya-tiles">{ACTIONS.map(tile)}</div>
       </Card>
 
       <Card title="Pontos por post">
@@ -343,22 +403,15 @@ function SettingsTab({ canManage }: { canManage: boolean }) {
       <Card title="Opções do post">
         <TagEditor
           label="O que mais gostou"
-          hint="O cliente marca até 6 ao postar; viram as barras de elogio no item."
+          hint="O cliente marca ao postar; viram as barras de elogio no item."
           value={s.likedTags}
           max={16}
           disabled={!canManage}
           onChange={(v) => v.length && void save({ likedTags: v })}
         />
-        {/* O que menos gostou: o cliente escreve, em vez de botões (03/12). */}
-        <div className="cya-tags">
-          <div className="cya-tags__head">
-            <strong>O que menos gostou</strong>
-            <small>
-              O cliente escreve com as próprias palavras (opcional, até 200 letras). Aparece no
-              post, e as palavras bloqueadas valem aqui também.
-            </small>
-          </div>
-        </div>
+        <p className="cm-hint cya-hint">
+          O que menos gostou o cliente escreve com as próprias palavras (opcional).
+        </p>
         <TagEditor
           label="Palavras bloqueadas"
           hint="Post, comentário ou perfil com elas não sai (vale sem acento e sem maiúscula)."
