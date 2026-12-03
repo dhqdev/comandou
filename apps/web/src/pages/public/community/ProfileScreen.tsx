@@ -1,5 +1,5 @@
 import { COMMUNITY_LIMITS, compactCount, normalizeHandle } from '@comandou/shared';
-import { Bookmark, ChevronLeft, Grid3x3, Lock, Plus, Send } from 'lucide-react';
+import { AtSign, Bookmark, ChevronLeft, Grid3x3, Lock, Plus, Search, Send } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Button, Modal, TextField, useToast } from '../../../design-system';
@@ -205,8 +205,9 @@ export function ProfileScreen() {
   const handle = param ?? mine?.profile?.handle ?? null;
   const [view, setView] = useState<C.ProfileView | null>(null);
   const [missing, setMissing] = useState(false);
-  const [tab, setTab] = useState<'posts' | 'saved'>('posts');
+  const [tab, setTab] = useState<'posts' | 'saved' | 'tagged'>('posts');
   const [saved, setSaved] = useState<C.Post[] | null>(null);
+  const [tagged, setTagged] = useState<C.Post[] | null>(null);
   const [list, setList] = useState<'followers' | 'following' | null>(null);
   const [edit, setEdit] = useState(false);
   const [more, setMore] = useState(false);
@@ -226,8 +227,20 @@ export function ProfileScreen() {
   useEffect(() => {
     setView(null);
     setTab('posts');
+    setTagged(null);
     load();
   }, [load]);
+  // Marcações (0.316): posts em que a pessoa foi marcada com @ na legenda.
+  useEffect(() => {
+    if (tab !== 'tagged' || tagged || !handle) return;
+    C.tagged(handle).then(
+      (r) => {
+        C.remember(r.posts);
+        setTagged(r.posts);
+      },
+      () => setTagged([]),
+    );
+  }, [tab, tagged, handle]);
   useEffect(() => {
     if (tab !== 'saved' || saved) return;
     C.saved().then(
@@ -272,6 +285,14 @@ export function ProfileScreen() {
         <ChevronLeft size={22} />
       </button>
       <strong>{handle ? `@${handle}` : 'Seu perfil'}</strong>
+      <button
+        type="button"
+        className="cy-iconbtn cy-topbar__end"
+        aria-label="Buscar pessoas"
+        onClick={() => go(navigate, '/pedir/pessoas', 'push')}
+      >
+        <Search size={20} />
+      </button>
     </div>
   );
 
@@ -339,7 +360,7 @@ export function ProfileScreen() {
     );
 
   const p = view.profile;
-  const posts = tab === 'saved' ? saved : view.posts;
+  const posts = tab === 'saved' ? saved : tab === 'tagged' ? tagged : view.posts;
   return (
     <div className="cy-page" data-layout={layout}>
       {top}
@@ -385,16 +406,24 @@ export function ProfileScreen() {
           </div>
         )}
 
-        {p.mine && (
-          <div className="cy-tabs" role="tablist" aria-label="O que mostrar">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'posts'}
-              onClick={() => setTab('posts')}
-            >
-              <Grid3x3 size={16} aria-hidden /> Posts
-            </button>
+        <div className="cy-tabs" role="tablist" aria-label="O que mostrar">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'posts'}
+            onClick={() => setTab('posts')}
+          >
+            <Grid3x3 size={16} aria-hidden /> Posts
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'tagged'}
+            onClick={() => setTab('tagged')}
+          >
+            <AtSign size={16} aria-hidden /> Marcações
+          </button>
+          {p.mine && (
             <button
               type="button"
               role="tab"
@@ -403,8 +432,8 @@ export function ProfileScreen() {
             >
               <Bookmark size={16} aria-hidden /> Salvos
             </button>
-          </div>
-        )}
+          )}
+        </div>
         {posts === null ? (
           <div className="cy-grid">
             {Array.from({ length: 6 }, (_, i) => (
@@ -416,12 +445,18 @@ export function ProfileScreen() {
             <strong>
               {tab === 'saved'
                 ? 'Nada salvo ainda'
-                : p.mine
-                  ? 'Você ainda não postou'
-                  : `${p.name} ainda não postou`}
+                : tab === 'tagged'
+                  ? p.mine
+                    ? 'Ninguém marcou você ainda'
+                    : `Ninguém marcou ${p.name} ainda`
+                  : p.mine
+                    ? 'Você ainda não postou'
+                    : `${p.name} ainda não postou`}
             </strong>
             {tab === 'saved' ? (
               <span>Toque no marcador de um post para guardar aqui.</span>
+            ) : tab === 'tagged' ? (
+              <span>Quando alguém escrever @{p.handle} num post, ele aparece aqui.</span>
             ) : (
               p.mine && (
                 <button

@@ -1,5 +1,6 @@
 import { compactCount, scheduleText } from '@comandou/shared';
 import {
+  AtSign,
   Bookmark,
   CalendarDays,
   ChevronRight,
@@ -75,8 +76,9 @@ function MyProfile({ me }: { me: CustomerAccount }) {
   const mine = useMine(true);
   const handle = mine?.profile?.handle ?? null;
   const [view, setView] = useState<C.ProfileView | null>(null);
-  const [tab, setTab] = useState<'posts' | 'saved'>('posts');
+  const [tab, setTab] = useState<'posts' | 'saved' | 'tagged'>('posts');
   const [saved, setSaved] = useState<C.Post[] | null>(null);
+  const [tagged, setTagged] = useState<C.Post[] | null>(null);
   const [list, setList] = useState<'followers' | 'following' | null>(null);
   const [edit, setEdit] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -108,10 +110,23 @@ function MyProfile({ me }: { me: CustomerAccount }) {
       () => setSaved([]),
     );
   }, [tab, saved]);
+  // Marcações (0.316): posts em que me marcaram com @.
+  useEffect(() => {
+    if (tab !== 'tagged' || tagged) return;
+    if (!handle) return setTagged([]);
+    C.tagged(handle).then(
+      (r) => {
+        C.remember(r.posts);
+        setTagged(r.posts);
+      },
+      () => setTagged([]),
+    );
+  }, [tab, tagged, handle]);
 
   const p = view?.profile;
   const first = me.name.trim().split(/\s+/)[0];
-  const posts = tab === 'saved' ? saved : (view?.posts ?? (handle ? null : []));
+  const posts =
+    tab === 'saved' ? saved : tab === 'tagged' ? tagged : (view?.posts ?? (handle ? null : []));
   const balance = loyalty?.account?.balance ?? null;
   const home = useStore().account?.addresses.find((a) => a.isDefault);
 
@@ -325,6 +340,14 @@ function MyProfile({ me }: { me: CustomerAccount }) {
         <button
           type="button"
           role="tab"
+          aria-selected={tab === 'tagged'}
+          onClick={() => setTab('tagged')}
+        >
+          <AtSign size={18} aria-hidden /> Marcações
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={tab === 'saved'}
           onClick={() => setTab('saved')}
         >
@@ -340,9 +363,24 @@ function MyProfile({ me }: { me: CustomerAccount }) {
       ) : posts.length === 0 ? (
         <div className="me-empty">
           <span className="me-empty__ring" aria-hidden>
-            {tab === 'saved' ? <Bookmark size={30} /> : <Grid3x3 size={30} />}
+            {tab === 'saved' ? (
+              <Bookmark size={30} />
+            ) : tab === 'tagged' ? (
+              <AtSign size={30} />
+            ) : (
+              <Grid3x3 size={30} />
+            )}
           </span>
-          <strong>{tab === 'saved' ? 'Nada salvo ainda' : 'Mostre o que você pediu'}</strong>
+          <strong>
+            {tab === 'saved'
+              ? 'Nada salvo ainda'
+              : tab === 'tagged'
+                ? 'Ninguém marcou você ainda'
+                : 'Mostre o que você pediu'}
+          </strong>
+          {tab === 'tagged' && handle && (
+            <span>Quando alguém escrever @{handle} num post, ele aparece aqui.</span>
+          )}
           {tab === 'posts' && community?.postPoints ? (
             <span>Ganhe {community.postPoints} pts por post</span>
           ) : null}

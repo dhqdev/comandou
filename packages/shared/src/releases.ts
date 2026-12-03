@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.316.0',
+    date: '2026-12-03',
+    title: 'Post ligado ao pedido, busca de pessoas e marcações com @',
+    summary:
+      'O convite "Como foi o pedido?" aparece uma vez por pedido e o post sai ligado a ele, com o número do pedido à vista. No cardápio dá para buscar pessoas, abrir o perfil com os posts delas e marcar alguém com @ na legenda e nos comentários.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Convite do pedido: aparece uma vez por pedido (o mais novo já entregue). O X fecha de vez, em qualquer aparelho, e postar também tira o convite.',
+      },
+      {
+        tag: 'novo',
+        text: 'Um post por pedido: o post mostra "pedido #N" e, aberto, o cartão do pedido. Quem postou toca e abre o pedido. Na hora de postar, escolha o pedido do post ou "Sem pedido".',
+      },
+      {
+        tag: 'novo',
+        text: 'Buscar pessoas: bolinha "Pessoas" no Início (e a lupa no perfil). Procura pelo @ ou pelo nome, sem acento, com o botão Seguir.',
+      },
+      {
+        tag: 'novo',
+        text: 'Marcar com @: ao digitar @ na legenda ou no comentário aparecem as pessoas para escolher. O @ vira link para o perfil, e o post aparece na nova aba Marcações de quem foi marcado.',
+      },
+    ],
+  },
+  {
     version: '0.315.1',
     date: '2026-12-03',
     title: 'Comentários abrem certos no iPhone',

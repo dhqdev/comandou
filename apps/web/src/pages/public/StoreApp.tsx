@@ -162,6 +162,11 @@ const PublishScreen = lazyPage(
   () => import('./community/PublishScreen'),
   (m) => m.PublishScreen,
 );
+// Buscar pessoas da comunidade (0.316).
+const PeopleScreen = lazyPage(
+  () => import('./community/PeopleScreen'),
+  (m) => m.PeopleScreen,
+);
 // Perfil da loja com os itens do cardápio como posts (03/12).
 const StoreProfileScreen = lazyPage(
   () => import('./community/MenuPosts'),
@@ -173,6 +178,7 @@ const COMMUNITY_SCREENS = [
   CommunityProfile,
   WatchScreen,
   PublishScreen,
+  PeopleScreen,
   MeScreen,
 ];
 const LATER_SCREENS = [
@@ -466,6 +472,7 @@ function Screens() {
           <Route path="perfil/:handle" element={<Community el={<CommunityProfile />} />} />
           <Route path="assistir/:categoryId" element={<Community el={<WatchScreen />} />} />
           <Route path="publicar" element={<Community el={<PublishScreen />} />} />
+          <Route path="pessoas" element={<Community el={<PeopleScreen />} />} />
           {/* Os avisos da comunidade e as notificações saíram do cardápio (02/12). */}
           <Route path="atividade" element={<Navigate to="/pedir" replace />} />
           <Route path="conta" element={<MeScreen />} />

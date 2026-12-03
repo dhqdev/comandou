@@ -169,6 +169,11 @@ const PUBLIC_TENANT_ROUTES = [
   'GET /api/v1/store/community/activity',
   'POST /api/v1/store/community/activity/seen',
   'GET /api/v1/store/community/postable',
+  // 0.316: fechar o convite (só pedido do próprio cliente), buscar pessoas (texto até 40,
+  // curinga do LIKE escapado) e a aba Marcações de um perfil.
+  'POST /api/v1/store/community/postable/:orderId/skip',
+  'GET /api/v1/store/community/people',
+  'GET /api/v1/store/community/profiles/:handle/tagged',
   'GET /api/v1/store/community/products/:id',
   'GET /api/v1/store/community/watch/:categoryId',
   'GET /api/v1/store/community/profiles/:handle',

@@ -227,12 +227,22 @@ describe('postar', () => {
     await pub(http.post('/api/v1/store/community/posts'), ana)
       .send({ media: [{ imageId: anaImage }] })
       .expect(422);
-    // Segundo post do mesmo pedido: sai, mas sem pontos.
+    // O post mostra o pedido: o número para todos, o id só para o autor (0.316).
+    expect(r.post.order).toEqual({ number: o.body.number, id: postable.orders[0].id });
+    const seen = (await pub(http.get(`/api/v1/store/community/posts/${r.post.id}`)).expect(200))
+      .body.post;
+    expect(seen.order).toEqual({ number: o.body.number, id: null });
+    // Um post por pedido (0.316): o pedido sai da lista e o segundo post dele é recusado.
+    const after = (await pub(http.get('/api/v1/store/community/postable'), ana).expect(200)).body;
+    expect(after.orders.map((x: { id: string }) => x.id)).not.toContain(postable.orders[0].id);
     const second = await photo(ana);
+    await pub(http.post('/api/v1/store/community/posts'), ana)
+      .send({ orderId: postable.orders[0].id, media: [{ imageId: second }] })
+      .expect(409);
+    // Sem pedido marcado: sai, mas sem pontos.
     const again = (
       await pub(http.post('/api/v1/store/community/posts'), ana)
         .send({
-          orderId: postable.orders[0].id,
           media: [{ imageId: second }],
           // O que menos gostou escrito pelo cliente (03/12): vai como está, sem as marcações.
           disliked: ['Demorou'],
@@ -424,6 +434,89 @@ describe('curtir, comentar, seguir e os avisos', () => {
   });
 });
 
+describe('convite do pedido, busca de pessoas e @ (0.316)', () => {
+  it('o convite é do pedido mais novo já concluído; fechar ou postar tira ele de vez', async () => {
+    const caio = await signup('Caio Prado', '(11) 97777-0316');
+    const num = (await order(caio)).body.number;
+    // Pedido ainda em preparo: sem convite.
+    let p = (await pub(http.get('/api/v1/store/community/postable'), caio).expect(200)).body;
+    expect(p.prompt).toBeNull();
+    const o = p.orders.find((x: { number: number }) => x.number === num) as { id: string };
+    for (const to of ['new', 'ready'])
+      await as(http.post(`/api/v1/orders/${o.id}/status`))
+        .send({ to })
+        .expect(201);
+    const done = await as(http.post(`/api/v1/orders/${o.id}/status`)).send({
+      to: 'completed',
+      receivable: true,
+      reason: 'Paga na retirada',
+    });
+    expect(done.status).toBe(201);
+    p = (await pub(http.get('/api/v1/store/community/postable'), caio).expect(200)).body;
+    expect(p.prompt).toBe(o.id);
+    // Fechar o convite: não volta. Pedido de outra pessoa não dá para fechar.
+    await pub(http.post(`/api/v1/store/community/postable/${o.id}/skip`), bia).expect(404);
+    await pub(http.post(`/api/v1/store/community/postable/${o.id}/skip`), caio).expect(201);
+    await pub(http.post(`/api/v1/store/community/postable/${o.id}/skip`), caio).expect(201);
+    p = (await pub(http.get('/api/v1/store/community/postable'), caio).expect(200)).body;
+    expect(p.prompt).toBeNull();
+    // Mas o pedido ainda dá para postar pela tela de publicar.
+    expect(p.orders.map((x: { id: string }) => x.id)).toContain(o.id);
+  });
+
+  it('busca pessoas pelo @ ou pelo nome, sem acento', async () => {
+    const byHandle = (await pub(http.get('/api/v1/store/community/people?q=@ana')).expect(200))
+      .body;
+    expect(byHandle[0]).toMatchObject({ handle: anaHandle, mine: false });
+    expect(byHandle[0].posts).toBeGreaterThan(0);
+    const byName = (
+      await pub(http.get('/api/v1/store/community/people?q=NOGUEIRA'), bia).expect(200)
+    ).body;
+    expect(byName).toEqual([expect.objectContaining({ handle: 'bia.nogueira', mine: true })]);
+    // Curinga do LIKE é texto comum.
+    expect((await pub(http.get('/api/v1/store/community/people?q=%25')).expect(200)).body).toEqual(
+      [],
+    );
+    // Sem texto: quem mais posta.
+    const all = (await pub(http.get('/api/v1/store/community/people')).expect(200)).body;
+    expect(all.length).toBeGreaterThan(0);
+  });
+
+  it('@ no comentário e na legenda avisa quem foi marcado (o próprio autor e quem não existe, não)', async () => {
+    await pub(http.post(`/api/v1/store/community/posts/${anaPost}/comments`), ana)
+      .send({ body: 'Olha isso @bia.nogueira e @ninguem.aqui, beijo @ana.lima' })
+      .expect(201);
+    const act = (await pub(http.get('/api/v1/store/community/activity'), bia).expect(200)).body;
+    const m = act.items.filter((a: { kind: string }) => a.kind === 'mention');
+    expect(m).toHaveLength(1);
+    expect(m[0]).toMatchObject({ postId: anaPost, actor: { handle: anaHandle } });
+    expect(m[0].text).toContain('@bia.nogueira');
+    const mine = (await pub(http.get('/api/v1/store/community/activity'), ana).expect(200)).body;
+    expect(mine.items.some((a: { kind: string }) => a.kind === 'mention')).toBe(false);
+    // Marcada na legenda: o post aparece na aba Marcações do perfil dela.
+    const pic = await photo(ana);
+    const tagged = (
+      await pub(http.post('/api/v1/store/community/posts'), ana)
+        .send({ media: [{ imageId: pic }], caption: 'Dividi com a @Bia.Nogueira.' })
+        .expect(201)
+    ).body.post;
+    const tab = (
+      await pub(http.get('/api/v1/store/community/profiles/bia.nogueira/tagged')).expect(200)
+    ).body;
+    expect(tab.posts.map((x: { id: string }) => x.id)).toEqual([tagged.id]);
+    expect(
+      (await pub(http.get(`/api/v1/store/community/profiles/${anaHandle}/tagged`)).expect(200)).body
+        .posts,
+    ).toEqual([]);
+    // Apagar o post leva a marcação junto.
+    await pub(http.delete(`/api/v1/store/community/posts/${tagged.id}`), ana).expect(200);
+    expect(
+      (await pub(http.get('/api/v1/store/community/profiles/bia.nogueira/tagged')).expect(200)).body
+        .posts,
+    ).toEqual([]);
+  });
+});
+
 describe('moderação da loja', () => {
   it('denúncia vai para a lista; esconder tira do cardápio e o autor ainda vê', async () => {
     await pub(http.post(`/api/v1/store/community/posts/${anaPost}/report`), ana)
@@ -526,7 +619,13 @@ describe('apagar e LGPD', () => {
     ).body;
     expect(e.comunidade.perfil).toMatchObject({ arroba: 'ana.lima', nome: 'Ana Lima' });
     expect(e.comunidade.posts).toHaveLength(3);
-    expect(e.comunidade.comentarios).toEqual([expect.objectContaining({ texto: 'Valeu!' })]);
+    expect(e.comunidade.comentarios).toHaveLength(2);
+    expect(e.comunidade.comentarios).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ texto: 'Valeu!' }),
+        expect.objectContaining({ texto: expect.stringContaining('@bia.nogueira') }),
+      ]),
+    );
   });
 
   it('apagar o post leva a foto junto; sair da comunidade leva o perfil', async () => {

@@ -34,6 +34,7 @@ import { useStore } from '../context';
 import { Photo } from '../ui';
 import * as C from './api';
 import { CommentsSheet } from './Comments';
+import { MentionText } from './mentions';
 import { go, mediaName, tap } from './motion';
 
 // ---------------------------------------------------------------- avatar
@@ -347,6 +348,13 @@ export function PostMeta({ post }: { post: C.Post }) {
       {post.ordered && post.channel && (
         <>
           {CHANNEL_TEXT[post.channel] ?? 'pediu aqui'}
+          <i aria-hidden>·</i>
+        </>
+      )}
+      {/* Pedido ligado ao post (0.316): um post por pedido, com o número à vista. */}
+      {post.order && (
+        <>
+          <span className="cy-meta__order">pedido #{post.order.number}</span>
           <i aria-hidden>·</i>
         </>
       )}
@@ -769,7 +777,7 @@ export function PostCard({ post: initial, eager }: { post: C.Post; eager?: boole
           <Link to={authorLink(post.author)} className="cy-caption__who">
             {post.author.name}
           </Link>{' '}
-          {post.caption}
+          <MentionText text={post.caption} />
         </p>
       )}
       <Opinions post={post} />

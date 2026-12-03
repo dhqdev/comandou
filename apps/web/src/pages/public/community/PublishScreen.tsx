@@ -4,6 +4,7 @@ import {
   Check,
   ChevronLeft,
   Globe,
+  Receipt,
   Play,
   Search,
   Star,
@@ -18,6 +19,7 @@ import { shrinkImage } from '../../../lib/media';
 import { useStore } from '../context';
 import { Photo } from '../ui';
 import * as C from './api';
+import { useMentionPicker } from './mentions';
 import { back, go } from './motion';
 import { refreshMine, useMine, useNeedAccount } from './parts';
 
@@ -161,6 +163,8 @@ export function PublishScreen() {
   const [done, setDone] = useState<{ post: C.Post; points: number } | null>(null);
   const [picker, setPicker] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const captionRef = useRef<HTMLTextAreaElement>(null);
+  const at = useMentionPicker(caption, setCaption, captionRef, 'below');
 
   useEffect(() => {
     if (!account?.customer) return;
@@ -425,6 +429,59 @@ export function PublishScreen() {
           />
         </section>
 
+        {!!postable?.orders.length && (
+          <section className="cy-publish__sec">
+            <h2>
+              Pedido do post <span>· um post por pedido</span>
+            </h2>
+            <div className="cy-ordpicks" role="radiogroup" aria-label="Pedido do post">
+              {postable.orders.slice(0, 6).map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={orderId === o.id}
+                  className="cy-ordpick"
+                  onClick={() => {
+                    if (orderId === o.id) return;
+                    setOrderId(o.id);
+                    setItems(o.items.slice(0, 1).map((i) => i.id));
+                  }}
+                >
+                  <span className="cy-ordpick__icon" aria-hidden>
+                    <Receipt size={16} />
+                  </span>
+                  <span className="cy-ordpick__text">
+                    <strong>Pedido #{o.number}</strong>
+                    <small>
+                      {new Date(o.createdAt).toLocaleDateString('pt-BR', {
+                        day: '2-digit',
+                        month: 'short',
+                      })}{' '}
+                      · {o.items.length} {o.items.length === 1 ? 'item' : 'itens'}
+                    </small>
+                  </span>
+                  {o.points > 0 && <span className="cy-ordpick__pts">+{o.points} pts</span>}
+                  {orderId === o.id && <Check size={16} strokeWidth={2.6} aria-hidden />}
+                </button>
+              ))}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!orderId}
+                className="cy-ordpick cy-ordpick--none"
+                onClick={() => setOrderId(null)}
+              >
+                <span className="cy-ordpick__text">
+                  <strong>Sem pedido</strong>
+                  <small>Sem o selo de quem pediu e sem pontos</small>
+                </span>
+                {!orderId && <Check size={16} strokeWidth={2.6} aria-hidden />}
+              </button>
+            </div>
+          </section>
+        )}
+
         <section className="cy-publish__sec">
           <h2>
             O que aparece no post
@@ -544,12 +601,15 @@ export function PublishScreen() {
         <label className="cy-publish__caption">
           <span>Legenda</span>
           <textarea
+            ref={captionRef}
             rows={3}
             maxLength={COMMUNITY_LIMITS.caption}
             value={caption}
-            placeholder="Conte como foi…"
+            placeholder="Conte como foi… use @ para marcar alguém"
             onChange={(e) => setCaption(e.target.value)}
+            onKeyDown={(e) => void at.onKeyDown(e)}
           />
+          {at.picker}
           <small>
             {caption.length}/{COMMUNITY_LIMITS.caption}
           </small>

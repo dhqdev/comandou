@@ -36,6 +36,8 @@ export interface Post {
   author: Author;
   media: PostMedia[];
   items: { id: string; name: string }[];
+  /** Pedido ligado ao post (0.316): o número para todos; o id só para o autor abrir. */
+  order?: { number: number; id: string | null } | null;
   likes: number;
   comments: number;
   likedByMe: boolean;
@@ -90,7 +92,7 @@ export interface MyCommunity {
   reason: 'login' | 'order' | 'blocked' | null;
 }
 export interface ActivityItem {
-  kind: 'like' | 'comment' | 'reply' | 'house' | 'follow' | 'points';
+  kind: 'like' | 'comment' | 'reply' | 'house' | 'follow' | 'points' | 'mention';
   at: string;
   actor: { handle: string; name: string; avatar: CustomerAvatar; following: boolean } | null;
   postId: string | null;
@@ -114,6 +116,8 @@ export interface ProductCommunity {
 }
 export interface Postable {
   points: number;
+  /** Pedido do convite "Como foi o pedido?" do Início (um convite por pedido; 0.316). */
+  prompt?: string | null;
   orders: {
     id: string;
     number: number;
@@ -129,6 +133,10 @@ export interface FollowPerson {
   avatar: CustomerAvatar;
   followedByMe: boolean;
   mine: boolean;
+}
+/** Pessoa na busca e nas sugestões do @ (0.316). */
+export interface PersonResult extends FollowPerson {
+  posts: number;
 }
 export interface Trending {
   items: { productId: string; posts: number; rating: number | null }[];
@@ -219,6 +227,13 @@ export const activity = () =>
   api<{ items: ActivityItem[]; seenAt: string | null }>(`${BASE}/activity`);
 export const markSeen = () => api(`${BASE}/activity/seen`, { method: 'POST' });
 export const postable = () => api<Postable>(`${BASE}/postable`);
+/** Fechou o convite do pedido: ele não volta (nem em outro aparelho). */
+export const skipPrompt = (orderId: string) =>
+  api(`${BASE}/postable/${orderId}/skip`, { method: 'POST' });
+export const people = (q: string) =>
+  api<PersonResult[]>(`${BASE}/people?q=${encodeURIComponent(q.slice(0, 40))}`);
+export const tagged = (handle: string) =>
+  api<{ posts: Post[] }>(`${BASE}/profiles/${encodeURIComponent(handle)}/tagged`);
 
 export const like = (id: string, liked: boolean) =>
   api<{ liked: boolean; likes: number }>(`${BASE}/posts/${id}/like`, {

@@ -15,6 +15,7 @@ import { Modal, useToast } from '../../../design-system';
 import { useStore } from '../context';
 import { Photo } from '../ui';
 import * as C from './api';
+import { MentionText, useMentionPicker } from './mentions';
 import { go, tap } from './motion';
 import { Avatar, useMine, useNeedAccount } from './parts';
 
@@ -68,7 +69,9 @@ export function CommentRow({
           {c.house && <span className="cy-cm__house">Resposta da casa</span>}
           <time dateTime={c.createdAt}>{postAge(c.createdAt)}</time>
         </p>
-        <p className="cy-cm__text">{c.body}</p>
+        <p className="cy-cm__text">
+          <MentionText text={c.body} />
+        </p>
         <div className="cy-cm__tools">
           {menu.community?.interact && (
             <button type="button" onClick={onReply}>
@@ -243,6 +246,7 @@ export function CommentCompose({
   const mine = useMine(!!account?.customer);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const at = useMentionPicker(draft, setDraft, input, 'above');
   async function send(e: FormEvent) {
     e.preventDefault();
     const text = draft.trim();
@@ -264,6 +268,7 @@ export function CommentCompose({
   }
   return (
     <form className="cy-compose" onSubmit={send}>
+      {at.picker}
       {replyTo && (
         <p className="cy-compose__reply">
           Respondendo a {replyTo.house ? menu.restaurant.name : replyTo.author?.name}
@@ -281,12 +286,15 @@ export function CommentCompose({
             rows={1}
             maxLength={COMMUNITY_LIMITS.comment}
             value={draft}
-            placeholder={account?.customer ? 'Comente algo…' : 'Entre na sua conta para comentar'}
+            placeholder={
+              account?.customer ? 'Comente ou marque com @…' : 'Entre na sua conta para comentar'
+            }
             onFocus={() => {
               if (!account?.customer) need();
             }}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
+              if (at.onKeyDown(e)) return;
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 e.currentTarget.form?.requestSubmit();

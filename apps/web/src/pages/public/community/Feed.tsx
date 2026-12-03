@@ -1,5 +1,5 @@
 import { compactCount } from '@comandou/shared';
-import { ChevronRight, Plus, Star } from 'lucide-react';
+import { ChevronRight, Plus, Search, Star, X } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useStore } from '../context';
@@ -67,6 +67,19 @@ export function CategoryStories() {
           <span className="cy-story__label">Seu post</span>
         </button>
       )}
+      {/* Buscar pessoas da comunidade e ver os posts delas (0.316). */}
+      <button
+        type="button"
+        className="cy-story cy-story--find"
+        onClick={() => go(navigate, '/pedir/pessoas', 'push')}
+      >
+        <span className="cy-story__ring" data-seen>
+          <span className="cy-story__find" aria-hidden>
+            <Search size={26} strokeWidth={2.2} />
+          </span>
+        </span>
+        <span className="cy-story__label">Pessoas</span>
+      </button>
       {cats.map((s, i) => (
         <button
           key={s.id}
@@ -98,19 +111,26 @@ export function CategoryStories() {
   );
 }
 
-/** Convite para postar o último pedido (com os pontos que rende). */
+/**
+ * Convite para postar o pedido (0.316, pedido do David: "tem que aparecer uma vez por pedido e
+ * vincular o pedido na postagem"). Vale para o pedido mais novo já entregue que ainda não virou
+ * post; o X fecha de vez (a API lembra, em qualquer aparelho) e postar também tira. O post já
+ * sai ligado ao pedido.
+ */
 function PublishPrompt() {
   const { account, menu } = useStore();
   const navigate = useNavigate();
   const [p, setP] = useState<C.Postable | null>(null);
+  const [gone, setGone] = useState<string | null>(null);
   const logged = !!account?.customer;
   useEffect(() => {
     if (!logged || !menu.community?.interact) return;
     C.postable().then(setP, () => setP(null));
   }, [logged, menu.community?.interact]);
-  const o = p?.orders.find((x) => x.points > 0) ?? null;
-  if (!o) return null;
+  const o = (p?.prompt && p.orders.find((x) => x.id === p.prompt)) || null;
+  if (!o || gone === o.id) return null;
   const it = o.items[0];
+  const media = menu.community?.allowVideo ? 'uma foto ou vídeo' : 'uma foto';
   return (
     <div className="cy-prompt">
       {it?.imageUrl ? (
@@ -121,7 +141,7 @@ function PublishPrompt() {
       <span className="cy-prompt__text">
         <strong>Como foi o pedido #{o.number}?</strong>
         <small>
-          Poste uma foto{menu.community?.allowVideo ? ' ou vídeo' : ''} e ganhe {o.points} pts
+          {o.points > 0 ? `Poste ${media} e ganhe ${o.points} pts` : `Poste ${media} do pedido`}
         </small>
       </span>
       <button
@@ -130,6 +150,17 @@ function PublishPrompt() {
         onClick={() => go(navigate, `/pedir/publicar?pedido=${o.id}`, 'up')}
       >
         Postar
+      </button>
+      <button
+        type="button"
+        className="cy-prompt__x"
+        aria-label={`Não postar sobre o pedido #${o.number}`}
+        onClick={() => {
+          setGone(o.id);
+          void C.skipPrompt(o.id).catch(() => undefined);
+        }}
+      >
+        <X size={16} strokeWidth={2.4} />
       </button>
     </div>
   );

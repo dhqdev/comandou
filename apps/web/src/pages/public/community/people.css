@@ -1,0 +1,373 @@
+/* Comunidade (0.316): convite de um post por pedido, pedido no post, @ e busca de pessoas. */
+
+/* Convite do pedido: o X fecha de vez. */
+.cy-prompt__x {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cm-text-subtle);
+  cursor: pointer;
+}
+.cy-prompt__x:active {
+  background: var(--cm-surface-sunken);
+}
+
+/* "pedido #18649" na linha de cima do post. */
+.cy-meta__order {
+  font-variant-numeric: tabular-nums;
+}
+
+/* @fulano no texto: link para o perfil. */
+.cy-at {
+  color: var(--cm-brand-600);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cy-at:hover {
+  text-decoration: underline;
+}
+:root[data-theme='dark'] .cy-at {
+  color: var(--cm-brand-400, var(--cm-brand-500));
+}
+
+/* Sugestões do @: lista de pessoas acima do campo de comentar ou abaixo da legenda. */
+.cy-atanchor {
+  position: relative;
+  height: 0;
+}
+.cy-atpick {
+  z-index: 6;
+  display: grid;
+  gap: 2px;
+  max-height: min(264px, 40dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-lg);
+  animation: cy-atpick-in 180ms var(--cm-ease, ease-out) both;
+}
+.cy-atpick[data-place='above'] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+}
+.cy-atpick[data-place='below'] {
+  margin-top: 8px;
+}
+@keyframes cy-atpick-in {
+  from {
+    transform: translateY(6px) scale(0.98);
+  }
+}
+.cy-atpick__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cy-atpick__row[aria-selected='true'],
+.cy-atpick__row:hover {
+  background: var(--cm-surface-sunken);
+}
+.cy-atpick__text {
+  min-width: 0;
+  display: grid;
+}
+.cy-atpick__text strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--cm-text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cy-atpick__text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs, 12px);
+}
+.cy-atpick__badge {
+  flex: none;
+  color: var(--cm-brand-500);
+}
+
+/* Pedido ligado ao post, no post aberto. */
+.cy-order {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  text-decoration: none;
+}
+a.cy-order:active {
+  transform: scale(0.99);
+}
+.cy-order__icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--cm-brand-500) 12%, var(--cm-surface));
+  color: var(--cm-brand-600);
+}
+.cy-order__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.cy-order__text strong {
+  font-size: var(--cm-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.cy-order__text small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs, 12px);
+}
+.cy-order__text small svg {
+  color: var(--cm-brand-500);
+}
+.cy-order__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  color: var(--cm-brand-600);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+}
+
+/* Publicar: escolher o pedido do post. */
+.cy-ordpicks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.cy-ordpick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--cm-spring-snappy-dur, 200ms) var(--cm-spring-snappy, ease-out),
+    border-color 160ms,
+    background-color 160ms;
+}
+.cy-ordpick:active {
+  transform: scale(0.97);
+}
+.cy-ordpick[aria-checked='true'] {
+  border-color: var(--cm-brand-500);
+  background: color-mix(in oklab, var(--cm-brand-500) 8%, var(--cm-surface));
+}
+.cy-ordpick > svg {
+  flex: none;
+  color: var(--cm-brand-600);
+}
+.cy-ordpick__icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+}
+.cy-ordpick[aria-checked='true'] .cy-ordpick__icon {
+  background: color-mix(in oklab, var(--cm-brand-500) 14%, var(--cm-surface));
+  color: var(--cm-brand-600);
+}
+.cy-ordpick__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.cy-ordpick__text strong {
+  font-size: var(--cm-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.cy-ordpick__text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs, 12px);
+}
+.cy-ordpick__pts {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cm-success, #16a34a) 14%, var(--cm-surface));
+  color: var(--cm-success, #15803d);
+  font-size: var(--cm-text-xs, 12px);
+  font-weight: 700;
+}
+.cy-ordpick--none .cy-ordpick__text strong {
+  font-weight: 600;
+}
+
+/* Buscar pessoas (/pedir/pessoas). */
+.cy-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+}
+.cy-search {
+  min-width: 0;
+}
+.cy-search:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--cm-brand-500) 45%, transparent);
+}
+.cy-search input:focus,
+.cy-search input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+.cy-search input::-webkit-search-cancel-button,
+.cy-search input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.cy-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  font-size: 16px;
+}
+.cy-search button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cm-border);
+  color: var(--cm-text);
+  cursor: pointer;
+}
+.cy-people {
+  width: min(640px, 100%);
+  margin: 0 auto;
+  padding: 0 16px 24px;
+}
+.cy-people__label {
+  margin: 18px 0 6px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+}
+.cy-people__list {
+  display: grid;
+}
+.cy-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+  animation: cy-person-in 260ms var(--cm-ease, ease-out) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+@keyframes cy-person-in {
+  from {
+    transform: translateY(8px);
+  }
+}
+.cy-person__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cy-person__text {
+  min-width: 0;
+  display: grid;
+}
+.cy-person__text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cy-person__text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cy-people .cy-empty {
+  padding-top: 48px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cy-atpick,
+  .cy-person {
+    animation: none;
+  }
+}
+
+/* Lupa no canto direito do topo do perfil. */
+.cy-topbar__end {
+  margin-left: auto;
+}
+
+/* Bolinha "Pessoas" nos stories do Início: abre a busca de pessoas. */
+.cy-story__find {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--cm-brand-500) 12%, var(--cm-surface));
+  color: var(--cm-brand-600);
+}

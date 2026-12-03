@@ -1,12 +1,13 @@
-import { ChevronLeft, EyeOff, Plus } from 'lucide-react';
+import { BadgeCheck, ChevronLeft, ChevronRight, EyeOff, Plus, Receipt } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { brl } from '../../../lib/money';
 import { useStore } from '../context';
 import { useLayout } from '../sections';
 import { Photo } from '../ui';
 import * as C from './api';
 import { CommentCompose, CommentThreads, scrollToComment } from './Comments';
+import { MentionText } from './mentions';
 import { back, mediaName } from './motion';
 import {
   MediaView,
@@ -211,7 +212,12 @@ function PostView({
         </p>
       )}
       <div ref={list} className="cy-postpage__scroll">
-        {post.caption && <p className="cy-caption cy-caption--full">{post.caption}</p>}
+        {post.caption && (
+          <p className="cy-caption cy-caption--full">
+            <MentionText text={post.caption} />
+          </p>
+        )}
+        <OrderLink post={post} />
         <Opinions post={post} />
         <TaggedItems post={post} />
         {layout === 'desktop' && (
@@ -272,5 +278,37 @@ function PostView({
         {details}
       </div>
     </div>
+  );
+}
+
+/**
+ * Pedido ligado ao post (0.316, pedido do David: "vincular o pedido na postagem"): número do
+ * pedido com o selo de quem pediu aqui. O autor toca e abre o pedido; para os outros é só o selo.
+ */
+function OrderLink({ post }: { post: C.Post }) {
+  const o = post.order;
+  if (!o) return null;
+  const body = (
+    <>
+      <span className="cy-order__icon" aria-hidden>
+        <Receipt size={18} />
+      </span>
+      <span className="cy-order__text">
+        <strong>Pedido #{o.number}</strong>
+        <small>
+          <BadgeCheck size={13} aria-hidden /> Post de quem pediu aqui
+        </small>
+      </span>
+    </>
+  );
+  return o.id ? (
+    <Link className="cy-order" to={`/pedir/pedidos/${o.id}`}>
+      {body}
+      <span className="cy-order__go">
+        Ver pedido <ChevronRight size={16} aria-hidden />
+      </span>
+    </Link>
+  ) : (
+    <div className="cy-order">{body}</div>
   );
 }

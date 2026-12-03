@@ -39,6 +39,22 @@ export const COMMUNITY_VIDEOS_QUOTA = 2 * 1024 * 1024 * 1024;
 const AUTO_HIDE_REPORTS = 5;
 /** Pedido que ainda vale para postar (selo "Pediu aqui" e pontos). */
 const POSTABLE_DAYS = 60;
+/** Convite "Como foi o pedido?" no Início: só para pedidos destes últimos dias. */
+const PROMPT_DAYS = 7;
+/** Marcações com @ num texto (as primeiras; o resto fica só como texto). */
+const MENTIONS_MAX = 10;
+const MENTION_RE = /(^|[^a-z0-9._@])@([a-z0-9._]{3,24})/gi;
+
+/** @fulano escritos no texto (minúsculos, sem repetir). */
+export function mentionedHandles(text: string | null | undefined) {
+  if (!text) return [];
+  const out = new Set<string>();
+  for (const m of text.matchAll(MENTION_RE)) {
+    out.add(m[2]!.toLowerCase().replace(/\.+$/, ''));
+    if (out.size >= MENTIONS_MAX) break;
+  }
+  return [...out].filter((h) => h.length >= 3);
+}
 const PAGE = 12;
 
 export interface Author {
@@ -72,6 +88,8 @@ export interface PublicPost {
   author: Author;
   media: PostMedia[];
   items: { id: string; name: string }[];
+  /** Pedido ligado ao post (0.316): número para todos; o id só para o autor abrir o pedido. */
+  order: { number: number; id: string | null } | null;
   likes: number;
   comments: number;
   likedByMe: boolean;
@@ -87,6 +105,8 @@ interface PostRow {
   disliked: string[];
   channel: string | null;
   ordered: boolean;
+  orderId: string | null;
+  orderNumber: number | null;
   pinned: boolean;
   hidden: boolean;
   authorId: string | null;
@@ -110,7 +130,8 @@ interface PostRow {
 
 /** Colunas de um post (com `me` = id do cliente olhando, ou NULL). */
 const POST_COLS = (me: string) => `p.id, p.created_at AS "createdAt", p.caption, p.rating,
-  p.liked, p.disliked, p.channel, p.order_id IS NOT NULL AS ordered,
+  p.liked, p.disliked, p.channel, p.order_id IS NOT NULL AS ordered, p.order_id AS "orderId",
+  (SELECT o.number FROM orders o WHERE o.id = p.order_id) AS "orderNumber",
   p.pinned_at IS NOT NULL AS pinned, p.hidden_at IS NOT NULL AS hidden,
   p.customer_id AS "authorId", p.staff_user_id IS NOT NULL AS "byStore",
   COALESCE(pr.handle, '') AS handle,
@@ -168,6 +189,10 @@ function present(r: PostRow, me: string | null): PublicPost {
       durationMs: m.durationMs,
     })),
     items: r.items,
+    order:
+      r.orderNumber != null
+        ? { number: r.orderNumber, id: !!me && me === r.authorId ? r.orderId : null }
+        : null,
     likes: r.likes,
     comments: r.comments,
     likedByMe: r.likedByMe,
@@ -692,6 +717,31 @@ export class CommunityService {
     });
   }
 
+  /** Posts em que o perfil foi marcado com @ na legenda (aba "Marcações", 0.316). */
+  async tagged(tenantId: string, me: Customer | null, rawHandle: string) {
+    const handle = normalizeHandle(rawHandle);
+    if (!handle) throw new NotFoundException('Perfil não encontrado');
+    return this.db.withTenant({ tenantId }, async (tx) => {
+      await this.openIn(tx);
+      const target = await one<{ id: string }>(
+        tx,
+        `SELECT customer_id AS id FROM community_profiles WHERE handle = $1 AND blocked_at IS NULL`,
+        [handle],
+      );
+      if (!target) throw new NotFoundException('Perfil não encontrado');
+      const posts = await this.postsIn(
+        tx,
+        me?.id ?? null,
+        `${VISIBLE} AND EXISTS (SELECT 1 FROM community_mentions mn
+                       WHERE mn.post_id = p.id AND mn.comment_id IS NULL AND mn.customer_id = $2)`,
+        [target.id],
+        undefined,
+        48,
+      );
+      return { posts };
+    });
+  }
+
   /** Quem segue / quem é seguido por um perfil. */
   async follows(
     tenantId: string,
@@ -792,7 +842,7 @@ export class CommunityService {
   /** Avisos do cliente: curtidas, comentários, respostas, seguidores e os pontos ganhos. */
   private async activityIn(tx: Tx, me: string) {
     const rows = await q<{
-      kind: 'like' | 'comment' | 'reply' | 'house' | 'follow' | 'points';
+      kind: 'like' | 'comment' | 'reply' | 'house' | 'follow' | 'points' | 'mention';
       at: Date;
       actor: string | null;
       postId: string | null;
@@ -818,6 +868,12 @@ export class CommunityService {
          UNION ALL
          SELECT 'follow', f.created_at, f.follower_id, NULL, NULL
            FROM community_follows f WHERE f.followee_id = $1
+         UNION ALL
+         SELECT 'mention', mn.created_at, mn.actor_id, mn.post_id,
+                COALESCE((SELECT cm.body FROM community_comments cm
+                           WHERE cm.id = mn.comment_id AND cm.hidden_at IS NULL), p.caption)
+           FROM community_mentions mn JOIN community_posts p ON p.id = mn.post_id
+          WHERE mn.customer_id = $1 AND p.hidden_at IS NULL
          UNION ALL
          SELECT 'points', p.created_at, NULL, p.id, p.points::text
            FROM community_posts p WHERE p.customer_id = $1 AND p.points > 0
@@ -925,6 +981,91 @@ export class CommunityService {
     });
   }
 
+  /** Grava quem foi marcado com @ no texto (perfis que existem, sem o próprio autor). */
+  private async mentionIn(
+    tx: Tx,
+    tenantId: string,
+    actorId: string,
+    text: string | null,
+    postId: string,
+    commentId: string | null,
+  ) {
+    const handles = mentionedHandles(text);
+    if (!handles.length) return;
+    await q(
+      tx,
+      `INSERT INTO community_mentions (tenant_id, post_id, comment_id, customer_id, actor_id)
+       SELECT $1, $2, $3, pr.customer_id, $4 FROM community_profiles pr
+        WHERE pr.handle = ANY($5::text[]) AND pr.blocked_at IS NULL AND pr.customer_id <> $4`,
+      [tenantId, postId, commentId, actorId, handles],
+    );
+  }
+
+  /**
+   * Buscar pessoas da comunidade pelo @ ou pelo nome (0.316). Sem texto: quem mais posta. Serve à
+   * tela de busca e às sugestões ao digitar @ na legenda e no comentário.
+   */
+  async people(tenantId: string, me: Customer | null, raw: string) {
+    const term = raw
+      .trim()
+      .replace(/^@+/, '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .slice(0, 30);
+    const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    return this.db.withTenant({ tenantId }, async (tx) => {
+      await this.openIn(tx);
+      const rows = await q<{
+        customerId: string;
+        handle: string;
+        name: string;
+        avatar: string | null;
+        posts: number;
+        followedByMe: boolean;
+      }>(
+        tx,
+        `SELECT pr.customer_id AS "customerId", pr.handle, pr.display_name AS name, c.avatar,
+                (SELECT count(*)::int FROM community_posts p
+                  WHERE p.customer_id = pr.customer_id AND p.hidden_at IS NULL) AS posts,
+                EXISTS (SELECT 1 FROM community_follows f
+                         WHERE f.follower_id = $1::uuid AND f.followee_id = pr.customer_id) AS "followedByMe"
+           FROM community_profiles pr JOIN customers c ON c.id = pr.customer_id
+          WHERE pr.blocked_at IS NULL
+            AND ($2 = '' OR pr.handle LIKE $3
+                 OR translate(lower(pr.display_name), 'áàâãäéèêëíìîïóòôõöúùûüç',
+                              'aaaaaeeeeiiiiooooouuuuc') LIKE $3)
+          ORDER BY (pr.handle = $2) DESC, (pr.handle LIKE $4) DESC, posts DESC, pr.handle
+          LIMIT 20`,
+        [me?.id ?? null, term, like, `${term}%`],
+      );
+      return rows.map(({ customerId, avatar, ...r }) => ({
+        ...r,
+        avatar: avatarOf(customerId, avatar),
+        mine: !!me && me.id === customerId,
+      }));
+    });
+  }
+
+  /** Fechou o convite "Como foi o pedido?": ele não volta para este pedido. */
+  async skipPrompt(tenantId: string, me: Customer | null, orderId: string) {
+    if (!me) throw new UnauthorizedException('Entre na sua conta');
+    await this.db.withTenant({ tenantId }, async (tx) => {
+      await this.openIn(tx);
+      const o = await one(tx, `SELECT 1 FROM orders WHERE id = $1 AND customer_id = $2`, [
+        orderId,
+        me.id,
+      ]);
+      if (!o) throw new NotFoundException('Pedido não encontrado');
+      await q(
+        tx,
+        `INSERT INTO community_prompt_skips (tenant_id, customer_id, order_id)
+         VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`,
+        [tenantId, me.id, orderId],
+      );
+    });
+  }
+
   /** Pedidos do cliente que dão para marcar num post (selo "Pediu aqui" e os pontos). */
   async postable(tenantId: string, me: Customer | null) {
     if (!me) throw new UnauthorizedException('Entre na sua conta');
@@ -937,9 +1078,14 @@ export class CommunityService {
         createdAt: Date;
         items: { id: string; name: string; imageId: string | null }[];
         rewarded: boolean;
+        done: boolean;
+        skipped: boolean;
       }>(
         tx,
         `SELECT o.id, o.number, o.channel, o.created_at AS "createdAt",
+                o.status = 'completed' AS done,
+                EXISTS (SELECT 1 FROM community_prompt_skips k
+                         WHERE k.customer_id = $1 AND k.order_id = o.id) AS skipped,
                 (SELECT json_agg(DISTINCT jsonb_build_object('id', x.id, 'name', x.name, 'imageId', x.image_id))
                    FROM order_items i JOIN products x ON x.id = i.product_id
                   WHERE i.order_id = o.id AND x.active) AS items,
@@ -948,22 +1094,32 @@ export class CommunityService {
            FROM orders o
           WHERE o.customer_id = $1 AND o.status <> 'cancelled'
             AND o.created_at > now() - make_interval(days => ${POSTABLE_DAYS})
+            -- Um post por pedido (0.316): pedido que já virou post sai da lista.
+            AND NOT EXISTS (SELECT 1 FROM community_posts p WHERE p.order_id = o.id)
           ORDER BY o.created_at DESC LIMIT 8`,
         [me.id, POST_POINTS_NOTE],
       );
       const points = await this.pointsOfferIn(tx, s);
+      const list = orders.filter((o) => o.items?.length);
+      // Convite do Início: o pedido mais novo já entregue (ou fechado), dos últimos dias, que
+      // ainda não virou post nem teve o convite fechado. Um convite por pedido.
+      const invite = list.find(
+        (o) =>
+          o.done &&
+          !o.skipped &&
+          Date.now() - new Date(o.createdAt).getTime() < PROMPT_DAYS * 86_400_000,
+      );
       return {
         points,
-        orders: orders
-          .filter((o) => o.items?.length)
-          .map((o) => ({
-            id: o.id,
-            number: o.number,
-            channel: o.channel,
-            createdAt: new Date(o.createdAt).toISOString(),
-            items: o.items.map((i) => ({ id: i.id, name: i.name, imageUrl: mediaUrl(i.imageId) })),
-            points: o.rewarded ? 0 : points,
-          })),
+        prompt: invite?.id ?? null,
+        orders: list.map((o) => ({
+          id: o.id,
+          number: o.number,
+          channel: o.channel,
+          createdAt: new Date(o.createdAt).toISOString(),
+          items: o.items.map((i) => ({ id: i.id, name: i.name, imageUrl: mediaUrl(i.imageId) })),
+          points: o.rewarded ? 0 : points,
+        })),
       };
     });
   }
@@ -1136,6 +1292,12 @@ export class CommunityService {
           [input.orderId, meId],
         );
         if (!o) throw new UnprocessableEntityException('Este pedido não pode ser marcado no post');
+        // Um post por pedido (0.316). A trava segura dois envios ao mesmo tempo.
+        await q(tx, `SELECT pg_advisory_xact_lock(hashtext('community-order-post:' || $1))`, [
+          o.id,
+        ]);
+        if (await one(tx, `SELECT 1 FROM community_posts WHERE order_id = $1`, [o.id]))
+          throw new ConflictException('Você já postou sobre este pedido');
         orderId = o.id;
         channel = o.channel;
       }
@@ -1210,6 +1372,7 @@ export class CommunityService {
           }
         }
       }
+      await this.mentionIn(tx, tenantId, meId, caption, post!.id, null);
       const [full] = await this.postsIn(tx, meId, `p.id = $2`, [post!.id]);
       return { post: full!, points };
     });
@@ -1369,6 +1532,7 @@ export class CommunityService {
          VALUES ($1,$2,$3,$4,$5) RETURNING id`,
         [tenantId, postId, me!.id, parent, text],
       );
+      await this.mentionIn(tx, tenantId, me!.id, text, postId, c!.id);
       const list = await this.commentsIn(tx, me!.id, postId);
       return { comment: list.find((x) => x.id === c!.id)!, count: list.length };
     });

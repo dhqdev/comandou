@@ -177,6 +177,31 @@ export class StoreCommunityController {
     return this.community.postable(t.id, await this.me(t, req));
   }
 
+  /** Fechou o convite "Como foi o pedido?" (0.316): ele não volta para este pedido. */
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  @Post('postable/:orderId/skip')
+  async skipPrompt(
+    @Param('orderId', new ParseUUIDPipe()) orderId: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @Req() req: Request,
+  ) {
+    await this.community.skipPrompt(t.id, await this.me(t, req), orderId);
+    return { ok: true };
+  }
+
+  /** Buscar pessoas pelo @ ou pelo nome (0.316): tela de busca e sugestões do @. */
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 90 } })
+  @Get('people')
+  async people(
+    @Query('q', new ZodPipe(z.string().max(40).optional())) q: string | undefined,
+    @CurrentTenant() t: ResolvedTenant,
+    @Req() req: Request,
+  ) {
+    return this.community.people(t.id, await this.me(t, req), q ?? '');
+  }
+
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 120 } })
   @Get('products/:id')
@@ -220,6 +245,17 @@ export class StoreCommunityController {
     @Req() req: Request,
   ) {
     return this.community.profilePosts(t.id, await this.me(t, req), handle, cursor);
+  }
+
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 120 } })
+  @Get('profiles/:handle/tagged')
+  async tagged(
+    @Param('handle', new ZodPipe(Handle)) handle: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @Req() req: Request,
+  ) {
+    return this.community.tagged(t.id, await this.me(t, req), handle);
   }
 
   @Public()
