@@ -154,16 +154,19 @@ function ChatButton() {
   );
 }
 
-/** Recarrega a cada 15 s e quando a tela volta a aparecer (o app do motoboy não usa tempo real). */
-export function usePolling(load: () => Promise<unknown>) {
+/**
+ * Recarrega de tempos em tempos (15 s; o link sem login, que não tem tempo real, a cada 5 s) e
+ * quando a tela volta a aparecer. Com a tela escondida, não busca.
+ */
+export function usePolling(load: () => Promise<unknown>, ms = 15_000) {
   useEffect(() => {
     void load();
-    const id = setInterval(load, 15_000);
+    const id = setInterval(() => document.visibilityState !== 'hidden' && void load(), ms);
     const onVisible = () => document.visibilityState === 'visible' && void load();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearInterval(id);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [load]);
+  }, [load, ms]);
 }

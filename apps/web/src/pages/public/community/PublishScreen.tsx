@@ -155,7 +155,7 @@ export function PublishScreen() {
   );
   const [rating, setRating] = useState(0);
   const [liked, setLiked] = useState<string[]>([]);
-  const [disliked, setDisliked] = useState<string[]>([]);
+  const [disliked, setDisliked] = useState('');
   const [caption, setCaption] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ post: C.Post; points: number } | null>(null);
@@ -273,7 +273,8 @@ export function PublishScreen() {
         })),
         rating: rating || null,
         liked,
-        disliked,
+        disliked: [],
+        dislikedText: disliked.trim() || null,
         caption: caption.trim() || null,
       });
       C.prependPost(r.post);
@@ -525,28 +526,20 @@ export function PublishScreen() {
             </div>
           </section>
         )}
-        {c.dislikedTags.length > 0 && (
-          <section className="cy-publish__sec">
-            <h2>
-              <ThumbsDown size={15} aria-hidden className="cy-ops__bad" /> O que menos gostou{' '}
-              <span>· opcional</span>
-            </h2>
-            <div className="cy-chips">
-              {c.dislikedTags.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className="cy-chip-btn cy-chip-btn--bad"
-                  aria-pressed={disliked.includes(t)}
-                  onClick={() => toggle(disliked, setDisliked, t)}
-                >
-                  {disliked.includes(t) && <Check size={14} strokeWidth={2.6} aria-hidden />}
-                  {t}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
+        {/* O que menos gostou: com as palavras do cliente, em vez de botões (03/12). */}
+        <label className="cy-publish__caption cy-publish__bad">
+          <span>
+            <ThumbsDown size={15} aria-hidden className="cy-ops__bad" /> O que menos gostou{' '}
+            <small>· opcional</small>
+          </span>
+          <textarea
+            rows={2}
+            maxLength={COMMUNITY_LIMITS.dislikedText}
+            value={disliked}
+            placeholder="Conte o que poderia ser melhor…"
+            onChange={(e) => setDisliked(e.target.value)}
+          />
+        </label>
 
         <label className="cy-publish__caption">
           <span>Legenda</span>

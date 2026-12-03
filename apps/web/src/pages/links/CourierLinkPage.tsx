@@ -41,7 +41,8 @@ export function CourierLinkPage() {
       if (err.status === 404 || err.status === 403) setData(null);
     }
   }, [base]);
-  usePolling(load);
+  // Link sem login: sem tempo real, então busca a cada 5 s com a tela aberta.
+  usePolling(load, 5_000);
 
   // Corrida nova atribuída ao motoboy toca o som de chamada.
   useArrivalSound(

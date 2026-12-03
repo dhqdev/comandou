@@ -139,7 +139,10 @@ export function DriverPanel({
   }, [data]);
   useEffect(() => {
     void loadAvailable();
-    const id = setInterval(loadAvailable, live ? 20_000 : 8_000);
+    const id = setInterval(
+      () => document.visibilityState !== 'hidden' && void loadAvailable(),
+      live ? 20_000 : 5_000,
+    );
     const onVisible = () => document.visibilityState === 'visible' && void loadAvailable();
     document.addEventListener('visibilitychange', onVisible);
     return () => {

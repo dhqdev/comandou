@@ -1264,3 +1264,12 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
 
 - Finalizar pedido (`CartScreen` + `checkout.css`): sem abas Entrega/Retirada (a escolha é do "Como você vai pedir?"). Topo = `.ck-hero[data-mode]` (ícone, tempo e `PhotoStack` dos itens). Cartões `.ck-card` numerados por `counter(ck)`, entrando em sequência; pagamento em `.ck-pays` (quadradinhos com ícone e visto). `.checkout` usa `minmax(0, 1fr)`. iPad em pé (700–899px): rodapé em 2 colunas; ≥900px mostra `.ck-sumitems`.
 - Avaliação de item = comentário (`community/ItemComments.tsx`): `useItemReviews` (cache por item), `ReviewComment` (linha `cy-cm` com `ic-stars` ao lado do nome e "Pediu este item"), `ReviewCompose` (5 estrelas em cima do `cy-compose`; sem nota, `ic-shake`), `ItemCommentsSheet` (Modal `cy-cmsheet`, nota média no topo) e `ItemCommentsPreview` (o mais curtido + "Ver os N comentários", busca só com o post perto da tela). A tela do item usa a mesma linha.
+
+### Toques, fotos e folhas no cardápio (0.310)
+
+- Troca de tela com View Transition (`community/motion.ts › go`): toque durante a animação encerra a transição (`skipTransition`) e é repetido no elemento embaixo do dedo (`replayTap`). Nunca deixar um toque se perder.
+- Toque na foto que abre algo abre na hora; toque duplo só em post de cliente (curtir). O post do item (`MenuPostCard`) não espera.
+- Folha (`Modal`) aberta de dentro de um cartão do feed vai por `createPortal(…, document.body)`: dentro do `article` animado, o post de baixo desenhava por cima no iPhone.
+- Fotos: cartão 320/640, foto grande `w={1080}` (`?w=1080`, migração 0143), original só no zoom. `eager` ganha `fetchPriority="high"`.
+- Finalizar pedido: `.ck-hero__strip` com os itens (`.ck-hi`: foto 76px, quantidade, preço); endereço `.ck-addr` com os campos num painel (`--cm-surface-sunken`) e número + bairro na mesma linha no celular.
+- "O que menos gostou" do post é texto livre (`dislikedText`, até 200); só as marcações da loja viram barras no item.

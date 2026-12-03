@@ -233,10 +233,17 @@ describe('postar', () => {
     const second = await photo(ana);
     const again = (
       await pub(http.post('/api/v1/store/community/posts'), ana)
-        .send({ orderId: postable.orders[0].id, media: [{ imageId: second }] })
+        .send({
+          orderId: postable.orders[0].id,
+          media: [{ imageId: second }],
+          // O que menos gostou escrito pelo cliente (03/12): vai como está, sem as marcações.
+          disliked: ['Demorou'],
+          dislikedText: '  Veio   sem o molho extra  ',
+        })
         .expect(201)
     ).body;
     expect(again.points).toBe(0);
+    expect(again.post.disliked).toEqual(['Veio sem o molho extra']);
     const history = (await pub(http.get('/api/v1/store/loyalty'), ana).expect(200)).body.account
       .history as { kind: string; points: number }[];
     expect(history.filter((h) => h.kind === 'bonus')).toEqual([
@@ -393,6 +400,11 @@ describe('curtir, comentar, seguir e os avisos', () => {
       .expect(200);
     await pub(http.post(`/api/v1/store/community/posts/${anaPost}/comments`), bia)
       .send({ body: 'Que LIXO' })
+      .expect(422);
+    // O "menos gostou" escrito pelo cliente também passa pelas palavras bloqueadas.
+    const pic = await photo(ana);
+    await pub(http.post('/api/v1/store/community/posts'), ana)
+      .send({ media: [{ imageId: pic }], dislikedText: 'veio um lixo' })
       .expect(422);
     await as(http.put('/api/v1/community/settings')).send(settings()).expect(200);
     await pub(http.put('/api/v1/store/community/me'), ana)

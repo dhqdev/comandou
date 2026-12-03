@@ -134,8 +134,10 @@ export function MediaView({
   fit?: 'cover' | 'contain';
 }) {
   const thumb = sizedMedia(m.imageUrl, 640) ?? m.imageUrl;
+  // Post aberto: a versão de 1080 px (leve e nítida); a original de até 1600 px não precisa.
+  const big = sizedMedia(m.imageUrl, 1080) ?? m.imageUrl;
   const [ready, setReady] = useState(() => seen.has(thumb));
-  const [fullReady, setFullReady] = useState(() => !!full && seen.has(m.imageUrl));
+  const [fullReady, setFullReady] = useState(() => !!full && seen.has(big));
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [visible, setVisible] = useState(false);
@@ -181,17 +183,17 @@ export function MediaView({
           setReady(true);
         }}
       />
-      {full && thumb !== m.imageUrl && (
+      {full && thumb !== big && (
         <img
           className="cy-media__full"
-          src={m.imageUrl}
+          src={big}
           alt=""
           aria-hidden
           decoding="async"
           draggable={false}
           data-ready={fullReady || undefined}
           onLoad={() => {
-            seen.add(m.imageUrl);
+            seen.add(big);
             setFullReady(true);
           }}
         />
@@ -377,8 +379,7 @@ export function Opinions({ post }: { post: C.Post }) {
         <p>
           <ThumbsDown size={15} aria-hidden className="cy-ops__bad" />
           <span>
-            <span className="cy-ops__label">Menos gostou:</span>{' '}
-            {post.disliked.join(', ').toLowerCase()}
+            <span className="cy-ops__label">Menos gostou:</span> {post.disliked.join(', ')}
           </span>
         </p>
       )}

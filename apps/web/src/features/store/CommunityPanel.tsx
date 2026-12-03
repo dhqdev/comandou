@@ -349,14 +349,16 @@ function SettingsTab({ canManage }: { canManage: boolean }) {
           disabled={!canManage}
           onChange={(v) => v.length && void save({ likedTags: v })}
         />
-        <TagEditor
-          label="O que menos gostou"
-          hint="Opcional para o cliente; mostra o que dá para melhorar."
-          value={s.dislikedTags}
-          max={16}
-          disabled={!canManage}
-          onChange={(v) => void save({ dislikedTags: v })}
-        />
+        {/* O que menos gostou: o cliente escreve, em vez de botões (03/12). */}
+        <div className="cya-tags">
+          <div className="cya-tags__head">
+            <strong>O que menos gostou</strong>
+            <small>
+              O cliente escreve com as próprias palavras (opcional, até 200 letras). Aparece no
+              post, e as palavras bloqueadas valem aqui também.
+            </small>
+          </div>
+        </div>
         <TagEditor
           label="Palavras bloqueadas"
           hint="Post, comentário ou perfil com elas não sai (vale sem acento e sem maiúscula)."

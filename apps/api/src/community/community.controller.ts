@@ -48,6 +48,8 @@ const NewPost = z.object({
   rating: z.number().int().min(1).max(5).nullable().optional(),
   liked: z.array(z.string().max(60)).max(16).default([]),
   disliked: z.array(z.string().max(60)).max(16).default([]),
+  // O que menos gostou, com as palavras do cliente (03/12); `disliked` fica para apps antigos.
+  dislikedText: z.string().max(COMMUNITY_LIMITS.dislikedText).nullable().optional(),
   caption: z.string().max(COMMUNITY_LIMITS.caption).nullable().optional(),
 });
 /** Post da loja: as mesmas fotos e vídeos do post do cliente, sem nota nem pedido. */

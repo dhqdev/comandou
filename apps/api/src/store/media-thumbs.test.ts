@@ -21,6 +21,7 @@ describe('miniaturas das fotos', () => {
   it('aceita só os tamanhos combinados', () => {
     expect(isThumbWidth(320)).toBe(true);
     expect(isThumbWidth(640)).toBe(true);
+    expect(isThumbWidth(1080)).toBe(true);
     expect(isThumbWidth(1600)).toBe(false);
   });
 

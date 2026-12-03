@@ -23,7 +23,7 @@ import type { PublicMenu, PublicProduct } from '../store';
 import { Photo } from '../ui';
 import { back, go, tap } from './motion';
 import { ItemCommentsPreview, ItemCommentsSheet } from './ItemComments';
-import { BigHeart, HeartIcon } from './parts';
+import { HeartIcon } from './parts';
 
 /**
  * Posts do cardápio (03/12, pedido do David: "quando não tiver nada postado, coloque as fotos dos
@@ -133,9 +133,6 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
   const { p } = post;
   const fav = favs.includes(p.id);
   const [pop, setPop] = useState(0);
-  const [big, setBig] = useState(0);
-  const lastTap = useRef(0);
-  const timer = useRef<number | undefined>(undefined);
   const media = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
   // Comentários do item (as avaliações): a folha só monta no primeiro toque; a prévia só busca
@@ -143,7 +140,6 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
   const [sheet, setSheet] = useState<'off' | 'open' | 'shut'>('off');
   const [near, setNear] = useState(false);
   const reviews = p.rating?.count ?? 0;
-  useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     const el = card.current;
     if (!el || near || !reviews) return;
@@ -161,18 +157,9 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
     if (to) setPop((n) => n + 1);
     if (to !== fav) toggleFav(p.id);
   };
-  const onMedia = () => {
-    const now = Date.now();
-    if (now - lastTap.current < 280) {
-      window.clearTimeout(timer.current);
-      lastTap.current = 0;
-      setBig((n) => n + 1);
-      like(true);
-      return;
-    }
-    lastTap.current = now;
-    timer.current = window.setTimeout(() => open(p, media.current), 280);
-  };
+  // Toque na foto abre o item na hora (03/12, David: "às vezes preciso clicar duas vezes"). Antes
+  // ela esperava 280 ms por um toque duplo, e o segundo toque favoritava em vez de abrir.
+  const onMedia = () => open(p, media.current);
   const rating = p.rating?.average;
   return (
     <article
@@ -210,10 +197,9 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
         onClick={onMedia}
         data-soldout={p.soldOut || undefined}
       >
-        <Photo src={p.imageUrl} alt={p.name} ratio="4 / 5" w="full" eager={index === 0} />
+        <Photo src={p.imageUrl} alt={p.name} ratio="4 / 5" w={1080} eager={index === 0} />
         {p.badge && <span className="mp-post__badge">{p.badge}</span>}
         {p.soldOut && <span className="mp-post__badge mp-post__badge--out">Esgotado hoje</span>}
-        <BigHeart show={big} />
         <span className="mp-post__price" aria-hidden>
           {brl(p.price)}
         </span>

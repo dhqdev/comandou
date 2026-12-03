@@ -45,7 +45,7 @@ export function Photo({
   const src = w === 'full' ? original : sizedMedia(original, w);
   // Foto grande cuja miniatura já apareceu (o cartão que abriu o produto): a miniatura fica por
   // baixo enquanto a original chega, em vez do quadro vazio.
-  const thumb = w === 'full' ? sizedMedia(original, 640) : null;
+  const thumb = w === 'full' || w === 1080 ? sizedMedia(original, 640) : null;
   const preview = thumb && thumb !== src && shown.has(thumb) ? thumb : null;
   const [state, setState] = useState<'loading' | 'ok' | 'error'>(
     !src ? 'error' : shown.has(src) ? 'ok' : 'loading',
@@ -84,6 +84,8 @@ export function Photo({
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
+          // A primeira foto da tela chega antes das outras.
+          {...(eager ? { fetchPriority: 'high' as const } : {})}
           draggable={false}
           onLoad={() => {
             shown.add(src);

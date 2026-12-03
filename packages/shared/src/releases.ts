@@ -20,6 +20,43 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.310.0',
+    date: '2026-12-03',
+    title: 'Cardápio mais rápido, fotos mais leves e entregador em tempo real',
+    summary:
+      'O cardápio não perde mais toques: tocar durante a troca de tela já vale, e a foto do item no Início abre na hora. As fotos grandes chegam numa versão de 1080 px, bem mais leve. O Finalizar pedido mostra os itens com a fotinha no topo e o endereço ficou mais bonito. O app do entregador recebe corridas e pedidos na hora. No post, o "o que menos gostou" é escrito pelo cliente.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Toque que se perdia: durante a animação de troca de tela, o toque não chegava ao botão e era preciso tocar duas vezes. Agora o toque encerra a animação e vai para o botão embaixo do dedo.',
+      },
+      {
+        tag: 'correção',
+        text: 'Post do item no Início: tocar na foto abre o item na hora (antes esperava um possível toque duplo, e o segundo toque favoritava em vez de abrir).',
+      },
+      {
+        tag: 'correção',
+        text: 'A folha de comentários do feed não fica mais por baixo do post seguinte no iPhone.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Fotos mais leves: o post do item, a foto grande do item e o post aberto usam a versão de 1080 px (WebP), e a original fica só para o zoom. A primeira foto da tela carrega antes das outras.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Finalizar pedido no celular: no topo, cada item com a fotinha, a quantidade e o preço, numa fileira que corre de lado. Endereço num painel mais limpo, com número e bairro na mesma linha e o "Usar minha localização" em destaque.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'App do entregador em tempo real: corridas e pedidos prontos para pegar aparecem na hora (antes a lista das corridas só atualizava a cada 15 s). O link sem login atualiza a cada 5 s com a tela aberta.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Post do cliente: o "o que mais gostou" continua com os botões, e o "o que menos gostou" virou um campo para o cliente escrever (opcional, até 200 letras, com as palavras bloqueadas valendo).',
+      },
+    ],
+  },
+  {
     version: '0.309.0',
     date: '2026-12-03',
     title: 'Finalizar pedido mais bonito e avaliações do item como comentários',

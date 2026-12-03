@@ -1,6 +1,7 @@
 import { compactCount } from '@comandou/shared';
 import { ArrowUp, BadgeCheck, Heart, Star } from 'lucide-react';
 import { type CSSProperties, type FormEvent, useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Modal, useToast } from '../../../design-system';
 import { api, ApiError } from '../../../lib/api';
 import { useStore } from '../context';
@@ -308,7 +309,9 @@ export function ItemCommentsSheet({
 }) {
   const { data, load, like } = useItemReviews(product.id);
   const count = data?.count ?? product.rating?.count ?? 0;
-  return (
+  // Fora do post (no fim da página): dentro dele, o post de baixo desenhava por cima da folha no
+  // iPhone (03/12).
+  return createPortal(
     <Modal
       open={open}
       title={count ? `Comentários · ${compactCount(count)}` : 'Comentários'}
@@ -333,7 +336,8 @@ export function ItemCommentsSheet({
         )}
         <ReviewCommentList data={data} onLike={(r) => void like(r)} />
       </div>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }
 

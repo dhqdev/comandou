@@ -32,6 +32,75 @@ export const motionOff = () =>
 
 let running: VT | null = null;
 
+type VTs = VT & { skipTransition?: () => void };
+
+/**
+ * Toque durante a troca de tela (03/12, David: "às vezes preciso clicar duas vezes"). Enquanto a
+ * View Transition roda, o navegador mostra as fotos das telas e os toques não chegam aos botões:
+ * o toque se perdia e era preciso tocar de novo. Agora o toque encerra a animação na hora e é
+ * entregue ao que está embaixo do dedo na tela nova.
+ */
+let pendingTap: { x: number; y: number; at: number } | null = null;
+let tapGuard = false;
+
+function skipRunning() {
+  try {
+    (running as VTs | null)?.skipTransition?.();
+  } catch {
+    /* já terminou */
+  }
+}
+
+function replayTap(x: number, y: number) {
+  const el = document.elementFromPoint(x, y);
+  if (!el || el === document.documentElement || el === document.body) return;
+  const field = (el as HTMLElement).closest?.('input, textarea, select');
+  if (field instanceof HTMLElement) {
+    field.focus();
+    return;
+  }
+  el.dispatchEvent(
+    new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y,
+      view: window,
+    }),
+  );
+}
+
+function watchTaps() {
+  if (tapGuard || typeof window === 'undefined') return;
+  tapGuard = true;
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!running) return void (pendingTap = null);
+      pendingTap = { x: e.clientX, y: e.clientY, at: Date.now() };
+      skipRunning();
+    },
+    true,
+  );
+  window.addEventListener(
+    'click',
+    (e) => {
+      const t = pendingTap;
+      pendingTap = null;
+      if (!t || Date.now() - t.at > 800) return;
+      // O toque já achou um botão de verdade: segue normal.
+      if (e.target !== document.documentElement && e.target !== document.body) return;
+      if (Math.abs(e.clientX - t.x) > 12 || Math.abs(e.clientY - t.y) > 12) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const go = () => replayTap(t.x, t.y);
+      if (running) running.finished.then(go, go);
+      else window.setTimeout(go, 0);
+    },
+    true,
+  );
+}
+
 /**
  * Navega com a transição. `from` + `name`: o elemento tocado ganha o nome da peça que continua na
  * tela nova (a foto do post, a bolinha da categoria).
@@ -48,6 +117,7 @@ export function go(
     else navigate(to, opts.nav);
     return;
   }
+  watchTaps();
   const root = document.documentElement;
   root.dataset.cyMotion = motion;
   if (opts.from && opts.name) opts.from.style.setProperty('view-transition-name', opts.name);
@@ -71,7 +141,7 @@ export function go(
   // toques; uma transição presa deixava a tela congelada.
   const guard = window.setTimeout(() => {
     try {
-      (t as VT & { skipTransition?: () => void }).skipTransition?.();
+      (t as VTs).skipTransition?.();
     } catch {
       /* já terminou */
     }

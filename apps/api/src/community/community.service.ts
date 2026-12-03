@@ -201,6 +201,7 @@ export interface NewPostInput {
   rating?: number | null;
   liked: string[];
   disliked: string[];
+  dislikedText?: string | null;
   caption?: string | null;
 }
 
@@ -543,7 +544,10 @@ export class CommunityService {
         count: stats.length,
         average,
         ratedCount: rated.length,
-        opinions: opinionSummary(stats),
+        // Barras do item: só as marcações da loja (o texto livre do "menos gostou" fica no post).
+        opinions: opinionSummary(
+          stats.map((x) => ({ liked: x.liked, disliked: pickTags(x.disliked, s.dislikedTags) })),
+        ),
         media,
         posts: posts.slice(0, 6),
       };
@@ -1081,7 +1085,13 @@ export class CommunityService {
       if (today!.n >= POSTS_PER_DAY)
         throw new UnprocessableEntityException('Você já postou bastante hoje; volte amanhã');
       const caption = input.caption?.trim() || null;
-      const bad = caption ? blockedWordIn(caption, s.blockedWords) : null;
+      // O que menos gostou: escrito pelo cliente (03/12); app antigo ainda manda as marcações.
+      const dislikedText =
+        input.dislikedText?.replace(/\s+/g, ' ').trim().slice(0, COMMUNITY_LIMITS.dislikedText) ||
+        null;
+      const bad =
+        (caption ? blockedWordIn(caption, s.blockedWords) : null) ??
+        (dislikedText ? blockedWordIn(dislikedText, s.blockedWords) : null);
       if (bad)
         throw new UnprocessableEntityException(
           'Seu post tem uma palavra que esta loja não permite; mude o texto',
@@ -1155,7 +1165,7 @@ export class CommunityService {
           caption,
           input.rating ?? null,
           pickTags(input.liked, s.likedTags),
-          pickTags(input.disliked, s.dislikedTags),
+          dislikedText ? [dislikedText] : pickTags(input.disliked, s.dislikedTags),
         ],
       );
       const dims = new Map(imgs.map((i) => [i.id, i]));

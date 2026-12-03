@@ -3005,3 +3005,22 @@
     animation: none;
   }
 }
+
+/* "O que menos gostou" escrito pelo cliente (03/12): campo como a legenda, logo depois dos elogios. */
+.cy-publish__bad span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cy-publish__bad span small {
+  justify-self: auto;
+}
+.cy-publish__bad textarea {
+  min-height: 48px;
+}
+/* O contorno de foco fica só na caixa (o campo de dentro não ganha o segundo contorno). */
+.cy-publish__caption textarea:focus,
+.cy-publish__caption textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

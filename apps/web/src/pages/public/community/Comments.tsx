@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { compactCount, COMMUNITY_LIMITS, postAge } from '@comandou/shared';
 import { ArrowUp, Heart } from 'lucide-react';
 import {
@@ -336,7 +337,7 @@ export function CommentsSheet({
   const list = useRef<HTMLDivElement>(null);
   const t = useComments(post.id);
   const { setComments } = t;
-  return (
+  return createPortal(
     <Modal
       open={open}
       title={post.comments ? `Comentários · ${compactCount(post.comments)}` : 'Comentários'}
@@ -372,6 +373,7 @@ export function CommentsSheet({
           }
         />
       </div>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }

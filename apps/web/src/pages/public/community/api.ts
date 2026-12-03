@@ -262,6 +262,7 @@ export const createPost = (b: {
   rating?: number | null;
   liked: string[];
   disliked: string[];
+  dislikedText?: string | null;
   caption?: string | null;
 }) => api<{ post: Post; points: number }>(`${BASE}/posts`, { method: 'POST', json: b });
 

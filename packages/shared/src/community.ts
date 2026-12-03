@@ -15,6 +15,8 @@ export const COMMUNITY_LIMITS = {
   media: 6,
   /** Marcações de "mais gostou" e "menos gostou" por post. */
   tags: 6,
+  /** "O que menos gostou" escrito pelo cliente. */
+  dislikedText: 200,
   /** Itens marcados num post. */
   items: 4,
   /** Vídeo mais longo aceito (30 s, com folga de meio segundo do arredondamento do aparelho). */

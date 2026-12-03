@@ -20,9 +20,17 @@ import {
   UserRound,
   Wallet,
 } from 'lucide-react';
-import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { PhotoStack } from './AccountScreens';
+import { productGlyph } from './food-glyph';
 import './checkout.css';
 import { MotoboyArt, PickupArt, WaiterArt } from './art';
 import { CustomerAvatar } from './avatars';
@@ -646,12 +654,32 @@ export function CartScreen() {
                     : 'Você retira no balcão'}
               </small>
             </span>
-            <span className="ck-hero__items">
-              <PhotoStack photos={cart.map((l) => l.imageUrl)} />
-              <small>
-                {count} {count === 1 ? 'item' : 'itens'}
-              </small>
+            <span className="ck-hero__count">
+              {count} {count === 1 ? 'item' : 'itens'}
             </span>
+            {/* Prévia do que está sendo pedido: cada item com a fotinha e a quantidade (03/12). */}
+            <ul className="ck-hero__strip" aria-label="Itens do pedido">
+              {cart.map((l, i) => (
+                <li
+                  key={l.key}
+                  className="ck-hi"
+                  style={{ '--i': Math.min(i, 10) } as CSSProperties}
+                >
+                  <span className="ck-hi__ph">
+                    <Photo
+                      src={l.imageUrl}
+                      alt=""
+                      ratio="1 / 1"
+                      w={320}
+                      glyph={productGlyph(menu, l.productId, l.name)}
+                    />
+                    {l.quantity > 1 && <b className="ck-hi__qty">{l.quantity}×</b>}
+                  </span>
+                  <span className="ck-hi__name">{l.name}</span>
+                  <small className="ck-hi__price">{brl(fromCents(lineTotal(l)))}</small>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <section
@@ -798,7 +826,7 @@ export function CartScreen() {
             </section>
           ) : channel === 'delivery' ? (
             <section
-              className="ck-card"
+              className="ck-card ck-addr"
               ref={sections.address}
               data-invalid={invalid('address') || undefined}
             >

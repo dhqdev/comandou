@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { useAuth } from '../app/auth';
 import type { CourierEarningsData } from '../features/delivery/CourierEarnings';
@@ -43,9 +43,16 @@ export function DriverApp() {
     }
   }, []);
   usePolling(load);
-  // Corrida nova ou mudada chega na hora pelo tempo real (a consulta a cada 15 s é a reserva).
+  // Tempo real (03/12, David: "na aba do entregador quero que seja realtime"). O aparelho do
+  // entregador não está na sala da loja: além do aviso direto da corrida dele (delivery.changed),
+  // vale o `runs.changed`, que a API manda a cada pedido ou entrega que muda (ficou pronto, saiu,
+  // foi atribuído ou cancelado). Avisos seguidos viram uma busca só; os 15 s ficam de reserva.
+  const soon = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(soon.current), []);
   useRealtime((e) => {
-    if (e.type === 'delivery.changed') void load();
+    if (e.type !== 'delivery.changed' && e.type !== 'runs.changed') return;
+    window.clearTimeout(soon.current);
+    soon.current = window.setTimeout(() => void load(), 150);
   }, load);
 
   useArrivalSound(

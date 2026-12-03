@@ -6,6 +6,7 @@
 .ck-hero {
   --tone: var(--cm-brand-600);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
@@ -65,20 +66,179 @@
   font-size: var(--cm-text-sm);
   font-weight: 600;
 }
-.ck-hero__items {
+.ck-hero__count {
   flex: none;
-  display: grid;
-  justify-items: end;
-  gap: 4px;
+  align-self: start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tone) 12%, var(--cm-surface));
+  color: var(--tone);
+  font-size: var(--cm-text-xs);
+  font-weight: 800;
 }
-.ck-hero__items small {
-  color: var(--cm-text-muted);
+
+/* Prévia dos itens: fotinha, quantidade e nome, numa fileira que corre de lado. */
+.ck-hero__strip {
+  flex-basis: 100%;
+  display: flex;
+  gap: 10px;
+  margin: 2px -16px -4px;
+  padding: 2px 16px 6px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.ck-hero__strip::-webkit-scrollbar {
+  display: none;
+}
+.ck-hi {
+  flex: none;
+  width: 76px;
+  display: grid;
+  gap: 3px;
+  scroll-snap-align: start;
+  animation: ck-hi-in 380ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  animation-delay: calc(120ms + var(--i, 0) * 40ms);
+}
+.ck-hi__ph {
+  position: relative;
+  display: block;
+}
+.ck-hi__ph .ph {
+  border-radius: 16px;
+  box-shadow: 0 6px 16px -10px rgb(0 0 0 / 0.45);
+}
+.ck-hi__qty {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 2px solid var(--cm-surface);
+  background: var(--tone);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ck-hi__name {
   font-size: var(--cm-text-xs);
   font-weight: 700;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.ck-hero .acct-stack img {
+.ck-hi__price {
+  color: var(--cm-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes ck-hi-in {
+  from {
+    transform: translateX(18px) scale(0.92);
+  }
+}
+
+/* ------------------------------------------------------------ endereço de entrega */
+.ck-addr .ck-fields {
+  gap: 10px;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--cm-surface-sunken);
+}
+.ck-addr .ck-fields input {
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--cm-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+.ck-addr .ck-fields input:focus {
+  border-color: var(--cm-brand-500);
+}
+.ck-addr .ck-fields label,
+.ck-addr .ck-fields .f > span:first-child {
+  font-size: var(--cm-text-xs);
+  font-weight: 700;
+  color: var(--cm-text-muted);
+}
+/* Celular: número e bairro na mesma linha (antes eram sete campos um embaixo do outro). */
+@media (max-width: 699px) {
+  .checkout .ck-addr .ck-fields {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .checkout .ck-addr .ck-fields > * {
+    grid-column: 1 / -1;
+  }
+  .checkout .ck-addr .ck-fields > .af-num {
+    grid-column: span 2;
+  }
+  .checkout .ck-addr .ck-fields > .af-district {
+    grid-column: span 4;
+  }
+}
+.ck-addr .addr-opt {
+  border-radius: 16px;
+  padding: 12px;
+}
+.ck-addr .addr-opt > svg {
+  flex: none;
   width: 36px;
   height: 36px;
+  padding: 9px;
+  border-radius: 12px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  transition:
+    background 160ms,
+    color 160ms;
+}
+.ck-addr .addr-opt[aria-checked='true'] > svg {
+  background: var(--cm-brand-500);
+  color: #fff;
+}
+.ck-addr .addr-map {
+  margin-top: 10px;
+}
+.ck-addr .addr-map__map {
+  border-radius: 18px;
+  overflow: hidden;
+}
+.ck-addr .addr-map__actions {
+  display: grid;
+  gap: 8px;
+}
+.ck-addr .addr-map__locate,
+.ck-addr .addr-map__confirm {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+  border-radius: 14px;
+  font-weight: 700;
+}
+.ck-addr .addr-map__locate {
+  border: 1px dashed color-mix(in oklab, var(--cm-brand-500) 50%, var(--cm-border));
+  background: color-mix(in oklab, var(--cm-brand-500) 7%, var(--cm-surface));
+  color: var(--cm-brand-700);
+}
+.ck-addr .addr-map__locate svg {
+  animation: ck-locate 2.4s ease-in-out infinite;
+}
+@keyframes ck-locate {
+  50% {
+    transform: rotate(90deg);
+  }
 }
 
 /* ------------------------------------------------------------ cartões numerados */
@@ -297,6 +457,8 @@
   .ck-hero,
   .checkout > .ck-card,
   .ck-hero[data-mode='delivery'] .ck-hero__icon svg,
+  .ck-hi,
+  .ck-addr .addr-map__locate svg,
   .ck-pays .pill[aria-checked='true']::after {
     animation: none;
   }

@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { shrink } from '../birthdays/birthday-image';
 
 /**
- * Miniaturas das fotos (GET /media/<id>?w=320|640). O cartão do cardápio, da Nova venda e do
+ * Miniaturas das fotos (GET /media/<id>?w=320|640|1080). O cartão do cardápio, da Nova venda e do
  * garçom tem 100–300 px; baixar a original (até 1600 px) para cada um deixava a grade lenta,
  * principalmente no 4G. Aqui a original é aberta (WebP, JPEG ou PNG, tudo em WebAssembly, sem
  * dependência nativa), reduzida pela média da área e regravada em WebP.
  */
 
 /** Lados maiores aceitos. Mudou aqui, mude o CHECK de media_thumbs.width (migração 0126). */
-export const THUMB_WIDTHS = [320, 640] as const;
+export const THUMB_WIDTHS = [320, 640, 1080] as const;
 export type ThumbWidth = (typeof THUMB_WIDTHS)[number];
 export const isThumbWidth = (n: number): n is ThumbWidth =>
   (THUMB_WIDTHS as readonly number[]).includes(n);
