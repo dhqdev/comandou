@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.313.3',
+    date: '2026-12-03',
+    title: 'Pedido abre no primeiro toque e endereço no lugar certo no mapa',
+    summary:
+      'Na lista de pedidos, o cartão abre no primeiro toque também no iPhone. No fechamento do pedido, o mapa avisa quando o ponto salvo do endereço está longe do endereço escrito e leva o pino para lá com um toque.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Meus pedidos: os cartões entram só deslizando, sem começar invisíveis. No iPhone, o cartão "aparecendo" fazia o primeiro toque valer como passar o mouse e o pedido só abria no segundo.',
+      },
+      {
+        tag: 'correção',
+        text: 'Endereço editado (rua, número, bairro, CEP ou cidade) sem ponto novo perde o ponto antigo do mapa, que era de outro lugar. O mapa procura o endereço de novo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Fechamento do pedido: se o ponto salvo de um endereço estiver a mais de 250 m da casa achada no mapa, aparece o aviso com "Levar o pino para o endereço". O ponto novo é gravado no endereço ao fazer o pedido.',
+      },
+      {
+        tag: 'correção',
+        text: 'Mapa do endereço: "É aqui" num toque só quando o mapa achou a casa. Achando só a rua ou o bairro, o cliente toca no mapa ou arrasta o pino, em vez de gravar o meio da rua como a casa.',
+      },
+    ],
+  },
+  {
     version: '0.313.2',
     date: '2026-12-03',
     title: 'Sem restos dos webhooks de e-mail',

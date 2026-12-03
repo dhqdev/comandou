@@ -32,8 +32,6 @@ interface Located {
   precision: Precision;
 }
 
-/** Cidade ou loja: o mapa não sabe onde é a casa, o cliente tem de marcar. */
-const ROUGH: Precision[] = ['city', 'store'];
 const ZOOM: Record<Precision, number> = {
   house: 17,
   street: 17,
@@ -70,6 +68,12 @@ export default function AddressPin({
   );
   const [quote, setQuote] = useState<DeliveryQuote | null>(null);
   const [status, setStatus] = useState<'idle' | 'searching' | 'error'>('idle');
+  /**
+   * Endereço salvo cujo ponto ficou longe de onde o mapa acha a casa (0.313.3, David: "o endereço
+   * já cadastrado está no lugar errado no mapa"). Ponto antigo de quando o endereço era outro, ou
+   * confirmado só pela rua: o mapa avisa e um toque leva o pino para o endereço.
+   */
+  const [away, setAway] = useState<{ lat: number; lng: number } | null>(null);
   const [retry, setRetry] = useState(0);
   /**
    * Endereço já cadastrado (com o ponto salvo): o mapa fica parado no ponto e o pino não sai do
@@ -103,7 +107,19 @@ export default function AddressPin({
       setConfirmed(true);
       setPrecision('saved');
       setLocked(true);
-      return;
+      setAway(null);
+      if (!params) return;
+      // Confere o ponto salvo com o endereço escrito (sem mexer em nada se a busca falhar).
+      let alive = true;
+      api<Located | null>(`/store/locate?${params}`)
+        .then((r) => {
+          if (!alive || !r || r.precision !== 'house') return;
+          if (metersBetween(saved, r) > FAR_M) setAway({ lat: r.lat, lng: r.lng });
+        })
+        .catch(() => undefined);
+      return () => {
+        alive = false;
+      };
     }
     setLocked(false);
     setQuote(null);
@@ -247,8 +263,9 @@ export default function AddressPin({
   }
 
   const rough = !confirmed && !!point;
-  // Achou a casa, a rua ou o bairro: um toque confirma. Cidade ou loja: tem de marcar no mapa.
-  const canConfirm = rough && !ROUGH.includes(precision as Precision);
+  // Só a casa achada confirma num toque: com a rua ou o bairro, o pino fica no meio da rua e
+  // confirmar sem mexer gravava o ponto errado no endereço. Aí o cliente marca no mapa.
+  const canConfirm = rough && precision === 'house';
   return (
     <div className="addr-map">
       {point && (
@@ -267,7 +284,7 @@ export default function AddressPin({
           {precision === 'house'
             ? 'Confira no mapa: o pino está na sua casa? Se não, arraste até ela.'
             : precision === 'street'
-              ? 'Achamos a rua. Arraste o pino até a sua casa e confirme.'
+              ? 'Achamos a rua. Toque no mapa ou arraste o pino até a sua casa.'
               : precision === 'district'
                 ? 'Achamos o bairro, mas não a rua. Toque no mapa ou arraste o pino até a sua casa.'
                 : 'Não achamos esse endereço no mapa. Toque no mapa ou arraste o pino até a sua casa.'}
@@ -291,6 +308,25 @@ export default function AddressPin({
         </p>
       ) : (
         <p className="form-hint">Preencha rua, número e bairro para calcular a entrega.</p>
+      )}
+      {away && precision === 'saved' && (
+        <div className="addr-map__away" role="status">
+          <MapPin size={15} aria-hidden />
+          <span>O ponto salvo está longe deste endereço no mapa.</span>
+          <button
+            type="button"
+            onClick={() => {
+              navigator.vibrate?.(6);
+              setLocked(false);
+              setPrecision('marked');
+              setConfirmed(true);
+              setPoint(away);
+              setAway(null);
+            }}
+          >
+            Levar o pino para o endereço
+          </button>
+        </div>
       )}
       <div className="addr-map__actions">
         {canConfirm && status !== 'searching' && (
@@ -354,3 +390,17 @@ export default function AddressPin({
 }
 
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
+
+/** Distância a partir da qual o ponto salvo é tido como de outro lugar (uma quadra e pouco). */
+const FAR_M = 250;
+
+/** Distância em metros entre dois pontos (haversine). */
+export function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371000;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}

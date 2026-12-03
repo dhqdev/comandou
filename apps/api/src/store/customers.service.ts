@@ -1013,12 +1013,22 @@ export class CustomersService {
 
   updateAddress(tenantId: string, c: Customer, id: string, a: Partial<AddressInput>) {
     return this.db.withTenant({ tenantId }, async (tx) => {
-      const cur = await one(
+      const cur = await one<
+        Record<'street' | 'number' | 'district' | 'cep' | 'city', string | null>
+      >(
         tx,
-        `SELECT 1 FROM customer_addresses WHERE id = $1 AND customer_id = $2`,
+        `SELECT street, number, district, cep, city FROM customer_addresses WHERE id = $1 AND customer_id = $2`,
         [id, c.id],
       );
       if (!cur) throw new NotFoundException('Endereço não encontrado');
+      // Mudou a rua, o número, o bairro, o CEP ou a cidade sem mandar ponto novo: o ponto antigo
+      // era de outro lugar e o mapa abria nele (0.313.3). Apaga para o mapa achar de novo.
+      const moved = (['street', 'number', 'district', 'cep', 'city'] as const).some(
+        (k) => a[k] !== undefined && (a[k] ?? null) !== cur[k],
+      );
+      if (moved && a.lat === undefined && a.lng === undefined) {
+        a = { ...a, lat: null, lng: null };
+      }
       if (a.isDefault)
         await q(tx, `UPDATE customer_addresses SET is_default = false WHERE customer_id = $1`, [
           c.id,
@@ -1038,12 +1048,13 @@ export class CustomersService {
         ['lng', 'lng'],
       ];
       const set = cols.filter(([k]) => a[k] !== undefined);
-      if (set.length)
+      if (set.length) {
         await q(
           tx,
           `UPDATE customer_addresses SET ${set.map(([, col], i) => `${col} = $${i + 2}`).join(', ')} WHERE id = $1`,
           [id, ...set.map(([k]) => a[k] ?? null)],
         );
+      }
       return one(tx, `SELECT ${ADDRESS_COLS} FROM customer_addresses WHERE id = $1`, [id]);
     });
   }

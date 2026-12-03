@@ -2887,7 +2887,9 @@ html.sf-root {
   gap: 10px;
 }
 .olist li {
-  animation: sf-rise 0.2s calc(var(--i, 0) * 25ms) var(--sf-ease) both;
+  /* Só movimento, sem começar invisível: no iPhone, cartão "aparecendo" durante o toque faz o
+     Safari tratar o primeiro toque como passar o mouse, e o pedido só abria no segundo (0.313.3). */
+  animation: sf-order-in 0.2s calc(min(var(--i, 0), 6) * 25ms) var(--sf-ease) both;
 }
 .ocard {
   display: grid;
@@ -3777,6 +3779,35 @@ html.sf-root {
   font-weight: 600;
   cursor: pointer;
 }
+/* Ponto salvo longe do endereço escrito (0.313.3): aviso com um toque para levar o pino. */
+.addr-map__away {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--cm-warning);
+  border-radius: var(--cm-radius-md);
+  color: var(--cm-text);
+  font-size: var(--cm-text-sm);
+}
+.addr-map__away svg {
+  flex: none;
+  color: var(--cm-warning);
+}
+.addr-map__away span {
+  flex: 1 1 180px;
+}
+.addr-map__away button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
 /* "É aqui" (confirma o pino achado) e "Usar minha localização". */
 .addr-map__actions {
   display: flex;
@@ -4287,12 +4318,12 @@ html.sf-root {
    fotos entram deslizando e o selo dos pedidos em andamento tem a bolinha acesa. */
 @media (prefers-reduced-motion: no-preference) {
   .olist li {
-    animation: sf-order-in 460ms calc(var(--i, 0) * 60ms)
+    animation: sf-order-in 380ms calc(min(var(--i, 0), 6) * 45ms)
       var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
   }
   .ocard__photos .ph {
-    animation: sf-order-ph 420ms var(--cm-spring, ease) both;
-    animation-delay: calc(140ms + var(--i, 0) * 60ms);
+    animation: sf-order-ph 340ms var(--cm-spring, ease) both;
+    animation-delay: calc(100ms + min(var(--i, 0), 6) * 45ms);
   }
   .ocard {
     transition:
@@ -4305,8 +4336,7 @@ html.sf-root {
 }
 @keyframes sf-order-in {
   from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.98);
+    transform: translateY(14px) scale(0.98);
   }
 }
 @keyframes sf-order-ph {

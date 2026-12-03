@@ -185,6 +185,40 @@ describe('Conta do cliente', () => {
     expect(acc2.addresses[0]).toMatchObject({ id: addressId, isDefault: true });
   });
 
+  it('endereço com outro texto perde o ponto antigo do mapa', async () => {
+    const r = await c
+      .send(
+        'post',
+        '/store/account/addresses',
+        { label: 'Mãe', street: 'Rua A', number: '1', district: 'Centro', lat: -23.5, lng: -46.6 },
+        maria,
+      )
+      .expect(201);
+    const id = r.body.id;
+    // Só o rótulo: o ponto fica.
+    const same = await c
+      .send('patch', `/store/account/addresses/${id}`, { label: 'Casa da mãe', number: '1' }, maria)
+      .expect(200);
+    expect(Number(same.body.lat)).toBeCloseTo(-23.5);
+    // Outro número sem ponto novo: o ponto antigo sai.
+    const moved = await c
+      .send('patch', `/store/account/addresses/${id}`, { number: '900' }, maria)
+      .expect(200);
+    expect(moved.body.lat).toBeNull();
+    expect(moved.body.lng).toBeNull();
+    // Outro número com o ponto novo: grava o novo.
+    const both = await c
+      .send(
+        'patch',
+        `/store/account/addresses/${id}`,
+        { number: '901', lat: -23.6, lng: -46.7 },
+        maria,
+      )
+      .expect(200);
+    expect(Number(both.body.lat)).toBeCloseTo(-23.6);
+    await c.send('delete', `/store/account/addresses/${id}`, {}, maria).expect(200);
+  });
+
   it('foto do perfil ou avatar desenhado: só o dono e a equipe veem a foto', async () => {
     // PNG mínimo (1×1) com a assinatura certa.
     const png = Buffer.from(
