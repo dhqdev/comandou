@@ -426,7 +426,17 @@ export function CashReview({
               const sale = e.kind === 'sale' && e.orderId;
               return (
                 <div className="cx-row" key={e.id} data-open={isOpen || undefined}>
-                  <div className="cx-tr" role="row">
+                  {/* Clique em qualquer parte da linha abre os detalhes (os botões e links da
+                      linha seguem fazendo a ação deles). */}
+                  <div
+                    className="cx-tr"
+                    role="row"
+                    onClick={(ev) => {
+                      if ((ev.target as HTMLElement).closest('button, a, input, label')) return;
+                      if (window.getSelection()?.toString()) return;
+                      setOpen(isOpen ? null : e.id);
+                    }}
+                  >
                     <span role="cell" className="cx-when">
                       {sameDay(e.at, now) ? time(e.at) : dateTime(e.at)}
                     </span>

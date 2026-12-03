@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.317.1',
+    date: '2026-12-03',
+    title: 'Contas fechadas do caixa com colunas bem marcadas',
+    summary:
+      'Na lista de contas fechadas do Caixa, cada coluna ficou bem separada e com as informações no centro, e um clique em qualquer parte da linha abre os detalhes da conta.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Contas fechadas (computador): cabeçalho com fundo, linha fina entre as colunas, linhas alternadas e Hora, Conta, Fechou, Pagamento, Total e Ações centralizados em cada coluna.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Clique em qualquer parte da linha para abrir ou fechar os detalhes da conta (antes só a seta do Total abria). Os botões de reimprimir e emitir NFC-e seguem fazendo só a ação deles.',
+      },
+    ],
+  },
+  {
     version: '0.317.0',
     date: '2026-12-03',
     title: 'Topo fixo com o voltar, tela Sobre nova e reservas revisadas',

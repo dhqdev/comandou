@@ -442,6 +442,91 @@
   gap: 12px;
 }
 
+.cx-tr:not(.cx-tr--head) {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .cx-row:not([data-open]) > .cx-tr:hover {
+    background: color-mix(in oklab, var(--cm-surface-muted) 70%, transparent);
+  }
+}
+
+/* Computador: colunas bem marcadas (cabeçalho com fundo, linha fina entre as colunas, linhas
+   alternadas) e cada informação no centro da sua coluna. */
+@media (min-width: 1200px) {
+  .cx-tr {
+    grid-template-columns:
+      76px minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(140px, 0.8fr)
+      200px;
+    gap: 0;
+    align-items: stretch;
+    padding: 0;
+  }
+  .cx-tr > * {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .cx-tr > * + * {
+    border-left: 1px solid var(--cm-border);
+  }
+  .cx-tr--head {
+    border: 1px solid var(--cm-border);
+    border-radius: var(--cm-radius-md) var(--cm-radius-md) 0 0;
+    background: var(--cm-surface-muted);
+    color: var(--cm-text);
+  }
+  .cx-tr--head > * {
+    padding-block: 10px;
+  }
+  .cx-tr--head .cx-act,
+  .cx-num {
+    text-align: center;
+  }
+  .cx-table {
+    border-bottom: 0;
+  }
+  .cx-row {
+    border-inline: 1px solid var(--cm-border);
+  }
+  .cx-row:last-child {
+    border-radius: 0 0 var(--cm-radius-md) var(--cm-radius-md);
+  }
+  .cx-row:nth-child(odd):not([data-open]) > .cx-tr {
+    background: color-mix(in oklab, var(--cm-surface-muted) 45%, transparent);
+  }
+  .cx-acc__title {
+    justify-content: center;
+  }
+  .cx-acc small,
+  .cx-who small {
+    max-width: 100%;
+  }
+  .cx-pay {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: center;
+  }
+  .cx-expand {
+    justify-content: center;
+    text-align: center;
+  }
+  .cx-expand > span {
+    justify-items: center;
+  }
+  .cx-act {
+    align-items: stretch;
+  }
+  .cx-act .cx-nf {
+    align-self: center;
+  }
+}
+
 /* Tablet e notebook pequeno: as contas viram cartões (sem rolar de lado). */
 @media (max-width: 1199px) {
   .cx-tr--head {
