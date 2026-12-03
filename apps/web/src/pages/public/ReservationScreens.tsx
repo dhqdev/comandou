@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  MapPin,
   Pencil,
   UserRound,
   Users,
@@ -132,6 +133,17 @@ function remember(r: StoredReservation) {
     /* sem armazenamento: o link segue valendo nesta tela */
   }
 }
+/** Reserva cancelada ou encerrada: sai do aparelho (o atalho do Início não a mostra mais). */
+function forget(token: string) {
+  try {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify(storedReservations().filter((x) => x.token !== token)),
+    );
+  } catch {
+    /* sem armazenamento */
+  }
+}
 /** Próxima reserva deste aparelho, para o atalho na tela inicial. */
 export function upcomingReservation() {
   return storedReservations()
@@ -177,7 +189,8 @@ export function ReserveCard({ quick = false }: { quick?: boolean }) {
   const { account } = useStore();
   const mine = useAccountReservations(!!account?.customer);
   const own = nextAccountReservation(mine);
-  const device = useMemo(upcomingReservation, []);
+  // Com conta, as reservas vêm dela (a do aparelho podia já estar cancelada).
+  const device = useMemo(() => (account?.customer ? undefined : upcomingReservation()), [account]);
   // Reserva da conta (inclusive a que a equipe lançou no cadastro) vale antes da do aparelho.
   const next = own
     ? { to: `/pedir/reservas/${own.id}`, startsAt: own.startsAt }
@@ -312,6 +325,22 @@ export function ReserveScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [token] = useState(newOrderToken);
+  const formRef = useRef<HTMLFormElement>(null);
+  const shownForm = useRef(false);
+
+  // A conta chega depois da primeira tela (antes disso ela mostra o "carregando"): o nome, o
+  // celular e o e-mail entram quando ela chega. Antes o formulário ficava vazio para quem já
+  // tinha conta (0.317).
+  const me = account?.customer ?? null;
+  useEffect(() => {
+    if (!me) return;
+    setForm((f) => ({
+      ...f,
+      name: f.name.trim() ? f.name : me.name,
+      phone: f.phone ? f.phone : maskPhone(me.phone),
+      email: f.email.trim() ? f.email : (me.email ?? ''),
+    }));
+  }, [me]);
 
   // Dias abertos para reserva a partir de hoje (no relógio do restaurante).
   const days = useMemo(() => {
@@ -344,6 +373,15 @@ export function ReserveScreen() {
     };
   }, [date]);
 
+  // Escolheu o primeiro horário: os seus dados aparecem embaixo e a tela desce até eles.
+  useEffect(() => {
+    if (!slot || shownForm.current) return;
+    shownForm.current = true;
+    requestAnimationFrame(() =>
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  }, [slot]);
+
   const fits = (s: Slot) => s.available && (s.remaining === null || s.remaining >= party);
   useEffect(() => {
     if (slot && !fits(slot)) setSlot(null);
@@ -352,6 +390,24 @@ export function ReserveScreen() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!slot) return;
+    // Conferência aqui (o aviso do navegador saía em inglês e o campo ficava atrás do topo).
+    const missing = !form.name.trim()
+      ? 'Conte o seu nome para a reserva.'
+      : form.phone.replace(/\D/g, '').length < 10
+        ? 'Confira o celular com DDD.'
+        : null;
+    if (missing) {
+      setError(missing);
+      setEditData(true);
+      requestAnimationFrame(() =>
+        formRef.current
+          ?.querySelector<HTMLInputElement>(
+            form.name.trim() ? 'input[autocomplete="tel"]' : 'input[autocomplete="name"]',
+          )
+          ?.focus(),
+      );
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -458,7 +514,7 @@ export function ReserveScreen() {
         </div>
         {party >= (cfg.maxParty ?? 10) && (
           <small className="rsv-hint">
-            Para grupos maiores que {cfg.maxParty}, fale direto com o restaurante.
+            Para grupos maiores que {cfg.maxParty ?? 10}, fale direto com o restaurante.
           </small>
         )}
       </section>
@@ -482,7 +538,11 @@ export function ReserveScreen() {
                 onClick={() => setDate(d)}
               >
                 <span>
-                  {i === 0 && d === cfg.today ? 'Hoje' : WD[new Date(`${d}T12:00:00Z`).getUTCDay()]}
+                  {d === cfg.today
+                    ? 'Hoje'
+                    : d === addDays(cfg.today!, 1)
+                      ? 'Amanhã'
+                      : WD[new Date(`${d}T12:00:00Z`).getUTCDay()]}
                 </span>
                 <strong>{Number(d.slice(8))}</strong>
                 <span>{dayLabel(d, { month: 'short' }).replace('.', '')}</span>
@@ -537,7 +597,7 @@ export function ReserveScreen() {
       </section>
 
       {step2 && (
-        <form className="rsv-sec rsv-form" onSubmit={submit} id="rsv-form">
+        <form className="rsv-sec rsv-form" onSubmit={submit} id="rsv-form" ref={formRef} noValidate>
           <h2>
             <UserRound size={18} aria-hidden /> Seus dados
           </h2>
@@ -628,7 +688,7 @@ export function ReserveScreen() {
             <button type="submit" form="rsv-form" className="cta" disabled={busy}>
               {busy
                 ? 'Enviando…'
-                : `Reservar ${dayLabel(date, { day: '2-digit', month: '2-digit' })} às ${slot.time} · ${party}p`}
+                : `Reservar para ${party} · ${dayLabel(date, { day: '2-digit', month: '2-digit' })} às ${slot.time}`}
             </button>
           ) : (
             <button type="button" className="cta" disabled>
@@ -648,12 +708,14 @@ export function ReserveScreen() {
  */
 export function ReservationStatusScreen() {
   const { token = '', id = '' } = useParams();
-  const { menu } = useStore();
+  const { menu, account } = useStore();
   const toast = useToast();
   const [r, setR] = useState<PublicReservation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
+  const done = useRef(false);
+  done.current = !!r && ['completed', 'cancelled', 'no_show'].includes(r.status);
   const base = id
     ? `/store/account/reservations/${encodeURIComponent(id)}`
     : `/store/reservations/${encodeURIComponent(token)}`;
@@ -666,7 +728,9 @@ export function ReservationStatusScreen() {
           if (!alive) return;
           setR(x);
           setError(null);
-          if (token) remember({ token, code: x.code, startsAt: x.startsAt });
+          if (token)
+            if (upcoming(x)) remember({ token, code: x.code, startsAt: x.startsAt });
+            else forget(token);
         })
         .catch(
           (e: ApiError) =>
@@ -680,11 +744,12 @@ export function ReservationStatusScreen() {
             ),
         );
     void load();
-    // Enquanto o restaurante não confirma, confere de tempos em tempos.
-    const t = window.setInterval(
-      () => document.visibilityState === 'visible' && void load(),
-      20_000,
-    );
+    // Enquanto a reserva está aberta, confere de tempos em tempos (cancelada ou concluída para).
+    const t = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if (done.current) return window.clearInterval(t);
+      void load();
+    }, 20_000);
     return () => {
       alive = false;
       window.clearInterval(t);
@@ -695,8 +760,10 @@ export function ReservationStatusScreen() {
     setBusy(true);
     try {
       setR(await api<PublicReservation>(`${base}/cancel`, { method: 'POST' }));
+      if (token) forget(token);
       setAsking(false);
       toast('Reserva cancelada', 'success');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
       toast((e as ApiError).message, 'danger');
     } finally {
@@ -707,10 +774,13 @@ export function ReservationStatusScreen() {
   if (error)
     return (
       <div className="sf-wrap sf-page">
-        <ScreenHeader title="Reserva" />
+        <ScreenHeader title="Reserva" back="/pedir/reservas" />
         <div className="empty-state">
           <StoreMark size={64} src={menu.restaurant.logoUrl} mood="sleep" />
           <strong>{error}</strong>
+          <Link className="cta cta--inline" to="/pedir/reservas">
+            Ver minhas reservas
+          </Link>
         </div>
       </div>
     );
@@ -718,7 +788,7 @@ export function ReservationStatusScreen() {
   const st = STATUS[r.status];
   return (
     <div className="sf-wrap sf-page rsv">
-      <ScreenHeader title="Sua reserva" />
+      <ScreenHeader title="Sua reserva" back="/pedir/reservas" />
       <div className="rsv-ticket" data-status={r.status}>
         <div className="rsv-ticket__top">
           <StoreMark
@@ -761,7 +831,19 @@ export function ReservationStatusScreen() {
           )}
         </dl>
         {r.note && <p className="rsv-note">{r.note}</p>}
-        {menu.restaurant.address && <p className="rsv-hint">{menu.restaurant.address}</p>}
+        {menu.restaurant.address && (
+          <a
+            className="rsv-ticket__map"
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${menu.restaurant.name}, ${menu.restaurant.address}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MapPin size={16} aria-hidden />
+            <span>
+              {menu.restaurant.address} · <strong>Como chegar</strong>
+            </span>
+          </a>
+        )}
       </div>
       {asking ? (
         // Confirmação dentro da própria tela (o confirm() do navegador some no app instalado).
@@ -795,7 +877,7 @@ export function ReservationStatusScreen() {
         </div>
       )}
       <p className="cm-hint sf-note">
-        {id
+        {id || account?.customer
           ? 'Esta reserva fica na sua conta: acompanhe por Conta › Reservas.'
           : 'Guarde este link: é por ele que você acompanha a reserva.'}
       </p>

@@ -5,6 +5,8 @@ import {
   Bike,
   Check,
   ChevronDown,
+  ChevronRight,
+  CircleHelp,
   Clock,
   Copy,
   CreditCard,
@@ -971,101 +973,202 @@ export function HelpScreen() {
 
 // ---------------------------------------------------------------- Sobre
 
-/** Conta › Sobre: quem é a loja (texto, Instagram, endereço) e o app. */
+/** Texto longo da loja: começa resumido e abre no "Ler mais". */
+const ABOUT_SHORT = 260;
+
+/**
+ * Conta › Sobre (refeita na 0.317): a capa com a logo, o nome e a situação de agora; as ações
+ * rápidas (como chegar, WhatsApp, Instagram, compartilhar); a história da loja; o que ela oferece;
+ * atalhos para A loja, Ajuda e Privacidade; e o rodapé do app arrumado (antes a frase "Pedidos
+ * online por Comandou · versão" quebrava em três colunas no celular).
+ */
 export function AboutScreen() {
   const { menu, account } = useStore();
   const { info, failed } = useAppInfo();
+  const toast = useToast();
+  const [more, setMore] = useState(false);
   const r = menu.restaurant;
+  const s = menu.store;
   const about = info?.about ?? r.about;
   const map = info ? mapLink(info, r.name) : null;
+  const wa = waLink(info?.whatsapp ?? r.whatsapp);
+  const address = info?.address ?? r.address;
+  const today = info ? todayHours(info.hours) : null;
+  const long = !!about && about.length > ABOUT_SHORT;
+  const link = `${window.location.origin}/pedir`;
+  async function share() {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: r.name, url: link });
+        return;
+      }
+      await navigator.clipboard.writeText(link);
+      toast('Link da loja copiado', 'success');
+    } catch (e) {
+      if ((e as DOMException)?.name !== 'AbortError')
+        toast('Não deu para compartilhar agora', 'danger');
+    }
+  }
+  const offers = [
+    s.acceptsDelivery && { icon: <Bike />, label: 'Entrega' },
+    s.acceptsPickup && { icon: <Store />, label: 'Retirada' },
+    s.tables && { icon: <QrCode />, label: 'Pedido na mesa' },
+  ].filter(Boolean) as { icon: ReactNode; label: string }[];
   return (
-    <div className="sf-wrap sf-page app-page">
+    <div className="sf-wrap sf-page app-page abt">
       <ScreenHeader title="Sobre" back="/pedir/conta" />
-      <section className="app-about">
-        {r.coverUrl && <Photo src={r.coverUrl} alt="" className="app-about__cover" w="full" />}
-        <StoreMark src={r.logoUrl} size={72} className="app-about__logo" />
+      <section className="abt-hero" data-cover={r.coverUrl ? true : undefined}>
+        {r.coverUrl && (
+          <Photo src={r.coverUrl} alt="" ratio="16 / 8" className="abt-hero__cover" w="full" />
+        )}
+        <StoreMark src={r.logoUrl} size={76} className="abt-hero__logo" />
         <h2>{r.name}</h2>
         {menu.appearance.headline && (
-          <p className="app-about__headline">{menu.appearance.headline}</p>
+          <p className="abt-hero__headline">{menu.appearance.headline}</p>
         )}
+        <p className={`abt-hero__status ${s.isOpen ? 'is-open' : 'is-closed'}`}>
+          <span className="abt-hero__dot" aria-hidden />
+          {scheduleText(s.isOpen, s.schedule)}
+          {today && <span className="abt-hero__today"> · Hoje {today}</span>}
+        </p>
       </section>
+      <nav className="app-quick abt-quick" aria-label="Ações da loja">
+        {map && <QuickAction href={map} icon={<Navigation />} label="Como chegar" />}
+        {wa && <QuickAction href={wa} icon={<MessageCircle />} label="WhatsApp" />}
+        {info?.instagram && (
+          <QuickAction
+            href={`https://instagram.com/${encodeURIComponent(info.instagram)}`}
+            icon={<Instagram />}
+            label="Instagram"
+          />
+        )}
+        <QuickAction onClick={share} icon={<Share2 />} label="Compartilhar" />
+      </nav>
       {failed && <LoadFailed />}
       {!info && !failed ? (
         <Skeleton variant="detail" />
       ) : (
         <>
-          {about && <p className="app-about__text cm-selectable">{about}</p>}
-          <ul className="app-list">
-            {info?.instagram && (
-              <li>
-                <a
-                  className="app-row app-row--link"
-                  href={`https://instagram.com/${encodeURIComponent(info.instagram)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+          {about && (
+            <section className="app-sec">
+              <h2 className="app-sec__title">Nossa história</h2>
+              <div className="app-card abt-story">
+                <p
+                  className="app-about__text cm-selectable"
+                  data-clamp={long && !more ? true : undefined}
                 >
-                  <span className="app-row__ic">
-                    <Instagram />
-                  </span>
-                  <span className="app-row__text">
-                    <strong>Instagram</strong>
-                    <small>@{info.instagram}</small>
-                  </span>
-                  <ExternalLink size={16} aria-hidden className="app-row__go" />
-                </a>
-              </li>
-            )}
-            {(info?.address ?? r.address) && (
-              <li>
-                {map ? (
-                  <a
-                    className="app-row app-row--link"
-                    href={map}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  {about}
+                </p>
+                {long && (
+                  <button
+                    type="button"
+                    className="abt-story__more"
+                    aria-expanded={more}
+                    onClick={() => setMore((v) => !v)}
                   >
-                    <span className="app-row__ic">
-                      <MapPin />
-                    </span>
-                    <span className="app-row__text">
-                      <strong>Endereço</strong>
-                      <small>{info?.address ?? r.address}</small>
-                    </span>
-                    <ExternalLink size={16} aria-hidden className="app-row__go" />
-                  </a>
-                ) : (
-                  <span className="app-row">
-                    <span className="app-row__ic">
-                      <MapPin />
-                    </span>
-                    <span className="app-row__text">
-                      <strong>Endereço</strong>
-                      <small>{info?.address ?? r.address}</small>
-                    </span>
-                  </span>
+                    {more ? 'Mostrar menos' : 'Ler mais'}
+                    <ChevronDown size={16} aria-hidden />
+                  </button>
                 )}
-              </li>
-            )}
-            {account?.customer && (
+              </div>
+            </section>
+          )}
+          {offers.length > 0 && (
+            <section className="app-sec">
+              <h2 className="app-sec__title">Como você pode pedir</h2>
+              <ul className="abt-offers">
+                {offers.map((o) => (
+                  <li key={o.label}>
+                    <span className="abt-offers__ic">{o.icon}</span>
+                    {o.label}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section className="app-sec">
+            <h2 className="app-sec__title">Mais da loja</h2>
+            <ul className="app-list">
               <li>
-                <Link className="app-row app-row--link" to="/pedir/conta/privacidade">
+                <Link className="app-row app-row--link" to="/pedir/conta/loja">
                   <span className="app-row__ic">
-                    <ShieldCheck />
+                    <Clock />
                   </span>
                   <span className="app-row__text">
-                    <strong>Privacidade e dados</strong>
-                    <small>Baixe ou apague os seus dados</small>
+                    <strong>Horários e pagamento</strong>
+                    <small>A semana toda, entrega e formas de pagar</small>
                   </span>
+                  <ChevronRight size={18} aria-hidden className="app-row__go" />
                 </Link>
               </li>
-            )}
-          </ul>
+              {address && (
+                <li>
+                  {map ? (
+                    <a
+                      className="app-row app-row--link"
+                      href={map}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span className="app-row__ic">
+                        <MapPin />
+                      </span>
+                      <span className="app-row__text">
+                        <strong>Endereço</strong>
+                        <small>{address}</small>
+                      </span>
+                      <ExternalLink size={16} aria-hidden className="app-row__go" />
+                    </a>
+                  ) : (
+                    <span className="app-row">
+                      <span className="app-row__ic">
+                        <MapPin />
+                      </span>
+                      <span className="app-row__text">
+                        <strong>Endereço</strong>
+                        <small>{address}</small>
+                      </span>
+                    </span>
+                  )}
+                </li>
+              )}
+              <li>
+                <Link className="app-row app-row--link" to="/pedir/conta/ajuda">
+                  <span className="app-row__ic">
+                    <CircleHelp />
+                  </span>
+                  <span className="app-row__text">
+                    <strong>Ajuda</strong>
+                    <small>Pontos, cupons, conta e falar com a loja</small>
+                  </span>
+                  <ChevronRight size={18} aria-hidden className="app-row__go" />
+                </Link>
+              </li>
+              {account?.customer && (
+                <li>
+                  <Link className="app-row app-row--link" to="/pedir/conta/privacidade">
+                    <span className="app-row__ic">
+                      <ShieldCheck />
+                    </span>
+                    <span className="app-row__text">
+                      <strong>Privacidade e dados</strong>
+                      <small>Baixe ou apague os seus dados</small>
+                    </span>
+                    <ChevronRight size={18} aria-hidden className="app-row__go" />
+                  </Link>
+                </li>
+              )}
+            </ul>
+          </section>
         </>
       )}
-      <p className="store-foot__brand sf-note">
-        <Mascot size={20} badge /> Pedidos online por <strong>Comandou</strong> · versão{' '}
-        {__APP_VERSION__}
-      </p>
+      <footer className="abt-made">
+        <Mascot size={28} badge />
+        <span>
+          <strong>Pedidos online por Comandou</strong>
+          <small>Versão {__APP_VERSION__}</small>
+        </span>
+      </footer>
     </div>
   );
 }

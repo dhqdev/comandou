@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.317.0',
+    date: '2026-12-03',
+    title: 'Topo fixo com o voltar, tela Sobre nova e reservas revisadas',
+    summary:
+      'No celular e no tablet, o topo com o voltar fica preso no alto em todas as telas do cardápio. A tela Sobre foi refeita, e a reserva de mesa já vem com os seus dados e ficou mais clara do começo ao fim.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Topo fixo: Conta, Sacola, Reservas, Pontos, Ajuda, Sobre e as demais telas do cardápio mantêm o voltar no alto ao rolar, com um vidro leve por baixo. A conta da mesa também. No app instalado, o topo da comunidade desce abaixo do relógio.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Sobre: capa com a logo e a situação de agora (aberta ou fechada, horário de hoje), ações rápidas (como chegar, WhatsApp, Instagram, compartilhar), a história da loja com "Ler mais", como dá para pedir, atalhos para horários, Ajuda e Privacidade, e o rodapé do app arrumado.',
+      },
+      {
+        tag: 'correção',
+        text: 'Reserva: quem já tem conta não precisa mais digitar nome e celular (o formulário vinha vazio). Ao escolher o horário, a tela desce até os seus dados, e os avisos de campo faltando saem em português, sem esconder o campo atrás do topo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Reserva: "Amanhã" na faixa dos dias, o botão diz "Reservar para 2 · 04/12 às 19:30", o comprovante mostra o nome da loja inteiro e o endereço com "Como chegar". O voltar leva para Reservas, e a página para de se atualizar depois de cancelada ou concluída.',
+      },
+      {
+        tag: 'correção',
+        text: 'Reserva cancelada não aparece mais como "Sua reserva" no atalho do Início.',
+      },
+      {
+        tag: 'correção',
+        text: 'Campo de comentar (e o do cupom e o do cadastro): o destaque laranja fica só na borda de fora, sem o quadrado em volta do texto. A lista do @ cabe entre o topo e o campo com o teclado aberto.',
+      },
+    ],
+  },
+  {
     version: '0.316.0',
     date: '2026-12-03',
     title: 'Post ligado ao pedido, busca de pessoas e marcações com @',

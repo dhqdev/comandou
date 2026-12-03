@@ -60,6 +60,9 @@
   left: 0;
   right: 0;
   bottom: 6px;
+  /* Com o teclado aberto, a lista cabe entre o topo e o campo (no iPhone ela entrava embaixo do
+     topo e cortava a primeira pessoa). */
+  max-height: clamp(112px, calc(var(--cm-vvh, 100dvh) - env(safe-area-inset-top) - 150px), 264px);
 }
 .cy-atpick[data-place='below'] {
   margin-top: 8px;

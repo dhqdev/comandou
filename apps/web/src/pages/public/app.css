@@ -509,6 +509,10 @@
   box-shadow: var(--cm-focus);
   color: var(--cm-brand-600);
 }
+.cpns__field input:focus-visible,
+.ck-coupon__form input:focus-visible {
+  box-shadow: none;
+}
 .cpns__field input,
 .ck-coupon__form input {
   flex: 1;
@@ -1919,6 +1923,158 @@ button.acct-tile {
   margin: 0;
   line-height: 1.6;
   white-space: pre-line;
+}
+
+/* Sobre (0.317): capa com a logo, situação de agora, história com "Ler mais", o que a loja
+   oferece e o rodapé do app numa linha só. */
+.abt-hero {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.abt-hero__cover {
+  width: 100%;
+  border-radius: var(--sf-card-r);
+  background: var(--cm-surface-sunken);
+}
+.abt-hero__cover + .abt-hero__logo {
+  margin-top: -46px;
+  box-shadow:
+    0 0 0 4px var(--sf-page),
+    var(--cm-shadow-md);
+}
+.abt-hero__logo {
+  position: relative;
+  border-radius: 50%;
+  background: var(--cm-surface);
+}
+.abt-hero h2 {
+  margin: 6px 0 0;
+  font-size: var(--cm-text-2xl);
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.abt-hero__headline {
+  margin: 0;
+  color: var(--cm-text-muted);
+  text-wrap: balance;
+}
+.abt-hero__status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+  margin: 6px 0 0;
+  padding: 5px 12px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
+}
+.abt-hero__status.is-open {
+  color: var(--cm-success);
+  background: color-mix(in oklab, var(--cm-success) 12%, transparent);
+}
+.abt-hero__status.is-closed {
+  color: var(--cm-text-muted);
+}
+.abt-hero__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.abt-hero__today {
+  color: var(--cm-text-muted);
+  font-weight: 500;
+}
+.abt-quick {
+  margin-top: 18px;
+}
+.abt-story {
+  display: grid;
+  gap: 8px;
+}
+.abt-story p[data-clamp] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.abt-story__more {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cm-brand-600);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.abt-story__more svg {
+  transition: transform var(--cm-dur) var(--sf-ease);
+}
+.abt-story__more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.abt-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.abt-offers li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 8px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface);
+  font-weight: 650;
+}
+.abt-offers__ic {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--cm-brand-500) 12%, transparent);
+  color: var(--cm-brand-600);
+}
+.abt-offers__ic svg {
+  width: 16px;
+  height: 16px;
+}
+.abt-made {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 28px 0 8px;
+  color: var(--cm-text-muted);
+  text-align: left;
+}
+.abt-made span {
+  display: grid;
+  gap: 1px;
+}
+.abt-made strong {
+  color: var(--cm-text);
+  font-size: var(--cm-text-sm);
+}
+.abt-made small {
+  font-size: var(--cm-text-xs);
 }
 
 /* Tablet e notebook: as telas da conta numa coluna confortável no meio. */

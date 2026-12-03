@@ -304,6 +304,10 @@
   border-color: var(--su-accent);
   box-shadow: 0 0 0 5px color-mix(in oklab, var(--su-accent) 14%, transparent);
 }
+.su-field :is(input, select, textarea):focus-visible,
+.su-big input:focus-visible {
+  box-shadow: none;
+}
 .su-big[data-bad] {
   border-color: var(--cm-danger, #dc2626);
   animation: su-shake 360ms ease;

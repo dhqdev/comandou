@@ -902,8 +902,9 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 56px;
-  padding: 0 8px;
+  /* No app instalado o topo desce abaixo do relógio (0.317). */
+  height: calc(56px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 8px 0;
   background: var(--cm-surface);
   border-bottom: 1px solid var(--cm-border);
 }
@@ -1301,6 +1302,10 @@ html.cm-kb-open .cy-postpage:not([data-layout='desktop']) .cy-postpage__side {
   font-size: 16px;
   line-height: 1.35;
   padding: 6px 0;
+}
+/* O anel de foco é da borda de fora (o campo todo), não um quadrado em volta do texto (0.317). */
+.cy-compose__field textarea:focus-visible {
+  box-shadow: none;
 }
 .cy-compose__send {
   width: 36px;
