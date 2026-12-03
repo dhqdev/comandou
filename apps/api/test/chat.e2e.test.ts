@@ -1835,7 +1835,8 @@ describe('WhatsApp: pedido pelo menu numerado (atendimento estilo call center)',
     expect(r).toContain('Saldo: *150 pontos*');
     expect(r).toContain('✅ Desconto de 5');
     expect(r).toContain('🔒 Desconto de 50');
-    expect(r).toContain('Seu PIN no balcão: `640128`');
+    // O PIN do balcão é o fim do celular (11955554444), não o PIN antigo de 6 números.
+    expect(r).toContain('Seu PIN no balcão: `4444`');
     await ownerQuery(`UPDATE loyalty_programs SET enabled = false WHERE tenant_id = $1`, [
       fx.tenantA,
     ]);
