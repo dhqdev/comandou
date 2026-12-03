@@ -197,6 +197,13 @@ function focusHandler(req: IncomingMessage, res: ServerResponse) {
       });
       return res.end(rfile[2] === 'pdf' ? '%PDF-1.4 falso' : '<nfe/>');
     }
+    // XML guardado das notas emitidas (exportação para o contador).
+    const xml = /^\/arquivos\/(.+)\.xml$/.exec(url.pathname);
+    if (xml && req.method === 'GET') {
+      if (xml[1].includes('sumido')) return send(404, {});
+      res.writeHead(200, { 'Content-Type': 'application/xml' });
+      return res.end(`<nfeProc ref="${xml[1]}"/>`);
+    }
     const emitM = /^\/v2\/(nfce|nfe)$/.exec(url.pathname);
     if (req.method === 'POST' && emitM) {
       const ref = url.searchParams.get('ref')!;
@@ -696,6 +703,12 @@ describe('Emissão de NFC-e', () => {
     expect(first.payload).toContain('DANFE NFC-e');
     expect(first.payload).toContain('@@QR@@');
     await post('waiterA', `/fiscal/documents/${d.id}/print`).expect(403);
+    // Prévia na tela: o mesmo cupom, com o QR Code no lugar.
+    const pv = (await get('cashierA', `/fiscal/documents/${d.id}/receipt`).expect(200)).body;
+    expect(pv.lines.join('\n')).toContain('DANFE NFC-e');
+    expect(pv.lines).toContain('@@QR@@');
+    expect(pv.qrUrl).toBe('https://sefaz.example/qr');
+    await get('waiterA', `/fiscal/documents/${d.id}/receipt`).expect(403);
     await post('cashierA', `/fiscal/documents/${d.id}/print`).expect(201);
     const all = await jobs();
     expect(all).toHaveLength(2);
@@ -1390,6 +1403,120 @@ describe('Módulo fiscal completo (padrões, NF-e, inutilização, recebidas)', 
     // NF-e lista separada da NFC-e.
     const nfes = (await get('adminA', '/fiscal/documents?kind=nfe').expect(200)).body;
     expect(nfes.map((x: { id: string }) => x.id)).toEqual([d.id]);
+  });
+
+  it('devolução do cliente: NF-e de entrada que aponta para a NFC-e e libera o estorno', async () => {
+    mode = 'authorize';
+    const o = await paidOrder();
+    const nf = (await post('cashierA', `/orders/${o.id}/nfce`).expect(202)).body;
+    const orig = await waitDoc(nf.id, (s) => s === 'authorized');
+    await post('waiterA', `/fiscal/documents/${orig.id}/return`).expect(403);
+    const d = (await post('adminA', `/fiscal/documents/${orig.id}/return`).expect(201)).body;
+    expect(d).toMatchObject({ kind: 'nfe', status: 'draft', returnsDocumentId: orig.id });
+    expect(d.operation).toMatchObject({ purpose: '4', entry: true });
+    // Pedir de novo devolve a mesma devolução; a original aponta para ela.
+    const again = (await post('adminA', `/fiscal/documents/${orig.id}/return`).expect(201)).body;
+    expect(again.id).toBe(d.id);
+    expect((await get('adminA', `/fiscal/documents/${orig.id}`).expect(200)).body).toMatchObject({
+      returnDocumentId: d.id,
+    });
+    // Devolução da devolução, não.
+    await post('adminA', `/fiscal/documents/${d.id}/return`).expect(409);
+    // Enquanto a devolução não sai, o estorno segue barrado pela NFC-e.
+    const order = (await get('adminA', `/orders/${o.id}`).expect(200)).body;
+    await post(
+      'adminA',
+      `/payments/${order.payments[0].id}/refunds`,
+      { cashSessionId: sessionId, amount: '1.00', reason: 'devolução' },
+      key(),
+    ).expect(409);
+    await patch('adminA', `/fiscal/documents/${d.id}`, {
+      recipient: {
+        name: 'Maria Cliente',
+        cpf: VALID_CPF,
+        street: 'Rua das Flores',
+        number: '10',
+        district: 'Centro',
+        city: 'Curitiba',
+        state: 'PR',
+        cep: '80000-000',
+      },
+    }).expect(200);
+    await post('adminA', `/fiscal/documents/${d.id}/reissue`).expect(202);
+    await waitDoc(d.id, (s) => s === 'authorized');
+    const sent = calls
+      .filter((c) => c.method === 'POST' && c.url.startsWith(`/v2/nfe?ref=pm-${d.id}`))
+      .at(-1)!;
+    const body = sent.body as {
+      tipo_documento: string;
+      finalidade_emissao: string;
+      notas_referenciadas: { chave_nfe: string }[];
+      items: { cfop: string }[];
+    };
+    expect(body).toMatchObject({ tipo_documento: '0', finalidade_emissao: '4' });
+    expect(body.notas_referenciadas[0].chave_nfe).toMatch(/^[0-9]{44}$/);
+    expect(body.items.every((i) => i.cfop.startsWith('1'))).toBe(true);
+    // Devolvida: o dinheiro pode voltar para o cliente.
+    await post(
+      'adminA',
+      `/payments/${order.payments[0].id}/refunds`,
+      { cashSessionId: sessionId, amount: '1.00', reason: 'devolução' },
+      key(),
+    ).expect(201);
+  });
+
+  it('buscar situação de nota autorizada consulta a SEFAZ e pega o cancelamento feito fora', async () => {
+    mode = 'authorize';
+    const o = await paidOrder();
+    const nf = (await post('cashierA', `/orders/${o.id}/nfce`).expect(202)).body;
+    const doc = await waitDoc(nf.id, (s) => s === 'authorized');
+    const r = (await post('cashierA', `/fiscal/documents/${doc.id}/sync`).expect(202)).body;
+    expect(r).toMatchObject({ status: 'authorized' });
+    expect(r.situation).toContain('Autorizada na SEFAZ');
+    const ref = `pm-${doc.id}`;
+    notes.set(ref, {
+      ...notes.get(ref),
+      status: 'cancelado',
+      mensagem_sefaz: 'Cancelamento homologado',
+    });
+    const c = (await post('cashierA', `/fiscal/documents/${doc.id}/sync`).expect(202)).body;
+    expect(c.status).toBe('cancelled');
+  });
+
+  it('exporta os XMLs do período num .zip (o que a Focus não devolve vai no LEIA-ME)', async () => {
+    await get('waiterA', '/fiscal/xml-export').expect(403);
+    const res = await get('adminA', '/fiscal/xml-export?kind=nfce')
+      .buffer(true)
+      .parse((r, cb) => {
+        const parts: Buffer[] = [];
+        r.on('data', (c: Buffer) => parts.push(c));
+        r.on('end', () => cb(null, Buffer.concat(parts)));
+      })
+      .expect(200);
+    expect(res.headers['content-type']).toContain('application/zip');
+    expect(res.headers['content-disposition']).toContain('XMLs-NFC-e');
+    const zipped = res.body as Buffer;
+    expect(zipped.subarray(0, 2).toString()).toBe('PK');
+    expect(Number(res.headers['x-xml-count'])).toBeGreaterThan(0);
+    expect(zipped.toString('latin1')).toMatch(/nfce-1-\d+-[0-9A-Za-z]+\.xml/);
+    // Caminho fora da Focus não é buscado.
+    await ownerQuery(
+      `UPDATE fiscal_documents SET xml_path = 'https://evil.example/x.xml' WHERE id = (
+         SELECT id FROM fiscal_documents WHERE tenant_id = $1 AND kind = 'nfce' AND xml_path IS NOT NULL
+         ORDER BY created_at LIMIT 1)`,
+      [fx.tenantA],
+    );
+    const res2 = await get('adminA', '/fiscal/xml-export?kind=nfce')
+      .buffer(true)
+      .parse((r, cb) => {
+        const parts: Buffer[] = [];
+        r.on('data', (c: Buffer) => parts.push(c));
+        r.on('end', () => cb(null, Buffer.concat(parts)));
+      })
+      .expect(200);
+    expect(res2.headers['x-xml-missing']).toBe('1');
+    expect((res2.body as Buffer).toString('latin1')).toContain('LEIA-ME.txt');
+    await get('adminA', '/fiscal/xml-export?kind=nfce&from=2001-01-01&to=2001-01-31').expect(404);
   });
 
   it('carta de correção e e-mail da NF-e autorizada', async () => {

@@ -1,4 +1,12 @@
-import { CloudOff, FileText, FileX2, RefreshCw, Search } from 'lucide-react';
+import {
+  CloudOff,
+  Download,
+  ExternalLink,
+  FileText,
+  FileX2,
+  RefreshCw,
+  Search,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
@@ -7,13 +15,17 @@ import {
   Card,
   EmptyState,
   ListRow,
+  Modal,
   NeedsYou,
   Skeleton,
   TABLET_MQ,
+  TextField,
   useDevice,
   useMedia,
   type NeedItem,
+  useToast,
 } from '../../design-system';
+import { downloadFile } from '../../lib/download';
 import {
   fold,
   ListTable,
@@ -137,6 +149,7 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
   const wide = useMedia('(min-width: 861px)');
   const split = compact && tablet && wide;
   const [sel, setSel] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const picked = split ? (shown.find((d) => d.id === sel) ?? shown[0] ?? null) : null;
   const open = (d: FiscalDocument) => (split ? setSel(d.id) : navigate(`/fiscal/nota/${d.id}`));
   const needs = useMemo(() => fiscalNeeds(docs ?? [], label), [docs, label]);
@@ -176,12 +189,21 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
         title={label}
         error={error}
         actions={
-          // No celular e no tablet a lista já se atualiza sozinha (tempo real): sem o botão.
-          !compact && (
-            <Button variant="ghost" icon={<RefreshCw size={16} />} onClick={() => void load()}>
-              Atualizar
+          <>
+            <Button
+              variant="secondary"
+              icon={<Download size={16} />}
+              onClick={() => setExporting(true)}
+            >
+              Exportar XMLs
             </Button>
-          )
+            {/* No celular e no tablet a lista já se atualiza sozinha (tempo real): sem o botão. */}
+            {!compact && (
+              <Button variant="ghost" icon={<RefreshCw size={16} />} onClick={() => void load()}>
+                Atualizar
+              </Button>
+            )}
+          </>
         }
       >
         {kind === 'nfe'
@@ -268,6 +290,9 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
                   <th>Venda</th>
                   <th>Cliente</th>
                   <th className="cm-num">Valor</th>
+                  <th className="fi-table__cupom">
+                    <span className="cm-sr-only">Cupom</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -307,6 +332,20 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
                     </td>
                     <td>{d.recipientName ?? <span className="cm-hint">Consumidor</span>}</td>
                     <td className="cm-num">{brl(d.total)}</td>
+                    <td className="fi-table__cupom">
+                      {d.danfeUrl && ['authorized', 'cancelled'].includes(d.status) && (
+                        <a
+                          href={d.danfeUrl}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
+                        >
+                          {kind === 'nfe' ? 'Abrir DANFE' : 'Abrir cupom'}{' '}
+                          <ExternalLink size={13} aria-hidden />
+                        </a>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -314,6 +353,122 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
           </ListTable>
         )}
       </Card>
+      <ExportModal open={exporting} kind={kind} onClose={() => setExporting(false)} />
     </div>
+  );
+}
+
+const isoDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * Exportar os XMLs do período num .zip (o contador pede todo mês). Começa no mês corrente; o
+ * atalho "Mês passado" é o mais pedido. As canceladas vão numa pasta separada do .zip.
+ */
+function ExportModal({
+  open,
+  kind,
+  onClose,
+}: {
+  open: boolean;
+  kind: FiscalKind;
+  onClose(): void;
+}) {
+  const toast = useToast();
+  const today = new Date();
+  const [from, setFrom] = useState(() =>
+    isoDay(new Date(today.getFullYear(), today.getMonth(), 1)),
+  );
+  const [to, setTo] = useState(() => isoDay(today));
+  const [status, setStatus] = useState<'' | 'authorized' | 'cancelled'>('');
+  const [busy, setBusy] = useState(false);
+  const label = kind === 'nfe' ? 'NF-e' : 'NFC-e';
+  const lastMonth = () => {
+    const a = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    const b = new Date(today.getFullYear(), today.getMonth(), 0);
+    setFrom(isoDay(a));
+    setTo(isoDay(b));
+  };
+  const thisMonth = () => {
+    setFrom(isoDay(new Date(today.getFullYear(), today.getMonth(), 1)));
+    setTo(isoDay(today));
+  };
+  async function go() {
+    setBusy(true);
+    try {
+      const qs = new URLSearchParams({ kind, from, to, ...(status ? { status } : {}) });
+      await downloadFile(`/api/v1/fiscal/xml-export?${qs}`, `XMLs-${label}.zip`);
+      toast('XMLs baixados', 'success');
+      onClose();
+    } catch (e) {
+      toast((e as Error).message, 'danger');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`Exportar XMLs de ${label}`}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            icon={<Download size={16} />}
+            loading={busy}
+            disabled={!from || !to || from > to}
+            onClick={go}
+          >
+            Baixar .zip
+          </Button>
+        </>
+      }
+    >
+      <div className="fi-export">
+        <div className="chips" role="group" aria-label="Período pronto">
+          <button type="button" className="chip" onClick={thisMonth}>
+            Este mês
+          </button>
+          <button type="button" className="chip" onClick={lastMonth}>
+            Mês passado
+          </button>
+        </div>
+        <div className="fi-export__dates">
+          <TextField
+            label="De"
+            type="date"
+            value={from}
+            max={to}
+            onChange={(e) => setFrom(e.target.value)}
+          />
+          <TextField
+            label="Até"
+            type="date"
+            value={to}
+            min={from}
+            onChange={(e) => setTo(e.target.value)}
+          />
+        </div>
+        <label className="cm-field">
+          <span className="cm-label">Quais notas</span>
+          <select
+            className="cm-input"
+            value={status}
+            onChange={(e) => setStatus(e.target.value as typeof status)}
+          >
+            <option value="">Autorizadas e canceladas</option>
+            <option value="authorized">Só autorizadas</option>
+            <option value="cancelled">Só canceladas</option>
+          </select>
+        </label>
+        <p className="cm-hint">
+          Um arquivo .zip com um XML por nota, como o contador pede. As canceladas ficam na pasta
+          “canceladas”.
+        </p>
+      </div>
+    </Modal>
   );
 }

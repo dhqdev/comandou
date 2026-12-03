@@ -386,11 +386,17 @@ export class CashService {
             orderId: string | null;
             createdAt: string;
             createdByName: string | null;
+            createdById: string | null;
+            change: string | null;
           }>(
             tx,
             `SELECT m.id::text, m.cash_session_id AS "sessionId", m.kind, m.method, m.amount::text,
-                    m.note, m.order_id AS "orderId", m.created_at AS "createdAt", u.name AS "createdByName"
+                    m.note, m.order_id AS "orderId", m.created_at AS "createdAt", u.name AS "createdByName",
+                    m.created_by AS "createdById",
+                    CASE WHEN m.kind = 'sale' AND p.tendered > p.amount
+                         THEN (p.tendered - p.amount)::text END AS change
                FROM cash_movements m LEFT JOIN users u ON u.id = m.created_by
+               LEFT JOIN payments p ON p.id = m.payment_id
               WHERE m.cash_session_id = ANY($1::uuid[])
               ORDER BY m.created_at, m.id`,
             [ids],
@@ -409,11 +415,22 @@ export class CashService {
             surcharge: string;
             status: string;
             paymentStatus: string;
+            total: string;
+            customerName: string | null;
+            tabNumber: number | null;
+            tableLabel: string | null;
+            launchedByName: string | null;
           }>(
             tx,
-            `SELECT id, number, channel, delivery_fee::text AS "deliveryFee", discount::text,
-                    surcharge::text, status, payment_status AS "paymentStatus"
-               FROM orders WHERE id = ANY($1::uuid[])`,
+            `SELECT o.id, o.number, o.channel, o.delivery_fee::text AS "deliveryFee", o.discount::text,
+                    o.surcharge::text, o.status, o.payment_status AS "paymentStatus", o.total::text,
+                    COALESCE(o.customer_name, tb.customer_name) AS "customerName",
+                    tb.number AS "tabNumber", dt.label AS "tableLabel", ul.name AS "launchedByName"
+               FROM orders o
+               LEFT JOIN tabs tb ON tb.id = o.tab_id
+               LEFT JOIN dining_tables dt ON dt.id = tb.table_id
+               LEFT JOIN users ul ON ul.id = o.created_by
+              WHERE o.id = ANY($1::uuid[])`,
             [orderIds],
           )
         : [];
@@ -422,7 +439,7 @@ export class CashService {
             tx,
             `SELECT DISTINCT ON (order_id) order_id AS "orderId", id, status, kind
                FROM fiscal_documents
-              WHERE order_id = ANY($1::uuid[]) AND status <> 'discarded'
+              WHERE order_id = ANY($1::uuid[]) AND status <> 'discarded' AND returns_document_id IS NULL
               ORDER BY order_id, (status IN ('draft','pending','processing','authorized','cancelling')) DESC,
                        created_at DESC`,
             [orderIds],
@@ -449,6 +466,15 @@ export class CashService {
         createdByName: string | null;
         orderPaid: boolean;
         fiscal: { id: string; status: string; kind: string } | null;
+        /** Quem registrou o recebimento (filtro "Quem recebeu"). */
+        createdById?: string | null;
+        orderTotal?: string | null;
+        customerName?: string | null;
+        tabNumber?: number | null;
+        tableLabel?: string | null;
+        launchedByName?: string | null;
+        /** Troco devolvido em dinheiro neste recebimento. */
+        change?: number;
       };
       const events: Event[] = [];
       const saleByKey = new Map<string, Event>();
@@ -497,9 +523,12 @@ export class CashService {
         if (m.kind === 'withdrawal') t.withdrawals -= cents;
         if (m.kind === 'sale' || m.kind === 'refund') t.sold += cents;
         const o = m.orderId ? orderById.get(m.orderId) : undefined;
-        const key = `${m.sessionId}:${m.orderId}`;
+        // Uma linha por conta e por quem recebeu (dois caixas na mesma conta = duas linhas).
+        const key = `${m.sessionId}:${m.orderId}:${m.createdById ?? ''}`;
         if (m.kind === 'sale' && saleByKey.has(key)) {
-          saleByKey.get(key)!.amounts[m.method] += cents;
+          const prev = saleByKey.get(key)!;
+          prev.amounts[m.method] += cents;
+          prev.change = (prev.change ?? 0) + (m.change ? toCents(m.change) : 0);
           continue;
         }
         const ev: Event = {
@@ -515,6 +544,13 @@ export class CashService {
           amounts: zero(),
           orderPaid: o?.paymentStatus === 'paid' && o.status !== 'cancelled',
           fiscal: m.orderId ? (fiscalByOrder.get(m.orderId) ?? null) : null,
+          createdById: m.createdById,
+          orderTotal: o?.total ?? null,
+          customerName: o?.customerName ?? null,
+          tabNumber: o?.tabNumber ?? null,
+          tableLabel: o?.tableLabel ?? null,
+          launchedByName: o?.launchedByName ?? null,
+          change: m.change ? toCents(m.change) : 0,
         };
         ev.amounts[m.method] = cents;
         if (m.kind === 'opening') ev.createdByName = sessionById.get(m.sessionId)!.openedByName;
@@ -540,7 +576,11 @@ export class CashService {
           supplies: fromCents(t.supplies),
           withdrawals: fromCents(t.withdrawals),
         },
-        events: events.map((e) => ({ ...e, amounts: toStrings(e.amounts) })),
+        events: events.map((e) => ({
+          ...e,
+          amounts: toStrings(e.amounts),
+          change: fromCents(e.change ?? 0),
+        })),
       };
     });
   }

@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.315.0',
+    date: '2026-12-03',
+    title: 'Conferência do caixa, quem recebeu e NFC-e completa',
+    summary:
+      'O caixa ganhou a conferência (fundo de troco, vendas, suprimentos, sangrias e o total movimentado), cartões por forma de pagamento, quem recebeu e a lista das contas fechadas com filtros e reimpressão. A NFC-e ganhou devolução do cliente, buscar situação, prévia do cupom e exportação dos XMLs para o contador.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Caixa: conferência com fundo de troco, vendas (com desconto, frete e troco), pagamentos parciais, suprimentos, sangrias e o total movimentado. Cartões por forma de pagamento filtram a lista.',
+      },
+      {
+        tag: 'novo',
+        text: 'Caixa: "Quem recebeu" mostra o total de cada pessoa. Tocar no nome filtra as contas fechadas por ela.',
+      },
+      {
+        tag: 'novo',
+        text: 'Caixa: lista das contas fechadas com busca, filtros (mesa/comanda, retirada, delivery, balcão), detalhe de cada conta e os botões Reimprimir fechamento e Reimprimir ou Emitir NFC-e. Funciona no computador, no tablet e no celular.',
+      },
+      {
+        tag: 'novo',
+        text: 'NFC-e: na nota estão Abrir cupom, Reimprimir, Baixar XML, Devolução do cliente, Buscar situação, Reenviar e-mail e Cancelar nota. A prévia do cupom aparece na própria nota.',
+      },
+      {
+        tag: 'novo',
+        text: 'NFC-e: Devolução do cliente abre uma NF-e de devolução ligada à nota original, para quando o prazo de cancelamento já passou.',
+      },
+      {
+        tag: 'novo',
+        text: 'NFC-e: Exportar XMLs baixa um .zip com um XML por nota do período (canceladas numa pasta separada), do jeito que o contador pede.',
+      },
+    ],
+  },
+  {
     version: '0.314.2',
     date: '2026-12-03',
     title: 'Tela parada ao abrir janelas no computador',

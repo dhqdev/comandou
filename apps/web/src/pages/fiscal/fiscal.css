@@ -770,3 +770,83 @@
     clip-path: inset(50%);
   }
 }
+
+/* Ações da nota (0.315): o cancelar em vermelho, separado dos outros. */
+.fi-danger.cm-btn {
+  color: var(--cm-danger);
+  border-color: color-mix(in oklab, var(--cm-danger) 45%, transparent);
+}
+.fi-danger.cm-btn:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--cm-danger) 8%, transparent);
+}
+.fi-return {
+  display: grid;
+  gap: 10px;
+}
+.fi-return p,
+.fi-return ol {
+  margin: 0;
+}
+.fi-return ol {
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+/* Prévia do cupom: a bobina de 42 colunas, centrada, como sai na impressora. */
+.fi-receipt {
+  width: min(100%, 46ch);
+  margin-inline: auto;
+  padding: 16px 12px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: 4px;
+  background: #fff;
+  color: #111;
+  box-shadow: var(--cm-shadow-sm);
+  overflow-x: auto;
+}
+.fi-receipt pre {
+  margin: 0;
+  font:
+    12px/1.45 ui-monospace,
+    'SFMono-Regular',
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre;
+}
+.fi-receipt__qr {
+  display: block;
+  width: 150px;
+  height: 150px;
+  margin: 8px auto;
+  image-rendering: pixelated;
+}
+@media (max-width: 640px) {
+  .fi-receipt pre {
+    font-size: 10px;
+  }
+}
+.fi-export {
+  display: grid;
+  gap: 14px;
+}
+.fi-export__dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.fi-export .cm-field {
+  display: grid;
+  gap: 6px;
+}
+.fi-table__cupom {
+  white-space: nowrap;
+  text-align: right;
+}
+.fi-table__cupom a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  font-weight: 600;
+}

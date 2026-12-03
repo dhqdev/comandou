@@ -28,10 +28,11 @@ import { one, q } from '../common/sql';
 import { ENV, Env } from '../config/env';
 import { DatabaseService, Tx } from '../database/database.service';
 import { OrdersService } from '../orders/orders.service';
-import { PrintingService } from '../printing/printing.service';
+import { PrintingService, QR_MARK, VIA_BREAK } from '../printing/printing.service';
 import { QueueService, TenantJob } from '../queue/queue.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { composeNote, ComposeItem, Operation, Recipient } from './fiscal-compose';
+import { zip } from '../reports/xlsx';
 import { FiscalRulesService } from './fiscal-rules.service';
 import {
   FiscalKind,
@@ -223,7 +224,10 @@ const DOC_SELECT = `
          coalesce(d.recipient->>'name', o.customer_name) AS "recipientName",
          d.created_at AS "createdAt", d.updated_at AS "updatedAt", d.authorized_at AS "authorizedAt",
          d.cancelled_at AS "cancelledAt", d.discarded_at AS "discardedAt", d.discard_reason AS "discardReason",
-         d.contingency, d.contingency_settled_at AS "contingencySettledAt"
+         d.contingency, d.contingency_settled_at AS "contingencySettledAt",
+         d.returns_document_id AS "returnsDocumentId",
+         (SELECT r.id FROM fiscal_documents r WHERE r.returns_document_id = d.id
+             AND r.status <> 'discarded' ORDER BY r.created_at DESC LIMIT 1) AS "returnDocumentId"
     FROM fiscal_documents d JOIN orders o ON o.id = d.order_id`;
 
 /** Estados "vivos": a venda já tem nota (ou rascunho) e não recebe outra. */
@@ -238,6 +242,8 @@ export const LIVE_STATUSES: FiscalStatus[] = [
 const EDITABLE: FiscalStatus[] = ['draft', 'rejected', 'error'];
 const EMIT_JOB = 'fiscal.emit';
 const CHECK_JOB = 'fiscal.check';
+/** Teto de notas por exportação de XML (um mês movimentado de NFC-e cabe com folga). */
+const XML_EXPORT_MAX = 3000;
 /** Consultas de uma nota "em processamento": 2s, 4s, 8s... (~8 min no total). */
 const CHECK_ATTEMPTS = 8;
 /**
@@ -858,6 +864,101 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     });
   }
 
+  /**
+   * XMLs das notas autorizadas e canceladas do período num .zip (para o contador). Os arquivos
+   * ficam na Focus NFe: baixados aqui com o token do restaurante, seis de cada vez. O que não
+   * vier entra na lista do LEIA-ME.txt, em vez de derrubar a exportação inteira.
+   */
+  async exportXml(
+    ctx: Ctx,
+    f: { kind?: FiscalKind; status?: FiscalStatus; from?: string; to?: string },
+  ) {
+    const { rows, s } = await this.db.withTenant(ctx, async (tx) => ({
+      rows: await q<{
+        id: string;
+        kind: FiscalKind;
+        status: string;
+        number: number | null;
+        series: string | null;
+        access_key: string | null;
+        xml_path: string;
+        environment: FocusEnvironment;
+      }>(
+        tx,
+        `SELECT id, kind, status, number, series::text, access_key, xml_path, environment
+           FROM fiscal_documents
+          WHERE xml_path IS NOT NULL AND status IN ('authorized','cancelled')
+            AND ($1::text IS NULL OR kind = $1)
+            AND ($2::text IS NULL OR status = $2)
+            AND ($3::date IS NULL OR created_at >= $3::date)
+            AND ($4::date IS NULL OR created_at < $4::date + 1)
+          ORDER BY created_at LIMIT ${XML_EXPORT_MAX}`,
+        [f.kind ?? null, f.status ?? null, f.from ?? null, f.to ?? null],
+      ),
+      s: await this.settingsRow(tx),
+    }));
+    if (!rows.length) throw new NotFoundException('Nenhuma nota com XML nesse período');
+    if (!s) throw new ConflictException('Fiscal não configurado');
+    const files: { name: string; data: Buffer | string }[] = [];
+    const missing: string[] = [];
+    const used = new Set<string>();
+    let next = 0;
+    const worker = async () => {
+      while (next < rows.length) {
+        const d = rows[next++]!;
+        const label = `${d.kind === 'nfe' ? 'NF-e' : 'NFC-e'} ${d.number ?? '?'} série ${d.series ?? '1'}`;
+        const token = this.token(ctx.tenantId, s, d.environment);
+        const data = token
+          ? await this.focus.file(d.environment, token, d.xml_path).catch(() => null)
+          : null;
+        if (!data) {
+          missing.push(label);
+          continue;
+        }
+        const folder = d.status === 'cancelled' ? 'canceladas/' : '';
+        let name = `${folder}${d.kind}-${d.series ?? '1'}-${d.number ?? d.id}-${d.access_key ?? d.id}`;
+        if (used.has(name)) name += `-${d.id.slice(0, 8)}`;
+        used.add(name);
+        files.push({
+          name: `${name}.xml`,
+          data,
+        });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(6, rows.length) }, worker));
+    if (!files.length)
+      throw new ServiceUnavailableException(
+        'A Focus NFe não devolveu os XMLs agora. Tente de novo.',
+      );
+    if (missing.length)
+      files.push({
+        name: 'LEIA-ME.txt',
+        data: `Estas notas ficaram de fora porque a Focus NFe não devolveu o XML agora:\r\n${missing.join('\r\n')}\r\nGere a exportação de novo daqui a pouco.\r\n`,
+      });
+    files.sort((a, b) => a.name.localeCompare(b.name));
+    const kind = f.kind === 'nfe' ? 'NF-e' : f.kind === 'nfce' ? 'NFC-e' : 'notas';
+    const period = [f.from, f.to].filter(Boolean).join('_a_') || 'todas';
+    return {
+      data: zip(files),
+      name: `XMLs-${kind}-${period}.zip`,
+      count: files.length - (missing.length ? 1 : 0),
+      missing: missing.length,
+    };
+  }
+
+  /** Prévia do cupom na tela: o mesmo texto da bobina do caixa (1ª via), com o link do QR Code. */
+  async receiptPreview(ctx: Ctx, id: string) {
+    return this.db.withTenant(ctx, async (tx) => {
+      const text = await this.printing.fiscalReceipt(tx, id);
+      if (!text) throw new NotFoundException('Só NFC-e autorizada tem cupom');
+      const via = text.split(VIA_BREAK)[0]!;
+      const lines = via.split('\n');
+      const qr = lines.find((l) => l.startsWith(QR_MARK))?.slice(QR_MARK.length) ?? null;
+      // A linha do QR Code vira só a marca: a tela desenha o código no mesmo lugar do cupom.
+      return { lines: lines.map((l) => (l.startsWith(QR_MARK) ? QR_MARK : l)), qrUrl: qr };
+    });
+  }
+
   async get(ctx: Ctx, id: string) {
     const r = await this.db.withTenant(ctx, (tx) => one(tx, `${DOC_SELECT} WHERE d.id = $1`, [id]));
     if (!r) throw new NotFoundException('Nota não encontrada');
@@ -1223,6 +1324,8 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     customerId: string | null,
     operation: Operation,
     target: 'draft' | 'send' | 'hold',
+    /** Devolução do cliente: a nota original que esta NF-e de entrada devolve. */
+    returnsId: string | null = null,
   ) {
     const orderId = scope.orderId;
     const c = await this.compose(tx, kind, scope, s, recipient, operation);
@@ -1250,8 +1353,8 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     } else {
       await tx.$client.query(
         `INSERT INTO fiscal_documents (id, tenant_id, order_id, kind, ref, environment, total, request_payload,
-            created_by, status, recipient, customer_id, operation, issues, tab_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+            created_by, status, recipient, customer_id, operation, issues, tab_id, returns_document_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
         [
           id,
           ctx.tenantId,
@@ -1268,6 +1371,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
           JSON.stringify(c.operation),
           c.issues.length ? JSON.stringify(c.issues) : null,
           scope.tabId,
+          returnsId,
         ],
       );
     }
@@ -1341,6 +1445,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         tx,
         `SELECT id, kind, status, tab_id FROM fiscal_documents
           WHERE (order_id = ANY($1::uuid[]) OR ($3::uuid IS NOT NULL AND tab_id = $3)) AND status = ANY($2)
+            AND returns_document_id IS NULL
           LIMIT 1`,
         [ids, LIVE_STATUSES, scope.tabId],
       );
@@ -1444,7 +1549,8 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       const o = await this.orders.lock(tx, orderId);
       const live = await one<{ id: string; kind: FiscalKind }>(
         tx,
-        `SELECT id, kind FROM fiscal_documents WHERE order_id = $1 AND status = ANY($2) LIMIT 1`,
+        `SELECT id, kind FROM fiscal_documents
+          WHERE order_id = $1 AND status = ANY($2) AND returns_document_id IS NULL LIMIT 1`,
         [o.id, LIVE_STATUSES],
       );
       if (live && live.kind === 'nfe') return live;
@@ -1493,6 +1599,62 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         customerId,
         operation,
         'draft',
+      );
+    });
+    this.changed(ctx.tenantId, doc.id, orderId);
+    return this.detail(ctx, doc.id);
+  }
+
+  /**
+   * Devolução do cliente: NF-e de entrada (finalidade 4) que aponta para a nota autorizada. Nasce
+   * em rascunho, com o cliente da nota e os mesmos itens, para conferir antes de emitir. Fazer de
+   * novo devolve a mesma devolução.
+   */
+  async createReturn(ctx: Ctx, id: string) {
+    let orderId = '';
+    const doc = await this.db.withTenant(ctx, async (tx) => {
+      const orig = await one<
+        DocRow & { access_key: string | null; returns_document_id: string | null }
+      >(
+        tx,
+        `SELECT ${DOC_COLS}, access_key, returns_document_id FROM fiscal_documents WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      if (!orig) throw new NotFoundException('Nota não encontrada');
+      orderId = orig.order_id;
+      if (orig.returns_document_id) throw new ConflictException('Esta nota já é uma devolução');
+      if (orig.status !== 'authorized' || !orig.access_key)
+        throw new ConflictException('Só nota autorizada pode ter devolução');
+      const live = await one<{ id: string }>(
+        tx,
+        `SELECT id FROM fiscal_documents WHERE returns_document_id = $1 AND status = ANY($2) LIMIT 1`,
+        [orig.id, LIVE_STATUSES],
+      );
+      if (live) return live;
+      const s = await this.assertReady(tx, 'nfe');
+      const recipient = (orig.recipient as Recipient | null) ?? null;
+      const operation: Operation = {
+        nature: 'DEVOLUCAO DE VENDA',
+        purpose: '4',
+        presence: '0',
+        finalConsumer: true,
+        freight: '9',
+        info: `Devolução da ${orig.kind === 'nfe' ? 'NF-e' : 'NFC-e'} ${orig.number ?? ''} (chave ${orig.access_key}).`,
+        referencedKey: orig.access_key,
+        entry: true,
+      };
+      return this.store(
+        tx,
+        ctx,
+        'nfe',
+        { orderId: orig.order_id, tabId: orig.tab_id },
+        s,
+        null,
+        recipient,
+        orig.customer_id,
+        operation,
+        'draft',
+        orig.id,
       );
     });
     this.changed(ctx.tenantId, doc.id, orderId);
@@ -1617,8 +1779,52 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       await this.enqueue(ctx.tenantId, id, CHECK_JOB, true);
     else if (status === 'authorized' && d.contingency && !d.contingencySettledAt)
       await this.enqueue(ctx.tenantId, id, CONTINGENCY_JOB, true);
+    else if (status === 'authorized' || status === 'cancelled') return this.consult(ctx, id);
     else throw new ConflictException('Nota sem nada a sincronizar');
     return d;
+  }
+
+  /**
+   * "Buscar situação" de nota já fechada (autorizada ou cancelada): pergunta à Focus/SEFAZ como
+   * ela está agora. Cancelada fora do sistema vira cancelada aqui; senão só guarda a mensagem.
+   */
+  private async consult(ctx: Ctx, id: string) {
+    const { doc, s } = await this.load({ tenantId: ctx.tenantId, documentId: id });
+    if (!doc || !s) throw new NotFoundException('Nota não encontrada');
+    const token = this.token(ctx.tenantId, s, doc.environment);
+    if (!token) throw new ConflictException('Sem token da Focus NFe para consultar a nota');
+    let res: FocusResponse;
+    try {
+      res = await this.focus.get(doc.environment, token, doc.ref, doc.kind);
+    } catch (err) {
+      throw new ServiceUnavailableException((err as Error).message);
+    }
+    const b = res.body;
+    if (res.http >= 400 || !b.status)
+      throw new ConflictException(
+        b.mensagem ? `A Focus NFe respondeu: ${b.mensagem}` : 'Não deu para consultar a nota agora',
+      );
+    if (doc.status === 'authorized' && b.status === 'cancelado')
+      await this.apply(ctx.tenantId, doc, res);
+    else
+      await this.setDoc(ctx.tenantId, doc.id, {
+        provider_status: b.status,
+        sefaz_status: b.status_sefaz != null ? String(b.status_sefaz) : null,
+        sefaz_message: b.mensagem_sefaz ?? null,
+      });
+    const situation =
+      b.status === 'autorizado'
+        ? 'Autorizada'
+        : b.status === 'cancelado'
+          ? 'Cancelada'
+          : b.status === 'processando_autorizacao'
+            ? 'Em processamento'
+            : b.status;
+    const after = await this.get(ctx, id);
+    return {
+      ...after,
+      situation: `${situation} na SEFAZ${b.mensagem_sefaz ? `: ${b.mensagem_sefaz}` : ''}`,
+    };
   }
 
   /** Emissão automática da NFC-e quando o pedido fica pago (se ligada). Nunca derruba o pagamento. */

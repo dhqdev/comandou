@@ -1325,7 +1325,12 @@ export class OrdersService {
       tx,
       `SELECT status FROM fiscal_documents
         WHERE (order_id = $1 OR tab_id = (SELECT tab_id FROM orders WHERE id = $1))
-          AND status IN ('pending','processing','authorized','cancelling') LIMIT 1`,
+          AND status IN ('pending','processing','authorized','cancelling')
+          AND returns_document_id IS NULL
+          -- Devolvida ao cliente (NF-e de devolução autorizada): o estorno pode sair.
+          AND NOT EXISTS (SELECT 1 FROM fiscal_documents r
+                           WHERE r.returns_document_id = fiscal_documents.id AND r.status = 'authorized')
+        LIMIT 1`,
       [orderId],
     );
     if (doc)

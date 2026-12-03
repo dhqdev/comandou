@@ -221,6 +221,23 @@ export class FocusClient {
     };
   }
 
+  /**
+   * Arquivo de nota emitida (XML ou DANFE) guardado na Focus. Só caminhos da própria Focus: um
+   * endereço de outro servidor é ignorado (nada de buscar fora com o token do restaurante).
+   */
+  async file(e: FocusEnvironment, token: string, path: string): Promise<Buffer | null> {
+    const base = this.base(e);
+    let rel = path;
+    if (/^https?:\/\//.test(path)) {
+      if (!path.startsWith(`${base}/`)) return null;
+      rel = path.slice(base.length);
+    }
+    if (!rel.startsWith('/') || rel.includes('..')) return null;
+    const r = await this.raw(e, token, rel);
+    if (r.status >= 400) return null;
+    return Buffer.from(await r.arrayBuffer());
+  }
+
   /** Busca de NCM na tabela da Focus (código ou descrição). */
   async ncms(e: FocusEnvironment, token: string, query: string) {
     const isCode = /^[0-9.]+$/.test(query);

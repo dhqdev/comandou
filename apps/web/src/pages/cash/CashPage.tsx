@@ -39,7 +39,8 @@ import {
   TABLET_MQ,
   useMedia,
 } from '../../design-system';
-import { CashCompact, CashMoves } from './CashCompact';
+import { CashMoves } from './CashCompact';
+import { CashReview } from './CashReview';
 import { useCan } from '../../app/auth';
 import { OrderDetailModal } from '../../features/orders/OrderDetailModal';
 import { dateTime, PAYMENT_METHOD_LABELS } from '../../features/ui/format';
@@ -222,6 +223,13 @@ export function CashPage() {
       'Comprovante enviado para a impressora',
     );
 
+  const reprintNfce = (docId: string) =>
+    run(
+      `nfprint-${docId}`,
+      () => api(`/fiscal/documents/${docId}/print`, { method: 'POST' }),
+      'Cupom fiscal enviado para a impressora do caixa',
+    );
+
   if (registers === null)
     return (
       <>
@@ -317,7 +325,7 @@ export function CashPage() {
               ]}
             />
           )}
-          {isOpen && canOperate && (
+          {isOpen && canOperate && !phoneCash && (
             <>
               <Button
                 variant="secondary"
@@ -336,7 +344,7 @@ export function CashPage() {
               </Button>
             </>
           )}
-          {isOpen && canClose && (
+          {isOpen && canClose && !phoneCash && (
             <Button
               icon={<Lock size={16} />}
               data-search-id="botao-fechar-caixa"
@@ -379,90 +387,47 @@ export function CashPage() {
         </Alert>
       )}
 
-      {(phoneCash || tabletCash) && !allMoves && !viewing && !multi && session && timeline && (
-        <CashCompact
-          session={session}
+      {timeline && (timeline.events.length > 0 || session) && (
+        <CashReview
           timeline={timeline}
-          tablet={tabletCash}
-          canOperate={canOperate}
-          canClose={canClose}
-          onSupply={() => setMov('supply')}
-          onWithdraw={() => setMov('withdrawal')}
-          onClose={() => setClosing(true)}
-          onAll={() => setAllMoves(true)}
+          showConference={!multi || scope === 'all'}
+          canEmit={canEmit}
+          canPrint={canPrint}
+          busy={busy}
+          onEmit={emitNfce}
+          onReprint={reprint}
+          onReprintNfce={reprintNfce}
           onOpenOrder={setOrderId}
         />
       )}
-      {t && (
-        <section className="cm-card cash-summary" aria-label="Resumo do caixa">
-          <div className="cash-summary__main">
-            <div className="cash-kpi">
-              <span className="cash-kpi__label">
-                <ShoppingBag size={15} aria-hidden /> Vendido no turno
-              </span>
-              <strong className="cash-kpi__value">{brl(t.sold)}</strong>
-              <span className="cash-kpi__sub">
-                {t.closedOrders} {t.closedOrders === 1 ? 'conta fechada' : 'contas fechadas'}
-              </span>
-            </div>
-            {session && !multi && (
-              <div className="cash-kpi">
-                <span className="cash-kpi__label">
-                  <Banknote size={15} aria-hidden />{' '}
-                  {isOpen ? 'Dinheiro esperado' : 'Dinheiro esperado no fechamento'}
-                </span>
-                <strong className="cash-kpi__value">
-                  {brl(
-                    session.status === 'closed' && session.closedExpected
-                      ? session.closedExpected.cash
-                      : session.expected.cash,
-                  )}
-                </strong>
-                <span className="cash-kpi__sub">na gaveta, com o fundo de troco</span>
-              </div>
-            )}
-            <div className="cash-kpi">
-              <span className="cash-kpi__label">
-                <ArrowLeftRight size={15} aria-hidden /> Movimentado no caixa
-              </span>
-              <strong className="cash-kpi__value">{brl(t.moved)}</strong>
-              <span className="cash-kpi__sub">todas as formas de pagamento</span>
-            </div>
-          </div>
-          <dl className="cash-summary__extra">
-            <div>
-              <dt>Frete</dt>
-              <dd>{brl(t.deliveryFees)}</dd>
-            </div>
-            <div>
-              <dt>Taxas e serviço</dt>
-              <dd>{brl(t.surcharges)}</dd>
-            </div>
-            <div>
-              <dt>Suprimentos</dt>
-              <dd>{brl(t.supplies)}</dd>
-            </div>
-            <div>
-              <dt>Sangrias</dt>
-              <dd>{brl(t.withdrawals)}</dd>
-            </div>
-            {!multi &&
-              session?.appSales?.map((a) => (
-                <div
-                  key={a.channel}
-                  title="Pago dentro do aplicativo: não entra na gaveta e chega no repasse"
-                >
-                  <dt>Pago no {channelInfo(a.channel).label}</dt>
-                  <dd>
-                    {brl(a.total)}{' '}
-                    <span className="cash-summary__note">
-                      {a.orders} {a.orders === 1 ? 'pedido' : 'pedidos'}, fora da gaveta
-                    </span>
-                  </dd>
-                </div>
-              ))}
-          </dl>
-        </section>
+      {phoneCash && isOpen && (canOperate || canClose) && (
+        <div className="ccx__acts" data-dock>
+          {canOperate && (
+            <>
+              <Button
+                variant="secondary"
+                size="lg"
+                icon={<ArrowUpCircle size={18} />}
+                onClick={() => setMov('withdrawal')}
+              >
+                Sangria
+              </Button>
+              <Button
+                variant="secondary"
+                size="lg"
+                icon={<ArrowDownCircle size={18} />}
+                onClick={() => setMov('supply')}
+              >
+                Suprimento
+              </Button>
+            </>
+          )}
+          {canClose && (
+            <Button size="lg" icon={<Lock size={18} />} onClick={() => setClosing(true)}>
+              Fechar caixa
+            </Button>
+          )}
+        </div>
       )}
 
       <section
@@ -470,10 +435,24 @@ export function CashPage() {
         data-search-id={actionSessionId ? `sessao-${actionSessionId}` : undefined}
       >
         <header className="cash-timeline__head">
-          <h2 className="cash-timeline__title">Linha do tempo do caixa</h2>
-          <p className="cm-hint">Primeiro registro: valor de abertura em dinheiro</p>
+          <h2 className="cash-timeline__title">Todas as movimentações</h2>
+          {timeline && timeline.events.length > 0 && (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-expanded={allMoves}
+              onClick={() => setAllMoves((v) => !v)}
+            >
+              {allMoves ? 'Esconder' : 'Mostrar'}
+            </Button>
+          )}
         </header>
-        {!timeline ? (
+        {timeline && timeline.events.length > 0 && !allMoves ? (
+          <p className="cm-hint cash-timeline__hint">
+            Abertura, vendas, suprimentos, sangrias e estornos em ordem, com cada forma de
+            pagamento.
+          </p>
+        ) : !timeline ? (
           <EmptyState
             icon={<Wallet size={20} />}
             title={`${terminal?.name ?? 'Caixa'} fechado`}

@@ -41,7 +41,7 @@ import {
  */
 export const QR_MARK = '@@QR@@';
 /** Separa as vias do cupom fiscal: cada via vira um trabalho (o agente corta o papel entre elas). */
-const VIA_BREAK = '\n@@VIA@@\n';
+export const VIA_BREAK = '\n@@VIA@@\n';
 
 /** Forma de pagamento da NFC-e (código tPag) em palavras, como no DANFE. */
 const TPAG_LABELS: Record<string, string> = {

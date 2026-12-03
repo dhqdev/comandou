@@ -615,6 +615,15 @@ export interface CashTimelineEvent {
   createdByName: string | null;
   orderPaid: boolean;
   fiscal: { id: string; status: string; kind: string } | null;
+  /** Quem registrou o recebimento. */
+  createdById?: string | null;
+  orderTotal?: string | null;
+  customerName?: string | null;
+  tabNumber?: number | null;
+  tableLabel?: string | null;
+  launchedByName?: string | null;
+  /** Troco devolvido em dinheiro. */
+  change?: string;
 }
 
 /** Linha do tempo do caixa: um terminal ou todos os caixas abertos. */
@@ -1405,6 +1414,10 @@ export interface FiscalDocument {
   contingency?: boolean;
   /** Quando a SEFAZ recebeu a nota emitida em contingência (null = ainda pendente). */
   contingencySettledAt?: string | null;
+  /** Esta nota é a devolução do cliente da nota indicada. */
+  returnsDocumentId?: string | null;
+  /** A devolução do cliente desta nota (se já foi aberta). */
+  returnDocumentId?: string | null;
 }
 /** Avisos ao cliente, na ordem do pedido. */
 export const NOTICE_KEYS = ['Accepted', 'Ready', 'Dispatched', 'Delivered', 'Cancelled'] as const;

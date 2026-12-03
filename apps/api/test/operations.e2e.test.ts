@@ -934,6 +934,15 @@ describe('Fechamento de caixa', () => {
     const sales = events.filter((e) => e.kind === 'sale');
     expect(new Set(sales.map((e) => e.orderId)).size).toBe(sales.length);
     expect(sales.some((e) => e.amounts.cash === '20.00' && e.amounts.pix === '31.80')).toBe(true);
+    // Conferência do caixa: quem recebeu, o total da conta e o troco devolvido.
+    const full = tl.events.filter((e: { kind: string }) => e.kind === 'sale') as {
+      createdById: string | null;
+      createdByName: string | null;
+      orderTotal: string | null;
+      change: string;
+    }[];
+    expect(full.every((e) => e.createdById && e.createdByName && e.orderTotal)).toBe(true);
+    expect(full.every((e) => /^\d+\.\d{2}$/.test(e.change))).toBe(true);
     expect(tl.totals.closedOrders).toBe(sales.length);
     expect(tl.totals.supplies).toBe('50.00');
     expect(tl.totals.withdrawals).toBe('30.00');

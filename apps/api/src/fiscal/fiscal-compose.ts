@@ -48,6 +48,8 @@ export interface Operation {
   info?: string | null;
   /** Chave da nota referenciada (complementar, ajuste ou devolução). */
   referencedKey?: string | null;
+  /** NF-e de entrada: a devolução do cliente (a mercadoria volta para a loja). */
+  entry?: boolean;
   /** Padrão fiscal escolhido à mão por linha (id do item do pedido → padrão). */
   lineRules?: Record<string, string>;
   /** Como cada linha ficou (para a tela): padrão usado e de onde veio. */
@@ -500,11 +502,12 @@ export function composeNote(input: ComposeInput) {
     const rule = resolved[n];
     const base = totals[n] - discounts[n] + others[n] + freights[n];
     const cfopIn = rule?.cfop ?? i.legacyCfop ?? settings.defaultCfop;
-    const cfop = interstate
+    const saleCfop = interstate
       ? (rule?.cfopInterstate ?? interstateCfop(cfopIn, nonContributor))
       : cfopIn;
+    const cfop = operation.entry ? returnCfop(saleCfop) : saleCfop;
     if (rule)
-      for (const p of ruleIssues(kind, rule, cfop, input.issuerUf))
+      for (const p of ruleIssues(kind, rule, saleCfop, input.issuerUf))
         ruleProblems.add(`${rule.code}: ${p}`);
     else if (kind === 'nfce' && !nfceCfopAllowed(cfop, input.issuerUf)) legacyCfops.add(cfop);
     return {
@@ -593,7 +596,7 @@ export function composeNote(input: ComposeInput) {
   } else {
     const purpose = operation.purpose ?? '1';
     Object.assign(payload, {
-      tipo_documento: '1',
+      tipo_documento: operation.entry ? '0' : '1',
       finalidade_emissao: purpose,
       consumidor_final: operation.finalConsumer === false ? '0' : '1',
       // "4" (entrega a domicílio) é só da NFC-e: na NF-e a SEFAZ recusa (rejeição 794).
@@ -613,4 +616,22 @@ export function composeNote(input: ComposeInput) {
     });
   }
   return { payload, issues, lines };
+}
+
+/**
+ * CFOP de entrada da devolução de venda a partir do CFOP da venda: 5101 → 1201 (produção
+ * própria), 5102 → 1202 (revenda), 5401/5405 → 1410/1411 (com ICMS-ST); 6xxx vira 2xxx.
+ */
+export function returnCfop(saleCfop: string): string {
+  const d = saleCfop.replace(/\D/g, '');
+  const head = d.startsWith('6') ? '2' : '1';
+  const tail = d.slice(1);
+  const map: Record<string, string> = {
+    '101': '201',
+    '102': '202',
+    '401': '410',
+    '403': '411',
+    '405': '411',
+  };
+  return `${head}${map[tail] ?? '202'}`;
 }

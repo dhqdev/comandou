@@ -1,0 +1,548 @@
+/* Caixa: conferência, quem recebeu e contas fechadas (CashReview, 0.315). */
+.cx-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: start;
+}
+.cx-top[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cx-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.cx-card__head h2 {
+  margin: 0;
+  font-size: var(--cm-text-md, 1rem);
+  font-weight: 700;
+}
+.cx-card__head > span,
+.cx-hint {
+  color: var(--cm-text-muted);
+  font-size: 0.8125rem;
+}
+.cx-hint {
+  margin: 10px 0 0;
+}
+.cx-conf,
+.cx-people,
+.cx-list {
+  padding: 16px;
+}
+
+/* Conferência: uma conta de somar, linha por linha. */
+.cx-conf__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cx-conf__rows li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--cm-border-strong);
+}
+.cx-conf__op {
+  color: var(--cm-text-muted);
+  font-weight: 700;
+  text-align: center;
+}
+.cx-conf__label {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cx-conf__label small {
+  color: var(--cm-text-muted);
+  font-size: 0.75rem;
+}
+.cx-conf__rows strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cx-conf__rows .cx-conf__total {
+  border-top: 2px solid var(--cm-text);
+  border-bottom: 0;
+  margin-top: 2px;
+  padding-top: 12px;
+}
+.cx-conf__total strong {
+  font-size: 1.125rem;
+}
+
+.cx-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.cx-method {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  min-height: 56px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.cx-method span {
+  color: var(--cm-text-muted);
+  font-size: 0.75rem;
+}
+.cx-method strong {
+  font-variant-numeric: tabular-nums;
+}
+.cx-method[data-cash] {
+  background: var(--cm-success-bg);
+}
+.cx-method:hover {
+  border-color: var(--cm-brand-500);
+}
+.cx-method[aria-pressed='true'] {
+  border-color: var(--cm-brand-500);
+  box-shadow: 0 0 0 1px var(--cm-brand-500);
+}
+
+/* Quem recebeu: cada pessoa é um botão-filtro com a barra do quanto recebeu. */
+.cx-people__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.cx-person {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.cx-person:hover {
+  border-color: var(--cm-brand-500);
+}
+.cx-person[aria-pressed='true'] {
+  border-color: var(--cm-brand-500);
+  box-shadow: 0 0 0 1px var(--cm-brand-500);
+  background: var(--cm-brand-50);
+}
+.cx-person__av {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--cm-brand-50);
+  color: var(--cm-brand-600);
+  font-weight: 700;
+}
+.cx-person__main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.cx-person__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cx-person__name small,
+.cx-person__sum small {
+  color: var(--cm-text-muted);
+  font-size: 0.75rem;
+}
+.cx-person__bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cm-surface-sunken);
+  overflow: hidden;
+}
+.cx-person__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cm-brand-500);
+}
+.cx-person__sum {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Contas fechadas. */
+.cx-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.cx-search {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.cx-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--cm-text-muted);
+  pointer-events: none;
+}
+.cx-search .cm-input {
+  width: 100%;
+  padding-left: 36px;
+}
+.cx-kinds {
+  flex-wrap: wrap;
+}
+.cx-active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--cm-text-muted);
+  font-size: 0.8125rem;
+}
+.cx-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cm-brand-50);
+  color: var(--cm-brand-600);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cx-table {
+  margin-top: 12px;
+}
+.cx-tr {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1.3fr) 130px 190px;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 6px;
+}
+.cx-tr--head {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--cm-border-strong);
+  color: var(--cm-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cx-row {
+  border-bottom: 1px solid var(--cm-border);
+}
+.cx-row[data-open] {
+  background: var(--cm-surface-muted);
+}
+.cx-num {
+  text-align: right;
+}
+.cx-act {
+  display: grid;
+  justify-items: stretch;
+  gap: 6px;
+}
+.cx-tr--head .cx-act {
+  text-align: center;
+}
+.cx-when {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.cx-acc,
+.cx-who {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.cx-acc small,
+.cx-who small {
+  color: var(--cm-text-muted);
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cx-acc__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cx-kind {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--cm-brand-50);
+  color: var(--cm-brand-600);
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cx-kind[data-kind='refund'] {
+  background: color-mix(in oklab, var(--cm-danger) 14%, transparent);
+  color: var(--cm-danger);
+}
+.cx-pay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cx-paychip {
+  padding: 3px 8px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.cx-paychip b {
+  font-weight: 500;
+  color: var(--cm-text-muted);
+}
+.cx-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.cx-expand > span {
+  display: grid;
+  gap: 2px;
+}
+.cx-expand strong {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.cx-expand strong[data-neg] {
+  color: var(--cm-danger);
+}
+.cx-expand small {
+  color: var(--cm-text-muted);
+  font-size: 0.75rem;
+}
+.cx-expand svg {
+  color: var(--cm-text-muted);
+  transition: rotate 0.2s ease;
+}
+.cx-expand[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+.cx-nf {
+  justify-self: center;
+  text-decoration: none;
+}
+
+.cx-detail {
+  margin: 0 6px 12px;
+  padding: 14px 16px;
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+  border: 1px solid var(--cm-border);
+}
+.cx-detail__who {
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--cm-border-strong);
+}
+.cx-detail__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, auto);
+  gap: 16px;
+}
+.cx-detail__grid > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.cx-detail__grid small {
+  color: var(--cm-text-muted);
+  font-size: 0.75rem;
+}
+.cx-detail__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.cx-detail__kv {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px 20px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cx-detail__kv dt {
+  color: var(--cm-text-muted);
+}
+.cx-detail__kv dd {
+  margin: 0;
+  text-align: right;
+}
+.cx-detail__pay {
+  display: contents;
+}
+
+.cash-timeline__hint {
+  margin: 0;
+  padding: 0 16px 16px;
+}
+.cash-timeline__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Tablet e notebook pequeno: as contas viram cartões (sem rolar de lado). */
+@media (max-width: 1199px) {
+  .cx-tr--head {
+    display: none;
+  }
+  .cx-tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'when total'
+      'acc total'
+      'who pay'
+      'act act';
+    gap: 8px 12px;
+    padding: 14px 4px;
+  }
+  .cx-when {
+    grid-area: when;
+    color: var(--cm-text-muted);
+    font-size: 0.75rem;
+  }
+  .cx-acc {
+    grid-area: acc;
+  }
+  .cx-who {
+    grid-area: who;
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .cx-pay {
+    grid-area: pay;
+    justify-content: flex-end;
+  }
+  .cx-total {
+    grid-area: total;
+  }
+  .cx-act {
+    grid-area: act;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .cx-act .cm-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+}
+@media (max-width: 899px) {
+  .cx-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Celular: tudo em uma coluna e botões de toque de 48 px. */
+@media (max-width: 640px) {
+  .cx-conf,
+  .cx-people,
+  .cx-list {
+    padding: 14px;
+  }
+  .cx-methods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cx-method[data-cash] {
+    grid-column: 1 / -1;
+  }
+  .cx-kinds {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -14px;
+    padding-inline: 14px;
+    scrollbar-width: none;
+  }
+  .cx-kinds .chip {
+    flex: none;
+    min-height: 40px;
+  }
+  .cx-search {
+    flex-basis: 100%;
+  }
+  .cx-search .cm-input {
+    min-height: 48px;
+  }
+  .cx-who {
+    grid-auto-flow: row;
+  }
+  .cx-act .cm-btn {
+    min-height: 48px;
+    flex-basis: calc(50% - 4px);
+  }
+  .cx-detail {
+    margin-inline: 0;
+    padding: 12px;
+  }
+  .cx-detail__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .cash-timeline__title {
+    font-size: 1rem;
+  }
+}

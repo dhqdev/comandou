@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import {
   Body,
   Controller,
@@ -169,6 +170,12 @@ const ListQuery = z.object({
   from: isoDate.optional(),
   to: isoDate.optional(),
   limit: z.coerce.number().int().min(1).max(1000).default(50),
+});
+const ExportQuery = z.object({
+  status: z.enum(['authorized', 'cancelled']).optional(),
+  kind: z.enum(['nfce', 'nfe']).optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
 });
 const docDigits = (n: number) =>
   z
@@ -390,6 +397,24 @@ export class FiscalController {
     return this.fiscal.list(ctxOf(t, u), f);
   }
 
+  /** XMLs das notas do período num .zip (para o contador). */
+  @Get('fiscal/xml-export')
+  @RequirePermission('fiscal:emit', 'fiscal:manage')
+  @Throttle({ default: { ttl: 60_000, limit: 4 } })
+  async exportXml(
+    @Query(new ZodPipe(ExportQuery)) f: z.infer<typeof ExportQuery>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Res() res: Response,
+  ) {
+    const out = await this.fiscal.exportXml(ctxOf(t, u), f);
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${out.name}"`);
+    res.setHeader('X-Xml-Count', String(out.count));
+    res.setHeader('X-Xml-Missing', String(out.missing));
+    res.send(out.data);
+  }
+
   @Get('fiscal/documents/:id')
   @RequirePermission('fiscal:emit', 'fiscal:manage')
   get(
@@ -452,6 +477,29 @@ export class FiscalController {
     @CurrentUser() u: AuthenticatedUser,
   ) {
     return this.fiscal.reissue(ctxOf(t, u), id);
+  }
+
+  /** Prévia do cupom da NFC-e autorizada (o texto da bobina, para mostrar na tela). */
+  @Get('fiscal/documents/:id/receipt')
+  @RequirePermission('fiscal:emit', 'fiscal:manage')
+  receipt(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.fiscal.receiptPreview(ctxOf(t, u), id);
+  }
+
+  /** Devolução do cliente: NF-e de entrada da nota autorizada, em rascunho para conferir. */
+  @Post('fiscal/documents/:id/return')
+  @HttpCode(201)
+  @RequirePermission('fiscal:emit')
+  createReturn(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.fiscal.createReturn(ctxOf(t, u), id);
   }
 
   /** Reimprime o cupom (DANFE) da NFC-e autorizada na impressora do caixa. */

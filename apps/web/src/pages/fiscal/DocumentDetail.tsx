@@ -8,12 +8,14 @@ import {
 import {
   ArrowLeft,
   Download,
+  ExternalLink,
   FileText,
   Mail,
   Printer,
   RefreshCw,
   Send,
   Trash2,
+  Undo2,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -87,7 +89,9 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [rules, setRules] = useState<FiscalRule[]>([]);
-  const [modal, setModal] = useState<'cancel' | 'correction' | 'email' | 'discard' | null>(null);
+  const [modal, setModal] = useState<
+    'cancel' | 'correction' | 'email' | 'discard' | 'return' | null
+  >(null);
 
   const apply = (d: FiscalDocumentDetail) => {
     setDoc(d);
@@ -201,8 +205,10 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
     });
   const sync = () =>
     run('sync', async () => {
-      await api(`/fiscal/documents/${id}/sync`, { method: 'POST' });
-      toast('Consultando a nota', 'success');
+      const r = await api<{ situation?: string }>(`/fiscal/documents/${id}/sync`, {
+        method: 'POST',
+      });
+      toast(r?.situation ?? 'Consultando a nota na SEFAZ', 'success');
       await load();
     });
   const printReceipt = () =>
@@ -231,6 +237,10 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
     );
 
   const listPath = isNfe ? '/fiscal/nfe' : '/fiscal/nfce';
+  // NFC-e cancela até 30 min depois de autorizada; NF-e, até 24 h.
+  const cancelWindow =
+    !!doc.authorizedAt &&
+    Date.now() - new Date(doc.authorizedAt).getTime() < (isNfe ? 24 * 60 : 30) * 60_000;
   const o = doc.order;
   const showIssues =
     doc.status !== 'authorized' && doc.status !== 'cancelled' && doc.issues.length > 0;
@@ -281,19 +291,6 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
                     Apagar nota
                   </Button>
                 )}
-                {(['pending', 'processing', 'cancelling'].includes(doc.status) ||
-                  (doc.status === 'authorized' &&
-                    doc.contingency &&
-                    !doc.contingencySettledAt)) && (
-                  <Button
-                    variant="ghost"
-                    icon={<RefreshCw size={16} />}
-                    loading={busy === 'sync'}
-                    onClick={sync}
-                  >
-                    Atualizar
-                  </Button>
-                )}
                 {doc.danfeUrl && ['authorized', 'cancelled'].includes(doc.status) && (
                   <a
                     className="cm-btn cm-btn--secondary"
@@ -301,46 +298,81 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
                     target="_blank"
                     rel="noreferrer noopener"
                   >
-                    <FileText size={16} /> {isNfe ? 'DANFE' : 'Cupom (DANFE)'}
+                    <FileText size={16} /> {isNfe ? 'Abrir DANFE' : 'Abrir cupom'}
                   </a>
                 )}
-                {!isNfe && canEmit && doc.status === 'authorized' && (
+                {!isNfe && doc.status === 'authorized' && (
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     icon={<Printer size={16} />}
                     loading={busy === 'print'}
                     onClick={printReceipt}
                   >
-                    Imprimir cupom
+                    Reimprimir
                   </Button>
                 )}
                 {doc.xmlUrl && (
                   <a
-                    className="cm-btn cm-btn--ghost"
+                    className="cm-btn cm-btn--secondary"
                     href={doc.xmlUrl}
                     target="_blank"
                     rel="noreferrer noopener"
+                    download
                   >
-                    <Download size={16} /> XML
+                    <Download size={16} /> Baixar XML
                   </a>
+                )}
+                {doc.status === 'authorized' &&
+                  !doc.returnsDocumentId &&
+                  (doc.returnDocumentId ? (
+                    <Link
+                      className="cm-btn cm-btn--secondary"
+                      to={`/fiscal/nota/${doc.returnDocumentId}`}
+                    >
+                      <Undo2 size={16} /> Ver devolução
+                    </Link>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      icon={<Undo2 size={16} />}
+                      onClick={() => setModal('return')}
+                    >
+                      Devolução do cliente
+                    </Button>
+                  ))}
+                {(['pending', 'processing', 'cancelling', 'authorized', 'cancelled'].includes(
+                  doc.status,
+                ) ||
+                  (doc.status === 'authorized' &&
+                    doc.contingency &&
+                    !doc.contingencySettledAt)) && (
+                  <Button
+                    variant="secondary"
+                    icon={<RefreshCw size={16} />}
+                    loading={busy === 'sync'}
+                    onClick={sync}
+                  >
+                    Buscar situação
+                  </Button>
                 )}
                 {doc.status === 'authorized' && (
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     icon={<Mail size={16} />}
                     onClick={() => setModal('email')}
                   >
-                    Enviar por e-mail
+                    Reenviar e-mail
                   </Button>
                 )}
                 {doc.status === 'authorized' && isNfe && (
-                  <Button variant="ghost" onClick={() => setModal('correction')}>
+                  <Button variant="secondary" onClick={() => setModal('correction')}>
                     Carta de correção
                   </Button>
                 )}
                 {doc.status === 'authorized' && !(doc.contingency && !doc.contingencySettledAt) && (
                   <Button
-                    variant="ghost"
+                    variant="secondary"
+                    className="fi-danger"
                     icon={<XCircle size={16} />}
                     onClick={() => setModal('cancel')}
                   >
@@ -416,6 +448,19 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
             )}
           </Card>
         </div>
+
+        {doc.returnsDocumentId && (
+          <Alert tone="info">
+            NF-e de devolução do cliente: entra a mercadoria de volta e aponta para a{' '}
+            <Link to={`/fiscal/nota/${doc.returnsDocumentId}`}>nota original</Link>. Confira o
+            cliente (CPF e endereço) antes de emitir. Depois de autorizada, o pagamento pode ser
+            estornado no pedido.
+          </Alert>
+        )}
+
+        {!isNfe && doc.status === 'authorized' && (
+          <ReceiptPreview id={doc.id} danfeUrl={doc.danfeUrl} />
+        )}
 
         {showIssues && (
           <IssueList
@@ -844,6 +889,55 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
             }}
           />
         )}
+        {modal === 'return' && (
+          <Modal
+            open
+            onClose={() => setModal(null)}
+            title="Devolução do cliente"
+            footer={
+              <>
+                <Button variant="ghost" onClick={() => setModal(null)}>
+                  Voltar
+                </Button>
+                <Button
+                  icon={<Undo2 size={16} />}
+                  loading={busy === 'return'}
+                  onClick={() =>
+                    run('return', async () => {
+                      const r = await api<FiscalDocumentDetail>(`/fiscal/documents/${id}/return`, {
+                        method: 'POST',
+                      });
+                      setModal(null);
+                      toast('Devolução aberta em rascunho: confira e emita', 'success');
+                      navigate(`/fiscal/nota/${r.id}`);
+                    })
+                  }
+                >
+                  Abrir devolução
+                </Button>
+              </>
+            }
+          >
+            <div className="fi-return">
+              {cancelWindow ? (
+                <Alert tone="warning">
+                  Esta {KIND_LABEL[doc.kind]} ainda está no prazo de cancelamento. Se a venda não
+                  aconteceu, prefira <strong>Cancelar nota</strong>.
+                </Alert>
+              ) : null}
+              <p>
+                O cliente trouxe a mercadoria de volta? A devolução é uma NF-e de entrada que aponta
+                para esta nota, com os mesmos itens.
+              </p>
+              <ol>
+                <li>Ela abre em rascunho: nada vai para a SEFAZ ainda.</li>
+                <li>Confira o cliente (CPF e endereço são obrigatórios na NF-e) e os itens.</li>
+                <li>Emita. Autorizada, o pagamento pode ser estornado no pedido.</li>
+              </ol>
+              <p className="cm-hint">A NF-e precisa estar ligada em Fiscal › Configuração.</p>
+            </div>
+          </Modal>
+        )}
         {modal === 'discard' && (
           <TextModal
             title="Apagar esta nota?"
@@ -1002,5 +1096,72 @@ function TextModal({
       )}
       {error && <Alert tone="danger">{error}</Alert>}
     </Modal>
+  );
+}
+
+/**
+ * Prévia do cupom na tela: o mesmo texto que sai na bobina do caixa, com o QR Code no lugar dele,
+ * e o link para abrir o cupom oficial (DANFE NFC-e da Focus) numa aba nova.
+ */
+function ReceiptPreview({ id, danfeUrl }: { id: string; danfeUrl: string | null }) {
+  const [data, setData] = useState<{ lines: string[]; qrUrl: string | null } | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api<{ lines: string[]; qrUrl: string | null }>(`/fiscal/documents/${id}/receipt`)
+      .then(async (d) => {
+        if (!alive) return;
+        setData(d);
+        if (d.qrUrl) {
+          const QRCode = (await import('qrcode')).default;
+          const url = await QRCode.toDataURL(d.qrUrl, { margin: 1, width: 180 });
+          if (alive) setQr(url);
+        }
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  return (
+    <Card
+      title="Cupom"
+      actions={
+        danfeUrl && (
+          <a
+            className="cm-btn cm-btn--secondary cm-btn--sm"
+            href={danfeUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            <ExternalLink size={14} /> Abrir cupom
+          </a>
+        )
+      }
+    >
+      {failed ? (
+        <p className="cm-hint">Não deu para montar a prévia agora. Use “Abrir cupom”.</p>
+      ) : !data ? (
+        <Skeleton variant="detail" />
+      ) : (
+        <div className="fi-receipt" aria-label="Prévia do cupom">
+          {data.lines.map((l, i) =>
+            l === '@@QR@@' ? (
+              qr ? (
+                <img
+                  key={i}
+                  className="fi-receipt__qr"
+                  src={qr}
+                  alt="QR Code de consulta da nota"
+                />
+              ) : null
+            ) : (
+              <pre key={i}>{l || ' '}</pre>
+            ),
+          )}
+        </div>
+      )}
+    </Card>
   );
 }
