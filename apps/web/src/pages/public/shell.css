@@ -1622,3 +1622,168 @@
   flex: 1 1 0;
   justify-content: center;
 }
+
+/* ---------------------------------------------------------- menu lateral (03/12) */
+/* Ícones numa caixa de 36px, todos alinhados pelo meio, e um respiro igual entre as abas. A aba
+   aberta pinta a caixa do ícone na cor da loja. */
+.sf-side__nav {
+  gap: 4px;
+  padding-bottom: 14px;
+}
+.sf-side__link {
+  gap: 12px;
+  height: 46px;
+  padding: 0 10px 0 6px;
+  font-size: var(--cm-text-md);
+}
+.sf-side__ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  transition:
+    background var(--cm-dur),
+    color var(--cm-dur),
+    transform var(--cm-spring-snappy-dur, 200ms) var(--cm-spring-snappy, ease);
+}
+.sf-side__link:hover .sf-side__ico {
+  transform: scale(1.08);
+}
+.sf-side__link:active .sf-side__ico {
+  transform: scale(0.92);
+}
+.sf-side__link.active .sf-side__ico {
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+  box-shadow: 0 6px 14px -6px var(--cm-brand-600);
+}
+.sf-side__link.active {
+  background: color-mix(in oklab, var(--cm-brand-500) 9%, var(--cm-surface));
+}
+.sf-side__link.active::before {
+  top: 11px;
+  bottom: 11px;
+}
+
+/* Pé do menu: a foto do cliente abre o perfil, como nas redes sociais. */
+.sf-side__me {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 58px;
+  padding: 8px 10px 8px 8px;
+  border-radius: 16px;
+  color: var(--cm-text);
+  text-decoration: none;
+  transition:
+    background var(--cm-dur),
+    transform var(--cm-spring-snappy-dur, 200ms) var(--cm-spring-snappy, ease);
+}
+.sf-side__me:hover {
+  background: var(--cm-surface-sunken);
+}
+.sf-side__me:active {
+  transform: scale(0.98);
+}
+.sf-side__me:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
+.sf-side__me.active {
+  background: color-mix(in oklab, var(--cm-brand-500) 9%, var(--cm-surface));
+}
+.sf-side__me-photo {
+  flex: none;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--cm-surface),
+    0 0 0 4px var(--cm-border-strong);
+}
+.sf-side__me.active .sf-side__me-photo {
+  box-shadow:
+    0 0 0 2px var(--cm-surface),
+    0 0 0 4px var(--cm-brand-500);
+}
+.sf-side__me-photo--empty {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+}
+.sf-side__me-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.25;
+}
+.sf-side__me-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--cm-text-sm);
+  font-weight: 750;
+}
+.sf-side__me-text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+}
+.sf-side__me .sf-dot {
+  position: static;
+}
+.sf-side__me-chev {
+  flex: none;
+  color: var(--cm-text-subtle);
+  transition: transform var(--cm-dur);
+}
+.sf-side__me:hover .sf-side__me-chev {
+  transform: translateX(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-side__ico,
+  .sf-side__me,
+  .sf-side__me-chev {
+    transition: none;
+  }
+}
+
+/* Tablet: a foto do cliente no canto da barra do topo abre o perfil (03/12). */
+.sf-appbar__me {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  box-shadow:
+    0 0 0 2px var(--sf-bg, var(--cm-bg)),
+    0 0 0 4px var(--cm-border-strong);
+  transition: transform var(--cm-spring-snappy-dur, 200ms) var(--cm-spring-snappy, ease);
+}
+.sf-appbar__me > .cm-avatar,
+.sf-appbar__me > span:first-child {
+  border-radius: 50%;
+}
+.sf-appbar__me.active {
+  box-shadow:
+    0 0 0 2px var(--sf-bg, var(--cm-bg)),
+    0 0 0 4px var(--cm-brand-500);
+}
+.sf-appbar__me:active {
+  transform: scale(0.92);
+}
+.sf-appbar__me:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
+.sf-appbar__me .sf-dot {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+}

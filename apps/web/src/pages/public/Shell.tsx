@@ -1,10 +1,10 @@
 import { fromCents, scheduleText, toCents } from '@comandou/shared';
-import { ChevronRight, Clock, HandPlatter, ShoppingBag, TicketPercent } from 'lucide-react';
+import { ChevronRight, HandPlatter, ShoppingBag, TicketPercent, UserRound } from 'lucide-react';
 import { ReactNode, useEffect, useMemo, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import { SlideTabs } from '../../features/ui/SlideTabs';
 import { brl } from '../../lib/money';
 import { MotoboyArt, WaiterArt } from './art';
+import { CustomerAvatar } from './avatars';
 import { useStore } from './context';
 import type { MagicTab } from './MagicNav';
 import {
@@ -72,11 +72,15 @@ export const minOrderOf = (s: { minOrder: string }, channel: StoreChannel | unde
   channel === 'table' ? 0 : toCents(s.minOrder);
 
 /**
- * Menu lateral do notebook (e do tablet deitado): loja, abas, categorias e a sacola. Tocar numa
- * categoria rola o cardápio até ela; rolar o cardápio marca a categoria que está na tela.
+ * Menu lateral do notebook (e do tablet deitado): loja, abas, categorias, a sacola e, no pé, a
+ * foto do cliente que abre o perfil (03/12: a conta saiu da lista de abas e a moto saiu do pé).
+ * Tocar numa categoria rola o cardápio até ela; rolar o cardápio marca a categoria na tela.
  */
 export function SideBar({ tabs, dot }: { tabs: MagicTab[]; dot(n: number): ReactNode }) {
-  const { menu, count, subtotal, bump, table } = useStore();
+  const { menu, count, subtotal, bump, table, account } = useStore();
+  const me = account?.customer ?? null;
+  const accountTab = tabs.find((t) => t.to === '/pedir/conta');
+  const links = tabs.filter((t) => t !== accountTab);
   const sections = useMemo(() => buildSections(menu), [menu]);
   const active = useActiveSection();
   const { pathname } = useLocation();
@@ -86,7 +90,6 @@ export function SideBar({ tabs, dot }: { tabs: MagicTab[]; dot(n: number): React
   const onHome = isMenuPath(pathname, menuPath !== '/pedir');
   const list = useRef<HTMLDivElement>(null);
   const r = menu.restaurant;
-  const s = menu.store;
 
   // A categoria marcada fica sempre à vista na lista (sem mexer na rolagem da página).
   useEffect(() => {
@@ -109,9 +112,11 @@ export function SideBar({ tabs, dot }: { tabs: MagicTab[]; dot(n: number): React
       </Link>
 
       <nav className="sf-side__nav" aria-label="Menu do cardápio">
-        {tabs.map((t) => (
+        {links.map((t) => (
           <NavLink key={t.to} to={t.to} end={t.end} className="sf-side__link">
-            <t.icon size={18} aria-hidden />
+            <span className="sf-side__ico">
+              <t.icon size={20} aria-hidden />
+            </span>
             <span>{t.label}</span>
             {dot(t.badge)}
           </NavLink>
@@ -170,7 +175,7 @@ export function SideBar({ tabs, dot }: { tabs: MagicTab[]; dot(n: number): React
             </strong>
           )}
         </Link>
-        {table ? (
+        {table && (
           <div className="sf-side__ride sf-side__ride--table">
             <HandPlatter size={20} aria-hidden />
             <span>
@@ -178,20 +183,23 @@ export function SideBar({ tabs, dot }: { tabs: MagicTab[]; dot(n: number): React
               <small>O pedido vai direto para a sua mesa</small>
             </span>
           </div>
-        ) : (
-          // No início o bloco da moto já está no meio do cardápio.
-          s.acceptsDelivery &&
-          !onHome && (
-            <div className="sf-side__ride">
-              <MotoboyArt ride={s.isOpen} className="sf-side__art" />
-              <span>
-                <strong>
-                  <Clock size={13} aria-hidden /> {s.etaMin}–{s.etaMax} min
-                </strong>
-                <small>{deliveryFeeText(s)}</small>
+        )}
+        {accountTab && (
+          <NavLink to="/pedir/conta" className="sf-side__me">
+            {me ? (
+              <CustomerAvatar customer={me} size={40} className="sf-side__me-photo" decorative />
+            ) : (
+              <span className="sf-side__me-photo sf-side__me-photo--empty" aria-hidden>
+                <UserRound size={20} />
               </span>
-            </div>
-          )
+            )}
+            <span className="sf-side__me-text">
+              <strong>{me ? me.name : 'Entrar'}</strong>
+              <small>{me ? 'Ver perfil' : 'Pedidos, pontos e mais'}</small>
+            </span>
+            {dot(accountTab.badge)}
+            <ChevronRight size={16} aria-hidden className="sf-side__me-chev" />
+          </NavLink>
         )}
       </div>
     </aside>
@@ -204,7 +212,8 @@ export function SideBar({ tabs, dot }: { tabs: MagicTab[]; dot(n: number): React
  */
 export function CartPanel() {
   const { cart, setCart, subtotal, count, menu, product, bump, table, coupon } = useStore();
-  const { channels, channel, setChannel } = useChannel();
+  // Entrega ou retirada se escolhe no meio do cardápio (03/12: a escolha repetida aqui saiu).
+  const { channel } = useChannel();
   const navigate = useNavigate();
   const s = menu.store;
   const fee = channel === 'delivery' && !s.deliveryZones ? toCents(s.deliveryFee) : 0;
@@ -230,18 +239,6 @@ export function CartPanel() {
           </small>
         )}
       </header>
-      {channels.length > 1 && (
-        <SlideTabs
-          label="Entrega ou retirada"
-          size="sm"
-          value={channel!}
-          onChange={setChannel}
-          tabs={[
-            { value: 'delivery', label: 'Entrega' },
-            { value: 'pickup', label: 'Retirada' },
-          ]}
-        />
-      )}
 
       {cart.length === 0 ? (
         <div className="sf-cart__empty">

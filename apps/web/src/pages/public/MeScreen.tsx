@@ -34,6 +34,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { clickPoint, switchTheme, useTheme, useToast } from '../../design-system';
@@ -80,6 +81,8 @@ function MyProfile({ me }: { me: CustomerAccount }) {
   const [list, setList] = useState<'followers' | 'following' | null>(null);
   const [edit, setEdit] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const wide = useWide();
+  const sideMenu = layout === 'desktop' && wide;
   const orders = useAccountOrders(true);
   const live = liveOrder(orders);
   const community = menu.community;
@@ -129,82 +132,117 @@ function MyProfile({ me }: { me: CustomerAccount }) {
   }
 
   const publish = () => go(navigate, '/pedir/publicar', 'up');
+  const publishBtn = community?.interact ? (
+    <button type="button" className="me-iconbtn" aria-label="Publicar" onClick={publish}>
+      <Plus size={24} />
+    </button>
+  ) : null;
+  const menuBtn = (
+    <button
+      type="button"
+      className="me-iconbtn"
+      aria-label="Menu da conta"
+      aria-haspopup="dialog"
+      aria-expanded={drawer}
+      onClick={() => setDrawer(true)}
+    >
+      <MenuIcon size={24} />
+    </button>
+  );
+  const stats = (
+    <div className="me-stats">
+      <span className="me-stat">
+        <b>{compactCount(p?.posts ?? 0)}</b>
+        <small>{(p?.posts ?? 0) === 1 ? 'post' : 'posts'}</small>
+      </span>
+      <button
+        type="button"
+        className="me-stat"
+        disabled={!handle}
+        onClick={() => setList('followers')}
+      >
+        <b>{compactCount(p?.followers ?? 0)}</b>
+        <small>{(p?.followers ?? 0) === 1 ? 'seguidor' : 'seguidores'}</small>
+      </button>
+      <button
+        type="button"
+        className="me-stat"
+        disabled={!handle}
+        onClick={() => setList('following')}
+      >
+        <b>{compactCount(p?.following ?? 0)}</b>
+        <small>seguindo</small>
+      </button>
+    </div>
+  );
+  const bio = p?.bio ? (
+    <p className="me-bio">{p.bio}</p>
+  ) : // Menos texto (03/12): só a contagem de pedidos, quando há.
+  p?.orders ? (
+    <p className="me-bio me-bio--soft">
+      {p.orders} {p.orders === 1 ? 'pedido' : 'pedidos'}
+    </p>
+  ) : null;
+  const btns = (
+    <div className="me-btns">
+      <button
+        type="button"
+        className="me-btn"
+        onClick={() => (mine?.profile ? setEdit(true) : navigate('/pedir/conta/dados'))}
+      >
+        Editar perfil
+      </button>
+      <button type="button" className="me-btn" onClick={() => void share()}>
+        Compartilhar perfil
+      </button>
+    </div>
+  );
   let n = 0;
-  return (
+  const page = (
     <div className="me gk-enter" data-layout={layout}>
-      <header className="me-top">
-        <strong className="me-top__name">{handle ? `@${handle}` : first}</strong>
-        <span className="me-top__tools">
-          {community?.interact && (
-            <button type="button" className="me-iconbtn" aria-label="Publicar" onClick={publish}>
-              <Plus size={24} />
-            </button>
-          )}
-          <button
-            type="button"
-            className="me-iconbtn"
-            aria-label="Menu da conta"
-            aria-haspopup="dialog"
-            aria-expanded={drawer}
-            onClick={() => setDrawer(true)}
-          >
-            <MenuIcon size={24} />
-          </button>
-        </span>
-      </header>
-
-      <section className="me-head">
-        <div className="me-head__row">
-          <span className="me-head__photo">
-            <ProfilePhoto me={me} size={layout === 'phone' ? 88 : 132} />
-          </span>
-          <div className="me-stats">
-            <span className="me-stat">
-              <b>{compactCount(p?.posts ?? 0)}</b>
-              <small>{(p?.posts ?? 0) === 1 ? 'post' : 'posts'}</small>
+      {layout === 'phone' ? (
+        <>
+          <header className="me-top">
+            <strong className="me-top__name">{handle ? `@${handle}` : first}</strong>
+            <span className="me-top__tools">
+              {publishBtn}
+              {menuBtn}
             </span>
-            <button
-              type="button"
-              className="me-stat"
-              disabled={!handle}
-              onClick={() => setList('followers')}
-            >
-              <b>{compactCount(p?.followers ?? 0)}</b>
-              <small>{(p?.followers ?? 0) === 1 ? 'seguidor' : 'seguidores'}</small>
-            </button>
-            <button
-              type="button"
-              className="me-stat"
-              disabled={!handle}
-              onClick={() => setList('following')}
-            >
-              <b>{compactCount(p?.following ?? 0)}</b>
-              <small>seguindo</small>
-            </button>
+          </header>
+          <section className="me-head">
+            <div className="me-head__row">
+              <span className="me-head__photo">
+                <ProfilePhoto me={me} size={88} />
+              </span>
+              {stats}
+            </div>
+            <h1 className="me-name">{p?.name ?? me.name}</h1>
+            {bio}
+            {btns}
+          </section>
+        </>
+      ) : (
+        // Tablet e notebook (03/12): como o Instagram no computador. Foto grande à esquerda e, ao
+        // lado, o @ com os botões, os números numa linha, o nome e a bio.
+        <section className="me-dh">
+          <span className="me-dh__photo">
+            <ProfilePhoto me={me} size={layout === 'desktop' ? 160 : 132} />
+          </span>
+          <div className="me-dh__info">
+            <div className="me-dh__row">
+              <strong className="me-dh__handle">{handle ? `@${handle}` : first}</strong>
+              {btns}
+              <span className="me-dh__tools">
+                {publishBtn}
+                {!sideMenu && menuBtn}
+              </span>
+            </div>
+            {stats}
+            <h1 className="me-dh__name">{p?.name ?? me.name}</h1>
+            {bio}
           </div>
-        </div>
-        <h1 className="me-name">{p?.name ?? me.name}</h1>
-        {p?.bio ? (
-          <p className="me-bio">{p.bio}</p>
-        ) : // Menos texto (03/12): só a contagem de pedidos, quando há.
-        p?.orders ? (
-          <p className="me-bio me-bio--soft">
-            {p.orders} {p.orders === 1 ? 'pedido' : 'pedidos'}
-          </p>
-        ) : null}
-        <div className="me-btns">
-          <button
-            type="button"
-            className="me-btn"
-            onClick={() => (mine?.profile ? setEdit(true) : navigate('/pedir/conta/dados'))}
-          >
-            Editar perfil
-          </button>
-          <button type="button" className="me-btn" onClick={() => void share()}>
-            Compartilhar perfil
-          </button>
-        </div>
-      </section>
+        </section>
+      )}
 
       {live && (
         <Link className="acct-live me-live" to={`/pedir/pedidos/${live.id}`} data-step={live.step}>
@@ -308,7 +346,7 @@ function MyProfile({ me }: { me: CustomerAccount }) {
         </div>
       )}
 
-      <AccountDrawer open={drawer} onClose={() => setDrawer(false)} />
+      {!sideMenu && <AccountDrawer open={drawer} onClose={() => setDrawer(false)} />}
       {handle && <FollowList handle={handle} kind={list} onClose={() => setList(null)} />}
       {mine?.profile && p && (
         <EditProfile
@@ -322,6 +360,30 @@ function MyProfile({ me }: { me: CustomerAccount }) {
         />
       )}
     </div>
+  );
+  if (!sideMenu) return page;
+  // Notebook largo: o menu da conta (o mesmo do ☰ do celular) fica aberto ao lado do perfil.
+  return (
+    <div className="me-desk">
+      {page}
+      <aside className="me-side" aria-label="Menu da conta">
+        <DrawerBody inline onClose={() => undefined} />
+      </aside>
+    </div>
+  );
+}
+
+/** Notebook com espaço para o perfil (935px) e o menu da conta ao lado. */
+const WIDE = '(min-width: 1360px)';
+function useWide() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia?.(WIDE);
+      m?.addEventListener?.('change', cb);
+      return () => m?.removeEventListener?.('change', cb);
+    },
+    () => !!window.matchMedia?.(WIDE).matches,
+    () => false,
   );
 }
 
@@ -415,7 +477,7 @@ function AccountDrawer({ open, onClose }: { open: boolean; onClose(): void }) {
   );
 }
 
-function DrawerBody({ onClose }: { onClose(): void }) {
+function DrawerBody({ onClose, inline = false }: { onClose(): void; inline?: boolean }) {
   const { account, logout, menu, rules, favs, customer, coupon } = useStore();
   const chat = useStoreChat();
   const loyalty = useLoyalty();
@@ -652,9 +714,11 @@ function DrawerBody({ onClose }: { onClose(): void }) {
           <strong>{me.name}</strong>
           <small>{fmtPhone(me.phone)}</small>
         </span>
-        <button type="button" className="me-iconbtn" aria-label="Fechar o menu" onClick={onClose}>
-          <X size={22} />
-        </button>
+        {!inline && (
+          <button type="button" className="me-iconbtn" aria-label="Fechar o menu" onClick={onClose}>
+            <X size={22} />
+          </button>
+        )}
       </header>
       <div className="me-drawer__groups" style={{ '--n': i } as CSSProperties}>
         {groups}

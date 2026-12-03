@@ -397,3 +397,149 @@ span.me-stat,
     transform: translateY(-6px);
   }
 }
+
+/* ---------------------------------------------------------------- tablet e notebook (03/12) */
+/* Cabeçalho como o do Instagram no computador: foto grande à esquerda; ao lado o @ com os
+   botões, os números numa linha (número e palavra lado a lado), o nome e a bio. */
+.me-dh {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 80px);
+  padding: 28px clamp(8px, 3vw, 48px) 26px;
+}
+.me-dh__photo {
+  justify-self: center;
+  animation: me-pop 520ms var(--cm-spring, ease) both;
+}
+.me-dh__info {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  min-width: 0;
+}
+.me-dh__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+.me-dh__handle {
+  margin-right: 8px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.me-dh .me-btns {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+.me-dh .me-btn {
+  height: 36px;
+  padding: 0 18px;
+}
+.me-dh__tools {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+.me-dh .me-stats {
+  display: flex;
+  gap: 36px;
+  max-width: none;
+}
+.me-dh .me-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 0;
+  font-size: var(--cm-text-md);
+}
+.me-dh .me-stat b {
+  font-size: var(--cm-text-md);
+}
+.me-dh .me-stat small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-md);
+}
+.me-dh .me-stat:not(:disabled):hover small {
+  color: var(--cm-text);
+}
+.me-dh__name {
+  margin: 0;
+  font-size: var(--cm-text-md);
+  font-weight: 700;
+}
+.me-dh .me-bio {
+  margin: -8px 0 0;
+}
+.me:not([data-layout='phone']) .me-shorts {
+  padding-inline: clamp(8px, 3vw, 48px);
+}
+
+/* Notebook largo: o perfil e, ao lado, o menu da conta aberto (o mesmo do ☰ do celular). */
+.me-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 935px) 360px;
+  justify-content: center;
+  align-items: start;
+  gap: clamp(24px, 3vw, 48px);
+  padding-inline: 24px;
+}
+.me-desk > .me {
+  margin: 0;
+  padding-inline: 0;
+}
+.me-side {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  margin-top: 16px;
+  border: 1px solid var(--cm-border);
+  border-radius: 24px;
+  background: var(--cm-surface);
+  overflow: hidden;
+  animation: me-side-in 460ms var(--cm-spring, ease) both 120ms;
+}
+.me-side .me-drawer__head {
+  padding: 18px 18px 10px;
+}
+.me-side .me-drawer__groups {
+  padding: 4px 10px 18px;
+}
+@keyframes me-side-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+@keyframes me-pop {
+  from {
+    transform: scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-dh__photo,
+  .me-side {
+    animation: none;
+  }
+}
+.me .me-dh .me-btns {
+  max-width: none;
+  margin-left: 0;
+}
+.me .me-dh .me-bio,
+.me .me-dh .me-name {
+  margin-left: 0;
+}
+/* Tablet: o @ e os ícones numa linha; os dois botões embaixo, dividindo a largura. */
+.me[data-layout='tablet'] .me-dh .me-btns {
+  order: 3;
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}

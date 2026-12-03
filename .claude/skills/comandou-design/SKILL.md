@@ -1251,3 +1251,11 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
 
 - `.nsale__prod-text` usa `grid-template-columns: minmax(0, 1fr)`: sem isso o `<input>` da observação impõe a largura natural (~250px) e o texto passa por baixo da lixeira. Toda coluna de grade com campo dentro precisa de `minmax(0, 1fr)`.
 - No cartão (container ≤480px) a lixeira sobe 7px para ficar no meio da linha do nome, e a observação vai até a borda do cartão (`width: calc(100% + 36px + var(--cm-space-2))`), alinhada com o total.
+
+### Cardápio do cliente no notebook e no tablet (0.308)
+
+- Menu lateral (`Shell.tsx › SideBar`): ícone de cada aba numa caixa de 36px (`.sf-side__ico`), aba aberta com a caixa na cor da loja. A aba da conta não entra na lista: vira a foto do cliente no pé (`.sf-side__me`, "Ver perfil"). Sem o bloco da moto no pé.
+- Tablet (`TopBar`): a conta é a foto redonda no canto, depois da sacola (`.sf-appbar__me`).
+- Sacola ao lado do cardápio (`CartPanel`): sem Entrega/Retirada; a escolha mora no "Como você vai pedir?" do meio.
+- Início no notebook: `.so--feed .sf-wrap` até 1280px, feed 680px e "Em alta" até 400px, bolinhas de 84px.
+- Perfil (`MeScreen`): tablet e notebook usam `.me-dh` (foto grande à esquerda; @, botões e ícones numa linha; números com a palavra ao lado). Com 1360px ou mais, o menu da conta (`DrawerBody inline`) fica aberto ao lado (`.me-desk` / `.me-side`) e o ☰ some.

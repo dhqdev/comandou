@@ -342,8 +342,12 @@ function BottomNav() {
  * no topo e não cobre a capa nem o conteúdo.
  */
 function TopBar() {
-  const { menu, count, subtotal, bump } = useStore();
-  const tabs = useNavTabs(true);
+  const { menu, count, subtotal, bump, account } = useStore();
+  const all = useNavTabs(true);
+  // A conta vira a foto do cliente no canto, depois da sacola (03/12, como no menu do notebook).
+  const me = all.find((t) => t.to === '/pedir/conta');
+  const tabs = all.filter((t) => t !== me);
+  const customer = account?.customer ?? null;
   const r = menu.restaurant;
   return (
     <header className="sf-appbar">
@@ -380,6 +384,20 @@ function TopBar() {
             {count > 0 ? brl(fromCents(subtotal)) : 'Sacola'}
           </span>
         </Link>
+        {me && (
+          <NavLink
+            to="/pedir/conta"
+            className="sf-appbar__me"
+            aria-label={customer ? `Perfil de ${customer.name}` : 'Entrar'}
+          >
+            {customer ? (
+              <CustomerAvatar customer={customer} size={40} decorative />
+            ) : (
+              <UserRound size={20} aria-hidden />
+            )}
+            <Dot n={me.badge} />
+          </NavLink>
+        )}
       </div>
     </header>
   );

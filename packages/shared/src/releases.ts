@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.308.0',
+    date: '2026-12-03',
+    title: 'Cardápio no notebook: menu mais arrumado, perfil de rede social e Início mais largo',
+    summary:
+      'No notebook, o menu lateral ganhou ícones alinhados, a foto do cliente no pé (que abre o perfil) e perdeu a moto. O Início ficou mais largo, a sacola ao lado do cardápio não repete mais a escolha de entrega ou retirada e o perfil ficou igual ao de uma rede social, com o menu da conta aberto ao lado. No tablet, a foto do cliente fica no canto da barra do topo.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Menu lateral do notebook: cada ícone numa caixinha do mesmo tamanho, com mais espaço entre as abas e a aba aberta com o ícone na cor da loja. A conta saiu da lista e virou a foto do cliente no pé do menu ("Ver perfil"); o bloco da moto com o tempo de entrega saiu.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Início no notebook mais largo: saudação maior, bolinhas das categorias maiores e o feed ocupando mais da tela, com o "Em alta" ao lado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cardápio no notebook: a sacola ao lado não tem mais a escolha Entrega/Retirada, que já fica no meio da tela ("Como você vai pedir?").',
+      },
+      {
+        tag: 'novo',
+        text: 'Perfil no notebook e no tablet no jeito do Instagram no computador: foto grande à esquerda e, ao lado, o @ com Editar perfil e Compartilhar, os números numa linha, o nome e a bio. No notebook largo, o menu da conta (o mesmo do ☰ do celular, com todas as seções) fica aberto ao lado do perfil.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet: a foto do cliente fica no canto da barra do topo, depois da sacola, e abre o perfil.',
+      },
+    ],
+  },
+  {
     version: '0.307.1',
     date: '2026-12-03',
     title: 'Lixeira do item alinhada na Nova venda',

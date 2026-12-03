@@ -687,3 +687,37 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------- notebook largo (03/12) */
+/* O Início ocupa mais da largura do notebook: saudação, bolinhas e o feed numa faixa larga, com
+   o feed maior e o "Em alta" mais folgado ao lado. */
+.sf[data-layout='desktop'] .so--feed .sf-wrap {
+  max-width: 1280px;
+  padding-inline: clamp(24px, 3vw, 48px);
+}
+.sf[data-layout='desktop'] .so--feed .cy-feed[data-layout='desktop'] {
+  grid-template-columns: minmax(0, 680px) minmax(300px, 400px);
+  justify-content: space-between;
+  gap: clamp(40px, 5vw, 96px);
+}
+.sf[data-layout='desktop'] .so--feed .so-top__hi {
+  font-size: 32px;
+}
+.sf[data-layout='desktop'] .so--feed .cy-stories {
+  gap: 22px;
+  margin-top: 14px;
+  margin-bottom: 22px;
+}
+.sf[data-layout='desktop'] .so--feed .cy-story {
+  width: 88px;
+}
+.sf[data-layout='desktop'] .so--feed .cy-story__ring {
+  width: 84px;
+  height: 84px;
+}
+.sf[data-layout='desktop'] .so--feed .cy-story__photo,
+.sf[data-layout='desktop'] .so--feed .cy-story__ring > .cy-av,
+.sf[data-layout='desktop'] .so--feed .cy-story__plus-bg {
+  width: 76px;
+  height: 76px;
+}
