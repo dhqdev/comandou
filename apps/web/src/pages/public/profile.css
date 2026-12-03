@@ -1,0 +1,249 @@
+/* Meus dados do cliente (03/12). AccountScreens.tsx › ProfileForm. */
+
+.pf-hero {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 4px 0 18px;
+  text-align: center;
+}
+.pf-hero__ring {
+  position: relative;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from var(--pf-a, 0deg),
+    var(--cm-brand-300),
+    var(--cm-brand-600),
+    #f7b733,
+    var(--cm-brand-300)
+  );
+  animation:
+    pf-pop 520ms var(--cm-spring, ease) both,
+    pf-spin 6s linear infinite;
+}
+.pf-hero__ring > * {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--cm-bg, var(--cm-surface));
+}
+@property --pf-a {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes pf-spin {
+  to {
+    --pf-a: 360deg;
+  }
+}
+@keyframes pf-pop {
+  from {
+    transform: scale(0.7);
+  }
+}
+.pf-hero__name {
+  margin-top: 6px;
+  font-size: var(--cm-text-xl);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  animation: pf-rise 420ms var(--cm-spring, ease) both 80ms;
+}
+.pf-hero__phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  animation: pf-rise 420ms var(--cm-spring, ease) both 130ms;
+}
+
+.pf-form {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 12px;
+}
+.pf-card {
+  display: grid;
+  padding: 4px 14px;
+  border-radius: 22px;
+  background: var(--cm-surface);
+  border: 1px solid var(--cm-border);
+  animation: pf-rise 440ms var(--cm-spring, ease) both;
+  animation-delay: calc(160ms + var(--i, 0) * 70ms);
+}
+@keyframes pf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.pf-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+  cursor: text;
+}
+.pf-card > .pf-field + .pf-field {
+  border-top: 1px solid var(--cm-border);
+}
+.pf-field__icon {
+  --c: var(--cm-brand-600);
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--c) 14%, var(--cm-surface));
+  color: var(--c);
+  transition: transform var(--cm-spring-snappy-dur, 200ms) var(--cm-spring-snappy, ease);
+}
+.pf-field__icon[data-c='blue'] {
+  --c: #2563eb;
+}
+.pf-field__icon[data-c='green'] {
+  --c: #16a34a;
+}
+.pf-field__icon[data-c='pink'] {
+  --c: #db2777;
+}
+.pf-field__icon[data-c='violet'] {
+  --c: #7c3aed;
+}
+.pf-field__icon[data-c='amber'] {
+  --c: #d97706;
+}
+.pf-field:focus-within .pf-field__icon {
+  transform: scale(1.1) rotate(-6deg);
+}
+.pf-field__body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.pf-field__label {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+}
+.pf-field--switch {
+  cursor: pointer;
+}
+.pf-field--switch .pf-field__label {
+  flex: 1;
+  color: var(--cm-text);
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+}
+.pf-field input,
+.pf-bday__row input,
+.pf-bday__row select {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+}
+.pf-field input::placeholder,
+.pf-bday__row input::placeholder {
+  color: var(--cm-text-subtle);
+  font-weight: 500;
+}
+
+.pf-bday {
+  margin: 0;
+  padding: 0 0 12px;
+  border: 0;
+  min-width: 0;
+}
+.pf-bday > legend.pf-field {
+  float: left;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0 4px;
+}
+.pf-bday > legend .pf-field__label {
+  color: var(--cm-text);
+  font-size: var(--cm-text-md);
+}
+.pf-bday__row {
+  clear: both;
+  display: grid;
+  grid-template-columns: 1fr 2fr 1.3fr;
+  gap: 8px;
+}
+.pf-bday__row input,
+.pf-bday__row select {
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--cm-surface-sunken);
+  text-align: center;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pf-bday__row input:focus,
+.pf-bday__row select:focus {
+  box-shadow: 0 0 0 2px var(--cm-brand-500);
+}
+
+/* Salvar: sobe do pé quando algo mudou, preso acima das abas. */
+.pf-save {
+  position: sticky;
+  bottom: calc(var(--sf-tabbar, 0px) + var(--sf-safe, 0px) + 10px);
+  z-index: 3;
+  transform: translateY(24px) scale(0.96);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 360ms var(--cm-spring, ease),
+    opacity 200ms,
+    visibility 0s 360ms;
+}
+.pf-save[data-on] {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    transform 360ms var(--cm-spring, ease),
+    opacity 200ms;
+}
+.pf-save .cta {
+  width: 100%;
+  box-shadow: 0 14px 30px -14px var(--cm-brand-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-hero__ring,
+  .pf-hero__name,
+  .pf-hero__phone,
+  .pf-card {
+    animation: none;
+  }
+  .pf-save {
+    transition: none;
+  }
+}
+
+.pf-field input:focus,
+.pf-field input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+  border: 0;
+}

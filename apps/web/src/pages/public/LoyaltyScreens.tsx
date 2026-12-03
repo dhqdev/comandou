@@ -1,11 +1,11 @@
 import { Skeleton } from '../../design-system';
 import { fromCents, levelOf, type LoyaltyLevel } from '@comandou/shared';
-import { Check, ChevronRight, Gift, KeyRound, UserPlus } from 'lucide-react';
-import { CSSProperties, useState } from 'react';
-import { Link } from 'react-router';
+import { Check, ChevronRight, Gift, KeyRound, Lock, UserPlus } from 'lucide-react';
+import { CSSProperties, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useToast } from '../../design-system';
 import { brl } from '../../lib/money';
 import { LoyaltyArt } from './art';
-import { CustomerAvatar } from './avatars';
 import { useStore } from './context';
 import {
   CartLine,
@@ -16,15 +16,15 @@ import {
   LoyaltyOn,
   LoyaltyReward,
   rewardDiscount,
+  setPendingReward,
 } from './store';
+import { menuPathOf } from './social-home';
 import { Photo, ScreenHeader } from './ui';
 import './loyalty.css';
 
 const int = (n: number) => n.toLocaleString('pt-BR');
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-const fullDay = (iso: string) =>
-  new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
 
 /** Programa ligado, ou null (carregando ou desligado). */
 export function useLoyalty(): LoyaltyOn | null {
@@ -78,32 +78,171 @@ function Progress({ l, balance }: { l: LoyaltyOn; balance: number }) {
 }
 
 /**
- * PIN de 6 números que o cliente mostra no balcão: a equipe acha a conta e troca os pontos ou
- * usa o cupom ali mesmo. O PIN é da conta e o cliente não troca por aqui.
+ * PIN do balcão (03/12): os 4 últimos números do celular. O cliente mostra e a equipe acha a
+ * conta para trocar os pontos ou usar o cupom ali mesmo. Toque esconde e mostra.
  */
 function PinCard({ pin }: { pin: string }) {
   const [shown, setShown] = useState(true);
   return (
-    <div className="loy-pin">
-      <p className="loy-pin__hint">
-        <KeyRound size={15} aria-hidden /> Mostre no balcão para usar seus pontos e cupons na loja
-      </p>
-      <button
-        type="button"
-        className="loy-pin__box"
-        onClick={() => setShown((v) => !v)}
-        aria-label={
-          shown ? `Seu PIN: ${pin.split('').join(' ')}. Toque para esconder` : 'Mostrar o PIN'
-        }
-      >
-        <span className="loy-pin__label">Seu PIN</span>
-        <span className="loy-pin__digits cm-selectable" aria-hidden>
-          {pin.split('').map((d, i) => (
-            <b key={i}>{shown ? d : '•'}</b>
-          ))}
-        </span>
-      </button>
-    </div>
+    <button
+      type="button"
+      className="loy-pin2"
+      onClick={() => setShown((v) => !v)}
+      aria-label={
+        shown ? `Seu PIN: ${pin.split('').join(' ')}. Toque para esconder` : 'Mostrar o PIN'
+      }
+    >
+      <span className="loy-pin2__label">
+        <KeyRound size={15} aria-hidden /> PIN do balcão
+      </span>
+      <span className="loy-pin2__digits cm-selectable" aria-hidden>
+        {pin.split('').map((d, i) => (
+          <b key={`${i}-${shown}`} style={{ '--i': i } as CSSProperties}>
+            {shown ? d : '•'}
+          </b>
+        ))}
+      </span>
+    </button>
+  );
+}
+
+/** Número que sobe contando até o saldo (só na primeira vez que aparece). */
+function CountUp({ to }: { to: number }) {
+  const [n, setN] = useState(() =>
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? to
+      : 0,
+  );
+  useEffect(() => {
+    if (n === to) return;
+    const start = performance.now();
+    const from = n;
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / 900);
+      const e = 1 - Math.pow(1 - k, 3);
+      setN(Math.round(from + (to - from) * e));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // Só quando o saldo muda.
+  }, [to]);
+  return <>{int(n)}</>;
+}
+
+/**
+ * Recompensas em quadradinhos (03/12, pedido do David: "cada recompensa um quadradinho animado
+ * para o cliente clicar e o clique já vai ser o resgate"). Liberada: brilha e o toque resgata (o
+ * quadradinho vira com o visto, sai confete e a recompensa já vai escolhida para a sacola; o
+ * produto grátis entra na sacola). Bloqueada: mostra quanto falta e treme no toque.
+ */
+function RewardTiles({ l, balance }: { l: LoyaltyOn; balance: number | null }) {
+  const { product, addToCart, menu, account } = useStore();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [done, setDone] = useState<string | null>(null);
+  const [shake, setShake] = useState<{ id: string; n: number } | null>(null);
+  const unit = (n: number) => loyaltyUnit(l, n);
+  const sorted = [...l.rewards].sort((a, b) => a.cost - b.cost);
+  function redeem(r: LoyaltyReward, el: HTMLElement) {
+    if (done) return;
+    if (!account?.customer) {
+      navigate('/pedir/conta');
+      return;
+    }
+    if (balance === null || balance < r.cost) {
+      navigator.vibrate?.([10, 40, 10]);
+      setShake((s) => ({ id: r.id, n: (s?.n ?? 0) + 1 }));
+      toast(`Faltam ${int(r.cost - (balance ?? 0))} ${unit(r.cost - (balance ?? 0))}`);
+      return;
+    }
+    navigator.vibrate?.(14);
+    setDone(r.id);
+    setPendingReward(r.id);
+    const p = r.productId ? product(r.productId) : undefined;
+    const simple = p && !p.optionGroups?.length && !p.soldByWeight && !p.soldOut;
+    if (p && simple)
+      addToCart(
+        {
+          key: `${p.id}::`,
+          productId: p.id,
+          name: p.name,
+          imageUrl: p.imageUrl,
+          unit: p.price,
+          optionIds: [],
+          optionNames: [],
+          quantity: 1,
+          notes: '',
+        },
+        el,
+      );
+    window.setTimeout(() => {
+      if (r.kind === 'product' && p && !simple) {
+        toast('Resgatado! Escolha as opções e ele sai grátis');
+        navigate(`/pedir/produto/${p.id}`);
+      } else if (r.kind === 'product' || r.kind === 'discount') {
+        toast('Resgatado! Já está na sua sacola', 'success');
+        navigate(r.kind === 'discount' ? menuPathOf(menu) : '/pedir/sacola');
+      }
+    }, 1100);
+  }
+  return (
+    <ul className="loy-tiles">
+      {sorted.map((r, i) => {
+        const ok = balance !== null && balance >= r.cost;
+        const pct = balance === null ? 0 : Math.min(100, Math.round((balance / r.cost) * 100));
+        return (
+          <li key={r.id} style={{ '--i': Math.min(i, 8) } as CSSProperties}>
+            <button
+              type="button"
+              className="loy-tile"
+              data-ok={ok || undefined}
+              data-done={done === r.id || undefined}
+              data-shake={shake?.id === r.id ? shake.n % 2 : undefined}
+              aria-label={
+                ok
+                  ? `${r.name}: toque para resgatar por ${int(r.cost)} ${unit(r.cost)}`
+                  : `${r.name}: ${int(r.cost)} ${unit(r.cost)}`
+              }
+              onClick={(e) => redeem(r, e.currentTarget)}
+            >
+              <span className="loy-tile__art">
+                {r.imageUrl ? (
+                  <Photo src={r.imageUrl} alt="" className="loy-tile__photo" w={320} />
+                ) : (
+                  <span className="loy-tile__gift" aria-hidden>
+                    <Gift size={30} />
+                  </span>
+                )}
+                {!ok && (
+                  <span className="loy-tile__lock" aria-hidden>
+                    <Lock size={14} />
+                  </span>
+                )}
+              </span>
+              <strong className="loy-tile__name">{r.name}</strong>
+              <span className="loy-tile__cost">
+                {int(r.cost)} {unit(r.cost)}
+              </span>
+              {ok ? (
+                <span className="loy-tile__cta">Resgatar</span>
+              ) : (
+                <span className="loy-tile__bar" aria-hidden>
+                  <i style={{ width: `${pct}%` }} />
+                </span>
+              )}
+              <span className="loy-tile__ok" aria-hidden>
+                <Check size={34} strokeWidth={3} />
+                {Array.from({ length: 10 }, (_, k) => (
+                  <i key={k} style={{ '--k': k } as CSSProperties} />
+                ))}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -179,80 +318,39 @@ export function LoyaltyScreen() {
 
       {acc && me ? (
         <>
-          <section className="loy-me" style={levelStyle(lv?.current)}>
-            <div className="loy-me__who">
-              <CustomerAvatar customer={me} size={56} className="loy-me__avatar" decorative />
-              <span>
-                <strong>{me.name.split(' ')[0]}</strong>
-                {lv?.current ? (
-                  <span className="loy-me__level">{lv.current.name}</span>
-                ) : (
-                  <small>{loyaltyRule(l)}</small>
-                )}
-              </span>
-            </div>
-            {lv && (
-              <div className="loy-me__next">
-                <div
-                  className="loy-bar loy-bar--level"
-                  role="progressbar"
-                  aria-label="Caminho até o próximo nível"
-                  aria-valuenow={lv.pct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <span style={{ width: `${lv.pct}%` }} />
-                </div>
-                <p className="loy-me__hint">
-                  {lv.next ? (
-                    <>
-                      Faltam <strong>{int(lv.missing)}</strong> {unit(lv.missing)} para{' '}
-                      <strong>{lv.next.name}</strong>
-                    </>
-                  ) : (
-                    'Você está no nível mais alto. Aproveite!'
-                  )}
-                  {l.levelWindowDays
-                    ? ` · contam os ${unit(2)} dos últimos ${l.levelWindowDays} dias`
-                    : ''}
-                </p>
-              </div>
+          <section className="loy-hero" style={levelStyle(lv?.current)}>
+            <LoyaltyArt live className="loy-hero__art" />
+            {lv?.current && (
+              <span className="loy-me__level loy-hero__level">{lv.current.name}</span>
             )}
-            {lv?.current?.perks && <p className="loy-me__perks">{lv.current.perks}</p>}
-          </section>
-
-          <h2 className="sec__title loy-h2">Saldo</h2>
-          <section className="loy-card loy-balance">
-            <LoyaltyArt live className="loy-card__art" />
-            <strong className="loy-card__balance">
-              <Gift size={26} aria-hidden /> {int(acc.balance)} <small>{unit(acc.balance)}</small>
+            <strong className="loy-hero__balance">
+              <CountUp to={acc.balance} />
+              <small>{unit(acc.balance)}</small>
             </strong>
             <Progress l={l} balance={acc.balance} />
-            <p className="loy-card__hint">
+            <p className="loy-hero__hint">
               {goal
-                ? `Faltam ${int(goal.cost - acc.balance)} para ${goal.name}.`
+                ? `Faltam ${int(goal.cost - acc.balance)} para ${goal.name}`
                 : l.rewards.length
-                  ? 'Você já pode trocar qualquer recompensa.'
-                  : ''}
-              {acc.pending > 0 && ` +${int(acc.pending)} a receber quando o pedido for concluído.`}
-              {acc.expiresAt && ` Valem até ${fullDay(acc.expiresAt)}.`}
+                  ? 'Tudo liberado: escolha um prêmio'
+                  : loyaltyRule(l)}
+              {acc.pending > 0 && ` · +${int(acc.pending)} a caminho`}
             </p>
-            {acc.pin && <PinCard pin={acc.pin} />}
+            {lv?.next && (
+              <p className="loy-hero__next">
+                {int(lv.missing)} {unit(lv.missing)} para o nível <strong>{lv.next.name}</strong>
+              </p>
+            )}
           </section>
+          {acc.pin && <PinCard pin={acc.pin} />}
         </>
       ) : (
         <section className="loy-card">
           <LoyaltyArt live className="loy-card__art" />
-          <span className="loy-card__label">Como funciona</span>
           <strong className="loy-card__rule">{loyaltyRule(l)}</strong>
-          <p className="loy-card__hint">
-            {me
-              ? `Seus ${unit(2)} aparecem aqui depois do primeiro pedido concluído.`
-              : `Crie sua conta ou entre para juntar ${unit(2)} a cada pedido e usar na loja pelo PIN.`}
-          </p>
           {!me && (
             <Link className="cta cta--inline" to="/pedir/conta">
-              Entrar ou criar conta
+              Entrar para juntar {unit(2)}
             </Link>
           )}
         </section>
@@ -260,36 +358,10 @@ export function LoyaltyScreen() {
 
       {l.rewards.length > 0 && (
         <>
-          <h2 className="sec__title loy-h2">Recompensas</h2>
-          <ul className="loy-rewards">
-            {l.rewards.map((r) => {
-              const ok = !!acc && acc.balance >= r.cost;
-              return (
-                <li key={r.id} className="loy-reward" data-ok={ok || undefined}>
-                  {r.kind === 'product' && r.imageUrl ? (
-                    <Photo src={r.imageUrl} alt={r.name} className="loy-reward__photo" />
-                  ) : (
-                    <span className="loy-reward__icon" aria-hidden>
-                      <Gift size={18} />
-                    </span>
-                  )}
-                  <span className="loy-reward__text">
-                    <strong>{r.name}</strong>
-                    <small>{ok ? `${rewardHint(r)} · já dá para trocar` : rewardHint(r)}</small>
-                  </span>
-                  <span className="loy-reward__cost">
-                    {int(r.cost)} <small>{unit(r.cost)}</small>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="form-hint loy-note">
-            Para trocar, escolha a recompensa ao finalizar o pedido ou mostre o PIN no balcão.
-          </p>
+          <h2 className="sec__title loy-h2">Prêmios</h2>
+          <RewardTiles l={l} balance={acc ? acc.balance : null} />
         </>
       )}
-
       {levels.length > 0 && (
         <>
           <h2 className="sec__title loy-h2">Níveis</h2>

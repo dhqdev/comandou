@@ -2896,3 +2896,112 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ comentários (03/12) */
+
+/* Folha dos comentários do feed: alta (como no Instagram), a lista rola e o campo fica no pé. */
+.cm-modal.cy-cmsheet {
+  height: min(78dvh, 720px);
+  display: flex;
+  flex-direction: column;
+}
+.cy-cmsheet .cm-card__header {
+  justify-content: center;
+  position: relative;
+}
+.cy-cmsheet .cm-card__title {
+  font-size: var(--cm-text-md);
+}
+.cy-cmsheet .cm-card__header > .cm-btn {
+  position: absolute;
+  right: 8px;
+}
+.cy-cmsheet .cm-modal__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: 4px;
+}
+.cy-cmsheet .cm-modal__footer {
+  padding: 0;
+  border-top: 0;
+}
+.cy-cmsheet .cy-compose {
+  position: static;
+  margin: 0;
+}
+.cy-cmsheet__list {
+  min-height: 100%;
+}
+/* Cada conversa entra subindo, uma depois da outra (sem pular a tela). */
+.cy-thread {
+  animation: cy-cm-in 320ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+.cy-cm {
+  animation: none;
+}
+@keyframes cy-cm-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.cy-cmwait {
+  display: grid;
+  gap: 10px;
+  padding: 16px 0;
+}
+.cy-cmnone {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.cy-cmnone strong {
+  color: var(--cm-text);
+  font-size: var(--cm-text-md);
+}
+.cy-cmnone__icon {
+  font-size: 34px;
+  line-height: 1;
+  margin-bottom: 6px;
+  animation: cy-cm-bob 2.4s ease-in-out infinite;
+}
+@keyframes cy-cm-bob {
+  50% {
+    transform: translateY(-4px) rotate(-6deg);
+  }
+}
+
+/* Post aberto no celular e no tablet: a tela inteira em coluna, o campo de comentar no pé da
+   tela (não no meio, com o vazio embaixo). */
+.cy-postpage:not([data-layout='desktop']) {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.cy-postpage:not([data-layout='desktop']) .cy-postpage__grid {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.cy-postpage:not([data-layout='desktop']) .cy-postpage__side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.cy-postpage:not([data-layout='desktop']) .cy-postpage__scroll {
+  flex: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cy-thread,
+  .cy-cmnone__icon {
+    animation: none;
+  }
+}

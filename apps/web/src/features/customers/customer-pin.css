@@ -142,3 +142,32 @@
   font-weight: 800;
   letter-spacing: 0.04em;
 }
+
+/* Mesmo final de celular em mais de um cliente: escolher quem é (03/12). */
+.cpin__choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cpin__choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cpin__choice:hover {
+  border-color: var(--cm-brand-500);
+}
+.cpin__choice small {
+  color: var(--cm-text-muted);
+  font-variant-numeric: tabular-nums;
+}

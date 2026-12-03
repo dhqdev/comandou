@@ -841,3 +841,32 @@ export function guestPinFor(a: PinAddressLike): { lat: number; lng: number } | n
     return null;
   }
 }
+
+// ---------------------------------------------------------------- prêmio resgatado no app
+
+/**
+ * Prêmio resgatado na tela de pontos (03/12): o toque no quadradinho já escolhe a recompensa
+ * para a próxima finalização (a sacola começa com ela marcada). Fica na aba até a sacola usar.
+ */
+const PENDING_REWARD = 'cm-pending-reward';
+export function setPendingReward(id: string) {
+  try {
+    sessionStorage.setItem(PENDING_REWARD, id);
+  } catch {
+    /* modo privado: só não lembra */
+  }
+}
+export function peekPendingReward(): string | null {
+  try {
+    return sessionStorage.getItem(PENDING_REWARD);
+  } catch {
+    return null;
+  }
+}
+export function clearPendingReward() {
+  try {
+    sessionStorage.removeItem(PENDING_REWARD);
+  } catch {
+    /* nada guardado */
+  }
+}

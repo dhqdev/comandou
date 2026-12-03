@@ -1490,3 +1490,139 @@
     font-size: 15px;
   }
 }
+
+/*
+ * Pedido aberto no celular, mais bonito e ocupando a tela (03/12, pedido do David). O cartão do
+ * status ganha o fundo na cor da etapa, o resumo estica até os botões (sem o vão no meio da tela),
+ * com as fotos dos itens maiores e o total no pé do cartão, e o "Fazer outro pedido" vira o botão
+ * cheio. Nos celulares altos o desenho fica em pé, grande e centralizado. Movimento só com
+ * transform (nada de opacidade nesta tela).
+ */
+@media (max-width: 699px) {
+  .track__status {
+    border: 0;
+    background:
+      radial-gradient(
+        120% 90% at 0% 0%,
+        color-mix(in oklab, var(--tone, var(--cm-brand-500)) 16%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        90% 80% at 100% 100%,
+        color-mix(in oklab, var(--tone, var(--cm-brand-500)) 9%, transparent),
+        transparent 70%
+      ),
+      var(--cm-surface);
+    box-shadow:
+      0 1px 0 color-mix(in oklab, var(--tone, var(--cm-brand-500)) 18%, transparent) inset,
+      0 10px 30px -18px color-mix(in oklab, var(--tone, var(--cm-brand-600)) 55%, transparent);
+  }
+  .track__status .steps {
+    border-top-color: color-mix(in oklab, var(--tone, var(--cm-brand-500)) 18%, var(--cm-border));
+  }
+  .track__head .cm-hint {
+    display: inline-flex;
+    align-self: start;
+    justify-self: start;
+    width: max-content;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--tone, var(--cm-brand-500)) 14%, var(--cm-surface));
+    color: color-mix(in oklab, var(--tone, var(--cm-brand-700)) 80%, var(--cm-text));
+    font-weight: 700;
+  }
+
+  /* O status estica até o resumo (o espaço que sobra vira desenho, não vão vazio); o resumo
+     fica do tamanho dos itens, com o total no pé. */
+  .track__status {
+    flex: 1 1 auto;
+    align-content: space-evenly;
+  }
+  .track__sum {
+    flex: 0 0 auto !important;
+    border-radius: 22px;
+  }
+  .track__items {
+    gap: 10px;
+  }
+  .track__items li,
+  .track__item-link {
+    align-items: center;
+    gap: 12px;
+  }
+  .track__items .track__photo,
+  .track__photo {
+    display: block;
+    width: 48px;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.35);
+  }
+  .track__items li > span:nth-child(2),
+  .track__item-link > span:nth-child(2) {
+    flex: none;
+    min-width: 30px;
+    height: 24px;
+    padding: 0 7px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--cm-surface-sunken);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .track__items li > span:nth-child(3),
+  .track__item-link > span:nth-child(3) {
+    font-weight: 600;
+  }
+  .track__sum .sum {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px dashed var(--cm-border-strong);
+  }
+  .sum__total {
+    font-size: 17px;
+  }
+
+  /* Botões: "Fazer outro pedido" cheio, os outros de contorno. */
+  .track__actions > a:last-child:not([href*='conversa']):not([href^='https']) {
+    border-color: transparent;
+    background: var(--cm-brand-600);
+    color: var(--cm-on-brand, #fff);
+    box-shadow: 0 10px 22px -12px var(--cm-brand-600);
+  }
+  .track__actions > * {
+    border-radius: 16px;
+  }
+}
+
+/* Celular alto: status em pé (desenho grande no meio, texto centralizado embaixo). */
+@media (max-width: 699px) and (min-height: 761px) {
+  .track__hero {
+    grid-template-columns: none;
+    justify-items: center;
+    text-align: center;
+    gap: 10px;
+  }
+  .track__head {
+    justify-items: center;
+    padding: 0 8px;
+  }
+  .track__head .cm-hint {
+    justify-self: center;
+  }
+  .track__art {
+    width: clamp(160px, 26dvh, 240px);
+    margin: -4px 0 0;
+  }
+  .track__badge {
+    width: 72px;
+    height: 72px;
+  }
+  .track__hero h1 {
+    font-size: 26px;
+  }
+  .track__hero p {
+    max-width: 34ch;
+  }
+}

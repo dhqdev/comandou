@@ -54,6 +54,8 @@ import {
   guestPinFor,
   rememberOrder,
   rewardDiscount,
+  peekPendingReward,
+  clearPendingReward,
   SavedAddress,
   StoreChannel,
   tableServiceFee,
@@ -99,7 +101,9 @@ export function CartScreen() {
     setCoupon,
   } = useStore();
   const loyalty = useLoyalty();
-  const [rewardId, setRewardId] = useState<string | null>(null);
+  // Prêmio resgatado na tela de pontos (03/12) já vem escolhido.
+  const [rewardId, setRewardId] = useState<string | null>(peekPendingReward);
+  useEffect(() => clearPendingReward(), []);
   const navigate = useNavigate();
   // "Finalizar pedido" na sacola ao lado (notebook) já abre a finalização.
   const jumpToCheckout = !!(useLocation().state as { checkout?: boolean } | null)?.checkout;

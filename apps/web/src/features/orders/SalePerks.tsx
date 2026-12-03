@@ -10,7 +10,15 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Button, Skeleton } from '../../design-system';
 import { api, ApiError } from '../../lib/api';
 import { brl } from '../../lib/money';
-import type { PinCoupon, PinReward, PinView } from '../customers/CustomerPin';
+import {
+  PIN_OK,
+  PinChoiceList,
+  pinChoices,
+  type PinCandidate,
+  type PinCoupon,
+  type PinReward,
+  type PinView,
+} from '../customers/CustomerPin';
 import type { OrderCustomer } from '../customers/CustomerPicker';
 import './sale-perks.css';
 
@@ -125,6 +133,7 @@ export function SalePerks({
   const [failed, setFailed] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
   const [pin, setPin] = useState('');
+  const [pinList, setPinList] = useState<PinCandidate[] | null>(null);
   const [pinBusy, setPinBusy] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
 
@@ -149,16 +158,19 @@ export function SalePerks({
 
   async function findByPin(e: FormEvent) {
     e.preventDefault();
-    if (!/^\d{6}$/.test(pin)) return setPinError('O PIN tem 6 números');
+    if (!PIN_OK.test(pin)) return setPinError('O PIN são os 4 últimos números do celular');
     setPinBusy(true);
     setPinError(null);
+    setPinList(null);
     try {
       const v = await api<PinView>(`/loyalty/pin/${pin}`);
       onCustomer({ id: v.customer.id, name: v.customer.name, phone: '' });
       setPinOpen(false);
       setPin('');
     } catch (err) {
-      setPinError((err as ApiError).message || 'Não deu para buscar o PIN');
+      const list = pinChoices(err);
+      if (list) setPinList(list);
+      else setPinError((err as ApiError).message || 'Não deu para buscar o PIN');
     } finally {
       setPinBusy(false);
     }
@@ -177,7 +189,7 @@ export function SalePerks({
           className="cm-input sperk__pin-input"
           inputMode="numeric"
           autoComplete="off"
-          aria-label="PIN do cliente (6 números)"
+          aria-label="PIN do cliente (4 últimos números do celular)"
           placeholder="PIN"
           maxLength={6}
           value={pin}
@@ -194,13 +206,24 @@ export function SalePerks({
             }
           }}
         />
-        <Button type="submit" size="sm" loading={pinBusy} disabled={pin.length !== 6}>
+        <Button type="submit" size="sm" loading={pinBusy} disabled={!PIN_OK.test(pin)}>
           Buscar
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setPinOpen(false)}>
           Cancelar
         </Button>
         {pinError && <p className="form-error sperk__pin-error">{pinError}</p>}
+        {pinList && (
+          <PinChoiceList
+            list={pinList}
+            onPick={(c) => {
+              onCustomer({ id: c.id, name: c.name, phone: '' });
+              setPinOpen(false);
+              setPin('');
+              setPinList(null);
+            }}
+          />
+        )}
       </form>
     );
   }
@@ -226,7 +249,7 @@ export function SalePerks({
           <KeyRound size={14} aria-hidden />
           <span className="sperk__pin-label">PIN</span>
           <output className="sperk__pin-value" aria-label="PIN do cliente">
-            {data.pin}
+            {data.customer?.phoneEnd ?? data.pin}
           </output>
         </span>
         {level?.current && (

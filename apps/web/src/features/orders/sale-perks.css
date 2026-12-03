@@ -195,3 +195,9 @@
     transition: none;
   }
 }
+
+/* Lista de clientes com o mesmo final de celular (03/12). */
+.sperk__pin-form .cpin__choices {
+  flex-basis: 100%;
+  margin-top: 4px;
+}

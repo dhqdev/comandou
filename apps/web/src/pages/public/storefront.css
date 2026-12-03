@@ -4223,3 +4223,74 @@ html.sf-root {
     font-size: 12px;
   }
 }
+
+/* Lista de pedidos com mais movimento (03/12): os cartões sobem com mola um depois do outro, as
+   fotos entram deslizando e o selo dos pedidos em andamento tem a bolinha acesa. */
+@media (prefers-reduced-motion: no-preference) {
+  .olist li {
+    animation: sf-order-in 460ms calc(var(--i, 0) * 60ms)
+      var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  }
+  .ocard__photos .ph {
+    animation: sf-order-ph 420ms var(--cm-spring, ease) both;
+    animation-delay: calc(140ms + var(--i, 0) * 60ms);
+  }
+  .ocard {
+    transition:
+      transform var(--cm-spring-snappy-dur, 200ms) var(--cm-spring-snappy, ease),
+      box-shadow 200ms;
+  }
+  .ocard:active {
+    transform: scale(0.97);
+  }
+}
+@keyframes sf-order-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+}
+@keyframes sf-order-ph {
+  from {
+    transform: translateX(-10px) scale(0.85);
+  }
+}
+.ocard {
+  border-radius: 22px;
+  padding: 16px 18px;
+  gap: 10px;
+}
+.ocard__photos .ph {
+  width: 52px;
+  border-radius: 14px;
+  box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.4);
+}
+.ostatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ostatus[data-tone='warn']::before,
+.ostatus[data-tone='brand']::before,
+.ostatus[data-tone='info']::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 0 currentColor;
+  animation: sf-live 1.8s ease-out infinite;
+}
+@keyframes sf-live {
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ostatus::before {
+    animation: none !important;
+  }
+}

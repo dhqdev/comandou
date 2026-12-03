@@ -37,12 +37,51 @@ export interface PinCoupon {
   blocked: string | null;
 }
 
+export interface PinCandidate {
+  id: string;
+  name: string;
+  phoneEnd: string;
+}
+
+/** PIN do balcão: os 4 números do fim do celular do cliente (ou o PIN antigo de 6). */
+export const PIN_OK = /^(?:\d{4}|\d{6})$/;
+
+/** Dois clientes com o mesmo final de celular: a API devolve a lista para escolher. */
+export function pinChoices(err: unknown): PinCandidate[] | null {
+  const b = (err as ApiError)?.body as { code?: string; candidates?: PinCandidate[] } | undefined;
+  return (err as ApiError)?.status === 409 && b?.code === 'pin_ambiguous' && b.candidates?.length
+    ? b.candidates
+    : null;
+}
+
+/** Botões para escolher o cliente quando o final do celular é de mais de um. */
+export function PinChoiceList({
+  list,
+  onPick,
+}: {
+  list: PinCandidate[];
+  onPick(c: PinCandidate): void;
+}) {
+  return (
+    <div className="cpin__choices" role="group" aria-label="Clientes com esse final">
+      <p className="cm-hint">Mais de um cliente com esse final. Quem é?</p>
+      {list.map((c) => (
+        <button key={c.id} type="button" className="cpin__choice" onClick={() => onPick(c)}>
+          <strong>{c.name}</strong>
+          <small>final {c.phoneEnd}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const int = (n: number) => n.toLocaleString('pt-BR');
 const unitOf = (mode: PinView['mode'], n = 2) =>
   mode === 'stamps' ? (n === 1 ? 'carimbo' : 'carimbos') : n === 1 ? 'ponto' : 'pontos';
 
 /**
- * Balcão: a equipe digita o PIN de 6 números que o cliente mostra na tela de pontos do app e vê
+ * Balcão: a equipe digita o PIN que o cliente mostra na tela de pontos do app (os 4 números do
+ * fim do celular, 03/12; o PIN antigo de 6 continua valendo) e vê
  * quem é (só o fim do celular), o saldo e o nível; troca uma recompensa (desconta os pontos) ou
  * registra o uso de um cupom. O desconto em si é dado no caixa, na venda.
  */
@@ -53,9 +92,15 @@ export function CustomerPinModal({ open, onClose }: { open: boolean; onClose(): 
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<PinView | null>(null);
   const [coupons, setCoupons] = useState<PinCoupon[]>([]);
+  const [choices, setChoices] = useState<PinCandidate[] | null>(null);
+  // Chave das chamadas do balcão: o que foi digitado ou, depois de escolher o cliente na lista,
+  // o PIN de 6 da conta dele (único na loja).
+  const [key, setKey] = useState('');
 
   function reset() {
     setPin('');
+    setKey('');
+    setChoices(null);
     setView(null);
     setCoupons([]);
     setError(null);
@@ -67,19 +112,35 @@ export function CustomerPinModal({ open, onClose }: { open: boolean; onClose(): 
 
   async function look(e?: FormEvent) {
     e?.preventDefault();
-    if (!/^\d{6}$/.test(pin)) return setError('O PIN tem 6 números');
+    if (!PIN_OK.test(pin)) return setError('O PIN são os 4 últimos números do celular');
     setBusy('look');
     setError(null);
+    setChoices(null);
     try {
-      const [v, c] = await Promise.all([
-        api<PinView>(`/loyalty/pin/${pin}`),
-        api<PinCoupon[]>(`/coupons/pin/${pin}`).catch(() => [] as PinCoupon[]),
-      ]);
+      const v = await api<PinView>(`/loyalty/pin/${pin}`);
+      setKey(pin);
       setView(v);
-      setCoupons(c);
+      setCoupons(await api<PinCoupon[]>(`/coupons/pin/${pin}`).catch(() => [] as PinCoupon[]));
     } catch (err) {
       setView(null);
-      setError((err as ApiError).message || 'Não deu para buscar o PIN');
+      const list = pinChoices(err);
+      if (list) setChoices(list);
+      else setError((err as ApiError).message || 'Não deu para buscar o PIN');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function pick(c: PinCandidate) {
+    setBusy('look');
+    try {
+      const v = await api<PinView & { pin: string }>(`/loyalty/customers/${c.id}/pin`);
+      setKey(v.pin);
+      setView(v);
+      setChoices(null);
+      setCoupons(await api<PinCoupon[]>(`/coupons/pin/${v.pin}`).catch(() => [] as PinCoupon[]));
+    } catch (err) {
+      setError((err as ApiError).message || 'Não deu para abrir o cliente');
     } finally {
       setBusy(null);
     }
@@ -100,7 +161,7 @@ export function CustomerPinModal({ open, onClose }: { open: boolean; onClose(): 
     setBusy(r.id);
     try {
       setView(
-        await api<PinView>(`/loyalty/pin/${pin}/redeem`, {
+        await api<PinView>(`/loyalty/pin/${key}/redeem`, {
           method: 'POST',
           json: { rewardId: r.id },
         }),
@@ -118,9 +179,9 @@ export function CustomerPinModal({ open, onClose }: { open: boolean; onClose(): 
     if (!window.confirm(`Registrar o uso do cupom ${c.code} por ${view.customer.name}?`)) return;
     setBusy(c.id);
     try {
-      await api(`/coupons/pin/${pin}/use`, { method: 'POST', json: { couponId: c.id } });
+      await api(`/coupons/pin/${key}/use`, { method: 'POST', json: { couponId: c.id } });
       toast(`Cupom ${c.code} registrado: dê o desconto no caixa`, 'success');
-      setCoupons(await api<PinCoupon[]>(`/coupons/pin/${pin}`).catch(() => coupons));
+      setCoupons(await api<PinCoupon[]>(`/coupons/pin/${key}`).catch(() => coupons));
     } catch (err) {
       toast((err as Error).message, 'danger');
     } finally {
@@ -159,16 +220,16 @@ export function CustomerPinModal({ open, onClose }: { open: boolean; onClose(): 
       {!view ? (
         <form className="cpin__form" onSubmit={look}>
           <p className="cm-hint">
-            O cliente abre a tela de pontos do app e mostra o PIN de 6 números. Com ele você troca
-            os pontos e usa os cupons aqui no balcão.
+            O PIN são os 4 últimos números do celular do cliente (aparece na tela de pontos do app).
+            Com ele você troca os pontos e usa os cupons aqui no balcão.
           </p>
           <div className="cpin__row">
             <input
               className="cm-input cpin__pin"
               inputMode="numeric"
               autoComplete="off"
-              aria-label="PIN de 6 números"
-              placeholder="000000"
+              aria-label="PIN: 4 últimos números do celular"
+              placeholder="0000"
               maxLength={6}
               value={pin}
               autoFocus
@@ -181,12 +242,13 @@ export function CustomerPinModal({ open, onClose }: { open: boolean; onClose(): 
               type="submit"
               icon={<Search size={16} />}
               loading={busy === 'look'}
-              disabled={pin.length !== 6}
+              disabled={!PIN_OK.test(pin)}
             >
               Buscar
             </Button>
           </div>
           {error && <p className="form-error">{error}</p>}
+          {choices && <PinChoiceList list={choices} onPick={(c) => void pick(c)} />}
         </form>
       ) : (
         <div className="cpin">

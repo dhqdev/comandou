@@ -167,7 +167,19 @@ const PublishScreen = lazyPage(
   () => import('./community/PublishScreen'),
   (m) => m.PublishScreen,
 );
-const COMMUNITY_SCREENS = [PostScreen, CommunityProfile, WatchScreen, PublishScreen, MeScreen];
+// Perfil da loja com os itens do cardápio como posts (03/12).
+const StoreProfileScreen = lazyPage(
+  () => import('./community/MenuPosts'),
+  (m) => m.StoreProfileScreen,
+);
+const COMMUNITY_SCREENS = [
+  StoreProfileScreen,
+  PostScreen,
+  CommunityProfile,
+  WatchScreen,
+  PublishScreen,
+  MeScreen,
+];
 const LATER_SCREENS = [
   CartScreen,
   OrdersScreen,
@@ -500,6 +512,7 @@ function Screens() {
           />
           <Route path="conversa" element={<Allowed screen="conversa" el={<ChatScreen />} />} />
           <Route path="post/:id" element={<Community el={<PostScreen />} />} />
+          <Route path="loja" element={<StoreProfileScreen />} />
           <Route path="perfil" element={<MyProfileRoute />} />
           <Route path="perfil/:handle" element={<Community el={<CommunityProfile />} />} />
           <Route path="assistir/:categoryId" element={<Community el={<WatchScreen />} />} />

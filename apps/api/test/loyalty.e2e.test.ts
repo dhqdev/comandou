@@ -283,6 +283,28 @@ describe('Programa de fidelidade', () => {
     await admin.send('patch', '/loyalty', { countStaffOrders: true }).expect(200);
   });
 
+  it('PIN do balcão = 4 últimos números do celular; mesmo final pede para escolher', async () => {
+    // O cliente vê o fim do celular como PIN (03/12).
+    expect((await client.get('/store/loyalty', ana).expect(200)).body.account.pin).toBe('5555');
+    expect((await admin.get('/loyalty/pin/5555').expect(200)).body.customer.id).toBe(anaId);
+    expect((await admin.get('/coupons/pin/5555').expect(200)).body).toBeInstanceOf(Array);
+    // Outro cliente com o mesmo final: a equipe recebe a lista e escolhe quem é.
+    await http
+      .post('/api/v1/store/account/signup')
+      .set('Host', HOST_A)
+      .set(CSRF)
+      .send({ name: 'Bia Mesmo Final', phone: '11977775555', password: 'segredo1' })
+      .expect(201);
+    const r = await admin.get('/loyalty/pin/5555').expect(409);
+    expect(r.body.code).toBe('pin_ambiguous');
+    expect(r.body.candidates.map((c: { name: string }) => c.name).sort()).toEqual([
+      'Ana Fiel',
+      'Bia Mesmo Final',
+    ]);
+    await admin.get('/loyalty/pin/0000').expect(404);
+    await admin.get('/loyalty/pin/12345').expect(400);
+  });
+
   it('Nova venda: cliente escolhido já traz o PIN e troca a recompensa no pedido', async () => {
     const view = (await admin.get(`/loyalty/customers/${anaId}/pin`).expect(200)).body;
     expect(view.pin).toMatch(/^\d{6}$/);

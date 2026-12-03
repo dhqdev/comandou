@@ -2,11 +2,11 @@ import { compactCount } from '@comandou/shared';
 import { ChevronRight, Plus, Star } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { SlideTabs } from '../../../features/ui/SlideTabs';
 import { useStore } from '../context';
 import { buildSections, sectionGlyph, sectionPhoto, useLayout } from '../sections';
 import { Photo } from '../ui';
 import * as C from './api';
+import { MenuPostList } from './MenuPosts';
 import { go } from './motion';
 import { Avatar, FollowButton, PostCard, PostSkeleton, useMine } from './parts';
 
@@ -208,14 +208,16 @@ function TrendingAside() {
 }
 
 /**
- * Feed do Início: "Para você" (todos, com os destacados pela loja no topo) e "Seguindo". No
- * tablet os posts vão em duas colunas; no notebook, uma coluna com o "Em alta" ao lado.
+ * Feed do Início: todos os posts, com os destacados pela loja no topo (o "Para você" e o
+ * "Seguindo" saíram em 03/12; quem a pessoa segue continua no perfil). Sem posts, ou no fim
+ * deles, entram os itens do cardápio como posts da loja (MenuPosts). No tablet os posts vão em
+ * duas colunas; no notebook, uma coluna com o "Em alta" ao lado.
  */
 export function CommunityFeed() {
   const { menu, account } = useStore();
   const layout = useLayout();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<'all' | 'following'>('all');
+  const tab = 'all' as const;
   const [page, setPage] = useState<C.FeedPage | null>(() => C.cachedFeed('all'));
   const [loadingMore, setLoadingMore] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -271,28 +273,8 @@ export function CommunityFeed() {
   const list = page ? [...page.pinned, ...page.posts] : null;
   const cards = (posts: C.Post[], from = 0) =>
     posts.map((p, i) => <PostCard key={p.id} post={p} eager={from + i === 0} />);
-  const empty =
-    list && !list.length ? (
-      <div className="cy-empty">
-        <strong>
-          {tab === 'following' ? 'Você ainda não segue ninguém' : 'Ainda sem posts por aqui'}
-        </strong>
-        <span>
-          {tab === 'following'
-            ? 'Toque no nome de quem posta para ver o perfil e seguir.'
-            : 'Seja a primeira pessoa a mostrar como chegou o seu pedido.'}
-        </span>
-        {tab === 'all' && menu.community.interact && (
-          <button
-            type="button"
-            className="cy-empty__btn"
-            onClick={() => go(navigate, '/pedir/publicar', 'up')}
-          >
-            Postar agora
-          </button>
-        )}
-      </div>
-    ) : null;
+  // Sem nenhum post: o cardápio vira o feed, com os itens postados pela loja.
+  const empty = list && !list.length ? <MenuPostList /> : null;
 
   let body;
   if (!list)
@@ -327,26 +309,11 @@ export function CommunityFeed() {
   return (
     <section className="cy-feed" aria-label="Posts" data-layout={layout}>
       <div className="cy-feed__main">
-        {/* Sem título (02/12): o Início já é o feed. Só a escolha "Para você" / "Seguindo". */}
-        {logged && menu.community.allowFollow && (
-          <div className="cy-feed__head">
-            <SlideTabs
-              className="cy-feed__tabs"
-              label="Posts de quem"
-              size="sm"
-              value={tab}
-              onChange={(v) => setTab(v as 'all' | 'following')}
-              tabs={[
-                { value: 'all', label: 'Para você' },
-                { value: 'following', label: 'Seguindo' },
-              ]}
-            />
-          </div>
-        )}
-        {tab === 'all' && <PublishPrompt />}
+        <PublishPrompt />
         {body}
         {next && <div ref={end} className="cy-feed__end" aria-hidden />}
         {loadingMore && <PostSkeleton />}
+        {list && list.length > 0 && !next && <MenuPostList after />}
       </div>
       {layout === 'desktop' && <TrendingAside />}
     </section>

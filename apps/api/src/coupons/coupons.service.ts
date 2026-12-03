@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service';
 import type { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
 import { DatabaseService, Tx } from '../database/database.service';
+import { pinCustomerIdIn } from '../loyalty/pin';
 
 export interface CouponInput {
   code: string;
@@ -449,16 +450,9 @@ export class CouponsService {
     });
   }
 
-  /** Cliente do PIN mostrado no app (balcão). */
+  /** Cliente do PIN mostrado no app (balcão): o fim do celular ou o PIN antigo (pin.ts). */
   private async pinCustomerIn(tx: Tx, pin: string) {
-    const m = await one<{ id: string }>(
-      tx,
-      `SELECT m.customer_id AS id FROM loyalty_members m JOIN customers c ON c.id = m.customer_id
-        WHERE m.pin = $1 AND c.blocked_at IS NULL`,
-      [pin],
-    );
-    if (!m) throw new NotFoundException('PIN não encontrado. Confira com o cliente.');
-    return m.id;
+    return pinCustomerIdIn(tx, pin);
   }
 
   /** Balcão: registra o uso do cupom pelo PIN do cliente (o desconto é dado no caixa). */

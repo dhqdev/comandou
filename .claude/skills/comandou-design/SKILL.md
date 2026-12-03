@@ -1222,3 +1222,27 @@ código").
 ## Chat em balões (0.249)
 
 Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/store-chat/store-chat.css`, classes `scx-*`) vale no Suporte, Clientes, cardápio, Super Admin › Conversas e no chat da equipe (`ConversationView.tsx`, extras `tcm*` em `chat.css`): as suas à direita (`--cm-chat-mine`), as dos outros à esquerda (`--cm-chat-other`), na largura toda sobre `--cm-chat-wall` (tokens nos dois blocos de `tokens.css`); sequência da mesma pessoa em até 3 min junta (`features/chat/bubbles.ts`, `runInfo`); hora e risquinhos dentro do balão; só emoji (até 3, `emojiCount`) grande e sem balão; efeito só no que acabou de chegar (`useFreshKeys`) e chave fixa da mensagem enviada (não pisca nem anima duas vezes). Mandar nunca trava o campo: a mensagem aparece na hora, sai na ordem escrita e, se falhar, fica com "Tentar de novo". Em grupo/canal, nome e avatar na cor da pessoa (`avatarColors`). O **Mural** (`features/chat/Mural.tsx`, `tm-*`) é feed de rede social: cartão de escrever no topo, recado com foto na largura do cartão, reações, Reagir/Comentar e comentários em balão (API `chat_post_comments`, migração 0120). Super Admin › Conversas: dados do restaurante só abrem pelo nome ou pelo botão do topo (`cm-admin-support-details`).
+
+## Cardápio do cliente: feed, comentários, pontos e perfil (0.307)
+
+- **Posts do cardápio** (`community/MenuPosts.tsx`, `menu-posts.css`): sem posts no feed (e
+  depois do último), os itens com foto viram posts da loja (`menuPosts`: destaques primeiro, depois
+  um de cada categoria por vez). Coração = Favoritos (`toggleFav`), toque duplo favorita, preço na
+  foto, "Adicionar" cheio na linha dos botões. Nada vai ao servidor.
+- **Perfil da loja** `/pedir/loja`: logo com anel em `conic-gradient` (cores da loja), 3 números,
+  aberto/fechado com a bolinha pulsando, botões, bolinhas das categorias filtrando a grade 3×.
+  O nome da loja em qualquer post dela leva para cá (`useAuthorLink`).
+- **Comentários** (`community/Comments.tsx`): no feed, o balão abre `CommentsSheet` (Modal que
+  vira folha no celular, 78dvh, campo de comentar no rodapé); a folha monta só no primeiro toque.
+  Nunca abrir o post com o morph a partir de um botão pequeno: a foto "pula para cima".
+- **Pontos**: sem nome do cliente no topo. Saldo grande com `CountUp`, PIN em 4 dígitos
+  (`loy-pin2`). Prêmios = `RewardTiles` (`loy-tiles`, RAM `minmax(150px,1fr)`): liberado tem a
+  borda girando (`@property --loy-a`) e "Resgatar"; o toque resgata (`setPendingReward` + produto
+  na sacola) com o visto e o confete; bloqueado treme e mostra a barra.
+- **PIN do balcão** = 4 últimos do celular (`api/src/loyalty/pin.ts`); mesmo final em dois
+  clientes devolve 409 `pin_ambiguous` com a lista e a tela mostra `PinChoiceList`.
+- **Meus dados** (`profile.css`): foto grande com anel, campos em cartões com ícone colorido
+  (`pf-field__icon[data-c]`), sem frases de ajuda; o Salvar sobe do pé só com mudança.
+- **Pedido aberto no celular**: o cartão do status estica (`flex: 1`, fundo na cor `--tone`),
+  o resumo fica do tamanho dos itens. Nada de animar opacidade nessa tela (teste confere), e
+  nenhuma animação infinita pode mexer em opacidade no cardápio (`motion.test.tsx`).

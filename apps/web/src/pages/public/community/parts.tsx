@@ -31,9 +31,9 @@ import { brl } from '../../../lib/money';
 import { sizedMedia } from '../../../lib/media';
 import { AvatarArt } from '../avatars';
 import { useStore } from '../context';
-import { menuPathOf } from '../social-home';
 import { Photo } from '../ui';
 import * as C from './api';
+import { CommentsSheet } from './Comments';
 import { go, mediaName, tap } from './motion';
 
 // ---------------------------------------------------------------- avatar
@@ -81,10 +81,9 @@ export function AuthorAvatar({
   );
 }
 
-/** Para onde vai o toque no nome: o perfil do cliente ou, no post da loja, o cardápio. */
+/** Para onde vai o toque no nome: o perfil do cliente ou, no post da loja, o perfil da loja. */
 export function useAuthorLink() {
-  const { menu } = useStore();
-  return (a: C.Author) => (a.store ? menuPathOf(menu) : `/pedir/perfil/${a.handle}`);
+  return (a: C.Author) => (a.store ? '/pedir/loja' : `/pedir/perfil/${a.handle}`);
 }
 
 // ---------------------------------------------------------------- som dos vídeos
@@ -264,7 +263,7 @@ export function HeartIcon({ on, size = 24, pop }: { on: boolean; size?: number; 
 }
 
 /** Coração grande no meio da foto depois do toque duplo. */
-function BigHeart({ show }: { show: number }) {
+export function BigHeart({ show }: { show: number }) {
   if (!show) return null;
   return (
     <span className="cy-bigheart" key={show} aria-hidden>
@@ -703,6 +702,8 @@ export function PostCard({ post: initial, eager }: { post: C.Post; eager?: boole
   const lastTap = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   const media = useRef<HTMLDivElement>(null);
+  // Folha dos comentários: monta no primeiro toque no balão e fica montada (fecha animando).
+  const [sheet, setSheet] = useState<'off' | 'open' | 'shut'>('off');
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const open = (from?: HTMLElement | null) =>
     go(navigate, `/pedir/post/${post.id}`, 'up', {
@@ -761,7 +762,7 @@ export function PostCard({ post: initial, eager }: { post: C.Post; eager?: boole
           </span>
         )}
       </div>
-      <PostActions post={post} actions={actions} onComments={(e) => open(e.currentTarget)} />
+      <PostActions post={post} actions={actions} onComments={() => setSheet('open')} />
       {post.caption && (
         <p className="cy-caption">
           <Link to={authorLink(post.author)} className="cy-caption__who">
@@ -772,9 +773,12 @@ export function PostCard({ post: initial, eager }: { post: C.Post; eager?: boole
       )}
       <Opinions post={post} />
       {post.comments > 0 && (
-        <button type="button" className="cy-more" onClick={(e) => open(e.currentTarget)}>
+        <button type="button" className="cy-more" onClick={() => setSheet('open')}>
           {post.comments === 1 ? 'Ver o comentário' : `Ver os ${post.comments} comentários`}
         </button>
+      )}
+      {sheet !== 'off' && (
+        <CommentsSheet post={post} open={sheet === 'open'} onClose={() => setSheet('shut')} />
       )}
     </article>
   );

@@ -10,6 +10,7 @@ import { AuditService } from '../audit/audit.service';
 import type { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
 import { DatabaseService, Tx } from '../database/database.service';
+import { phonePin, pinCustomerIdIn } from './pin';
 
 export type LoyaltyMode = 'points' | 'stamps';
 
@@ -619,6 +620,13 @@ export class LoyaltyService {
     });
   }
 
+  private async phoneOf(tx: Tx, customerId: string) {
+    const r = await one<{ phone: string }>(tx, `SELECT phone FROM customers WHERE id = $1`, [
+      customerId,
+    ]);
+    return r?.phone ?? null;
+  }
+
   // ---------------------------------------------------------------- balcão (PIN)
 
   /**
@@ -636,18 +644,24 @@ export class LoyaltyService {
         customerId,
       ]);
       if (!c) throw new NotFoundException('Cliente não encontrado');
+      // O PIN de 6 (único na loja) segue como a chave das chamadas do balcão; a tela mostra o
+      // fim do celular (customer.phoneEnd), que é o PIN que o cliente vê.
       const { pin } = await this.memberIn(tx, ctx.tenantId, customerId);
-      return { pin, ...(await this.pinViewIn(tx, pin)) };
+      return { pin, ...(await this.customerViewIn(tx, customerId)) };
     });
   }
 
+  /** PIN do balcão: os 4 números do fim do celular (ou o PIN antigo de 6), ver pin.ts. */
   private async pinViewIn(tx: Tx, pin: string) {
+    return this.customerViewIn(tx, await pinCustomerIdIn(tx, pin));
+  }
+
+  private async customerViewIn(tx: Tx, customerId: string) {
     const m = await one<{ customerId: string; name: string; phone: string }>(
       tx,
-      `SELECT m.customer_id AS "customerId", c.name, c.phone
-         FROM loyalty_members m JOIN customers c ON c.id = m.customer_id
-        WHERE m.pin = $1 AND c.blocked_at IS NULL`,
-      [pin],
+      `SELECT c.id AS "customerId", c.name, c.phone
+         FROM customers c WHERE c.id = $1 AND c.blocked_at IS NULL`,
+      [customerId],
     );
     if (!m) throw new NotFoundException('PIN não encontrado. Confira com o cliente.');
     const s = await this.settingsIn(tx);
@@ -712,7 +726,7 @@ export class LoyaltyService {
         data: { reward: r.name, cost: r.cost },
         ip: ctx.ip,
       });
-      return this.pinViewIn(tx, pin);
+      return this.customerViewIn(tx, view.customer.id);
     });
   }
 
@@ -756,8 +770,9 @@ export class LoyaltyService {
               pending: await this.pendingIn(tx, s, customerId),
               // Pontos ganhos na janela dos níveis (decide o nível).
               earned: await this.earnedIn(tx, s, customerId),
-              // PIN para usar os pontos e os cupons no balcão da loja.
-              pin: member.pin,
+              // PIN para usar os pontos e os cupons no balcão da loja: os 4 números do fim do
+              // celular (03/12); o de 6 fica para quem já tinha anotado.
+              pin: phonePin(await this.phoneOf(tx, customerId)) ?? member.pin,
               referralCode: member.referralCode,
               referred: !!member.referredBy,
               friends: await this.friendsIn(tx, customerId),

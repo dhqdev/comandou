@@ -19,6 +19,7 @@ import { money, uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
 import { cookieOf, CUSTOMER_COOKIE, CustomersService } from '../store/customers.service';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
+import { PIN_PATTERN } from '../loyalty/pin';
 import { CouponsService } from './coupons.service';
 
 const nullText = (max: number) =>
@@ -80,7 +81,7 @@ const CouponUpdate = CouponFields.partial().refine(
   (o) => Object.keys(o).length > 0,
   'nada para atualizar',
 );
-const PinParam = z.string().regex(/^[0-9]{6}$/, 'PIN com 6 números');
+const PinParam = z.string().regex(PIN_PATTERN, 'PIN com 4 números (fim do celular) ou 6');
 const StoreUse = z.object({ couponId: uuid });
 const Check = z.object({
   code: z.string().trim().min(1).max(30),

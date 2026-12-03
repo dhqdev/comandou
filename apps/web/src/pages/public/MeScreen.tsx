@@ -186,12 +186,12 @@ function MyProfile({ me }: { me: CustomerAccount }) {
         <h1 className="me-name">{p?.name ?? me.name}</h1>
         {p?.bio ? (
           <p className="me-bio">{p.bio}</p>
-        ) : (
+        ) : // Menos texto (03/12): só a contagem de pedidos, quando há.
+        p?.orders ? (
           <p className="me-bio me-bio--soft">
-            Cliente de {menu.restaurant.name}
-            {p?.orders ? ` · ${p.orders} ${p.orders === 1 ? 'pedido' : 'pedidos'}` : ''}
+            {p.orders} {p.orders === 1 ? 'pedido' : 'pedidos'}
           </p>
-        )}
+        ) : null}
         <div className="me-btns">
           <button
             type="button"
@@ -291,13 +291,9 @@ function MyProfile({ me }: { me: CustomerAccount }) {
             {tab === 'saved' ? <Bookmark size={30} /> : <Grid3x3 size={30} />}
           </span>
           <strong>{tab === 'saved' ? 'Nada salvo ainda' : 'Mostre o que você pediu'}</strong>
-          <span>
-            {tab === 'saved'
-              ? 'Toque no marcador de um post para guardar aqui.'
-              : community?.postPoints
-                ? `Poste a foto do seu pedido e ganhe ${community.postPoints} pts.`
-                : 'As fotos que você postar aparecem aqui.'}
-          </span>
+          {tab === 'posts' && community?.postPoints ? (
+            <span>Ganhe {community.postPoints} pts por post</span>
+          ) : null}
           {tab === 'posts' && community?.interact && (
             <button type="button" className="me-empty__btn" onClick={publish}>
               Fazer meu primeiro post

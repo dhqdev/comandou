@@ -347,3 +347,53 @@ span.me-stat,
     animation: none;
   }
 }
+
+/* Perfil com mais movimento (03/12): a foto nasce crescendo, os números e o nome sobem em
+   sequência e o círculo do vazio flutua. */
+@media (prefers-reduced-motion: no-preference) {
+  .me-head__photo {
+    animation: me-pop 520ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  }
+  .me-stat {
+    animation: me-rise 420ms var(--cm-spring, ease) both;
+  }
+  .me-stat:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .me-stat:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .me-name,
+  .me-bio,
+  .me-btns {
+    animation: me-rise 420ms var(--cm-spring, ease) both 120ms;
+  }
+  .me-empty__ring {
+    animation: me-float 3.2s ease-in-out infinite;
+  }
+  .me-btn,
+  .me-empty__btn {
+    transition: transform var(--cm-spring-snappy-dur, 200ms) var(--cm-spring-snappy, ease);
+  }
+  .me-btn:active,
+  .me-empty__btn:active {
+    transform: scale(0.95);
+  }
+}
+@keyframes me-pop {
+  from {
+    transform: scale(0.7) rotate(-8deg);
+    opacity: 0;
+  }
+}
+@keyframes me-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes me-float {
+  50% {
+    transform: translateY(-6px);
+  }
+}

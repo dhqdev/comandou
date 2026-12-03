@@ -30,6 +30,11 @@ import {
   Sun,
   Trash2,
   UserRound,
+  Mail,
+  IdCard,
+  Cake,
+  PartyPopper,
+  Megaphone,
 } from 'lucide-react';
 import {
   CSSProperties,
@@ -53,6 +58,7 @@ import { Photo } from './ui';
 import { ProfilePhoto } from './ProfilePhoto';
 import { useStoreChat } from './chat';
 import { useStore } from './context';
+import './profile.css';
 import { AddressFields, addressPayload } from './AddressFields';
 import { movedAddress } from './AddressEdit';
 import type { PinnedQuote } from './store';
@@ -1166,18 +1172,30 @@ function ProfileForm({ me }: { me: CustomerAccount }) {
   const bday = readBirthday(form.birthday);
   const setBday = (p: Partial<BirthdayForm>) =>
     setForm({ ...form, birthday: { ...form.birthday, ...p } });
+  const dirty =
+    form.name !== me.name ||
+    form.email !== (me.email ?? '') ||
+    onlyDigits(form.cpf) !== (me.cpf ?? '') ||
+    form.optIn !== me.marketingOptIn ||
+    form.greet !== !me.birthdayOptOut ||
+    JSON.stringify(form.birthday) !== JSON.stringify(birthdayForm(me));
+  // Perfil (03/12, pedido do David: "mais bonita, sem muita coisa escrita e mais animação"): a
+  // foto grande no topo (toque troca), os campos em cartões com ícone, sem as frases de ajuda, e o
+  // Salvar sobe do pé só quando algo mudou.
   return (
-    <div className="sf-wrap sf-page">
+    <div className="sf-wrap sf-page pf">
       <ScreenHeader title="Meus dados" back="/pedir/conta" />
-      <div className="pphoto-row">
-        <ProfilePhoto me={me} size={64} />
-        <span>
-          <strong>Foto do perfil</strong>
-          <small>Toque para pôr uma foto ou escolher um avatar.</small>
+      <div className="pf-hero">
+        <span className="pf-hero__ring">
+          <ProfilePhoto me={me} size={104} />
+        </span>
+        <strong className="pf-hero__name">{form.name.trim() || me.name}</strong>
+        <span className="pf-hero__phone">
+          <Smartphone size={14} aria-hidden /> {fmtPhone(me.phone)}
         </span>
       </div>
       <form
-        className="auth__form"
+        className="pf-form"
         onSubmit={async (e) => {
           e.preventDefault();
           if (bday.error) return;
@@ -1200,50 +1218,76 @@ function ProfileForm({ me }: { me: CustomerAccount }) {
           }
         }}
       >
-        <Field label="Nome">
-          <input
-            required
-            maxLength={80}
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-          />
-        </Field>
-        <Field label="Celular" hint="É o seu login. Para trocar, fale com o restaurante.">
-          <input value={fmtPhone(me.phone)} disabled />
-        </Field>
-        <Field label="E-mail (opcional)">
-          <input
-            type="email"
-            maxLength={254}
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-          />
-        </Field>
-        <Field label="CPF (opcional)" hint="Já vai na nota quando você pedir pela mesa.">
-          <input
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="000.000.000-00"
-            maxLength={18}
-            value={form.cpf}
-            onChange={(e) => setForm({ ...form, cpf: maskDocument(e.target.value) })}
-          />
-        </Field>
-        <fieldset className="bday">
-          <legend>Aniversário (opcional)</legend>
-          <div className="bday__fields">
-            <Field label="Dia">
+        <section className="pf-card" style={{ '--i': 0 } as CSSProperties}>
+          <label className="pf-field">
+            <span className="pf-field__icon" data-c="orange" aria-hidden>
+              <UserRound size={18} />
+            </span>
+            <span className="pf-field__body">
+              <span className="pf-field__label">Nome</span>
+              <input
+                required
+                maxLength={80}
+                autoComplete="name"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </span>
+          </label>
+          <label className="pf-field">
+            <span className="pf-field__icon" data-c="blue" aria-hidden>
+              <Mail size={18} />
+            </span>
+            <span className="pf-field__body">
+              <span className="pf-field__label">E-mail</span>
+              <input
+                type="email"
+                maxLength={254}
+                autoComplete="email"
+                placeholder="voce@email.com"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </span>
+          </label>
+          <label className="pf-field">
+            <span className="pf-field__icon" data-c="green" aria-hidden>
+              <IdCard size={18} />
+            </span>
+            <span className="pf-field__body">
+              <span className="pf-field__label">CPF na nota</span>
+              <input
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="000.000.000-00"
+                maxLength={18}
+                value={form.cpf}
+                onChange={(e) => setForm({ ...form, cpf: maskDocument(e.target.value) })}
+              />
+            </span>
+          </label>
+        </section>
+
+        <section className="pf-card" style={{ '--i': 1 } as CSSProperties}>
+          <fieldset className="pf-bday">
+            <legend className="pf-field">
+              <span className="pf-field__icon" data-c="pink" aria-hidden>
+                <Cake size={18} />
+              </span>
+              <span className="pf-field__label">Aniversário</span>
+            </legend>
+            <div className="pf-bday__row">
               <input
                 inputMode="numeric"
                 maxLength={2}
-                placeholder="DD"
+                placeholder="Dia"
+                aria-label="Dia"
                 autoComplete="bday-day"
                 value={form.birthday.day}
                 onChange={(e) => setBday({ day: e.target.value.replace(/\D/g, '') })}
               />
-            </Field>
-            <Field label="Mês">
               <select
+                aria-label="Mês"
                 autoComplete="bday-month"
                 value={form.birthday.month}
                 onChange={(e) => setBday({ month: e.target.value })}
@@ -1255,44 +1299,51 @@ function ProfileForm({ me }: { me: CustomerAccount }) {
                   </option>
                 ))}
               </select>
-            </Field>
-            <Field label="Ano">
               <input
                 inputMode="numeric"
                 maxLength={4}
-                placeholder="Opcional"
+                placeholder="Ano"
+                aria-label="Ano"
                 autoComplete="bday-year"
                 value={form.birthday.year}
                 onChange={(e) => setBday({ year: e.target.value.replace(/\D/g, '') })}
               />
-            </Field>
-          </div>
-          {bday.error ? (
-            <small className="form-error">{bday.error}</small>
-          ) : (
-            <small className="f__hint">No seu dia, a loja manda um parabéns pelo WhatsApp.</small>
-          )}
-        </fieldset>
-        <label className="ck-toggle">
-          <span>Receber parabéns no aniversário</span>
-          <Switch
-            label="Receber parabéns no aniversário"
-            checked={form.greet}
-            onChange={(v) => setForm({ ...form, greet: v })}
-          />
-        </label>
-        <label className="ck-toggle">
-          <span>Receber promoções da loja</span>
-          <Switch
-            label="Receber promoções"
-            checked={form.optIn}
-            onChange={(v) => setForm({ ...form, optIn: v })}
-          />
-        </label>
+            </div>
+            {bday.error && <small className="form-error">{bday.error}</small>}
+          </fieldset>
+        </section>
+
+        <section className="pf-card" style={{ '--i': 2 } as CSSProperties}>
+          <label className="pf-field pf-field--switch">
+            <span className="pf-field__icon" data-c="violet" aria-hidden>
+              <PartyPopper size={18} />
+            </span>
+            <span className="pf-field__label">Parabéns no aniversário</span>
+            <Switch
+              label="Receber parabéns no aniversário"
+              checked={form.greet}
+              onChange={(v) => setForm({ ...form, greet: v })}
+            />
+          </label>
+          <label className="pf-field pf-field--switch">
+            <span className="pf-field__icon" data-c="amber" aria-hidden>
+              <Megaphone size={18} />
+            </span>
+            <span className="pf-field__label">Promoções da loja</span>
+            <Switch
+              label="Receber promoções"
+              checked={form.optIn}
+              onChange={(v) => setForm({ ...form, optIn: v })}
+            />
+          </label>
+        </section>
+
         {error && <p className="form-error">{error}</p>}
-        <button className="cta" disabled={busy || !!bday.error}>
-          {busy ? 'Salvando…' : 'Salvar'}
-        </button>
+        <div className="pf-save" data-on={dirty || busy || undefined}>
+          <button className="cta" disabled={busy || !!bday.error || !dirty}>
+            {busy ? 'Salvando…' : 'Salvar'}
+          </button>
+        </div>
       </form>
     </div>
   );

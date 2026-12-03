@@ -20,6 +20,7 @@ import { money, uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
 import { LoyaltyService } from './loyalty.service';
+import { PIN_PATTERN } from './pin';
 
 const positiveMoney = money.refine((v) => Number(v) > 0, 'valor precisa ser maior que zero');
 
@@ -96,7 +97,7 @@ const ItemPoints = z.object({
     .min(1)
     .max(1000),
 });
-const PinParam = z.string().regex(/^[0-9]{6}$/, 'PIN com 6 números');
+const PinParam = z.string().regex(PIN_PATTERN, 'PIN com 4 números (fim do celular) ou 6');
 const RedeemAtStore = z.object({ rewardId: uuid });
 
 /** Programa de fidelidade visto pelo dono: regra, recompensas, relatório e ajustes. */

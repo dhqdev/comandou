@@ -20,6 +20,52 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.307.0',
+    date: '2026-12-03',
+    title:
+      'Cardápio da loja no feed, comentários que sobem de baixo e pontos com prêmios de um toque',
+    summary:
+      'Sem posts no feed, os itens do cardápio aparecem como posts da loja, com um perfil só dela. Os comentários abrem numa janela que sobe de baixo, o PIN do balcão passa a ser o fim do celular e cada prêmio vira um quadradinho que resgata no toque. O pedido aberto, os dados do cliente, o perfil e a lista de pedidos ficaram mais bonitos e com mais movimento.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Feed do cardápio: sem nenhum post (e depois do último post), os itens com foto aparecem como posts da loja, com a logo, o selo oficial, o preço na foto, o coração (que guarda nos Favoritos), enviar e o Adicionar. Toque duplo na foto favorita.',
+      },
+      {
+        tag: 'novo',
+        text: 'Perfil da loja no cardápio: logo com o anel, número de itens, categorias e a nota média, aberto ou fechado, endereço, Ver o cardápio, Compartilhar, as categorias em bolinhas que filtram e a grade com as fotos do cardápio. Abre tocando no nome da loja em qualquer post dela.',
+      },
+      {
+        tag: 'novo',
+        text: 'PIN do balcão = os 4 últimos números do celular do cliente. Na Nova venda e no PIN do cliente, a equipe digita esses 4 números; se dois clientes tiverem o mesmo final, aparece a lista para escolher quem é. O PIN antigo de 6 números continua valendo.',
+      },
+      {
+        tag: 'novo',
+        text: 'Pontos: cada prêmio é um quadradinho. O que já dá para trocar brilha e o toque resgata (o quadradinho vira com o visto e confete, e o prêmio já vai escolhido para a sacola; o produto grátis entra na sacola). O que ainda não dá mostra quanto falta e treme no toque.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Comentários do feed abrem numa janela que sobe de baixo, por cima do feed (desce com o dedo), em vez de trocar de tela com a foto pulando para cima. No post aberto, o campo de comentar fica no pé da tela.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Início do cardápio sem o "Para você" e o "Seguindo": um feed só.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Pontos sem o nome do cliente no topo: o saldo grande contando, o desenho, a barra até o próximo prêmio e o PIN em 4 números grandes, com menos texto.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Pedido aberto no celular: o cartão do status na cor da etapa ocupa o espaço que sobra (desenho grande e em pé nos celulares altos), os itens com foto maior, o total no pé e o "Fazer outro pedido" em destaque.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Meus dados do cliente: a foto grande com o anel no topo, os campos em cartões com ícone e sem as frases de ajuda, e o Salvar aparece só quando algo mudou. Perfil e lista de pedidos com entrada animada e a bolinha acesa nos pedidos em andamento.',
+      },
+    ],
+  },
+  {
     version: '0.306.0',
     date: '2026-12-02',
     title: 'Cardápio vira feed, perfil do cliente e entrar pelo WhatsApp',
