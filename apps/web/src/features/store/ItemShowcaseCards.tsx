@@ -117,7 +117,9 @@ export function ItemReviewsCard({ productId, canWrite }: { productId: string; ca
   }
 
   const shown = list?.filter((r) => !r.hidden) ?? [];
-  const avg = shown.length ? shown.reduce((a, r) => a + r.rating, 0) / shown.length : null;
+  // Comentário sem nota (0.317.2) não entra na média.
+  const rated = shown.filter((r) => r.rating != null);
+  const avg = rated.length ? rated.reduce((a, r) => a + r.rating!, 0) / rated.length : null;
 
   return (
     <Card

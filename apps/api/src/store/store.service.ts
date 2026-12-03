@@ -844,7 +844,7 @@ export class StoreService {
           badge: string | null;
           loyaltyPoints: number | null;
           photoIds: string[] | null;
-          rating: { average: number; count: number } | null;
+          rating: { average: number | null; count: number; comments: number } | null;
           optionGroups: unknown[];
         }[];
       }>(
@@ -855,7 +855,7 @@ export class StoreService {
           `'featured', p.featured, 'badge', p.badge, 'loyaltyPoints', p.loyalty_points,
            'photoIds', (SELECT json_agg(pp.image_id ORDER BY pp.position) FROM product_photos pp
                          WHERE pp.product_id = p.id),
-           'rating', (SELECT json_build_object('average', round(avg(r.rating), 1), 'count', count(*))
+           'rating', (SELECT json_build_object('average', round(avg(r.rating), 1), 'count', count(r.rating), 'comments', count(*))
                         FROM product_reviews r WHERE r.product_id = p.id AND r.hidden_at IS NULL
                       HAVING count(*) > 0),`,
         ),
@@ -1014,7 +1014,11 @@ export class StoreService {
             // Fotos extras do item (a principal vem em imageUrl).
             photos: (photoIds ?? []).map((id) => mediaUrl(id)!),
             rating: rating
-              ? { average: Number(rating.average), count: Number(rating.count) }
+              ? {
+                  average: rating.average == null ? null : Number(rating.average),
+                  count: Number(rating.count),
+                  comments: Number(rating.comments),
+                }
               : null,
           })),
         })),

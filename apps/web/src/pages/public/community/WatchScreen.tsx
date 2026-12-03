@@ -221,7 +221,7 @@ function WatchItem({
         <h2 className="cy-watch__name">{p.name}</h2>
         <p className="cy-watch__price">
           <strong>{brl(p.price)}</strong>
-          {p.rating && (
+          {p.rating?.average != null && (
             <span>
               <Star size={14} fill="currentColor" aria-hidden />
               {p.rating.average.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} (

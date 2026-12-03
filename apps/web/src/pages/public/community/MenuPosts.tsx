@@ -139,7 +139,8 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
   // quando o post chega perto da tela.
   const [sheet, setSheet] = useState<'off' | 'open' | 'shut'>('off');
   const [near, setNear] = useState(false);
-  const reviews = p.rating?.count ?? 0;
+  // Comentários do item (com nota ou sem; 0.317.2).
+  const reviews = p.rating?.comments ?? p.rating?.count ?? 0;
   useEffect(() => {
     const el = card.current;
     if (!el || near || !reviews) return;
@@ -311,8 +312,8 @@ export function StoreProfileScreen() {
   const r = menu.restaurant;
   const rated = menu.categories
     .flatMap((c) => c.products)
-    .filter((p) => p.rating?.count)
-    .map((p) => p.rating!);
+    .filter((p) => p.rating?.count && p.rating.average != null)
+    .map((p) => p.rating as { average: number; count: number });
   const votes = rated.reduce((n, x) => n + x.count, 0);
   const avg = votes ? rated.reduce((n, x) => n + x.average * x.count, 0) / votes : null;
   const items = menu.categories.reduce((n, c) => n + c.products.length, 0);

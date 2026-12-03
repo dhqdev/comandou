@@ -36,12 +36,32 @@ const Review = z.object({
     .transform((v) => v || null),
 });
 
+/**
+ * Comentário da folha do item (0.317.2): as estrelas são opcionais e cada envio vira um comentário
+ * novo. Com estrelas, a nota da pessoa é criada ou trocada (e o texto vai junto dela quando ela
+ * ainda não tinha texto).
+ */
+const Comment = z
+  .object({
+    rating: z.number().int().min(1).max(5).nullable().optional(),
+    comment: z
+      .string()
+      .trim()
+      .max(500)
+      .nullable()
+      .optional()
+      .transform((v) => v || null),
+  })
+  .refine((b) => b.rating != null || b.comment != null, {
+    message: 'Escreva um comentário ou dê uma nota',
+  });
+
 interface ReviewRow {
   id: string;
   customerId: string;
   name: string;
   avatar: string | null;
-  rating: number;
+  rating: number | null;
   comment: string | null;
   createdAt: Date;
   likes: number;
@@ -120,7 +140,12 @@ export class StoreReviewsController {
       const stats = await q<{ rating: number; n: number }>(
         tx,
         `SELECT rating, count(*)::int AS n FROM product_reviews
-          WHERE product_id = $1 AND hidden_at IS NULL GROUP BY rating`,
+          WHERE product_id = $1 AND hidden_at IS NULL AND rating IS NOT NULL GROUP BY rating`,
+        [id],
+      );
+      const total = await one<{ n: number }>(
+        tx,
+        `SELECT count(*)::int AS n FROM product_reviews WHERE product_id = $1 AND hidden_at IS NULL`,
         [id],
       );
       // Primeiro as mais curtidas e com texto; depois as mais novas.
@@ -135,7 +160,7 @@ export class StoreReviewsController {
         ? await one<ReviewRow>(
             tx,
             `SELECT ${COLS('$2::uuid')} FROM product_reviews r JOIN customers c ON c.id = r.customer_id
-              WHERE r.product_id = $1 AND r.customer_id = $2`,
+              WHERE r.product_id = $1 AND r.customer_id = $2 AND r.rating IS NOT NULL`,
             [id, me.id],
           )
         : undefined;
@@ -144,6 +169,8 @@ export class StoreReviewsController {
       return {
         average: count ? Math.round((sum / count) * 10) / 10 : null,
         count,
+        // Todos os comentários visíveis (com nota ou sem).
+        comments: total?.n ?? 0,
         // Quantas avaliações de 1 a 5 estrelas (posição 0 = 1 estrela).
         breakdown: [1, 2, 3, 4, 5].map((n) => stats.find((x) => x.rating === n)?.n ?? 0),
         reviews: rows.map((r) => present(r, me)),
@@ -170,19 +197,108 @@ export class StoreReviewsController {
         tx,
         `INSERT INTO product_reviews (tenant_id, product_id, customer_id, rating, comment)
          VALUES ($1,$2,$3,$4,$5)
-         ON CONFLICT (product_id, customer_id)
+         ON CONFLICT (product_id, customer_id) WHERE rating IS NOT NULL
            DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment`,
         [t.id, id, me.id, b.rating, b.comment],
       );
       return one<ReviewRow>(
         tx,
         `SELECT ${COLS('$2::uuid')} FROM product_reviews r JOIN customers c ON c.id = r.customer_id
-          WHERE r.product_id = $1 AND r.customer_id = $2`,
+          WHERE r.product_id = $1 AND r.customer_id = $2 AND r.rating IS NOT NULL`,
         [id, me.id],
       );
     });
     this.realtime.publish(t.id, { type: 'menu.changed' });
     return present(r!, me);
+  }
+
+  /**
+   * Comentar na folha do item: estrelas opcionais, um comentário novo a cada envio. Devolve o
+   * comentário que apareceu (a folha destaca ele).
+   */
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  @Post(':id/reviews')
+  async comment(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(Comment)) b: z.infer<typeof Comment>,
+    @CurrentTenant() t: ResolvedTenant,
+    @Req() req: Request,
+  ) {
+    const me = await this.who(t, req);
+    const r = await this.db.withTenant({ tenantId: t.id }, async (tx) => {
+      await this.open(tx, id, true);
+      let rowId: string | null = null;
+      if (b.rating != null) {
+        const rated = await one<{ id: string; comment: string | null }>(
+          tx,
+          `SELECT id, comment FROM product_reviews
+            WHERE product_id = $1 AND customer_id = $2 AND rating IS NOT NULL FOR UPDATE`,
+          [id, me.id],
+        );
+        // O texto vai junto da nota quando ela ainda não tem texto; senão vira um comentário novo.
+        const withText = !rated?.comment;
+        if (rated) {
+          await q(
+            tx,
+            `UPDATE product_reviews SET rating = $2, comment = CASE WHEN $4 THEN coalesce($3, comment) ELSE comment END
+              WHERE id = $1`,
+            [rated.id, b.rating, b.comment, withText],
+          );
+          rowId = rated.id;
+        } else {
+          const n = await one<{ id: string }>(
+            tx,
+            `INSERT INTO product_reviews (tenant_id, product_id, customer_id, rating, comment)
+             VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+            [t.id, id, me.id, b.rating, b.comment],
+          );
+          rowId = n!.id;
+        }
+        if (b.comment && !withText) rowId = null;
+      }
+      if (!rowId) {
+        const n = await one<{ id: string }>(
+          tx,
+          `INSERT INTO product_reviews (tenant_id, product_id, customer_id, rating, comment)
+           VALUES ($1,$2,$3,NULL,$4) RETURNING id`,
+          [t.id, id, me.id, b.comment],
+        );
+        rowId = n!.id;
+      }
+      return one<ReviewRow>(
+        tx,
+        `SELECT ${COLS('$2::uuid')} FROM product_reviews r JOIN customers c ON c.id = r.customer_id
+          WHERE r.id = $1`,
+        [rowId, me.id],
+      );
+    });
+    this.realtime.publish(t.id, { type: 'menu.changed' });
+    return present(r!, me);
+  }
+
+  /** Apagar um comentário seu (com nota ou sem). */
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  @Delete(':id/reviews/:reviewId')
+  async removeOne(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('reviewId', new ParseUUIDPipe()) reviewId: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @Req() req: Request,
+  ) {
+    const me = await this.who(t, req);
+    const gone = await this.db.withTenant({ tenantId: t.id }, (tx) =>
+      one(
+        tx,
+        `DELETE FROM product_reviews WHERE id = $1 AND product_id = $2 AND customer_id = $3
+         RETURNING id`,
+        [reviewId, id, me.id],
+      ),
+    );
+    if (!gone) throw new NotFoundException('Comentário não encontrado');
+    this.realtime.publish(t.id, { type: 'menu.changed' });
+    return { ok: true };
   }
 
   @Public()
@@ -195,7 +311,11 @@ export class StoreReviewsController {
   ) {
     const me = await this.who(t, req);
     await this.db.withTenant({ tenantId: t.id }, (tx) =>
-      q(tx, `DELETE FROM product_reviews WHERE product_id = $1 AND customer_id = $2`, [id, me.id]),
+      q(
+        tx,
+        `DELETE FROM product_reviews WHERE product_id = $1 AND customer_id = $2 AND rating IS NOT NULL`,
+        [id, me.id],
+      ),
     );
     this.realtime.publish(t.id, { type: 'menu.changed' });
     return { ok: true };

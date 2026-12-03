@@ -12,7 +12,8 @@ export interface ProductReview {
   id: string;
   name: string;
   avatar: AvatarId;
-  rating: number;
+  /** Sem nota: comentário solto da folha do item (0.317.2). */
+  rating: number | null;
   comment: string | null;
   createdAt: string;
   likes: number;
@@ -23,7 +24,10 @@ export interface ProductReview {
 }
 export interface ReviewsState {
   average: number | null;
+  /** Quantas notas (as linhas com estrelas). */
   count: number;
+  /** Todos os comentários, com nota ou sem. */
+  comments?: number;
   /** Quantas de 1 a 5 estrelas (posição 0 = 1 estrela). */
   breakdown: number[];
   reviews: ProductReview[];
@@ -188,7 +192,7 @@ export function ProductReviews({ productId }: { productId: string }) {
         />
       )}
 
-      {data.count === 0 && !writing && (
+      {data.reviews.length === 0 && !writing && (
         <p className="prv__empty">
           Ainda sem avaliações.{allowed ? ' Pediu este item? Conte o que achou.' : ''}
         </p>

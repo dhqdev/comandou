@@ -142,7 +142,7 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
       </div>
       <div className="pcard__body">
         <span className="pcard__name">{p.name}</span>
-        {p.rating && p.rating.count > 0 && (
+        {p.rating && p.rating.count > 0 && p.rating.average != null && (
           <span className="pcard__rating" aria-label={`Nota ${p.rating.average} de 5`}>
             <Star size={12} aria-hidden />
             {p.rating.average.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}

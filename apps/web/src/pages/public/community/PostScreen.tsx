@@ -42,7 +42,7 @@ function TaggedItems({ post }: { post: C.Post }) {
                 <strong>{p.name}</strong>
                 <small>
                   {brl(p.price)}
-                  {p.rating &&
+                  {p.rating?.average != null &&
                     ` · ★ ${p.rating.average.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}`}
                 </small>
               </span>

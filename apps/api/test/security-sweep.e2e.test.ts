@@ -155,6 +155,8 @@ const PUBLIC_TENANT_ROUTES = [
   'GET /api/v1/store/products/:id/reviews',
   'DELETE /api/v1/store/products/:id/reviews',
   'PUT /api/v1/store/products/:id/reviews',
+  'POST /api/v1/store/products/:id/reviews',
+  'DELETE /api/v1/store/products/:id/reviews/:reviewId',
   'POST /api/v1/store/products/:id/reviews/:reviewId/like',
   // Comunidade do cardápio (0.301): ler é público (feed, item, Assistir, perfis); postar, curtir,
   // comentar, salvar, seguir e denunciar pedem o cookie do cliente conferido em cada chamada, com

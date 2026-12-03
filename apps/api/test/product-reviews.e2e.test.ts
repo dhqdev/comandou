@@ -177,4 +177,34 @@ describe('avaliações do item', () => {
     await pub(http.delete(`/api/v1/store/products/${product}/reviews`), bia).expect(200);
     expect(await menuProduct()).toMatchObject({ rating: { average: 5, count: 1 } });
   });
+
+  it('comentário da folha: estrelas opcionais e um comentário novo a cada envio (0.317.2)', async () => {
+    const send = (cookie: string, body: object) =>
+      pub(http.post(`/api/v1/store/products/${product}/reviews`), cookie).send(body);
+    const list = async () =>
+      (await pub(http.get(`/api/v1/store/products/${product}/reviews`), bia).expect(200)).body;
+    await send(bia, {}).expect(400);
+    await send(bia, { comment: '   ' }).expect(400);
+    const a = (await send(bia, { comment: 'Oi' }).expect(201)).body;
+    expect(a).toMatchObject({ rating: null, comment: 'Oi', mine: true });
+    const b = (await send(bia, { comment: 'De novo' }).expect(201)).body;
+    expect(b.id).not.toBe(a.id);
+    // Sem nota não mexe na média: só a da Ana (5).
+    expect(await list()).toMatchObject({ average: 5, count: 1, comments: 3, mine: null });
+    expect(await menuProduct()).toMatchObject({ rating: { average: 5, count: 1, comments: 3 } });
+    // Com estrelas: a nota nasce com o texto; a segunda troca a nota e o texto vira comentário novo.
+    const c = (await send(bia, { rating: 4, comment: 'Agora com nota' }).expect(201)).body;
+    expect(c).toMatchObject({ rating: 4, comment: 'Agora com nota' });
+    const d = (await send(bia, { rating: 3, comment: 'Mais um' }).expect(201)).body;
+    expect(d).toMatchObject({ rating: null, comment: 'Mais um' });
+    const now = await list();
+    expect(now).toMatchObject({ average: 4, count: 2, comments: 5 });
+    expect(now.mine).toMatchObject({ id: c.id, rating: 3, comment: 'Agora com nota' });
+    // Apagar um comentário: só o próprio.
+    await pub(http.delete(`/api/v1/store/products/${product}/reviews/${a.id}`), ana).expect(404);
+    await pub(http.delete(`/api/v1/store/products/${product}/reviews/${a.id}`), bia).expect(200);
+    // Apagar a avaliação tira só a nota (os comentários soltos ficam).
+    await pub(http.delete(`/api/v1/store/products/${product}/reviews`), bia).expect(200);
+    expect(await list()).toMatchObject({ average: 5, count: 1, comments: 3, mine: null });
+  });
 });

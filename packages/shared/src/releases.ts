@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.317.2',
+    date: '2026-12-03',
+    title: 'Comentar no item sem precisar das estrelas',
+    summary:
+      'Na conversa do item, as estrelas agora são opcionais e cada envio vira um comentário novo. O campo esvazia na hora e o comentário chega destacado na lista.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Comentário sem nota: dá para escrever e enviar direto, sem tocar nas estrelas. A nota continua lá, como opcional (tocar na mesma estrela tira a nota).',
+      },
+      {
+        tag: 'correção',
+        text: 'Depois de enviar, o texto não fica mais no campo. Antes, cada envio trocava o comentário anterior da pessoa; agora cada envio é um comentário novo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Efeito de envio: a seta sobe, o campo esvazia e o comentário novo aparece com um fundo que some aos poucos, com a lista rolando até ele.',
+      },
+    ],
+  },
+  {
     version: '0.317.1',
     date: '2026-12-03',
     title: 'Contas fechadas do caixa com colunas bem marcadas',

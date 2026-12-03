@@ -142,9 +142,9 @@ export class WaOrderService {
       tx,
       menuTreeSql(
         `'aiVisible', p.ai_visible, 'badge', p.badge, 'featured', p.featured,
-         'rating', (SELECT json_build_object('average', round(avg(r.rating), 1), 'count', count(*))
+         'rating', (SELECT json_build_object('average', round(avg(r.rating), 1), 'count', count(r.rating))
                       FROM product_reviews r WHERE r.product_id = p.id AND r.hidden_at IS NULL
-                    HAVING count(*) > 0),`,
+                    HAVING count(r.rating) > 0),`,
       ),
       ['delivery'],
     );

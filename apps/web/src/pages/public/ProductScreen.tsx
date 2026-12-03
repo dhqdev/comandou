@@ -373,7 +373,7 @@ export function ProductScreen() {
             {p.soldByWeight && <small className="pdp__per">/kg</small>}
           </strong>
         </div>
-        {p.rating && p.rating.count > 0 && (
+        {p.rating && p.rating.count > 0 && p.rating.average != null && (
           <RatingChip average={p.rating.average} count={p.rating.count} />
         )}
         {p.description && <p className="pdp__desc">{p.description}</p>}

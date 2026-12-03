@@ -1,6 +1,13 @@
 import { compactCount } from '@comandou/shared';
 import { ArrowUp, BadgeCheck, Heart, Star } from 'lucide-react';
-import { type CSSProperties, type FormEvent, useCallback, useEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { Modal, useToast } from '../../../design-system';
 import { api, ApiError } from '../../../lib/api';
@@ -93,21 +100,28 @@ export function ReviewComment({
   r,
   onLike,
   i = 0,
+  fresh = false,
 }: {
   r: ProductReview;
   onLike(): void;
   i?: number;
+  /** Acabou de ser enviado: chega com destaque. */
+  fresh?: boolean;
 }) {
   const [pop, setPop] = useState(0);
   return (
-    <div className="cy-cm ic-cm" style={{ '--i': Math.min(i, 8) } as CSSProperties}>
+    <div
+      className="cy-cm ic-cm"
+      style={{ '--i': Math.min(i, 8) } as CSSProperties}
+      data-fresh={fresh || undefined}
+    >
       <span className="cy-cm__av">
         <Avatar avatar={r.avatar} size={32} />
       </span>
       <div className="cy-cm__body">
         <p className="cy-cm__who">
           <strong>{r.mine ? 'Você' : r.name}</strong>
-          <MiniStars value={r.rating} />
+          {r.rating != null && <MiniStars value={r.rating} />}
           <time dateTime={r.createdAt}>{when(r.createdAt)}</time>
         </p>
         {r.comment ? (
@@ -148,7 +162,11 @@ export function ReviewComment({
 
 const LABELS = ['', 'Não gostei', 'Poderia ser melhor', 'Bom', 'Muito bom', 'Amei!'];
 
-/** Campo de comentar com as estrelas em cima: a nota é o que conta, o texto é opcional. */
+/**
+ * Campo de comentar da folha do item (0.317.2, pedido do David): as estrelas são opcionais (tocar
+ * na mesma estrela tira a nota) e cada envio vira um comentário novo. O campo esvazia na hora, o
+ * botão "voa" e o comentário chega destacado na lista.
+ */
 export function ReviewCompose({
   productId,
   mine,
@@ -156,39 +174,42 @@ export function ReviewCompose({
 }: {
   productId: string;
   mine: ProductReview | null;
-  onSaved(): void | Promise<void>;
+  onSaved(id: string): void | Promise<void>;
 }) {
   const { account, menu } = useStore();
   const need = useNeedAccount();
   const toast = useToast();
   const [rating, setRating] = useState(mine?.rating ?? 0);
-  const [text, setText] = useState(mine?.comment ?? '');
+  const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [shake, setShake] = useState(0);
+  const [sent, setSent] = useState(0);
+  const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     setRating(mine?.rating ?? 0);
-    setText(mine?.comment ?? '');
-  }, [mine?.id, mine?.rating, mine?.comment]);
+  }, [mine?.id, mine?.rating]);
   if (!menu.appearance.accountsEnabled) return null;
-  const ready = rating > 0;
+  // Nota nova só conta se mudou (a que a pessoa já deu aparece marcada).
+  const newRating = rating > 0 && rating !== (mine?.rating ?? 0) ? rating : null;
+  const ready = !!text.trim() || newRating !== null;
 
   async function send(e: FormEvent) {
     e.preventDefault();
-    if (need() || busy) return;
-    if (!rating) {
-      setShake((n) => n + 1);
-      return;
-    }
+    if (need() || busy || !ready) return;
+    const body = text.trim();
     setBusy(true);
+    // Esvazia já (como numa conversa); volta o texto se não der certo.
+    setText('');
+    setSent((n) => n + 1);
+    tap();
     try {
-      await api(`/store/products/${productId}/reviews`, {
-        method: 'PUT',
-        json: { rating, comment: text.trim() || null },
+      const r = await api<ProductReview>(`/store/products/${productId}/reviews`, {
+        method: 'POST',
+        json: { rating: newRating, comment: body || null },
       });
-      tap();
-      toast(mine ? 'Comentário atualizado' : 'Obrigado pelo comentário!', 'success');
-      await onSaved();
+      if (!body) toast('Nota salva', 'success');
+      await onSaved(r.id);
     } catch (err) {
+      setText((t) => t || body);
       toast(
         err instanceof ApiError ? err.message : 'Não deu para enviar. Tente de novo.',
         'danger',
@@ -200,13 +221,7 @@ export function ReviewCompose({
 
   return (
     <form className="cy-compose ic-compose" onSubmit={send}>
-      <div
-        className="ic-rate"
-        role="radiogroup"
-        aria-label="Sua nota"
-        key={shake}
-        data-shake={shake > 0 || undefined}
-      >
+      <div className="ic-rate" role="radiogroup" aria-label="Sua nota (opcional)">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
@@ -219,25 +234,26 @@ export function ReviewCompose({
             onClick={() => {
               if (need()) return;
               tap();
-              setRating(n);
+              setRating((r) => (r === n ? 0 : n));
             }}
           >
             <Star size={22} aria-hidden />
           </button>
         ))}
         <span className="ic-rate__label" aria-live="polite">
-          {rating ? LABELS[rating] : 'Sua nota'}
+          {rating ? LABELS[rating] : 'Nota (opcional)'}
         </span>
       </div>
       <div className="cy-compose__row">
         <label className="cy-compose__field">
           <span className="cm-sr-only">Escreva um comentário</span>
           <textarea
+            ref={field}
             rows={1}
             maxLength={500}
             value={text}
             placeholder={
-              account?.customer ? 'Conte o que achou…' : 'Entre na sua conta para comentar'
+              account?.customer ? 'Escreva um comentário…' : 'Entre na sua conta para comentar'
             }
             onFocus={() => {
               if (!account?.customer) need();
@@ -255,9 +271,11 @@ export function ReviewCompose({
             className="cy-compose__send"
             aria-label="Enviar comentário"
             data-ready={ready || undefined}
-            disabled={busy}
+            disabled={busy || !ready}
           >
-            <ArrowUp size={18} strokeWidth={2.4} />
+            <span className="ic-send" key={sent} data-go={sent > 0 || undefined}>
+              <ArrowUp size={18} strokeWidth={2.4} />
+            </span>
           </button>
         </label>
       </div>
@@ -269,9 +287,11 @@ export function ReviewCompose({
 export function ReviewCommentList({
   data,
   onLike,
+  fresh = null,
 }: {
   data: ReviewsState | null;
   onLike(r: ProductReview): void;
+  fresh?: string | null;
 }) {
   if (!data)
     return (
@@ -285,13 +305,13 @@ export function ReviewCommentList({
       <div className="cy-cmnone">
         <span aria-hidden>⭐</span>
         <strong>Ainda sem comentários</strong>
-        <small>Dê a sua nota e conte o que achou.</small>
+        <small>Conte o que achou. A nota é opcional.</small>
       </div>
     );
   return (
     <div className="ic-list">
       {data.reviews.map((r, i) => (
-        <ReviewComment key={r.id} r={r} i={i} onLike={() => onLike(r)} />
+        <ReviewComment key={r.id} r={r} i={i} fresh={r.id === fresh} onLike={() => onLike(r)} />
       ))}
     </div>
   );
@@ -308,7 +328,18 @@ export function ItemCommentsSheet({
   onClose(): void;
 }) {
   const { data, load, like } = useItemReviews(product.id);
-  const count = data?.count ?? product.rating?.count ?? 0;
+  const count =
+    data?.comments ?? data?.count ?? product.rating?.comments ?? product.rating?.count ?? 0;
+  // Comentário que acabou de sair: chega destacado e a lista rola até ele.
+  const [fresh, setFresh] = useState<string | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!fresh) return;
+    const el = list.current?.querySelector('[data-fresh]');
+    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const t = window.setTimeout(() => setFresh(null), 1800);
+    return () => window.clearTimeout(t);
+  }, [fresh, data]);
   // Fora do post (no fim da página): dentro dele, o post de baixo desenhava por cima da folha no
   // iPhone (03/12).
   return createPortal(
@@ -317,9 +348,18 @@ export function ItemCommentsSheet({
       title={count ? `Comentários · ${compactCount(count)}` : 'Comentários'}
       onClose={onClose}
       className="cy-cmsheet"
-      footer={<ReviewCompose productId={product.id} mine={data?.mine ?? null} onSaved={load} />}
+      footer={
+        <ReviewCompose
+          productId={product.id}
+          mine={data?.mine ?? null}
+          onSaved={async (id) => {
+            await load();
+            setFresh(id);
+          }}
+        />
+      }
     >
-      <div className="cy-cmsheet__list">
+      <div className="cy-cmsheet__list" ref={list}>
         {data && data.average !== null && data.count > 0 && (
           <div className="ic-avg">
             <strong>
@@ -334,7 +374,7 @@ export function ItemCommentsSheet({
             </small>
           </div>
         )}
-        <ReviewCommentList data={data} onLike={(r) => void like(r)} />
+        <ReviewCommentList data={data} fresh={fresh} onLike={(r) => void like(r)} />
       </div>
     </Modal>,
     document.body,
@@ -354,8 +394,9 @@ export function ItemCommentsPreview({
   visible: boolean;
   onOpen(): void;
 }) {
-  const { data } = useItemReviews(product.id, visible && !!product.rating?.count);
-  const count = data?.count ?? product.rating?.count ?? 0;
+  const total = product.rating?.comments ?? product.rating?.count ?? 0;
+  const { data } = useItemReviews(product.id, visible && total > 0);
+  const count = data?.comments ?? data?.count ?? total;
   const top =
     data?.reviews
       .filter((r) => r.comment)
@@ -366,7 +407,7 @@ export function ItemCommentsPreview({
       {top && (
         <button type="button" className="ic-preview__top" onClick={onOpen}>
           <strong>{top.mine ? 'Você' : top.name}</strong>
-          <MiniStars value={top.rating} />
+          {top.rating != null && <MiniStars value={top.rating} />}
           <span>{top.comment}</span>
         </button>
       )}

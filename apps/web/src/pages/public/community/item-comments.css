@@ -135,6 +135,42 @@
   }
 }
 
+/* Envio (0.317.2): a seta sobe e volta de baixo; o comentário novo chega com um fundo que some
+   (sem opacidade 0: no iPhone a folha não redesenhava). */
+.ic-send {
+  display: grid;
+  place-items: center;
+}
+.ic-send[data-go] {
+  animation: ic-send-go 520ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1));
+}
+@keyframes ic-send-go {
+  35% {
+    transform: translateY(-22px) scale(0.7);
+  }
+  36% {
+    transform: translateY(18px) scale(0.7);
+  }
+}
+.cy-cmsheet .ic-cm[data-fresh],
+.ic-cm[data-fresh] {
+  border-radius: 12px;
+  animation: ic-fresh 1600ms ease-out;
+}
+@keyframes ic-fresh {
+  0% {
+    transform: translateY(14px) scale(0.98);
+    background: color-mix(in oklab, var(--cm-brand-500) 22%, transparent);
+  }
+  25% {
+    transform: none;
+    background: color-mix(in oklab, var(--cm-brand-500) 16%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
 /* Prévia embaixo do post do item. */
 .ic-preview {
   display: grid;
@@ -188,6 +224,8 @@
   .ic-avg,
   .ic-preview__top,
   .ic-rate[data-shake],
+  .ic-send[data-go],
+  .ic-cm[data-fresh],
   .ic-rate button[aria-checked='true'] {
     animation: none;
   }

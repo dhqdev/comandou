@@ -29,7 +29,8 @@ export interface PublicProduct {
   /** Fotos extras do item (a principal é imageUrl), na ordem do cadastro. */
   photos?: string[];
   /** Média das avaliações dos clientes; null sem avaliação. */
-  rating?: { average: number; count: number } | null;
+  /** count = notas; comments = todos os comentários do item (com nota ou sem). */
+  rating?: { average: number | null; count: number; comments?: number } | null;
   /** Pontos fixos que o item rende na fidelidade (null = pela regra do programa). */
   loyaltyPoints?: number | null;
   optionGroups: MenuGroup[];
