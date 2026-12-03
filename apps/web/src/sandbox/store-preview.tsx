@@ -72,7 +72,9 @@ function Preview() {
   }, []);
   if (!ready) return null;
   return (
-    <MemoryRouter initialEntries={['/pedir']}>
+    // Abre no cardápio: com o início em rede social (0.313), /pedir é o feed, e a prévia do
+    // site mostra os itens que a conversa acabou de criar.
+    <MemoryRouter initialEntries={['/pedir/cardapio']}>
       <TenantBrand />
       <ToastProvider>
         <Routes>

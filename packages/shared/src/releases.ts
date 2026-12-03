@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.313.1',
+    date: '2026-12-03',
+    title: 'Prévia do site volta a mostrar o cardápio',
+    summary:
+      'Ao criar o restaurante pelo site, o celular ao lado abre de novo no cardápio com os itens da conversa (com o início em rede social, ele abria no feed).',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Prévia do "Criar restaurante" abre em /pedir/cardapio, mostrando os itens e os preços que a conversa acabou de montar.',
+      },
+    ],
+  },
+  {
     version: '0.313.0',
     date: '2026-12-03',
     title: 'Cardápio rede social como padrão, cadastro em etapas e conta do PDV em R$ ou %',
