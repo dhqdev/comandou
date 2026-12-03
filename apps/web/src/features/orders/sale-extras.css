@@ -917,7 +917,9 @@
     display: block;
     overflow-y: auto;
     background: var(--cm-bg);
-    animation: cm-sheet-up var(--cm-dur-slow) var(--cm-ease) both;
+    /* Só na entrada (backwards): com "both" o transform ficava preso depois de abrir, a tela
+       virava a referência das peças fixas de dentro e a Sacola descia junto com a rolagem. */
+    animation: cm-sheet-up var(--cm-dur-slow) var(--cm-ease) backwards;
   }
   .nsale__main,
   .nsale__side {
@@ -1091,7 +1093,7 @@
  * sacola (itens, cliente, tipo e Lançar) numa folha. Só transform no movimento. */
 @media (max-width: 640px) {
   .nsale[open] {
-    animation: nsale-up 300ms var(--cm-spring-smooth) both;
+    animation: nsale-up 300ms var(--cm-spring-smooth) backwards;
   }
   .nsale__main {
     grid-template-areas: 'head' 'ptype' 'search' 'cats' 'grid';
@@ -1317,6 +1319,15 @@
   .nsale__bag[data-open] .nsale__bag-sheet {
     transform: none;
     transition-duration: 300ms;
+  }
+  /* Teclado aberto (buscar cliente, telefone, endereço): a Sacola fica presa à parte visível da
+     tela, acima do teclado, em vez de descer para trás dele (viewport.ts). */
+  html.cm-kb-open .nsale__bag {
+    top: var(--cm-vvtop, 0px);
+    bottom: var(--cm-kb, 0px);
+  }
+  html.cm-kb-open .nsale__bag-sheet {
+    max-height: calc(var(--cm-vvh, 100dvh) - 8px);
   }
   .nsale__bag-head {
     position: relative;

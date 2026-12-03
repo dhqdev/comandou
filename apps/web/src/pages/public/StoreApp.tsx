@@ -125,9 +125,10 @@ const CouponsScreen = lazyPage(
   () => import('./CouponScreens'),
   (m) => m.CouponsScreen,
 );
-const NoticesScreen = lazyPage(
-  () => import('./AppScreens'),
-  (m) => m.NoticesScreen,
+// Aba da conta com a comunidade (0.306): o perfil no jeito do Instagram e o menu lateral.
+const MeScreen = lazyPage(
+  () => import('./MeScreen'),
+  (m) => m.MeScreen,
 );
 const PaymentScreen = lazyPage(
   () => import('./AppScreens'),
@@ -166,17 +167,7 @@ const PublishScreen = lazyPage(
   () => import('./community/PublishScreen'),
   (m) => m.PublishScreen,
 );
-const ActivityScreen = lazyPage(
-  () => import('./community/ActivityScreen'),
-  (m) => m.ActivityScreen,
-);
-const COMMUNITY_SCREENS = [
-  PostScreen,
-  CommunityProfile,
-  WatchScreen,
-  PublishScreen,
-  ActivityScreen,
-];
+const COMMUNITY_SCREENS = [PostScreen, CommunityProfile, WatchScreen, PublishScreen, MeScreen];
 const LATER_SCREENS = [
   CartScreen,
   OrdersScreen,
@@ -189,7 +180,6 @@ const LATER_SCREENS = [
   PublicOrderPage,
   ChatScreen,
   CouponsScreen,
-  NoticesScreen,
 ];
 
 /** Quantas abas cabem embaixo (celular) e na barra do topo (tablet). */
@@ -434,6 +424,25 @@ function Community({ el }: { el: ReactElement }) {
   return menu.community ? el : <Navigate to="/pedir" replace />;
 }
 
+/**
+ * Aba da conta: com a comunidade ligada, o perfil no jeito do Instagram com o menu lateral
+ * (MeScreen, 0.306); sem ela, os quadrados da conta de sempre.
+ */
+function AccountRoute() {
+  const { menu } = useStore();
+  return menu.community && socialHomeOn(menu) ? <MeScreen /> : <AccountScreen />;
+}
+
+/** "Meu perfil" (sem @): com a comunidade, é a própria aba da conta. */
+function MyProfileRoute() {
+  const { menu } = useStore();
+  return menu.community && socialHomeOn(menu) ? (
+    <Navigate to="/pedir/conta" replace />
+  ) : (
+    <Community el={<CommunityProfile />} />
+  );
+}
+
 /** Início: o novo, no estilo de app, quando a loja ligou; senão o cardápio, como sempre. */
 function Home() {
   const { menu } = useStore();
@@ -491,18 +500,19 @@ function Screens() {
           />
           <Route path="conversa" element={<Allowed screen="conversa" el={<ChatScreen />} />} />
           <Route path="post/:id" element={<Community el={<PostScreen />} />} />
-          <Route path="perfil" element={<Community el={<CommunityProfile />} />} />
+          <Route path="perfil" element={<MyProfileRoute />} />
           <Route path="perfil/:handle" element={<Community el={<CommunityProfile />} />} />
           <Route path="assistir/:categoryId" element={<Community el={<WatchScreen />} />} />
           <Route path="publicar" element={<Community el={<PublishScreen />} />} />
-          <Route path="atividade" element={<Community el={<ActivityScreen />} />} />
-          <Route path="conta" element={<AccountScreen />} />
+          {/* Os avisos da comunidade e as notificações saíram do cardápio (02/12). */}
+          <Route path="atividade" element={<Navigate to="/pedir" replace />} />
+          <Route path="conta" element={<AccountRoute />} />
           <Route path="conta/dados" element={<ProfileScreen />} />
           <Route path="conta/enderecos" element={<AddressesScreen />} />
           <Route path="conta/senha" element={<PasswordScreen />} />
           <Route path="conta/privacidade" element={<PrivacyScreen />} />
           <Route path="conta/esqueci-senha" element={<ForgotPasswordScreen />} />
-          <Route path="conta/notificacoes" element={<NoticesScreen />} />
+          <Route path="conta/notificacoes" element={<Navigate to="/pedir/conta" replace />} />
           <Route
             path="conta/pagamento"
             element={<Allowed screen="conta/pagamento" el={<PaymentScreen />} />}

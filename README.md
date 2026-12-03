@@ -50,7 +50,11 @@ acompanha o pedido. A loja é montada pelo próprio restaurante, com prévia ao 
 que pediu, com a nota, o que mais gostou e o que menos gostou; os outros curtem, comentam, salvam e
 seguem. Os posts aparecem no Início (feed), no item (fotos e opinião dos clientes) e no Assistir (a
 categoria em tela cheia). O post de um pedido rende pontos da fidelidade, e a loja controla tudo em
-Loja online › Comunidade (o que aparece, quem posta, moderação, denúncias e números).
+Loja online › Comunidade (o que aparece, quem posta, moderação, denúncias e números). Com a
+comunidade ligada, o Início do cardápio é o feed (os posts dos clientes e os da própria loja, que
+publica pelo painel), o Cardápio pergunta se é Delivery, Retirar ou Na mesa e confirma o local, e a
+aba da conta vira o perfil do cliente com o menu lateral. Com o WhatsApp do restaurante conectado, o
+cliente entra só com o celular e o código que chega pelo WhatsApp.
 
 | Loja no computador | Tema escuro |
 | --- | --- |

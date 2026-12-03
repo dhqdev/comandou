@@ -12,7 +12,6 @@ import {
 import {
   CSSProperties,
   RefObject,
-  PointerEvent as ReactPointerEvent,
   ReactNode,
   useEffect,
   useId,
@@ -1436,8 +1435,8 @@ function MoreIcon({ lines }: { lines?: boolean }) {
 }
 
 /**
- * Folha que sobe de baixo (celular). Fecha no X, tocando fora, com Esc ou arrastando a
- * alça para baixo. No computador vira um modal centralizado.
+ * Folha que sobe de baixo (celular). Fecha no X, tocando fora, com Esc ou arrastando para
+ * baixo (sheet-drag.ts, o mesmo de todas as janelas). No computador vira um modal centralizado.
  */
 export function Sheet({
   open,
@@ -1460,12 +1459,6 @@ export function Sheet({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const drag = useRef<{ y: number; dy: number } | null>(null);
-
-  useLayoutEffect(() => {
-    const d = ref.current;
-    if (open && d && !d.open) d.style.removeProperty('--drag');
-  }, [open]);
   // Nasce de quem foi clicado (no celular sobe de baixo) e volta ao fechar (liquid.ts).
   const { shown } = useLiquidDialog(ref, open);
   // Voltar do Android fecha a folha (só no celular).
@@ -1474,27 +1467,6 @@ export function Sheet({
     // Foco na folha (não no X): no iPhone o X ficava com o anel de foco aceso.
     if (open) ref.current?.focus();
   }, [open]);
-
-  const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
-    drag.current = { y: e.clientY, dy: 0 };
-    e.currentTarget.setPointerCapture(e.pointerId);
-    ref.current?.setAttribute('data-dragging', 'true');
-  };
-  const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!drag.current) return;
-    const dy = Math.max(0, e.clientY - drag.current.y);
-    drag.current.dy = dy;
-    ref.current?.style.setProperty('--drag', `${dy}px`);
-  };
-  const onUp = () => {
-    const d = drag.current;
-    drag.current = null;
-    ref.current?.removeAttribute('data-dragging');
-    // Fechou arrastando: a folha desce dali mesmo, sem voltar para cima antes.
-    if (d && d.dy > 90) onClose();
-    else ref.current?.style.removeProperty('--drag');
-  };
 
   return (
     <dialog
@@ -1515,13 +1487,8 @@ export function Sheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div
-        className="cm-sheet__head"
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-      >
+      {/* Arrastar para baixo (pela alça ou pela lista já no topo) fecha: sheet-drag.ts. */}
+      <div className="cm-sheet__head">
         <span className="cm-sheet__handle" aria-hidden />
         {subtitle ? (
           <div className="cm-sheet__titles">

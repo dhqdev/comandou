@@ -1,6 +1,5 @@
 import { levelOf, scheduleText, toCents } from '@comandou/shared';
 import {
-  Bell,
   Bike,
   ChevronRight,
   Clock,
@@ -55,13 +54,13 @@ import {
   PublicProduct,
   ptsText,
   recentOrders,
-  seenNotices,
 } from './store';
 import { track } from './pixel';
 import { LoopRail } from './LoopRail';
 import { useLoyalty } from './LoyaltyScreens';
 import { ReserveCard } from './ReservationScreens';
 import { AtTableTile } from './AtTableTile';
+import { OrderModeCard } from './OrderMode';
 import { TableWelcome } from './TableWelcome';
 import { productGlyph } from './food-glyph';
 import { HeartButton, Photo, MenuLink } from './ui';
@@ -526,12 +525,6 @@ function AppTop({ onInfo }: { onInfo(): void }) {
   const r = menu.restaurant;
   const s = menu.store;
   const first = me?.name.trim().split(/\s+/)[0];
-  // Avisos novos (que este aparelho ainda não abriu): bolinha no sino.
-  const live = menu.notices ?? [];
-  const fresh = useMemo(() => {
-    const seen = new Set(seenNotices());
-    return live.some((id) => !seen.has(id));
-  }, [live]);
   const acc = l?.account ?? null;
   const level = acc && l?.levels?.length ? levelOf(l.levels, acc.earned ?? 0).current : null;
   const status =
@@ -582,16 +575,6 @@ function AppTop({ onInfo }: { onInfo(): void }) {
         </div>
         <div className="hm-hello__tools">
           <OpenBadge open={s.isOpen} />
-          {!table && live.length > 0 && (
-            <Link
-              className="hm-iconbtn"
-              to="/pedir/conta/notificacoes"
-              aria-label={fresh ? 'Avisos da loja (novos)' : 'Avisos da loja'}
-            >
-              <Bell size={20} />
-              {fresh && <i className="hm-iconbtn__dot" aria-hidden />}
-            </Link>
-          )}
           {rules.accountLogin && (
             <Link
               className="hm-iconbtn hm-iconbtn--me"
@@ -1030,10 +1013,14 @@ export function HomeScreen() {
       <div className="sf-hero">
         <div className="sf-wrap">
           {social ? (
-            <header className="so-mhead">
-              <h1 className="so-mhead__title">Cardápio</h1>
-              <OpenBadge open={menu.store.isOpen} />
-            </header>
+            <>
+              <header className="so-mhead">
+                <h1 className="so-mhead__title">Cardápio</h1>
+                <OpenBadge open={menu.store.isOpen} />
+              </header>
+              {/* Como vai pedir (Delivery, Retirar ou Na mesa) e o local confirmado (0.306). */}
+              {!term && <OrderModeCard />}
+            </>
           ) : (
             <AppTop onInfo={() => setSheet('info')} />
           )}
@@ -1187,11 +1174,14 @@ export function HomeScreen() {
           </>
         )}
 
-        <footer className="store-foot">
-          <p className="store-foot__brand">
-            <Mascot size={20} badge /> Pedidos online por <strong>Comandou</strong>
-          </p>
-        </footer>
+        {/* No Início de app o "Pedidos online por Comandou" saiu (02/12). */}
+        {!social && (
+          <footer className="store-foot">
+            <p className="store-foot__brand">
+              <Mascot size={20} badge /> Pedidos online por <strong>Comandou</strong>
+            </p>
+          </footer>
+        )}
       </div>
     </>
   );

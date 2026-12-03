@@ -229,9 +229,12 @@ export class GatewayClient {
     return this.extra(tenantId, '/read', { jid, id: messageId });
   }
 
-  /** Reage com um emoji (vazio tira a reação). */
-  react(tenantId: string, jid: string, messageId: string, emoji: string) {
-    return this.extra(tenantId, '/react', { jid, id: messageId, emoji });
+  /**
+   * Reage com um emoji (vazio tira a reação). `fromMe`: a mensagem é da loja (a reação da loja na
+   * própria mensagem, 0.306); sem ele, é uma mensagem do cliente.
+   */
+  react(tenantId: string, jid: string, messageId: string, emoji: string, fromMe = false) {
+    return this.extra(tenantId, '/react', { jid, id: messageId, emoji, fromMe });
   }
 
   /**

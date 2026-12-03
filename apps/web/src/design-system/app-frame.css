@@ -1653,6 +1653,9 @@
     height: auto;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: calc(var(--top-h) + env(safe-area-inset-top)) minmax(0, 1fr);
+    /* Celular: o topo (área do relógio e da Dynamic Island) tem a cor da página, uma cor só de
+       cima a baixo (pedido do David, 02/12). A barra do navegador acompanha (theme.tsx). */
+    background: var(--cm-bg);
   }
   .cm-rail,
   .cm-flyout {
@@ -1721,17 +1724,21 @@
   .cm-frame__top {
     position: relative;
     z-index: 2;
-    border-bottom: 1px solid var(--cm-frame-line);
-    transition: box-shadow var(--cm-dur) var(--cm-ease);
+    background: var(--cm-bg);
+    border-bottom: 1px solid transparent;
+    transition:
+      border-color var(--cm-dur) var(--cm-ease),
+      box-shadow var(--cm-dur) var(--cm-ease);
   }
-  /* Rolou: o topo ganha sombra para separar do conteúdo (no escuro os dois se confundiam). */
+  /* Rolou: só então aparece a linha que separa o topo do conteúdo (parado, é tudo uma cor). */
   .cm-frame__top[data-scrolled] {
-    box-shadow: 0 1px 0 var(--cm-frame-line);
+    border-bottom-color: var(--cm-frame-line);
   }
   .cm-frame__panel {
     grid-column: 1;
     border-radius: 0;
     border-left: 0;
+    border-top: 0;
     /* App instalado: o elástico e o puxar para atualizar são do pull-refresh.ts (o nativo
        brigaria com a bolinha do topo). No navegador, o painel estica sozinho (abaixo). */
     overscroll-behavior-y: none;

@@ -1,20 +1,9 @@
 import { levelOf, toCents } from '@comandou/shared';
-import {
-  Bell,
-  Bike,
-  ChevronRight,
-  Clock,
-  Gift,
-  ReceiptText,
-  UserRound,
-  UtensilsCrossed,
-} from 'lucide-react';
+import { Bike, ChevronRight, Clock, Gift, ReceiptText, UtensilsCrossed } from 'lucide-react';
 import { CSSProperties, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Mascot } from '../../design-system';
 import { SlideTabs } from '../../features/ui/SlideTabs';
 import { brl } from '../../lib/money';
-import { CustomerAvatar } from './avatars';
 import { useStore } from './context';
 import { AtTableTile } from './AtTableTile';
 import { Banners, OpenBadge, ProductGrid, StoreInfo, useOpenProduct } from './HomeScreen';
@@ -29,10 +18,11 @@ import {
   menuPathOf,
   startMode,
 } from './social-home';
-import { loyaltyUnit, type PublicBanner, recentOrders, seenNotices } from './store';
+import { loyaltyUnit, type PublicBanner, recentOrders } from './store';
 import { track } from './pixel';
 import { Photo } from './ui';
 import { lazyPage } from '../../lib/lazy-page';
+import { DayGlyph, useHour } from './DayGlyph';
 
 // Comunidade (0.301): as bolinhas das categorias, o feed e os botões do topo vêm à parte (o
 // Início aparece antes; eles chegam logo em seguida).
@@ -43,10 +33,6 @@ const CategoryStories = lazyPage(
 const CommunityFeed = lazyPage(
   () => import('./community/Feed'),
   (m) => m.CommunityFeed,
-);
-const CommunityTools = lazyPage(
-  () => import('./community/Feed'),
-  (m) => m.CommunityTools,
 );
 
 const MODE_KEY = 'cm-sf-home-mode';
@@ -65,54 +51,24 @@ function saveMode(m: HomeMode) {
   }
 }
 
-/** Topo: "Boa tarde, nome", a frase da loja, aberta/fechada, o sino e a conta. */
-function SocialTop({ phone }: { phone: boolean }) {
-  const { menu, account, rules } = useStore();
+/**
+ * Topo do Início (02/12, pedido do David): só o "Boa noite, David" com o desenho do momento do
+ * dia e o selo de loja aberta. Saíram a frase da loja, o coração dos avisos da comunidade, o sino
+ * e a foto da conta (a conta é a aba de baixo).
+ */
+function SocialTop() {
+  const { menu, account } = useStore();
   const me = account?.customer ?? null;
   const first = me?.name.trim().split(/\s+/)[0];
-  const live = menu.notices ?? [];
-  const fresh = useMemo(() => {
-    const seen = new Set(seenNotices());
-    return live.some((id) => !seen.has(id));
-  }, [live]);
+  const hour = useHour();
   return (
     <header className="so-top">
-      <div className="so-top__text">
-        <h1 className="so-top__hi">
-          {greeting(new Date().getHours())}
-          {first ? `, ${first}` : ''}
-        </h1>
-        <p className="so-top__sub">{menu.appearance.headline || 'Fome de quê hoje?'}</p>
-      </div>
-      <div className="so-top__tools">
-        <OpenBadge open={menu.store.isOpen} />
-        {menu.community?.interact && (
-          <Suspense fallback={null}>
-            <CommunityTools phone={phone} />
-          </Suspense>
-        )}
-        {live.length > 0 && (
-          <Link
-            className="hm-iconbtn"
-            to="/pedir/conta/notificacoes"
-            aria-label={fresh ? 'Avisos da loja (novos)' : 'Avisos da loja'}
-          >
-            <Bell size={20} />
-            {fresh && <i className="hm-iconbtn__dot" aria-hidden />}
-          </Link>
-        )}
-        {/* No tablet e no notebook a conta já está no menu (barra do topo ou lateral). */}
-        {phone && rules.accountLogin && (
-          <Link
-            className="hm-iconbtn hm-iconbtn--me"
-            to="/pedir/conta"
-            aria-label="Minha conta"
-            data-me={me ? '' : undefined}
-          >
-            {me ? <CustomerAvatar customer={me} size={40} decorative /> : <UserRound size={20} />}
-          </Link>
-        )}
-      </div>
+      <DayGlyph hour={hour} />
+      <h1 className="so-top__hi">
+        {greeting(hour)}
+        {first ? `, ${first}` : ''}
+      </h1>
+      <OpenBadge open={menu.store.isOpen} />
     </header>
   );
 }
@@ -173,11 +129,52 @@ function PointsCard() {
 }
 
 /**
- * Início no estilo de app (0.289, fase 1 do cardápio social): saudação, Salão ou Delivery, o
- * carrossel com foto ou vídeo, os atalhos do jeito escolhido, o pedido em andamento, os pontos,
- * os mais pedidos e as categorias. O cardápio inteiro fica em `/pedir/cardapio` (botão do meio).
+ * Início no estilo de app (0.306, pedido do David): o feed. No topo a saudação e as bolinhas das
+ * categorias; embaixo os posts dos clientes e os da própria loja. A loja, o Salão/Delivery, os
+ * banners, os atalhos, os pontos e os mais pedidos saíram daqui: o pedido começa no Cardápio
+ * (botão do meio), que pergunta como o cliente vai pedir. Sem o feed ligado na loja, fica o
+ * Início da fase 1 (abaixo).
  */
 export function SocialHome() {
+  const { menu } = useStore();
+  const community = menu.community;
+  useFirstVisitFade();
+  if (!community?.showFeed) return <ClassicSocialHome />;
+  return (
+    <div className="so so--feed">
+      <div className="sf-wrap">
+        <SocialTop />
+        {community.showWatch && (
+          <Suspense fallback={<div className="cy-stories cy-stories--wait" />}>
+            <CategoryStories />
+          </Suspense>
+        )}
+      </div>
+      <div className="sf-wrap so-body">
+        <Suspense fallback={null}>
+          <CommunityFeed />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+/** O Início entra com o fade dos cartões só na primeira visita (igual ao cardápio). */
+function useFirstVisitFade() {
+  useEffect(() => {
+    const root = document.documentElement;
+    if (root.hasAttribute('data-sf-seen')) return;
+    const t = window.setTimeout(() => root.setAttribute('data-sf-seen', ''), 600);
+    return () => window.clearTimeout(t);
+  }, []);
+}
+
+/**
+ * Início da fase 1 (0.289), para a loja com o Início de app ligado mas sem o feed da comunidade:
+ * saudação, Salão ou Delivery, o carrossel com foto ou vídeo, os atalhos do jeito escolhido, o
+ * pedido em andamento, os pontos, os mais pedidos e as categorias.
+ */
+function ClassicSocialHome() {
   const { menu, rules, product } = useStore();
   const phone = useLayout() === 'phone';
   const navigate = useNavigate();
@@ -198,13 +195,6 @@ export function SocialHome() {
   const cats = sections.filter((c) => !c.id.startsWith('__'));
   const recent = useMemo(() => recentOrders().filter((o) => !o.tableId), []);
   const banners = bannersFor(menu.banners, mode);
-  useEffect(() => {
-    // O Início entra com o fade dos cartões só na primeira visita (igual ao cardápio).
-    const root = document.documentElement;
-    if (root.hasAttribute('data-sf-seen')) return;
-    const t = window.setTimeout(() => root.setAttribute('data-sf-seen', ''), 600);
-    return () => window.clearTimeout(t);
-  }, []);
 
   function pickBanner(b: PublicBanner) {
     track('click_banner', { targetId: b.id });
@@ -314,7 +304,7 @@ export function SocialHome() {
       {phone ? (
         <>
           <div className="sf-wrap">
-            <SocialTop phone />
+            <SocialTop />
             {community?.showWatch && (
               <Suspense fallback={<div className="cy-stories cy-stories--wait" />}>
                 <CategoryStories />
@@ -330,7 +320,7 @@ export function SocialHome() {
         // Tablet e notebook: o carrossel grande à esquerda e, ao lado, a loja, o Salão/Delivery,
         // os atalhos e os pontos numa coluna (no tablet em pé, a coluna desce para baixo dele).
         <div className="sf-wrap">
-          <SocialTop phone={false} />
+          <SocialTop />
           {community?.showWatch && (
             <Suspense fallback={<div className="cy-stories cy-stories--wait" />}>
               <CategoryStories />
@@ -395,18 +385,6 @@ export function SocialHome() {
         <Link className="cta so-cta" to={menuPath}>
           Ver o cardápio completo <ChevronRight size={18} aria-hidden />
         </Link>
-
-        {community?.showFeed && (
-          <Suspense fallback={null}>
-            <CommunityFeed />
-          </Suspense>
-        )}
-
-        <footer className="store-foot">
-          <p className="store-foot__brand">
-            <Mascot size={20} badge /> Pedidos online por <strong>Comandou</strong>
-          </p>
-        </footer>
       </div>
 
       <StoreInfo open={info} onClose={() => setInfo(false)} />

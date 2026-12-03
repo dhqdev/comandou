@@ -10,15 +10,22 @@ import {
   ThumbsUp,
   X,
 } from 'lucide-react';
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type TouchEvent as ReactTouchEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { brl } from '../../../lib/money';
 import { useStore } from '../context';
 import { buildSections, useLayout } from '../sections';
 import type { PublicProduct } from '../store';
 import * as C from './api';
-import { back, go, mediaName } from './motion';
-import { Avatar, HeartIcon, MediaView, usePostActions, useLivePost } from './parts';
+import { go, mediaName } from './motion';
+import { Avatar, AuthorAvatar, HeartIcon, MediaView, usePostActions, useLivePost } from './parts';
 
 /** Uma foto do Assistir: da casa (cadastro do item) ou de um post de cliente. */
 type Slide = { key: string; media: C.PostMedia; post: C.Post | null };
@@ -182,7 +189,14 @@ function WatchItem({
 
       <div className="cy-watch__info">
         <p className="cy-watch__by">
-          {s?.post ? (
+          {s?.post?.author.store ? (
+            <span className="cy-watch__author">
+              <AuthorAvatar author={s.post.author} size={28} />
+              <strong>{s.post.author.name}</strong>
+              <BadgeCheck size={15} role="img" aria-label="Perfil oficial da loja" />
+              <span>· post da casa</span>
+            </span>
+          ) : s?.post ? (
             <button
               type="button"
               className="cy-watch__author"
@@ -296,6 +310,61 @@ export function WatchScreen() {
   const [posts, setPosts] = useState<Record<string, C.Post[]>>({});
   const [at, setAt] = useState(0);
   const list = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [closing, setClosing] = useState(false);
+  /**
+   * Fechar (X, Esc ou arrastar para baixo): a tela encolhe e some em 180 ms e só então volta,
+   * sem a transição de tela do navegador (no iPhone ela prendia a tela no X, 02/12).
+   */
+  const close = () => {
+    if (closing) return;
+    setClosing(true);
+    const leave = () => {
+      const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+      if (idx > 0) navigate(-1);
+      else navigate('/pedir', { replace: true });
+    };
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.setTimeout(leave, reduce ? 0 : 170);
+  };
+  // Arrastar para baixo no primeiro item fecha, como nos stories.
+  const drag = useRef<{ y: number; x: number; dy: number; on: boolean } | null>(null);
+  const onTouchStart = (e: ReactTouchEvent) => {
+    const t = e.touches[0];
+    const top = (list.current?.scrollTop ?? 0) <= 2;
+    drag.current =
+      t && top && e.touches.length === 1 ? { y: t.clientY, x: t.clientX, dy: 0, on: false } : null;
+  };
+  const onTouchMove = (e: ReactTouchEvent) => {
+    const d = drag.current;
+    const t = e.touches[0];
+    const el = root.current;
+    if (!d || !t || !el) return;
+    const dy = t.clientY - d.y;
+    const dx = t.clientX - d.x;
+    if (!d.on) {
+      if (Math.abs(dy) < 8) return;
+      if (dy < 0 || Math.abs(dx) > Math.abs(dy)) {
+        drag.current = null;
+        return;
+      }
+      d.on = true;
+    }
+    d.dy = Math.max(0, dy);
+    el.dataset.dragging = '';
+    el.style.transform = `translateY(${d.dy}px) scale(${Math.max(0.86, 1 - d.dy / 1600)})`;
+    el.style.borderRadius = `${Math.min(28, d.dy / 6)}px`;
+  };
+  const onTouchEnd = () => {
+    const d = drag.current;
+    const el = root.current;
+    drag.current = null;
+    if (!d?.on || !el) return;
+    delete el.dataset.dragging;
+    if (d.dy > 110) return close();
+    el.style.removeProperty('transform');
+    el.style.removeProperty('border-radius');
+  };
   useEffect(() => {
     if (!cat || !menu.community?.showWatch) return;
     C.watch(cat.id).then(
@@ -328,7 +397,7 @@ export function WatchScreen() {
         e.preventDefault();
         scrollTo(at - 1);
       }
-      if (e.key === 'Escape') back(navigate, '/pedir');
+      if (e.key === 'Escape') close();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -337,9 +406,15 @@ export function WatchScreen() {
   const cats = sections.slice(0, 8);
   return (
     <div
+      ref={root}
       className="cy-watch"
       data-layout={layout}
+      data-closing={closing || undefined}
       style={{ viewTransitionName: 'cy-watch' } as CSSProperties}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
     >
       <header className="cy-watch__top">
         <div className="cy-watch__title">
@@ -366,12 +441,7 @@ export function WatchScreen() {
             ))}
           </nav>
         )}
-        <button
-          type="button"
-          className="cy-watch__close"
-          aria-label="Fechar"
-          onClick={() => back(navigate, '/pedir')}
-        >
+        <button type="button" className="cy-watch__close" aria-label="Fechar" onClick={close}>
           <X size={22} strokeWidth={2.2} />
         </button>
       </header>

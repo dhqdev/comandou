@@ -212,7 +212,11 @@ export function createGatewayServer(
         const { jid, id } = jidAndId(body);
         const emoji = typeof body?.emoji === 'string' ? body.emoji : '';
         if (emoji.length > 16) throw new BadRequest('emoji inválido');
-        return send(res, 200, await sessions.react(tenantId, jid, id, emoji));
+        return send(
+          res,
+          200,
+          await sessions.react(tenantId, jid, id, emoji, body?.fromMe === true),
+        );
       }
       // presence
       const state = body?.state;

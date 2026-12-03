@@ -20,6 +20,75 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.306.0',
+    date: '2026-12-02',
+    title: 'Cardápio vira feed, perfil do cliente e entrar pelo WhatsApp',
+    summary:
+      'O Início do cardápio passa a ser o feed com os posts dos clientes e da loja, o Cardápio pergunta como o cliente vai pedir e confirma o local, a conta vira um perfil com menu lateral e o cliente entra só com o celular e o código do WhatsApp. No celular da equipe, as janelas descem com o dedo e a tela não amplia mais.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Início do cardápio é o feed: a saudação com um desenho para cada momento do dia, as bolinhas das categorias e os posts dos clientes e da própria loja. Saíram a loja, Salão ou Delivery, os banners, os atalhos, os pontos, os queridinhos, o coração dos avisos da comunidade e o "Pedidos online por Comandou".',
+      },
+      {
+        tag: 'novo',
+        text: 'Loja online › Comunidade › Novo post: a loja publica fotos ou um vídeo com legenda e os itens marcados, e pode destacar no topo do feed. O post aparece com a logo e o nome da loja.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cardápio: antes dos produtos, o cliente escolhe Delivery, Retirar ou Na mesa e confirma o local da entrega no mapa (na mesa, lê o QR Code e o celular confere se está no restaurante). A sacola já abre com o local confirmado.',
+      },
+      {
+        tag: 'novo',
+        text: 'A aba da conta vira o perfil do cliente no jeito do Instagram (foto, posts, seguidores, salvos e atalhos coloridos) com o menu ☰ ao lado: dados, endereços, pagamento, pedidos, pontos, cupons, reservas, ajuda, tema e sair, nas cores de cada assunto.',
+      },
+      {
+        tag: 'novo',
+        text: 'Entrar no cardápio só com o celular: com o WhatsApp do restaurante conectado, chega um código de 6 números no WhatsApp do cliente (na primeira vez ele diz o nome). Sem o WhatsApp, ou se o código não for, entra com telefone e senha.',
+      },
+      {
+        tag: 'novo',
+        text: 'Conversas do WhatsApp: segure a mensagem (ou clique com o botão direito, ou no rostinho ao lado) para reagir com um emoji; a mensagem fica em destaque e os emojis sobem em cima dela. O mesmo emoji de novo tira a reação, e Copiar copia o texto.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Celular: toda janela que sobe de baixo desce arrastando com o dedo (as do sistema e as do cardápio), e rolar dentro dela não rola mais a tela de trás.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Celular: a tela não amplia mais (nem pinça, nem toque duplo, nem o zoom do iPhone ao tocar num campo), e o topo do relógio e da ilha do iPhone fica da mesma cor da tela.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Computador e tablet: as confirmações viram uma pílula pequena no topo, no meio da tela, longe dos botões.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Bolinhas das categorias com o anel nas cores da loja (cinza depois de vistas); a tela cheia fecha no X, com Esc ou arrastando para baixo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Aba Pedidos do cardápio: cartões maiores e a tela do pedido mais espaçosa nos celulares altos, sem o vão antes dos botões.',
+      },
+      {
+        tag: 'correção',
+        text: 'Nova venda no celular: tocar em Buscar cliente na Sacola não amplia mais a tela nem faz a folha descer e quebrar; com o teclado aberto, a Sacola fica acima dele.',
+      },
+      {
+        tag: 'correção',
+        text: 'Status das categorias: o X não trava mais a tela no iPhone.',
+      },
+      {
+        tag: 'correção',
+        text: 'O número do sino de novidades não sai mais cortado.',
+      },
+      {
+        tag: 'correção',
+        text: 'Comunidade no painel: Pausar o cliente volta a funcionar no post aberto.',
+      },
+    ],
+  },
+  {
     version: '0.305.0',
     date: '2026-12-02',
     title: 'WhatsApp: reações, onda do áudio e ficha do cliente',

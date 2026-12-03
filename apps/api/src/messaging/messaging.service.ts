@@ -436,6 +436,35 @@ export class MessagingService implements OnModuleInit {
   }
 
   /**
+   * Dá para entrar no cardápio só com o código do WhatsApp agora (0.306)? Pede, além do
+   * canSendCode, o WhatsApp do restaurante conectado de verdade (QR Code). A resposta fica 30 s
+   * guardada por restaurante: a tela de entrar consulta sempre e o gateway não precisa responder
+   * a cada abertura. Sem resposta do gateway em 2,5 s, vale como desconectado (entra por senha).
+   */
+  private readyCache = new Map<string, { at: number; ok: boolean }>();
+  async codeReady(tenantId: string): Promise<boolean> {
+    const hit = this.readyCache.get(tenantId);
+    if (hit && Date.now() - hit.at < 30_000) return hit.ok;
+    const s = await this.db.withTenant({ tenantId }, async (tx) =>
+      (await this.canSendCode(tx)) ? await this.settingsRow(tx) : null,
+    );
+    let ok = !!s;
+    if (s?.provider === 'baileys') {
+      const status = await Promise.race([
+        this.gateway.session(tenantId).then(
+          (r) => r.status,
+          () => 'error',
+        ),
+        new Promise<string>((r) => setTimeout(() => r('timeout'), 2500)),
+      ]);
+      ok = status === 'connected';
+    }
+    if (this.readyCache.size > 2000) this.readyCache.clear();
+    this.readyCache.set(tenantId, { at: Date.now(), ok });
+    return ok;
+  }
+
+  /**
    * Manda o código de redefinição de senha na hora (sem caixa de saída: o código não fica
    * guardado em texto em lugar nenhum). Devolve false se não deu para enviar.
    */
@@ -444,8 +473,8 @@ export class MessagingService implements OnModuleInit {
     phoneRaw: string,
     code: string,
     restaurant: string,
-    /** Para que é o código: senha nova ou confirmar o celular no cadastro. */
-    purpose: 'reset' | 'signup' = 'reset',
+    /** Para que é o código: senha nova, confirmar o celular no cadastro ou entrar (0.306). */
+    purpose: 'reset' | 'signup' | 'login' = 'reset',
   ) {
     const phone = normalizePhone(phoneRaw);
     if (!phone) return false;
@@ -459,7 +488,9 @@ export class MessagingService implements OnModuleInit {
           phone,
           purpose === 'signup'
             ? `${code} é o seu código para confirmar o celular e criar a sua conta no ${restaurant}. Vale por 15 minutos. Não passe este código para ninguém.`
-            : `${code} é o seu código para criar uma nova senha no ${restaurant}. Vale por 15 minutos. Não passe este código para ninguém.`,
+            : purpose === 'login'
+              ? `${code} é o seu código para entrar no cardápio do ${restaurant}. Vale por 15 minutos. Não passe este código para ninguém.`
+              : `${code} é o seu código para criar uma nova senha no ${restaurant}. Vale por 15 minutos. Não passe este código para ninguém.`,
         );
         return r.ok;
       }

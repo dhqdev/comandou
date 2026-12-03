@@ -223,6 +223,25 @@ function Conversation({
   const canCustomers = useCan('customers:read');
   const [profileId, setProfileId] = useState<string | null>(null);
 
+  /**
+   * Reagir com emoji (0.306): a reação aparece na hora no balão e vai pelo WhatsApp; se o
+   * WhatsApp não confirmar, volta como estava. O mesmo emoji de novo tira.
+   */
+  async function react(m: ChatMessage, emoji: string) {
+    const before = m.reactions ?? [];
+    const mineNow = before.find((r) => r.mine)?.emoji ?? null;
+    const next = mineNow === emoji ? null : emoji;
+    const put = (reactions: ChatMessage['reactions']) =>
+      setMessages((x) => (x ? x.map((y) => (y.id === m.id ? { ...y, reactions } : y)) : x));
+    put([...before.filter((r) => !r.mine), ...(next ? [{ emoji: next, mine: true }] : [])]);
+    try {
+      await api(`/messaging/inbox/messages/${m.id}/react`, { method: 'POST', json: { emoji } });
+    } catch (e) {
+      put(before);
+      toast((e as Error).message || 'Não deu para reagir agora', 'danger');
+    }
+  }
+
   // Cliente e pedido do topo: na abertura, e de novo quando um pedido muda (o cliente acabou de
   // pedir, a cozinha mudou a situação).
   const loadCustomer = useCallback(
@@ -486,6 +505,7 @@ function Conversation({
         }
         audioFace={(m) => (m.sender === 'customer' ? face : undefined)}
         jumpButton={false}
+        onReact={state.available && state.enabled ? (m, emoji) => void react(m, emoji) : undefined}
         myName={myName}
         disabled={!state.available || !state.enabled}
         disabledHint={

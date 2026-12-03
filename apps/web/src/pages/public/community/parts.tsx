@@ -31,6 +31,8 @@ import { brl } from '../../../lib/money';
 import { sizedMedia } from '../../../lib/media';
 import { AvatarArt } from '../avatars';
 import { useStore } from '../context';
+import { menuPathOf } from '../social-home';
+import { Photo } from '../ui';
 import * as C from './api';
 import { go, mediaName, tap } from './motion';
 
@@ -54,6 +56,35 @@ export function Avatar({
       <AvatarArt id={avatar} />
     </span>
   );
+}
+
+/** Foto de quem postou: o avatar do cliente ou, no post da loja (0.306), a logo dela. */
+export function AuthorAvatar({
+  author,
+  size = 36,
+  className = '',
+}: {
+  author: C.Author;
+  size?: number;
+  className?: string;
+}) {
+  const { menu } = useStore();
+  if (!author.store) return <Avatar avatar={author.avatar} size={size} className={className} />;
+  return (
+    <span
+      className={`cy-av cy-av--store ${className}`}
+      style={{ '--av': `${size}px` } as CSSProperties}
+      aria-hidden
+    >
+      <Photo src={menu.restaurant.logoUrl} alt="" w={320} />
+    </span>
+  );
+}
+
+/** Para onde vai o toque no nome: o perfil do cliente ou, no post da loja, o cardápio. */
+export function useAuthorLink() {
+  const { menu } = useStore();
+  return (a: C.Author) => (a.store ? menuPathOf(menu) : `/pedir/perfil/${a.handle}`);
 }
 
 // ---------------------------------------------------------------- som dos vídeos
@@ -516,21 +547,34 @@ export function PostHead({
   extra?: ReactNode;
 }) {
   const navigate = useNavigate();
+  const link = useAuthorLink();
+  const store = !!post.author.store;
   return (
     <header className="cy-head">
       <button
         type="button"
         className="cy-head__who"
         onClick={(e) =>
-          go(navigate, `/pedir/perfil/${post.author.handle}`, 'push', { from: e.currentTarget })
+          store
+            ? navigate(link(post.author))
+            : go(navigate, link(post.author), 'push', { from: e.currentTarget })
         }
       >
-        <Avatar avatar={post.author.avatar} size={38} />
+        <AuthorAvatar author={post.author} size={38} />
         <span className="cy-head__text">
           <span className="cy-head__name">
             {post.author.name}
-            {post.ordered && (
-              <BadgeCheck size={15} className="cy-badge" role="img" aria-label="Pediu aqui" />
+            {store ? (
+              <BadgeCheck
+                size={15}
+                className="cy-badge cy-badge--store"
+                role="img"
+                aria-label="Perfil oficial da loja"
+              />
+            ) : (
+              post.ordered && (
+                <BadgeCheck size={15} className="cy-badge" role="img" aria-label="Pediu aqui" />
+              )
             )}
           </span>
           <PostMeta post={post} />
@@ -617,7 +661,7 @@ export function PostMenu({ post, onDeleted }: { post: C.Post; onDeleted?: () => 
               >
                 Copiar o link
               </button>
-              {post.author.mine ? (
+              {post.author.store ? null : post.author.mine ? (
                 <button
                   type="button"
                   className="cy-menu__danger"
@@ -652,6 +696,7 @@ export function PostMenu({ post, onDeleted }: { post: C.Post; onDeleted?: () => 
 export function PostCard({ post: initial, eager }: { post: C.Post; eager?: boolean }) {
   const post = useLivePost(initial);
   const navigate = useNavigate();
+  const authorLink = useAuthorLink();
   const actions = usePostActions(post);
   const [big, setBig] = useState(0);
   const [at, setAt] = useState(0);
@@ -719,7 +764,7 @@ export function PostCard({ post: initial, eager }: { post: C.Post; eager?: boole
       <PostActions post={post} actions={actions} onComments={(e) => open(e.currentTarget)} />
       {post.caption && (
         <p className="cy-caption">
-          <Link to={`/pedir/perfil/${post.author.handle}`} className="cy-caption__who">
+          <Link to={authorLink(post.author)} className="cy-caption__who">
             {post.author.name}
           </Link>{' '}
           {post.caption}

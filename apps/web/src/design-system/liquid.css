@@ -11,6 +11,16 @@ dialog[data-liquid][open] {
 dialog[data-liquid]::backdrop {
   animation: cm-fade 0.12s ease-out both;
 }
+/* Folha sendo arrastada para baixo (sheet-drag.ts): segue o dedo sem atraso, e o fundo escuro
+   clareia conforme ela desce. */
+dialog[data-dragging],
+[data-sheet][data-dragging],
+.picker__panel[data-dragging] {
+  transition: none !important;
+}
+dialog[data-dragging]::backdrop {
+  opacity: calc(1 - var(--sheet-drag, 0) * 0.85) !important;
+}
 
 /* ---------------------------------------------------------------- toque */
 /* Afunda na hora; a volta é com mola de verdade (--cm-spring-snappy: passa um pouco e assenta).

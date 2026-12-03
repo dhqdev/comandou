@@ -4100,3 +4100,126 @@ html.sf-root {
   background: var(--cm-danger);
   color: #fff;
 }
+
+/* ---------------------------------------------------------------- entrar com o código (0.306)
+ * Celular → código de 6 números no WhatsApp (AccountScreens.tsx, CodeLogin). As caixinhas são
+ * desenho: por baixo há um campo só (colar e o preenchimento do iPhone funcionam). */
+.auth--wait {
+  padding-top: 40px;
+}
+.auth__go--wa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.auth__note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  color: var(--cm-text-muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+.auth__resend {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.otp {
+  position: relative;
+  display: block;
+  cursor: text;
+}
+.otp input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  letter-spacing: 2em;
+  opacity: 0.01;
+}
+.otp__boxes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  pointer-events: none;
+}
+.otp__boxes i {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border: 1.5px solid var(--cm-border-strong);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font-size: 24px;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 0.15s ease,
+    transform 0.2s var(--cm-spring-snappy, ease-out);
+}
+.otp input:focus + .otp__boxes i[data-on] {
+  border-color: var(--cm-brand-500);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cm-brand-500) 22%, transparent);
+}
+.otp__boxes i[data-filled] {
+  border-color: color-mix(in oklab, var(--cm-brand-500) 60%, var(--cm-border-strong));
+  animation: otp-pop 0.22s var(--cm-spring-snappy, ease-out);
+}
+.otp[data-full] .otp__boxes i {
+  border-color: var(--cm-success);
+}
+@keyframes otp-pop {
+  from {
+    transform: scale(0.86);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .otp__boxes i[data-filled] {
+    animation: none;
+  }
+}
+
+/* Lista de pedidos (0.306): cartões mais altos, fotos maiores e mais respiro entre eles. */
+@media (max-width: 699px) {
+  .olist {
+    gap: 12px;
+  }
+  .ocard {
+    gap: 10px;
+    padding: 16px;
+    border-radius: 20px;
+  }
+  .ocard__top strong {
+    font-size: 16px;
+  }
+  .ocard__photos .ph {
+    width: 52px;
+    border-radius: 12px;
+  }
+  .ocard__items {
+    font-size: 14px;
+  }
+  .ocard__foot {
+    padding-top: 10px;
+    border-top: 1px solid var(--cm-border);
+    font-size: 14px;
+  }
+  .ocard__foot strong {
+    font-size: 16px;
+  }
+  .ostatus {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}

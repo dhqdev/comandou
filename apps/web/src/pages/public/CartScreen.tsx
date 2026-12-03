@@ -51,6 +51,7 @@ import {
   newOrderToken,
   PAYMENT_OPTIONS,
   PinnedQuote,
+  guestPinFor,
   rememberOrder,
   rewardDiscount,
   SavedAddress,
@@ -863,7 +864,10 @@ export function CartScreen() {
                     saved={
                       chosen?.lat && chosen.lng
                         ? { lat: Number(chosen.lat), lng: Number(chosen.lng) }
-                        : null
+                        : !chosen && typedOk
+                          ? // Confirmado no Cardápio sem conta (0.306): o mesmo endereço já vem marcado.
+                            guestPinFor(customer)
+                          : null
                     }
                     onChange={setPinned}
                   />

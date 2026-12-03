@@ -1554,3 +1554,206 @@ button.scx-ticket:active {
 .scx-msg:has(> .scx-react) + .scx-msg {
   margin-top: 6px;
 }
+
+/* ------------------------------------------------------------------ reagir (0.306)
+ * Segurar a mensagem (caixa do WhatsApp): o balão afunda devagar enquanto o dedo segura e, aos
+ * 420 ms, salta um pouco para cima; as outras mensagens apagam e a barra de emojis sobe por cima
+ * do balão, com os emojis entrando um a um. No computador: clique direito ou o rostinho ao lado. */
+@media (pointer: coarse) {
+  .scx-thread[data-react] .scx-bubble {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+.scx-thread[data-react] .scx-bubble {
+  transition:
+    transform 0.32s var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    box-shadow 0.25s ease;
+}
+.scx-bubble[data-pressing] {
+  transform: scale(0.95);
+  transition:
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease;
+}
+.scx-bubble[data-focus] {
+  transform: scale(1.04);
+  box-shadow:
+    0 14px 36px -14px rgb(0 0 0 / 0.45),
+    0 0 0 1px color-mix(in oklab, var(--cm-text) 6%, transparent);
+}
+.scx-thread[data-reacting] .scx-msg {
+  transition:
+    opacity 0.2s ease,
+    filter 0.2s ease;
+}
+.scx-thread[data-reacting] .scx-msg:not(:has(> .scx-bubble[data-focus])) {
+  opacity: 0.3;
+  filter: blur(1.5px) saturate(0.85);
+}
+.scx-rlayer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.scx-rbar {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  height: 54px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cm-surface);
+  box-shadow:
+    0 16px 40px -14px rgb(0 0 0 / 0.42),
+    0 0 0 1px color-mix(in oklab, var(--cm-text) 8%, transparent);
+  animation: scx-rbar-in 0.34s var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+}
+.scx-rbar__emoji,
+.scx-rbar__more {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  min-width: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: scx-remoji-in 0.38s var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  animation-delay: calc(var(--i, 0) * 28ms + 40ms);
+  transition: transform 0.2s var(--cm-spring-snappy, ease-out);
+}
+.scx-rbar__emoji:hover,
+.scx-rbar__emoji:focus-visible {
+  transform: scale(1.22) translateY(-3px);
+  outline: none;
+}
+.scx-rbar__emoji:active {
+  transform: scale(1.35) translateY(-6px);
+}
+.scx-rbar__emoji[data-on] {
+  background: color-mix(in oklab, var(--cm-brand-500) 18%, transparent);
+}
+.scx-rbar__more {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  font-size: 0;
+}
+.scx-rbar__all {
+  position: fixed;
+  max-height: 290px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--cm-surface);
+  box-shadow: 0 16px 40px -14px rgb(0 0 0 / 0.42);
+  animation: scx-rbar-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.scx-ractions {
+  position: fixed;
+  border-radius: 14px;
+  background: var(--cm-surface);
+  box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.4);
+  overflow: hidden;
+  animation: scx-rbar-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+.scx-ractions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+.scx-ractions button:hover {
+  background: var(--cm-surface-sunken);
+}
+/* Rostinho ao lado do balão no computador (aparece ao passar o mouse). */
+.scx-react-btn {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .scx-react-btn {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cm-surface);
+    color: var(--cm-text-muted);
+    box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.25);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.8);
+    transition:
+      opacity 0.15s ease,
+      transform 0.2s var(--cm-spring-snappy, ease-out);
+  }
+  .scx-msg:not([data-mine]) .scx-react-btn {
+    left: calc(100% + 8px);
+  }
+  .scx-msg[data-mine] .scx-react-btn {
+    right: calc(100% + 8px);
+  }
+  .scx-msg:hover .scx-react-btn,
+  .scx-react-btn:focus-visible {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+}
+/* A reação nova entra pulando na borda do balão. */
+.scx-react {
+  animation: scx-react-pop 0.4s var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+}
+@keyframes scx-rbar-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+  }
+}
+@keyframes scx-remoji-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.4);
+  }
+}
+@keyframes scx-react-pop {
+  0% {
+    transform: scale(0.3);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scx-rbar,
+  .scx-rbar__emoji,
+  .scx-rbar__more,
+  .scx-rbar__all,
+  .scx-ractions,
+  .scx-react {
+    animation: none;
+  }
+  .scx-bubble[data-pressing],
+  .scx-bubble[data-focus] {
+    transform: none;
+  }
+}

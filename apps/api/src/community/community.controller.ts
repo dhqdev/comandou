@@ -50,6 +50,13 @@ const NewPost = z.object({
   disliked: z.array(z.string().max(60)).max(16).default([]),
   caption: z.string().max(COMMUNITY_LIMITS.caption).nullable().optional(),
 });
+/** Post da loja: as mesmas fotos e vídeos do post do cliente, sem nota nem pedido. */
+const StorePost = z.object({
+  caption: z.string().max(COMMUNITY_LIMITS.caption).nullable().optional(),
+  productIds: z.array(z.string().uuid()).max(COMMUNITY_LIMITS.items).default([]),
+  media: NewPost.shape.media,
+  pin: z.boolean().optional(),
+});
 const NewComment = z.object({
   body: z.string().max(COMMUNITY_LIMITS.comment),
   parentId: z.string().uuid().nullable().optional(),
@@ -447,6 +454,30 @@ export class CommunityController {
   @RequirePermission('settings:manage')
   async post(@Param('id', new ParseUUIDPipe()) id: string, @CurrentTenant() t: ResolvedTenant) {
     return this.community.staffPost(t.id, id);
+  }
+
+  /** Publicar como a loja (0.306): foto ou vídeo enviados pelo painel. */
+  @Post('posts')
+  @RequirePermission('settings:manage')
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  async publish(
+    @Body(new ZodPipe(StorePost)) b: z.infer<typeof StorePost>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    return this.community.createStorePost(t.id, u.id, req.ip, b);
+  }
+
+  @Delete('posts/:id')
+  @RequirePermission('settings:manage')
+  async remove(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    return this.community.deleteStorePost(t.id, u.id, req.ip, id);
   }
 
   @Post('posts/:id/hide')

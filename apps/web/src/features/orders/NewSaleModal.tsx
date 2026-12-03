@@ -151,6 +151,15 @@ export function NewSaleModal({
   useEffect(() => {
     if (!open) setBag(false);
   }, [open]);
+  // Sacola arrastada para baixo (sheet-drag.ts) fecha como o X.
+  const bagRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bagRef.current;
+    if (!el) return;
+    const close = () => setBag(false);
+    el.addEventListener('cm-sheet-close', close);
+    return () => el.removeEventListener('cm-sheet-close', close);
+  });
   /** null = todas as categorias. */
   const [cat, setCat] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -751,7 +760,13 @@ export function NewSaleModal({
           tabIndex={-1}
           onClick={() => setBag(false)}
         />
-        <div className="nsale__bag-sheet" role="group" aria-label="Sacola">
+        <div
+          ref={bagRef}
+          className="nsale__bag-sheet"
+          role="group"
+          aria-label="Sacola"
+          data-sheet={bag || undefined}
+        >
           <header className="nsale__bag-head">
             <span className="nsale__bag-grab" aria-hidden />
             <div className="nsale__bag-titles">

@@ -809,3 +809,35 @@ export const pendingInvite = () => {
   return typeof v === 'string' ? v : null;
 };
 export const clearInvite = () => write(INVITE_KEY, null);
+
+/**
+ * Ponto do mapa confirmado sem conta (0.306): o cliente confirma o local da entrega no Cardápio e
+ * a sacola já abre com ele, enquanto o endereço digitado for o mesmo. Fica só neste aparelho.
+ */
+const GUEST_PIN_KEY = 'cm-sf-guest-pin';
+type PinAddressLike = { street: string; number: string; district: string; cep?: string | null };
+const pinKeyOf = (a: PinAddressLike) =>
+  [a.street, a.number, a.district, (a.cep ?? '').replace(/\D/g, '')]
+    .map((x) => x.trim().toLowerCase())
+    .join('|');
+export function rememberGuestPin(a: PinAddressLike, p: { lat: number; lng: number }) {
+  try {
+    localStorage.setItem(GUEST_PIN_KEY, JSON.stringify({ k: pinKeyOf(a), lat: p.lat, lng: p.lng }));
+  } catch {
+    // Sem armazenamento: a sacola pede o ponto de novo.
+  }
+}
+export function guestPinFor(a: PinAddressLike): { lat: number; lng: number } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(GUEST_PIN_KEY) ?? 'null') as {
+      k?: string;
+      lat?: number;
+      lng?: number;
+    } | null;
+    if (!v || v.k !== pinKeyOf(a) || typeof v.lat !== 'number' || typeof v.lng !== 'number')
+      return null;
+    return { lat: v.lat, lng: v.lng };
+  } catch {
+    return null;
+  }
+}

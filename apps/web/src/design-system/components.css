@@ -1393,7 +1393,10 @@ input[type='radio'] {
   }
 }
 
-/* =============================================================== Toast */
+/* =============================================================== Toast
+ * Confirmações viram uma pílula pequena no topo, no meio da tela, em todos os tamanhos (pedido do
+ * David, 02/12: no computador o aviso ficava no canto de baixo à direita, bem onde ele precisava
+ * clicar depois). Erros continuam no formato de cartão, também no topo, e ficam mais tempo. */
 .cm-toasts {
   position: fixed;
   /* Popover (toast.tsx): sem a caixa padrão do navegador, só a pilha de avisos. */
@@ -1404,25 +1407,28 @@ input[type='radio'] {
   background: none;
   color: inherit;
   overflow: visible;
-  /* O Safari do iPhone esticava a pilha (popover) até o fim da tela e a pílula virava uma mancha
-     escura cobrindo metade dela. Tamanho pelo conteúdo e cada aviso preso ao topo. */
-  width: auto;
+  /* Medidas explícitas: no Safari do iPhone a pilha (popover na camada de cima) ficava com a
+     altura da tela e a pílula esticava junto, virando uma mancha cobrindo metade dela. */
+  top: calc(env(safe-area-inset-top) + 10px);
+  bottom: auto;
+  left: var(--cm-space-4);
+  right: auto;
+  width: calc(100vw - 2 * var(--cm-space-4));
   height: auto;
   max-width: none;
-  max-height: none;
+  max-height: 50vh;
+  display: grid;
   align-content: start;
   align-items: start;
-  right: var(--cm-space-4);
-  bottom: calc(var(--cm-space-4) + env(safe-area-inset-bottom));
-  display: grid;
+  justify-items: center;
   gap: var(--cm-space-2);
   z-index: 60;
   /* A pilha não segura clique: só o fechar e o botão do aviso guiado recebem toque. */
   pointer-events: none;
 }
 .cm-toast {
-  min-width: 260px;
-  max-width: 380px;
+  min-width: 0;
+  max-width: min(420px, 100%);
   padding: 12px var(--cm-space-4);
   border-radius: var(--cm-radius-md);
   background: var(--cm-gray-900);
@@ -1430,74 +1436,72 @@ input[type='radio'] {
   box-shadow: var(--cm-shadow-md);
   font-size: var(--cm-text-sm);
   font-weight: 500;
-  animation: cm-pop var(--cm-spring-snappy-dur) var(--cm-spring-snappy) both;
+  animation: cm-toast-in var(--cm-spring-snappy-dur) var(--cm-spring-snappy) both;
 }
 .cm-toast--danger {
+  width: 100%;
   background: var(--cm-danger);
+  pointer-events: auto;
 }
 .cm-toast--success {
   background: var(--cm-success);
 }
+/* Pílula: escura, frase curta, um ponto de cor na frente; sai sozinha (toast.tsx). Entra e sai só
+   com transform (mola rápida na entrada, suave na saída). */
+.cm-toast:not(.cm-toast--danger) {
+  display: inline-flex;
+  align-self: start;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  min-height: 34px;
+  /* Trava: a pílula nunca passa de 3 linhas, mesmo se o navegador tentar esticá-la. */
+  max-height: 64px;
+  overflow: hidden;
+  padding: 7px 14px 7px 11px;
+  border-radius: 999px;
+  background: var(--cm-text);
+  color: var(--cm-bg);
+  border: 0;
+  box-shadow:
+    0 8px 22px -10px rgb(0 0 0 / 0.4),
+    0 0 0 1px color-mix(in oklab, var(--cm-text) 8%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cm-toast:not(.cm-toast--danger)[data-leaving] {
+  animation: cm-toast-out 200ms var(--cm-spring-smooth) both;
+}
+.cm-toast:not(.cm-toast--danger)::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cm-brand-400, var(--cm-brand-500));
+}
+.cm-toast--success::before {
+  background: var(--cm-success);
+}
 
 @media (max-width: 640px) {
-  /* Celular: pílula discreta no topo, sem cobrir a barra de abas nem o carrinho. */
+  /* Celular: pílula de 44 px (redesenho de 30/11), sem cobrir a barra de abas nem o carrinho. */
   .cm-toasts {
     top: calc(env(safe-area-inset-top) + 8px);
-    bottom: auto;
-    left: var(--cm-space-4);
-    right: auto;
-    /* Medidas explícitas: no Safari do iPhone a pilha (popover na camada de cima) ficava com a
-       altura da tela e a pílula esticava junto, virando uma mancha cobrindo metade da tela. */
-    width: calc(100vw - 2 * var(--cm-space-4));
-    height: auto;
-    max-height: 50vh;
-    justify-items: center;
-    pointer-events: none;
   }
   .cm-toast:not(.cm-toast--danger) {
-    display: inline-flex;
-    align-self: start;
-    height: auto;
-    /* Trava: a pílula nunca passa de 3 linhas, mesmo se o navegador tentar esticá-la. */
-    /* Redesenho de 30/11: pílula escura de 44 px, frase curta, sai sozinha em 2,6 s (toast.tsx).
-       Entra e sai só com transform (300 ms mola rápida; 200 ms suave na saída). */
     min-height: 44px;
-    max-height: 64px;
-    overflow: hidden;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
     max-width: 100%;
     padding: 10px 16px 10px 12px;
     border-radius: 22px;
-    background: var(--cm-text);
-    color: var(--cm-bg);
-    border: 0;
     box-shadow: var(--cm-shadow-lg);
     font-size: 14px;
-    font-weight: 600;
-    line-height: 1.3;
-    animation: cm-toast-in var(--cm-spring-snappy-dur) var(--cm-spring-snappy) both;
-  }
-  .cm-toast:not(.cm-toast--danger)[data-leaving] {
-    animation: cm-toast-out 200ms var(--cm-spring-smooth) both;
   }
   .cm-toast:not(.cm-toast--danger)::before {
-    content: '';
-    flex: none;
     width: 8px;
     height: 8px;
-    border-radius: 50%;
-    background: var(--cm-brand-400, var(--cm-brand-500));
-  }
-  .cm-toast--success::before {
-    background: var(--cm-success);
-  }
-  .cm-toast--danger {
-    min-width: 0;
-    width: 100%;
-    max-width: 420px;
-    pointer-events: auto;
   }
 }
 @keyframes cm-toast-in {

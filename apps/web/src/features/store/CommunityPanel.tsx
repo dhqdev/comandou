@@ -12,6 +12,7 @@ import {
   Plus,
   Send,
   Star,
+  Trash2,
   X,
 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
@@ -29,6 +30,7 @@ import {
 import { api } from '../../lib/api';
 import { sizedMedia } from '../../lib/media';
 import { useLiveData } from '../../lib/realtime';
+import { StorePostModal } from './StorePost';
 import './community-admin.css';
 
 /** Ajustes da comunidade (a API devolve também o que muda o efeito deles). */
@@ -59,13 +61,13 @@ interface StaffPost {
   ordered: boolean;
   pinned: boolean;
   hidden: boolean;
-  author: { handle: string; name: string };
+  author: { handle: string; name: string; store?: boolean };
   media: { imageUrl: string; videoUrl: string | null }[];
   items: { id: string; name: string }[];
   likes: number;
   comments: number;
-  customerId: string;
-  customerName: string;
+  customerId: string | null;
+  customerName: string | null;
   blocked: boolean;
   reports: number;
   reasons: string[];
@@ -399,8 +401,19 @@ function PostRow({
         </span>
         <span className="cya-post__body">
           <span className="cya-post__who">
-            <strong>{p.customerName}</strong>
-            <span>@{p.author.handle}</span>
+            {p.author.store ? (
+              <>
+                <strong>{p.author.name}</strong>
+                <span className="cya-flag" data-tone="brand">
+                  Post da loja
+                </span>
+              </>
+            ) : (
+              <>
+                <strong>{p.customerName}</strong>
+                <span>@{p.author.handle}</span>
+              </>
+            )}
             <time dateTime={p.createdAt}>· {postAge(p.createdAt)}</time>
           </span>
           {p.caption && <span className="cya-post__caption">{p.caption}</span>}
@@ -509,7 +522,12 @@ function PostDetail({
   };
   const p = d?.post;
   return (
-    <Modal open={!!id} title="Post do cliente" size="lg" onClose={onClose}>
+    <Modal
+      open={!!id}
+      title={p?.author.store ? 'Post da loja' : 'Post do cliente'}
+      size="lg"
+      onClose={onClose}
+    >
       {!d || !p ? (
         <Skeleton variant="detail" />
       ) : (
@@ -532,7 +550,13 @@ function PostDetail({
           </div>
           <div className="cya-detail__side">
             <p className="cya-detail__who">
-              <strong>@{p.author.handle}</strong> · {p.author.name}
+              {p.author.store ? (
+                <strong>{p.author.name}</strong>
+              ) : (
+                <>
+                  <strong>@{p.author.handle}</strong> · {p.author.name}
+                </>
+              )}
             </p>
             {p.caption && <p className="cya-detail__caption">{p.caption}</p>}
             {(p.liked.length > 0 || p.disliked.length > 0) && (
@@ -623,25 +647,51 @@ function PostDetail({
                 Responder
               </Button>
             </form>
-            <div className="cya-detail__row cya-detail__danger">
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<Ban size={15} />}
-                disabled={busy}
-                onClick={() =>
-                  void act(
-                    `/community/profiles/${p.customerId}/block`,
-                    { blocked: !p.blocked },
-                    p.blocked
-                      ? 'Cliente liberado na comunidade'
-                      : 'Cliente pausado: os posts dele saíram do cardápio',
-                  )
-                }
-              >
-                {p.blocked ? 'Liberar o cliente' : 'Pausar o cliente na comunidade'}
-              </Button>
-            </div>
+            {p.author.store ? (
+              <div className="cya-detail__row cya-detail__danger">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Trash2 size={15} />}
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await api(`/community/posts/${p.id}`, { method: 'DELETE' });
+                      toast('Post da loja apagado', 'success');
+                      onChanged();
+                      onClose();
+                    } catch (e) {
+                      toast((e as Error).message, 'danger');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Apagar o post
+                </Button>
+              </div>
+            ) : (
+              <div className="cya-detail__row cya-detail__danger">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Ban size={15} />}
+                  disabled={busy}
+                  onClick={() =>
+                    void act(
+                      `/community/profiles/${p.customerId}/block`,
+                      { blocked: !p.blocked },
+                      p.blocked
+                        ? 'Cliente liberado na comunidade'
+                        : 'Cliente pausado: os posts dele saíram do cardápio',
+                    )
+                  }
+                >
+                  {p.blocked ? 'Liberar o cliente' : 'Pausar o cliente na comunidade'}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -658,6 +708,7 @@ function PostsTab() {
     counts: Record<Filter, number>;
   } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [composing, setComposing] = useState(false);
   const load = useCallback(() => {
     api<typeof data>(`/community/posts?filter=${filter}`).then(setData, () => setData(null));
   }, [filter]);
@@ -683,6 +734,21 @@ function PostsTab() {
   const c = data?.counts;
   return (
     <div className="os-stack">
+      {/* A loja também posta (0.306): aparece no feed do Início com a logo e o nome dela. */}
+      <Card
+        title="Publicar como a loja"
+        actions={
+          <Button icon={<Plus size={16} />} onClick={() => setComposing(true)}>
+            Novo post
+          </Button>
+        }
+      >
+        <p className="cm-hint">
+          O Início do cardápio é o feed: os posts dos clientes e os da loja. Poste um prato novo, a
+          promoção do dia ou os bastidores; marque os itens e o cliente pede direto do post.
+        </p>
+      </Card>
+      <StorePostModal open={composing} onClose={() => setComposing(false)} onDone={load} />
       <Card>
         <Segmented
           label="Quais posts"

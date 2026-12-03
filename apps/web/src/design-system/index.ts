@@ -22,6 +22,8 @@ export * from './fix-guide';
 export * from './help-tip';
 export * from './pull-refresh';
 export * from './modal-scroll-lock';
+export * from './sheet-drag';
+export * from './no-zoom';
 export * from './date-picker';
 export * from './save-note';
 export * from './devices';

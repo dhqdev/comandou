@@ -46,6 +46,8 @@ export interface Author {
   name: string;
   avatar: string;
   mine: boolean;
+  /** Post da própria loja (0.306): o cardápio mostra a logo e o nome da loja, sem perfil. */
+  store: boolean;
 }
 
 export interface PostMedia {
@@ -87,7 +89,8 @@ interface PostRow {
   ordered: boolean;
   pinned: boolean;
   hidden: boolean;
-  authorId: string;
+  authorId: string | null;
+  byStore: boolean;
   handle: string;
   displayName: string;
   avatar: string | null;
@@ -109,7 +112,10 @@ interface PostRow {
 const POST_COLS = (me: string) => `p.id, p.created_at AS "createdAt", p.caption, p.rating,
   p.liked, p.disliked, p.channel, p.order_id IS NOT NULL AS ordered,
   p.pinned_at IS NOT NULL AS pinned, p.hidden_at IS NOT NULL AS hidden,
-  p.customer_id AS "authorId", pr.handle, pr.display_name AS "displayName", c.avatar,
+  p.customer_id AS "authorId", p.staff_user_id IS NOT NULL AS "byStore",
+  COALESCE(pr.handle, '') AS handle,
+  COALESCE(pr.display_name, (SELECT t.name FROM tenants t WHERE t.id = p.tenant_id), 'Loja')
+    AS "displayName", c.avatar,
   (SELECT count(*)::int FROM community_likes l WHERE l.post_id = p.id) AS likes,
   (SELECT count(*)::int FROM community_comments cm
     WHERE cm.post_id = p.id AND cm.hidden_at IS NULL) AS comments,
@@ -122,9 +128,10 @@ const POST_COLS = (me: string) => `p.id, p.created_at AS "createdAt", p.caption,
               FROM community_post_items i JOIN products x ON x.id = i.product_id
              WHERE i.post_id = p.id AND x.active), '[]') AS items`;
 
+/** Post de cliente traz o perfil e a conta; o da loja (0.306) vem sem os dois. */
 const POST_FROM = `FROM community_posts p
-  JOIN community_profiles pr ON pr.customer_id = p.customer_id
-  JOIN customers c ON c.id = p.customer_id`;
+  LEFT JOIN community_profiles pr ON pr.customer_id = p.customer_id
+  LEFT JOIN customers c ON c.id = p.customer_id`;
 /** Post que o cardápio mostra: não escondido e de autor não bloqueado. */
 const VISIBLE = `p.hidden_at IS NULL AND pr.blocked_at IS NULL`;
 
@@ -149,8 +156,9 @@ function present(r: PostRow, me: string | null): PublicPost {
     author: {
       handle: r.handle,
       name: r.displayName,
-      avatar: avatarOf(r.authorId, r.avatar),
+      avatar: r.authorId ? avatarOf(r.authorId, r.avatar) : '',
       mine: !!me && me === r.authorId,
+      store: r.byStore,
     },
     media: r.media.map((m) => ({
       imageUrl: mediaUrl(m.imageId)!,
@@ -413,8 +421,8 @@ export class CommunityService {
         const posts = await this.postsIn(
           tx,
           meId,
-          `${VISIBLE} AND p.customer_id IN (SELECT followee_id FROM community_follows
-             WHERE follower_id = $1)
+          `${VISIBLE} AND (p.staff_user_id IS NOT NULL OR p.customer_id IN (
+             SELECT followee_id FROM community_follows WHERE follower_id = $1))
            ${c ? `AND (p.created_at, p.id) < ($2::timestamptz, $3::uuid)` : ''}`,
           c ? [c.at, c.id] : [],
         );
@@ -594,7 +602,7 @@ export class CommunityService {
                          WHERE f.follower_id = $1::uuid AND f.followee_id = p.customer_id) AS following
            ${POST_FROM}
           WHERE ${VISIBLE} AND p.created_at > now() - interval '30 days'
-            AND p.customer_id IS DISTINCT FROM $1::uuid
+            AND p.customer_id IS NOT NULL AND p.customer_id IS DISTINCT FROM $1::uuid
           GROUP BY p.customer_id, pr.handle, pr.display_name, c.avatar
           ORDER BY posts DESC LIMIT 3`,
         [me?.id ?? null],
@@ -1530,7 +1538,7 @@ export class CommunityService {
       }[filter];
       const rows = await q<
         PostRow & {
-          customerName: string;
+          customerName: string | null;
           reports: number;
           blocked: boolean;
           reasons: string[] | null;
@@ -1573,11 +1581,140 @@ export class CommunityService {
     });
   }
 
+  /**
+   * Post da loja (0.306, pedido do David): alguém da equipe publica pelo painel com a foto ou o
+   * vídeo enviados pela loja (Loja online › Comunidade › Publicar como a loja). Aparece no feed
+   * do Início com a logo e o nome da loja; pode já entrar destacado no topo.
+   */
+  async createStorePost(
+    tenantId: string,
+    userId: string,
+    ip: string | undefined,
+    input: {
+      caption?: string | null;
+      productIds: string[];
+      media: { imageId: string; videoId?: string | null; width?: number; height?: number }[];
+      pin?: boolean;
+    },
+  ) {
+    const out = await this.db.withTenant({ tenantId, userId }, async (tx) => {
+      const caption = input.caption?.trim() || null;
+      const imageIds = input.media.map((m) => m.imageId);
+      const videoIds = input.media.map((m) => m.videoId).filter((x): x is string => !!x);
+      if (new Set(imageIds).size !== imageIds.length)
+        throw new UnprocessableEntityException('Foto repetida no post');
+      // Fotos e vídeos da loja (enviados pelo painel), ainda sem post.
+      const imgs = await q<{ id: string; width: number | null; height: number | null }>(
+        tx,
+        `SELECT id, width, height FROM media m WHERE m.id = ANY($1::uuid[]) AND m.customer_id IS NULL
+           AND NOT EXISTS (SELECT 1 FROM community_post_media x WHERE x.image_id = m.id)`,
+        [imageIds],
+      );
+      if (imgs.length !== imageIds.length)
+        throw new UnprocessableEntityException('Envie as fotos de novo');
+      const vids = videoIds.length
+        ? await q<{ id: string; durationMs: number | null }>(
+            tx,
+            `SELECT id, duration_ms AS "durationMs" FROM store_videos v
+              WHERE v.id = ANY($1::uuid[]) AND v.customer_id IS NULL`,
+            [videoIds],
+          )
+        : [];
+      if (vids.length !== new Set(videoIds).size || new Set(videoIds).size !== videoIds.length)
+        throw new UnprocessableEntityException('Envie o vídeo de novo');
+      const productIds = [...new Set(input.productIds)].slice(0, COMMUNITY_LIMITS.items);
+      if (productIds.length) {
+        const ok = await one<{ n: number }>(
+          tx,
+          `SELECT count(*)::int AS n FROM products WHERE id = ANY($1::uuid[]) AND active`,
+          [productIds],
+        );
+        if (ok!.n !== productIds.length)
+          throw new UnprocessableEntityException('Um dos itens marcados saiu do cardápio');
+      }
+      const post = await one<{ id: string }>(
+        tx,
+        `INSERT INTO community_posts (tenant_id, staff_user_id, caption, pinned_at)
+         VALUES ($1, $2, $3, CASE WHEN $4::boolean THEN now() END) RETURNING id`,
+        [tenantId, userId, caption, !!input.pin],
+      );
+      const dims = new Map(imgs.map((i) => [i.id, i]));
+      const dur = new Map(vids.map((v) => [v.id, v.durationMs]));
+      for (const [pos, m] of input.media.entries()) {
+        const d = dims.get(m.imageId)!;
+        await q(
+          tx,
+          `INSERT INTO community_post_media (tenant_id, post_id, pos, image_id, video_id, width,
+              height, duration_ms)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+          [
+            tenantId,
+            post!.id,
+            pos,
+            m.imageId,
+            m.videoId ?? null,
+            d.width ?? m.width ?? null,
+            d.height ?? m.height ?? null,
+            m.videoId ? (dur.get(m.videoId) ?? null) : null,
+          ],
+        );
+      }
+      for (const pid of productIds)
+        await q(
+          tx,
+          `INSERT INTO community_post_items (tenant_id, post_id, product_id) VALUES ($1,$2,$3)`,
+          [tenantId, post!.id, pid],
+        );
+      // No máximo 3 no topo: o mais antigo sai.
+      if (input.pin)
+        await q(
+          tx,
+          `UPDATE community_posts SET pinned_at = NULL WHERE pinned_at IS NOT NULL AND id NOT IN (
+           SELECT id FROM community_posts WHERE pinned_at IS NOT NULL ORDER BY pinned_at DESC LIMIT 3)`,
+        );
+      await this.audit.record(tx, {
+        tenantId,
+        actorUserId: userId,
+        action: 'community.store_post',
+        entity: 'community_post',
+        entityId: post!.id,
+        data: { media: input.media.length, items: productIds.length, pinned: !!input.pin },
+        ip,
+      });
+      const [full] = await this.postsIn(tx, null, `p.id = $2`, [post!.id]);
+      return { post: full! };
+    });
+    this.realtime.publish(tenantId, { type: 'data.changed', area: 'community' });
+    return out;
+  }
+
+  /** Apaga um post da loja (o de cliente a equipe só esconde). */
+  async deleteStorePost(tenantId: string, userId: string, ip: string | undefined, id: string) {
+    await this.staffTx(tenantId, userId, ip, 'community.store_post_deleted', id, {}, async (tx) => {
+      const r = await one(
+        tx,
+        `DELETE FROM community_posts WHERE id = $1 AND staff_user_id IS NOT NULL RETURNING id`,
+        [id],
+      );
+      if (!r) throw new NotFoundException('Só dá para apagar os posts da loja');
+    });
+    this.realtime.publish(tenantId, { type: 'data.changed', area: 'community' });
+    return { ok: true };
+  }
+
   /** Um post com todos os comentários (os escondidos também, marcados) para a equipe. */
   async staffPost(tenantId: string, id: string) {
     return this.db.withTenant({ tenantId }, async (tx) => {
       const [p] = await this.postsIn(tx, null, `p.id = $2`, [id]);
       if (!p) throw new NotFoundException('Post não encontrado');
+      // Quem postou (para pausar o cliente) e se ele está pausado; o post da loja vem sem.
+      const who = await one<{ customerId: string | null; blocked: boolean }>(
+        tx,
+        `SELECT p.customer_id AS "customerId", pr.blocked_at IS NOT NULL AS blocked
+           FROM community_posts p LEFT JOIN community_profiles pr ON pr.customer_id = p.customer_id
+          WHERE p.id = $1`,
+        [id],
+      );
       const comments = await q<{
         id: string;
         parentId: string | null;
@@ -1607,7 +1744,7 @@ export class CommunityService {
         [id],
       );
       return {
-        post: p,
+        post: { ...p, customerId: who?.customerId ?? null, blocked: !!who?.blocked },
         comments: comments.map((x) => ({ ...x, createdAt: new Date(x.createdAt).toISOString() })),
         reports: reports.map((r) => ({ ...r, at: new Date(r.at).toISOString() })),
       };

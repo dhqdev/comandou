@@ -1,22 +1,40 @@
-/* Sininho de novidades na barra de cima. */
+/* Sininho de novidades na barra de cima. O botão é redondo: sem o corte do botão de tema
+   (overflow), senão o número das novidades saía cortado na borda (pedido do David, 02/12). */
+.news-bell {
+  overflow: visible;
+}
 .news-bell[data-unread] {
   color: var(--cm-brand-600);
 }
 .news-bell__count {
   position: absolute;
-  top: 3px;
-  right: 2px;
-  min-width: 16px;
-  height: 16px;
+  top: 1px;
+  right: 0;
+  min-width: 17px;
+  height: 17px;
   padding: 0 4px;
   border-radius: 999px;
   background: var(--cm-brand-600);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
-  line-height: 16px;
+  line-height: 17px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
+  /* Anel da cor do fundo: o número se destaca do sino sem parecer colado nele. */
+  box-shadow: 0 0 0 2px var(--cm-bg);
   pointer-events: none;
+  animation: news-bell-pop 0.32s var(--cm-spring-snappy, ease-out) both;
+}
+@keyframes news-bell-pop {
+  from {
+    transform: scale(0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-bell__count {
+    animation: none;
+  }
 }
 
 .news-bell__list {

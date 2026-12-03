@@ -46,6 +46,12 @@ export function setBarColor(mode: 'frame' | 'page') {
   barMode = mode;
   paintBar();
 }
+/** Celular: a moldura da equipe pinta o topo com a cor da página (app-frame.css). */
+const phoneBar =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(max-width: 640px)')
+    : null;
+phoneBar?.addEventListener?.('change', () => paintBar());
 function paintBar(theme: Theme = currentTheme()) {
   let meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (!meta) {
@@ -53,7 +59,9 @@ function paintBar(theme: Theme = currentTheme()) {
     meta.name = 'theme-color';
     document.head.appendChild(meta);
   }
-  const page = barMode === 'page';
+  // No celular o topo da equipe também é da cor da página: o relógio e a Dynamic Island ficam
+  // na mesma cor do resto da tela, sem faixa branca em cima.
+  const page = barMode === 'page' || !!phoneBar?.matches;
   const color =
     getComputedStyle(document.documentElement)
       .getPropertyValue(page ? '--cm-bg' : '--cm-frame')

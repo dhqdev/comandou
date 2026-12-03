@@ -102,6 +102,10 @@ const phoneCodeHash = (tenantId: string, phone: string, code: string) =>
   hashToken(`phone:${tenantId}:${phone}:${code}`);
 /** Código pedido sem o WhatsApp da loja poder mandar: a conta nasce sem o telefone confirmado. */
 export const PHONE_CODE_REQUIRED = 'phone_code_required';
+/** Entrar com o código: o número ainda não tem conta e falta o nome para criar (0.306). */
+export const NAME_REQUIRED = 'name_required';
+/** Códigos de entrada por telefone por hora (o de cadastro e o de entrar somam juntos). */
+const LOGIN_CODES_PER_HOUR = 5;
 
 /** Texto livre vindo do cliente vira padrão ILIKE seguro. */
 const likeOf = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -181,6 +185,164 @@ export class CustomersService {
         'Não conseguimos mandar o código agora. Tente de novo em alguns minutos.',
       );
     return { channel: 'whatsapp' as const, expiresInMinutes: RESET_TTL_MIN };
+  }
+
+  // ------------------------------------------------------------ entrar com o código (0.306)
+  /**
+   * Como o cliente entra (pedido do David, 02/12): com o WhatsApp do restaurante conectado, só o
+   * celular, e o código chega no WhatsApp; senão (ou se o envio falhar), telefone e senha.
+   */
+  async loginOptions(tenantId: string) {
+    return { code: await this.messaging.codeReady(tenantId).catch(() => false) };
+  }
+
+  /**
+   * Entrar, passo 1: código de 6 números no WhatsApp do celular digitado. A resposta é a mesma
+   * exista a conta ou não (ninguém descobre quem é cliente); quem não tem conta cria no passo 2.
+   */
+  async requestLoginCode(tenantId: string, tenantName: string, phoneRaw: string, ip?: string) {
+    const phone = normalizePhone(phoneRaw);
+    if (!phoneOk(phone)) throw new UnprocessableEntityException('Telefone inválido');
+    const code = await this.db.withTenant({ tenantId }, async (tx) => {
+      if (!(await this.messaging.canSendCode(tx))) return null;
+      const s = await one<{ enabled: boolean }>(
+        tx,
+        `SELECT accounts_enabled AS enabled FROM tenant_store_settings`,
+      );
+      if (s && !s.enabled) throw new ForbiddenException('Este restaurante não usa contas');
+      const recent = await one<{ n: number }>(
+        tx,
+        `SELECT count(*)::int AS n FROM customer_phone_codes
+          WHERE phone = $1 AND created_at > now() - interval '1 hour'`,
+        [phone],
+      );
+      if ((recent?.n ?? 0) >= LOGIN_CODES_PER_HOUR)
+        throw new ThrottlerException(
+          'Você já pediu vários códigos. Use o último que chegou ou aguarde uma hora.',
+        );
+      const c = String(randomInt(0, 1_000_000)).padStart(6, '0');
+      await q(
+        tx,
+        `UPDATE customer_phone_codes SET used_at = now() WHERE phone = $1 AND used_at IS NULL`,
+        [phone],
+      );
+      await q(
+        tx,
+        `INSERT INTO customer_phone_codes (tenant_id, phone, code_hash, expires_at)
+         VALUES ($1, $2, $3, now() + make_interval(mins => $4))`,
+        [tenantId, phone, phoneCodeHash(tenantId, phone, c), RESET_TTL_MIN],
+      );
+      await this.audit.record(tx, {
+        tenantId,
+        action: 'customer.login_code_requested',
+        entity: 'customer',
+        data: { phone: `…${phone.slice(-4)}` },
+        ip,
+      });
+      return c;
+    });
+    if (!code) return { channel: 'none' as const };
+    const sent = await this.messaging.sendCode(tenantId, phone, code, tenantName, 'login');
+    if (!sent)
+      throw new ServiceUnavailableException(
+        'Não conseguimos mandar o código pelo WhatsApp agora. Entre com a sua senha.',
+      );
+    return { channel: 'whatsapp' as const, expiresInMinutes: RESET_TTL_MIN };
+  }
+
+  /**
+   * Entrar, passo 2: o código confere e a pessoa entra na conta do número. Sem conta ainda, pede
+   * o nome (422 `name_required`, sem gastar o código: só quem tem o código vê esse pedido) e cria
+   * a conta já com o celular confirmado. A conta nova não tem senha (dá para criar em Conta).
+   */
+  async loginWithCode(
+    tenantId: string,
+    input: { phone: string; code: string; name?: string },
+    meta: { ip?: string; userAgent?: string },
+  ) {
+    const phone = normalizePhone(input.phone);
+    const code = input.code.replace(/\D/g, '');
+    const invalid = () => new UnauthorizedException('Código inválido ou vencido. Peça um novo.');
+    if (!phoneOk(phone)) throw invalid();
+    const unusable = await hashPassword(randomBytes(24).toString('base64url'));
+    const r = await this.db.withTenant({ tenantId }, async (tx) => {
+      const pc = await one<{ id: string; code_hash: Buffer; attempts: number }>(
+        tx,
+        `SELECT id, code_hash, attempts FROM customer_phone_codes
+          WHERE phone = $1 AND used_at IS NULL AND expires_at > now()
+          ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+        [phone],
+      );
+      if (!pc || pc.attempts >= RESET_MAX_ATTEMPTS) return { bad: true as const };
+      if (code.length !== 6 || !phoneCodeHash(tenantId, phone, code).equals(pc.code_hash)) {
+        await q(tx, `UPDATE customer_phone_codes SET attempts = attempts + 1 WHERE id = $1`, [
+          pc.id,
+        ]);
+        return { bad: true as const };
+      }
+      const found = await one<{ id: string; blocked: boolean }>(
+        tx,
+        `SELECT id, blocked_at IS NOT NULL AS blocked FROM customers WHERE phone = $1`,
+        [phone],
+      );
+      if (found?.blocked)
+        throw new ForbiddenException('Esta conta está bloqueada. Fale com o restaurante.');
+      const name = input.name?.trim();
+      if (!found && !name) return { needName: true as const };
+      await q(tx, `UPDATE customer_phone_codes SET used_at = now() WHERE id = $1`, [pc.id]);
+      let id = found?.id;
+      if (!id) {
+        const s = await one<{ enabled: boolean }>(
+          tx,
+          `SELECT accounts_enabled AS enabled FROM tenant_store_settings`,
+        );
+        if (s && !s.enabled) throw new ForbiddenException('Este restaurante não usa contas');
+        const c = await one<{ id: string }>(
+          tx,
+          `INSERT INTO customers (tenant_id, name, phone, password_hash, last_login_at, phone_verified_at)
+           VALUES ($1, $2, $3, $4, now(), now()) RETURNING id`,
+          [tenantId, name!.slice(0, 80), phone, unusable],
+        );
+        id = c!.id;
+        await this.audit.record(tx, {
+          tenantId,
+          action: 'customer.signup',
+          entity: 'customer',
+          entityId: id,
+          data: { phoneVerified: true, via: 'whatsapp_code' },
+          ip: meta.ip,
+        });
+      } else {
+        await q(
+          tx,
+          `UPDATE customers SET last_login_at = now(),
+                  phone_verified_at = coalesce(phone_verified_at, now()) WHERE id = $1`,
+          [id],
+        );
+        await this.audit.record(tx, {
+          tenantId,
+          action: 'customer.login',
+          entity: 'customer',
+          entityId: id,
+          data: { via: 'whatsapp_code' },
+          ip: meta.ip,
+        });
+      }
+      const session = await this.newSession(tx, tenantId, id, meta.userAgent);
+      const customer = await one<Customer>(
+        tx,
+        `SELECT ${CUSTOMER_COLS} FROM customers WHERE id = $1`,
+        [id],
+      );
+      return { customer: customer!, session };
+    });
+    if ('bad' in r) throw invalid();
+    if ('needName' in r)
+      throw new UnprocessableEntityException({
+        message: 'Primeira vez por aqui? Diga o seu nome para criar a conta.',
+        code: NAME_REQUIRED,
+      });
+    return r;
   }
 
   /** Confere o código do cadastro (erro conta em transação própria, como no "esqueci a senha"). */

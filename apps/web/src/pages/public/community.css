@@ -2800,3 +2800,99 @@
     transform: none;
   }
 }
+
+/* ------------------------------------------------------------------ 0.306 (pedido do David, 02/12)
+ * Post da loja: a logo no lugar do avatar e o selo da loja. Bolinhas com anel nas cores da loja
+ * (cinza depois de vistas). Assistir: fecha encolhendo (X, Esc ou arrastando para baixo). */
+.cy-av--store {
+  background: var(--cm-surface);
+  box-shadow: 0 0 0 1px var(--cm-border);
+}
+.cy-av--store .ph {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  aspect-ratio: auto !important;
+}
+.cy-badge--store {
+  color: var(--cm-brand-600);
+}
+.cy-story {
+  width: 76px;
+}
+.cy-story__ring {
+  width: 72px;
+  height: 72px;
+  box-shadow: none;
+  background: conic-gradient(
+      from 210deg,
+      var(--cm-brand-500),
+      var(--cm-brand-700, var(--cm-brand-600)),
+      color-mix(in oklab, var(--cm-brand-500) 50%, #f59e0b),
+      var(--cm-brand-500)
+    )
+    border-box;
+  padding: 3px;
+}
+.cy-story__ring[data-seen] {
+  background: var(--cm-border-strong);
+  padding: 1.5px;
+  box-shadow: none;
+}
+/* Espaço branco entre o anel e a foto, como nos stories. */
+.cy-story__ring > :first-child {
+  box-shadow: 0 0 0 2.5px var(--sf-bg, var(--cm-bg));
+}
+.cy-story__photo,
+.cy-story__ring > .cy-av,
+.cy-story__plus-bg {
+  width: 100%;
+  height: 100%;
+}
+.cy-story__photo img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+.cy-story--me .cy-story__ring {
+  background: var(--cm-border-strong);
+  padding: 1.5px;
+}
+.cy-story__label {
+  max-width: 76px;
+  color: var(--cm-text);
+  font-weight: 500;
+}
+.cy-story:active .cy-story__ring {
+  transform: scale(0.9);
+  transition-duration: 80ms;
+}
+
+.cy-watch {
+  transform-origin: 50% 40%;
+  transition:
+    transform 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+    border-radius 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  overflow: hidden;
+}
+.cy-watch[data-dragging] {
+  transition: none;
+}
+.cy-watch[data-closing] {
+  animation: cy-watch-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+@keyframes cy-watch-out {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+    border-radius: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cy-watch,
+  .cy-watch[data-closing] {
+    transition: none;
+    animation: none;
+  }
+}

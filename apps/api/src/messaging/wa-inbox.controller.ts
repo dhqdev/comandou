@@ -185,6 +185,19 @@ export class WaInboxController {
     return this.inbox.message(ctxOf(t, u), id);
   }
 
+  /** A loja reage com um emoji (o mesmo de novo, ou vazio, tira). */
+  @Post('inbox/messages/:id/react')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 60 } })
+  react(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(z.object({ emoji: z.string().max(16) }))) b: { emoji: string },
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.inbox.react(ctxOf(t, u), id, b.emoji);
+  }
+
   @Post('inbox/chats/:id/read')
   @HttpCode(200)
   read(

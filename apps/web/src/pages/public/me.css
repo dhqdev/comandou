@@ -1,0 +1,349 @@
+/*
+ * Aba da conta com a comunidade (MeScreen.tsx, 0.306): o perfil no jeito do Instagram e o menu
+ * lateral com as peças do gkit. Prefixo `me-`.
+ */
+.me {
+  width: 100%;
+  max-width: 935px;
+  margin: 0 auto;
+  padding: 0 var(--sf-pad, 16px) 120px;
+}
+
+/* ---------------------------------------------------------------- topo */
+.me-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  margin: 0 calc(-1 * var(--sf-pad, 16px));
+  padding: env(safe-area-inset-top) 6px 0 var(--sf-pad, 16px);
+  background: color-mix(in oklab, var(--sf-bg, var(--cm-bg)) 92%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+}
+.me-top__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.me-top__tools {
+  display: flex;
+  gap: 2px;
+}
+.me-iconbtn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cm-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--cm-spring-snappy-dur, 0.3s) var(--cm-spring-snappy, ease-out);
+}
+.me-iconbtn:active {
+  transform: scale(0.88);
+  background: color-mix(in oklab, var(--cm-text) 8%, transparent);
+  transition-duration: 0.08s;
+}
+
+/* ---------------------------------------------------------------- cabeçalho do perfil */
+.me-head {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0 4px;
+}
+.me-head__row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+/* Anel nas cores da loja em volta da foto (como o de quem tem story). */
+.me-head__photo {
+  flex: none;
+  padding: 3px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 200deg,
+    var(--cm-brand-400, var(--cm-brand-500)),
+    var(--cm-brand-600),
+    color-mix(in oklab, var(--cm-brand-500) 55%, #f59e0b),
+    var(--cm-brand-400, var(--cm-brand-500))
+  );
+}
+.me-head__photo > * {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--sf-bg, var(--cm-bg));
+}
+.me-stats {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.me-stat {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  cursor: pointer;
+}
+span.me-stat,
+.me-stat:disabled {
+  cursor: default;
+}
+.me-stat:not(:disabled):active {
+  background: color-mix(in oklab, var(--cm-text) 6%, transparent);
+}
+.me-stat b {
+  font-size: 18px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.me-stat small {
+  color: var(--cm-text-muted);
+  font-size: 13px;
+}
+.me-name {
+  margin: 4px 0 0;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.me-bio {
+  margin: -4px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+.me-bio--soft {
+  color: var(--cm-text-muted);
+}
+.me-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+.me-btn {
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform var(--cm-spring-snappy-dur, 0.3s) var(--cm-spring-snappy, ease-out),
+    background-color 0.15s ease;
+}
+.me-btn:active {
+  transform: scale(0.97);
+  background: color-mix(in oklab, var(--cm-text) 12%, var(--cm-surface-sunken));
+  transition-duration: 0.08s;
+}
+.me-live {
+  margin-top: 14px;
+}
+
+/* ---------------------------------------------------------------- destaques */
+.me-shorts {
+  display: flex;
+  gap: 10px;
+  margin: 18px calc(-1 * var(--sf-pad, 16px)) 6px;
+  padding: 2px var(--sf-pad, 16px) 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.me-shorts::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- abas e grade */
+.me-tabs {
+  margin: 10px calc(-1 * var(--sf-pad, 16px)) 2px;
+}
+.me .cy-grid {
+  margin: 0 calc(-1 * var(--sf-pad, 16px));
+}
+.me-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px 24px 24px;
+  text-align: center;
+}
+.me-empty__ring {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--cm-text);
+  color: var(--cm-text);
+}
+.me-empty strong {
+  font-size: 20px;
+  font-weight: 750;
+}
+.me-empty > span:not(.me-empty__ring) {
+  max-width: 300px;
+  color: var(--cm-text-muted);
+  font-size: 14px;
+}
+.me-empty__btn {
+  margin-top: 6px;
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* Tablet e notebook: foto maior, números ao lado do nome, como no Instagram no computador. */
+.me[data-layout='tablet'],
+.me[data-layout='desktop'] {
+  padding-top: 8px;
+}
+.me:not([data-layout='phone']) .me-head__row {
+  gap: 48px;
+  padding: 8px 24px 0;
+}
+.me:not([data-layout='phone']) .me-stats {
+  max-width: 420px;
+}
+.me:not([data-layout='phone']) .me-btns {
+  max-width: 420px;
+  margin-left: 184px;
+}
+.me:not([data-layout='phone']) .me-name,
+.me:not([data-layout='phone']) .me-bio {
+  margin-left: 184px;
+}
+.me:not([data-layout='phone']) .me-top {
+  position: static;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.me:not([data-layout='phone']) .cy-grid {
+  margin: 0;
+  gap: 4px;
+}
+
+/* ---------------------------------------------------------------- menu lateral */
+.me-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(380px, 88vw);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 0 0 28px;
+  background: var(--sf-bg, var(--cm-bg));
+  color: var(--cm-text);
+  box-shadow: -18px 0 48px -24px rgb(0 0 0 / 0.35);
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.me-drawer[open] {
+  display: flex;
+  animation: me-drawer-in 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.me-drawer[data-closing] {
+  animation: me-drawer-out 0.21s cubic-bezier(0.4, 0, 1, 1) both;
+}
+.me-drawer[data-dragging] {
+  transition: none;
+}
+.me-drawer::backdrop {
+  background: rgb(10 10 12 / 42%);
+  animation: cm-fade 0.24s ease-out both;
+}
+.me-drawer[data-closing]::backdrop {
+  animation: me-fade-out 0.21s ease-in both;
+}
+@keyframes me-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes me-drawer-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes me-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.me-drawer__inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.me-drawer__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top)) 8px 12px 18px;
+}
+.me-drawer__who {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.me-drawer__who strong {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.me-drawer__who small {
+  color: var(--cm-text-muted);
+  font-size: 13px;
+}
+.me-drawer__groups {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: 4px 12px calc(28px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-drawer[open],
+  .me-drawer[data-closing],
+  .me-drawer::backdrop {
+    animation: none;
+  }
+}

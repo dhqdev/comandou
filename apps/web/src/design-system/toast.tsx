@@ -22,10 +22,8 @@ interface Toast {
   leaving?: boolean;
 }
 
-// No celular, confirmações viram uma pílula pequena no topo que some rápido;
-// erros continuam no formato cheio e ficam o tempo normal.
-const MOBILE = '(max-width: 640px)';
-const isMobile = () => typeof window !== 'undefined' && !!window.matchMedia?.(MOBILE).matches;
+// Confirmações viram uma pílula pequena no topo que some rápido (celular, tablet e computador,
+// 02/12); erros continuam no formato cheio e ficam o tempo normal.
 
 /** Navegador com "popover" (camada de cima): o aviso aparece por cima das janelas abertas. */
 const POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
@@ -53,11 +51,14 @@ const ToastCtx = createContext<(message: string, tone?: Tone) => void>(() => und
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const remove = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
-  // A pílula do celular sobe antes de sair (só transform); o resto sai na hora.
+  // A pílula sobe antes de sair (só transform); o aviso de erro sai na hora.
   const drop = useCallback(
     (id: number) => {
-      if (!isMobile()) return remove(id);
-      setToasts((t) => t.map((x) => (x.id === id ? { ...x, leaving: true } : x)));
+      setToasts((t) =>
+        t.some((x) => x.id === id && x.tone === 'danger')
+          ? t.filter((x) => x.id !== id)
+          : t.map((x) => (x.id === id ? { ...x, leaving: true } : x)),
+      );
       setTimeout(() => remove(id), 200);
     },
     [remove],
@@ -98,7 +99,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback(
     (message: string, tone: Tone = 'neutral') => {
       const id = Date.now() + Math.random();
-      const quiet = tone !== 'danger' && isMobile();
+      const quiet = tone !== 'danger';
       const plan = tone === 'danger' ? currentFixPlan(message) : null;
       // Uma pílula por vez: a nova substitui a anterior em vez de empilhar. O mesmo aviso
       // não se repete na pilha (tocar várias vezes em "Imprimir cozinha" mostra um só).

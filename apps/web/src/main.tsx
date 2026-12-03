@@ -7,7 +7,9 @@ import {
   cachedBranding,
   installDecimalEntry,
   installModalScrollLock,
+  installNoZoom,
   installPullToRefresh,
+  installSheetDrag,
   trackViewport,
 } from './design-system';
 import { isPlatformHost } from './platform/host';
@@ -46,6 +48,10 @@ installPullToRefresh();
 installDecimalEntry();
 // Janela ou folha aberta: arrastar dentro dela não rola a página de trás (iPhone).
 installModalScrollLock();
+// Folhas que sobem de baixo: arrastar para baixo fecha (todas, inclusive as do cardápio).
+installSheetDrag();
+// Celular: a tela não amplia (nem pinça, nem toque duplo, nem o zoom do iPhone no campo).
+installNoZoom();
 // Maquininha (Smart POS): botões maiores para o dedo, antes do primeiro desenho.
 applyPosMode();
 

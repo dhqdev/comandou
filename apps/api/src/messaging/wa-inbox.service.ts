@@ -563,6 +563,44 @@ export class WaInboxService implements OnModuleInit {
     return { chatId, message: present(m) };
   }
 
+  /**
+   * A loja reage a uma mensagem com um emoji (0.306, pedido do David: "responder usando os emojis
+   * nas mensagens"). Vai pelo WhatsApp conectado e fica na mensagem como a reação da loja; o
+   * mesmo emoji de novo (ou vazio) tira. Só mensagens que existem no WhatsApp (com wa_id).
+   */
+  async react(ctx: Ctx, messageId: string, emoji: string) {
+    const m = await this.db.withTenant(ctx, (tx) =>
+      one<{ chatId: string; jid: string; waId: string | null; direction: string; mine: string }>(
+        tx,
+        `SELECT m.chat_id AS "chatId", c.jid, m.wa_id AS "waId", m.direction,
+                COALESCE(m.reactions->>'store', '') AS mine
+           FROM wa_messages m JOIN wa_chats c ON c.id = m.chat_id
+          WHERE m.id = $1`,
+        [messageId],
+      ),
+    );
+    if (!m) throw new NotFoundException('Mensagem não encontrada');
+    if (!m.waId) throw new ConflictException('Esta mensagem não pode receber reação');
+    await this.target(ctx, m.chatId);
+    const next = emoji && emoji !== m.mine ? emoji : '';
+    const ok = await this.gateway
+      .react(ctx.tenantId, m.jid, m.waId, next, m.direction === 'out')
+      .catch(() => false);
+    if (!ok)
+      throw new ConflictException('O WhatsApp não confirmou a reação. Tente de novo em instantes.');
+    await this.db.withTenant(ctx, (tx) =>
+      q(
+        tx,
+        `UPDATE wa_messages SET reactions = CASE WHEN $2 = '' THEN reactions - 'store'
+                                ELSE reactions || jsonb_build_object('store', $2::text) END
+          WHERE id = $1`,
+        [messageId, next],
+      ),
+    );
+    this.notify(ctx.tenantId, m.chatId, messageId);
+    return { emoji: next };
+  }
+
   /** Abriu a conversa: zera o contador e marca como lida no celular do cliente (tiques azuis). */
   async read(ctx: Ctx, chatId: string) {
     const r = await this.db.withTenant(ctx, (tx) =>

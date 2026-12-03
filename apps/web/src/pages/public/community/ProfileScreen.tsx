@@ -10,7 +10,7 @@ import { back, go } from './motion';
 import { Avatar, FollowButton, PostTile, refreshMine, useMine, useNeedAccount } from './parts';
 
 /** Quem segue / quem é seguido, numa folha. */
-function FollowList({
+export function FollowList({
   handle,
   kind,
   onClose,
@@ -64,10 +64,13 @@ export function EditProfile({
   open,
   onClose,
   initial,
+  stay,
 }: {
   open: boolean;
   onClose(): void;
   initial: { handle: string; name: string; bio: string | null };
+  /** Na aba da conta (0.306): trocar o @ não leva para outra tela. */
+  stay?: boolean;
 }) {
   const toast = useToast();
   const navigate = useNavigate();
@@ -92,7 +95,8 @@ export function EditProfile({
       await refreshMine().catch(() => undefined);
       toast('Perfil salvo', 'success');
       onClose();
-      if (r.handle !== initial.handle) navigate(`/pedir/perfil/${r.handle}`, { replace: true });
+      if (r.handle !== initial.handle && !stay)
+        navigate(`/pedir/perfil/${r.handle}`, { replace: true });
     } catch (e) {
       toast(C.errorText(e), 'danger');
     } finally {

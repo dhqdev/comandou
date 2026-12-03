@@ -1181,14 +1181,17 @@ export class SessionManager {
     return { ok: true };
   }
 
-  /** Reação (emoji) numa mensagem recebida; emoji vazio tira a reação. */
-  async react(tenantId: string, jid: string, id: string, emoji: string) {
+  /**
+   * Reação (emoji) numa mensagem; emoji vazio tira a reação. `fromMe`: a mensagem é da própria
+   * loja (reagir à própria mensagem, como no WhatsApp).
+   */
+  async react(tenantId: string, jid: string, id: string, emoji: string, fromMe = false) {
     await this.run(
       tenantId,
       async (_s, sock) => {
         await withTimeout(
           sock.sendMessage(jid, {
-            react: { text: emoji, key: { remoteJid: jid, id, fromMe: false } },
+            react: { text: emoji, key: { remoteJid: jid, id, fromMe } },
           }),
           EXTRA_TIMEOUT_MS,
           'WhatsApp não confirmou a reação',

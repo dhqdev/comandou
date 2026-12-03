@@ -100,6 +100,12 @@ const birthday = z
   .nullable();
 
 const Login = z.object({ phone: z.string().trim().max(25), password: z.string().min(1).max(200) });
+/** Entrar com o código do WhatsApp (0.306); o nome só na primeira vez (cria a conta). */
+const CodeLogin = z.object({
+  phone: z.string().trim().max(25),
+  code: z.string().trim().max(12),
+  name: z.string().trim().max(80).optional(),
+});
 /** Token do link de entrada mandado pelo WhatsApp (randomBytes(24) em base64url). */
 const LinkLogin = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{24,64}$/) });
 const Profile = z
@@ -244,6 +250,49 @@ export class AccountController {
     const c = await this.customers.resolve(t.id, cookieOf(req, CUSTOMER_COOKIE));
     if (!c) return { customer: null, addresses: [] };
     return this.customers.account(t.id, c);
+  }
+
+  /**
+   * Como entrar (0.306): `code` = WhatsApp do restaurante conectado, entra só com o celular e o
+   * código; senão, telefone e senha.
+   */
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 60 } })
+  @Get('login-options')
+  loginOptions(@CurrentTenant() t: ResolvedTenant) {
+    return this.customers.loginOptions(t.id);
+  }
+
+  /** Entrar, passo 1: código de 6 números pelo WhatsApp da loja. */
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @Post('code')
+  @HttpCode(200)
+  loginCode(
+    @Body(new ZodPipe(Forgot)) b: z.infer<typeof Forgot>,
+    @CurrentTenant() t: ResolvedTenant,
+    @Req() req: Request,
+  ) {
+    return this.customers.requestLoginCode(t.id, t.name, b.phone, req.ip);
+  }
+
+  /** Entrar, passo 2: o código que chegou (e o nome, na primeira vez). */
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @Post('code/login')
+  @HttpCode(200)
+  async codeLogin(
+    @Body(new ZodPipe(CodeLogin)) b: z.infer<typeof CodeLogin>,
+    @CurrentTenant() t: ResolvedTenant,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const r = await this.customers.loginWithCode(t.id, b, {
+      ip: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+    this.setCookie(res, r.session);
+    return this.customers.account(t.id, r.customer);
   }
 
   /** Cadastro, passo 1: código pelo WhatsApp da loja para confirmar o celular. */

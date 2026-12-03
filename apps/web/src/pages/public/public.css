@@ -1377,3 +1377,116 @@
     transform: rotate(-5deg);
   }
 }
+
+/*
+ * Celular alto (0.306, pedido do David: "na aba de pedido melhore a posição para ocupar mais
+ * espaço e estar melhor espaçado"). No iPhone de tela alta a coluna compacta deixava um vão entre
+ * o resumo e os botões. Aqui o desenho, os textos e as etapas crescem, o resumo ocupa o espaço que
+ * sobra (até os botões) e as linhas de pagamento e endereço vão uma embaixo da outra.
+ */
+@media (max-width: 699px) and (min-height: 761px) {
+  .track {
+    gap: 14px;
+    padding: 12px 16px 8px;
+  }
+  .track__card {
+    padding: 18px;
+    border-radius: 22px;
+  }
+  .track__status {
+    gap: 20px;
+    padding: 20px 18px 18px;
+  }
+  .track__art {
+    width: clamp(100px, 15dvh, 150px);
+  }
+  .track__head .cm-hint {
+    font-size: var(--cm-text-sm);
+  }
+  .track__hero h1 {
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+  .track__hero p {
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+  .steps {
+    padding-top: 18px;
+  }
+  .step {
+    gap: 6px;
+  }
+  .step::before {
+    left: calc(50% + 18px);
+    right: calc(-50% + 18px);
+    top: 14px;
+    height: 3px;
+  }
+  .step__dot {
+    width: 30px;
+    height: 30px;
+  }
+  .step__dot svg {
+    width: 16px;
+    height: 16px;
+  }
+  .step__label {
+    font-size: 13px;
+  }
+  .step__time {
+    font-size: 12px;
+    min-height: 12px;
+  }
+  .track__sum {
+    flex: 1 1 auto;
+  }
+  .track h2 {
+    margin-bottom: 12px;
+    font-size: 17px;
+  }
+  .track__items {
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 15px;
+  }
+  .track__photo {
+    width: 44px;
+    border-radius: 12px;
+  }
+  .sum {
+    gap: 6px 12px;
+    font-size: 15px;
+  }
+  .track__points {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 16px;
+  }
+  .track__points-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .track__info {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .track__row {
+    gap: 10px;
+    font-size: 14px;
+  }
+  .track__row > svg {
+    width: 17px;
+    height: 17px;
+  }
+  .track__actions {
+    gap: 10px;
+    padding-bottom: 8px;
+  }
+  .track__actions > * {
+    min-height: 52px;
+    border-radius: 16px;
+    font-size: 15px;
+  }
+}

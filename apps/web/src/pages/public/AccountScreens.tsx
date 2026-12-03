@@ -1,5 +1,4 @@
 import {
-  Bell,
   CalendarDays,
   Camera,
   CreditCard,
@@ -40,7 +39,6 @@ import {
   ReactNode,
   Suspense,
   useEffect,
-  useMemo,
   useState,
 } from 'react';
 import { BIRTHDAY_MONTHS, scheduleText } from '@comandou/shared';
@@ -78,7 +76,6 @@ import {
   PAYMENT_OPTIONS,
   pendingInvite,
   SavedAddress,
-  seenNotices,
   STEP_LABEL,
 } from './store';
 import { Field, ScreenHeader, Switch } from './ui';
@@ -124,8 +121,303 @@ function useAfterLogin() {
   };
 }
 
-/** Entrar ou criar conta (telefone + senha). */
+/**
+ * Entrar só com o celular (0.306, pedido do David): com o WhatsApp do restaurante conectado, o
+ * cliente digita o número, recebe um código de 6 números no WhatsApp e entra (na primeira vez diz
+ * o nome e a conta nasce com o celular confirmado). Se o código não puder ir (WhatsApp da loja
+ * desconectado ou falha no envio), aparece o "Entrar com senha" de sempre.
+ */
 function AuthForms() {
+  const [opt, setOpt] = useState<{ code: boolean } | null>(null);
+  const [password, setPassword] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api<{ code: boolean }>('/store/account/login-options')
+      .then((o) => live && setOpt(o))
+      .catch(() => live && setOpt({ code: false }));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!opt)
+    return (
+      <div className="auth auth--wait" aria-busy="true">
+        <Skeleton />
+      </div>
+    );
+  if (opt.code && !password) return <CodeLogin onPassword={() => setPassword(true)} />;
+  return <PasswordForms />;
+}
+
+/** Os 6 números do código em caixinhas (um campo só por baixo, para colar e o iPhone preencher). */
+function CodeBoxes({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange(v: string): void;
+  disabled?: boolean;
+}) {
+  return (
+    <label className="otp" data-full={value.length === 6 || undefined}>
+      <span className="cm-sr-only">Código de 6 números</span>
+      <input
+        autoComplete="one-time-code"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        maxLength={6}
+        autoFocus
+        disabled={disabled}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+      />
+      <span className="otp__boxes" aria-hidden>
+        {Array.from({ length: 6 }, (_, i) => (
+          <i
+            key={i}
+            data-on={i === Math.min(value.length, 5) || undefined}
+            data-filled={i < value.length || undefined}
+          >
+            {value[i] ?? ''}
+          </i>
+        ))}
+      </span>
+    </label>
+  );
+}
+
+function CodeLogin({ onPassword }: { onPassword(): void }) {
+  const { menu, setAccount, customer, table } = useStore();
+  const navigate = useNavigate();
+  const after = useAfterLogin();
+  const toast = useToast();
+  const [step, setStep] = useState<'phone' | 'code' | 'name'>('phone');
+  const [phone, setPhone] = useState(customer.customerPhone);
+  const [code, setCode] = useState('');
+  const [name, setName] = useState(customer.customerName);
+  const [wait, setWait] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const { busy, error, run, setError } = useAsync();
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = window.setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [wait]);
+
+  async function send(e?: FormEvent) {
+    e?.preventDefault();
+    setError(null);
+    try {
+      const r = await api<{ channel: 'whatsapp' | 'none' }>('/store/account/code', {
+        method: 'POST',
+        json: { phone },
+      });
+      if (r.channel !== 'whatsapp') {
+        setFailed(true);
+        return;
+      }
+      setCode('');
+      setStep('code');
+      setWait(30);
+      toast('Mandamos o código no seu WhatsApp', 'success');
+    } catch (err) {
+      const a = err as ApiError;
+      // WhatsApp da loja fora do ar: entra com a senha.
+      if (a.status === 503) setFailed(true);
+      setError(a.status === 0 ? 'Sem conexão. Tente de novo.' : a.message);
+    }
+  }
+
+  async function enter(withName?: string) {
+    const acc = await run(async () => {
+      try {
+        return await api<AccountState>('/store/account/code/login', {
+          method: 'POST',
+          json: { phone, code, ...(withName ? { name: withName } : {}) },
+        });
+      } catch (err) {
+        const a = err as ApiError;
+        if ((a.body as { code?: string } | undefined)?.code === 'name_required') {
+          setStep('name');
+          return undefined;
+        }
+        throw err;
+      }
+    });
+    if (!acc?.customer) return;
+    setAccount(acc);
+    navigator.vibrate?.(10);
+    toast(
+      withName ? 'Conta criada!' : `Bem-vindo de volta, ${acc.customer.name.split(' ')[0]}!`,
+      'success',
+    );
+    after.done(() => {
+      if (window.history.state?.idx > 0) navigate(-1);
+    });
+  }
+
+  // Os 6 números chegaram (digitados, colados ou preenchidos pelo iPhone): entra sozinho.
+  useEffect(() => {
+    if (step === 'code' && code.length === 6 && !busy) void enter();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, step]);
+
+  const r = menu.restaurant;
+  const digits = phone.replace(/\D/g, '').length;
+  return (
+    <div className="auth auth--code">
+      <div className="auth__hero">
+        <span className="auth__logo">
+          <Photo src={r.logoUrl} alt={r.name} eager />
+        </span>
+        <h1>
+          {step === 'phone'
+            ? 'Entre com o seu celular'
+            : step === 'code'
+              ? 'Digite o código'
+              : 'Como podemos te chamar?'}
+        </h1>
+        <p>
+          {step === 'phone' ? (
+            after.back === 'checkout' ? (
+              'Entre para continuar o seu pedido.'
+            ) : table ? (
+              <>
+                e peça para a <strong>Mesa {table.label}</strong>
+              </>
+            ) : (
+              <>
+                Sem senha: mandamos um código no seu <strong>WhatsApp</strong>.
+              </>
+            )
+          ) : step === 'code' ? (
+            <>
+              Enviamos 6 números para o WhatsApp <strong>{phone}</strong>.
+            </>
+          ) : (
+            'É a sua primeira vez aqui. Falta só o seu nome.'
+          )}
+        </p>
+      </div>
+      <div className="auth__card">
+        {step === 'phone' && (
+          <form className="auth__form" onSubmit={send}>
+            <Field label="Celular (WhatsApp)">
+              <span className="auth__input">
+                <Smartphone size={18} aria-hidden />
+                <input
+                  autoComplete="tel"
+                  inputMode="tel"
+                  required
+                  autoFocus
+                  placeholder="(11) 98888-7777"
+                  value={phone}
+                  onChange={(e) => setPhone(maskPhone(e.target.value))}
+                />
+              </span>
+            </Field>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="cta auth__go auth__go--wa" disabled={busy || digits < 10}>
+              {busy ? (
+                <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
+              ) : (
+                <>
+                  <MessageCircle size={19} aria-hidden /> Receber código no WhatsApp
+                </>
+              )}
+            </button>
+            {failed && (
+              <p className="auth__forgot">
+                <button type="button" onClick={onPassword}>
+                  Entrar com senha
+                </button>
+              </p>
+            )}
+          </form>
+        )}
+        {step === 'code' && (
+          <div className="auth__form">
+            <CodeBoxes value={code} onChange={setCode} disabled={busy} />
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button
+              type="button"
+              className="cta auth__go"
+              disabled={busy || code.length !== 6}
+              onClick={() => void enter()}
+            >
+              {busy ? (
+                <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
+              ) : (
+                'Entrar'
+              )}
+            </button>
+            <p className="auth__forgot auth__resend">
+              <button type="button" disabled={busy || wait > 0} onClick={() => void send()}>
+                {wait > 0 ? `Mandar outro código em ${wait}s` : 'Mandar outro código'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('phone');
+                  setError(null);
+                }}
+              >
+                Trocar o número
+              </button>
+            </p>
+          </div>
+        )}
+        {step === 'name' && (
+          <form
+            className="auth__form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (name.trim()) void enter(name.trim());
+            }}
+          >
+            <Field label="Seu nome">
+              <input
+                autoComplete="name"
+                required
+                autoFocus
+                maxLength={80}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Field>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="cta auth__go" disabled={busy || !name.trim()}>
+              {busy ? (
+                <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
+              ) : (
+                'Criar minha conta'
+              )}
+            </button>
+          </form>
+        )}
+      </div>
+      <p className="auth__note">
+        <ShieldCheck size={15} aria-hidden /> O código vale por 15 minutos. Não passe para ninguém.
+      </p>
+    </div>
+  );
+}
+
+/** Entrar ou criar conta com telefone e senha (sem o código do WhatsApp). */
+function PasswordForms() {
   const { menu, setAccount, customer, rules, table } = useStore();
   const navigate = useNavigate();
   const after = useAfterLogin();
@@ -412,7 +704,7 @@ function AuthForms() {
 }
 
 /** Até três fotos sobrepostas no canto do bloco (último pedido, favoritos). */
-function PhotoStack({ photos }: { photos: (string | null | undefined)[] }) {
+export function PhotoStack({ photos }: { photos: (string | null | undefined)[] }) {
   const list = photos.filter((p): p is string => !!p).slice(0, 3);
   if (!list.length) return null;
   return (
@@ -528,14 +820,14 @@ function Row({
 
 /** Pedido em andamento há pouco (o mais recente): aparece no topo da conta. */
 const LIVE_MS = 12 * 3600_000;
-function liveOrder(orders: AccountOrder[] | null) {
+export function liveOrder(orders: AccountOrder[] | null) {
   const o = orders?.[0];
   if (!o || o.step === 'completed' || o.step === 'cancelled') return null;
   return Date.now() - new Date(o.createdAt).getTime() < LIVE_MS ? o : null;
 }
 
 /** Pedidos da conta, uma vez ao abrir a tela (sem repetir: a aba Pedidos é que acompanha). */
-function useAccountOrders(on: boolean) {
+export function useAccountOrders(on: boolean) {
   const [orders, setOrders] = useState<AccountOrder[] | null>(null);
   useEffect(() => {
     if (!on) return;
@@ -608,12 +900,6 @@ export function AccountScreen() {
   const reserveCfg = useReservationConfig();
   const reservations = useAccountReservations(!!me && rules.reservations);
   const nextReservation = nextAccountReservation(reservations);
-  // Avisos da loja que este aparelho ainda não abriu (número no quadrado Notificações).
-  const notices = menu.notices;
-  const unseen = useMemo(() => {
-    const seen = new Set(seenNotices());
-    return (notices ?? []).filter((id) => !seen.has(id)).length;
-  }, [notices]);
   const [invite] = useState(pendingInvite);
   if (!account)
     return (
@@ -695,16 +981,6 @@ export function AccountScreen() {
             hint="Posts, seguidores e salvos"
           />
         )}
-        <Tile
-          i={n++}
-          to="/pedir/conta/notificacoes"
-          icon={<Bell />}
-          label="Notificações"
-          hint={
-            unseen ? `${unseen} ${unseen === 1 ? 'aviso novo' : 'avisos novos'}` : 'Avisos da loja'
-          }
-          count={unseen}
-        />
         {/* Na mesa não há entrega: endereços ficam para o cardápio online. */}
         {me && rules.delivery && (
           <Tile

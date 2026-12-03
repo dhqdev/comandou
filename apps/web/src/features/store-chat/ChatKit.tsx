@@ -2,6 +2,7 @@ import {
   AlertCircle,
   ArrowDown,
   Camera,
+  Copy,
   Mic,
   Pencil,
   Trash2,
@@ -13,10 +14,12 @@ import {
   ImageOff,
   Paperclip,
   Play,
+  Plus,
   ReceiptText,
   RotateCw,
   SendHorizontal,
   Smile,
+  SmilePlus,
   Video,
   X,
   Zap,
@@ -27,6 +30,8 @@ import {
   DragEvent,
   Fragment,
   KeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
   ReactNode,
   TouchEvent,
   useCallback,
@@ -35,6 +40,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { runInfo, useFreshKeys } from '../chat/bubbles';
 import { glide, glideShift, topOf } from '../chat/glide';
 import { avatarColors } from '../chat/util';
@@ -236,6 +242,12 @@ export interface ThreadProps {
    * (pedido do David, 02/12: ele ficava por cima da última mensagem ao escrever).
    */
   jumpButton?: boolean;
+  /**
+   * Reagir com emoji (caixa do WhatsApp, 0.306): segurar a mensagem (ou o clique com o botão
+   * direito, ou o rostinho ao lado do balão no computador) abre a barra de emojis. O mesmo emoji
+   * de novo tira a reação.
+   */
+  onReact?(m: ChatMessage, emoji: string): void;
 }
 
 type Status = 'sending' | 'failed' | 'sent' | 'read';
@@ -281,8 +293,57 @@ function Thread({
   audioFace,
   keyOf = (m) => m.id,
   jumpButton = true,
+  onReact,
 }: ThreadProps) {
   const box = useRef<HTMLDivElement>(null);
+  // Mensagem segurada: a barra de emojis por cima dela (null = fechada).
+  const [focus, setFocus] = useState<{ key: string; m: ChatMessage; rect: DOMRect } | null>(null);
+  const hold = useRef<{ timer: number; x: number; y: number; el: HTMLElement } | null>(null);
+  const holdEnd = () => {
+    const h = hold.current;
+    if (!h) return;
+    window.clearTimeout(h.timer);
+    h.el.removeAttribute('data-pressing');
+    hold.current = null;
+  };
+  /** Abre a barra de emojis da mensagem (pelo toque longo, clique direito ou o rostinho). */
+  const openReact = (key: string, m: ChatMessage, el: HTMLElement) => {
+    if (!onReact || m.pending || m.sender === 'system') return;
+    holdEnd();
+    try {
+      navigator.vibrate?.(12);
+    } catch {
+      /* sem vibração */
+    }
+    setFocus({ key, m, rect: el.getBoundingClientRect() });
+  };
+  const pressProps = (key: string, m: ChatMessage) =>
+    onReact && !m.pending
+      ? {
+          onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+            if (e.pointerType === 'mouse' || e.button !== 0) return;
+            const el = e.currentTarget;
+            holdEnd();
+            el.setAttribute('data-pressing', '');
+            hold.current = {
+              el,
+              x: e.clientX,
+              y: e.clientY,
+              timer: window.setTimeout(() => openReact(key, m, el), 420),
+            };
+          },
+          onPointerMove: (e: ReactPointerEvent<HTMLDivElement>) => {
+            const h = hold.current;
+            if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) holdEnd();
+          },
+          onPointerUp: holdEnd,
+          onPointerCancel: holdEnd,
+          onContextMenu: (e: ReactMouseEvent<HTMLDivElement>) => {
+            e.preventDefault();
+            openReact(key, m, e.currentTarget);
+          },
+        }
+      : {};
   const inner = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   // Dia das mensagens no topo, só enquanto rola (como no WhatsApp): parado, ele não fica por
@@ -424,7 +485,14 @@ function Thread({
   for (const m of messages)
     if (m.sender !== 'system' && m.authorName) authors[m.sender].add(m.authorName);
   return (
-    <div className="scx-thread" ref={box} onScroll={onScroll} aria-live="polite">
+    <div
+      className="scx-thread"
+      ref={box}
+      onScroll={onScroll}
+      aria-live="polite"
+      data-react={onReact ? '' : undefined}
+      data-reacting={focus ? '' : undefined}
+    >
       <div className="scx-float" data-on={day.on || undefined} aria-hidden>
         <span className="scx-day">{day.label}</span>
       </div>
@@ -491,6 +559,8 @@ function Thread({
                   className="scx-bubble"
                   data-media={visual && !m.body ? 'solo' : visual ? 'caption' : undefined}
                   data-audio={(hasMedia && !visual) || undefined}
+                  data-focus={focus?.key === key || undefined}
+                  {...pressProps(key, m)}
                 >
                   {m.tag && run.first && <span className="scx-tag">{m.tag}</span>}
                   {showName && (
@@ -533,8 +603,24 @@ function Thread({
                     </p>
                   ) : null}
                   {meta}
+                  {onReact && !m.pending && (
+                    <button
+                      type="button"
+                      className="scx-react-btn"
+                      aria-label="Reagir com emoji"
+                      title="Reagir"
+                      onClick={(e) => {
+                        const b = e.currentTarget.parentElement;
+                        if (b) openReact(key, m, b);
+                      }}
+                    >
+                      <SmilePlus size={16} />
+                    </button>
+                  )}
                 </div>
-                {!!m.reactions?.length && <Reactions list={m.reactions} />}
+                {!!m.reactions?.length && (
+                  <Reactions key={m.reactions.map((r) => r.emoji).join('')} list={m.reactions} />
+                )}
                 {m.pending === 'failed' && (
                   <button type="button" className="scx-retry" onClick={() => onRetry?.(m)}>
                     <RotateCw size={13} /> Não foi. Tentar de novo
@@ -569,7 +655,131 @@ function Thread({
         </button>
       )}
       <MediaViewer item={viewer} onClose={() => setViewer(null)} />
+      {focus && onReact && (
+        <ReactBar
+          rect={focus.rect}
+          mine={focus.m.sender === side}
+          current={focus.m.reactions?.find((r) => r.mine)?.emoji ?? null}
+          text={focus.m.body}
+          onPick={(emoji) => {
+            const m = focus.m;
+            setFocus(null);
+            onReact(m, emoji);
+          }}
+          onClose={() => setFocus(null)}
+        />
+      )}
     </div>
+  );
+}
+
+/** Os emojis rápidos da barra (os do WhatsApp). */
+const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
+/**
+ * Barra de reação (0.306): a tela escurece, a mensagem segurada fica em destaque e a barra sobe
+ * em cima dela (embaixo, se não couber), com os emojis entrando um a um. O "+" abre todos os
+ * emojis. "Copiar" copia o texto. Tocar fora, Esc ou o voltar fecham.
+ */
+function ReactBar({
+  rect,
+  mine,
+  current,
+  text,
+  onPick,
+  onClose,
+}: {
+  rect: DOMRect;
+  mine: boolean;
+  current: string | null;
+  text: string;
+  onPick(emoji: string): void;
+  onClose(): void;
+}) {
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const vw = window.innerWidth;
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const barW = Math.min(vw - 16, 330);
+  const above = rect.top > 76;
+  const top = above ? rect.top - 62 : Math.min(rect.bottom + 10, vh - 64);
+  const left = mine
+    ? Math.max(8, Math.min(rect.right - barW, vw - barW - 8))
+    : Math.max(8, Math.min(rect.left, vw - barW - 8));
+  const copyTop = above ? rect.bottom + 10 : top + 62;
+  return createPortal(
+    <div className="scx-rlayer" role="presentation" onClick={onClose}>
+      <div
+        className="scx-rbar"
+        role="menu"
+        aria-label="Reagir com emoji"
+        style={{ top, left, width: barW, transformOrigin: mine ? '90% 100%' : '10% 100%' }}
+        data-below={!above || undefined}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {QUICK_REACTIONS.map((e, i) => (
+          <button
+            key={e}
+            type="button"
+            role="menuitem"
+            className="scx-rbar__emoji"
+            data-on={current === e || undefined}
+            style={{ '--i': i } as CSSProperties}
+            aria-label={current === e ? `Tirar a reação ${e}` : `Reagir com ${e}`}
+            onClick={() => onPick(e)}
+          >
+            {e}
+          </button>
+        ))}
+        <button
+          type="button"
+          role="menuitem"
+          className="scx-rbar__more"
+          style={{ '--i': QUICK_REACTIONS.length } as CSSProperties}
+          aria-label="Mais emojis"
+          aria-expanded={all}
+          onClick={() => setAll((v) => !v)}
+        >
+          <Plus size={18} />
+        </button>
+      </div>
+      {all && (
+        <div
+          className="scx-rbar__all"
+          style={{ top: above ? Math.max(8, top - 300) : top + 62, left, width: barW }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <EmojiPanel onPick={onPick} />
+        </div>
+      )}
+      {!all && text && (
+        <div
+          className="scx-ractions"
+          style={{
+            top: Math.min(copyTop, vh - 60),
+            ...(mine ? { right: Math.max(8, vw - rect.right) } : { left: Math.max(8, rect.left) }),
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(text).catch(() => undefined);
+              onClose();
+            }}
+          >
+            <Copy size={16} /> Copiar
+          </button>
+        </div>
+      )}
+    </div>,
+    document.body,
   );
 }
 

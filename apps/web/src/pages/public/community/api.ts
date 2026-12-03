@@ -12,6 +12,8 @@ export interface Author {
   name: string;
   avatar: CustomerAvatar;
   mine: boolean;
+  /** Post da própria loja (0.306): logo e nome da loja, sem perfil para abrir. */
+  store?: boolean;
 }
 export interface PostMedia {
   imageUrl: string;

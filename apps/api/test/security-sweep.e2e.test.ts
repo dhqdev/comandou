@@ -112,6 +112,11 @@ const PUBLIC_TENANT_ROUTES = [
   'PUT /api/v1/store/account/photo',
   'POST /api/v1/store/account/signup',
   'POST /api/v1/store/account/signup/code',
+  // Entrar só com o celular (0.306): o código vai no WhatsApp do número; a resposta não diz se a
+  // conta existe; o nome só é pedido a quem acertou o código. Limites por minuto e por hora.
+  'GET /api/v1/store/account/login-options',
+  'POST /api/v1/store/account/code',
+  'POST /api/v1/store/account/code/login',
   // Ajuda, avisos, sobre e horário da loja (só o que a loja publica no app).
   'GET /api/v1/store/app',
   'GET /api/v1/store/branding',

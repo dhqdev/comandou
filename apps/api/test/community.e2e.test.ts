@@ -545,3 +545,53 @@ describe('apagar e LGPD', () => {
     await pub(http.get(`/api/v1/store/community/profiles/${anaHandle}`)).expect(404);
   });
 });
+
+describe('post da loja (0.306)', () => {
+  it('a equipe publica como a loja; sai no topo do feed com a marca da loja e só ela apaga', async () => {
+    const img = (
+      await as(http.post('/api/v1/media?w=800&h=800'))
+        .set('Content-Type', 'image/webp')
+        .send(FAKE_WEBP)
+        .expect(201)
+    ).body.id as string;
+    await as(http.post('/api/v1/community/posts'), waiter)
+      .send({ media: [{ imageId: img }] })
+      .expect(403);
+    const created = (
+      await as(http.post('/api/v1/community/posts'))
+        .send({
+          caption: 'Chegou o burger novo',
+          productIds: [fx.prodA],
+          media: [{ imageId: img }],
+          pin: true,
+        })
+        .expect(201)
+    ).body.post;
+    expect(created.author).toMatchObject({ store: true, handle: '', mine: false });
+    expect(created.items).toEqual([expect.objectContaining({ id: fx.prodA })]);
+    const feed = (await pub(http.get('/api/v1/store/community/feed')).expect(200)).body;
+    expect(feed.pinned.map((p: { id: string }) => p.id)).toContain(created.id);
+    // A mesma foto não vai em dois posts.
+    await as(http.post('/api/v1/community/posts'))
+      .send({ media: [{ imageId: img }] })
+      .expect(422);
+    // Foto de cliente não serve para o post da loja.
+    const guest = await photo(bia);
+    await as(http.post('/api/v1/community/posts'))
+      .send({ media: [{ imageId: guest }] })
+      .expect(422);
+    const list = (await as(http.get('/api/v1/community/posts')).expect(200)).body;
+    expect(list.posts.find((p: { id: string }) => p.id === created.id)).toMatchObject({
+      customerId: null,
+      author: expect.objectContaining({ store: true }),
+    });
+    // Post de cliente a equipe só esconde; o da loja ela apaga.
+    const guestPost = list.posts.find((p: { author: { store?: boolean } }) => !p.author.store);
+    if (guestPost) await as(http.delete(`/api/v1/community/posts/${guestPost.id}`)).expect(404);
+    await as(http.delete(`/api/v1/community/posts/${created.id}`)).expect(200);
+    const after = (await pub(http.get('/api/v1/store/community/feed')).expect(200)).body;
+    expect([...after.pinned, ...after.posts].map((p: { id: string }) => p.id)).not.toContain(
+      created.id,
+    );
+  });
+});

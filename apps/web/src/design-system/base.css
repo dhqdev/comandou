@@ -37,9 +37,16 @@ html {
   background: var(--cm-frame);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
-  /* Pinça para ampliar continua valendo (quem enxerga pouco precisa); só o toque duplo não dá
-     zoom. */
-  touch-action: manipulation;
+  /* Sem zoom no celular (pedido do David, 02/12): nem pinça nem toque duplo. As telas já se
+     moldam a cada tamanho de celular; o zoom só desalinhava as folhas e os campos. Mapa e
+     galeria tratam a pinça por conta própria (touch-action: none neles). */
+  touch-action: pan-x pan-y;
+}
+/* Celular: atrás da moldura (o elástico das pontas) a cor é a da página, como o topo. */
+@media (max-width: 640px) {
+  html {
+    background: var(--cm-bg);
+  }
 }
 /* App instalado no iPhone (iOS 26): com a barra de status translúcida, a área visível fica mais
    curta que a tela pela altura dessa barra enquanto a página é mais baixa que a tela (WebKit
@@ -61,6 +68,16 @@ body {
 html:has(dialog[open]:modal) {
   overflow: hidden;
 }
+/* No app da equipe quem rola é o painel (não a página): com a janela aberta ele também fica
+   parado, senão rolar dentro da folha rolava a tela de trás no iPhone (pedido do David, 02/12).
+   A posição da rolagem fica onde estava. */
+html:has(dialog[open]:modal) .cm-frame__panel {
+  overflow: hidden;
+}
+/* A rolagem que chega ao fim dentro da janela para nela (não passa para a tela de trás). */
+:is(.cm-modal__body, .cm-sheet__body, .side-panel__body) {
+  overscroll-behavior-y: contain;
+}
 /* Celular no navegador: a página passa um pouco das pontas e volta (o elástico do próprio
    navegador, sem script). `contain` mantém o elástico e tira o "puxar para atualizar" do
    navegador, para o garçom ou o caixa não recarregarem a tela sem querer. Fica de fora:
@@ -79,7 +96,7 @@ html:has(dialog[open]:modal) {
   }
 }
 body {
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 body {
   margin: 0;

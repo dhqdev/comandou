@@ -1,5 +1,5 @@
 import { compactCount } from '@comandou/shared';
-import { ChevronRight, Heart, Plus, SquarePlus, Star } from 'lucide-react';
+import { ChevronRight, Plus, Star } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { SlideTabs } from '../../../features/ui/SlideTabs';
@@ -10,15 +10,40 @@ import * as C from './api';
 import { go } from './motion';
 import { Avatar, FollowButton, PostCard, PostSkeleton, useMine } from './parts';
 
+const SEEN_KEY = 'cm-sf-stories-seen';
+function seenStories(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(-60) : [];
+  } catch {
+    return [];
+  }
+}
+/** Categoria aberta no Assistir: a bolinha fica com o anel cinza (já vista), como nos stories. */
+export function markStorySeen(id: string) {
+  try {
+    const list = seenStories().filter((x) => x !== id);
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...list, id].slice(-60)));
+  } catch {
+    // Sem armazenamento: só não lembra.
+  }
+}
+
 /**
  * Categorias em bolinhas no topo do Início (como os stories): tocar abre o Assistir, a categoria
- * em tela cheia, com a bolinha crescendo até ocupar a tela. A primeira é "Seu post".
+ * em tela cheia, com a bolinha crescendo até ocupar a tela. A primeira é "Seu post". O anel é
+ * colorido (cores da loja) até a pessoa abrir a categoria; depois fica cinza e vai para o fim.
  */
 export function CategoryStories() {
   const { menu, account } = useStore();
   const navigate = useNavigate();
   const mine = useMine(!!account?.customer);
-  const cats = useMemo(() => buildSections(menu).filter((c) => !c.id.startsWith('__')), [menu]);
+  const [seen] = useState(() => new Set(seenStories()));
+  const cats = useMemo(() => {
+    const all = buildSections(menu).filter((c) => !c.id.startsWith('__'));
+    // As não vistas primeiro (na ordem do cardápio), as já vistas depois.
+    return [...all.filter((x) => !seen.has(x.id)), ...all.filter((x) => seen.has(x.id))];
+  }, [menu, seen]);
   const c = menu.community;
   if (!c?.showWatch || !cats.length) return null;
   return (
@@ -48,60 +73,28 @@ export function CategoryStories() {
           type="button"
           className="cy-story"
           style={{ '--i': Math.min(i, 8) } as CSSProperties}
-          onClick={(e) =>
+          onClick={(e) => {
+            markStorySeen(s.id);
             go(navigate, `/pedir/assistir/${s.id}`, 'zoom', {
               from: e.currentTarget.querySelector<HTMLElement>('.cy-story__ring'),
               name: 'cy-watch',
-            })
-          }
+            });
+          }}
         >
-          <span className="cy-story__ring">
+          <span className="cy-story__ring" data-seen={seen.has(s.id) || undefined}>
             <Photo
               src={sectionPhoto(s)}
               alt=""
               className="cy-story__photo"
               glyph={sectionGlyph(s)}
               w={320}
+              eager={i < 5}
             />
           </span>
           <span className="cy-story__label">{s.name}</span>
         </button>
       ))}
     </nav>
-  );
-}
-
-/** Botões do topo do Início: publicar e os avisos da comunidade (com a bolinha dos novos). */
-export function CommunityTools({ phone }: { phone?: boolean }) {
-  const { account } = useStore();
-  const navigate = useNavigate();
-  const mine = useMine(!!account?.customer);
-  const unseen = mine?.unseen ?? 0;
-  return (
-    <>
-      {/* No celular, publicar é a primeira bolinha ("Seu post"): o topo fica com a saudação. */}
-      {!phone && (
-        <button
-          type="button"
-          className="hm-iconbtn"
-          aria-label="Publicar foto ou vídeo"
-          onClick={() => go(navigate, '/pedir/publicar', 'up')}
-        >
-          <SquarePlus size={21} />
-        </button>
-      )}
-      {account?.customer && (
-        <button
-          type="button"
-          className="hm-iconbtn"
-          aria-label={unseen ? `Avisos da comunidade (${unseen} novos)` : 'Avisos da comunidade'}
-          onClick={() => go(navigate, '/pedir/atividade', 'push')}
-        >
-          <Heart size={21} />
-          {unseen > 0 && <i className="hm-iconbtn__dot" aria-hidden />}
-        </button>
-      )}
-    </>
   );
 }
 
@@ -332,13 +325,11 @@ export function CommunityFeed() {
   else body = <div className="cy-feed__list">{cards(list)}</div>;
 
   return (
-    <section className="cy-feed" aria-labelledby="cy-feed-t" data-layout={layout}>
+    <section className="cy-feed" aria-label="Posts" data-layout={layout}>
       <div className="cy-feed__main">
-        <div className="cy-feed__head">
-          <h2 className="sec__title" id="cy-feed-t">
-            Do pessoal
-          </h2>
-          {logged && menu.community.allowFollow && (
+        {/* Sem título (02/12): o Início já é o feed. Só a escolha "Para você" / "Seguindo". */}
+        {logged && menu.community.allowFollow && (
+          <div className="cy-feed__head">
             <SlideTabs
               className="cy-feed__tabs"
               label="Posts de quem"
@@ -350,8 +341,8 @@ export function CommunityFeed() {
                 { value: 'following', label: 'Seguindo' },
               ]}
             />
-          )}
-        </div>
+          </div>
+        )}
         {tab === 'all' && <PublishPrompt />}
         {body}
         {next && <div ref={end} className="cy-feed__end" aria-hidden />}

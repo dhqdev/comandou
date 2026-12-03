@@ -57,29 +57,48 @@ export function go(
       : flushSync(() => navigate(to, opts.nav)),
   );
   running = t;
+  let done = false;
   const clean = () => {
+    if (done) return;
+    done = true;
+    window.clearTimeout(guard);
     running = null;
     delete root.dataset.cyMotion;
     opts.from?.style.removeProperty('view-transition-name');
   };
+  // Trava de segurança (02/12, David: "trava quando clico no X"): se a transição não terminar
+  // em 1,2 s, ela é pulada e a tela nova aparece. Enquanto a transição roda, a página não recebe
+  // toques; uma transição presa deixava a tela congelada.
+  const guard = window.setTimeout(() => {
+    try {
+      (t as VT & { skipTransition?: () => void }).skipTransition?.();
+    } catch {
+      /* já terminou */
+    }
+    clean();
+  }, 1200);
   t.finished.then(clean, clean);
 }
 
-/** Voltar (`navigate(-1)`) troca a tela depois do `popstate`: espera ela trocar antes da foto. */
+/**
+ * Voltar (`navigate(-1)`) troca a tela depois do `popstate`: espera ela trocar antes da foto.
+ * Com timers, não com quadros: durante a transição o Safari do iPhone pode não rodar os quadros
+ * (requestAnimationFrame) e a espera nunca acabava.
+ */
 function waitRoute(run: () => void) {
   const start = window.location.href;
   return new Promise<void>((resolve) => {
-    let frames = 0;
+    let n = 0;
     const tick = () => {
-      if (window.location.href !== start || ++frames > 30) {
-        // Um quadro a mais para o React desenhar a tela de destino.
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      if (window.location.href !== start || ++n > 25) {
+        // Um instante a mais para o React desenhar a tela de destino.
+        window.setTimeout(resolve, 34);
         return;
       }
-      requestAnimationFrame(tick);
+      window.setTimeout(tick, 16);
     };
     run();
-    requestAnimationFrame(tick);
+    window.setTimeout(tick, 16);
   });
 }
 
