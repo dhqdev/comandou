@@ -137,6 +137,8 @@ const PUBLIC_TENANT_ROUTES = [
   'POST /api/v1/store/delivery-quote',
   'GET /api/v1/store/geocode',
   'GET /api/v1/store/locate',
+  // Em que rua fica o ponto salvo do endereço (limitada; só lê o mapa).
+  'GET /api/v1/store/locate/check',
   'GET /api/v1/store/loyalty',
   'GET /api/v1/store/manifest',
   'POST /api/v1/store/orders',

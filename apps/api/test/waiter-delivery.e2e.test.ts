@@ -66,8 +66,18 @@ beforeAll(async () => {
   // Nominatim falso: responde um ponto fixo para qualquer busca.
   geo = createServer((req, res) => {
     const u = new URL(req.url!, 'http://x');
-    geoQueries.push(u.searchParams.get('q') ?? '');
     res.setHeader('Content-Type', 'application/json');
+    // Rua do ponto (/reverse): perto de -23.60 é a avenida vizinha; no resto, a Rua Teste.
+    if (u.pathname === '/reverse') {
+      const lat = Number(u.searchParams.get('lat'));
+      res.end(
+        JSON.stringify({
+          address: { road: Math.abs(lat + 23.6) < 0.001 ? 'Avenida Piranji' : 'Rua Teste' },
+        }),
+      );
+      return;
+    }
+    geoQueries.push(u.searchParams.get('q') ?? '');
     res.end(
       JSON.stringify(
         `${u.searchParams.get('q')} ${u.searchParams.get('street')}`.includes('Inexistente')
@@ -419,6 +429,18 @@ describe('Áreas de entrega e taxa por área', () => {
     ).body;
     expect(d).toMatchObject({ precision: 'district' });
     await pub.get('/store/locate?number=5').expect(400);
+  });
+
+  it('confere se o ponto salvo fica na rua do endereço', async () => {
+    const other = (
+      await pub.get('/store/locate/check?lat=-23.6&lng=-46.63&street=Rua%20Teste').expect(200)
+    ).body;
+    expect(other).toEqual({ street: 'Avenida Piranji', same: false });
+    const same = (
+      await pub.get('/store/locate/check?lat=-23.55&lng=-46.63&street=R.%20Teste').expect(200)
+    ).body;
+    expect(same).toEqual({ street: 'Rua Teste', same: true });
+    await pub.get('/store/locate/check?lat=abc&lng=1&street=Rua%20Teste').expect(400);
   });
 
   it('pino longe do endereço digitado não barateia a entrega', async () => {

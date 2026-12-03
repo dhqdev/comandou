@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.314.1',
+    date: '2026-12-03',
+    title: 'Mapa confere a rua, comentários sem travar e avatares novos',
+    summary:
+      'O mapa do fechamento do pedido confere em que rua está o ponto salvo do endereço e leva o pino para o endereço quando ele estiver em outra rua. Comentar no post e fechar o teclado não trava mais no iPhone, a foto do perfil abre certa no celular, os avatares ganharam rosto e cores novas e o topo do pedido fica preso no alto.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Mapa do endereço: o ponto salvo é conferido com a rua do endereço (o mapa diz em que rua ele fica). Em outra rua, o pino vai para a casa achada (com "Voltar ao ponto salvo") ou o cliente marca a casa no mapa antes de pedir.',
+      },
+      {
+        tag: 'correção',
+        text: 'Post da comunidade no celular: o campo de comentar fica no pé da tela e, com o teclado aberto, logo acima dele (antes ficava no meio, com um vão embaixo).',
+      },
+      {
+        tag: 'correção',
+        text: 'Folha dos comentários no iPhone: depois de fechar o teclado, a folha volta a ocupar até o fim da tela e é redesenhada (ficava curta e em branco).',
+      },
+      {
+        tag: 'correção',
+        text: 'Trocar a foto do perfil no celular: a janela abria oval (o arredondado da foto pegava a janela também).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Avatares: fundo próprio em degradê para cada um, sobrancelhas, nariz, brilho nos olhos e no cabelo, bochechas, sombra no rosto e botões no dólmã do chef.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Acompanhar o pedido no celular: o topo com voltar, a loja e o Cardápio fica preso no alto ao rolar.',
+      },
+    ],
+  },
+  {
     version: '0.314.0',
     date: '2026-12-03',
     title: 'Mesa no layout novo do cardápio',

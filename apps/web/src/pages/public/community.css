@@ -1207,6 +1207,50 @@
   margin: 0;
   padding-bottom: 10px;
 }
+/* Post no celular e no tablet (0.314.1, David: "quando vou escrever o comentário ele trava"):
+   - post curto: o campo de comentar fica no pé da tela, não no meio, logo depois do texto;
+   - teclado aberto: o campo vai para cima do teclado (--cm-kb, viewport.ts). No iPhone o
+     sticky fica preso à tela inteira, que continua atrás do teclado, e o campo ficava no meio
+     com um vão vazio embaixo. */
+.cy-postpage:not([data-layout='desktop']) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.cy-postpage:not([data-layout='desktop']) .cy-postpage__grid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.cy-postpage:not([data-layout='desktop']) .cy-postpage__side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.cy-postpage:not([data-layout='desktop']) .cy-compose {
+  margin-top: auto;
+}
+/* O post não tem o menu de baixo: sem a folga dele (e sem a da página), o campo fica no fim da
+   tela, sem vão embaixo. */
+.sf:has(> .sf-main .cy-postpage:not([data-layout='desktop'])) {
+  padding-bottom: 0;
+}
+.cy-postpage:not([data-layout='desktop']) {
+  padding-bottom: 0;
+}
+html.cm-kb-open .cy-postpage:not([data-layout='desktop']) .cy-compose {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--cm-kb, 0px);
+  margin: 0;
+  padding-bottom: 8px;
+}
+/* O campo saiu do fluxo: a lista ganha o espaço dele para o último comentário não ficar atrás. */
+html.cm-kb-open .cy-postpage:not([data-layout='desktop']) .cy-postpage__side {
+  padding-bottom: 72px;
+}
 .cy-compose__reply {
   display: flex;
   justify-content: space-between;

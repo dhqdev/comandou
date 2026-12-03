@@ -20,7 +20,7 @@ import { ZodPipe } from '../common/zod.pipe';
 import { DatabaseService } from '../database/database.service';
 import { StoreService } from '../store/store.service';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
-import { GeocoderService } from './geocoder.service';
+import { GeocoderService, sameStreet } from './geocoder.service';
 import { locateContext } from './zones';
 import { ZonesService } from './zones.service';
 
@@ -75,6 +75,12 @@ const Locate = z.object({
   city: opt(80),
   state: opt(2),
   cep: opt(9),
+});
+
+const StreetCheck = z.object({
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+  street: z.string().trim().min(2).max(120),
 });
 
 /** Áreas de entrega desenhadas no mapa + busca de endereço. */
@@ -187,6 +193,19 @@ export class ZonesController {
     // As áreas também dizem onde a loja atende: uma loja marcada longe das áreas não pode fazer a
     // busca jogar fora os endereços dentro delas.
     return this.geocoder.locate(f, locateContext(s, region, zones));
+  }
+
+  /**
+   * Cliente final: o ponto salvo de um endereço fica na rua dele? `same` é false quando o mapa
+   * diz que o ponto está em outra rua (o cardápio avisa e oferece levar o pino para o endereço);
+   * null quando o mapa não soube dizer (aí nada muda).
+   */
+  @Public()
+  @Get('store/locate/check')
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  async checkStreet(@Query(new ZodPipe(StreetCheck)) f: z.infer<typeof StreetCheck>) {
+    const street = await this.geocoder.streetAt(f.lat, f.lng);
+    return { street, same: street ? sameStreet(f.street, street) : null };
   }
 
   /** Cliente final: taxa e tempo de entrega para um ponto. A API recalcula no pedido. */

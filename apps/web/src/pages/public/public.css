@@ -978,8 +978,19 @@
     min-height: calc(100dvh - var(--sf-tabbar, 0px) - var(--sf-safe, 0px) - 16px);
     padding: 10px 14px 4px;
   }
+  /* O topo (voltar, a loja e o Cardápio) fica preso no alto ao rolar o pedido (0.314.1, pedido
+     do David), com o fundo da página e um vidro leve por baixo. */
   .track__top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     gap: 10px;
+    margin: -10px -14px 0;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    border-bottom: 1px solid color-mix(in oklab, var(--cm-border) 70%, transparent);
+    background: color-mix(in oklab, var(--sf-bg, var(--cm-bg)) 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
   }
   .track__back {
     width: 36px;

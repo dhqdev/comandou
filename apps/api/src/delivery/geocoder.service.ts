@@ -360,6 +360,42 @@ export class GeocoderService {
     return run;
   }
 
+  /**
+   * Em que rua fica este ponto (Nominatim /reverse, a rua mais perto). O cardápio confere o ponto
+   * salvo de um endereço: se o mapa diz que ele está em outra rua, o ponto é de outro lugar
+   * (0.314.1, o pino da "Casa" do David estava na avenida vizinha). Sem resposta, null.
+   */
+  async streetAt(lat: number, lng: number): Promise<string | null> {
+    const key = `rev|${lat.toFixed(5)},${lng.toFixed(5)}`;
+    const hit = this.hit<string | null>(key);
+    if (hit) return hit.value;
+    const url = new URL('/reverse', this.env.GEOCODER_URL);
+    url.searchParams.set('lat', lat.toFixed(6));
+    url.searchParams.set('lon', lng.toFixed(6));
+    url.searchParams.set('format', 'jsonv2');
+    url.searchParams.set('zoom', '17');
+    url.searchParams.set('addressdetails', '1');
+    url.searchParams.set('accept-language', 'pt-BR');
+    const row = await this.throttled(async () => {
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': 'Comandou/1.0 (+https://comandou.com)',
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(6_000),
+      });
+      if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
+      return (await res.json()) as Partial<NominatimRow>;
+    }).catch((e: Error) => {
+      this.log.warn(`rua do ponto falhou: ${e.message}`);
+      return null;
+    });
+    const a = row?.address ?? {};
+    const road = a.road ?? a.pedestrian ?? a.residential ?? a.footway ?? null;
+    if (row) this.keep(key, road, road ? CACHE_TTL_MS : MISS_TTL_MS);
+    return road;
+  }
+
   /** Uma consulta ao Nominatim (livre com `q` ou estruturada), com cache e 1 consulta/s. */
   private async nominatim(
     params: Record<string, string>,

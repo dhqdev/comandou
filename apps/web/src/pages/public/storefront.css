@@ -3798,6 +3798,11 @@ html.sf-root {
 .addr-map__away span {
   flex: 1 1 180px;
 }
+.addr-map__away button.addr-map__away-undo {
+  border: 1px solid var(--cm-border-strong);
+  background: var(--cm-surface);
+  color: var(--cm-text);
+}
 .addr-map__away button {
   padding: 6px 12px;
   border: 0;

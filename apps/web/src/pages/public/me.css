@@ -81,7 +81,9 @@
     var(--cm-brand-400, var(--cm-brand-500))
   );
 }
-.me-head__photo > * {
+/* Só a foto: o "> *" pegava também a janela de trocar a foto (o <dialog> mora aqui dentro) e a
+   folha abria oval no celular (0.314.1). */
+.me-head__photo > .pphoto {
   border-radius: 50%;
   box-shadow: 0 0 0 3px var(--sf-bg, var(--cm-bg));
 }

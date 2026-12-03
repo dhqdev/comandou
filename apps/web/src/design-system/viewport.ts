@@ -50,9 +50,9 @@ function typing() {
 }
 
 /** Campos de conversa que ganham o teclado previsto (painel do chat, conversa do cardápio,
- *  criação do restaurante no site,
- *  conversas do Super Admin, conversa da IA dos Modelos de impressão). */
-const CHAT = '.tc-panel, .sfchat, .adm-support, .scx, .tpl-ai-dock, .stc';
+ *  criação do restaurante no site, conversas do Super Admin, conversa da IA dos Modelos de
+ *  impressão e o comentário do post da comunidade). */
+const CHAT = '.tc-panel, .sfchat, .adm-support, .scx, .tpl-ai-dock, .stc, .cy-postpage';
 const KB_KEY = 'cm-kb-h';
 /** Quanto tempo a previsão espera o teclado de verdade aparecer (teclado físico: não aparece). */
 const PREDICT_MS = 2500;
@@ -113,6 +113,9 @@ export function trackViewport(): () => void {
   // Maior altura de layout vista nesta largura (tela sem teclado).
   let full = 0;
   let fullWidth = 0;
+  // Teclado aberto na última medida: ao fechar, a página é medida de novo e a janela redesenhada.
+  let wasOpen = false;
+  let settleTimer = 0;
   /** Altura da tela sem teclado: a de layout, ou a maior vista se o teclado encolheu o layout. */
   const baseHeight = (layout: number) => {
     const w = root.clientWidth || window.innerWidth;
@@ -157,6 +160,8 @@ export function trackViewport(): () => void {
       predicted = 0;
     }
     apply(vv.height, top, covered, open);
+    if (wasOpen && !open) closed();
+    wasOpen = open;
     // Elástico das pontas (rolar além do fim e soltar): o navegador mexe nas medidas enquanto a
     // página quica, e a folga medida ali empurrava o menu de baixo para fora da tela até o dedo
     // sair. Na ponta, a folga fica como estava.
@@ -165,6 +170,21 @@ export function trackViewport(): () => void {
     const gap = open ? 0 : Math.round(window.innerHeight - probe.getBoundingClientRect().bottom);
     const fix = gap > 2 && gap < window.innerHeight / 2 ? gap : 0;
     root.style.setProperty('--cm-fixgap', `${fix}px`);
+  };
+  /**
+   * Teclado acabou de fechar. O iPhone ainda mexe nas medidas por um instante (a folga do iOS 26
+   * aparece depois), então medimos de novo; e a janela aberta (folha dos comentários) às vezes
+   * ficava em branco até rolar: um redesenho dela resolve (0.314.1).
+   */
+  const closed = () => {
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => {
+      schedule();
+      for (const d of document.querySelectorAll<HTMLElement>('dialog[open]')) {
+        d.style.setProperty('will-change', 'transform');
+        requestAnimationFrame(() => d.style.removeProperty('will-change'));
+      }
+    }, 350);
   };
   const schedule = () => {
     // Timer atrasado depois que a página (ou o teste) já fechou: não há mais quadro para pedir.
@@ -209,6 +229,7 @@ export function trackViewport(): () => void {
   return () => {
     stop.abort();
     window.clearTimeout(predictTimer);
+    window.clearTimeout(settleTimer);
     cancelAnimationFrame(raf);
     probe.remove();
   };

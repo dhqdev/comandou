@@ -73,7 +73,7 @@ export default function AddressPin({
    * já cadastrado está no lugar errado no mapa"). Ponto antigo de quando o endereço era outro, ou
    * confirmado só pela rua: o mapa avisa e um toque leva o pino para o endereço.
    */
-  const [away, setAway] = useState<{ lat: number; lng: number } | null>(null);
+  const [away, setAway] = useState<Away | null>(null);
   const [retry, setRetry] = useState(0);
   /**
    * Endereço já cadastrado (com o ponto salvo): o mapa fica parado no ponto e o pino não sai do
@@ -108,15 +108,43 @@ export default function AddressPin({
       setPrecision('saved');
       setLocked(true);
       setAway(null);
-      if (!params) return;
-      // Confere o ponto salvo com o endereço escrito (sem mexer em nada se a busca falhar).
+      if (!params || trusted(saved)) return;
+      // Confere o ponto salvo com o endereço escrito (sem mexer em nada se a busca falhar): o
+      // mapa diz em que rua o ponto fica e onde acha a casa (0.314.1).
       let alive = true;
-      api<Located | null>(`/store/locate?${params}`)
-        .then((r) => {
-          if (!alive || !r || r.precision !== 'house') return;
-          if (metersBetween(saved, r) > FAR_M) setAway({ lat: r.lat, lng: r.lng });
-        })
-        .catch(() => undefined);
+      const check = new URLSearchParams({
+        lat: String(saved.lat),
+        lng: String(saved.lng),
+        street: address?.street.trim() ?? '',
+      });
+      void Promise.all([
+        api<Located | null>(`/store/locate?${params}`).catch(() => null),
+        api<{ street: string | null; same: boolean | null }>(`/store/locate/check?${check}`).catch(
+          () => null,
+        ),
+      ]).then(([r, c]) => {
+        if (!alive) return;
+        const target = r && (r.precision === 'house' || r.precision === 'street') ? r : null;
+        const otherStreet = c?.same === false;
+        const farHouse = r?.precision === 'house' && metersBetween(saved, r) > FAR_M;
+        if (!otherStreet && !farHouse) return;
+        // Praticamente no mesmo lugar (a esquina pode cair na rua de lado): nada a fazer.
+        if (target && metersBetween(saved, target) < NEAR_M) return;
+        const a: Away = {
+          target: target ? { lat: target.lat, lng: target.lng } : null,
+          house: target?.precision === 'house',
+          street: otherStreet ? (c?.street ?? null) : null,
+          moved: false,
+        };
+        if (a.house && a.target) {
+          // Achou a casa: o pino já vai para ela (vale ao fazer o pedido) e dá para voltar.
+          setLocked(false);
+          setPrecision('marked');
+          setConfirmed(true);
+          setPoint(a.target);
+          setAway({ ...a, moved: true });
+        } else setAway(a);
+      });
       return () => {
         alive = false;
       };
@@ -309,23 +337,47 @@ export default function AddressPin({
       ) : (
         <p className="form-hint">Preencha rua, número e bairro para calcular a entrega.</p>
       )}
-      {away && precision === 'saved' && (
+      {away && (
         <div className="addr-map__away" role="status">
           <MapPin size={15} aria-hidden />
-          <span>O ponto salvo está longe deste endereço no mapa.</span>
-          <button
-            type="button"
-            onClick={() => {
-              navigator.vibrate?.(6);
-              setLocked(false);
-              setPrecision('marked');
-              setConfirmed(true);
-              setPoint(away);
-              setAway(null);
-            }}
-          >
-            Levar o pino para o endereço
-          </button>
+          <span>
+            {away.moved
+              ? `O ponto salvo estava ${away.street ? `na ${away.street}` : 'longe da casa'}. Levamos o pino para o endereço: confira.`
+              : `O ponto salvo está ${away.street ? `na ${away.street}` : 'longe deste endereço'}, não na rua do endereço. Marque a casa no mapa.`}
+          </span>
+          {away.moved ? (
+            <button
+              type="button"
+              className="addr-map__away-undo"
+              onClick={() => {
+                if (!saved) return;
+                trust(saved);
+                setPoint(saved);
+                setPrecision('saved');
+                setConfirmed(true);
+                setLocked(true);
+                setAway(null);
+              }}
+            >
+              Voltar ao ponto salvo
+            </button>
+          ) : (
+            precision === 'saved' && (
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.vibrate?.(6);
+                  setLocked(false);
+                  // Na rua do endereço (ou onde está), sem valer até o cliente marcar a casa.
+                  if (away.target) setPoint(away.target);
+                  setPrecision('street');
+                  setConfirmed(false);
+                }}
+              >
+                Marcar no mapa
+              </button>
+            )
+          )}
         </div>
       )}
       <div className="addr-map__actions">
@@ -393,6 +445,41 @@ const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /** Distância a partir da qual o ponto salvo é tido como de outro lugar (uma quadra e pouco). */
 const FAR_M = 250;
+/** Mais perto que isso do ponto achado, o ponto salvo vale (na esquina a rua de lado aparece). */
+const NEAR_M = 40;
+
+/** Ponto salvo longe do endereço escrito (outra rua ou longe da casa achada). */
+interface Away {
+  /** Onde o mapa acha o endereço (a casa ou a rua). */
+  target: { lat: number; lng: number } | null;
+  house: boolean;
+  /** Rua em que o ponto salvo está, quando é outra. */
+  street: string | null;
+  /** O pino já foi levado para a casa achada (dá para voltar). */
+  moved: boolean;
+}
+
+/**
+ * "Voltar ao ponto salvo": o cliente disse que o ponto está certo, e o aviso não volta para ele
+ * neste celular.
+ */
+const TRUST_KEY = 'cm-pin-trust';
+const pointKey = (p: { lat: number; lng: number }) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
+function trusted(p: { lat: number; lng: number }) {
+  try {
+    return (JSON.parse(localStorage.getItem(TRUST_KEY) ?? '[]') as string[]).includes(pointKey(p));
+  } catch {
+    return false;
+  }
+}
+function trust(p: { lat: number; lng: number }) {
+  try {
+    const all = JSON.parse(localStorage.getItem(TRUST_KEY) ?? '[]') as string[];
+    localStorage.setItem(TRUST_KEY, JSON.stringify([...all, pointKey(p)].slice(-20)));
+  } catch {
+    /* sem armazenamento: o aviso volta na próxima vez */
+  }
+}
 
 /** Distância em metros entre dois pontos (haversine). */
 export function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {

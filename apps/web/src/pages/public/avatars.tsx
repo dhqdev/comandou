@@ -20,9 +20,19 @@ const HAIR = {
 const BRAND = 'var(--cm-brand-500)';
 const ACCENT = 'var(--cm-brand-700)';
 const SHIRT_SOFT = 'color-mix(in oklab, var(--cm-brand-500) 45%, #fff)';
-const BRAND_SOFT = 'color-mix(in oklab, var(--cm-brand-500) 16%, #fff)';
-const BG_2 = 'color-mix(in oklab, var(--cm-brand-500) 9%, #fff)';
-const BG_3 = 'color-mix(in oklab, var(--cm-brand-500) 24%, #fff)';
+/**
+ * Fundos (0.314.1, David: "melhore os avatares"): cada avatar com um tom pastel próprio, em
+ * degradê, para a grade de escolha não virar um monte de círculos da mesma cor. A roupa continua
+ * na cor da loja.
+ */
+const BG = {
+  menta: '#d3f0e2',
+  ceu: '#d5e8fb',
+  lilas: '#e5dcfa',
+  manteiga: '#fbeec4',
+  pessego: '#fddccb',
+  rosa: '#f9d6e2',
+} as const;
 
 type Hair = 'curto' | 'cacheado' | 'longo' | 'coque' | 'crespo' | 'lateral' | 'nenhum';
 type Hat = 'chef' | 'bone' | 'gorro' | 'capacete';
@@ -47,7 +57,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hair: 'curto',
     hairColor: HAIR.castanho,
     shirt: BRAND,
-    bg: BRAND_SOFT,
+    bg: BG.ceu,
   },
   cacheado: {
     label: 'Cabelo cacheado',
@@ -55,7 +65,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hair: 'cacheado',
     hairColor: HAIR.preto,
     shirt: ACCENT,
-    bg: BG_2,
+    bg: BG.pessego,
   },
   chef: {
     label: 'Chef',
@@ -65,7 +75,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hat: 'chef',
     mustache: true,
     shirt: '#ffffff',
-    bg: BG_3,
+    bg: BG.manteiga,
   },
   bone: {
     label: 'Boné',
@@ -74,7 +84,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.preto,
     hat: 'bone',
     shirt: SHIRT_SOFT,
-    bg: BG_2,
+    bg: BG.menta,
   },
   oculos: {
     label: 'Óculos',
@@ -83,7 +93,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.ruivo,
     glasses: true,
     shirt: SHIRT_SOFT,
-    bg: BG_3,
+    bg: BG.lilas,
   },
   coque: {
     label: 'Coque',
@@ -92,7 +102,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.preto,
     earrings: true,
     shirt: ACCENT,
-    bg: BG_2,
+    bg: BG.rosa,
   },
   barba: {
     label: 'Barba',
@@ -101,7 +111,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.castanho,
     beard: true,
     shirt: ACCENT,
-    bg: BG_2,
+    bg: BG.manteiga,
   },
   gorro: {
     label: 'Gorro',
@@ -110,7 +120,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.castanho,
     hat: 'gorro',
     shirt: BRAND,
-    bg: BG_3,
+    bg: BG.ceu,
   },
   crespo: {
     label: 'Cabelo crespo',
@@ -118,7 +128,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hair: 'crespo',
     hairColor: HAIR.preto,
     shirt: SHIRT_SOFT,
-    bg: BRAND_SOFT,
+    bg: BG.menta,
   },
   capacete: {
     label: 'Capacete',
@@ -127,7 +137,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.preto,
     hat: 'capacete',
     shirt: ACCENT,
-    bg: BG_2,
+    bg: BG.pessego,
   },
   grisalho: {
     label: 'Cabelo grisalho',
@@ -136,7 +146,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.grisalho,
     glasses: true,
     shirt: SHIRT_SOFT,
-    bg: BG_3,
+    bg: BG.lilas,
   },
   longo: {
     label: 'Cabelo longo',
@@ -144,7 +154,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hair: 'longo',
     hairColor: HAIR.loiro,
     shirt: BRAND,
-    bg: BG_2,
+    bg: BG.rosa,
   },
 };
 
@@ -198,6 +208,12 @@ function backHair(l: Look): ReactNode {
     default:
       return null;
   }
+}
+
+/** Brilho do cabelo liso (curto, de lado e longo): um risco claro no alto da cabeça. */
+function hairShine(l: Look): ReactNode {
+  if (l.hat || !['curto', 'lateral', 'longo', 'coque'].includes(l.hair)) return null;
+  return <path className="av-hairshine" d="M38 31 C40.5 27.5 44 25.5 48.5 25" />;
 }
 
 function frontHair(l: Look): ReactNode {
@@ -335,9 +351,17 @@ export function AvatarArt({ id, className = '' }: { id: CustomerAvatar; classNam
         <clipPath id={clip}>
           <circle cx="50" cy="50" r="50" />
         </clipPath>
+        <clipPath id={`${clip}f`}>
+          <ellipse cx="50" cy="44" rx="19" ry="21" />
+        </clipPath>
+        <radialGradient id={`${clip}g`} cx="35%" cy="28%" r="80%">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.75" />
+          <stop offset="0.6" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
       </defs>
       <g clipPath={`url(#${clip})`}>
         <rect width="100" height="100" fill={l.bg} />
+        <rect width="100" height="100" fill={`url(#${clip}g)`} />
         {backHair(l)}
         <path
           className="av-ink"
@@ -345,7 +369,17 @@ export function AvatarArt({ id, className = '' }: { id: CustomerAvatar; classNam
           d="M10 106 C12 82 29 71 50 71 C71 71 88 82 90 106 Z"
         />
         <path className="av-ink av-skin" d="M43 60 V72 C46 76 54 76 57 72 V60 Z" />
+        {/* Sombra do queixo no pescoço. */}
+        <path className="av-shade" d="M43 61 Q50 69 57 61 V66 Q50 71 43 66 Z" />
         <path className="av-collar" d="M42 73 Q50 82 58 73" />
+        {l.hat === 'chef' && (
+          <g className="av-buttons">
+            <circle cx="45" cy="87" r="1.6" />
+            <circle cx="55" cy="87" r="1.6" />
+            <circle cx="45" cy="95" r="1.6" />
+            <circle cx="55" cy="95" r="1.6" />
+          </g>
+        )}
         {!helmet && (
           <>
             <circle className="av-ink av-skin" cx="31" cy="47" r="5" />
@@ -359,6 +393,8 @@ export function AvatarArt({ id, className = '' }: { id: CustomerAvatar; classNam
           </>
         )}
         <ellipse className="av-ink av-skin" cx="50" cy="44" rx="19" ry="21" />
+        {/* Sombra leve do lado direito do rosto (volume). */}
+        <ellipse className="av-shade" cx="58" cy="49" rx="17" ry="20" clipPath={`url(#${clip}f)`} />
         {l.beard && (
           <path
             className="av-ink"
@@ -368,8 +404,13 @@ export function AvatarArt({ id, className = '' }: { id: CustomerAvatar; classNam
         )}
         {!helmet && (
           <>
+            <path className="av-brow" d="M39.5 40.5 Q43.5 38.2 47 40" />
+            <path className="av-brow" d="M53 40 Q56.5 38.2 60.5 40.5" />
             <ellipse className="av-eye" cx="43.5" cy="46" rx="2.3" ry="2.9" />
             <ellipse className="av-eye" cx="56.5" cy="46" rx="2.3" ry="2.9" />
+            <circle className="av-sparkle" cx="44.4" cy="44.9" r="0.9" />
+            <circle className="av-sparkle" cx="57.4" cy="44.9" r="0.9" />
+            <path className="av-nose" d="M49 50.5 Q50.5 52 52 50.5" />
             <circle className="av-blush" cx="38.5" cy="53" r="3.6" />
             <circle className="av-blush" cx="61.5" cy="53" r="3.6" />
           </>
@@ -394,6 +435,7 @@ export function AvatarArt({ id, className = '' }: { id: CustomerAvatar; classNam
           </g>
         )}
         {frontHair(l)}
+        {hairShine(l)}
         {hat(l)}
       </g>
       <circle className="av-rim" cx="50" cy="50" r="48.5" />

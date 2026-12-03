@@ -22,7 +22,41 @@
   fill: var(--av-ink);
 }
 .av-blush {
-  display: none;
+  fill: #ff8a7a;
+  opacity: 0.32;
+}
+/* Volume (0.314.1): sombra do rosto e do queixo, sobrancelha, nariz, brilho do olho e do cabelo. */
+.av-shade {
+  fill: #3a1d0e;
+  opacity: 0.09;
+}
+.av-brow {
+  fill: none;
+  stroke: var(--av-ink);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.av-nose {
+  fill: none;
+  stroke: var(--av-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+.av-sparkle {
+  fill: #fff;
+}
+.av-hairshine {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.32;
+}
+.av-buttons circle {
+  fill: var(--av-ink);
+  opacity: 0.55;
 }
 .av-mouth {
   fill: none;
@@ -35,7 +69,6 @@
   opacity: 0.85;
 }
 .av-collar {
-  display: none;
   fill: none;
   stroke: var(--av-ink);
   stroke-width: 2.2;
@@ -77,7 +110,9 @@
 }
 .av-rim {
   fill: none;
-  stroke: none;
+  stroke: #000;
+  stroke-opacity: 0.06;
+  stroke-width: 1;
 }
 
 .cavatar {

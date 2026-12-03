@@ -345,6 +345,12 @@ html.cm-kb-open .tc-panel {
 html.cm-kb-open :is(.cm-tabbar, .wt-tabs, .dnav, .mnav) {
   display: none;
 }
+/* Teclado fechado: as janelas descem a folga do Safari do iOS 26 (--cm-fixgap, viewport.ts). Depois
+   de abrir e fechar o teclado, a área das peças fixas fica mais curta que a tela, e a folha dos
+   comentários terminava no meio, com a página aparecendo por baixo (0.314.1). */
+html:not(.cm-kb-open) dialog:modal {
+  bottom: calc(-1 * var(--cm-fixgap, 0px));
+}
 /* Folhas que sobem de baixo: um respiro em cima para a alça continuar à vista. */
 html.cm-kb-open .cm-modal:modal,
 html.cm-kb-open .cm-sheet:modal {
