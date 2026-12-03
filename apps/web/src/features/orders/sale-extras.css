@@ -63,6 +63,57 @@
 .nsale__items {
   grid-area: items;
 }
+/* Alça entre a grade e os itens (0.318): só no tablet e no notebook (sale-split.tsx). */
+.nsale__split {
+  grid-area: split;
+  display: none;
+}
+@media (min-width: 641px) {
+  .nsale__split {
+    display: grid;
+    place-items: center;
+    height: 16px;
+    margin-block: -6px;
+    border-radius: var(--cm-radius-full);
+    cursor: row-resize;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .nsale__split-grip {
+    width: 48px;
+    height: 5px;
+    border-radius: var(--cm-radius-full);
+    background: var(--cm-border-strong);
+    transition:
+      width 220ms var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)),
+      background-color 160ms ease;
+  }
+  .nsale__split:hover .nsale__split-grip,
+  .nsale__split[data-active] .nsale__split-grip {
+    width: 88px;
+    background: var(--cm-brand-500);
+  }
+  .nsale__split:focus-visible {
+    outline: none;
+  }
+  .nsale__split:focus-visible .nsale__split-grip {
+    width: 88px;
+    background: var(--cm-brand-500);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--cm-brand-500) 30%, transparent);
+  }
+}
+/* No toque a alça é mais alta (o dedo pega fácil), sem aumentar o espaço visível. */
+@media (min-width: 641px) and (pointer: coarse) {
+  .nsale__split {
+    height: 32px;
+    margin-block: -14px;
+  }
+  .nsale__split-grip {
+    width: 64px;
+    height: 6px;
+  }
+}
 
 /* Cabeçalho */
 .nsale__head {
@@ -395,8 +446,9 @@
 }
 .nsale__row {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 104px 112px 34px;
-  grid-template-areas: 'qty prod unit sum del';
+  /* Tabela larga embaixo da grade (0.318): Qtd, Produto, Complementos, Unitário, Total, Ações. */
+  grid-template-columns: 112px minmax(0, 1.5fr) minmax(0, 1fr) 104px 112px 110px;
+  grid-template-areas: 'qty prod opts unit sum del';
   column-gap: var(--cm-space-4);
   align-items: center;
   padding: 10px var(--nsale-pad);
@@ -421,6 +473,37 @@
 }
 .nsale__c-prod {
   grid-area: prod;
+}
+.nsale__c-opts {
+  grid-area: opts;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.nsale__opt {
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-muted);
+  font-size: var(--cm-text-xs);
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nsale__opt small {
+  color: var(--cm-text-muted);
+}
+.nsale__opt-none {
+  color: var(--cm-text-subtle);
+}
+.nsale__row--head .nsale__c-opts {
+  display: block;
+}
+/* Com a coluna Complementos, eles não se repetem embaixo do nome. */
+.nsale__prod .nsale__opts {
+  display: none;
 }
 .nsale__c-unit {
   grid-area: unit;
@@ -620,7 +703,11 @@
 .nsale__note input::placeholder {
   color: var(--cm-text-subtle);
 }
-.nsale__del {
+.nsale__acts {
+  display: flex;
+  gap: 2px;
+}
+.nsale__act {
   display: grid;
   place-items: center;
   width: 34px;
@@ -628,23 +715,44 @@
   border: 0;
   border-radius: var(--cm-radius-sm);
   background: none;
-  color: var(--cm-text-subtle);
+  color: var(--cm-text-muted);
   cursor: pointer;
   transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.nsale__act:hover {
+  color: var(--cm-text);
+  background: var(--cm-surface-muted);
 }
 .nsale__del:hover {
   color: var(--cm-danger);
   background: var(--cm-danger-bg);
 }
-.nsale__del:active {
+.nsale__act:active {
   transform: scale(0.94);
+}
+
+/* Tabela média: os complementos voltam para baixo do nome. */
+@container nsale-items (max-width: 900px) {
+  .nsale__row {
+    grid-template-columns: 112px minmax(0, 1fr) 104px 112px 110px;
+    grid-template-areas: 'qty prod unit sum del';
+  }
+  .nsale__c-opts {
+    display: none;
+  }
+  .nsale__row--head .nsale__c-opts {
+    display: none;
+  }
+  .nsale__prod .nsale__opts {
+    display: block;
+  }
 }
 
 /* Lista média (tablet deitado, notebook com zoom): sai a coluna Unitário e o preço de cada um
    vai para baixo do total. */
-@container nsale-items (max-width: 700px) {
+@container nsale-items (max-width: 760px) {
   .nsale__row {
-    grid-template-columns: 112px minmax(0, 1fr) auto 34px;
+    grid-template-columns: 112px minmax(0, 1fr) auto auto;
     grid-template-areas: 'qty prod sum del';
     column-gap: var(--cm-space-3);
   }
@@ -670,13 +778,14 @@
     gap: 8px;
     padding: 0 10px 10px;
   }
+  /* Ações (editar, duplicar, excluir) na última linha, depois do total (0.318). */
   .nsale__row {
-    grid-template-columns: minmax(0, 1fr) auto 36px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'prod prod del'
-      'qty sum sum';
+      'prod prod prod'
+      'qty sum del';
     row-gap: 10px;
-    column-gap: var(--cm-space-2);
+    column-gap: var(--cm-space-3);
     padding: 12px 10px 12px 12px;
     border: 1px solid var(--cm-border);
     border-radius: var(--cm-radius-md);
@@ -686,27 +795,21 @@
     background: var(--cm-surface);
     border-color: var(--cm-border-strong);
   }
-  .nsale__c-qty {
-    padding-left: 56px;
-  }
   .nsale__row--head + .nsale__row {
     border-top: 1px solid var(--cm-border);
   }
-  /* Lixeira alinhada pelo meio com a linha do nome (botão de 34px, nome de ~20px). */
-  .nsale__c-del {
-    align-self: start;
-    margin: -7px -4px 0 0;
-  }
-  /* A observação passa por baixo da lixeira e termina na borda do cartão, alinhada ao total. */
   .nsale__note {
-    width: calc(100% + 36px + var(--cm-space-2));
     max-width: none;
   }
-  .nsale__c-sum {
-    padding-right: 2px;
+  .nsale__c-del {
+    margin-right: -4px;
+  }
+  .nsale__act {
+    width: 36px;
+    height: 36px;
   }
   .nsale__step {
-    grid-template-columns: 40px 40px 40px;
+    grid-template-columns: 36px 36px 36px;
     height: 40px;
   }
   .nsale__weight {
@@ -1432,27 +1535,31 @@
 }
 
 /* =============================================================== Tablet e notebook (30/11)
- * Os itens do pedido saem de baixo da grade e ficam no painel da direita (entre o tipo de
- * atendimento e o total): a grade de produtos ganha a altura toda e a alça de tamanho sai. */
+ * Na 0.318 os itens voltaram para baixo da grade, com a alça no meio (ver .nsale__split): vale
+ * também no tablet em pé, que antes usava a coluna única do celular. */
 @media (min-width: 641px) {
   .nsale__main {
-    grid-template-areas: 'head' 'search' 'cats' 'grid';
-    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'search' 'cats' 'grid' 'split' 'items';
+    grid-template-rows:
+      auto auto auto minmax(160px, var(--nsale-grid-fr, 2fr)) auto
+      minmax(120px, var(--nsale-items-fr, 1fr));
   }
-  .nsale__side .nsale__items {
-    grid-area: auto;
-    border: 1px solid var(--cm-border);
-    border-radius: var(--cm-radius-lg);
+  /* A lista rola dentro da sua parte (a regra do celular deixava crescer). */
+  .nsale__items {
     min-height: 0;
   }
-  .nsale__side .nsale__items-head h3 {
-    font-size: var(--cm-text-md);
+  .nsale__table {
+    overflow-y: auto;
   }
 }
 @media (min-width: 861px) and (max-height: 820px) {
   .nsale__main {
-    grid-template-areas: 'head head' 'search cats' 'grid grid';
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-columns: minmax(200px, 360px) minmax(0, 1fr);
+    grid-template-areas: 'head head' 'search cats' 'grid grid' 'split split' 'items items';
+    grid-template-rows:
+      auto auto minmax(120px, var(--nsale-grid-fr, 2.4fr)) auto
+      minmax(96px, var(--nsale-items-fr, 1fr));
   }
 }
 /* Tablet (deitado e em pé): tela cheia, grade de 4 colunas na altura toda e a comanda inteira à
@@ -1568,19 +1675,9 @@
     box-shadow: 0 0 0 1px var(--cm-brand-500);
   }
 }
-/* Itens no painel: a lista inteira, quem rola é o painel. */
+/* Painel da direita sem os itens (0.318): cliente, atendimento e observações; quem rola é ele. */
 @media (min-width: 641px) {
   .nsale__side-body {
     grid-auto-rows: max-content;
-  }
-  .nsale__side .nsale__items {
-    min-height: max-content;
-  }
-  .nsale__side .nsale__items,
-  .nsale__side .nsale__table {
-    flex: none;
-    height: auto;
-    max-height: none;
-    overflow: visible;
   }
 }

@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.318.0',
+    date: '2026-12-03',
+    title: 'Itens do pedido embaixo dos produtos, com tamanho ajustável',
+    summary:
+      'Na Nova venda e no Novo pedido da mesa, os itens voltaram para baixo da grade de produtos, numa tabela com quantidade, produto, complementos, unitário e total. Uma alça no meio aumenta um lado e diminui o outro, e cada item ganhou Editar, Duplicar e Excluir.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Itens do pedido embaixo da grade (notebook e tablet): tabela com Qtd, Produto e a observação, Complementos, Unitário e Total. O painel da direita fica com cliente, atendimento, observações e o total.',
+      },
+      {
+        tag: 'novo',
+        text: 'Alça entre os produtos e os itens: segure e arraste para cima ou para baixo e escolha quanto espaço cada um ocupa. Dois cliques voltam ao padrão, e o tamanho fica guardado no aparelho. Também funciona com as setas do teclado.',
+      },
+      {
+        tag: 'novo',
+        text: 'Editar item: o lápis abre de novo a janela de opções do item, já com o que estava marcado, para trocar os complementos e a quantidade. Item por peso confere o peso na balança em seguida.',
+      },
+      {
+        tag: 'novo',
+        text: 'Duplicar e Excluir em cada item: a cópia entra logo abaixo, com as mesmas opções e observação. No celular os três botões ficam na Sacola, ao lado do total de cada item.',
+      },
+    ],
+  },
+  {
     version: '0.317.2',
     date: '2026-12-03',
     title: 'Comentar no item sem precisar das estrelas',

@@ -11,9 +11,11 @@ import {
 } from '@comandou/shared';
 import {
   Bike,
+  Copy,
   Frown,
   Gift,
   HandCoins,
+  MessageSquareText,
   Minus,
   Pencil,
   Plus,
@@ -55,7 +57,7 @@ import { AddressQuick } from '../address/AddressQuick';
 import { CustomerPicker, type OrderCustomer } from '../customers/CustomerPicker';
 import { SalePerks } from './SalePerks';
 import { WeighForm } from './WeighForm';
-import { splitVars, useSaleSplit } from './sale-split';
+import { SaleSplitter, splitVars, useSaleSplit } from './sale-split';
 import { groupNeed } from '../../waiter/item-editor';
 import { addDays, dayKey, joinLocal } from '../../pages/agenda/agenda-utils';
 import type { DiningTable, MenuCategory, MenuProduct, Order } from '../../lib/types';
@@ -165,8 +167,12 @@ export function NewSaleModal({
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
   const mainRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const itemsRef = useRef<HTMLElement>(null);
   const split = useSaleSplit();
   const [picking, setPicking] = useState<MenuProduct | null>(null);
+  /** Item do pedido sendo editado: abre a escolha de opções de novo, já marcada. */
+  const [editing, setEditing] = useState<CartLine | null>(null);
   /** Item por peso esperando o peso da balança (com os complementos já escolhidos). */
   const [weighing, setWeighing] = useState<{
     product: MenuProduct;
@@ -287,8 +293,26 @@ export function NewSaleModal({
 
   function setLine(l: CartLine, patch: Partial<CartLine> | null) {
     setCart((c) =>
-      patch ? c.map((x) => (x.uid === l.uid ? { ...x, ...patch } : x)) : c.filter((x) => x !== l),
+      patch
+        ? c.map((x) => (x.uid === l.uid ? { ...x, ...patch } : x))
+        : c.filter((x) => x.uid !== l.uid),
     );
+  }
+
+  /** Editar: com opções reabre a escolha marcada; por peso sem opções vai direto à balança. */
+  function edit(l: CartLine) {
+    if (l.product.soldByWeight && !l.product.optionGroups.length)
+      return setWeighing({ product: l.product, optionIds: l.optionIds, line: l });
+    setEditing(l);
+  }
+
+  /** Duplicar: uma cópia logo abaixo, com as mesmas opções, quantidade e observação. */
+  function duplicate(l: CartLine) {
+    setCart((c) => {
+      const i = c.findIndex((x) => x.uid === l.uid);
+      if (i < 0) return c;
+      return [...c.slice(0, i + 1), { ...c[i]!, uid: nextLineId++ }, ...c.slice(i + 1)];
+    });
   }
 
   function reset() {
@@ -392,7 +416,7 @@ export function NewSaleModal({
   if (!open) return null;
   const title = preset?.label ? `Novo pedido — ${preset.label}` : 'Nova venda';
   const itemsSection = (
-    <section className="nsale__items" aria-label="Itens do pedido">
+    <section className="nsale__items" aria-label="Itens do pedido" ref={itemsRef}>
       <header className="nsale__items-head">
         <h3>Itens do pedido</h3>
         {cart.length > 0 && (
@@ -419,6 +443,9 @@ export function NewSaleModal({
             <span role="columnheader" className="nsale__c-prod">
               Produto
             </span>
+            <span role="columnheader" className="nsale__c-opts">
+              Complementos
+            </span>
             <span role="columnheader" className="nsale__c-unit">
               Unitário
             </span>
@@ -426,7 +453,7 @@ export function NewSaleModal({
               Total
             </span>
             <span role="columnheader" className="nsale__c-del">
-              <span className="cm-sr-only">Remover</span>
+              <span className="cm-sr-only">Ações</span>
             </span>
           </div>
           {cart.map((l) => {
@@ -480,9 +507,9 @@ export function NewSaleModal({
                       <span className="nsale__opts">{opts.map((o) => o.name).join(' · ')}</span>
                     )}
                     <label className="nsale__note">
-                      <Pencil size={14} aria-hidden />
+                      <MessageSquareText size={14} aria-hidden />
                       <input
-                        placeholder="Observação (ex.: sem cebola)"
+                        placeholder="Observação do item"
                         aria-label={`Observação de ${l.product.name}`}
                         value={l.notes}
                         maxLength={200}
@@ -490,6 +517,23 @@ export function NewSaleModal({
                       />
                     </label>
                   </span>
+                </span>
+                {/* Complementos na própria coluna quando a tabela é larga (embaixo da grade). */}
+                <span role="cell" className="nsale__c-opts">
+                  {opts.length ? (
+                    opts.map((o) => (
+                      <span key={o.id} className="nsale__opt">
+                        {o.name}
+                        {toCents(o.priceDelta) > 0 && (
+                          <small className="cm-num"> + {brl(o.priceDelta)}</small>
+                        )}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="nsale__opt-none" aria-label="Sem complementos">
+                      —
+                    </span>
+                  )}
                 </span>
                 <span role="cell" className="nsale__c-unit cm-num">
                   {perUnit}
@@ -502,12 +546,30 @@ export function NewSaleModal({
                     </small>
                   )}
                 </span>
-                <span role="cell" className="nsale__c-del">
+                <span role="cell" className="nsale__c-del nsale__acts">
                   <button
                     type="button"
-                    className="nsale__del"
-                    aria-label="Remover item"
-                    title="Remover item"
+                    className="nsale__act"
+                    aria-label={`Editar ${l.product.name}`}
+                    title="Editar item"
+                    onClick={() => edit(l)}
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="nsale__act"
+                    aria-label={`Duplicar ${l.product.name}`}
+                    title="Duplicar item"
+                    onClick={() => duplicate(l)}
+                  >
+                    <Copy size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="nsale__act nsale__del"
+                    aria-label={`Excluir ${l.product.name}`}
+                    title="Excluir item"
                     onClick={() => setLine(l, null)}
                   >
                     <Trash2 size={16} />
@@ -687,8 +749,6 @@ export function NewSaleModal({
           )}
         </div>
 
-        {/* Itens do pedido no painel (tablet e notebook): o olho não pula entre dois lugares. */}
-        {!phone && itemsSection}
         <div className="nsale__group">
           <label className="cm-field">
             <span className="cm-label">Observações do pedido</span>
@@ -804,6 +864,9 @@ export function NewSaleModal({
         if (weighing) {
           e.preventDefault();
           setWeighing(null);
+        } else if (editing) {
+          e.preventDefault();
+          setEditing(null);
         } else if (picking) {
           e.preventDefault();
           setPicking(null);
@@ -818,6 +881,7 @@ export function NewSaleModal({
       onClick={(e) => {
         if (downOutside.current && e.target === e.currentTarget) {
           if (weighing) setWeighing(null);
+          else if (editing) setEditing(null);
           else if (picking) setPicking(null);
           else ref.current?.close();
         }
@@ -919,7 +983,7 @@ export function NewSaleModal({
           ))}
         </div>
 
-        <div className="nsale__grid" aria-label="Produtos">
+        <div className="nsale__grid" aria-label="Produtos" ref={gridRef}>
           {menu === null ? (
             <Skeleton variant="grid" className="nsale__sk" />
           ) : products.length === 0 ? (
@@ -984,6 +1048,17 @@ export function NewSaleModal({
             ))
           )}
         </div>
+
+        {/* Tablet e notebook (0.318): itens embaixo da grade, com a alça entre os dois. */}
+        {!phone && (
+          <SaleSplitter
+            share={split.share}
+            setShare={split.setShare}
+            gridRef={gridRef}
+            itemsRef={itemsRef}
+          />
+        )}
+        {!phone && itemsSection}
       </div>
 
       {phone ? phoneBag : sideSection}
@@ -997,6 +1072,30 @@ export function NewSaleModal({
             setPicking(null);
             // No celular, voltar o foco à busca abriria o teclado a cada item.
             if (!picking.soldByWeight && !phone) searchRef.current?.focus();
+          }}
+        />
+      )}
+      {editing && (
+        <OptionPicker
+          product={editing.product}
+          initialIds={editing.optionIds}
+          initialQty={editing.product.soldByWeight ? undefined : editing.quantity}
+          confirmLabel="Salvar"
+          onCancel={() => setEditing(null)}
+          onConfirm={(ids, n = 1) => {
+            const key = `${editing.product.id}:${[...ids].sort().join(',')}`;
+            const patch = editing.product.soldByWeight
+              ? { optionIds: ids, key }
+              : { optionIds: ids, key, quantity: n };
+            setLine(editing, patch);
+            setEditing(null);
+            // Por peso: depois das opções, confere o peso na balança.
+            if (editing.product.soldByWeight)
+              setWeighing({
+                product: editing.product,
+                optionIds: ids,
+                line: { ...editing, ...patch },
+              });
           }}
         />
       )}
@@ -1034,20 +1133,27 @@ export function OptionPicker({
   product,
   onCancel,
   onConfirm,
+  initialIds,
+  initialQty,
+  confirmLabel = 'Adicionar',
 }: {
   product: MenuProduct;
   onCancel(): void;
   /** `qty`: quantas unidades (o − n + do pé, no celular). */
   onConfirm(ids: string[], qty?: number): void;
+  /** Editar um item já lançado: começa com as opções e a quantidade dele. */
+  initialIds?: string[];
+  initialQty?: number;
+  confirmLabel?: string;
 }) {
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(initialQty ?? 1);
   // Obrigatório primeiro (redesenho de 30/11), na ordem do cadastro dentro de cada parte.
   const groups = [...product.optionGroups].sort(
     (a, b) => Number(b.minSelect > 0) - Number(a.minSelect > 0),
   );
   // Começa com as opções marcadas como padrão no cadastro do grupo.
   const [sel, setSel] = useState<Record<string, string[]>>(() => {
-    const defaults = defaultOptionIds(product.optionGroups);
+    const defaults = initialIds ?? defaultOptionIds(product.optionGroups);
     return Object.fromEntries(
       product.optionGroups.map((g) => [
         g.id,
@@ -1169,20 +1275,23 @@ export function OptionPicker({
           );
         })}
         <div className="picker__foot">
-          <span className="picker__qty" aria-label="Quantidade">
-            <button
-              type="button"
-              aria-label="Diminuir"
-              disabled={qty <= 1}
-              onClick={() => setQty((q) => Math.max(1, q - 1))}
-            >
-              <Minus size={20} />
-            </button>
-            <span className="cm-num">{qty}</span>
-            <button type="button" aria-label="Aumentar" onClick={() => setQty((q) => q + 1)}>
-              <Plus size={20} />
-            </button>
-          </span>
+          {/* Por peso a quantidade é o peso da balança: sem o − n +. */}
+          {!product.soldByWeight && (
+            <span className="picker__qty" aria-label="Quantidade">
+              <button
+                type="button"
+                aria-label="Diminuir"
+                disabled={qty <= 1}
+                onClick={() => setQty((q) => Math.max(1, q - 1))}
+              >
+                <Minus size={20} />
+              </button>
+              <span className="cm-num">{qty}</span>
+              <button type="button" aria-label="Aumentar" onClick={() => setQty((q) => q + 1)}>
+                <Plus size={20} />
+              </button>
+            </span>
+          )}
           <span className="picker__total">
             <strong>{brl(fromCents(unitCents(product, ids)))}</strong>
             {missing.length > 0 && (
@@ -1201,11 +1310,11 @@ export function OptionPicker({
               data-blocked={!valid || undefined}
               onClick={confirm}
             >
-              <span className="picker__go-desk">Adicionar</span>
+              <span className="picker__go-desk">{confirmLabel}</span>
               <span className="picker__go-phone">
                 {missing.length
                   ? `Escolha ${missing[0]!.name.toLowerCase()}`
-                  : `Adicionar · ${brl(fromCents(unitCents(product, ids) * qty))}`}
+                  : `${confirmLabel} · ${brl(fromCents(unitCents(product, ids) * qty))}`}
               </span>
             </Button>
           </div>
