@@ -68,8 +68,8 @@ export class ContractsController {
   @Post('contracts/settings/test')
   @HttpCode(200)
   @Throttle({ default: { ttl: 60_000, limit: 6 } })
-  testWebhook(@Req() req: Request) {
-    return this.svc.testWebhook(actor(req));
+  testMail(@Req() req: Request) {
+    return this.svc.testMail(actor(req));
   }
 
   @Get('tenants/:id/contracts')

@@ -119,9 +119,7 @@ beforeAll(async () => {
     [`site-ia-${randomBytes(3).toString('hex')}`],
   );
   await ownerQuery(`UPDATE platform_ai_settings SET owner_api_key_enc = NULL, api_key_enc = NULL`);
-  await ownerQuery(
-    `UPDATE platform_site_settings SET signup_enabled = true, daily_limit = 1000, email_webhook_url = ''`,
-  );
+  await ownerQuery(`UPDATE platform_site_settings SET signup_enabled = true, daily_limit = 1000`);
   await ownerQuery(
     `UPDATE platform_site_ai_settings SET enabled = true, api_key_enc = NULL, per_ip_daily = 2,
             daily_tokens = 400000, monthly_tokens = 5000000`,

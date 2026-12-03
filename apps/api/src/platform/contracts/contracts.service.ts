@@ -179,7 +179,7 @@ const EVENT_LABEL: Record<string, string> = {
 };
 
 /** E-mail simples: título, texto e um botão. */
-export interface WebhookMessage {
+export interface ContractMail {
   to: string;
   toName?: string | null;
   subject: string;
@@ -288,10 +288,10 @@ export class ContractsService {
   }
 
   /** E-mail de teste para o endereço de aviso (ou o do admin), pelo envio do Comandou. */
-  async testWebhook(a: Actor) {
+  async testMail(a: Actor) {
     const s = await this.settingsRow();
     const to = s.notify_email || a.admin.email;
-    await this.webhook(s, {
+    await this.sendMail(s, {
       event: 'test',
       messages: [
         {
@@ -315,13 +315,13 @@ export class ContractsService {
    * são canceladas (não saem mais tarde com um link que pode ter deixado de valer) e o erro
    * volta legível. Quem chamou decide (desfaz o link novo, grava o erro, mostra na tela).
    */
-  private async webhook(
+  private async sendMail(
     _s: SettingsRow,
     payload: Record<string, unknown>,
     opts: { keepRetrying?: boolean } = {},
   ) {
     if (!(await this.mail.ready())) throw new UnprocessableEntityException(MAIL_OFF);
-    const messages = (payload.messages ?? []) as WebhookMessage[];
+    const messages = (payload.messages ?? []) as ContractMail[];
     const att = payload.attachment as { fileName: string; mimeType: string; base64: string } | null;
     const ids: string[] = [];
     for (const m of messages)
@@ -843,7 +843,7 @@ export class ContractsService {
         `Abra o link, leia o contrato até o fim e assine com o dedo, o mouse ou digitando o seu nome. O link é pessoal e vale até ${brTime(link.expiresAt).replace(' (horário de Brasília)', '')}.`,
       ];
       // O envio roda dentro da transação: se o provedor recusar, o link novo não fica valendo.
-      await this.webhook(s, {
+      await this.sendMail(s, {
         event: 'contract.send',
         contract: {
           id,
@@ -865,7 +865,7 @@ export class ContractsService {
             }),
             text: `${paragraphs.join('\n\n')}\n\n${link.url}`,
           },
-        ] satisfies WebhookMessage[],
+        ] satisfies ContractMail[],
         attachment: {
           fileName: `contrato-${r.number}.pdf`,
           mimeType: 'application/pdf',
@@ -920,7 +920,7 @@ export class ContractsService {
         `${content.parties.provider.name} cancelou o contrato nº ${before.number} de ${content.parties.customer.name}, que você tinha assinado. A sua assinatura perdeu o efeito e nada foi cobrado por ele.`,
         `Motivo informado: ${reason}`,
       ];
-      await this.webhook(s, {
+      await this.sendMail(s, {
         event: 'contract.cancelled',
         contract: { id, number: before.number, customer: content.parties.customer.name, reason },
         messages: [
@@ -932,7 +932,7 @@ export class ContractsService {
             html: this.emailHtml('Contrato cancelado', paragraphs),
             text: paragraphs.join('\n\n'),
           },
-        ] satisfies WebhookMessage[],
+        ] satisfies ContractMail[],
         attachment: null,
       }).catch((e: Error) => this.log.warn(`aviso de cancelamento ${before.number}: ${e.message}`));
     }
@@ -1345,7 +1345,7 @@ export class ContractsService {
   }
 
   /** Destinatários sem repetir (mesmo e-mail com letras diferentes conta uma vez). */
-  private uniqueTo(messages: WebhookMessage[]) {
+  private uniqueTo(messages: ContractMail[]) {
     const seen = new Set<string>();
     return messages.filter((m) => {
       const k = m.to.trim().toLowerCase();
@@ -1365,7 +1365,7 @@ export class ContractsService {
     const s = await this.settingsRow();
     const errorOf = (e: unknown) => (e as Error).message.slice(0, 300);
     try {
-      await this.webhook(s, payload, { keepRetrying: true });
+      await this.sendMail(s, payload, { keepRetrying: true });
       await this.db.tx(async (c) => {
         await c.query(
           `UPDATE tenant_contracts SET notified_at = now(), notify_error = NULL WHERE id = $1`,
@@ -1396,7 +1396,7 @@ export class ContractsService {
     const deadline = brTime(new Date(r.signed_at!.getTime() + COUNTERSIGN_DAYS * 86400_000));
     const panelUrl = `${origin}/restaurantes/${r.tenant_id}?aba=contrato&contrato=${id}`;
     const to = s.notify_email || content.parties.provider.email;
-    const messages: WebhookMessage[] = [];
+    const messages: ContractMail[] = [];
     if (to) {
       const p = [
         `${r.signer_name} assinou o contrato nº ${r.number} de ${content.parties.customer.name} (${content.terms.storeName}).`,
@@ -1472,7 +1472,7 @@ export class ContractsService {
     const finalText = both
       ? `${r.signer_name} (CONTRATANTE) e ${r.countersigner_name} (CONTRATADA) assinaram o contrato nº ${r.number} de ${content.parties.customer.name} (${content.terms.storeName}). Concluído em ${when}.`
       : `${r.signer_name} assinou o contrato nº ${r.number} de ${content.parties.customer.name} (${content.terms.storeName}) em ${when}.`;
-    const messages: WebhookMessage[] = [];
+    const messages: ContractMail[] = [];
     if (to)
       messages.push({
         to,

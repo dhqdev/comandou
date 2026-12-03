@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.313.2',
+    date: '2026-12-03',
+    title: 'Sem restos dos webhooks de e-mail',
+    summary:
+      'Contrato, boas-vindas do teste e código de nova senha do cliente saem só pelo envio do próprio Comandou (Super Admin › E-mail, com o Resend). Os endereços e segredos dos webhooks antigos do n8n foram apagados do banco.',
+    notes: [
+      {
+        tag: 'segurança',
+        text: 'Migração 0145: apaga do banco os endereços e os segredos cifrados dos webhooks de e-mail antigos (contratos, boas-vindas e e-mail para os clientes), sem uso desde a 0075.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Contratos: o envio e o teste do envio usam os nomes do e-mail próprio (sem "webhook" no código).',
+      },
+    ],
+  },
+  {
     version: '0.313.1',
     date: '2026-12-03',
     title: 'Prévia do site volta a mostrar o cardápio',
