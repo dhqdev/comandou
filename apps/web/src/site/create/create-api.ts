@@ -371,7 +371,8 @@ export async function pdfPage(file: Blob, maxSide = 1600): Promise<Blob> {
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
   ]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  const doc = await task.promise;
   try {
     const page = await doc.getPage(1);
     const v1 = page.getViewport({ scale: 1 });
@@ -391,7 +392,7 @@ export async function pdfPage(file: Blob, maxSide = 1600): Promise<Blob> {
     }
     throw new Error('A página do PDF ficou grande demais');
   } finally {
-    void doc.destroy();
+    void task.destroy();
   }
 }
 
