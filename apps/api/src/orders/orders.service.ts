@@ -21,8 +21,13 @@ import {
   roleHas,
   toCents,
   isValidKg,
-  ONLINE_WEIGHT_MAX_G,
+  kgToGrams,
+  ONLINE_RULE_MAX_G,
+  onlineGramsOk,
   WEIGHT_MAX_KG,
+  weightChoicesText,
+  weightRules,
+  type WeightRules,
 } from '@comandou/shared';
 import { AuditService } from '../audit/audit.service';
 import { MessageEvent, MessagingService } from '../messaging/messaging.service';
@@ -62,6 +67,8 @@ export interface CreateOrderInput {
   couponCode?: string;
   deliveryAddress?: string;
   notes?: string;
+  /** Encomenda do cardápio online: dia e hora em que o cliente quer o pedido (ISO). */
+  scheduledFor?: string;
   deliveryFee?: string;
   discount?: string;
   surcharge?: string;
@@ -825,9 +832,9 @@ export class OrdersService {
       `INSERT INTO orders (tenant_id, number, channel, status, tab_id, customer_name, customer_phone, delivery_address,
                            notes, subtotal, discount, surcharge, delivery_fee, total, created_by,
                            source, public_token_hash, payment_hint, change_for, accepted_at, customer_id,
-                           delivery_lat, delivery_lng, pix_status, pay_online, tax_document)
+                           delivery_lat, delivery_lng, pix_status, pay_online, tax_document, scheduled_for)
        VALUES ($1,$2,$3,$15,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$16,$17,$18,$19,
-               CASE WHEN $15 = 'new' AND $16 = 'online' THEN now() END, $20, $21, $22, $23, $24, $25)
+               CASE WHEN $15 = 'new' AND $16 = 'online' THEN now() END, $20, $21, $22, $23, $24, $25, $26)
        RETURNING id`,
       [
         ctx.tenantId,
@@ -855,6 +862,7 @@ export class OrdersService {
         online?.pix ? 'waiting' : null,
         online?.payOnline ?? null,
         online?.taxDocument ?? null,
+        input.scheduledFor ?? null,
       ],
     );
     if (reward)
@@ -1156,13 +1164,14 @@ export class OrdersService {
       sold_out: boolean;
       stock_missing: string[];
       sold_by_weight: boolean;
+      weight_rules: WeightRules | null;
       in_menu: boolean;
       menu_name: string | null;
     }>(
       tx,
       `SELECT p.id, p.name, COALESCE(mi.price, p.price)::text AS price, p.sector_id,
               (p.active AND c.active) AS active, p.sold_out,
-              ${PRODUCT_STOCK_MISSING} AS stock_missing, p.sold_by_weight, (m.id IS NULL OR mi.product_id IS NOT NULL) AS in_menu, m.name AS menu_name
+              ${PRODUCT_STOCK_MISSING} AS stock_missing, p.sold_by_weight, p.weight_rules, (m.id IS NULL OR mi.product_id IS NOT NULL) AS in_menu, m.name AS menu_name
          FROM products p
          -- Categoria desligada some do cardápio com os itens dela: também não entra no pedido.
          JOIN categories c ON c.id = p.category_id
@@ -1226,8 +1235,13 @@ export class OrdersService {
         );
       // Item por peso: a quantidade é o peso em kg (até 3 casas). Os demais vão em unidades inteiras.
       if (p.sold_by_weight) {
-        if (!isValidKg(it.quantity, online ? ONLINE_WEIGHT_MAX_G / 1000 : WEIGHT_MAX_KG))
+        if (!isValidKg(it.quantity, online ? ONLINE_RULE_MAX_G / 1000 : WEIGHT_MAX_KG))
           throw new UnprocessableEntityException(`${p.name}: informe o peso em kg (ex.: 0,350)`);
+        // No cardápio online o peso segue a regra do item (tamanhos, faixa e passo).
+        if (online && !onlineGramsOk(kgToGrams(it.quantity), weightRules(p.weight_rules)))
+          throw new UnprocessableEntityException(
+            `${p.name}: escolha um dos pesos do item (${weightChoicesText(weightRules(p.weight_rules))})`,
+          );
       } else if (!Number.isInteger(it.quantity)) {
         throw new UnprocessableEntityException(
           `${p.name} é vendido por unidade: a quantidade precisa ser inteira`,

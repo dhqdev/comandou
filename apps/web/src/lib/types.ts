@@ -14,6 +14,7 @@ import type {
   PixKeyType,
   PixReceiptStatus,
   PaymentStatus,
+  WeightRules,
 } from '@comandou/shared';
 
 export interface MenuOption {
@@ -57,6 +58,9 @@ export interface MenuProduct {
   soldByWeight?: boolean;
   /** Tara em kg ("0.020") descontada do peso da balança. */
   weightTare?: string;
+  /** Escolha do peso no cardápio online (null = padrão). */
+  weightRules?: WeightRules | null;
+  minNoticeHours?: number | null;
   /**
    * Pontos de fidelidade que o item rende numa venda da equipe (só no `/menu` da equipe). null =
    * programa desligado, de carimbos, que não conta vendas da equipe, ou item por peso sem número fixo.
@@ -105,6 +109,10 @@ export interface StoreSettings {
   /** Horário de funcionamento: fora dele a loja fecha sozinha. */
   hoursEnabled: boolean;
   hours: StoreHour[];
+  /** Encomenda pelo cardápio: até quantos dias para frente e a antecedência mínima (min). */
+  scheduleEnabled: boolean;
+  scheduleDays: number;
+  scheduleLeadMin: number;
   /** Pix pelo cardápio (chave da loja, sem banco): o cliente paga pelo QR Code e manda o comprovante. */
   pixEnabled: boolean;
   pixKeyType: PixKeyType | null;

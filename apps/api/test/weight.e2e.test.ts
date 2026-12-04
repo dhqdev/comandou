@@ -144,4 +144,86 @@ describe('Venda por peso', () => {
     // 1,000 − 1,1 × 0,350 = 0,615.
     expect(items.find((i) => i.id === leite.id)!.quantity).toBe('0.615');
   });
+
+  it('bolo no cardápio online: tamanhos prontos, outro peso na regra e recusa fora dela', async () => {
+    const rules = {
+      minG: 1000,
+      maxG: 6000,
+      stepG: 500,
+      sizes: [
+        { grams: 1500, label: 'até 15 fatias' },
+        { grams: 1000, label: 'até 10 fatias' },
+      ],
+      typed: false,
+      hint: 'Cada 1 kg rende de 9 a 10 fatias',
+    };
+    const bolo = (
+      await post('/products', {
+        categoryId: fx.catA,
+        name: 'Bolo de damasco',
+        price: '92.90',
+        soldByWeight: true,
+        weightRules: rules,
+      }).expect(201)
+    ).body as { id: string; weightRules: typeof rules };
+    // Volta arrumada: tamanhos em ordem de peso.
+    expect(bolo.weightRules.sizes.map((x) => x.grams)).toEqual([1000, 1500]);
+    await post('/products', {
+      categoryId: fx.catA,
+      name: 'Bolo errado',
+      price: '1.00',
+      soldByWeight: true,
+      weightRules: { ...rules, minG: 3000, maxG: 1000 },
+    }).expect(400);
+
+    // O cardápio online leva a regra para a tela do item.
+    await http
+      .patch('/api/v1/store/settings')
+      .set('Host', HOST_A)
+      .set('Cookie', cookie)
+      .set(CSRF)
+      .send({ enabled: true, isOpen: true, acceptsPickup: true })
+      .expect(200);
+    const menu = (await http.get('/api/v1/store').set('Host', HOST_A).expect(200)).body as {
+      categories: { products: { id: string; weightRules: typeof rules | null }[] }[];
+    };
+    const item = menu.categories.flatMap((c) => c.products).find((x) => x.id === bolo.id)!;
+    expect(item.weightRules).toMatchObject({ typed: false, hint: rules.hint });
+
+    const online = (kg: number) =>
+      http
+        .post('/api/v1/store/orders')
+        .set('Host', HOST_A)
+        .set(CSRF)
+        .set('Idempotency-Key', crypto.randomUUID())
+        .send({
+          channel: 'pickup',
+          token: crypto.randomUUID().replace(/-/g, ''),
+          customerName: 'Cliente',
+          customerPhone: '(11) 95555-0000',
+          paymentMethod: 'pix',
+          items: [{ productId: bolo.id, quantity: kg }],
+        });
+    const ok = await online(1.5).expect(201);
+    expect(ok.body.total).toBe('139.35');
+    // Só os tamanhos (não aceita digitar): 2 kg fica de fora, com os pesos na mensagem.
+    const bad = await online(2).expect(422);
+    expect(bad.body.message).toMatch(/1 kg ou 1,5 kg/);
+    // Liberando outro peso: 2 kg entra (de 1 a 6 kg, de 500 em 500 g); 2,3 kg não.
+    await http
+      .patch(`/api/v1/products/${bolo.id}`)
+      .set('Host', HOST_A)
+      .set('Cookie', cookie)
+      .set(CSRF)
+      .send({ weightRules: { ...rules, typed: true } })
+      .expect(200);
+    await online(2).expect(201);
+    await online(2.3).expect(422);
+    // No balcão a regra do cardápio online não vale: a balança manda.
+    await post(
+      '/orders',
+      { channel: 'counter', items: [{ productId: bolo.id, quantity: 2.347 }] },
+      crypto.randomUUID(),
+    ).expect(201);
+  });
 });

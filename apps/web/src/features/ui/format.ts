@@ -38,6 +38,14 @@ export const PAYMENT_STATUS_TONE: Record<PaymentStatus, 'danger' | 'warning' | '
 
 export const time = (iso: string) =>
   new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+/** Hora de hoje ("14:30") ou dia e hora de outro dia ("sex 05/12 14:30"): encomendas e agendados. */
+export function whenTime(iso: string, now = new Date()) {
+  const d = new Date(iso);
+  if (d.toDateString() === now.toDateString()) return time(iso);
+  const wd = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  const dm = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return `${wd} ${dm} ${time(iso)}`;
+}
 export const dateTime = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', {
     day: '2-digit',

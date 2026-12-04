@@ -19,7 +19,15 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { isValidCpf, PIX_CITY_MAX, PIX_KEY_TYPES, PIX_NAME_MAX, roleHas } from '@comandou/shared';
+import {
+  isValidCpf,
+  PIX_CITY_MAX,
+  PIX_KEY_TYPES,
+  PIX_NAME_MAX,
+  roleHas,
+  SCHEDULE_DAYS_MAX,
+  SCHEDULE_LEAD_MAX_MIN,
+} from '@comandou/shared';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
@@ -157,6 +165,8 @@ const OnlineOrder = z
       .transform((v) => v || undefined),
     /** Mesa: onde o celular está (a loja confere se é no restaurante). */
     presence: Presence.optional(),
+    /** Encomenda: o horário escolhido (um dos horários que o cardápio recebeu). */
+    scheduledFor: z.string().datetime({ offset: true }).optional(),
   })
   .superRefine((o, ctx) => {
     if (o.channel === 'table') {
@@ -248,6 +258,10 @@ const Settings = z
     faviconImageId: uuid.nullable(),
     brandStaffApp: z.boolean(),
     hoursEnabled: z.boolean(),
+    // Encomenda pelo cardápio: até quantos dias para frente e a antecedência mínima (minutos).
+    scheduleEnabled: z.boolean(),
+    scheduleDays: z.number().int().min(1).max(SCHEDULE_DAYS_MAX),
+    scheduleLeadMin: z.number().int().min(0).max(SCHEDULE_LEAD_MAX_MIN),
     hours: z
       .array(
         z

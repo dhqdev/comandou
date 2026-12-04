@@ -14,7 +14,15 @@ import {
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { z } from 'zod';
-import { isMoneyString } from '@comandou/shared';
+import {
+  isMoneyString,
+  ONLINE_RULE_MAX_G,
+  WEIGHT_HINT_MAX,
+  WEIGHT_LABEL_MAX,
+  WEIGHT_SIZES_MAX,
+  weightRules,
+  NOTICE_HOURS_MAX,
+} from '@comandou/shared';
 import { AuditService } from '../audit/audit.service';
 import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
 import { ZodPipe } from '../common/zod.pipe';
@@ -75,6 +83,26 @@ const fiscalFields = {
     .nullable(),
 };
 
+/** Regra de peso do item no cardápio online (conferida e arrumada por `weightRules`). */
+const WeightRulesBody = z
+  .object({
+    minG: z.number().int().min(10).max(ONLINE_RULE_MAX_G),
+    maxG: z.number().int().min(10).max(ONLINE_RULE_MAX_G),
+    stepG: z.number().int().min(10).max(10_000),
+    sizes: z
+      .array(
+        z.object({
+          grams: z.number().int().min(10).max(ONLINE_RULE_MAX_G),
+          label: z.string().trim().max(WEIGHT_LABEL_MAX).nullable(),
+        }),
+      )
+      .max(WEIGHT_SIZES_MAX),
+    typed: z.boolean(),
+    hint: z.string().trim().max(WEIGHT_HINT_MAX).nullable(),
+  })
+  .refine((r) => r.maxG >= r.minG, { message: 'O peso máximo não pode ser menor que o mínimo' })
+  .transform((r) => weightRules(r));
+
 /** Cadastro do item: código interno, família, custo informado, venda por peso e código de barras. */
 const itemFields = {
   code: z
@@ -93,6 +121,10 @@ const itemFields = {
     .regex(/^[0-9]{4,14}$/, 'código de barras só com números (4 a 14)')
     .nullable(),
   barcodeType: z.enum(['fixed', 'weight', 'value']),
+  /** Escolha do peso no cardápio online (tamanhos, faixa, passo e dica); null = padrão. */
+  weightRules: WeightRulesBody.nullable(),
+  /** Encomenda: horas de antecedência no cardápio online (null = sai na hora). */
+  minNoticeHours: z.number().int().min(1).max(NOTICE_HOURS_MAX).nullable(),
 };
 const MenuPrice = z.object({ menuId: z.string().uuid(), price: money.nullable() });
 
@@ -336,6 +368,8 @@ export class CatalogController {
           cost: body.cost ?? null,
           soldByWeight: body.soldByWeight ?? false,
           weightTare: body.weightTare ?? '0',
+          weightRules: body.weightRules ?? null,
+          minNoticeHours: body.minNoticeHours ?? null,
           barcode: body.barcode ?? null,
           barcodeType: body.barcodeType ?? 'fixed',
         })

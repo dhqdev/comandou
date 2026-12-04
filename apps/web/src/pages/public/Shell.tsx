@@ -1,4 +1,4 @@
-import { fromCents, scheduleText, toCents } from '@comandou/shared';
+import { fromCents, scheduleText, toCents, weightRules } from '@comandou/shared';
 import { ChevronRight, HandPlatter, ShoppingBag, TicketPercent, UserRound } from 'lucide-react';
 import { ReactNode, useEffect, useMemo, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
@@ -269,6 +269,7 @@ export function CartPanel() {
                 min={0}
                 size="sm"
                 grams={l.weight}
+                rules={weightRules(product(l.productId)?.weightRules)}
                 value={l.quantity}
                 onChange={(n) =>
                   setCart((c) =>

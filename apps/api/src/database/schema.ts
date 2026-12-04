@@ -13,6 +13,7 @@ import {
   bigint,
   smallint,
 } from 'drizzle-orm/pg-core';
+import type { WeightRules } from '@comandou/shared';
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -125,6 +126,10 @@ export const products = pgTable('products', {
   soldByWeight: boolean('sold_by_weight').notNull().default(false),
   /** Tara em kg descontada do peso da balança (só para item vendido por peso). */
   weightTare: numeric('weight_tare', { precision: 6, scale: 3 }).notNull().default('0'),
+  /** Como o cliente escolhe o peso no cardápio online (null = padrão). Ver `weightRules`. */
+  weightRules: jsonb('weight_rules').$type<WeightRules | null>(),
+  /** Encomenda: horas de antecedência que o item pede no cardápio online (null = sai na hora). */
+  minNoticeHours: smallint('min_notice_hours'),
   barcode: text('barcode'),
   barcodeType: text('barcode_type').notNull().default('fixed'),
   createdAt: ts('created_at').notNull().defaultNow(),

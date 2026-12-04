@@ -4416,3 +4416,45 @@ html.sf-root {
     animation: none !important;
   }
 }
+
+/* Escolha do peso com tamanhos prontos (WeightPicker, 0.325): chips do .og, outro peso e dica. */
+.wp .og__chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.wp .og__chip {
+  min-width: 0;
+}
+.og__chip[aria-checked='true'] small {
+  opacity: 1;
+}
+.wp__other {
+  padding: 6px 18px 4px;
+}
+.wp__err {
+  color: var(--cm-danger);
+  font-weight: 600;
+}
+.wp__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 18px 14px;
+  padding: 10px 12px;
+  border-radius: var(--sf-r-sm);
+  background: var(--cm-surface-sunken);
+  font-size: var(--cm-text-sm);
+  line-height: 1.45;
+}
+.wp__hint svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--cm-warning);
+}
+.pdp__weight + .wp__hint {
+  margin: 8px 0 0;
+}
+/* Item por encomenda (0.325): mesmo aviso do peso, com o calendário. */
+.pdp__notice {
+  margin-top: 4px;
+}

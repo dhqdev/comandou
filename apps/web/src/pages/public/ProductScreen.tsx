@@ -3,11 +3,13 @@ import {
   fromCents,
   multiplyCents,
   optionsTotalCents,
+  startGrams,
   toCents,
+  weightRules,
+  noticeText,
 } from '@comandou/shared';
 import { sizedMedia } from '../../lib/media-size';
-import { Scale } from 'lucide-react';
-import { Check, ChevronDown, ChevronLeft, Minus, Plus, Share2 } from 'lucide-react';
+import { CalendarClock, Check, ChevronDown, ChevronLeft, Minus, Plus, Share2 } from 'lucide-react';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { track } from './pixel';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -27,6 +29,7 @@ const ProductCommunity = lazyPage(
 );
 import { optionNamesOf } from './store';
 import { HeartButton, Stepper } from './ui';
+import { WeightPicker } from './WeightPicker';
 
 /** Curva de mola do sistema (tokens.css), lida na hora; reserva se o CSS não tiver carregado. */
 const springEase = (name: string, fallback: string) =>
@@ -78,8 +81,11 @@ export function ProductScreen() {
     });
     return init;
   });
-  // Item por peso: a quantidade é o peso em kg (começa em 500 g).
-  const [qty, setQty] = useState(() => (p?.soldByWeight ? 0.5 : 1));
+  // Item por peso: a quantidade é o peso em kg, pela regra do item (primeiro tamanho ou 500 g).
+  const rules = weightRules(p?.weightRules);
+  const [qty, setQty] = useState(() => (p?.soldByWeight ? startGrams(rules) / 1000 : 1));
+  // Peso digitado fora da regra: não deixa adicionar até corrigir.
+  const [weightOk, setWeightOk] = useState(true);
   const [notes, setNotes] = useState('');
   const [shake, setShake] = useState(false);
   // Cabeçalho compacto (fechar + nome): aparece quando o nome do item sai da tela.
@@ -377,11 +383,23 @@ export function ProductScreen() {
           <RatingChip average={p.rating.average} count={p.rating.count} />
         )}
         {p.description && <p className="pdp__desc">{p.description}</p>}
-        {p.soldByWeight && (
-          <p className="pdp__weight">
-            <Scale size={16} aria-hidden />
-            Vendido por peso: escolha quanto quer embaixo, de 100 g a 5 kg. O preço é do quilo.
+        {/* Encomenda (0.325): o item pede antecedência; o dia e a hora vêm na finalização. */}
+        {!!p.minNoticeHours && menu.store.scheduling && (
+          <p className="pdp__weight pdp__notice">
+            <CalendarClock size={16} aria-hidden />
+            Por encomenda: peça com {noticeText(p.minNoticeHours)} de antecedência. Você escolhe o
+            dia e a hora ao finalizar.
           </p>
+        )}
+        {p.soldByWeight && (
+          <WeightPicker
+            rules={rules}
+            grams={Math.round(qty * 1000)}
+            onChange={(g, ok) => {
+              setQty(g / 1000);
+              setWeightOk(ok);
+            }}
+          />
         )}
 
         {p.optionGroups.map((g) => {
@@ -584,13 +602,14 @@ export function ProductScreen() {
       <div className="addbar">
         <div className="addbar__inner">
           {p.soldByWeight ? (
-            <Stepper grams value={qty} onChange={setQty} />
+            // Com tamanhos prontos, o peso é escolhido em cima (WeightPicker).
+            !rules.sizes.length && <Stepper grams rules={rules} value={qty} onChange={setQty} />
           ) : (
             <Stepper value={qty} onChange={(n) => setQty(Math.max(1, n))} />
           )}
           <button
             className="cta addbar__cta"
-            disabled={p.soldOut}
+            disabled={p.soldOut || !weightOk}
             data-pending={missing.length > 0 || undefined}
             onClick={add}
           >

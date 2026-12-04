@@ -17,8 +17,15 @@ import {
   normalizePixKey,
   PIX_KEY_TYPE_LABELS,
   pixBrCode,
+  SCHEDULE_FALLBACK_CLOSE,
+  SCHEDULE_FALLBACK_OPEN,
+  SCHEDULE_SLOT_MIN,
+  scheduleLabel,
   storeRules,
   storeSchedule,
+  noticeText,
+  type PublicScheduling,
+  type ScheduleDay,
   type PixKeyType,
   type StoreSchedule,
   type PixReceiptStatus,
@@ -108,6 +115,14 @@ export interface StoreSettings {
   /** Horário de funcionamento: fora dele a loja fica fechada sozinha, mesmo com isOpen ligado. */
   hoursEnabled: boolean;
   hours: StoreHour[];
+  /**
+   * Encomenda pelo cardápio online (0.325): o cliente escolhe dia e hora, até `scheduleDays` dias
+   * para frente e com pelo menos `scheduleLeadMin` minutos de antecedência. Com a loja fechada,
+   * só encomenda.
+   */
+  scheduleEnabled: boolean;
+  scheduleDays: number;
+  scheduleLeadMin: number;
   /**
    * Pix pelo cardápio (sem banco nem intermediário): com a chave preenchida e ligado, quem escolhe
    * Pix no checkout vê o QR Code com o valor e manda o comprovante; a equipe confere no PDV.
@@ -217,7 +232,8 @@ const SETTINGS_COLS = `enabled, is_open AS "isOpen", auto_accept AS "autoAccept"
   store_lat::text AS "storeLat", store_lng::text AS "storeLng", brand_color AS "brandColor",
   accent_color AS "accentColor", font_style AS "fontStyle", corner_style AS "cornerStyle",
   favicon_image_id AS "faviconImageId", brand_staff_app AS "brandStaffApp",
-  hours_enabled AS "hoursEnabled", hours, pix_enabled AS "pixEnabled",
+  hours_enabled AS "hoursEnabled", hours, schedule_enabled AS "scheduleEnabled",
+  schedule_days AS "scheduleDays", schedule_lead_min AS "scheduleLeadMin", pix_enabled AS "pixEnabled",
   pix_key_type AS "pixKeyType", pix_key AS "pixKey", pix_name AS "pixName", pix_city AS "pixCity",
   table_check_location AS "tableCheckLocation", table_self_pickup AS "tableSelfPickup",
   table_account AS "tableAccount", table_coupons AS "tableCoupons"`;
@@ -258,6 +274,9 @@ const DEFAULTS: StoreSettings = {
   brandStaffApp: true,
   hoursEnabled: false,
   hours: [],
+  scheduleEnabled: false,
+  scheduleDays: 7,
+  scheduleLeadMin: 60,
   pixEnabled: false,
   pixKeyType: null,
   pixKey: null,
@@ -303,6 +322,9 @@ const COLUMN: Record<keyof StoreSettings, string> = {
   brandStaffApp: 'brand_staff_app',
   hoursEnabled: 'hours_enabled',
   hours: 'hours',
+  scheduleEnabled: 'schedule_enabled',
+  scheduleDays: 'schedule_days',
+  scheduleLeadMin: 'schedule_lead_min',
   pixEnabled: 'pix_enabled',
   pixKeyType: 'pix_key_type',
   pixKey: 'pix_key',
@@ -397,6 +419,8 @@ export interface OnlineOrderInput {
   rewardId?: string;
   /** Cupom da loja (aba Cupons). */
   couponCode?: string;
+  /** Encomenda: o horário escolhido (ISO), um dos que `scheduleSlotsIn` oferece. */
+  scheduledFor?: string;
   /** Mesa: onde o celular está (a loja confere com o ponto dela no mapa). */
   presence?: Presence;
   /**
@@ -481,6 +505,48 @@ export class StoreService {
     // Botão "loja fechada" desligado à mão no meio do turno: não promete horário de abrir hoje.
     if (!openNow && !s.isOpen) return { closesAt: null, opensAt: null };
     return storeSchedule(s.hours, now!.dow, now!.hhmm, openNow);
+  }
+
+  /**
+   * Os dias e horários de encomenda (hora local do restaurante), de 30 em 30 minutos, de hoje até
+   * `scheduleDays` dias para frente, dentro do horário de funcionamento (sem horário ligado, das 8h
+   * às 20h) e a partir de agora mais `leadMin` minutos. null com a encomenda desligada.
+   */
+  async scheduleSlotsIn(
+    tx: Tx,
+    s: StoreSettings,
+    leadMin = s.scheduleLeadMin,
+  ): Promise<PublicScheduling | null> {
+    if (!s.scheduleEnabled) return null;
+    const hours: StoreHour[] =
+      s.hoursEnabled && s.hours?.length
+        ? s.hours
+        : [0, 1, 2, 3, 4, 5, 6].map((day) => ({
+            day,
+            open: SCHEDULE_FALLBACK_OPEN,
+            close: SCHEDULE_FALLBACK_CLOSE,
+          }));
+    const rows = await q<{ at: Date; date: string; dow: number; hhmm: string }>(
+      tx,
+      `WITH z AS (SELECT COALESCE((SELECT timezone FROM tenants WHERE id = app_current_tenant()),
+                                  'America/Sao_Paulo') AS tz),
+            d AS (SELECT date_trunc('day', now() AT TIME ZONE z.tz) AS today, z.tz FROM z)
+       SELECT g AT TIME ZONE d.tz AS at, to_char(g, 'YYYY-MM-DD') AS date,
+              extract(dow FROM g)::int AS dow, to_char(g, 'HH24:MI') AS hhmm
+         FROM d, generate_series(d.today, d.today + make_interval(days => $1::int + 1) - make_interval(mins => $2::int),
+                                 make_interval(mins => $2::int)) g
+        WHERE g AT TIME ZONE d.tz >= now() + make_interval(mins => $3::int)
+        ORDER BY g`,
+      [s.scheduleDays, SCHEDULE_SLOT_MIN, leadMin],
+    );
+    const days: ScheduleDay[] = [];
+    for (const r of rows) {
+      if (!withinHours(hours, r.dow, r.hhmm)) continue;
+      let day = days[days.length - 1];
+      if (day?.date !== r.date) days.push((day = { date: r.date, dow: r.dow, slots: [] }));
+      day.slots.push({ at: new Date(r.at).toISOString(), time: r.hhmm });
+    }
+    return { leadMin: s.scheduleLeadMin, days };
   }
 
   /** A loja com o "recebe agora" e se a página do restaurante (/site) já foi criada. */
@@ -948,6 +1014,9 @@ export class StoreService {
           isOpen: openNow,
           // Faixa do app: "Aberta até 23h" ou "Fechada. Abre hoje às 10h30".
           schedule: await this.scheduleIn(tx, s, openNow),
+          // Encomenda: os dias e horários que o cliente pode escolher (null = desligada; na
+          // mesa, nunca).
+          scheduling: table ? null : await this.scheduleSlotsIn(tx, s),
           acceptsDelivery: s.acceptsDelivery,
           acceptsPickup: s.acceptsPickup,
           deliveryFee: s.deliveryFee,
@@ -1075,12 +1144,19 @@ export class StoreService {
     });
     if (!s.enabled) throw new NotFoundException('Cardápio online desativado');
     const atTable = input.channel === 'table';
-    if (!openNow)
+    // Encomenda (0.325): com dia e hora escolhidos, a loja pode estar fechada agora.
+    const scheduled = !atTable && !!input.scheduledFor;
+    if (atTable && input.scheduledFor)
+      throw new UnprocessableEntityException('Encomenda é só para entrega ou retirada');
+    if (!openNow && !scheduled)
       throw new ConflictException(
         atTable
           ? 'A loja não está recebendo pedidos pelo celular agora. Chame o garçom para pedir.'
-          : 'A loja está fechada agora. Tente novamente mais tarde.',
+          : s.scheduleEnabled
+            ? 'A loja está fechada agora. Agende o pedido para quando ela abrir.'
+            : 'A loja está fechada agora. Tente novamente mais tarde.',
       );
+    const when = atTable ? null : await this.scheduleOf(ctx, s, input);
     if (atTable && !input.tableId) throw new UnprocessableEntityException('Informe a mesa');
     if (atTable && input.couponCode && !storeRules('table', s).coupons)
       throw new UnprocessableEntityException('Esta loja não aceita cupom no pedido da mesa');
@@ -1200,11 +1276,14 @@ export class StoreService {
     // comprovante aprovado entra como pagamento deste pedido e baixa o saldo da comanda).
     // Aceite automático só para quem não parece pedido falso: o mesmo telefone com pedidos em
     // aberto, ou uma enxurrada de pedidos sem conta, cai em análise (uma pessoa aceita).
-    const autoAccept = !atTable
-      ? (await this.db.withTenant(ctx, (tx) =>
-          this.autoAcceptAllowed(tx, input.customerPhone, !!input.customerId),
-        )) && s.autoAccept
-      : s.autoAccept;
+    // Encomenda sempre passa por uma pessoa (a cozinha só recebe quando a loja aceita).
+    const autoAccept = when
+      ? false
+      : !atTable
+        ? (await this.db.withTenant(ctx, (tx) =>
+            this.autoAcceptAllowed(tx, input.customerPhone, !!input.customerId),
+          )) && s.autoAccept
+        : s.autoAccept;
     const order = await this.orders.create(
       ctx,
       {
@@ -1214,7 +1293,11 @@ export class StoreService {
         customerPhone: input.customerPhone,
         deliveryAddress: address,
         deliveryLocation: input.channel === 'delivery' ? point : undefined,
-        notes: input.notes,
+        // A data da encomenda vai na observação: chega assim na comanda, no KDS e nas mensagens.
+        notes: when
+          ? [`Encomenda para ${when.label}`, input.notes].filter(Boolean).join(' — ')
+          : input.notes,
+        scheduledFor: when?.at,
         deliveryFee: input.channel === 'delivery' ? fee : undefined,
         items: input.items,
         online: {
@@ -1242,6 +1325,49 @@ export class StoreService {
       pixStatus: (order as unknown as { pixStatus: PixReceiptStatus | null }).pixStatus ?? null,
       payOnline: payOnline ?? null,
     };
+  }
+
+  /**
+   * Encomenda do pedido online: o horário escolhido precisa ser um dos que o cardápio oferece
+   * agora, com a antecedência da loja e a do item mais demorado da sacola. Item com antecedência
+   * só sai por encomenda (com a encomenda ligada). null = pedido para agora.
+   */
+  private async scheduleOf(
+    ctx: Ctx,
+    s: StoreSettings,
+    input: OnlineOrderInput,
+  ): Promise<{ at: string; label: string } | null> {
+    return this.db.withTenant(ctx, async (tx) => {
+      const slow = s.scheduleEnabled
+        ? await one<{ name: string; hours: number }>(
+            tx,
+            `SELECT name, min_notice_hours AS hours FROM products
+              WHERE id = ANY($1::uuid[]) AND min_notice_hours IS NOT NULL
+              ORDER BY min_notice_hours DESC LIMIT 1`,
+            [[...new Set(input.items.map((i) => i.productId))]],
+          )
+        : null;
+      if (!input.scheduledFor) {
+        if (slow)
+          throw new UnprocessableEntityException(
+            `${slow.name} é por encomenda (${noticeText(slow.hours)} de antecedência): escolha o dia e a hora`,
+          );
+        return null;
+      }
+      if (!s.scheduleEnabled)
+        throw new UnprocessableEntityException('Esta loja não está aceitando encomendas');
+      const lead = Math.max(s.scheduleLeadMin, (slow?.hours ?? 0) * 60);
+      const want = Date.parse(input.scheduledFor);
+      const slots = await this.scheduleSlotsIn(tx, s, lead);
+      for (const d of slots?.days ?? [])
+        for (const x of d.slots)
+          if (Date.parse(x.at) === want) return { at: x.at, label: scheduleLabel(d, x.time) };
+      throw new UnprocessableEntityException(
+        slow
+          ? `${slow.name} pede ${noticeText(slow.hours)} de antecedência. Escolha outro horário.`
+          : 'Esse horário de encomenda não está mais disponível. Escolha outro.',
+      );
+    });
   }
 
   /**
@@ -1324,6 +1450,7 @@ export class StoreService {
       pixStatus: PixReceiptStatus | null;
       paidAmount: string;
       servedAt: Date | null;
+      scheduledFor: Date | null;
     }>(
       tx,
       `SELECT number, status, channel, created_at AS "createdAt", accepted_at AS "acceptedAt",
@@ -1335,7 +1462,8 @@ export class StoreService {
                   WHERE tb.id = orders.tab_id) AS "tableLabel",
                 payment_hint AS "paymentHint", change_for::text AS "changeFor",
                 payment_status AS "paymentStatus", cancel_reason AS "cancelReason",
-                pix_status AS "pixStatus", paid_amount::text AS "paidAmount"
+                pix_status AS "pixStatus", paid_amount::text AS "paidAmount",
+                scheduled_for AS "scheduledFor"
            FROM orders WHERE id = $1`,
       [id],
     );

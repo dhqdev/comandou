@@ -625,6 +625,8 @@ export class AiAgentService implements OnModuleInit {
             price: p.price,
             soldOut: p.soldOut,
             soldByWeight: !!p.soldByWeight,
+            weightRules: p.weightRules ?? null,
+            minNoticeHours: p.minNoticeHours ?? null,
             optionGroups: (p.optionGroups ?? []).map((g) => ({
               name: g.name,
               minSelect: g.minSelect,

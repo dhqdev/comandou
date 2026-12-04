@@ -1,3 +1,4 @@
+import type { WeightRules } from '@comandou/shared';
 import {
   browserOnline,
   cachedRead,
@@ -369,6 +370,10 @@ export interface Product {
   soldByWeight?: boolean;
   /** Tara em kg ("0.020"). */
   weightTare?: string;
+  /** Escolha do peso no cardápio online (tamanhos, faixa, passo e dica); null = padrão. */
+  weightRules?: WeightRules | null;
+  /** Encomenda: horas de antecedência no cardápio online (null = sai na hora). */
+  minNoticeHours?: number | null;
   barcode?: string | null;
   barcodeType?: 'fixed' | 'weight' | 'value';
   position?: number;

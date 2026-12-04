@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.325.0',
+    date: '2026-12-04',
+    title: 'Bolo por peso com tamanhos e encomenda com dia e hora',
+    summary:
+      'Item vendido por peso ganhou tamanhos prontos no cardápio online (1 kg até 10 fatias, 1,5 kg…), com outro peso digitado se a loja deixar e uma dica para o cliente. E o cardápio aceita encomenda: o cliente escolhe o dia e a hora, a loja define até quantos dias para frente e a antecedência, e cada item pode pedir mais tempo (bolo de festa com 1 dia).',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Cardápio › item vendido por peso › "No cardápio online": peso mínimo, máximo e de quanto em quanto, tamanhos prontos com um texto ("até 10 fatias"), "Gerar tamanhos" pelas fatias por kg, "Aceitar outro peso digitado" e uma dica para o cliente. O preço continua sendo o do quilo × o peso escolhido, e a equipe ainda acerta o peso real no pedido.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cardápio online: na tela do item por peso o cliente toca num dos tamanhos (ou digita outro peso, se a loja deixar). Peso fora da regra não entra, e a sacola não junta bolos de tamanhos diferentes na mesma linha.',
+      },
+      {
+        tag: 'novo',
+        text: 'Loja online › Funcionamento › Encomendas: com isso ligado, a finalização pergunta "Quando?" (Agora ou Agendar) e mostra os dias e horários de 30 em 30 minutos dentro do horário de funcionamento (sem horário ligado, das 8h às 20h). Com a loja fechada, dá para encomendar para quando ela abrir.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cadastro do item: "Só por encomenda" com a antecedência (2 h a 1 semana). O item mostra o aviso no cardápio e só sai com dia e hora escolhidos a partir dessa antecedência.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'A encomenda chega em análise (alguém aceita antes de ir para a cozinha), com "Encomenda para sáb 05/12 às 11:00" na observação, que sai na comanda. No PDV o pedido mostra o dia e a hora, e o cliente vê a data no acompanhamento. A IA do WhatsApp também conhece os tamanhos e avisa quando o item é por encomenda.',
+      },
+    ],
+  },
+  {
     version: '0.324.1',
     date: '2026-12-04',
     title: 'Criar restaurante funciona mesmo com a IA fora do ar',

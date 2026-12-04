@@ -44,12 +44,17 @@ export const ITEM_HELP: HelpDict = {
     example: 'Novo, Picante, Vegano',
   },
   'Vendido por peso': {
-    text: 'Ligue para itens vendidos no quilo (sorveteria, self-service, açougue, frios). O preço passa a ser do quilo. No PDV, no salão e no app do garçom, ao tocar no item abre a pesagem: digite o que a balança mostra (0,350 · 350 g · 1,2 kg). No cardápio online o cliente escolhe o peso, de 100 g a 5 kg.',
+    text: 'Para itens vendidos no quilo (sorveteria, self-service, frios). O preço passa a ser do quilo. No PDV, ao tocar no item abre a pesagem (0,350 · 350 g · 1,2 kg). No cardápio online, os tamanhos, a faixa e a dica ficam em "No cardápio online".',
     example: 'Sorvete R$ 60,00/kg: 350 g = R$ 21,00',
   },
   'Tara (g)': {
     text: 'Peso do pote, prato ou marmita. Na pesagem o sistema desconta a tara do que a balança mostra e cobra só o peso líquido.',
     example: 'Pote de 20 g: balança 370 g → cobra 350 g',
+  },
+  'Só por encomenda': {
+    text: 'Para itens que pedem tempo de preparo (bolo de festa, torta). No cardápio online o cliente só pede escolhendo o dia e a hora, a partir da antecedência. Precisa das Encomendas ligadas em Loja online › Funcionamento.',
+    example: 'Bolo de festa com 1 dia: pedido às 15h de hoje, sai a partir das 15h de amanhã',
+    link: { to: '/loja-online?aba=funcionamento', label: 'Ligar as encomendas' },
   },
   'Destaque no cardápio online': {
     text: 'Coloca o item na faixa de destaques, no topo do cardápio online.',

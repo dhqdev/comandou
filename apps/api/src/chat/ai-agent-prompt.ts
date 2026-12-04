@@ -4,6 +4,7 @@
  * Só entra no prompt o que o gerente deixou a IA ver.
  */
 
+import { noticeText, shortGrams, weightRules, type WeightRules } from '@comandou/shared';
 import {
   areasText,
   deliveryFacts,
@@ -267,6 +268,10 @@ export interface AgentMenuItem {
   soldOut: boolean;
   /** Vendido por peso: o preço é do quilo e o valor final sai na balança. */
   soldByWeight?: boolean;
+  /** Como o cliente escolhe o peso no cardápio online (tamanhos, faixa e passo). */
+  weightRules?: WeightRules | null;
+  /** Encomenda: horas de antecedência (só sai pelo cardápio online, com dia e hora). */
+  minNoticeHours?: number | null;
   optionGroups: AgentMenuGroup[];
 }
 export interface AgentMenuCategory {
@@ -318,8 +323,16 @@ export function menuText(menu: AgentMenuCategory[], showPrices: boolean): string
           ? ' (POR PESO)'
           : '';
       const out = p.soldOut ? ' (ESGOTADO hoje)' : '';
+      // Item por peso: os tamanhos e a faixa que o cardápio online aceita.
+      const sizes = p.soldByWeight
+        ? ` [pesos: ${weightSizesText(weightRules(p.weightRules))}]`
+        : '';
+      // Encomenda: a IA avisa a antecedência e manda agendar pelo cardápio online.
+      const notice = p.minNoticeHours
+        ? ` [ENCOMENDA: ${noticeText(p.minNoticeHours)} de antecedência, agendar pelo cardápio online]`
+        : '';
       const desc = p.description ? `: ${p.description.replace(/\s+/g, ' ').slice(0, 160)}` : '';
-      lines.push(`- ${p.name}${price}${out}${desc}`);
+      lines.push(`- ${p.name}${price}${sizes}${notice}${out}${desc}`);
       for (const g of p.optionGroups) {
         if (!g.options.length) continue;
         const rule =
@@ -492,7 +505,7 @@ export function weightRule(menu: AgentMenuCategory[], showPrices: boolean): stri
   const calc = showPrices
     ? ' Se o cliente quiser saber quanto fica, faça a conta pelo peso (ex.: 300 g de um item de R$ 50,00 o kg = 0,3 × 50 = R$ 15,00) e diga que é uma estimativa: o valor certo é o da balança.'
     : '';
-  return `- Itens marcados POR PESO são vendidos no quilo: o preço mostrado é o do kg e o cliente paga pelo peso que levar. No cardápio online o cliente escolhe o peso (de 100 g a 5 kg); no balcão, é pesado na hora.${calc} Nunca trate o preço do kg como preço de uma unidade.
+  return `- Itens marcados POR PESO são vendidos no quilo: o preço mostrado é o do kg e o cliente paga pelo peso que levar. No cardápio online o cliente escolhe um dos pesos listados no item; no balcão, é pesado na hora.${calc} Nunca trate o preço do kg como preço de uma unidade.
 `;
 }
 
@@ -512,4 +525,14 @@ export function hoursText(hours: { day: number; open: string; close: string }[])
     .sort((a, b) => a.day - b.day || a.open.localeCompare(b.open))
     .map((h) => `${DAYS[h.day] ?? h.day} ${h.open}–${h.close}`)
     .join('; ');
+}
+
+/** "1 kg (até 10 fatias), 1,5 kg; ou de 1 kg a 6 kg, de 500 em 500 g": pesos do item para a IA. */
+function weightSizesText(r: WeightRules): string {
+  const sizes = r.sizes.map((x) => `${shortGrams(x.grams)}${x.label ? ` (${x.label})` : ''}`);
+  const range = r.typed
+    ? `de ${shortGrams(r.minG)} a ${shortGrams(r.maxG)}, de ${shortGrams(r.stepG)} em ${shortGrams(r.stepG)}`
+    : '';
+  const hint = r.hint ? `. ${r.hint}` : '';
+  return [sizes.join(', '), range].filter(Boolean).join('; ou ') + hint;
 }

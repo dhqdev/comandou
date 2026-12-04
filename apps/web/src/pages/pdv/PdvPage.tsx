@@ -50,6 +50,7 @@ import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABEL,
   time,
+  whenTime,
 } from '../../features/ui/format';
 import { ReceiptPreview } from '../../features/printing/ReceiptPreview';
 import { SalonTabCard, type SalonCardAction } from '../../features/salon/SalonTabCard';
@@ -430,7 +431,7 @@ function FullOrderCard({ order, now, busy, onOpen, onMove, onServe, onPix }: Car
             <span>{time(order.createdAt)}</span>
             {order.scheduledFor && (
               <span className="ocard__sched">
-                <CalendarClock size={12} aria-hidden /> para {time(order.scheduledFor)}
+                <CalendarClock size={12} aria-hidden /> para {whenTime(order.scheduledFor)}
               </span>
             )}
           </span>

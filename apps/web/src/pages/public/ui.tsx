@@ -1,9 +1,9 @@
 import {
+  DEFAULT_WEIGHT_RULES,
   formatGrams,
   kgToGrams,
-  ONLINE_WEIGHT_MAX_G,
-  ONLINE_WEIGHT_MIN_G,
-  ONLINE_WEIGHT_STEP_G,
+  stepGrams,
+  type WeightRules,
 } from '@comandou/shared';
 import { ChevronLeft, Heart, Minus, Plus, Trash2 } from 'lucide-react';
 import { ReactNode, useLayoutEffect, useRef, useState } from 'react';
@@ -109,28 +109,30 @@ export function Stepper({
   min = 1,
   size = 'md',
   grams,
+  rules = DEFAULT_WEIGHT_RULES,
 }: {
   value: number;
   onChange(n: number): void;
   min?: number;
   size?: 'sm' | 'md';
-  /** Item vendido por peso: `value` é o peso em kg e o passo é de 50 g (de 100 g a 5 kg). */
+  /** Item vendido por peso: `value` é o peso em kg e os botões seguem `rules`. */
   grams?: boolean;
+  /** Regra de peso do item (tamanhos, faixa e passo); sem ela, 100 g a 5 kg de 50 em 50 g. */
+  rules?: WeightRules;
 }) {
   if (grams) {
     const g = kgToGrams(value);
-    const canRemove = min === 0 && g - ONLINE_WEIGHT_STEP_G < ONLINE_WEIGHT_MIN_G;
+    const down = stepGrams(g, -1, rules);
+    const up = stepGrams(g, 1, rules);
+    // Na sacola (min 0) o − no menor peso tira o item.
+    const canRemove = min === 0 && down === null;
     return (
       <div className={`stepper stepper--${size} stepper--weight`}>
         <button
           type="button"
-          aria-label="Menos peso"
-          onClick={() =>
-            g - ONLINE_WEIGHT_STEP_G >= ONLINE_WEIGHT_MIN_G
-              ? onChange((g - ONLINE_WEIGHT_STEP_G) / 1000)
-              : min === 0 && onChange(0)
-          }
-          disabled={!canRemove && g - ONLINE_WEIGHT_STEP_G < ONLINE_WEIGHT_MIN_G}
+          aria-label={canRemove ? 'Tirar da sacola' : 'Menos peso'}
+          onClick={() => (down !== null ? onChange(down / 1000) : canRemove && onChange(0))}
+          disabled={!canRemove && down === null}
         >
           {canRemove ? <Trash2 size={15} /> : <Minus size={15} />}
         </button>
@@ -140,8 +142,8 @@ export function Stepper({
         <button
           type="button"
           aria-label="Mais peso"
-          disabled={g + ONLINE_WEIGHT_STEP_G > ONLINE_WEIGHT_MAX_G}
-          onClick={() => onChange(Math.min(ONLINE_WEIGHT_MAX_G, g + ONLINE_WEIGHT_STEP_G) / 1000)}
+          disabled={up === null}
+          onClick={() => up !== null && onChange(up / 1000)}
         >
           <Plus size={15} />
         </button>

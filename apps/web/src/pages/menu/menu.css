@@ -1035,3 +1035,87 @@ button.mn-stock:focus-visible {
 .menu-grid[data-split] > .cm-card:first-child {
   display: none;
 }
+
+/* Peso no cardápio online (WeightRulesFields, 0.325): faixa, tamanhos prontos e dica. */
+.mn-weight {
+  display: grid;
+  min-width: 0;
+  gap: var(--cm-space-4);
+  padding: var(--cm-space-4);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface-muted);
+}
+.mn-weight__lead {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.mn-weight__lead span,
+.mn-weight__head .cm-hint {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.mn-weight__range {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cm-space-3);
+}
+.mn-weight__sizes {
+  display: grid;
+  gap: var(--cm-space-3);
+}
+.mn-weight__head {
+  display: grid;
+  gap: 2px;
+}
+.mn-weight__list {
+  display: grid;
+  gap: var(--cm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mn-weight__list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  align-items: end;
+  gap: var(--cm-space-2);
+}
+.mn-weight__del {
+  min-width: 44px;
+  min-height: 44px;
+}
+.mn-weight__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--cm-space-3);
+}
+.mn-weight__gen {
+  display: flex;
+  align-items: end;
+  gap: var(--cm-space-2);
+}
+.mn-weight__perkg {
+  width: 110px;
+}
+@media (max-width: 640px) {
+  .mn-weight__range {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mn-weight__range > :last-child {
+    grid-column: 1 / -1;
+  }
+  .mn-weight__list li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+  }
+  .mn-weight__gen {
+    width: 100%;
+  }
+  .mn-weight__gen .cm-btn {
+    flex: 1;
+    min-width: 0;
+  }
+}

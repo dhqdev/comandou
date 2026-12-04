@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { maskCep, useCepAutofill } from '../../lib/cep';
 import { StreetHits } from '../address/StreetHits';
 import { Alert, Button, Card, TextField, useToast } from '../../design-system';
+import { leadText, SCHEDULE_DAYS_MAX } from '@comandou/shared';
 import { api } from '../../lib/api';
 import { parseBrlInput } from '../../lib/money';
 import type { StoreHour, StoreSettings } from '../../lib/types';
@@ -246,6 +247,16 @@ export function StoreSettingsCard({ canManage }: { canManage: boolean }) {
         />
       </Card>
 
+      <Card title="Encomendas" searchId="secao-encomendas">
+        <ScheduleEditor
+          key={`${s.scheduleEnabled}${s.scheduleDays}${s.scheduleLeadMin}`}
+          settings={s}
+          canManage={canManage}
+          busy={busy}
+          onSave={(patch) => save(patch, 'Encomendas salvas')}
+        />
+      </Card>
+
       <Card title="Pedido pela mesa (QR Code)">
         <div className="os-flags">
           <div className="os-toggles os-toggles--lead os-flags__grid">
@@ -413,6 +424,112 @@ function HoursEditor({
             onClick={() => void onSave({ hoursEnabled: enabled, hours })}
           >
             Salvar horário
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Antecedência mínima de qualquer encomenda (minutos). */
+const LEADS = [0, 30, 60, 120, 180, 240, 360, 720, 1440];
+
+/**
+ * Encomenda pelo cardápio online (0.325): o cliente escolhe o dia e a hora. Os horários saem do
+ * horário de funcionamento (sem ele, das 8h às 20h), de 30 em 30 minutos. Com a loja fechada, o
+ * cardápio só aceita encomenda. Itens com antecedência própria (bolo de festa) ficam no cadastro.
+ */
+function ScheduleEditor({
+  settings,
+  canManage,
+  busy,
+  onSave,
+}: {
+  settings: StoreSettings;
+  canManage: boolean;
+  busy: boolean;
+  onSave(patch: Partial<StoreSettings>): Promise<void>;
+}) {
+  const [enabled, setEnabled] = useState(settings.scheduleEnabled);
+  const [days, setDays] = useState(String(settings.scheduleDays));
+  const [lead, setLead] = useState(settings.scheduleLeadMin);
+  const n = Number(days);
+  const daysOk = Number.isInteger(n) && n >= 1 && n <= SCHEDULE_DAYS_MAX;
+  const leads = LEADS.includes(lead) ? LEADS : [...LEADS, lead].sort((a, b) => a - b);
+  return (
+    <div className="os-hours">
+      <label className="os-toggle os-toggle--lead">
+        <span>
+          <strong>Aceitar encomendas no cardápio online</strong>
+          <small>
+            O cliente escolhe o dia e a hora. Com a loja fechada, dá para encomendar para quando ela
+            abrir. A encomenda espera alguém aceitar antes de ir para a cozinha.
+          </small>
+        </span>
+        <span className="switch">
+          <input
+            type="checkbox"
+            checked={enabled}
+            disabled={!canManage || busy}
+            onChange={(e) => setEnabled(e.target.checked)}
+          />
+          <span className="switch__track" aria-hidden />
+        </span>
+      </label>
+      {enabled && (
+        <div className="os-sched">
+          <TextField
+            label="Até quantos dias para frente"
+            type="number"
+            min={1}
+            max={SCHEDULE_DAYS_MAX}
+            value={days}
+            error={daysOk ? undefined : `De 1 a ${SCHEDULE_DAYS_MAX} dias`}
+            onChange={(e) => setDays(e.target.value)}
+            disabled={!canManage}
+          />
+          <div className="cm-field">
+            <label className="cm-label" htmlFor="sched-lead">
+              Antecedência mínima
+            </label>
+            <select
+              id="sched-lead"
+              className="cm-input"
+              value={lead}
+              onChange={(e) => setLead(Number(e.target.value))}
+              disabled={!canManage}
+            >
+              {leads.map((m) => (
+                <option key={m} value={m}>
+                  {m === 0 ? 'Sem antecedência' : leadText(m)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <span className="cm-hint os-span2">
+            {settings.hoursEnabled
+              ? 'Os horários seguem o horário de funcionamento, de 30 em 30 minutos.'
+              : 'Sem horário de funcionamento ligado, os horários vão das 8h às 20h, de 30 em 30 minutos.'}{' '}
+            Bolo de festa e outros itens que pedem mais tempo: ponha a antecedência no cadastro do
+            item (Cardápio).
+          </span>
+        </div>
+      )}
+      {canManage && (
+        <div className="os-form-actions">
+          <Button
+            variant="secondary"
+            loading={busy}
+            disabled={enabled && !daysOk}
+            onClick={() =>
+              void onSave(
+                enabled
+                  ? { scheduleEnabled: true, scheduleDays: n, scheduleLeadMin: lead }
+                  : { scheduleEnabled: false },
+              )
+            }
+          >
+            Salvar encomendas
           </Button>
         </div>
       )}

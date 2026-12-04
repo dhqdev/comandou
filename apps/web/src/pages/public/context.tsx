@@ -1,4 +1,10 @@
-import { kgToGrams, ONLINE_WEIGHT_MAX_G, storeRules, type StoreRules } from '@comandou/shared';
+import {
+  kgToGrams,
+  onlineGramsOk,
+  storeRules,
+  weightRules,
+  type StoreRules,
+} from '@comandou/shared';
 import {
   createContext,
   ReactNode,
@@ -296,18 +302,19 @@ export function StoreProvider({
     (line: CartLine, from?: HTMLElement | null, leaving?: boolean) => {
       setCart((c) => {
         const same = c.find((x) => x.key === line.key);
-        return same
-          ? c.map((x) =>
-              x === same
-                ? {
-                    ...x,
-                    quantity: x.weight
-                      ? Math.min(ONLINE_WEIGHT_MAX_G, kgToGrams(x.quantity + line.quantity)) / 1000
-                      : Math.min(50, x.quantity + line.quantity),
-                  }
-                : x,
-            )
-          : [...c, line];
+        if (!same) return [...c, line];
+        if (line.weight) {
+          // Por peso: soma (sorvete de 300 g + 200 g) só se o total couber na regra do item; com
+          // tamanhos prontos (bolo de 1 kg e outro de 1 kg) cada um fica numa linha.
+          const rules = weightRules(index.get(line.productId)?.weightRules);
+          const sum = kgToGrams(same.quantity + line.quantity);
+          if (rules.sizes.length || !onlineGramsOk(sum, rules))
+            return [...c, { ...line, key: `${line.key}#${Date.now().toString(36)}` }];
+          return c.map((x) => (x === same ? { ...x, quantity: sum / 1000 } : x));
+        }
+        return c.map((x) =>
+          x === same ? { ...x, quantity: Math.min(50, x.quantity + line.quantity) } : x,
+        );
       });
       const land = () => setBump((n) => n + 1);
       if (from) flyToCart(from, !!leaving, visibleCartTarget, land);
@@ -319,7 +326,7 @@ export function StoreProvider({
       });
       haptic('add');
     },
-    [setCart],
+    [setCart, index],
   );
 
   const value: StoreCtx = {

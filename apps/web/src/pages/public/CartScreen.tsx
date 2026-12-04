@@ -1,6 +1,6 @@
 import { addressPayload } from './AddressFields';
 import { takePickedAddress } from './AddressFormScreen';
-import { fromCents, isValidCpf, toCents } from '@comandou/shared';
+import { fromCents, isValidCpf, toCents, weightRules } from '@comandou/shared';
 import {
   Banknote,
   Bike,
@@ -49,6 +49,13 @@ import {
   type PayerInput,
 } from './OnlinePay';
 import { prefetchOrder } from './PublicOrderPage';
+import {
+  scheduleReason,
+  SchedulePicker,
+  useScheduleDays,
+  whenLabel,
+  type When,
+} from './SchedulePicker';
 import { isIdempotencyMismatch } from './checkout-retry';
 import { api, ApiError } from '../../lib/api';
 import { newIdempotencyKey } from '../../lib/idempotency';
@@ -75,6 +82,7 @@ import {
   SavedAddress,
   StoreChannel,
   tableServiceFee,
+  type PublicProduct,
   useStored,
 } from './store';
 import { useChannel } from './Shell';
@@ -179,6 +187,7 @@ export function CartScreen() {
   // Tocou em "Fazer pedido" com algo faltando: marca o que falta e treme o primeiro bloco.
   const [tried, setTried] = useState(false);
   const sections = {
+    when: useRef<HTMLElement>(null),
     who: useRef<HTMLElement>(null),
     address: useRef<HTMLElement>(null),
     pay: useRef<HTMLElement>(null),
@@ -219,6 +228,24 @@ export function CartScreen() {
   // Na mesa (QR Code) o pedido é sempre para ela; fora, entrega ou retirada.
   const { channel } = useChannel();
   const atTable = channel === 'table';
+  // Encomenda (0.325): fora da mesa, com a loja aceitando. Item que pede antecedência ou a loja
+  // fechada: só agendando. O item mais demorado da sacola decide o primeiro horário.
+  const sched = !atTable ? (s.scheduling ?? null) : null;
+  const slow = sched
+    ? cart
+        .map((l) => product(l.productId))
+        .reduce<PublicProduct | undefined>(
+          (m, p) => ((p?.minNoticeHours ?? 0) > (m?.minNoticeHours ?? 0) ? p : m),
+          undefined,
+        )
+    : undefined;
+  const schedDays = useScheduleDays(sched, slow?.minNoticeHours ?? 0);
+  const [when, setWhen] = useState<When>({ mode: 'now', at: null });
+  const canNow = s.isOpen && !slow;
+  const scheduling = !!sched && (when.mode === 'later' || !canNow);
+  const whenText = scheduling ? whenLabel(schedDays, when.at) : null;
+  // Fechada de verdade: sem pedido para agora nem encomenda.
+  const closed = !s.isOpen && !sched;
   const zones = !!s.deliveryZones && channel === 'delivery';
   const [pinned, setPinned] = useState<PinnedQuote | null>(null);
   const zoneFee = zones && pinned?.quote.covered ? pinned.quote.fee : null;
@@ -279,9 +306,12 @@ export function CartScreen() {
   const soldOut = cart.filter((l) => product(l.productId)?.soldOut);
   // O que impede o pedido e não depende do cliente digitar: o botão fica desligado.
   const blocked =
-    !channel || belowMin || !s.isOpen || soldOut.length > 0 || couponQuote.kind === 'checking';
+    !channel || belowMin || closed || soldOut.length > 0 || couponQuote.kind === 'checking';
   // O que falta preencher: o botão fica ligado e, ao tocar, leva até o primeiro que falta.
   const missing: { key: keyof typeof sections; text: string }[] = [
+    ...(scheduling && !whenText
+      ? [{ key: 'when' as const, text: 'o dia e a hora da encomenda' }]
+      : []),
     ...(!name.trim() ? [{ key: 'who' as const, text: 'seu nome' }] : []),
     ...(!phoneOk
       ? [
@@ -431,6 +461,7 @@ export function CartScreen() {
           rewardId: me && rewardCents > 0 ? rewardId : undefined,
           couponCode: me && couponOk && coupon ? coupon : undefined,
           presence: atTable && table?.confirmLocation && here ? here : undefined,
+          scheduledFor: scheduling && when.at ? when.at : undefined,
         },
       });
       // Pix com comprovante: o pedido já existe; o cliente paga o código e manda o comprovante
@@ -465,6 +496,9 @@ export function CartScreen() {
         }
         setCard(EMPTY_CARD);
       }
+      // Encomenda: a loja confirma antes de preparar.
+      if (scheduling && whenText)
+        note = `Encomenda para ${whenText}. A loja confirma pelo acompanhamento.${note ? ` ${note}` : ''}`;
       if (rewardId) setRewardId(null);
       if (couponOk) setCoupon(null);
       if (loyalty) void refreshLoyalty();
@@ -610,6 +644,7 @@ export function CartScreen() {
                   min={0}
                   size="sm"
                   grams={l.weight}
+                  rules={weightRules(product(l.productId)?.weightRules)}
                   value={l.quantity}
                   onChange={(n) => {
                     if (n <= 0) track('remove_from_cart', { productId: l.productId });
@@ -663,9 +698,13 @@ export function CartScreen() {
               <small>
                 {atTable
                   ? 'Vai direto para a sua mesa'
-                  : channel === 'delivery'
-                    ? `Chega em ${s.etaMin}–${s.etaMax} min`
-                    : 'Você retira no balcão'}
+                  : whenText
+                    ? `Encomenda para ${whenText}`
+                    : scheduling
+                      ? 'Encomenda: escolha o dia e a hora'
+                      : channel === 'delivery'
+                        ? `Chega em ${s.etaMin}–${s.etaMax} min`
+                        : 'Você retira no balcão'}
               </small>
             </span>
             <span className="ck-hero__count">
@@ -695,6 +734,19 @@ export function CartScreen() {
               ))}
             </ul>
           </div>
+
+          {sched && (
+            <SchedulePicker
+              ref={sections.when}
+              days={schedDays}
+              value={canNow ? when : { mode: 'later', at: when.at }}
+              onChange={setWhen}
+              canNow={canNow}
+              nowText={channel === 'delivery' ? `${s.etaMin}–${s.etaMax} min` : 'retirar hoje'}
+              reason={scheduleReason(s.isOpen, slow)}
+              invalid={invalid('when')}
+            />
+          )}
 
           <section
             className="ck-card"
@@ -1165,7 +1217,9 @@ export function CartScreen() {
               <span>
                 {atTable
                   ? 'Os pedidos pelo celular estão pausados agora. Chame o garçom para pedir.'
-                  : 'A loja está fechada agora e não está recebendo pedidos. Seus itens ficam guardados na sacola para quando ela abrir.'}
+                  : sched
+                    ? 'A loja está fechada agora, mas aceita encomenda: escolha o dia e a hora ao finalizar.'
+                    : 'A loja está fechada agora e não está recebendo pedidos. Seus itens ficam guardados na sacola para quando ela abrir.'}
               </span>
             </p>
           )}
@@ -1185,10 +1239,10 @@ export function CartScreen() {
           {step === 'cart' ? (
             <button
               className="cta"
-              disabled={belowMin || !s.isOpen || soldOut.length > 0}
+              disabled={belowMin || closed || soldOut.length > 0}
               onClick={() => setStep('checkout')}
             >
-              {s.isOpen ? (
+              {!closed ? (
                 <>
                   Continuar <ChevronRight size={18} />
                 </>
@@ -1210,7 +1264,7 @@ export function CartScreen() {
                 aria-busy={busy || undefined}
                 onClick={() => (canSend ? void send() : showMissing())}
               >
-                {!s.isOpen ? (
+                {closed ? (
                   'Loja fechada'
                 ) : busy ? (
                   <>
@@ -1218,6 +1272,8 @@ export function CartScreen() {
                   </>
                 ) : atTable ? (
                   `${pixChosen ? 'Pedir e pagar' : 'Pedir para a mesa'} · ${brl(fromCents(total))}`
+                ) : scheduling ? (
+                  `Encomendar · ${brl(fromCents(total))}`
                 ) : (
                   `Fazer pedido · ${brl(fromCents(total))}`
                 )}

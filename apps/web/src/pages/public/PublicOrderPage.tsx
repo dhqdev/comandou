@@ -33,7 +33,7 @@ import {
   DeliveryCode,
   type CustomerCourier,
 } from '../../features/delivery/CustomerTrack';
-import { time } from '../../features/ui/format';
+import { time, whenTime } from '../../features/ui/format';
 import { api, ApiError } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { BagArt, CookingArt, MotoboyArt, OrdersArt, PickupArt } from './art';
@@ -61,6 +61,8 @@ interface PublicOrder {
   step: Step | 'cancelled';
   canCancel: boolean;
   createdAt: string;
+  /** Encomenda: dia e hora em que o cliente quer o pedido. */
+  scheduledFor?: string | null;
   customerName: string | null;
   deliveryAddress: string | null;
   notes: string | null;
@@ -120,7 +122,10 @@ const HERO: Record<
     icon: Hourglass,
     tone: 'var(--cm-warning)',
     title: 'Aguardando o restaurante',
-    text: () => 'Seu pedido chegou. Assim que a loja aceitar, ele vai para a cozinha.',
+    text: (o) =>
+      o.scheduledFor
+        ? `Sua encomenda para ${whenTime(o.scheduledFor)} chegou. Assim que a loja confirmar, ela fica agendada.`
+        : 'Seu pedido chegou. Assim que a loja aceitar, ele vai para a cozinha.',
   },
   accepted: {
     icon: ChefHat,
@@ -131,7 +136,9 @@ const HERO: Record<
         ? o.selfPickup
           ? 'A cozinha está preparando. Quando ficar pronto, avisamos aqui.'
           : `A cozinha está preparando. A gente leva na ${atTable(o)}.`
-        : `Previsão de ${o.etaMin} a ${o.etaMax} minutos.`,
+        : o.scheduledFor
+          ? `Encomenda confirmada para ${whenTime(o.scheduledFor)}.`
+          : `Previsão de ${o.etaMin} a ${o.etaMax} minutos.`,
   },
   ready: {
     icon: PackageCheck,

@@ -13,6 +13,7 @@ import {
   type StoreSchedule,
 } from '@comandou/shared';
 import { useEffect, useState } from 'react';
+import type { PublicScheduling, WeightRules } from '@comandou/shared';
 import type { MenuGroup } from '../../lib/types';
 
 export interface PublicProduct {
@@ -26,6 +27,10 @@ export interface PublicProduct {
   badge: string | null;
   /** Vendido por peso: o preço é do kg e o cliente escolhe quanto quer. */
   soldByWeight?: boolean;
+  /** Como escolher o peso (tamanhos, faixa, passo e dica); null = padrão. Ver `weightRules`. */
+  weightRules?: WeightRules | null;
+  /** Encomenda: horas de antecedência (só sai com dia e hora escolhidos); null = na hora. */
+  minNoticeHours?: number | null;
   /** Fotos extras do item (a principal é imageUrl), na ordem do cadastro. */
   photos?: string[];
   /** Média das avaliações dos clientes; null sem avaliação. */
@@ -81,6 +86,8 @@ export interface PublicMenu {
     isOpen: boolean;
     /** Faixa do app: aberta até que horas ou quando abre de novo (sem horário: null). */
     schedule?: StoreSchedule | null;
+    /** Encomenda: dias e horários que o cliente pode escolher (null = desligada). */
+    scheduling?: PublicScheduling | null;
     acceptsDelivery: boolean;
     acceptsPickup: boolean;
     deliveryFee: string;

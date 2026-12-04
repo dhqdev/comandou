@@ -20,6 +20,7 @@ export * from './kitchen';
 export * from './finance-month';
 export * from './finance-plan';
 export * from './weight';
+export * from './scheduling';
 export * from './avatars';
 export * from './pix';
 export * from './online-pay';

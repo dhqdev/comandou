@@ -1,4 +1,4 @@
-import { formatBRL, toCents } from '@comandou/shared';
+import { formatBRL, noticeText, toCents } from '@comandou/shared';
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -32,6 +32,12 @@ import type {
   StockItem,
 } from '../../lib/types';
 import { FamilyModal } from './FamiliesTab';
+import {
+  readWeightForm,
+  WeightRulesFields,
+  weightFormOf,
+  type WeightForm,
+} from './WeightRulesFields';
 import { GroupEditor } from './GroupsTab';
 import {
   GROUP_KIND,
@@ -63,6 +69,10 @@ interface Form {
   soldByWeight: boolean;
   /** Tara em gramas (texto do campo): pote, prato ou marmita descontado do peso da balança. */
   weightTareG: string;
+  /** Escolha do peso no cardápio online (tamanhos, faixa e dica). */
+  weight: WeightForm;
+  /** Encomenda: horas de antecedência no cardápio online (0 = sai na hora). */
+  noticeHours: number;
   sectorId: string;
   featured: boolean;
   badge: string;
@@ -90,6 +100,8 @@ const blank = (categoryId: string): Form => ({
   unit: 'UN',
   soldByWeight: false,
   weightTareG: '',
+  weight: weightFormOf(null),
+  noticeHours: 0,
   sectorId: '',
   featured: false,
   badge: '',
@@ -117,6 +129,8 @@ const formOf = (p: Product): Form => ({
   unit: p.fiscalUnit ?? 'UN',
   soldByWeight: !!p.soldByWeight,
   weightTareG: Number(p.weightTare ?? 0) > 0 ? String(Math.round(Number(p.weightTare) * 1000)) : '',
+  weight: weightFormOf(p.weightRules),
+  noticeHours: p.minNoticeHours ?? 0,
   sectorId: p.sectorId ?? '',
   featured: !!p.featured,
   badge: p.badge ?? '',
@@ -348,6 +362,7 @@ export function ItemEditor({
     costCents !== null && priceCents > 0 ? ((priceCents - costCents) / priceCents) * 100 : null;
 
   // ---------------------------------------------------------------- validação
+  const weightRead = form?.soldByWeight ? readWeightForm(form.weight) : null;
   const errs = form
     ? {
         name: !form.name.trim() ? 'Obrigatório' : undefined,
@@ -364,6 +379,8 @@ export function ItemEditor({
           form.soldByWeight && form.weightTareG && !/^\d{1,4}$/.test(form.weightTareG.trim())
             ? 'Em gramas, só números (ex.: 20)'
             : undefined,
+        weightRules:
+          weightRead && !weightRead.ok ? 'Confira os pesos do cardápio online' : undefined,
         menus: Object.values(menuSel).some((m) => m.on && m.price && !parseBrlInput(m.price))
           ? 'Preço inválido'
           : undefined,
@@ -408,6 +425,8 @@ export function ItemEditor({
         weightTare: form.soldByWeight
           ? (Number(form.weightTareG.trim() || '0') / 1000).toFixed(3)
           : '0.000',
+        weightRules: weightRead?.rules ?? null,
+        minNoticeHours: form.noticeHours || null,
         barcode: form.barcode || null,
         barcodeType: form.barcodeType,
         fiscalUnit: form.unit || null,
@@ -723,6 +742,38 @@ export function ItemEditor({
                         set('weightTareG', e.target.value.replace(/\D/g, '').slice(0, 4))
                       }
                     />
+                  )}
+                  {form.soldByWeight && (
+                    <WeightRulesFields
+                      value={form.weight}
+                      onChange={(w) => set('weight', w)}
+                      errors={weightRead?.errors ?? { sizes: {} }}
+                    />
+                  )}
+                  <CheckField
+                    label="Só por encomenda"
+                    description="No cardápio online, o cliente escolhe o dia e a hora, com a antecedência abaixo. Vale com as Encomendas ligadas em Loja online."
+                    checked={form.noticeHours > 0}
+                    onChange={(v) => set('noticeHours', v ? 24 : 0)}
+                  />
+                  {form.noticeHours > 0 && (
+                    <div className="cm-field">
+                      <label className="cm-label" htmlFor="item-notice">
+                        Antecedência do pedido
+                      </label>
+                      <select
+                        id="item-notice"
+                        className="cm-input"
+                        value={form.noticeHours}
+                        onChange={(e) => set('noticeHours', Number(e.target.value))}
+                      >
+                        {noticeOptions(form.noticeHours).map((h) => (
+                          <option key={h} value={h}>
+                            {noticeText(h)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   )}
                   <CheckField
                     label="Destaque no cardápio online"
@@ -1232,4 +1283,10 @@ export function ItemEditor({
       </>
     </HelpScope>
   );
+}
+
+/** Antecedências prontas para o item por encomenda (em horas), com a atual se for outra. */
+const NOTICES = [2, 4, 6, 12, 24, 48, 72, 96, 168];
+function noticeOptions(current: number) {
+  return NOTICES.includes(current) ? NOTICES : [...NOTICES, current].sort((a, b) => a - b);
 }
