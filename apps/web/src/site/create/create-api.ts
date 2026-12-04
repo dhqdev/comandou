@@ -292,23 +292,126 @@ export async function sendPhoto(
 }
 
 /**
- * O logo redesenhado pela IA (0.286): manda o logo escolhido agora (data URL) ou nada, para a IA
- * usar o logo que já tirou do que a pessoa mandou.
+ * O logo redesenhado pela IA (0.286): manda o logo escolhido agora (data URL ou imagem) ou nada,
+ * para a IA usar o logo que já tirou do que a pessoa mandou. `fromMenu` (0.326): a imagem é uma
+ * página do cardápio e a IA acha o logo nela e redesenha em alta resolução.
  */
 export async function polishLogo(
-  logo: string | null,
-  o: { session: string; claim?: string | null; name?: string },
+  logo: string | Blob | null,
+  o: { session: string; claim?: string | null; name?: string; fromMenu?: boolean },
 ): Promise<{ claim: string; photo: string; url: string }> {
   const q = new URLSearchParams({ sessao: o.session });
   if (o.claim) q.set('rascunho', o.claim);
   if (o.name) q.set('nome', o.name.slice(0, 80));
-  const inline = logo && /^data:(image\/(?:png|jpeg|webp));base64,/.exec(logo);
-  const body = inline ? await (await fetch(logo!)).blob() : null;
+  if (o.fromMenu) q.set('de', 'cardapio');
+  let body: Blob | null = null;
+  if (logo instanceof Blob) body = logo;
+  else if (logo && /^data:image\/(?:png|jpeg|webp);base64,/.test(logo))
+    body = await (await fetch(logo)).blob();
   return answer(
     await fetch(`/api/v1/public/site/logo?${q}`, {
       method: 'POST',
-      headers: body ? { ...RAW_HEADERS, 'Content-Type': inline![1]! } : RAW_HEADERS,
+      headers: body ? { ...RAW_HEADERS, 'Content-Type': body.type || 'image/jpeg' } : RAW_HEADERS,
       body,
+    }),
+  );
+}
+
+/** Logo criado do zero pela IA (0.326), uma vez por rascunho, para quem ainda não tem logo. */
+export async function newLogo(o: {
+  session: string;
+  claim?: string | null;
+  name?: string;
+  kind?: string | null;
+}): Promise<{ claim: string; photo: string; url: string }> {
+  const q = new URLSearchParams({ sessao: o.session });
+  if (o.claim) q.set('rascunho', o.claim);
+  if (o.name) q.set('nome', o.name.slice(0, 80));
+  if (o.kind) q.set('tipo', o.kind.slice(0, 80));
+  return answer(
+    await fetch(`/api/v1/public/site/logo/novo?${q}`, { method: 'POST', headers: RAW_HEADERS }),
+  );
+}
+
+/**
+ * Foto profissional de um item (0.326, pedido do David: "não usar exatamente as imagens e sim
+ * criar elas de uma maneira mais bonita"): a foto que veio do cardápio (ou a enviada) vai para a
+ * IA e volta como foto de estúdio, com fundo e nitidez melhores.
+ */
+export async function enhancePhoto(
+  src: string,
+  o: { session: string; claim?: string | null; name?: string },
+): Promise<{ claim: string; photo: string; url: string }> {
+  const got = await (await fetch(src)).blob();
+  const type = got.type || 'image/jpeg';
+  // Até 600 KB (o limite da API): reduz para 720 px quando passar ou não for foto comum.
+  const body =
+    got.size <= 560 * 1024 && /^image\/(png|jpeg|webp)$/.test(type)
+      ? got
+      : (await shrinkImage(new File([got], 'foto', { type }), 720)).blob;
+  const q = new URLSearchParams({ sessao: o.session });
+  if (o.claim) q.set('rascunho', o.claim);
+  if (o.name) q.set('nome', o.name.slice(0, 80));
+  return answer(
+    await fetch(`/api/v1/public/site/compose/enhance?${q}`, {
+      method: 'POST',
+      headers: { ...RAW_HEADERS, 'Content-Type': body.type || 'image/webp' },
+      body,
+    }),
+  );
+}
+
+/**
+ * A primeira página de um PDF (logo ou cardápio) como imagem JPEG de até 1600 px, para a IA achar
+ * o logo nela (0.326). O leitor de PDF só carrega quando alguém manda um PDF.
+ */
+export async function pdfPage(file: Blob, maxSide = 1600): Promise<Blob> {
+  const [pdfjs, worker] = await Promise.all([
+    import('pdfjs-dist'),
+    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+  ]);
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  try {
+    const page = await doc.getPage(1);
+    const v1 = page.getViewport({ scale: 1 });
+    const scale = Math.min(4, maxSide / Math.max(v1.width, v1.height));
+    const vp = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    const g = canvas.getContext('2d');
+    if (!g) throw new Error('Não consegui abrir o PDF');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvas, canvasContext: g, viewport: vp }).promise;
+    for (const quality of [0.88, 0.75, 0.6]) {
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality));
+      if (blob && blob.size <= FILE_MAX) return blob;
+    }
+    throw new Error('A página do PDF ficou grande demais');
+  } finally {
+    void doc.destroy();
+  }
+}
+
+/** Página do cardápio (foto ou PDF) pronta para a IA achar o logo: imagem de até 1600 px. */
+export async function menuPage(file: File): Promise<Blob> {
+  if (isPdf(file)) return pdfPage(file);
+  return (await shrinkImage(file, 1600)).blob;
+}
+
+export interface WaState {
+  status: 'disconnected' | 'connecting' | 'qr' | 'connected' | 'logged_out';
+  qr: string | null;
+  phone: string | null;
+}
+/** WhatsApp do restaurante recém-criado (0.326): liga a conexão (`start`) ou lê a situação. */
+export async function trialWhatsapp(token: string, start = false): Promise<WaState> {
+  return answer<WaState>(
+    await fetch(`/api/v1/public/site/trials/${token}/whatsapp`, {
+      method: start ? 'POST' : 'GET',
+      headers: RAW_HEADERS,
     }),
   );
 }

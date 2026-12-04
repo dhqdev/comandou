@@ -21,7 +21,13 @@ import {
   pageForModel,
 } from '../../chat/store-import';
 import { shrink } from '../../birthdays/birthday-image';
-import { aiPrompt, logoPrompt } from '../../catalog/ai-prompts';
+import {
+  aiPrompt,
+  cleanPrompt,
+  logoPrompt,
+  newLogoPrompt,
+  photoPrompts,
+} from '../../catalog/ai-prompts';
 import { sniff } from '../../common/file-sniff';
 import { mapsPlaceName } from '../../common/maps-link';
 import { safeFetch, SafeFetchError } from '../../common/safe-fetch';
@@ -70,6 +76,10 @@ const PHOTO_TYPES = new Set(['image/webp', 'image/jpeg', 'image/png']);
 /** Fotos de itens e logos refeitos pela IA que cabem num rascunho da conversa. */
 const MAX_PHOTOS = 150;
 const MAX_LOGOS = 3;
+/** Fotos que a IA refaz como foto profissional numa criação (0.326; cada uma custa uma imagem). */
+export const MAX_AI_PHOTOS = 40;
+/** Logo criado do zero: uma vez por criação (0.326, "para a ia criar a logo uma unica vez"). */
+const MAX_NEW_LOGOS = 1;
 /** Sessão do visitante no site (número aleatório da aba): junta os rascunhos de uma criação. */
 export const SiteSession = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
 
@@ -823,7 +833,7 @@ export class SiteAiService {
     file: unknown,
     mime: string,
     ip: string | undefined,
-    opts: { claim?: string; session?: string; name?: string } = {},
+    opts: { claim?: string; session?: string; name?: string; fromMenu?: boolean } = {},
   ) {
     let input: { mime: string; bytes: Buffer } | null = null;
     if (Buffer.isBuffer(file) && file.length > 0) {
@@ -849,7 +859,11 @@ export class SiteAiService {
       `SELECT image_model FROM platform_ai_settings WHERE id`,
     );
     const client = new OpenRouterClient(this.env.OPENROUTER_BASE_URL, key.key);
-    const prompt = logoPrompt(aiPrompt('melhorar-logo'), opts.name);
+    // 0.326: "identificar a logo no cardápio": a página inteira vai junto e a IA tira só o logo.
+    const prompt =
+      (opts.fromMenu && input
+        ? 'Esta imagem é uma página de cardápio: encontre nela o logotipo do restaurante e use só ele. '
+        : '') + logoPrompt(aiPrompt('melhorar-logo'), opts.name);
     const dataUrl = `data:${input.mime};base64,${input.bytes.toString('base64')}`;
     let model = m!.image_model;
     let r: Awaited<ReturnType<OpenRouterClient['editImage']>>;
@@ -878,6 +892,141 @@ export class SiteAiService {
       throw new ServiceUnavailableException('A IA devolveu um logo que não deu para ler');
     // O logo fica pequeno e leve (WebP de até 512 px), como o resto da conversa.
     const px = await decodeImage(out, r.bytes);
+    const small = shrink(px.width, px.height, px.data, 512);
+    const webp = await encodeWebp(small.width, small.height, small.data, 88);
+    return {
+      claim: d.claim,
+      photo: await this.keepPhoto(d.id, 'logo', 'image/webp', webp),
+      url: `data:image/webp;base64,${webp.toString('base64')}`,
+    };
+  }
+
+  /** Quantas vezes esta criação já pagou a etapa (fotos com IA, logo novo). */
+  private async countSteps(generationId: string, step: 'foto_ia' | 'logo_novo') {
+    const [{ n }] = await this.db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM platform_ai_usage WHERE generation_id = $1 AND step = $2`,
+      [generationId, step],
+    );
+    return n;
+  }
+
+  /**
+   * Uma imagem pela IA da criação: editando a enviada (`input`) ou do zero. Usa o modelo de imagem
+   * do Super Admin; se ele não aceitar pela API de imagens, cai no modelo do sistema.
+   */
+  private async drawImage(prompt: string, input: string | null, what: string) {
+    const key = (await this.key())!;
+    const [m] = await this.db.query<{ image_model: string }>(
+      `SELECT image_model FROM platform_ai_settings WHERE id`,
+    );
+    const client = new OpenRouterClient(this.env.OPENROUTER_BASE_URL, key.key);
+    let model = m!.image_model;
+    let r: Awaited<ReturnType<OpenRouterClient['editImage']>>;
+    try {
+      try {
+        r = await client.editImage(model, prompt, input);
+      } catch (e) {
+        if (!(e instanceof OpenRouterError) || ![400, 404, 405, 422].includes(e.status)) throw e;
+        model = this.env.AI_IMAGE_MODEL;
+        r = await client.image(model, prompt, input ? { input } : undefined);
+      }
+    } catch (e) {
+      this.logger.warn(`${what} do site falhou: ${(e as Error).message.slice(0, 300)}`);
+      throw new ServiceUnavailableException(`A IA não conseguiu ${what} agora`);
+    }
+    const out = sniff(r.bytes);
+    if (!out || !PHOTO_TYPES.has(out))
+      throw new ServiceUnavailableException('A IA devolveu uma imagem que não deu para ler');
+    return { mime: out, bytes: r.bytes, model, usage: r.usage, key: key.kind };
+  }
+
+  /**
+   * Foto profissional de um item na conversa de criar (0.326, pedido do David: "não usar
+   * exatamente as imagens e sim criar elas de uma maneira mais bonita... qualidade, fundo,
+   * nitidez"). Recebe a foto do item (o recorte do cardápio ou a enviada) e devolve a mesma comida
+   * como foto de estúdio (o pedido do melhorar-foto.md), em WebP de até 720 px. Até
+   * `MAX_AI_PHOTOS` por criação, pela chave da criação.
+   */
+  async enhancePhoto(
+    file: unknown,
+    mime: string,
+    ip: string | undefined,
+    opts: { claim?: string; session?: string; name?: string } = {},
+  ) {
+    if (
+      !Buffer.isBuffer(file) ||
+      file.length === 0 ||
+      file.length > CREATION_PHOTO_MAX ||
+      !PHOTO_TYPES.has(mime) ||
+      sniff(file) !== mime
+    )
+      throw new UnprocessableEntityException('Envie uma foto JPG, PNG ou WebP de até 600 KB');
+    await this.open();
+    const d = await this.photoDraft(opts.claim, opts.session, ip);
+    if ((await this.countSteps(d.id, 'foto_ia')) >= MAX_AI_PHOTOS)
+      throw new HttpException(
+        {
+          statusCode: 429,
+          code: 'photo_limit',
+          message: `A IA já refez ${MAX_AI_PHOTOS} fotos. As outras você melhora depois, no cardápio.`,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    const base = cleanPrompt(photoPrompts(aiPrompt('melhorar-foto')).clean, opts.name ?? '');
+    const prompt = `${base}\n\nA foto original pode estar pequena, borrada ou recortada de um cardápio impresso: refaça em alta definição, nítida, com cara de foto nova.`;
+    const r = await this.drawImage(
+      prompt,
+      `data:${mime};base64,${file.toString('base64')}`,
+      'refazer a foto',
+    );
+    await recordCreation(this.db, {
+      step: 'foto_ia',
+      ref: (opts.name ?? 'Foto').slice(0, 80),
+      model: r.model,
+      usage: r.usage,
+      key: r.key,
+      generationId: d.id,
+    }).catch(() => undefined);
+    const px = await decodeImage(r.mime, r.bytes);
+    const small = shrink(px.width, px.height, px.data, 720);
+    const webp = await encodeWebp(small.width, small.height, small.data, 86);
+    return {
+      claim: d.claim,
+      photo: await this.keepPhoto(d.id, 'item', 'image/webp', webp),
+      url: `data:image/webp;base64,${webp.toString('base64')}`,
+    };
+  }
+
+  /**
+   * Logo criado do zero pela IA (0.326), para quem não tem logo: o nome do restaurante e o que ele
+   * vende (o pedido está no criar-logo.md). Uma vez por criação.
+   */
+  async createLogo(
+    ip: string | undefined,
+    opts: { claim?: string; session?: string; name?: string; kind?: string },
+  ) {
+    await this.open();
+    const d = await this.photoDraft(opts.claim, opts.session, ip);
+    if ((await this.countSteps(d.id, 'logo_novo')) >= MAX_NEW_LOGOS)
+      throw new HttpException(
+        {
+          statusCode: 429,
+          code: 'logo_limit',
+          message: 'O logo com IA já foi criado nesta conversa. Escolha um dos que apareceram.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    const prompt = newLogoPrompt(aiPrompt('criar-logo'), opts.name, opts.kind ?? null);
+    const r = await this.drawImage(prompt, null, 'criar o logo');
+    await recordCreation(this.db, {
+      step: 'logo_novo',
+      ref: 'Logo novo',
+      model: r.model,
+      usage: r.usage,
+      key: r.key,
+      generationId: d.id,
+    }).catch(() => undefined);
+    const px = await decodeImage(r.mime, r.bytes);
     const small = shrink(px.width, px.height, px.data, 512);
     const webp = await encodeWebp(small.width, small.height, small.data, 88);
     return {

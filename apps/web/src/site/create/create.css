@@ -1854,3 +1854,221 @@ label.stc-item__photo[data-sending]::after {
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------- 0.326: logo em quatro formas */
+.stc-ways {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 560px) {
+  .stc-ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.stc-way {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 2px;
+  min-height: 88px;
+  padding: 12px;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.18s var(--cm-ease),
+    box-shadow 0.18s var(--cm-ease),
+    transform 0.16s var(--cm-ease);
+}
+.stc-way strong {
+  font-size: var(--cm-text-sm);
+  line-height: 1.25;
+}
+.stc-way small {
+  color: var(--cm-text-muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.stc-way__ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 6px;
+  border-radius: 11px;
+  background: var(--cm-brand-50);
+  color: var(--cm-brand-600);
+}
+@media (hover: hover) {
+  .stc-way:not(:disabled):hover {
+    border-color: var(--cm-brand-300);
+    box-shadow: 0 4px 14px color-mix(in oklab, var(--cm-brand-500) 14%, transparent);
+  }
+}
+.stc-way:not(:disabled):active {
+  transform: scale(0.97);
+}
+.stc-way:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: 2px;
+}
+.stc-way:disabled {
+  cursor: default;
+}
+.stc-way:disabled:not([data-working]) {
+  opacity: 0.55;
+}
+.stc-way[data-working] {
+  border-color: var(--cm-brand-400);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cm-brand-500) 18%, transparent);
+}
+
+/* ---------------------------------------------------------------- 0.326: fotos com IA */
+.stc-shots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(
+    120deg,
+    var(--cm-brand-50),
+    color-mix(in oklab, var(--cm-brand-50) 40%, var(--cm-surface))
+  );
+  border: 1px solid color-mix(in oklab, var(--cm-brand-300) 55%, transparent);
+}
+.stc-shots__ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--cm-brand-600);
+  color: #fff;
+}
+.stc-shots[data-state='working'] .stc-shots__ic svg {
+  animation: stc-twirl 1.6s var(--cm-spring, ease) infinite;
+}
+.stc-shots__text {
+  flex: 1 1 200px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.stc-shots__text span {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.stc-shots__bar {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--cm-brand-500) 15%, transparent);
+}
+.stc-shots__bar b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cm-brand-500);
+  transition: width 0.4s var(--cm-ease);
+}
+
+/* ---------------------------------------------------------------- 0.326: WhatsApp por QR Code */
+.stc-wa {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: var(--cm-surface-sunken);
+}
+.stc-wa__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.stc-wa__ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+}
+.stc-wa[data-state='connected'] .stc-wa__ic {
+  animation: stc-pop 0.36s var(--cm-spring, ease) both;
+}
+.stc-wa__text {
+  flex: 1 1 200px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.stc-wa__text span {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.stc-wa__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.stc-wa__qr {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 232px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  padding: 8px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.08);
+}
+.stc-wa__qr img {
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.stc-wa__steps {
+  flex: 1 1 220px;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: var(--cm-text-sm);
+  line-height: 1.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stc-way,
+  .stc-shots__bar b,
+  .stc-shots[data-state='working'] .stc-shots__ic svg,
+  .stc-wa[data-state='connected'] .stc-wa__ic {
+    animation: none;
+    transition: none;
+  }
+}
+@media (max-width: 560px) {
+  /* Celular: o botão das fotos fica embaixo do texto, alinhado com ele. */
+  .stc-shots > .cm-btn {
+    margin-left: 50px;
+  }
+}

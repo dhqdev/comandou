@@ -7,7 +7,7 @@ import { join } from 'node:path';
  */
 export const AI_PROMPTS_DIR = join(__dirname, '..', '..', 'assets', 'ai');
 
-export type PromptFile = 'melhorar-foto' | 'criar-foto' | 'melhorar-logo';
+export type PromptFile = 'melhorar-foto' | 'criar-foto' | 'melhorar-logo' | 'criar-logo';
 
 const cache = new Map<PromptFile, string>();
 
@@ -89,4 +89,23 @@ export function logoPrompt(md: string, store: string | null | undefined): string
       .trim()
       .slice(0, 80) || 'o restaurante';
   return body.replace(/\s*\n\s*/g, ' ').replaceAll('{{nome}}', name);
+}
+
+/**
+ * Pedido do logo criado do zero (criar-logo.md, 0.326): o texto depois da linha "---", com o nome
+ * do restaurante e o que ele vende limpos (sem aspas nem quebras).
+ */
+export function newLogoPrompt(md: string, store: string | null | undefined, kind: string | null) {
+  const clean = (v: string | null | undefined, max: number) =>
+    (v ?? '')
+      .replace(/["\n\r]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, max);
+  const cut = md.indexOf('\n---\n');
+  const body = (cut >= 0 ? md.slice(cut + 5) : md).trim();
+  return body
+    .replace(/\s*\n\s*/g, ' ')
+    .replaceAll('{{nome}}', clean(store, 80) || 'o restaurante')
+    .replaceAll('{{tipo}}', clean(kind, 80) || 'comida');
 }

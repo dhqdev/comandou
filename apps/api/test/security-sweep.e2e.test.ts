@@ -228,8 +228,10 @@ const OPEN_WITHOUT_TENANT = [
   'GET /api/v1/public/site/cep/:cep', // endereço pelo CEP na conversa de criar (30 por minuto)
   'POST /api/v1/public/site/compose', // campo único: limite por IP, tokens do site com IA e rascunho de 3 h
   'POST /api/v1/public/site/compose/file', // foto ou PDF do campo único (3 MB, assinatura conferida)
+  'POST /api/v1/public/site/compose/enhance', // foto do item refeita pela IA (600 KB, assinatura conferida, 40 por rascunho)
   'POST /api/v1/public/site/compose/photo', // foto do item (600 KB, assinatura conferida, 150 por rascunho)
   'GET /api/v1/public/site/locate', // ponto do restaurante no mapa da criação (12 por minuto)
+  'POST /api/v1/public/site/logo/novo', // logo criado pela IA: rascunho de 3 h, uma vez por rascunho
   'POST /api/v1/public/site/logo', // logo refeito pela IA: rascunho de 3 h, 3 por rascunho, 5 por 10 min
   'POST /api/v1/public/site/menu', // foto ou PDF do cardápio: limite por IP e tokens do site com IA
   'POST /api/v1/public/site/preview',
@@ -237,6 +239,8 @@ const OPEN_WITHOUT_TENANT = [
   'POST /api/v1/public/site/trials',
   'GET /api/v1/public/site/trials/:token',
   'POST /api/v1/public/site/trials/:token/contract', // só com o token da criação, 2 h, 6 por 10 min
+  'GET /api/v1/public/site/trials/:token/whatsapp', // QR da criação: só com o token da criação, 2 h
+  'POST /api/v1/public/site/trials/:token/whatsapp', // liga o WhatsApp: token da criação, 6 por 10 min
 ];
 
 /** Escrita sem o cabeçalho anti-CSRF: só quem chama de fora com token ou assinatura. */

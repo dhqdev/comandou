@@ -68,6 +68,14 @@ const STOCK_REPLY = {
   ],
 };
 
+/** Foto de 1 px: a "foto" que a IA de imagens devolve e a que o teste manda. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+/** O que cada chamada de imagem pediu (POST /images). */
+const drawn: { prompt: string; input: boolean }[] = [];
+
 let app: INestApplication;
 let http: ReturnType<typeof request>;
 let ai: Server;
@@ -88,6 +96,18 @@ beforeAll(async () => {
     req.on('end', () => {
       calls++;
       auths.push(String(req.headers.authorization ?? ''));
+      // API de imagens (fotos e logo da criação): devolve a foto de 1 px.
+      if (req.url?.endsWith('/images')) {
+        const b = JSON.parse(raw || '{}') as { prompt?: string; input_references?: unknown[] };
+        drawn.push({ prompt: String(b.prompt ?? ''), input: !!b.input_references?.length });
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(
+          JSON.stringify({
+            data: [{ b64_json: PNG.toString('base64'), media_type: 'image/png' }],
+            usage: { cost: 0.01 },
+          }),
+        );
+      }
       const system = String(
         (JSON.parse(raw || '{}') as { messages?: { content?: unknown }[] }).messages?.[0]
           ?.content ?? '',
@@ -481,5 +501,58 @@ describe('Criação pelo site com a chave do sistema', () => {
       .set('Cookie', admin)
       .expect(200);
     expect(d.body.fromSite).toBe(true);
+  });
+
+  it('fotos profissionais, logo criado uma vez, logo achado no cardápio e o QR da criação', async () => {
+    const S2 = randomBytes(18).toString('base64url');
+    const raw = (path: string, body?: Buffer, type = 'image/png') => {
+      const r = http.post(`/api/v1/public/site/${path}`).set('Host', SITE_HOST).set(CSRF);
+      return body ? r.set('Content-Type', type).send(body) : r.send();
+    };
+    // Foto do item: volta refeita pela IA (WebP), guardada no rascunho como `foto:<id>`.
+    const f = await raw(`compose/enhance?sessao=${S2}&nome=X-Burger`, PNG).expect(200);
+    expect(f.body.claim).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    expect(f.body.photo).toMatch(/^foto:[0-9a-f-]{36}$/);
+    expect(f.body.url).toMatch(/^data:image\/webp;base64,/);
+    expect(drawn.at(-1)).toMatchObject({ input: true });
+    expect(drawn.at(-1)!.prompt).toContain('alta definição');
+    // Arquivo que não é foto nem chega na IA.
+    const n0 = drawn.length;
+    await raw(`compose/enhance?sessao=${S2}`, Buffer.from('nada'), 'image/jpeg').expect(422);
+    expect(drawn.length).toBe(n0);
+
+    // Logo do zero: uma vez por rascunho.
+    const claim = f.body.claim as string;
+    const l = await raw(`logo/novo?sessao=${S2}&rascunho=${claim}&nome=Burger&tipo=Lanches`).expect(
+      200,
+    );
+    expect(l.body.photo).toMatch(/^foto:/);
+    expect(drawn.at(-1)).toMatchObject({ input: false });
+    expect(drawn.at(-1)!.prompt).toContain('Burger');
+    const again = await raw(`logo/novo?sessao=${S2}&rascunho=${claim}`).expect(429);
+    expect(again.body.code).toBe('logo_limit');
+
+    // Achar no cardápio: a página vai junto e o pedido manda a IA tirar só o logo dela.
+    await raw(`logo?sessao=${S2}&rascunho=${claim}&de=cardapio`, PNG).expect(200);
+    expect(drawn.at(-1)!.prompt).toMatch(/^Esta imagem é uma página de cardápio/);
+
+    const steps = await ownerQuery<{ step: string }>(
+      `SELECT u.step FROM platform_ai_usage u
+         JOIN site_ai_generations g ON g.id = u.generation_id
+        WHERE g.session = $1 ORDER BY u.id`,
+      [S2],
+    );
+    expect(steps.map((x) => x.step)).toEqual(['foto_ia', 'logo_novo', 'logo']);
+
+    // QR da criação: só com o token da criação (o restaurante deste arquivo não tem gateway).
+    await http
+      .get(`/api/v1/public/site/trials/${'x'.repeat(43)}/whatsapp`)
+      .set('Host', SITE_HOST)
+      .expect(404);
+    await http
+      .post('/api/v1/public/site/trials/curto/whatsapp')
+      .set('Host', SITE_HOST)
+      .set(CSRF)
+      .expect(422);
   });
 });

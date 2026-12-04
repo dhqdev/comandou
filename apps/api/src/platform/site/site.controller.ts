@@ -223,11 +223,61 @@ export class PublicSiteController {
     @Query('rascunho') claim: string | undefined,
     @Query('sessao') session: string | undefined,
     @Query('nome') name: string | undefined,
+    @Query('de') from: string | undefined,
     @Req() req: Request,
   ) {
     if (claim !== undefined && !/^[A-Za-z0-9_-]{32}$/.test(claim))
       throw new UnprocessableEntityException('Rascunho inválido');
     return this.ai.polishLogo(body, mimeOf(type), clientIp(req) || undefined, {
+      claim,
+      session: SiteSession.safeParse(session).success ? session : undefined,
+      name: typeof name === 'string' ? name.slice(0, 80) : undefined,
+      fromMenu: from === 'cardapio',
+    });
+  }
+
+  /**
+   * Logo criado do zero pela IA na conversa de criar (0.326), para quem não tem logo. Uma vez por
+   * rascunho. `tipo`: o que o restaurante vende (lanches, pizza…), tirado do cardápio.
+   */
+  @Post('logo/novo')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 600_000, limit: 3 } })
+  newLogo(
+    @Query('rascunho') claim: string | undefined,
+    @Query('sessao') session: string | undefined,
+    @Query('nome') name: string | undefined,
+    @Query('tipo') kind: string | undefined,
+    @Req() req: Request,
+  ) {
+    if (claim !== undefined && !/^[A-Za-z0-9_-]{32}$/.test(claim))
+      throw new UnprocessableEntityException('Rascunho inválido');
+    return this.ai.createLogo(clientIp(req) || undefined, {
+      claim,
+      session: SiteSession.safeParse(session).success ? session : undefined,
+      name: typeof name === 'string' ? name.slice(0, 80) : undefined,
+      kind: typeof kind === 'string' ? kind.slice(0, 80) : undefined,
+    });
+  }
+
+  /**
+   * Foto profissional de um item na conversa de criar (0.326): a foto do item (o recorte do
+   * cardápio ou a enviada, até 600 KB) volta como foto de estúdio. Até 40 por rascunho.
+   */
+  @Post('compose/enhance')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 600_000, limit: 60 } })
+  enhance(
+    @Body() body: unknown,
+    @Headers('content-type') type: string | undefined,
+    @Query('rascunho') claim: string | undefined,
+    @Query('sessao') session: string | undefined,
+    @Query('nome') name: string | undefined,
+    @Req() req: Request,
+  ) {
+    if (claim !== undefined && !/^[A-Za-z0-9_-]{32}$/.test(claim))
+      throw new UnprocessableEntityException('Rascunho inválido');
+    return this.ai.enhancePhoto(body, mimeOf(type), clientIp(req) || undefined, {
       claim,
       session: SiteSession.safeParse(session).success ? session : undefined,
       name: typeof name === 'string' ? name.slice(0, 80) : undefined,
@@ -282,6 +332,25 @@ export class PublicSiteController {
     if (!/^[A-Za-z0-9_-]{43}$/.test(token))
       throw new UnprocessableEntityException('Token inválido');
     return this.svc.status(token);
+  }
+
+  /** WhatsApp por QR Code na criação (0.326): situação e QR, só com o token da criação. */
+  @Get('trials/:token/whatsapp')
+  @Throttle({ default: { ttl: 60_000, limit: 40 } })
+  whatsappState(@Param('token') token: string) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token))
+      throw new UnprocessableEntityException('Token inválido');
+    return this.svc.whatsapp(token, false);
+  }
+
+  /** Liga a conexão do WhatsApp do restaurante recém-criado (o QR aparece em seguida). */
+  @Post('trials/:token/whatsapp')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 600_000, limit: 6 } })
+  whatsappStart(@Param('token') token: string) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token))
+      throw new UnprocessableEntityException('Token inválido');
+    return this.svc.whatsapp(token, true);
   }
 
   /**

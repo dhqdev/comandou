@@ -20,6 +20,55 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.326.0',
+    date: '2026-12-04',
+    title: 'Criar com fotos e logo pela IA, QR do WhatsApp e Enter que confirma',
+    summary:
+      'Na criação do restaurante, a IA refaz as fotos do cardápio com cara de estúdio e o logo tem quatro caminhos: arquivo ou PDF, criar do zero, melhorar ou achar no cardápio. O WhatsApp conecta pelo QR Code assim que o restaurante fica pronto. No sistema, Enter confirma em todas as telas, o texto selecionado ganha a barra de formatação do WhatsApp, caixa entra com PIN e o primeiro caixa se cria na hora.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Criar restaurante › cardápio: "Fotos profissionais com IA" refaz as fotos que vieram do cardápio (até 40) com fundo bonito, luz e nitidez de estúdio. Dá para ver as originais e voltar às da IA sem gastar de novo.',
+      },
+      {
+        tag: 'novo',
+        text: 'Criar restaurante › logo: quatro formas. "Enviar arquivo" (imagem ou PDF; do PDF a IA tira o logo da primeira página), "Criar com IA" (um logo do zero, uma vez), "Melhorar o logo" e "Achar no cardápio" (a IA acha o logo na página do cardápio e refaz em alta resolução). Depois é só tocar no original ou no da IA.',
+      },
+      {
+        tag: 'novo',
+        text: 'Criar restaurante › WhatsApp: depois do número, a conversa pergunta se quer receber os pedidos e as conversas no Comandou. Assim que o restaurante fica pronto, o QR Code aparece na tela final com o passo a passo, e a tela avisa quando conectou.',
+      },
+      {
+        tag: 'novo',
+        text: 'Enter confirma em todas as telas (o botão principal da janela ou do formulário). Para pular linha num texto, Ctrl+Shift+Enter. Campos de busca e listas abertas continuam como antes.',
+      },
+      {
+        tag: 'novo',
+        text: 'Selecionar um texto nas conversas do WhatsApp, com o cliente, no chat e no mural da equipe mostra a barra igual à do WhatsApp: negrito, itálico, riscado, código, listas e citação. A mensagem aparece formatada.',
+      },
+      {
+        tag: 'novo',
+        text: 'Equipe: caixa, PDV e cozinha também entram com PIN, sem e-mail. "Adicionar pessoa" pede só o nome e o papel; e-mail e senha ficam opcionais. Quem tem e-mail e PIN entra das duas formas.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Caixa sem nenhum terminal: a tela mostra uma animação com "Crie o primeiro caixa" e o campo do nome já pronto. O tutorial leva direto para ela, e "Ver em Ajustes" abre o campo certo, também no celular.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cardápio online: as telas vazias (sem login, sem favoritos, sem pedidos) têm desenhos maiores e animados, e os botões pequenos ganharam área de toque maior e resposta na hora.',
+      },
+      {
+        tag: 'correção',
+        text: 'Cadastro do cliente no cardápio: a última etapa ficava cortada na lateral no iPhone.',
+      },
+      {
+        tag: 'correção',
+        text: 'Acesso de suporte: a mensagem ao tentar pôr alguém na equipe agora explica que isso fica com o dono do restaurante, entrando com a conta dele.',
+      },
+    ],
+  },
+  {
     version: '0.325.0',
     date: '2026-12-04',
     title: 'Bolo por peso com tamanhos e encomenda com dia e hora',

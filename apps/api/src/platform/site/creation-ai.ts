@@ -24,6 +24,8 @@ export const CREATION_STEPS = [
   { key: 'conversa', label: 'Ler o texto e os links', where: 'site' },
   { key: 'anexo', label: 'Ler fotos e PDFs anexados', where: 'site' },
   { key: 'logo', label: 'Deixar o logo mais bonito', where: 'site' },
+  { key: 'logo_novo', label: 'Criar o logo com IA', where: 'site' },
+  { key: 'foto_ia', label: 'Fotos profissionais com IA', where: 'site' },
   { key: 'site', label: 'Montar o site', where: 'site' },
   { key: 'cardapio', label: 'Ler o cardápio enviado', where: 'site' },
   { key: 'estoque', label: 'Sugerir o estoque', where: 'site' },

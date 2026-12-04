@@ -5,10 +5,13 @@ import {
   Copy,
   FileSignature,
   FileText,
+  ImageUp,
   MapPin,
   Paperclip,
+  ScanSearch,
   Sparkles,
   Upload,
+  WandSparkles,
   X,
 } from 'lucide-react';
 import {
@@ -37,6 +40,7 @@ import { parseItems, slugPreview } from '../site-data';
 import { BuildScene, useBuildBeat } from './BuildScene';
 import {
   composeFile,
+  enhancePhoto,
   FILE_ACCEPT,
   findCep,
   fromBr,
@@ -49,6 +53,8 @@ import {
   maskDocument,
   maskPhone,
   MAX_FILES,
+  menuPage,
+  newLogo,
   polishLogo,
   post,
   sendPhoto,
@@ -72,6 +78,7 @@ import {
   type EditItem,
 } from './MenuEditor';
 import { TABLES_DEFAULT, TablesCard, tablesLine, type TableSetup } from './TablesCard';
+import { WhatsQr } from './WhatsQr';
 import './create.css';
 
 // O mapa (Leaflet) só carrega quando a conversa chega no endereço.
@@ -97,6 +104,7 @@ type Step =
   | 'sell'
   | 'tables'
   | 'whats'
+  | 'waqr'
   | 'address'
   | 'number'
   | 'street'
@@ -106,6 +114,23 @@ type Step =
   | 'creating'
   | 'ready'
   | 'failed';
+/** Como o logo foi feito pela IA (0.326): melhorado, criado do zero ou achado no cardápio/PDF. */
+type LogoMode = 'polish' | 'new' | 'menu' | 'file';
+const LOGO_WORKING: Record<LogoMode, string> = {
+  polish: 'Deixando o seu logo mais nítido…',
+  new: 'Desenhando um logo para o seu restaurante…',
+  menu: 'Procurando o logo no cardápio e refazendo em alta resolução…',
+  file: 'Tirando o logo do PDF e refazendo em alta resolução…',
+};
+const LOGO_DONE: Record<LogoMode, string> = {
+  polish: 'Fiz uma versão mais nítida do seu logo. Toque para escolher.',
+  new: 'Criei um logo para o seu restaurante. Toque para escolher.',
+  menu: 'Achei o logo no cardápio e refiz em alta resolução. Toque para escolher.',
+  file: 'Tirei o logo do PDF e refiz em alta resolução. Toque para escolher.',
+};
+/** Quantas fotos de itens a IA refaz por restaurante (o mesmo limite da API). */
+const MAX_AI_PHOTOS = 40;
+
 const ORDER: Step[] = [
   'intro',
   'name',
@@ -121,6 +146,15 @@ const ORDER: Step[] = [
   'creating',
   'ready',
 ];
+
+/** O que o restaurante vende (para a IA desenhar o logo): as primeiras categorias do cardápio. */
+function kindOf(cats: EditCat[]): string | null {
+  const names = cats
+    .map((c) => c.name.trim())
+    .filter((n) => n && !/^card[áa]pio$/i.test(n))
+    .slice(0, 3);
+  return names.length ? names.join(', ') : null;
+}
 
 interface Msg {
   id: number;
@@ -273,14 +307,35 @@ export function CreatePage() {
   const [spot, setSpot] = useState<Spot | null>(null);
   const [located, setLocated] = useState<{ lat: number; lng: number } | null>(null);
   const [tables, setTables] = useState<TableSetup>(TABLES_DEFAULT);
-  // Logo refeito pela IA (0.286): o original segue em `brand.logo`.
+  // Logo pela IA (0.286; 0.326 em quatro formas): o original segue em `brand.logo`.
   const [polish, setPolish] = useState<{
     from: string;
+    mode: LogoMode;
     state: 'working' | 'done' | 'failed';
     url?: string;
     photo?: string;
     use: boolean;
+    error?: string;
   } | null>(null);
+  // "Criar com IA" vale uma vez por restaurante (0.326).
+  const [logoMade, setLogoMade] = useState(false);
+  // Fotos dos itens refeitas pela IA (0.326): o antes e o depois de cada item.
+  const [shots, setShots] = useState<{
+    state: 'working' | 'done';
+    done: number;
+    total: number;
+    ok: number;
+    use: boolean;
+  } | null>(null);
+  const shotsSaved = useRef(
+    new Map<
+      string,
+      { before: Pick<EditItem, 'imageUrl' | 'photo'>; after: { imageUrl: string; photo: string } }
+    >(),
+  );
+  const shotsRun = useRef<Promise<unknown>>(Promise.resolve());
+  // WhatsApp por QR Code logo que o restaurante ficar pronto (0.326).
+  const [waWant, setWaWant] = useState(false);
   // Humor do panda do topo por um instante (comemora cada confirmação).
   const [cheer, setCheer] = useState<PandaMood | null>(null);
   const [eta, setEta] = useState<[number, number] | null>(null);
@@ -319,6 +374,9 @@ export function CreatePage() {
   const thread = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const logoPicker = useRef<HTMLInputElement>(null);
+  // Páginas do cardápio mandadas (fotos e PDFs): a IA acha o logo nelas (0.326).
+  const menuFiles = useRef<File[]>([]);
+  const logoSeq = useRef(0);
   const started = useRef(false);
   // Rascunho começado por uma foto ou pelo logo antes de a IA ler algo (sem `result` ainda).
   const draftClaim = useRef<string | null>(null);
@@ -519,6 +577,7 @@ export function CreatePage() {
             ? 'Lendo o PDF página por página'
             : 'Lendo a foto',
       );
+      if (menuFiles.current.length < 4) menuFiles.current.push(f);
       try {
         last = await composeFile(f, { session, claim });
         claim = last.claim;
@@ -668,7 +727,7 @@ export function CreatePage() {
       [
         brand.logo
           ? 'Agora a cara da loja. Esse é o seu logo? E as cores, combinam?'
-          : 'Agora a cara da loja: mande o seu logo (se tiver) e escolha as cores.',
+          : 'Agora a cara da loja: o logo e as cores. Mande o arquivo, peça para eu criar um logo, deixar o seu mais bonito ou achar ele no cardápio.',
       ],
       'brand',
     );
@@ -689,6 +748,14 @@ export function CreatePage() {
           : 'Qual é o WhatsApp da loja? Ele aparece para o cliente no cardápio.',
       ],
       'whats',
+    );
+  const askWaQr = () =>
+    say(
+      [
+        'Quer receber os pedidos e as conversas desse WhatsApp direto no Comandou?',
+        'Assim que o restaurante ficar pronto, o QR Code aparece aqui: é só escanear com o celular.',
+      ],
+      'waqr',
     );
   const askAddress = () =>
     say(
@@ -763,7 +830,15 @@ export function CreatePage() {
     touched.current.whats = true;
     if (v !== null) setWhats(v);
     setAnswer('');
-    push('me', v === null ? 'Depois eu coloco' : v || whats);
+    const phone = v === null ? '' : v || whats;
+    push('me', v === null ? 'Depois eu coloco' : phone);
+    // Com o número: oferece conectar pelo QR Code assim que o restaurante existir (0.326).
+    if (phone.replace(/\D/g, '').length >= 10) askWaQr();
+    else askAddress();
+  };
+  const waQrDone = (want: boolean) => {
+    setWaWant(want);
+    push('me', want ? 'Sim, quero conectar' : 'Agora não');
     askAddress();
   };
   const addressDone = (v: string | null) => {
@@ -935,34 +1010,108 @@ export function CreatePage() {
   };
 
   /**
-   * Logo mais bonito com a IA (0.286, pedido do David): assim que a conversa chega no logo, a IA
-   * redesenha o que veio (o enviado agora ou o que ela achou) e a pessoa escolhe entre os dois.
+   * Logo com a IA (0.286; 0.326 em quatro formas, pedido do David: "ou por PDF, ou para a IA criar
+   * a logo uma única vez, ou melhorar a logo que foi importada, ou identificar a logo no cardápio
+   * e importar melhorando a resolução"). A pessoa escolhe a forma e depois entre o original e o
+   * da IA. Nada roda sozinho: cada forma é um toque.
    */
-  const polishNow = useCallback(
-    async (logo: string, own: boolean) => {
-      setPolish({ from: logo, state: 'working', use: false });
-      try {
-        const r = await polishLogo(own ? logo : null, {
-          session,
-          claim: result?.claim ?? draftClaim.current,
-          name,
-        });
-        draftClaim.current ??= r.claim;
-        setPolish((p) =>
-          p?.from === logo
-            ? { from: logo, state: 'done', url: r.url, photo: r.photo, use: true }
-            : p,
-        );
-      } catch {
-        setPolish((p) => (p?.from === logo ? { from: logo, state: 'failed', use: false } : p));
+  const runLogo = async (mode: LogoMode, input: Blob | null = null) => {
+    if (polish?.state === 'working') return;
+    const from = `${mode}:${++logoSeq.current}`;
+    setError(null);
+    setPolish({ from, mode, state: 'working', use: false });
+    try {
+      const o = { session, claim: claimNow(), name: name.trim() || undefined };
+      let r: Awaited<ReturnType<typeof polishLogo>>;
+      if (mode === 'new') {
+        r = await newLogo({ ...o, kind: kindOf(cats) });
+        setLogoMade(true);
+      } else if (mode === 'polish') r = await polishLogo(brand.own ? brand.logo : null, o);
+      else {
+        // Achar no cardápio: a primeira página mandada; sem página, o logo que a IA já achou.
+        let page = input;
+        if (!page && menuFiles.current[0]) page = await menuPage(menuFiles.current[0]);
+        r = await polishLogo(page, { ...o, fromMenu: !!page });
       }
-    },
-    [session, result?.claim, name],
-  );
-  useEffect(() => {
-    if (step !== 'brand' || !config?.ai || !brand.logo || polish?.from === brand.logo) return;
-    void polishNow(brand.logo, brand.own);
-  }, [step, config?.ai, brand.logo, brand.own, polish?.from, polishNow]);
+      draftClaim.current ??= r.claim;
+      setPolish((p) =>
+        p?.from === from ? { from, mode, state: 'done', url: r.url, photo: r.photo, use: true } : p,
+      );
+      // Logo novo sem cores escolhidas: as cores da loja saem dele.
+      if (!touched.current.brand) {
+        const [c1, c2] = await logoColors(r.url).catch(() => [] as string[]);
+        if (c1)
+          setBrand((cur) => ({ ...cur, color: c1, accent: c2 && c2 !== c1 ? c2 : cur.accent }));
+      }
+    } catch (e) {
+      const msg = e instanceof TypeError ? 'Sem conexão agora.' : (e as Error).message;
+      setPolish((p) =>
+        p?.from === from ? { from, mode, state: 'failed', use: false, error: msg } : p,
+      );
+    }
+  };
+
+  /**
+   * Fotos profissionais com a IA (0.326, pedido do David: "não usar exatamente as imagens e sim
+   * criar elas de uma maneira mais bonita... melhorar a qualidade, o fundo, a nitidez"): cada foto
+   * que veio do cardápio volta como foto de estúdio, duas de cada vez. Dá para voltar às
+   * originais (e de novo às da IA) sem gastar outra vez.
+   */
+  const withPhotos = cats.flatMap((c) => c.items).filter((i) => i.imageUrl && i.name.trim());
+  const enhanceAll = () => {
+    if (shots?.state === 'working') return;
+    const saved = shotsSaved.current;
+    const todo = withPhotos
+      .filter((i) => !saved.has(i.key) || saved.get(i.key)!.after.imageUrl !== i.imageUrl)
+      .slice(0, Math.max(0, MAX_AI_PHOTOS - saved.size));
+    if (!todo.length) return;
+    setError(null);
+    setShots({ state: 'working', done: 0, total: todo.length, ok: 0, use: true });
+    const one = async (it: EditItem) => {
+      patchItem(it.key, { sending: true });
+      try {
+        const r = await enhancePhoto(it.imageUrl!, { session, claim: claimNow(), name: it.name });
+        draftClaim.current ??= r.claim;
+        saved.set(it.key, {
+          before: { imageUrl: it.imageUrl, photo: it.photo },
+          after: { imageUrl: r.url, photo: r.photo },
+        });
+        patchItem(it.key, { imageUrl: r.url, photo: r.photo, sending: false });
+        setShots((s) => s && { ...s, done: s.done + 1, ok: s.ok + 1 });
+        return true;
+      } catch (e) {
+        patchItem(it.key, { sending: false });
+        setShots((s) => s && { ...s, done: s.done + 1 });
+        // Acabou o limite ou a IA caiu: as que faltam ficam como estão.
+        if (!(e instanceof TypeError)) setError((e as Error).message);
+        return false;
+      }
+    };
+    const run = (async () => {
+      const queue = [...todo];
+      // A primeira sozinha quando ainda não há rascunho (ela cria o rascunho).
+      if (!claimNow()) {
+        const first = queue.shift()!;
+        if (!(await one(first)) && !claimNow()) queue.length = 0;
+      }
+      const lane = async () => {
+        for (let it = queue.shift(); it; it = queue.shift()) await one(it);
+      };
+      await Promise.all([lane(), lane()]);
+      touched.current.menu = true;
+      // Nenhuma deu certo: o cartão volta ao começo (o erro aparece embaixo) para tentar de novo.
+      setShots((s) =>
+        s && saved.size ? { ...s, state: 'done', ok: saved.size, use: true } : null,
+      );
+    })();
+    shotsRun.current = run;
+  };
+  /** Troca entre as fotos da IA e as originais (sem chamar a IA de novo). */
+  const toggleShots = (use: boolean) => {
+    for (const [key, v] of shotsSaved.current)
+      patchItem(key, use ? { ...v.after } : { imageUrl: v.before.imageUrl, photo: v.before.photo });
+    setShots((s) => s && { ...s, use });
+  };
   const shownLogo = polish?.use && polish.url ? polish.url : brand.logo;
 
   // ---------------------------------------------------------------- criar
@@ -982,8 +1131,9 @@ export function CreatePage() {
     setBusy(true);
     setError(null);
     try {
-      // Foto ainda subindo: espera terminar (vai junto no combinado).
+      // Foto ainda subindo (ou a IA refazendo as fotos): espera terminar (vai junto no combinado).
       await photoQueue.current;
+      await shotsRun.current;
       const claim = claimNow();
       const doc = owner.document.replace(/\D/g, '');
       const phone = whats.replace(/\D/g, '');
@@ -1158,9 +1308,13 @@ export function CreatePage() {
   const progress =
     step === 'more'
       ? ORDER.indexOf('menu')
-      : step === 'failed'
-        ? ORDER.indexOf('creating')
-        : Math.max(0, ORDER.indexOf(step));
+      : step === 'waqr'
+        ? ORDER.indexOf('whats')
+        : step === 'number' || step === 'street'
+          ? ORDER.indexOf('address')
+          : step === 'failed'
+            ? ORDER.indexOf('creating')
+            : Math.max(0, ORDER.indexOf(step));
   // A obra do panda anda no seu ritmo e só mostra o "está no ar" quando acabou de construir.
   const { beat, built } = useBuildBeat(!!created && state !== 'failed', state === 'ready');
   const phase =
@@ -1421,6 +1575,15 @@ export function CreatePage() {
         {input('(11) 99999-9999', whatsDone, { tel: true, value: whats })}
       </>
     );
+  else if (at === 'waqr')
+    reply = (
+      <div className="onb-choices">
+        <Button onClick={() => waQrDone(true)}>Sim, quero conectar</Button>
+        <Button variant="secondary" onClick={() => waQrDone(false)}>
+          Agora não
+        </Button>
+      </div>
+    );
   else if (at === 'tables')
     reply = (
       <div className="onb-choices">
@@ -1598,6 +1761,41 @@ export function CreatePage() {
             {/* Cartões que ficam na conversa enquanto o passo está aberto. */}
             {at === 'menu' && cats.length > 0 && (
               <div className="onb-card stc-card">
+                {config?.ai && (withPhotos.length > 0 || shots) && (
+                  <div className="stc-shots" data-state={shots?.state}>
+                    <span className="stc-shots__ic" aria-hidden>
+                      <Sparkles size={18} />
+                    </span>
+                    <div className="stc-shots__text">
+                      <strong>Fotos profissionais com IA</strong>
+                      <span aria-live="polite">
+                        {shots?.state === 'working'
+                          ? `Refazendo as fotos: ${shots.done} de ${shots.total}…`
+                          : shots?.state === 'done'
+                            ? shots.use
+                              ? `Pronto: ${shots.ok} ${shots.ok === 1 ? 'foto nova' : 'fotos novas'}, com fundo e luz de estúdio.`
+                              : 'Voltei para as fotos que vieram do cardápio.'
+                            : `Refaço ${Math.min(withPhotos.length, MAX_AI_PHOTOS)} ${withPhotos.length === 1 ? 'foto' : 'fotos'} do cardápio com fundo bonito, luz e nitidez de estúdio.`}
+                      </span>
+                      {shots?.state === 'working' && (
+                        <i className="stc-shots__bar" aria-hidden>
+                          <b
+                            style={{ width: `${Math.round((shots.done / shots.total) * 100)}%` }}
+                          />
+                        </i>
+                      )}
+                    </div>
+                    {!shots ? (
+                      <Button size="sm" icon={<WandSparkles size={15} />} onClick={enhanceAll}>
+                        Melhorar as fotos
+                      </Button>
+                    ) : shots.state === 'done' && shots.ok > 0 ? (
+                      <Button size="sm" variant="secondary" onClick={() => toggleShots(!shots.use)}>
+                        {shots.use ? 'Ver as originais' : 'Usar as da IA'}
+                      </Button>
+                    ) : null}
+                  </div>
+                )}
                 <MenuEditor
                   cats={cats}
                   onChange={(c) => {
@@ -1624,7 +1822,9 @@ export function CreatePage() {
                     }
                     aria-label={
                       polish?.state === 'done'
-                        ? 'Usar o logo original'
+                        ? brand.logo
+                          ? 'Usar o logo original'
+                          : 'Ficar sem logo'
                         : brand.logo
                           ? 'Trocar o logo'
                           : 'Mandar o logo'
@@ -1637,7 +1837,9 @@ export function CreatePage() {
                     )}
                     <small>
                       {polish?.state === 'done'
-                        ? 'Original'
+                        ? brand.logo
+                          ? 'Original'
+                          : 'Sem logo'
                         : brand.logo
                           ? 'Trocar'
                           : 'Mandar logo'}
@@ -1652,12 +1854,13 @@ export function CreatePage() {
                   {polish?.state === 'done' && polish.url && (
                     <button
                       type="button"
+                      key={polish.from}
                       className="stc-logo stc-logo--ai"
                       aria-pressed={polish.use}
-                      aria-label="Usar o logo melhorado pela IA"
+                      aria-label="Usar o logo feito pela IA"
                       onClick={() => setPolish({ ...polish, use: true })}
                     >
-                      <img src={polish.url} alt="Logo melhorado pela IA" />
+                      <img src={polish.url} alt="Logo feito pela IA" />
                       <small>
                         <Sparkles size={12} aria-hidden /> Com IA
                       </small>
@@ -1667,34 +1870,102 @@ export function CreatePage() {
                 {polish && (
                   <p className="stc-logos__note" aria-live="polite">
                     {polish.state === 'working'
-                      ? 'Deixando o seu logo mais bonito…'
+                      ? LOGO_WORKING[polish.mode]
                       : polish.state === 'done'
-                        ? 'Fiz uma versão mais nítida do seu logo. Toque para escolher.'
-                        : 'Não deu para melhorar o logo agora. Fica o original.'}
-                    {polish.state === 'done' && (
-                      <button
-                        type="button"
-                        className="stc-logos__swap"
-                        onClick={() => logoPicker.current?.click()}
-                      >
-                        Mandar outro
-                      </button>
-                    )}
+                        ? LOGO_DONE[polish.mode]
+                        : `${polish.error ?? 'Não deu agora.'} Fica o original.`}
                   </p>
                 )}
+                {/* As quatro formas de chegar no logo (0.326). */}
+                <div className="stc-ways" role="group" aria-label="Como fazer o logo">
+                  {(
+                    [
+                      {
+                        mode: 'file',
+                        Icon: ImageUp,
+                        title: 'Enviar arquivo',
+                        sub: 'Imagem ou PDF',
+                        off: false,
+                        go: () => logoPicker.current?.click(),
+                      },
+                      {
+                        mode: 'new',
+                        Icon: WandSparkles,
+                        title: 'Criar com IA',
+                        sub: logoMade ? 'Já criado' : 'Um logo do zero',
+                        off: !config?.ai || logoMade,
+                        go: () => void runLogo('new'),
+                      },
+                      {
+                        mode: 'polish',
+                        Icon: Sparkles,
+                        title: 'Melhorar o logo',
+                        sub: brand.logo ? 'Mais nítido' : 'Mande o logo antes',
+                        off: !config?.ai || !brand.logo,
+                        go: () => void runLogo('polish'),
+                      },
+                      {
+                        mode: 'menu',
+                        Icon: ScanSearch,
+                        title: 'Achar no cardápio',
+                        sub:
+                          menuFiles.current.length || (brand.logo && !brand.own)
+                            ? 'Em alta resolução'
+                            : 'Mande o cardápio antes',
+                        off:
+                          !config?.ai || !(menuFiles.current.length || (brand.logo && !brand.own)),
+                        go: () => void runLogo('menu'),
+                      },
+                    ] as const
+                  ).map((w) => (
+                    <button
+                      key={w.mode}
+                      type="button"
+                      className="stc-way"
+                      disabled={w.off || polish?.state === 'working'}
+                      data-working={
+                        (polish?.state === 'working' && polish.mode === w.mode) || undefined
+                      }
+                      onClick={w.go}
+                    >
+                      <span className="stc-way__ic" aria-hidden>
+                        {polish?.state === 'working' && polish.mode === w.mode ? (
+                          <Spinner inline label="" />
+                        ) : (
+                          <w.Icon size={20} />
+                        )}
+                      </span>
+                      <strong>{w.title}</strong>
+                      <small>{w.sub}</small>
+                    </button>
+                  ))}
+                </div>
                 <input
                   ref={logoPicker}
                   type="file"
                   hidden
-                  accept="image/png,image/jpeg,image/webp"
+                  accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
                   onChange={async (e) => {
                     const f = e.target.files?.[0];
                     e.target.value = '';
                     if (!f) return;
+                    // PDF (0.326): a primeira página vai para a IA, que tira o logo dela.
+                    if (isPdf(f)) {
+                      if (!config?.ai) return setError('Mande o logo como imagem (PNG ou JPG).');
+                      try {
+                        const page = await menuPage(f);
+                        touched.current.brand = true;
+                        void runLogo('file', page);
+                      } catch {
+                        setError('Não consegui abrir esse PDF. Tente o logo como imagem.');
+                      }
+                      return;
+                    }
                     try {
                       const logo = await smallLogo(f);
                       const [a, b] = await logoColors(logo).catch(() => [] as string[]);
                       touched.current.brand = true;
+                      setPolish(null);
                       setBrand((cur) => ({
                         logo,
                         own: true,
@@ -1899,6 +2170,7 @@ export function CreatePage() {
                         )}
                       </div>
                     )}
+                    <WhatsQr token={created.token} auto={waWant} />
                     <div className="stc-ready__foot">
                       <Button
                         variant="secondary"

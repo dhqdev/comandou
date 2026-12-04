@@ -32,6 +32,7 @@ import { trialSlug } from './site-util';
 import { welcomeEmail } from './welcome-email';
 import { SiteAiService } from './site-ai.service';
 import { ContractsService } from '../contracts/contracts.service';
+import { GatewayClient } from '../../messaging/gateway.client';
 import { creationReport } from './creation-ai';
 import { MailService } from '../../mail/mail.service';
 import { resetEmail } from '../../store/reset-email';
@@ -97,6 +98,7 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly siteAi: SiteAiService,
     private readonly mail: MailService,
     private readonly contracts: ContractsService,
+    private readonly gateway: GatewayClient,
   ) {}
 
   onApplicationBootstrap() {
@@ -420,6 +422,35 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
       r.status === 'provisioned' ? 'ready' : r.status === 'failed' ? 'failed' : 'creating';
     if (state === 'ready' && !r.email_sent_at) void this.deliverPending().catch(() => undefined);
     return { state, step: r.step, url: this.tenantUrl(r.slug), emailSent: !!r.email_sent_at };
+  }
+
+  /**
+   * WhatsApp por QR Code logo na criação (0.326, pedido do David: "quando ele pede o WhatsApp
+   * coloque o QR Code logo em seguida para conectar"). O número só conecta num restaurante que já
+   * existe: com o token da criação (o mesmo da tela, 2 horas) e o restaurante pronto, `start`
+   * liga a conexão e a leitura devolve a situação e o QR. Só a situação, o QR e o número saem.
+   */
+  async whatsapp(token: string, start: boolean) {
+    if (!this.db.enabled) throw new NotFoundException();
+    const [r] = await this.db.query<{ tenant_id: string; status: string }>(
+      `SELECT s.tenant_id, t.status
+         FROM trial_signups s JOIN tenants t ON t.id = s.tenant_id
+        WHERE s.status_hash = $1 AND s.created_at > now() - interval '2 hours'`,
+      [hashToken(token)],
+    );
+    if (!r) throw new NotFoundException('Cadastro não encontrado');
+    if (r.status !== 'provisioned')
+      throw new ConflictException('O restaurante ainda está sendo criado. Tente em instantes.');
+    const s = await (
+      start ? this.gateway.start(r.tenant_id) : this.gateway.session(r.tenant_id)
+    ).catch((e: Error) => {
+      throw new ConflictException(e.message || 'O WhatsApp não respondeu agora');
+    });
+    return {
+      status: s.status,
+      qr: s.status === 'qr' ? (s.qr ?? null) : null,
+      phone: s.status === 'connected' ? (s.phone ?? null) : null,
+    };
   }
 
   /**
