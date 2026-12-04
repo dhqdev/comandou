@@ -1440,12 +1440,21 @@
 .tabm-panel .cm-panel__foot .cm-modal__footer > .cm-btn:last-child {
   flex: 1 1 auto;
 }
-.tabm-none {
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  color: var(--cm-text-muted);
-  text-align: center;
+/* Painel só com mesa escolhida (0.321): sem mesa, o mapa usa a largura toda; ao tocar numa mesa
+   o painel entra deslizando da direita. */
+.salon-split:not([data-open]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .salon-split > .tabm-panel {
+    animation: tabm-panel-in 260ms var(--cm-spring-smooth) both;
+  }
+}
+@keyframes tabm-panel-in {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
 }
 @media (min-width: 641px) and (max-width: 1099px),
   (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {

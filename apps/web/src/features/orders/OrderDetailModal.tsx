@@ -407,8 +407,10 @@ export function OrderDetailModal({
   const more: MenuAction[] = order
     ? [
         // Editar itens não entra aqui: o botão Editar fica ao lado de "Itens do pedido".
-        // Com a conta à vista, desconto e taxa já estão nela (sem repetir aqui).
-        ...(canAdjust && !inlinePay
+        // Desconto, acréscimo e fiado moram no Fechar conta (0.321, pedido do David: "jogar tudo
+        // direto naquela tela final de fechamento"); aqui só para quem não fecha conta (sem
+        // permissão de receber), que não chega àquela tela.
+        ...(canAdjust && !canPay
           ? [
               {
                 label: 'Desconto ou acréscimo',
@@ -418,7 +420,7 @@ export function OrderDetailModal({
               },
             ]
           : []),
-        ...(canFiado
+        ...(canFiado && !canPay
           ? [
               {
                 label: order.fiadoAt ? 'Editar fiado' : 'Vender fiado',

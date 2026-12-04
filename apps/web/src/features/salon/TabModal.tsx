@@ -590,11 +590,9 @@ export function TabModal({
       >
         {content}
       </DetailPanel>
-    ) : (
-      <aside className="cm-panel tabm-none">
-        <p>Toque numa mesa para ver a conta aqui.</p>
-      </aside>
-    );
+    ) : // Sem mesa escolhida, nada de painel vazio (04/12, David: "quero que fique fechado
+    // enquanto eu não selecionar uma mesa"): o mapa ocupa a largura toda.
+    null;
   return (
     <Modal
       open={!!tabId}

@@ -25,6 +25,7 @@ vi.mock('../../lib/api', () => ({
 }));
 vi.mock('../../app/auth', () => ({ useCan: () => true }));
 
+import { api } from '../../lib/api';
 import { useCloseBill } from './CloseBill';
 
 const order = (o: Partial<Order>) =>
@@ -111,7 +112,7 @@ describe('Fechar conta na janela do pedido', () => {
     expect(screen.getByRole('button', { name: /Fechar conta/ })).toHaveTextContent('R$ 143,70');
     expect(screen.getByRole('button', { name: 'Fechar e imprimir' })).toBeTruthy();
     expect(screen.queryByText('Comprovante de fechamento')).toBeNull();
-    expect(screen.getByLabelText('Taxa de serviço')).toBeTruthy();
+    expect(screen.getByLabelText('Acréscimo')).toBeTruthy();
   });
 
   it('CPF na nota abre e fecha num toque', async () => {
@@ -132,10 +133,10 @@ describe('Fechar conta na janela do pedido', () => {
     const freight = screen.getByRole('radiogroup', { name: 'Frete em' });
     fireEvent.click(within(freight).getByRole('radio', { name: '%' }));
     expect((screen.getByLabelText('Frete') as HTMLInputElement).value).toBe('10');
-    const fee = screen.getByRole('radiogroup', { name: 'Taxa de serviço em' });
-    fireEvent.change(screen.getByLabelText('Taxa de serviço'), { target: { value: '10' } });
+    const fee = screen.getByRole('radiogroup', { name: 'Acréscimo em' });
+    fireEvent.change(screen.getByLabelText('Acréscimo'), { target: { value: '10' } });
     fireEvent.click(within(fee).getByRole('radio', { name: 'R$' }));
-    expect((screen.getByLabelText('Taxa de serviço') as HTMLInputElement).value).toBe('10,00');
+    expect((screen.getByLabelText('Acréscimo') as HTMLInputElement).value).toBe('10,00');
   });
 
   it('aberta por um botão, "Agora não" fecha a conta', async () => {
@@ -162,5 +163,55 @@ describe('Fechar conta na janela do pedido', () => {
     render(<Bill o={order({ channel: 'counter' })} />);
     await act(async () => {});
     expect(screen.queryByRole('button', { name: /Pontos e cupons/ })).toBeNull();
+  });
+
+  it('fiado mora na conta: grava o desconto e vende fiado pelo botão do rodapé', async () => {
+    const done = vi.fn();
+    function FiadoBill() {
+      const { form, actions } = useCloseBill({
+        order: order({
+          channel: 'counter',
+          subtotal: '100.00',
+          total: '100.00',
+          balance: '100.00',
+        }),
+        active: true,
+        onDone: done,
+      });
+      return (
+        <>
+          {form}
+          {actions}
+        </>
+      );
+    }
+    const call = vi.mocked(api);
+    call.mockClear();
+    render(<FiadoBill />);
+    await act(async () => {});
+    fireEvent.change(screen.getByLabelText('Desconto'), { target: { value: '5,00' } });
+    fireEvent.click(screen.getByRole('radio', { name: /Fiado/ }));
+    // As formas de pagamento saem e o formulário do fiado entra no lugar, com o total novo.
+    expect(screen.queryByLabelText('Valor recebido')).toBeNull();
+    expect(screen.getByText('R$ 95,00', { selector: 'strong' })).toBeTruthy();
+    expect(screen.getByRole('status')).toHaveTextContent('Fica devendo R$ 95,00');
+    fireEvent.change(screen.getByLabelText('Quem está devendo'), { target: { value: 'Ana' } });
+    fireEvent.change(screen.getByLabelText('WhatsApp de quem deve'), {
+      target: { value: '(11) 91234-5678' },
+    });
+    call.mockImplementation(async (url: string) => {
+      if (url.endsWith('/fiado')) return { order: order({ fiadoAt: 'x' }), whatsappReady: true };
+      return order({ channel: 'counter', subtotal: '100.00', discount: '5.00', balance: '95.00' });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Vender fiado/ }));
+    });
+    const urls = call.mock.calls.map((c) => String(c[0]));
+    expect(urls.indexOf('/orders/o1/adjustments')).toBeGreaterThanOrEqual(0);
+    expect(urls.indexOf('/orders/o1/adjustments')).toBeLessThan(urls.indexOf('/orders/o1/fiado'));
+    expect(done).toHaveBeenCalledWith(
+      expect.objectContaining({ fiadoAt: 'x' }),
+      expect.objectContaining({ tone: 'success' }),
+    );
   });
 });

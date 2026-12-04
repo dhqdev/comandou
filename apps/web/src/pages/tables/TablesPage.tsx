@@ -697,7 +697,11 @@ export function TablesPage() {
   );
   if (!side) return salon;
   return (
-    <div className="salon-split" data-tablet={tablet || undefined}>
+    <div
+      className="salon-split"
+      data-tablet={tablet || undefined}
+      data-open={tabId ? '' : undefined}
+    >
       <div className="salon-split__main">{salon}</div>
       <TabModal
         inline

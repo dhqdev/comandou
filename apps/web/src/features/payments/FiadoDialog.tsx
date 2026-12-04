@@ -1,4 +1,5 @@
 import { CalendarClock } from 'lucide-react';
+import { formatBRL } from '@comandou/shared';
 import { useEffect, useState } from 'react';
 import { Alert, Button, TextField, useToast } from '../../design-system';
 import { api } from '../../lib/api';
@@ -30,10 +31,25 @@ export function FiadoForm({
   order,
   onCancel,
   onDone,
+  embedded,
 }: {
   order: Order;
   onCancel(): void;
-  onDone(o: Order): void;
+  /** `message`: o aviso do fiado (no modo `embedded` vai para quem chamou, sem toast). */
+  onDone(o: Order, message: string): void;
+  /**
+   * Dentro do Fechar conta (0.321, pedido do David: "jogar tudo direto naquela tela final de
+   * fechamento"): vira um `<form id>` sem botões próprios (o botão grande do rodapé envia), mostra
+   * o total da conta como está na tela e, antes de vender, grava o desconto/acréscimo digitado.
+   */
+  embedded?: {
+    formId: string;
+    /** Total que fica devendo, em centavos, com os ajustes ainda não gravados. */
+    amountCents: number;
+    /** Grava os ajustes da conta e devolve o pedido atualizado (erro: não vende). */
+    prepare(): Promise<Order>;
+    onBusy(b: boolean): void;
+  };
 }) {
   const toast = useToast();
   const due = initialDue(order);
@@ -71,8 +87,10 @@ export function FiadoForm({
     if (when.getTime() < Date.now() - 60_000)
       return setError('Esse dia e hora já passaram. Escolha quando o cliente vai pagar.');
     setBusy(true);
+    embedded?.onBusy(true);
     setError(null);
     try {
+      if (embedded) await embedded.prepare();
       const r = await api<{ order: Order; whatsappReady: boolean }>(`/orders/${order.id}/fiado`, {
         method: 'POST',
         json: {
@@ -82,25 +100,39 @@ export function FiadoForm({
           ...(customer.id ? { customerId: customer.id } : {}),
         },
       });
-      toast(
-        r.whatsappReady
-          ? `Fiado de ${name.trim()} na sua Agenda pessoal. A cobrança sai no WhatsApp no dia.`
-          : `Fiado de ${name.trim()} na sua Agenda pessoal. Conecte o WhatsApp para a cobrança sair.`,
-        'success',
-      );
-      onDone(r.order);
+      const message = r.whatsappReady
+        ? `Fiado de ${name.trim()} na sua Agenda pessoal. A cobrança sai no WhatsApp no dia.`
+        : `Fiado de ${name.trim()} na sua Agenda pessoal. Conecte o WhatsApp para a cobrança sair.`;
+      if (!embedded) toast(message, 'success');
+      embedded?.onBusy(false);
+      onDone(r.order, message);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
+      embedded?.onBusy(false);
     }
   }
 
+  const Wrap = embedded ? 'form' : 'div';
   return (
-    <div className="inline-form fiado-form">
+    <Wrap
+      className="inline-form fiado-form"
+      {...(embedded
+        ? {
+            id: embedded.formId,
+            noValidate: true,
+            onSubmit: (e: React.FormEvent) => {
+              e.preventDefault();
+              if (!busy) void save();
+            },
+          }
+        : {})}
+    >
       <p className="cm-hint">
-        Fica devendo <strong>{brl(order.balance)}</strong>. Vai para a sua Agenda pessoal com a tag
-        Fiado e, no dia e hora combinados, o WhatsApp do restaurante manda a cobrança para o cliente
-        (se ele ainda não tiver pago).
+        Fica devendo{' '}
+        <strong>{embedded ? formatBRL(embedded.amountCents) : brl(order.balance)}</strong>. Vai para
+        a sua Agenda pessoal com a tag Fiado e, no dia e hora combinados, o WhatsApp do restaurante
+        manda a cobrança para o cliente (se ele ainda não tiver pago).
       </p>
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="cm-field">
@@ -143,14 +175,16 @@ export function FiadoForm({
           a cobrança só sai com ele conectado (Sistema › WhatsApp).
         </Alert>
       )}
-      <div className="actions-row">
-        <Button variant="secondary" onClick={onCancel} disabled={busy}>
-          Voltar
-        </Button>
-        <Button icon={<CalendarClock size={16} />} loading={busy} onClick={save}>
-          {order.fiadoAt ? 'Salvar fiado' : 'Vender fiado'}
-        </Button>
-      </div>
-    </div>
+      {!embedded && (
+        <div className="actions-row">
+          <Button variant="secondary" onClick={onCancel} disabled={busy}>
+            Voltar
+          </Button>
+          <Button icon={<CalendarClock size={16} />} loading={busy} onClick={save}>
+            {order.fiadoAt ? 'Salvar fiado' : 'Vender fiado'}
+          </Button>
+        </div>
+      )}
+    </Wrap>
   );
 }

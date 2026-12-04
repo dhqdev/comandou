@@ -40,8 +40,9 @@ Lembrete com horário que já passou, ao salvar, não sai (fica marcado como res
 
 1. **Vender fiado** na Nova venda (Tipo de atendimento › **Fiado**, ao lado de Retirada: lança
    no balcão e pede quem deve, o WhatsApp e o dia e a hora para pagar; vai junto no
-   `POST /orders` como `fiado`, conferido antes de lançar) ou num pedido já lançado (menu de ações ›
-   Vender fiado / Editar fiado, `POST /orders/:id/fiado`). Dar fiado é o mesmo poder do "a
+   `POST /orders` como `fiado`, conferido antes de lançar) ou num pedido já lançado (Fechar conta › Pagamento ›
+   **Fiado**, desde a 0.321; grava antes o desconto/acréscimo digitado na conta e depois
+   `POST /orders/:id/fiado`; quem não fecha conta ainda vê Vender fiado na barra do pedido). Dar fiado é o mesmo poder do "a
    receber" (`orders:cancel`, gerente).
 2. `AgendaService.fiado` grava `orders.fiado_*` e cria (ou
    atualiza) **um** compromisso por pedido na agenda de quem vendeu, com a tag **Fiado** (criada

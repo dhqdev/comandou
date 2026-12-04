@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.321.0',
+    date: '2026-12-04',
+    title: 'Fechar conta com tudo numa tela e Salão sem painel vazio',
+    summary:
+      'Desconto, acréscimo e fiado saíram da barra do pedido e ficaram no Fechar conta: a conta, o jeito de pagar e o fiado na mesma tela. No Salão, o painel da mesa só abre quando uma mesa é escolhida.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Pedido: a barra de baixo ficou só com imprimir (pedido, via de entrega e cozinha), o entregador e cancelar. Desconto e acréscimo ficam nas linhas da Conta do Fechar conta (na mesa a linha se chama Taxa de serviço; no balcão e na entrega, Acréscimo).',
+      },
+      {
+        tag: 'novo',
+        text: 'Fiado dentro do Fechar conta: em Pagamento escolha Fiado, preencha quem deve, o WhatsApp e o dia para pagar e toque em Vender fiado. O desconto ou acréscimo digitado na conta já entra no valor do fiado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Salão no notebook e no tablet: sem mesa escolhida, o mapa usa a largura toda. Ao tocar numa mesa ocupada, a conta dela entra deslizando pela direita, e o X fecha o painel.',
+      },
+    ],
+  },
+  {
     version: '0.320.1',
     date: '2026-12-04',
     title: 'Voltar desliza sem passar da tela',

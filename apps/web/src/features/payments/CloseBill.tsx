@@ -19,6 +19,7 @@ import {
   Gift,
   IdCard,
   Minus,
+  NotebookPen,
   Plus,
   Printer,
   QrCode,
@@ -26,7 +27,15 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Alert, Button, Modal, Select, TextField } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { api, ApiError } from '../../lib/api';
@@ -48,6 +57,7 @@ import { PAYMENT_METHOD_LABELS } from '../ui/format';
 import { useOpenSessions } from './open-sessions';
 import { perkQuote, SalePerks, type SalePerk } from '../orders/SalePerks';
 import { printReceiptNow } from '../printing/ReceiptPreview';
+import { FiadoForm } from './FiadoDialog';
 import './close-order.css';
 
 const money = (cents: number) => formatBRL(cents);
@@ -194,7 +204,10 @@ export function useCloseBill({
   const [freightMode, setFreightMode] = useState<Unit>('brl');
   const [discMode, setDiscMode] = useState<'brl' | 'pct'>('brl');
   const [disc, setDisc] = useState('0,00');
-  const [when, setWhen] = useState<'now' | 'later'>('now');
+  /** Receber agora, deixar a receber ou vender fiado (0.321: o fiado saiu da barra e veio para cá). */
+  const [when, setWhen] = useState<'now' | 'later' | 'fiado'>('now');
+  /** O fiado está sendo gravado (o formulário do fiado avisa). */
+  const [fiadoBusy, setFiadoBusy] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [split, setSplit] = useState(1);
   const [taxDoc, setTaxDoc] = useState('');
@@ -232,6 +245,7 @@ export function useCloseBill({
     setPerk(null);
     setPerkOpen(false);
     setWhen('now');
+    setFiadoBusy(false);
     setFresh(null);
     setRows([newRow(order.paymentHint ?? 'cash', Math.max(toCents(order.balance), 0))]);
     setSplit(1);
@@ -376,6 +390,13 @@ export function useCloseBill({
   const deliveryOpen = !!order && order.channel === 'delivery' && order.status !== 'completed';
   const offerLater =
     !!order && canReceivable && order.status !== 'completed' && !order.fiadoAt && !deliveryOpen;
+  // Fiado (0.321): mesma regra que tinha na barra do pedido (gerente, pedido da loja, com saldo).
+  const offerFiado =
+    !!order &&
+    canReceivable &&
+    order.source !== 'app' &&
+    order.status !== 'cancelled' &&
+    toCents(order.balance) > 0;
   const laterBlocked = !canComplete ? 'Fica disponível quando o pedido estiver pronto.' : null;
 
   /**
@@ -424,6 +445,34 @@ export function useCloseBill({
     !busy &&
     (nowReady || laterReady || (totals.balance === 0 && canComplete));
 
+  /** Grava taxa/acréscimo, frete, desconto e a recompensa/cupom digitados na conta. */
+  async function saveAdjustments(): Promise<Order> {
+    const current = await api<Order>(`/orders/${order!.id}/adjustments`, {
+      method: 'PATCH',
+      json: {
+        discount: fromCents(totals.discount),
+        surcharge: fromCents(totals.surcharge),
+        deliveryFee: fromCents(totals.deliveryFee),
+        rewardId: perkOk && perk?.kind === 'reward' ? perk.reward.id : undefined,
+        couponCode: perkOk && perk?.kind === 'coupon' ? perk.coupon.code : undefined,
+        reason: 'Ajuste no fechamento da conta',
+      },
+    });
+    setFresh(current);
+    // Gravada a recompensa/cupom, ela já vem no pedido (não conta duas vezes).
+    if (perkOk) setPerk(null);
+    return current;
+  }
+
+  /** Antes de vender fiado: confere e grava os ajustes da conta (o fiado fica com o total novo). */
+  async function prepareFiado(): Promise<Order> {
+    if (!valid || bigDiscount || (perk && perkInfo.problem) || totals.balance <= 0)
+      throw new Error('Confira os valores da conta antes de vender fiado.');
+    if (offlineEnabled() && !reachable())
+      throw new Error('Sem internet: o fiado precisa da conexão.');
+    return changedValues ? saveAdjustments() : order!;
+  }
+
   async function finish(print = false) {
     if (!order || !valid) return;
     // Sem internet (modo offline): dinheiro vai para a fila; o resto precisa da conexão. Confere
@@ -446,20 +495,7 @@ export function useCloseBill({
     let current: Order = order;
     try {
       if (changedValues) {
-        current = await api<Order>(`/orders/${order.id}/adjustments`, {
-          method: 'PATCH',
-          json: {
-            discount: fromCents(totals.discount),
-            surcharge: fromCents(totals.surcharge),
-            deliveryFee: fromCents(totals.deliveryFee),
-            rewardId: perkOk && perk?.kind === 'reward' ? perk.reward.id : undefined,
-            couponCode: perkOk && perk?.kind === 'coupon' ? perk.coupon.code : undefined,
-            reason: 'Ajuste no fechamento da conta',
-          },
-        });
-        setFresh(current);
-        // Gravada a recompensa/cupom, ela já vem no pedido (não conta duas vezes).
-        if (perkOk) setPerk(null);
+        current = await saveAdjustments();
         if (toCents(current.balance) !== totals.balance) {
           setError(
             'O pedido mudou enquanto a conta era fechada. Confira os valores e tente de novo.',
@@ -549,6 +585,9 @@ export function useCloseBill({
 
   if (!active || !order) return { form: null, actions: null };
 
+  // Mesa: taxa de serviço; balcão e entrega: acréscimo (o antigo "Desconto / Acréscimo" da barra
+  // do pedido agora é só esta linha e a do desconto, 0.321).
+  const feeLabel = order.channel === 'table' ? 'Taxa de serviço' : 'Acréscimo';
   const nItems = order.items.filter((i) => i.status !== 'cancelled').length;
   const ids = {
     sum: `${uid}-sum`,
@@ -558,6 +597,7 @@ export function useCloseBill({
     disc: `${uid}-disc`,
     amount: `${uid}-amount`,
     split: `${uid}-split`,
+    fiado: `${uid}-fiado`,
   };
   const single = rows.length === 1 && !rows[0]!.done && split === 1;
   const only = rows[0];
@@ -567,19 +607,21 @@ export function useCloseBill({
   const noCash = sessions !== null && sessions.length === 0;
 
   const status: { tone: 'success' | 'warning' | 'danger' | 'neutral'; text: string } =
-    when === 'later'
-      ? { tone: 'warning', text: `Fica a receber ${money(due)}` }
-      : noCash
-        ? { tone: 'danger', text: 'Nenhum caixa aberto' }
-        : plan.invalid
-          ? { tone: 'danger', text: 'Confira os valores' }
-          : plan.excess > 0
-            ? { tone: 'danger', text: `Passou ${money(plan.excess)} do total` }
-            : plan.missing > 0
-              ? { tone: 'danger', text: `Falta ${money(plan.missing)}` }
-              : plan.change > 0
-                ? { tone: 'warning', text: `Troco ${money(plan.change)}` }
-                : { tone: 'success', text: due > 0 ? 'Valor certo' : 'Nada a receber' };
+    when === 'fiado'
+      ? { tone: 'warning', text: `Fica devendo ${money(due)}` }
+      : when === 'later'
+        ? { tone: 'warning', text: `Fica a receber ${money(due)}` }
+        : noCash
+          ? { tone: 'danger', text: 'Nenhum caixa aberto' }
+          : plan.invalid
+            ? { tone: 'danger', text: 'Confira os valores' }
+            : plan.excess > 0
+              ? { tone: 'danger', text: `Passou ${money(plan.excess)} do total` }
+              : plan.missing > 0
+                ? { tone: 'danger', text: `Falta ${money(plan.missing)}` }
+                : plan.change > 0
+                  ? { tone: 'warning', text: `Troco ${money(plan.change)}` }
+                  : { tone: 'success', text: due > 0 ? 'Valor certo' : 'Nada a receber' };
 
   const form = (
     <div className="cb">
@@ -609,11 +651,11 @@ export function useCloseBill({
             <>
               <div className="cb-ledger__row">
                 <label className="cb-ledger__label" htmlFor={ids.fee}>
-                  Taxa de serviço
+                  {feeLabel}
                 </label>
                 <span className="cb-ledger__ctl">
                   <UnitSwitch
-                    label="Taxa de serviço em"
+                    label={`${feeLabel} em`}
                     value={feeMode}
                     disabled={!canAdjust || busy}
                     onChange={(u) => {
@@ -856,30 +898,63 @@ export function useCloseBill({
           )}
         </header>
 
-        {offerLater && (
-          <div className="cb-when" role="radiogroup" aria-label="Quando recebe">
+        {(offerLater || offerFiado) && (
+          <div
+            className="cb-when"
+            role="radiogroup"
+            aria-label="Quando recebe"
+            style={{ '--n': 1 + (offerLater ? 1 : 0) + (offerFiado ? 1 : 0) } as CSSProperties}
+          >
             <button
               type="button"
               role="radio"
               aria-checked={when === 'now'}
-              disabled={busy}
+              disabled={busy || fiadoBusy}
               onClick={() => setWhen('now')}
             >
               Receber agora
             </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={when === 'later'}
-              disabled={busy}
-              onClick={() => setWhen('later')}
-            >
-              Deixar a receber
-            </button>
+            {offerLater && (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={when === 'later'}
+                disabled={busy || fiadoBusy}
+                onClick={() => setWhen('later')}
+              >
+                {offerFiado ? 'A receber' : 'Deixar a receber'}
+              </button>
+            )}
+            {offerFiado && (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={when === 'fiado'}
+                disabled={busy || fiadoBusy}
+                onClick={() => setWhen('fiado')}
+              >
+                <NotebookPen size={14} aria-hidden /> {order.fiadoAt ? 'Editar fiado' : 'Fiado'}
+              </button>
+            )}
           </div>
         )}
 
-        {when === 'later' ? (
+        {when === 'fiado' ? (
+          <FiadoForm
+            order={live ?? order}
+            onCancel={() => setWhen('now')}
+            onDone={(o, message) => {
+              setWhen('now');
+              onDone(o, { text: message, tone: 'success' });
+            }}
+            embedded={{
+              formId: ids.fiado,
+              amountCents: due,
+              prepare: prepareFiado,
+              onBusy: setFiadoBusy,
+            }}
+          />
+        ) : when === 'later' ? (
           <div className="cb-later">
             {laterBlocked ? (
               <Alert tone="warning">{laterBlocked}</Alert>
@@ -1103,37 +1178,64 @@ export function useCloseBill({
 
   const closeLabel =
     when === 'later' ? 'Concluir a receber' : due > 0 ? 'Fechar conta' : 'Concluir pedido';
-  const actions = (
-    <div className="cb-actions">
-      <p className="cb-status" data-tone={status.tone} role="status">
-        {status.tone === 'success' ? (
-          <Check size={16} aria-hidden />
-        ) : (
-          <CircleAlert size={16} aria-hidden />
-        )}
-        {status.text}
-      </p>
-      <div className="cb-actions__btns">
-        {when === 'now' && (
+  const fiadoReady = valid && !bigDiscount && !(perk && perkInfo.problem) && due > 0;
+  const actions =
+    when === 'fiado' ? (
+      <div className="cb-actions">
+        <p className="cb-status" data-tone={status.tone} role="status">
+          <NotebookPen size={16} aria-hidden />
+          {status.text}
+        </p>
+        <div className="cb-actions__btns">
           <Button
-            variant="secondary"
-            className="cb-print"
-            icon={<Printer size={18} />}
-            disabled={!ready}
-            aria-label="Fechar e imprimir"
-            title="Fecha a conta e imprime o comprovante na hora, já com taxa, frete, desconto e pagamentos"
-            onClick={() => void finish(true)}
+            type="submit"
+            form={ids.fiado}
+            className="cb-close cb-close--fiado"
+            icon={<NotebookPen size={18} />}
+            loading={fiadoBusy}
+            disabled={!fiadoReady || busy}
           >
-            <span className="cb-print__text">Fechar e imprimir</span>
+            {order.fiadoAt ? 'Salvar fiado' : 'Vender fiado'}{' '}
+            <span className="cb-close__amt">{money(due)}</span>
           </Button>
-        )}
-        <Button className="cb-close" loading={busy} disabled={!ready} onClick={() => void finish()}>
-          {closeLabel}{' '}
-          {when === 'now' && due > 0 && <span className="cb-close__amt">{money(due)}</span>}
-        </Button>
+        </div>
       </div>
-    </div>
-  );
+    ) : (
+      <div className="cb-actions">
+        <p className="cb-status" data-tone={status.tone} role="status">
+          {status.tone === 'success' ? (
+            <Check size={16} aria-hidden />
+          ) : (
+            <CircleAlert size={16} aria-hidden />
+          )}
+          {status.text}
+        </p>
+        <div className="cb-actions__btns">
+          {when === 'now' && (
+            <Button
+              variant="secondary"
+              className="cb-print"
+              icon={<Printer size={18} />}
+              disabled={!ready}
+              aria-label="Fechar e imprimir"
+              title="Fecha a conta e imprime o comprovante na hora, já com taxa, frete, desconto e pagamentos"
+              onClick={() => void finish(true)}
+            >
+              <span className="cb-print__text">Fechar e imprimir</span>
+            </Button>
+          )}
+          <Button
+            className="cb-close"
+            loading={busy}
+            disabled={!ready}
+            onClick={() => void finish()}
+          >
+            {closeLabel}{' '}
+            {when === 'now' && due > 0 && <span className="cb-close__amt">{money(due)}</span>}
+          </Button>
+        </div>
+      </div>
+    );
 
   return { form, actions };
 }

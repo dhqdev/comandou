@@ -383,13 +383,19 @@
 /* Receber agora | Deixar a receber: trilho cinza, o escolhido em relevo. */
 .cb-when {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Receber agora, A receber e Fiado (0.321): quantas opções houver. */
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
   gap: 2px;
   padding: 2px;
   border-radius: var(--cm-radius-md);
   background: var(--cm-surface-muted);
 }
 .cb-when > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
   height: var(--cb-ctl);
   border: 0;
   border-radius: calc(var(--cm-radius-md) - 2px);
@@ -913,4 +919,10 @@
   .cb-doc__chev {
     transition: none;
   }
+}
+
+/* Fiado dentro da conta (0.321): o formulário do fiado ocupa o lugar das formas de pagamento. */
+.cb .fiado-form {
+  display: grid;
+  gap: 10px;
 }
