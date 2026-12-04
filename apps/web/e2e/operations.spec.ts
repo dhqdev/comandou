@@ -230,11 +230,10 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   dialog = page.getByRole('dialog').filter({ hasText: `Mesa M${tag}` });
   await settled(page);
   await expect(dialog.locator('.tabm-due')).toContainText('R$ 40,00');
-  // Cozinha ainda preparando: a conta espera (0.285) e o "Marcar pronto" da janela libera.
-  await expect(dialog.getByRole('button', { name: /^Fechar conta/ })).toBeDisabled();
+  // Cozinha ainda preparando: a janela avisa, mas a conta fecha (0.323): o Fechar conta pergunta
+  // se termina tudo na cozinha.
   await expect(dialog.locator('.tabm-kitchen')).toContainText('Falta a cozinha terminar');
-  await dialog.getByRole('button', { name: 'Marcar pronto' }).click();
-  await expect(dialog.locator('.tabm-kitchen')).toBeHidden();
+  await expect(dialog.getByRole('button', { name: /^Fechar conta/ })).toBeEnabled();
   // Fechar conta da mesa: a mesma tela do PDV (01/12), na própria janela da mesa.
   await dialog.getByRole('button', { name: /^Fechar conta/ }).click();
   await pickCaixa(dialog, tag);
@@ -251,6 +250,10 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
     .locator('.cb-actions')
     .getByRole('button', { name: /^Fechar conta/ })
     .click();
+  // Pedido ainda na cozinha: "Terminar na cozinha?" e, confirmando, termina e fecha a conta.
+  const ask = page.getByRole('dialog', { name: 'Terminar na cozinha?' });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Terminar e fechar a conta' }).click();
   await expect(page.getByText(/Conta da comanda \d+ fechada/)).toBeVisible();
   // Depois de fechar, abre a prévia do comprovante de fechamento.
   const receipt = page.getByRole('dialog', { name: 'Comprovante de fechamento' });
