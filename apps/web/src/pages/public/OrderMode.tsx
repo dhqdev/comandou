@@ -201,7 +201,7 @@ export function OrderModeCard() {
           onClose={() => setLocate(false)}
           onAddNew={() => {
             setLocate(false);
-            navigate('/pedir/conta/enderecos');
+            navigate('/pedir/conta/enderecos/novo');
           }}
         />
       )}

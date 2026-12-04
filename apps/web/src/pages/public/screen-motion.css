@@ -1,0 +1,127 @@
+/*
+ * Troca de tela do cardápio do cliente (0.320): as telas deslizam para o lado em todas as telas
+ * (installStoreMotion, community/motion.ts), não só na comunidade. Antes ficava no community.css,
+ * que só carrega com a comunidade ligada.
+ */
+/* ------------------------------------------------------------------ troca de tela (View Transitions) */
+
+/*
+ * Peças que ficam paradas na troca de tela: as abas de baixo, a barra do topo do tablet e o menu
+ * lateral do notebook (só o conteúdo anda).
+ */
+.mnav {
+  view-transition-name: sf-nav;
+}
+.sf-appbar {
+  view-transition-name: sf-appbar;
+}
+.sf-side {
+  view-transition-name: sf-side;
+}
+::view-transition-group(sf-nav),
+::view-transition-group(sf-appbar),
+::view-transition-group(sf-side) {
+  animation: none;
+  z-index: 5;
+}
+::view-transition-old(sf-nav),
+::view-transition-old(sf-appbar),
+::view-transition-old(sf-side) {
+  display: none;
+}
+::view-transition-new(sf-nav),
+::view-transition-new(sf-appbar),
+::view-transition-new(sf-side) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(*) {
+    animation-duration: 280ms;
+    animation-timing-function: var(--cm-spring-smooth);
+  }
+  :root[data-cy-motion]::view-transition-old(root),
+  :root[data-cy-motion]::view-transition-new(root) {
+    animation-duration: 280ms;
+    animation-timing-function: var(--cm-spring-smooth);
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+  }
+  :root[data-cy-motion='push']::view-transition-old(root) {
+    animation-name: cy-vt-behind;
+  }
+  :root[data-cy-motion='push']::view-transition-new(root) {
+    animation-name: cy-vt-from-right;
+    /* A borda da tela que entra faz sombra na de trás, como no iPhone. */
+    box-shadow: -12px 0 32px rgb(0 0 0 / 14%);
+  }
+  :root[data-cy-motion='back']::view-transition-old(root) {
+    z-index: 2;
+    animation-name: cy-vt-to-right;
+    animation-duration: 240ms;
+    box-shadow: -12px 0 32px rgb(0 0 0 / 14%);
+  }
+  :root[data-cy-motion='back']::view-transition-new(root) {
+    animation-name: cy-vt-from-behind;
+    animation-duration: 240ms;
+  }
+  :root[data-cy-motion='up']::view-transition-old(root) {
+    animation-name: cy-vt-stay;
+  }
+  :root[data-cy-motion='up']::view-transition-new(root) {
+    animation-name: cy-vt-from-bottom;
+    animation-duration: 300ms;
+  }
+  :root[data-cy-motion='zoom']::view-transition-old(root),
+  :root[data-cy-motion='zoom']::view-transition-new(root) {
+    animation-name: cy-vt-stay;
+  }
+  /* Bolinha da categoria → Assistir: a bolinha cresce até a tela inteira (e volta descendo). */
+  ::view-transition-group(cy-watch) {
+    animation-duration: 300ms;
+    animation-timing-function: var(--cm-spring-smooth);
+    border-radius: 0;
+    overflow: hidden;
+  }
+  ::view-transition-old(cy-watch):only-child {
+    animation: cy-vt-to-bottom 220ms var(--cm-spring-smooth) both;
+  }
+}
+@keyframes cy-vt-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes cy-vt-behind {
+  to {
+    transform: translateX(-24%);
+    filter: brightness(0.9);
+  }
+}
+@keyframes cy-vt-to-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes cy-vt-from-behind {
+  from {
+    transform: translateX(-24%);
+    filter: brightness(0.9);
+  }
+}
+@keyframes cy-vt-from-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes cy-vt-to-bottom {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes cy-vt-stay {
+  from,
+  to {
+    transform: none;
+  }
+}

@@ -1,5 +1,5 @@
-import { AddressEdit } from './AddressEdit';
-import { AddressFields, addressPayload } from './AddressFields';
+import { addressPayload } from './AddressFields';
+import { takePickedAddress } from './AddressFormScreen';
 import { fromCents, isValidCpf, toCents } from '@comandou/shared';
 import {
   Banknote,
@@ -131,7 +131,16 @@ export function CartScreen() {
   useEffect(() => clearPendingReward(), []);
   const navigate = useNavigate();
   // "Finalizar pedido" na sacola ao lado (notebook) já abre a finalização.
-  const jumpToCheckout = !!(useLocation().state as { checkout?: boolean } | null)?.checkout;
+  const loc = useLocation();
+  const jumpToCheckout = !!(loc.state as { checkout?: boolean } | null)?.checkout;
+  /**
+   * Abre a tela do endereço (0.320). Antes, marca esta entrada do histórico para voltar direto na
+   * etapa da entrega (e não na lista de itens), salvando ou não.
+   */
+  const openAddress = (to: string) => {
+    navigate(loc.pathname, { replace: true, state: { checkout: true } });
+    navigate(to);
+  };
   const [step, setStep] = useState<'cart' | 'checkout'>(() =>
     jumpToCheckout && cart.length > 0 ? 'checkout' : 'cart',
   );
@@ -186,10 +195,10 @@ export function CartScreen() {
       setCustomer((c) => (c.customerCpf?.trim() ? c : { ...c, customerCpf: maskCpf(myCpf) }));
   }, [myCpf, setCustomer]);
   const saved = account?.addresses ?? [];
-  const [addrId, setAddrId] = useState<string | 'new'>('new');
-  // Endereço salvo aberto para editar ali mesmo, na sacola.
-  const [editingAddr, setEditingAddr] = useState<string | null>(null);
-  const [saveAddr, setSaveAddr] = useState(true);
+  // Endereço salvo agora na tela do endereço (0.320) volta já escolhido.
+  const [addrId, setAddrId] = useState<string | 'new'>(() => takePickedAddress() ?? 'new');
+  // Endereço digitado sem conta (ou antes de entrar) vai para a conta junto com o pedido.
+  const saveAddr = true;
   // Mesma chave e mesmo token em cada nova tentativa: reenviar não duplica o pedido.
   const attempt = useRef<{ key: string; token: string } | null>(null);
   // Trava contra toque duplo: o estado `busy` só chega na próxima renderização.
@@ -839,93 +848,87 @@ export function CartScreen() {
                 <Bike size={16} /> Endereço de entrega
                 <MotoboyArt ride className="ck-card__art" />
               </h2>
-              {saved.length > 0 && (
+              {saved.length > 0 ? (
                 <div className="addr-pick" role="radiogroup" aria-label="Endereço">
-                  {saved.map((a) =>
-                    editingAddr === a.id ? (
-                      <AddressEdit
-                        key={a.id}
-                        address={a}
-                        city={menu.restaurant.city}
-                        state={menu.restaurant.state}
-                        onCancel={() => setEditingAddr(null)}
-                        onSaved={(n) => {
-                          if (me)
-                            setAccount({
-                              customer: me,
-                              addresses: saved.map((x) => (x.id === n.id ? n : x)),
-                            });
-                          setAddrId(n.id);
-                          setEditingAddr(null);
+                  {saved.map((a) => (
+                    <div key={a.id} className="addr-row">
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={addrId === a.id}
+                        className="addr-opt"
+                        onClick={() => setAddrId(a.id)}
+                      >
+                        <MapPin size={16} />
+                        <span>
+                          <strong>{a.label || 'Endereço'}</strong>
+                          <small>{addressLine(a)}</small>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="addr-row__edit"
+                        aria-label={`Editar ${a.label || 'endereço'}`}
+                        onClick={() => {
+                          setAddrId(a.id);
+                          openAddress(`/pedir/conta/enderecos/${a.id}`);
                         }}
-                      />
-                    ) : (
-                      <div key={a.id} className="addr-row">
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={addrId === a.id}
-                          className="addr-opt"
-                          onClick={() => setAddrId(a.id)}
-                        >
-                          <MapPin size={16} />
-                          <span>
-                            <strong>{a.label || 'Endereço'}</strong>
-                            <small>{addressLine(a)}</small>
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          className="addr-row__edit"
-                          aria-label={`Editar ${a.label || 'endereço'}`}
-                          onClick={() => {
-                            setAddrId(a.id);
-                            setEditingAddr(a.id);
-                          }}
-                        >
-                          <Pencil size={15} />
-                          <span>Editar</span>
-                        </button>
-                      </div>
-                    ),
+                      >
+                        <Pencil size={15} />
+                        <span>Editar</span>
+                      </button>
+                    </div>
+                  ))}
+                  {saved.length < 10 && (
+                    <button
+                      type="button"
+                      className="addr-opt addr-opt--new"
+                      onClick={() => openAddress('/pedir/conta/enderecos/novo')}
+                    >
+                      <Plus size={16} />
+                      <span>
+                        <strong>Novo endereço</strong>
+                      </span>
+                      <ChevronRight size={16} className="addr-opt__go" aria-hidden />
+                    </button>
                   )}
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={addrId === 'new'}
-                    className="addr-opt"
-                    onClick={() => {
-                      setAddrId('new');
-                      setEditingAddr(null);
-                    }}
-                  >
-                    <Plus size={16} />
-                    <span>
-                      <strong>Outro endereço</strong>
-                    </span>
-                  </button>
                 </div>
-              )}
-              {addrId === 'new' && (
-                <AddressFields
-                  value={customer}
-                  onChange={(patch) => setCustomer((c) => ({ ...c, ...patch }))}
-                  city={menu.restaurant.city}
-                  state={menu.restaurant.state}
+              ) : typedOk ? (
+                // Endereço do pedido sem conta (ou antes de salvar): resumo com Trocar.
+                <div className="addr-pick">
+                  <div className="addr-row">
+                    <span className="addr-opt" aria-checked="true" role="radio">
+                      <MapPin size={16} />
+                      <span>
+                        <strong>Entregar em</strong>
+                        <small>{addressLine(customer)}</small>
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="addr-row__edit"
+                      onClick={() => openAddress('/pedir/conta/enderecos/novo')}
+                    >
+                      <Pencil size={15} />
+                      <span>Trocar</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="addr-opt addr-opt--new addr-opt--first"
+                  onClick={() => openAddress('/pedir/conta/enderecos/novo')}
                 >
-                  {me && (
-                    <label className="ck-toggle f--wide">
-                      <span>Salvar na minha conta</span>
-                      <Switch
-                        label="Salvar na minha conta"
-                        checked={saveAddr}
-                        onChange={setSaveAddr}
-                      />
-                    </label>
-                  )}
-                </AddressFields>
+                  <Plus size={16} />
+                  <span>
+                    <strong>Adicionar endereço de entrega</strong>
+                    <small>Rua, número, bairro e o local no mapa</small>
+                  </span>
+                  <ChevronRight size={16} className="addr-opt__go" aria-hidden />
+                </button>
               )}
-              {zones && !(chosen && editingAddr === chosen.id) && (
+              {zones && (chosen || typedOk) && (
                 <Suspense fallback={<p className="form-hint">Carregando o mapa…</p>}>
                   <AddressPin
                     key={

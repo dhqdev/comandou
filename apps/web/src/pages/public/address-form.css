@@ -1,0 +1,127 @@
+/* Endereço em tela própria (0.320): cartões com o nome do lugar, os campos, o mapa e o padrão;
+   Salvar preso no pé da tela. */
+.adf__form {
+  display: grid;
+  gap: 14px;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+.adf__card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--cm-surface);
+  box-shadow: 0 0 0 1px var(--cm-border);
+}
+.adf__title {
+  margin: 0;
+  font-size: var(--cm-text-md);
+  font-weight: 750;
+}
+.adf__kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.adf__kind {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--cm-spring, ease),
+    background 160ms,
+    box-shadow 160ms;
+}
+.adf__kind:active {
+  transform: scale(0.96);
+}
+.adf__kind-ico {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--cm-surface);
+  color: var(--cm-text-muted);
+  transition:
+    background 160ms,
+    color 160ms;
+}
+.adf__kind[aria-checked='true'] {
+  background: color-mix(in oklab, var(--cm-brand-500) 12%, var(--cm-surface));
+  box-shadow: 0 0 0 2px var(--cm-brand-500);
+}
+.adf__kind[aria-checked='true'] .adf__kind-ico {
+  background: var(--cm-brand-500);
+  color: #fff;
+}
+.adf__name {
+  margin: 0;
+}
+.adf .ck-fields {
+  margin: 0;
+}
+.adf__hint {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.adf__hint svg {
+  flex: none;
+  margin-top: 2px;
+}
+.adf__default {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  cursor: pointer;
+}
+.adf__default-ico {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in oklab, #f59e0b 16%, var(--cm-surface));
+  color: #d97706;
+}
+.adf__default-text {
+  display: grid;
+  min-width: 0;
+}
+.adf__default-text small {
+  color: var(--cm-text-muted);
+  font-size: 13px;
+}
+/* Salvar sempre à mão, acima das abas e da barra do iPhone. */
+.adf__save {
+  position: sticky;
+  bottom: calc(var(--sf-tabbar, 0px) + var(--sf-safe, 0px) + 10px);
+  z-index: 3;
+  margin-top: 4px;
+}
+.adf__save .cta {
+  width: 100%;
+  box-shadow: 0 10px 28px color-mix(in oklab, var(--cm-brand-500) 32%, transparent);
+}
+@media (min-width: 900px) {
+  .adf__form {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+}

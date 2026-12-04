@@ -35,16 +35,7 @@ import {
   PartyPopper,
   Megaphone,
 } from 'lucide-react';
-import {
-  CSSProperties,
-  FormEvent,
-  lazy,
-  MouseEvent,
-  ReactNode,
-  Suspense,
-  useEffect,
-  useState,
-} from 'react';
+import { CSSProperties, FormEvent, MouseEvent, ReactNode, useEffect, useState } from 'react';
 import { scheduleText } from '@comandou/shared';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { clickPoint, Mascot, switchTheme, useTheme, useToast, Skeleton } from '../../design-system';
@@ -58,9 +49,6 @@ import { ProfilePhoto } from './ProfilePhoto';
 import { useStoreChat } from './chat';
 import { useStore } from './context';
 import './profile.css';
-import { AddressFields, addressPayload } from './AddressFields';
-import { movedAddress } from './AddressEdit';
-import type { PinnedQuote } from './store';
 import { nextGoal, useLoyalty } from './LoyaltyScreens';
 import {
   nextAccountReservation,
@@ -76,7 +64,6 @@ import {
   LoyaltyOn,
   loyaltyRule,
   loyaltyUnit,
-  maskCep,
   maskPhone,
   PAYMENT_OPTIONS,
   pendingInvite,
@@ -1265,30 +1252,11 @@ function ProfileForm({ me }: { me: CustomerAccount }) {
   );
 }
 
-const AddressPin = lazy(() => import('./AddressPin'));
-
-const EMPTY_ADDR = {
-  label: '',
-  cep: '',
-  street: '',
-  number: '',
-  district: '',
-  city: '',
-  state: '',
-  complement: '',
-  reference: '',
-};
-
 export function AddressesScreen() {
-  const { account, setAccount, menu } = useStore();
+  const { account, setAccount } = useStore();
   const me = useMe();
-  const toast = useToast();
-  const [editing, setEditing] = useState<SavedAddress | 'new' | null>(null);
-  const [form, setForm] = useState(EMPTY_ADDR);
-  // Ponto confirmado no mapa para o endereço do formulário.
-  const [pinned, setPinned] = useState<PinnedQuote | null>(null);
-  const [pinAsk, setPinAsk] = useState(false);
-  const { busy, error, run } = useAsync();
+  const navigate = useNavigate();
+  const { error, run } = useAsync();
   if (!me || !account) return null;
   const list = account.addresses;
 
@@ -1296,133 +1264,9 @@ export function AddressesScreen() {
     const acc = await api<AccountState>('/store/account');
     setAccount(acc);
   }
-  function edit(a: SavedAddress | 'new') {
-    setEditing(a);
-    setPinned(null);
-    setPinAsk(false);
-    setForm(
-      a === 'new'
-        ? EMPTY_ADDR
-        : {
-            label: a.label ?? '',
-            cep: maskCep(a.cep ?? ''),
-            city: a.city ?? '',
-            state: a.state ?? '',
-            street: a.street,
-            number: a.number,
-            district: a.district,
-            complement: a.complement ?? '',
-            reference: a.reference ?? '',
-          },
-    );
-  }
-
-  const typedOk = !!(form.street.trim() && form.number.trim() && form.district.trim());
-  const moved = editing && editing !== 'new' ? movedAddress(editing, form) : true;
-  const savedPoint =
-    editing && editing !== 'new' && !moved && editing.lat && editing.lng
-      ? { lat: Number(editing.lat), lng: Number(editing.lng) }
-      : null;
-  // Com áreas de entrega, o endereço só entra com o local confirmado no mapa.
-  const needsPin = !!menu.store.deliveryZones && !savedPoint && !pinned;
-
-  if (editing)
-    return (
-      <div className="sf-wrap sf-page">
-        <header className="screen-head">
-          <button
-            type="button"
-            className="iconbtn"
-            aria-label="Voltar"
-            onClick={() => setEditing(null)}
-          >
-            <ChevronRight size={20} style={{ transform: 'rotate(180deg)' }} />
-          </button>
-          <h1>{editing === 'new' ? 'Novo endereço' : 'Editar endereço'}</h1>
-          <div />
-        </header>
-        <form
-          className="auth__form"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (needsPin) {
-              setPinAsk(true);
-              return;
-            }
-            const p = addressPayload(form);
-            const body = {
-              ...p,
-              label: form.label.trim() || null,
-              complement: p.complement ?? null,
-              reference: p.reference ?? null,
-              cep: p.cep ?? null,
-              city: p.city ?? null,
-              state: p.state ?? null,
-              // Ponto confirmado no mapa; endereço mudou sem ponto novo: o antigo sai.
-              ...(pinned
-                ? { lat: pinned.lat, lng: pinned.lng }
-                : editing !== 'new' && moved
-                  ? { lat: null, lng: null }
-                  : {}),
-            };
-            const ok = await run(() =>
-              editing === 'new'
-                ? api('/store/account/addresses', { method: 'POST', json: body })
-                : api(`/store/account/addresses/${editing.id}`, { method: 'PATCH', json: body }),
-            );
-            if (ok) {
-              await reload();
-              setEditing(null);
-              toast('Endereço salvo', 'success');
-            }
-          }}
-        >
-          <div className="label-chips" role="radiogroup" aria-label="Tipo">
-            {['Casa', 'Trabalho', 'Outro'].map((l) => (
-              <button
-                key={l}
-                type="button"
-                role="radio"
-                aria-checked={form.label === l}
-                className="pill"
-                onClick={() => setForm((f) => ({ ...f, label: l }))}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-          <AddressFields
-            className="auth__form"
-            value={form}
-            onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
-            city={menu.restaurant.city}
-            state={menu.restaurant.state}
-          />
-          <Suspense fallback={<p className="form-hint">Carregando o mapa…</p>}>
-            <AddressPin
-              key={editing === 'new' ? 'novo' : editing.id}
-              address={typedOk ? form : null}
-              saved={savedPoint}
-              onChange={(v) => {
-                setPinned(v);
-                if (v) setPinAsk(false);
-              }}
-            />
-          </Suspense>
-          {pinAsk && needsPin && (
-            <p className="form-error" role="alert">
-              {typedOk
-                ? 'Confirme o local no mapa antes de salvar.'
-                : 'Preencha rua, número e bairro e confirme o local no mapa.'}
-            </p>
-          )}
-          {error && <p className="form-error">{error}</p>}
-          <button className="cta" disabled={busy}>
-            {busy ? 'Salvando…' : 'Salvar endereço'}
-          </button>
-        </form>
-      </div>
-    );
+  // Novo e editar abrem a tela do endereço (AddressFormScreen, 0.320).
+  const edit = (a: SavedAddress | 'new') =>
+    navigate(`/pedir/conta/enderecos/${a === 'new' ? 'novo' : a.id}`);
 
   return (
     <div className="sf-wrap sf-page">

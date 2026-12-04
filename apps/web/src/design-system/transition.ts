@@ -64,6 +64,19 @@ export function onBeforeScreenChange(fn: (c: ScreenChange) => void): () => void 
   return () => before.delete(fn);
 }
 
+/**
+ * Quem anima a troca por conta própria (o cardápio do cliente, 0.320: as telas deslizam para o
+ * lado). Recebe a troca e `apply` (desenha a tela nova); devolve true quando cuidou dela.
+ */
+type ScreenMotion = (change: ScreenChange, apply: () => void) => boolean;
+let screenMotion: ScreenMotion | null = null;
+export function setScreenMotion(fn: ScreenMotion | null): () => void {
+  screenMotion = fn;
+  return () => {
+    if (screenMotion === fn) screenMotion = null;
+  };
+}
+
 const listen = appHistory.listen.bind(appHistory);
 appHistory.listen = (fn) => {
   let last = appHistory.location.pathname;
@@ -84,8 +97,17 @@ appHistory.listen = (fn) => {
         }
       }
     }
+    const from = { pathname: last, key: lastKey };
     last = update.location.pathname;
     lastKey = update.location.key;
+    if (moved && update.action !== 'REPLACE' && screenMotion) {
+      const change: ScreenChange = {
+        action: update.action as ScreenChange['action'],
+        from,
+        to: { pathname: update.location.pathname, key: update.location.key },
+      };
+      if (screenMotion(change, () => fn(update))) return;
+    }
     if (!moved || update.action === 'REPLACE' || skip()) return fn(update);
     const root = document.documentElement;
     root.dataset.nav = update.action === 'POP' ? 'pop' : 'push';

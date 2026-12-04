@@ -1,6 +1,7 @@
 import { haptic, type HapticKind } from '../../../lib/haptics';
 import { flushSync } from 'react-dom';
 import type { NavigateFunction, NavigateOptions, To } from 'react-router';
+import { setScreenMotion } from '../../../design-system/transition';
 
 /**
  * Transições da comunidade (0.301, pedido do David: "bastante animação entre as transações do
@@ -186,4 +187,117 @@ export const mediaName = (postId: string) => `cy-media-${postId.replace(/[^a-z0-
 /** Vibração no toque (curtir, seguir, enviar), no Android e no iPhone (lib/haptics.ts). */
 export function tap(kind: HapticKind = 'like') {
   haptic(kind);
+}
+
+/* ------------------------------------------------------------------ todas as telas (0.320) */
+
+/**
+ * O Safari do iPhone já anima o "arrastar da borda para voltar": aí a troca vai sem a nossa.
+ * `hasUAVisualTransition` chega no `popstate` antes de o roteador trocar a tela.
+ */
+let uaSwipe = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener(
+    'popstate',
+    (e) => {
+      uaSwipe = !!(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition;
+    },
+    true,
+  );
+}
+
+const STORE = '/pedir';
+const trim = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p);
+
+/**
+ * Tela nova ainda baixando (esqueleto na tela): espera um pouco por ela, para a foto da tela
+ * nova já sair pronta. Com timers (o Safari pode parar os quadros durante a transição).
+ */
+function settle(path: string, maxMs = 650) {
+  return new Promise<void>((resolve) => {
+    const start = Date.now();
+    const ready = () => {
+      const screen = document.querySelector<HTMLElement>('.screen[data-path]');
+      return (
+        !!screen &&
+        screen.dataset.path === path &&
+        !screen.querySelector('[data-screen-loading]') &&
+        screen.childElementCount > 0
+      );
+    };
+    const tick = () => {
+      if (ready() || Date.now() - start > maxMs) resolve();
+      else window.setTimeout(tick, 25);
+    };
+    tick();
+  });
+}
+
+/**
+ * Para que lado a troca desliza (null: sem animação). Abrir uma tela: `push`; voltar: `back`;
+ * entre as abas, pela ordem delas. Fora do cardápio e no Assistir (tem a própria): null.
+ */
+export function storeMotionFor(
+  change: {
+    action: 'PUSH' | 'POP' | 'REPLACE';
+    from: { pathname: string };
+    to: { pathname: string };
+  },
+  tabs: string[],
+): Motion | null {
+  const from = trim(change.from.pathname);
+  const to = trim(change.to.pathname);
+  if (change.action === 'REPLACE' || from === to) return null;
+  if (!from.startsWith(STORE) || !to.startsWith(STORE)) return null;
+  if (from.startsWith('/pedir/assistir') || to.startsWith('/pedir/assistir')) return null;
+  const order = tabs.map(trim);
+  const a = order.indexOf(from);
+  const b = order.indexOf(to);
+  if (a >= 0 && b >= 0) return b > a ? 'push' : 'back';
+  return change.action === 'POP' ? 'back' : 'push';
+}
+
+/**
+ * Liga o deslizar em todas as telas do cardápio do cliente (0.320, pedido do David: "quero que as
+ * telas deslizem para o lado quando eu selecionar; hoje elas estão piscando"). Abrir uma tela: a
+ * nova entra da direita e a de trás recua; voltar: o contrário. Entre as abas de baixo, o lado
+ * segue a ordem das abas. As abas, a barra do topo e o menu lateral ficam parados
+ * (`view-transition-name` em community.css). Assistir tem a própria (cresce da bolinha).
+ * `tabs()` devolve os caminhos das abas na ordem. Devolve o "desligar".
+ */
+export function installStoreMotion(tabs: () => string[]) {
+  return setScreenMotion((change, apply) => {
+    if (motionOff() || running) return false;
+    if (change.action === 'POP' && uaSwipe) return false;
+    const motion = storeMotionFor(change, tabs());
+    if (!motion) return false;
+    const doc = document as Doc;
+    watchTaps();
+    const root = document.documentElement;
+    root.dataset.cyMotion = motion;
+    const t = doc.startViewTransition!(async () => {
+      flushSync(apply);
+      await settle(change.to.pathname);
+    });
+    running = t;
+    let done = false;
+    const clean = () => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(guard);
+      if (running === t) running = null;
+      if (!running) delete root.dataset.cyMotion;
+    };
+    // Mesma trava do `go`: transição presa é pulada e a tela nova aparece.
+    const guard = window.setTimeout(() => {
+      try {
+        (t as VTs).skipTransition?.();
+      } catch {
+        /* já terminou */
+      }
+      clean();
+    }, 1200);
+    t.finished.then(clean, clean);
+    return true;
+  });
 }

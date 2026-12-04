@@ -62,6 +62,7 @@ import {
   type StoreStatus,
 } from './store';
 import { MagicNav, type MagicTab } from './MagicNav';
+import { installStoreMotion } from './community/motion';
 import { startPixel } from './pixel';
 import { useLayout } from './sections';
 import { CartPanel, OrderBar, SideBar, StoreStatusLine } from './Shell';
@@ -74,6 +75,8 @@ import './shell.css';
 import './app.css';
 // O Início no estilo de app (0.289) e o título do Cardápio dele, depois de tudo.
 import './social.css';
+// Telas deslizando para o lado (View Transitions, 0.320).
+import './screen-motion.css';
 
 /*
  * Quem abre o cardápio baixa só o início e o produto. Sacola, pedidos, conversa e conta vêm em
@@ -107,6 +110,10 @@ const ProfileScreen = lazyPage(
 const AddressesScreen = lazyPage(
   () => import('./AccountScreens'),
   (m) => m.AddressesScreen,
+);
+const AddressFormScreen = lazyPage(
+  () => import('./AddressFormScreen'),
+  (m) => m.AddressFormScreen,
 );
 const PasswordScreen = lazyPage(
   () => import('./AccountScreens'),
@@ -186,6 +193,7 @@ const LATER_SCREENS = [
   OrdersScreen,
   ProfileScreen,
   AddressesScreen,
+  AddressFormScreen,
   PasswordScreen,
   PrivacyScreen,
   ForgotPasswordScreen,
@@ -418,7 +426,8 @@ function Community({ el }: { el: ReactElement }) {
 /** Tela que ainda não chegou (só se o cliente tocar antes de ela baixar). */
 function ScreenLoading() {
   return (
-    <div className="sf-wrap sf-page">
+    // Marca para a troca deslizando esperar a tela chegar (installStoreMotion).
+    <div className="sf-wrap sf-page" data-screen-loading>
       <Skeleton />
     </div>
   );
@@ -432,11 +441,12 @@ function ScreenLoading() {
 function Screens() {
   const location = useLocation();
   const nav = useNavigationType();
-  useEffect(() => {
+  // Antes de pintar: a foto da tela nova (troca deslizando) já sai do topo.
+  useLayoutEffect(() => {
     if (nav !== 'POP') window.scrollTo({ top: 0 });
   }, [location.pathname, nav]);
   return (
-    <div className="screen" key={location.pathname}>
+    <div className="screen" key={location.pathname} data-path={location.pathname}>
       <Suspense fallback={<ScreenLoading />}>
         <Routes location={location}>
           <Route index element={<SocialHome />} />
@@ -479,6 +489,7 @@ function Screens() {
           <Route path="conta/completar" element={<SignupStepsScreen />} />
           <Route path="conta/dados" element={<ProfileScreen />} />
           <Route path="conta/enderecos" element={<AddressesScreen />} />
+          <Route path="conta/enderecos/:id" element={<AddressFormScreen />} />
           <Route path="conta/senha" element={<PasswordScreen />} />
           <Route path="conta/privacidade" element={<PrivacyScreen />} />
           <Route path="conta/esqueci-senha" element={<ForgotPasswordScreen />} />
@@ -520,6 +531,10 @@ function Chrome() {
   const confirmHere = !!table?.confirmLocation && !here;
   // Cardápio na tela: as outras telas baixam quando o navegador fica livre.
   useEffect(() => preloadPages(LATER_SCREENS), []);
+  // Telas deslizando para o lado (0.320); entre as abas, o lado segue a ordem delas.
+  const tabPaths = useRef<string[]>([]);
+  tabPaths.current = tabs.map((t) => t.to);
+  useEffect(() => installStoreMotion(() => tabPaths.current), []);
   // Comunidade ligada: as telas dela baixam logo (abrir um post já é na hora, com a transição).
   const community = !!menu.community;
   useEffect(() => (community ? preloadPages(COMMUNITY_SCREENS) : undefined), [community]);

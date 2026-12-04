@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.320.0',
+    date: '2026-12-04',
+    title: 'Endereço em tela própria, ícones do dia novos e telas deslizando',
+    summary:
+      'No cardápio, Novo endereço abre uma tela só dele, com o nome do lugar, o mapa e o botão Salvar, e volta para a sacola com o endereço já escolhido. O desenho de manhã, tarde e noite do Início ficou mais bonito e detalhado, e as telas agora deslizam para o lado em vez de piscar.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Novo endereço numa tela própria: escolha Casa, Trabalho ou Outro (com um nome livre, como "Casa da mãe"), preencha o endereço, confirme o local no mapa, marque se é o padrão e toque em Salvar. Na sacola, o endereço novo já volta escolhido, com a taxa de entrega calculada.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Editar um endereço da sacola ou da tela Endereços também abre essa tela. Sem conta, a tela guarda o endereço do pedido neste aparelho e a sacola mostra o resumo com Trocar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Início: o desenho ao lado do "Bom dia" virou uma cena num quadradinho arredondado, como um ícone de app de clima. Manhã com o sol nascendo atrás da nuvem e dos morros, tarde com o sol forte, fim de tarde com o sol se pondo no mar, noite com a lua e as estrelas, madrugada com uma estrela cadente.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Telas do cardápio deslizando para o lado: abrir uma tela faz a nova entrar da direita; voltar faz ela sair para a direita. Entre as abas de baixo o lado segue a ordem delas, e as abas ficam paradas. A tela nova só aparece pronta, sem piscar. No iPhone, arrastar da borda para voltar continua com o movimento do próprio Safari.',
+      },
+    ],
+  },
+  {
     version: '0.319.0',
     date: '2026-12-04',
     title: 'Stories mais rápidos, comentários no estilo Instagram e vibração no toque',
