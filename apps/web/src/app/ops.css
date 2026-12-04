@@ -353,6 +353,105 @@
   font-weight: 600;
 }
 
+/* Observação do item na escolha de opções (0.322, pedido do David): um botão embaixo das opções
+   que desliza o campo de texto para baixo; fechado, mostra o começo do que foi escrito. */
+.picker__note {
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+}
+.picker__note[data-open] {
+  border-color: color-mix(in oklab, var(--cm-brand-500) 32%, var(--cm-border));
+}
+.picker__note-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+.picker__note-btn > svg:first-child {
+  flex: none;
+  color: var(--cm-brand-600);
+}
+.picker__note-btn:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: -2px;
+  border-radius: var(--cm-radius-md);
+}
+.picker__note-label {
+  flex: none;
+}
+.picker__note-peek {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: var(--cm-text-sm);
+  color: var(--cm-text-muted);
+}
+.picker__note-chev {
+  flex: none;
+  margin-left: auto;
+  color: var(--cm-text-subtle);
+  transition: transform 220ms var(--cm-spring-smooth);
+}
+.picker__note[data-open] .picker__note-chev {
+  transform: rotate(180deg);
+}
+.picker__note-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms var(--cm-spring-smooth);
+}
+.picker__note[data-open] > .picker__note-body {
+  grid-template-rows: 1fr;
+}
+.picker__note-inner {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 12px;
+}
+.picker__note[data-open] .picker__note-inner {
+  padding-bottom: 12px;
+}
+.picker__note-text {
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  padding: 10px 12px 22px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.picker__note-count {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  font-size: var(--cm-text-2xs);
+  color: var(--cm-text-subtle);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .picker__note-body,
+  .picker__note-chev {
+    transition: none;
+  }
+}
 /* Cabeçalho e pé da escolha de opções (redesenho de 30/11): foto, nome e preço em cima; no
    celular vira folha com − n + e "Adicionar · R$" no pé, e o obrigatório primeiro. */
 .picker__head {
@@ -492,6 +591,20 @@
   }
   .picker__group[data-late] {
     border: 0;
+  }
+  .picker__note {
+    flex: none;
+    margin: 0 16px 16px;
+    border-color: var(--cm-border-strong);
+    border-radius: 14px;
+  }
+  .picker__note-btn {
+    min-height: 56px;
+    padding: 0 16px;
+  }
+  /* O pé (− n + e Adicionar) fica preso embaixo: o campo para acima dele ao abrir. */
+  .picker__note-text {
+    scroll-margin-bottom: 104px;
   }
   .picker__group[data-late] .picker__opt {
     border-color: var(--cm-danger);
@@ -802,8 +915,7 @@
   color: var(--cm-brand-700);
 }
 .od-items,
-.od-rows,
-.od-timeline {
+.od-rows {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -864,6 +976,73 @@
   line-height: 1.4;
   color: var(--cm-text-muted);
   overflow-wrap: anywhere;
+}
+/* Complementos do item (0.322): o que vai a mais (+, com o valor), o que sai (−, em vermelho
+   suave) e as escolhas, em etiquetas pequenas; a observação embaixo, num fundo âmbar leve para a
+   cozinha e o caixa não passarem por cima. */
+.od-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.od-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-sunken);
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--cm-text-muted);
+  overflow-wrap: anywhere;
+}
+.od-extra > svg {
+  flex: none;
+}
+.od-extra[data-kind='add'] {
+  border-color: color-mix(in oklab, var(--cm-success) 30%, var(--cm-border));
+  background: color-mix(in oklab, var(--cm-success) 9%, var(--cm-surface));
+  color: var(--cm-text);
+}
+.od-extra[data-kind='add'] > svg {
+  color: var(--cm-success);
+}
+.od-extra[data-kind='remove'] {
+  border-color: color-mix(in oklab, var(--cm-danger) 30%, var(--cm-border));
+  background: color-mix(in oklab, var(--cm-danger) 8%, var(--cm-surface));
+  color: var(--cm-text);
+}
+.od-extra[data-kind='remove'] > svg {
+  color: var(--cm-danger);
+}
+.od-extra__price {
+  font-weight: 500;
+  color: var(--cm-text-muted);
+}
+.od-item__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border-radius: var(--cm-radius-sm);
+  background: color-mix(in oklab, var(--cm-warning) 11%, var(--cm-surface));
+  font-size: var(--cm-text-xs);
+  line-height: 1.4;
+  color: var(--cm-text);
+  overflow-wrap: anywhere;
+}
+.od-item__note > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--cm-warning);
 }
 .od-item__bottom {
   display: flex;
@@ -1321,55 +1500,182 @@ button.od-fact__link {
 .od-block__edit {
   margin-left: auto;
 }
-/* Histórico em linha do tempo: um traço fino ligando os passos, sem cor. */
-.od-history > summary {
-  cursor: pointer;
-  list-style: none;
-}
-.od-history > summary::-webkit-details-marker {
-  display: none;
-}
-.od-history > summary::after {
-  content: '+';
-  font-weight: 500;
-  color: var(--cm-text-muted);
-}
-.od-history[open] > summary::after {
-  content: '−';
-}
-.od-timeline {
+/* Abas da coluna do dinheiro (0.322, pedido do David): Conta | Histórico | Impressões. Trocar de
+   aba desliza as duas como páginas lado a lado (a que sai vai 100% para um lado e a que entra vem
+   do outro), então nunca se cobrem; só corta o que passa da coluna enquanto desliza (fora disso o
+   foco e a sombra dos cartões ficam inteiros). */
+.od-tabs {
   display: grid;
-  gap: var(--cm-space-3);
-  margin-top: var(--cm-space-2);
-  padding-left: var(--cm-space-4);
-  border-left: 1px solid var(--cm-border);
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
 }
-.od-timeline > li {
-  position: relative;
-  display: grid;
-  gap: 1px;
+.od-tabs__bar {
+  min-width: 0;
+}
+.od-tabs__bar .cm-seg__item {
+  min-height: 32px;
   font-size: var(--cm-text-sm);
 }
-.od-timeline > li::before {
+/* Com a conta à vista o título "Conta" do cartão repete a aba: sai, para o Fechar conta seguir
+   cabendo parado na coluna (a barra das abas ocupa o lugar dele). Fica quando traz o "Agora não". */
+.od-tabs .cb > .cb-card:first-child > .cb-card__head:not(:has(.cb-link)) {
+  display: none;
+}
+.od-tabs__view {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.od-tabs__view[data-sliding] {
+  overflow: clip;
+}
+.od-tabs__panel {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.od-tabs__panel[hidden] {
+  display: none;
+}
+.od-tabs__panel[data-state='out'] {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .od-tabs__view[data-sliding] > .od-tabs__panel[data-state='in'] {
+    animation: od-tab-in 300ms var(--cm-spring-smooth) both;
+  }
+  .od-tabs__view[data-sliding] > .od-tabs__panel[data-state='out'] {
+    animation: od-tab-out 300ms var(--cm-spring-smooth) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .od-tabs__panel[data-state='out'] {
+    display: none;
+  }
+}
+@keyframes od-tab-in {
+  from {
+    transform: translateX(calc(var(--od-dir, 1) * 100%));
+  }
+}
+@keyframes od-tab-out {
+  to {
+    transform: translateX(calc(var(--od-dir, 1) * -100%));
+  }
+}
+/* Aba vazia (nada impresso): ícone e uma frase, no meio. */
+.od-tab-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 16px;
+  border: 1px dashed var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  text-align: center;
+  font-size: var(--cm-text-sm);
+}
+.od-tab-empty > svg {
+  color: var(--cm-text-subtle);
+}
+/* Percurso do pedido (aba Histórico): hora | bolinha com o ícone | o que aconteceu, ligados por um
+   traço fino. A cor só aparece no que pede atenção (pago, cancelado, falhou). */
+.od-trail {
+  display: grid;
+  margin: 0;
+  padding: 2px 0 0;
+  list-style: none;
+}
+.od-trail__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px 26px minmax(0, 1fr);
+  column-gap: 10px;
+  padding-bottom: 16px;
+  --od-trail-ink: var(--cm-text-muted);
+  --od-trail-bg: var(--cm-surface);
+  --od-trail-line: var(--cm-border);
+}
+.od-trail__step:not(:last-child)::before {
   content: '';
   position: absolute;
-  left: calc(-1 * var(--cm-space-4) - 4px);
-  top: 6px;
-  width: 7px;
-  height: 7px;
+  left: calc(40px + 10px + 12.5px);
+  top: 28px;
+  bottom: 2px;
+  width: 1px;
+  background: var(--od-trail-line);
+}
+.od-trail__step[data-icon='start'] {
+  --od-trail-ink: var(--cm-brand-600);
+  --od-trail-bg: color-mix(in oklab, var(--cm-brand-500) 10%, var(--cm-surface));
+}
+.od-trail__step[data-tone='success'] {
+  --od-trail-ink: var(--cm-success);
+  --od-trail-bg: color-mix(in oklab, var(--cm-success) 10%, var(--cm-surface));
+}
+.od-trail__step[data-tone='warning'] {
+  --od-trail-ink: var(--cm-warning);
+  --od-trail-bg: color-mix(in oklab, var(--cm-warning) 12%, var(--cm-surface));
+}
+.od-trail__step[data-tone='danger'] {
+  --od-trail-ink: var(--cm-danger);
+  --od-trail-bg: color-mix(in oklab, var(--cm-danger) 10%, var(--cm-surface));
+}
+.od-trail__day {
+  grid-column: 1 / -1;
+  margin-bottom: 10px;
+  font-size: var(--cm-text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cm-text-subtle);
+}
+.od-trail__time {
+  padding-top: 5px;
+  font-size: var(--cm-text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--cm-text-muted);
+}
+.od-trail__dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid color-mix(in oklab, var(--od-trail-ink) 30%, var(--cm-border));
   border-radius: 50%;
-  background: var(--cm-surface);
-  border: 1px solid var(--cm-text-subtle);
+  background: var(--od-trail-bg);
+  color: var(--od-trail-ink);
+}
+.od-trail__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 3px;
+  font-size: var(--cm-text-sm);
+  overflow-wrap: anywhere;
+}
+.od-trail__body > strong {
+  font-weight: 650;
+  color: var(--cm-text);
+}
+.od-trail__line {
+  font-size: var(--cm-text-xs);
+  color: var(--cm-text-muted);
+}
+.od-trail__who {
+  font-size: var(--cm-text-xs);
+  color: var(--cm-text-subtle);
 }
 /* Impressões do pedido: cada papel numa linha; tocar mostra a prévia da bobina. */
-.od-prints .od-pill {
-  margin-right: auto;
-}
 .od-prints__list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--cm-space-1);
-  margin: var(--cm-space-2) 0 0;
+  gap: var(--cm-space-2);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -2225,19 +2531,6 @@ button.pay-part {
 }
 .order-detail[data-pay] > .od-tools {
   order: 3;
-}
-.order-detail[data-pay] > .od-col > .od-extra {
-  order: 4;
-}
-.od-extra {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  min-width: 0;
-}
-.od-extra > .od-history,
-.od-extra > details {
-  padding: 2px 4px;
 }
 /* Resultado do fechamento (conta fechada, troco), no topo da coluna do dinheiro. */
 .od-closed {

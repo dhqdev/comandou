@@ -84,7 +84,8 @@ describe('iFood: pedido', () => {
       unitPrice: '27.90',
       total: '55.80',
       notes: 'Sem cebola',
-      options: [{ name: 'Bacon', externalCode: 'OP-0123456789ab', unitPrice: '2.00' }],
+      // 2 lanches, "Bacon ×2" na linha do iFood: 1 bacon em cada (por unidade do item, 0.322).
+      options: [{ name: 'Bacon', externalCode: 'OP-0123456789ab', unitPrice: '2.00', quantity: 1 }],
     });
     expect(o.discounts).toEqual([
       { amount: '2.00', sponsor: 'channel', target: 'items', description: 'Benefício IFOOD' },

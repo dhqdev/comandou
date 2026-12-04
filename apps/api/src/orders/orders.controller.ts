@@ -158,6 +158,17 @@ export class OrdersController {
     return this.orders.get(ctxOf(t, u), id);
   }
 
+  /** Percurso do pedido (aba Histórico): o registro do pedido, dos pagamentos e da corrida. */
+  @Get(':id/timeline')
+  @RequirePermission('orders:read')
+  timeline(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.orders.timeline(ctxOf(t, u), id);
+  }
+
   /** Cria pedido. Envie `Idempotency-Key` para que reenvios (rede instável) não dupliquem o pedido. */
   @Post()
   @BlockWhenBilling()

@@ -274,6 +274,32 @@ describe('iFood: pedido pago no aplicativo', () => {
       appChannel: 'ifood',
       appMethod: 'credit',
     });
+    // O que aparece no pedido (0.322): itens com o preço do iFood, a observação do cliente e o
+    // complemento (sem vínculo no cardápio, vai na observação como "+ …"), 1 bacon em cada lanche
+    // (o iFood manda "Bacon ×2" para a linha de 2), cliente e endereço com complemento e referência.
+    const shown = (await get('adminA', `/orders/${o.id}`).expect(200)).body as {
+      customerName: string;
+      deliveryAddress: string;
+      items: {
+        name: string;
+        quantity: string;
+        unitPrice: string;
+        total: string;
+        notes: string | null;
+        options: { name: string; priceDelta: string }[];
+      }[];
+    };
+    expect(shown.customerName).toBe('Maria Cliente');
+    expect(shown.deliveryAddress).toContain('Apto 2');
+    expect(shown.deliveryAddress).toContain('Ref.: Perto da praça');
+    const burger = shown.items.find((i) => i.name === 'X-Burguer')!;
+    expect(burger).toMatchObject({ quantity: '2.000', unitPrice: '27.90', total: '55.80' });
+    expect(burger.notes).toBe('Sem cebola · + Bacon');
+    expect(shown.items.find((i) => i.name === 'Refrigerante')).toMatchObject({
+      quantity: '1.000',
+      total: '6.00',
+      notes: null,
+    });
   });
 
   it('itens e valores de pedido do iFood não mudam no Comandou', async () => {

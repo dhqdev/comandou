@@ -30,6 +30,7 @@ import type { Ctx } from '../common/context';
 import { settleRide } from '../delivery/courier-pay.service';
 import { withIdempotency } from '../common/idempotency';
 import { nextNumber, one, q } from '../common/sql';
+import { timelineEntry, type TimelineEntry } from './order-timeline';
 import { DatabaseService, Tx } from '../database/database.service';
 import { PrintingService } from '../printing/printing.service';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -377,6 +378,39 @@ export class OrdersService {
     const p: unknown[] = [id];
     const scope = ownScope(ctx, p);
     return !scope || !!(await one(tx, `SELECT 1 FROM orders o WHERE o.id = $1 AND ${scope}`, p));
+  }
+
+  /**
+   * Percurso do pedido (aba Histórico, 0.322): o registro do pedido, dos pagamentos dele e da
+   * corrida, do mais antigo ao mais novo. A situação (order_status_history) já vem no detalhe.
+   */
+  async timeline(ctx: Ctx, id: string): Promise<TimelineEntry[]> {
+    return this.db.withTenant(ctx, async (tx) => {
+      if (!(await this.inScope(tx, ctx, id))) throw new NotFoundException('Pedido não encontrado');
+      const rows = await q<{
+        at: Date;
+        action: string;
+        actor: string | null;
+        courier: string | null;
+        data: unknown;
+      }>(
+        tx,
+        `SELECT a.created_at AS at, a.action, u.name AS actor, c.name AS courier, a.data
+           FROM audit_log a
+           LEFT JOIN users u ON u.id = a.actor_user_id
+           LEFT JOIN couriers c ON a.entity = 'delivery' AND c.id::text = a.data->>'courierId'
+          WHERE a.tenant_id = $2
+            AND a.action NOT LIKE 'order.status.%'
+            AND ((a.entity = 'order' AND a.entity_id = $1::text)
+              OR (a.data ? 'orderId' AND a.data->>'orderId' = $1::text)
+              OR (a.entity = 'payment'
+                  AND a.entity_id IN (SELECT p.id::text FROM payments p WHERE p.order_id = $1::uuid)))
+          ORDER BY a.created_at, a.id
+          LIMIT 400`,
+        [id, ctx.tenantId],
+      );
+      return rows.map(timelineEntry);
+    });
   }
 
   /** Mesma regra da consulta do pedido, para as rotas que leem o pedido por outro caminho. */

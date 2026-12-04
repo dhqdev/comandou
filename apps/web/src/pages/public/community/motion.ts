@@ -10,7 +10,7 @@ import { setScreenMotion } from '../../../design-system/transition';
  * volta o defeito do iPhone que fez o cardápio parar de animar a troca de tela (0.230.1: a
  * entrada da `.screen` repetia e piscava). Só transform; nada passa de 300 ms.
  *
- * - `push`: a tela nova entra da direita e a de trás recua um pouco (perfil, item, atividade);
+ * - `push`: a tela nova entra da direita empurrando a atual para a esquerda (as duas lado a lado);
  * - `back`: o contrário;
  * - `up`: sobe de baixo como uma folha (post aberto, publicar);
  * - `zoom`: cresce de onde foi tocado (bolinha da categoria → Assistir).
@@ -265,8 +265,31 @@ export function storeMotionFor(
  * (`view-transition-name` em community.css). Assistir tem a própria (cresce da bolinha).
  * `tabs()` devolve os caminhos das abas na ordem. Devolve o "desligar".
  */
+/**
+ * A página do cardápio nunca fica de lado (0.322, David: "quando ele desliza pro lado ele
+ * quebra... conserte de vez"). A largura já é presa (overflow-x: clip no html/body), mas se algo
+ * deixar a página andar na horizontal (uma troca de tela, um gesto do Safari), ela volta para a
+ * borda na hora. Com a tela ampliada (pinça no mapa) não mexe.
+ */
+export function straighten() {
+  if (typeof window === 'undefined' || window.scrollX === 0) return;
+  const scale = window.visualViewport?.scale ?? 1;
+  if (scale > 1.01) return;
+  window.scrollTo(0, window.scrollY);
+}
+
+function keepStraight() {
+  window.addEventListener('scroll', straighten, { passive: true });
+  window.addEventListener('resize', straighten);
+  return () => {
+    window.removeEventListener('scroll', straighten);
+    window.removeEventListener('resize', straighten);
+  };
+}
+
 export function installStoreMotion(tabs: () => string[]) {
-  return setScreenMotion((change, apply) => {
+  const unstraight = keepStraight();
+  const off = setScreenMotion((change, apply) => {
     if (motionOff() || running) return false;
     if (change.action === 'POP' && uaSwipe) return false;
     const motion = storeMotionFor(change, tabs());
@@ -287,6 +310,7 @@ export function installStoreMotion(tabs: () => string[]) {
       window.clearTimeout(guard);
       if (running === t) running = null;
       if (!running) delete root.dataset.cyMotion;
+      straighten();
     };
     // Mesma trava do `go`: transição presa é pulada e a tela nova aparece.
     const guard = window.setTimeout(() => {
@@ -300,4 +324,8 @@ export function installStoreMotion(tabs: () => string[]) {
     t.finished.then(clean, clean);
     return true;
   });
+  return () => {
+    off();
+    unstraight();
+  };
 }

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { storeMotionFor } from './motion';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { storeMotionFor, straighten } from './motion';
 
 const TABS = ['/pedir', '/pedir/pedidos', '/pedir/cardapio', '/pedir/fidelidade', '/pedir/conta'];
 const ch = (action: 'PUSH' | 'POP' | 'REPLACE', from: string, to: string) => ({
@@ -23,5 +25,40 @@ describe('telas do cardápio deslizando (0.320)', () => {
     expect(storeMotionFor(ch('PUSH', '/pdv', '/pedir'), TABS)).toBeNull();
     expect(storeMotionFor(ch('PUSH', '/pedir', '/pedir/assistir/abc'), TABS)).toBeNull();
     expect(storeMotionFor(ch('PUSH', '/pedir/sacola', '/pedir/sacola'), TABS)).toBeNull();
+  });
+});
+
+describe('troca de tela sem quebrar no iPhone (0.322)', () => {
+  const css = readFileSync(resolve(__dirname, '../screen-motion.css'), 'utf8');
+  const rule = (sel: string) => css.slice(css.indexOf(sel), css.indexOf('}', css.indexOf(sel)));
+  it('abrir e voltar: as duas telas andam 100% lado a lado, sem depender da camada', () => {
+    expect(rule(":root[data-cy-motion='push']::view-transition-old(root)")).toContain(
+      'cy-vt-to-left',
+    );
+    expect(rule(":root[data-cy-motion='push']::view-transition-new(root)")).toContain(
+      'cy-vt-from-right',
+    );
+    expect(rule(":root[data-cy-motion='back']::view-transition-old(root)")).toContain(
+      'cy-vt-to-right',
+    );
+    expect(rule(":root[data-cy-motion='back']::view-transition-new(root)")).toContain(
+      'cy-vt-from-left',
+    );
+    // Nada de tela de trás recuando (era ela que aparecia por cima, fora da tela, no Safari).
+    expect(css).not.toMatch(/-24%/);
+    expect(rule('@keyframes cy-vt-to-left')).toContain('translateX(-100%)');
+    expect(rule('@keyframes cy-vt-from-left')).toContain('translateX(-100%)');
+  });
+  it('a página que ficou de lado volta para a borda', () => {
+    const to = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    Object.defineProperty(window, 'scrollX', { configurable: true, value: 48 });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 300 });
+    straighten();
+    expect(to).toHaveBeenCalledWith(0, 300);
+    to.mockClear();
+    Object.defineProperty(window, 'scrollX', { configurable: true, value: 0 });
+    straighten();
+    expect(to).not.toHaveBeenCalled();
+    to.mockRestore();
   });
 });

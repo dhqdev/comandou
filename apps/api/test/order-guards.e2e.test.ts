@@ -347,3 +347,39 @@ describe('Categoria desligada', () => {
     expect(r.body.message).toMatch(/saiu do cardápio/);
   });
 });
+
+describe('Percurso do pedido (aba Histórico, 0.322)', () => {
+  it('traz o lançamento, o desconto e o pagamento, sem ids internos', async () => {
+    const o = await counterOrder();
+    await send('patch', 'adminA', `/orders/${o.id}/adjustments`, {
+      discount: '1.00',
+      reason: 'Cliente da casa',
+    }).expect(200);
+    const after = (await get('adminA', `/orders/${o.id}`).expect(200)).body as Order;
+    await pay(after, sessionP).expect(201);
+    const t = (await get('adminA', `/orders/${o.id}/timeline`).expect(200)).body as {
+      action: string;
+      actor: string | null;
+      data: Record<string, unknown>;
+    }[];
+    const actions = t.map((e) => e.action);
+    expect(actions).toEqual(
+      expect.arrayContaining(['order.created', 'order.adjusted', 'payment.created']),
+    );
+    expect(actions.indexOf('order.created')).toBeLessThan(actions.indexOf('payment.created'));
+    const paid = t.find((e) => e.action === 'payment.created')!;
+    expect(paid.data).toMatchObject({ method: 'cash' });
+    expect(paid.data).not.toHaveProperty('orderId');
+    expect(paid.data).not.toHaveProperty('sessionId');
+    expect(t.find((e) => e.action === 'order.adjusted')!.data).toMatchObject({
+      reason: 'Cliente da casa',
+    });
+    // A situação já vem no detalhe do pedido (history): não repete aqui.
+    expect(actions.some((a) => a.startsWith('order.status.'))).toBe(false);
+  });
+
+  it('o garçom não lê o percurso de pedido que não enxerga', async () => {
+    const o = await counterOrder();
+    await get('waiterA', `/orders/${o.id}/timeline`).expect(404);
+  });
+});

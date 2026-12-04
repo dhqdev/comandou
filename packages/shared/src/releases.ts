@@ -20,6 +20,43 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.322.0',
+    date: '2026-12-04',
+    title: 'Histórico e impressões no pedido, observação no item e cardápio sem andar para o lado',
+    summary:
+      'O pedido ganhou as abas Conta, Histórico e Impressões, que deslizam para o lado. A janela do item na Nova venda tem um botão de Observação, e o lápis reabre o item. Os itens do pedido mostram o que foi acrescentado e o que foi retirado. No iPhone o cardápio não anda mais para o lado ao trocar de tela.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Cardápio no iPhone: trocar de tela não passa mais da borda nem deixa a página deslocada. As duas telas andam encostadas uma na outra, e se a página sair do lugar ela volta sozinha.',
+      },
+      {
+        tag: 'novo',
+        text: 'Pedido em abas: Conta (pagamentos e nota, ou o Fechar conta), Histórico e Impressões. Tocar numa aba desliza para ela.',
+      },
+      {
+        tag: 'novo',
+        text: 'Histórico do pedido com o percurso inteiro, hora a hora e com quem fez: feito, aceito, cozinha, pronto, desconto e acréscimo, itens alterados ou cancelados, pagamentos, estornos, fiado, entregador, Pix, papéis impressos e o que foi avisado ao iFood.',
+      },
+      {
+        tag: 'novo',
+        text: 'Impressões do pedido: cada papel que saiu, com a hora, a impressora e quem mandou. O mais novo já vem aberto com a prévia da bobina.',
+      },
+      {
+        tag: 'novo',
+        text: 'Nova venda: na janela do item, o botão Observação abre o campo para escrever (ex.: sem cebola). O lápis do item reabre a mesma janela com as opções marcadas e a observação; item sem opções abre direto na observação.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Itens do pedido: o que foi acrescentado aparece com + e o valor, o que foi retirado ("Sem cebola") aparece com −, e a observação fica em destaque.',
+      },
+      {
+        tag: 'correção',
+        text: 'iFood: o complemento chega por lanche. Dois lanches com um bacon cada mostram "Bacon" em cada um, não mais "2x Bacon". A conferência com o preço do cardápio também ficou certa.',
+      },
+    ],
+  },
+  {
     version: '0.321.0',
     date: '2026-12-04',
     title: 'Fechar conta com tudo numa tela e Salão sem painel vazio',

@@ -16,6 +16,7 @@ interface AddOp {
   product: MenuProduct;
   optionIds: string[];
   quantity: number;
+  notes?: string;
 }
 /** Alterações ainda não confirmadas pelo servidor. */
 interface Ops {
@@ -126,6 +127,7 @@ export function OrderEditor({
                 productId: a.product.id,
                 quantity: a.quantity,
                 optionIds: a.optionIds,
+                ...(a.notes && { notes: a.notes }),
               })),
             }),
             ...(Object.keys(take.qty).length + Object.keys(take.notes).length && {
@@ -216,10 +218,14 @@ export function OrderEditor({
       return { ...p, qty, notes, remove: [...p.remove, i.id], now: true };
     });
   }
-  function add(product: MenuProduct, optionIds: string[] = [], kg?: number) {
+  function add(product: MenuProduct, optionIds: string[] = [], kg?: number, notes = '', n = 1) {
     if (product.soldByWeight && kg === undefined)
       return setWeighing({ kind: 'new', product, optionIds });
-    queue((p) => ({ ...p, add: [...p.add, { product, optionIds, quantity: kg ?? 1 }], now: true }));
+    queue((p) => ({
+      ...p,
+      add: [...p.add, { product, optionIds, quantity: kg ?? n, ...(notes && { notes }) }],
+      now: true,
+    }));
     setSearch('');
     searchRef.current?.focus();
   }
@@ -455,10 +461,10 @@ export function OrderEditor({
         <OptionPicker
           product={picking}
           onCancel={() => setPicking(null)}
-          onConfirm={(ids) => {
+          onConfirm={(ids, n = 1, notes = '') => {
             const p = picking;
             setPicking(null);
-            add(p, ids);
+            add(p, ids, undefined, notes, n);
           }}
         />
       )}

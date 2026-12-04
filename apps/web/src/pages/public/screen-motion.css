@@ -35,6 +35,12 @@
   animation: none;
 }
 
+/* Nada da troca de tela pinta fora da tela (nem conta como largura da página). */
+:root[data-cy-motion]::view-transition,
+:root[data-cy-motion]::view-transition-group(root),
+:root[data-cy-motion]::view-transition-image-pair(root) {
+  overflow: clip;
+}
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(*) {
     animation-duration: 280ms;
@@ -48,35 +54,24 @@
     mix-blend-mode: normal;
   }
   /*
-   * Camadas sempre explícitas (0.320.1, David: "quando ela desliza pro lado dá uma quebrada além
-   * da tela e depois volta"). A troca de tema (tokens.css) põe a foto nova com z-index 2; no
-   * voltar a foto antiga também tinha 2 e o empate deixava a tela de destino por cima, deslocada
-   * para a esquerda, correndo de volta. Agora quem desliza fica sempre na camada de cima.
+   * Abrir e voltar como páginas lado a lado (0.322, David: "quando ele desliza pro lado ele
+   * quebra... conserte de vez"). Antes a tela de trás recuava um quarto e ficava por baixo da
+   * outra só pelo z-index; no Safari do iPhone ela aparecia por cima, deslocada para fora da tela
+   * e voltando. Agora as duas fotos andam juntas, uma encostada na outra (a que sai vai 100% para
+   * um lado e a que entra vem 100% do outro): nunca se cobrem, então a ordem das camadas não
+   * importa em nenhum navegador.
    */
-  :root[data-cy-motion]::view-transition-old(root) {
-    z-index: 1;
-  }
-  :root[data-cy-motion]::view-transition-new(root) {
-    z-index: 2;
-  }
   :root[data-cy-motion='push']::view-transition-old(root) {
-    animation-name: cy-vt-behind;
+    animation-name: cy-vt-to-left;
   }
   :root[data-cy-motion='push']::view-transition-new(root) {
     animation-name: cy-vt-from-right;
-    /* A borda da tela que entra faz sombra na de trás, como no iPhone. */
-    box-shadow: -12px 0 32px rgb(0 0 0 / 14%);
   }
   :root[data-cy-motion='back']::view-transition-old(root) {
-    z-index: 3;
     animation-name: cy-vt-to-right;
-    animation-duration: 240ms;
-    box-shadow: -12px 0 32px rgb(0 0 0 / 14%);
   }
   :root[data-cy-motion='back']::view-transition-new(root) {
-    z-index: 1;
-    animation-name: cy-vt-from-behind;
-    animation-duration: 240ms;
+    animation-name: cy-vt-from-left;
   }
   :root[data-cy-motion='up']::view-transition-old(root) {
     animation-name: cy-vt-stay;
@@ -105,10 +100,9 @@
     transform: translateX(100%);
   }
 }
-@keyframes cy-vt-behind {
+@keyframes cy-vt-to-left {
   to {
-    transform: translateX(-24%);
-    filter: brightness(0.9);
+    transform: translateX(-100%);
   }
 }
 @keyframes cy-vt-to-right {
@@ -116,10 +110,9 @@
     transform: translateX(100%);
   }
 }
-@keyframes cy-vt-from-behind {
+@keyframes cy-vt-from-left {
   from {
-    transform: translateX(-24%);
-    filter: brightness(0.9);
+    transform: translateX(-100%);
   }
 }
 @keyframes cy-vt-from-bottom {

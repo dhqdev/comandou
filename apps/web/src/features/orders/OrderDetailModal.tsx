@@ -24,9 +24,11 @@ import {
   PackageCheck,
   RotateCcw,
   Pencil,
+  Plus,
   CreditCard,
   MapPin,
   MessageSquare,
+  Minus,
   NotebookPen,
   Phone,
   Printer,
@@ -65,8 +67,9 @@ import {
 import { useCan } from '../../app/auth';
 import { FiscalSection } from '../fiscal/FiscalSection';
 import { OrderEditor } from './OrderEditor';
+import { OrderSideTabs } from './OrderSideTabs';
+import { itemExtras } from './item-extras';
 import { OrderLiveMap } from '../delivery/OrderLiveMap';
-import { OrderPrints } from '../printing/OrderPrints';
 import { api } from '../../lib/api';
 import { maskPhone } from '../../lib/br-format';
 import { ReceiptPreview } from '../printing/ReceiptPreview';
@@ -821,8 +824,8 @@ export function OrderDetailModal({
       </div>
     ) : null;
 
-  // Blocos da coluna do dinheiro (pagamentos, nota, histórico, impressões). Com a conta à vista
-  // eles dão lugar a ela e descem para baixo do pedido.
+  // Aba Conta da coluna do dinheiro: pagamentos e nota. Com a conta à vista ela mostra o Fechar
+  // conta e, embaixo, o que já foi pago (0.322: histórico e impressões têm abas próprias).
   const paymentsBlock = order ? (
     <section className="od-block od-card">
       <h3 className="od-block__title">Pagamentos</h3>
@@ -868,27 +871,6 @@ export function OrderDetailModal({
       />
     </div>
   ) : null;
-  const historyBlock =
-    order?.history && order.history.length > 0 ? (
-      <details className="od-block od-history" open={!inlinePay && wideDrawer()}>
-        <summary className="od-block__title">Histórico</summary>
-        <ol className="od-timeline">
-          {order.history.map((h, i) => (
-            <li key={i}>
-              <strong>{ORDER_STATUS_LABELS[h.to]}</strong>
-              <span className="od-item__sub">
-                {[h.actorName, dateTime(h.at)].filter(Boolean).join(' · ')}
-              </span>
-              {h.reason && <span className="od-item__sub">{h.reason}</span>}
-            </li>
-          ))}
-        </ol>
-      </details>
-    ) : null;
-  const printsBlock = order ? (
-    <OrderPrints orderId={order.id} open={!inlinePay && wideDrawer()} />
-  ) : null;
-
   const showClient = !!(
     order &&
     (order.customerName || order.customerPhone || order.deliveryAddress)
@@ -1217,12 +1199,7 @@ export function OrderDetailModal({
                                 </Link>
                               )}
                             </div>
-                            {i.options.length > 0 && (
-                              <div className="od-item__sub">
-                                {i.options.map((o) => o.name).join(' · ')}
-                              </div>
-                            )}
-                            {i.notes && <div className="od-item__sub">Obs.: {i.notes}</div>}
+                            <ItemExtras item={i} />
                             {i.status !== 'cancelled' && (i.readyAt || i.startedAt) && (
                               <div className="od-item__sub">
                                 {i.readyAt
@@ -1276,40 +1253,41 @@ export function OrderDetailModal({
                 )}
               </section>
             </div>
-            {inlinePay && (
-              <div className="od-extra">
-                {(order.payments?.length ?? 0) > 0 && paymentsBlock}
-                {historyBlock}
-                {printsBlock}
-              </div>
-            )}
           </div>
 
           <div className="od-side">
-            {closeNote && (
-              <p className="od-closed" data-tone={closeNote.tone} role="status">
-                {closeNote.tone === 'success' ? (
-                  <CircleCheckBig size={20} aria-hidden />
-                ) : (
-                  <Printer size={20} aria-hidden />
-                )}
-                <span>{closeNote.text}</span>
-              </p>
-            )}
-            {inlinePay ? (
-              bill.form
-            ) : (
-              <>
-                {paymentsBlock}
-                {fiscalBlock}
-                {historyBlock}
-                {printsBlock}
-              </>
-            )}
+            <OrderSideTabs
+              order={order}
+              account={
+                <>
+                  {closeNote && (
+                    <p className="od-closed" data-tone={closeNote.tone} role="status">
+                      {closeNote.tone === 'success' ? (
+                        <CircleCheckBig size={20} aria-hidden />
+                      ) : (
+                        <Printer size={20} aria-hidden />
+                      )}
+                      <span>{closeNote.text}</span>
+                    </p>
+                  )}
+                  {inlinePay ? (
+                    <>
+                      {bill.form}
+                      {(order.payments?.length ?? 0) > 0 && paymentsBlock}
+                    </>
+                  ) : (
+                    <>
+                      {paymentsBlock}
+                      {fiscalBlock}
+                    </>
+                  )}
+                </>
+              }
+            />
           </div>
-          {/* Conta à vista: no celular as ações de apoio vêm depois dela; pagamentos anteriores,
-              histórico e impressões (od-extra, na coluna do pedido) descem para o fim pela
-              ordem do CSS. A nota fiscal só existe depois de pago, então sai daqui até lá. */}
+          {/* Conta à vista: no celular as ações de apoio vêm depois dela. O histórico e as
+              impressões ficam nas abas da coluna do dinheiro (0.322). A nota fiscal só existe
+              depois de pago, então sai daqui até lá. */}
           {inlinePay && phone && tools}
           <ReceiptPreview
             target={previewKind ? { kind: 'order', id: order.id, doc: previewKind } : null}
@@ -1348,10 +1326,6 @@ const OPEN_STATUSES = new Set<Order['status']>([
   'ready',
   'dispatched',
 ]);
-
-/** Gaveta larga (computador, ops.css): o histórico já vem aberto na coluna da direita. */
-const wideDrawer = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1100px)').matches;
 
 const ITEM_STATUS_LABEL: Record<ItemStatus, string> = {
   pending: 'Pendente',
@@ -1813,5 +1787,41 @@ function AppOrderNote({ app, order }: { app: AppOrderInfo; order: Order }) {
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * O que o item leva a mais (com o valor), o que tira e o que foi escolhido, e a observação em
+ * destaque (0.322). Vale para o pedido do salão, do cardápio e dos aplicativos.
+ */
+function ItemExtras({ item }: { item: OrderItem }) {
+  const { extras, note } = itemExtras(item);
+  if (!extras.length && !note) return null;
+  return (
+    <>
+      {extras.length > 0 && (
+        <ul className="od-extras" aria-label={`Complementos de ${item.name}`}>
+          {extras.map((e) => (
+            <li key={e.key} className="od-extra" data-kind={e.kind}>
+              {e.kind === 'add' ? (
+                <Plus size={12} strokeWidth={2.6} aria-hidden />
+              ) : e.kind === 'remove' ? (
+                <Minus size={12} strokeWidth={2.6} aria-hidden />
+              ) : null}
+              <span>{e.label}</span>
+              {e.price && <span className="od-extra__price cm-num">{brl(e.price)}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {note && (
+        <p className="od-item__note">
+          <MessageSquare size={13} aria-hidden />
+          <span>
+            <b>Obs.:</b> {note}
+          </span>
+        </p>
+      )}
+    </>
   );
 }

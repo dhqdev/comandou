@@ -435,6 +435,21 @@ function options(list: IfoodOption[] | undefined, depth = 0): ExternalOption[] {
   });
 }
 
+/**
+ * O iFood manda a quantidade do complemento da linha inteira (2 lanches com 1 bacon cada chegam
+ * como "Bacon ×2", price 4 = optionsPrice da linha). O pedido normalizado guarda por unidade do
+ * item, como o Open Delivery e o Rappi (0.322): sem isso o pedido mostrava "2x Bacon" em cada lanche
+ * e a diferença para o preço do cardápio saía errada. Só divide quando a conta fecha inteira; por
+ * peso, o complemento já é da pesagem.
+ */
+function perItem(list: ExternalOption[], itemQty: number, isKg: boolean): ExternalOption[] {
+  if (isKg || itemQty <= 1 || !Number.isInteger(itemQty)) return list;
+  return list.map((op) => {
+    const each = op.quantity / itemQty;
+    return Number.isInteger(each) && each >= 1 ? { ...op, quantity: each } : op;
+  });
+}
+
 function item(i: IfoodItem): ExternalItem {
   const quantity = qtyOf(i.quantity);
   const isKg = i.unit?.toUpperCase() === 'KG';
@@ -452,7 +467,7 @@ function item(i: IfoodItem): ExternalItem {
     unitPrice: fromCents(Math.max(0, Math.round(total / quantity))),
     total: fromCents(Math.max(0, total)),
     ...(cut(i.observations, 500) ? { notes: cut(i.observations, 500) } : {}),
-    options: options(i.options).slice(0, 100),
+    options: perItem(options(i.options).slice(0, 100), quantity, isKg),
   };
 }
 

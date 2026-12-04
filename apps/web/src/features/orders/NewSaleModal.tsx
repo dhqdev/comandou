@@ -15,6 +15,7 @@ import {
   Frown,
   Gift,
   HandCoins,
+  ChevronDown,
   MessageSquareText,
   Minus,
   Pencil,
@@ -177,6 +178,7 @@ export function NewSaleModal({
   const [weighing, setWeighing] = useState<{
     product: MenuProduct;
     optionIds: string[];
+    notes?: string;
     line?: CartLine;
   } | null>(null);
   const [channel, setChannel] = useState<OrderChannel>(preset?.channel ?? 'counter');
@@ -267,21 +269,22 @@ export function NewSaleModal({
   const feeCents = channel === 'delivery' ? toCents(parseBrlInput(deliveryFee) ?? '0') : 0;
   const total = subtotal + feeCents;
 
-  function add(p: MenuProduct, optionIds: string[] = [], kg?: number) {
+  function add(p: MenuProduct, optionIds: string[] = [], kg?: number, notes = '', qty = 1) {
     const key = `${p.id}:${[...optionIds].sort().join(',')}`;
-    if (p.soldByWeight && kg === undefined) return setWeighing({ product: p, optionIds });
+    if (p.soldByWeight && kg === undefined) return setWeighing({ product: p, optionIds, notes });
     if (p.soldByWeight) {
       // Cada pesagem é uma linha (dois potes de sorvete são duas linhas com pesos diferentes).
       setCart((c) => [
         ...c,
-        { uid: nextLineId++, key, product: p, optionIds, quantity: kg!, notes: '' },
+        { uid: nextLineId++, key, product: p, optionIds, quantity: kg!, notes },
       ]);
       return;
     }
     setCart((c) => {
-      const found = c.find((l) => l.key === key && !l.notes);
-      if (found) return c.map((l) => (l === found ? { ...l, quantity: l.quantity + 1 } : l));
-      return [...c, { uid: nextLineId++, key, product: p, optionIds, quantity: 1, notes: '' }];
+      // Com observação é uma linha própria; sem, soma na linha igual que já está na venda.
+      const found = notes ? undefined : c.find((l) => l.key === key && !l.notes);
+      if (found) return c.map((l) => (l === found ? { ...l, quantity: l.quantity + qty } : l));
+      return [...c, { uid: nextLineId++, key, product: p, optionIds, quantity: qty, notes }];
     });
   }
 
@@ -299,7 +302,10 @@ export function NewSaleModal({
     );
   }
 
-  /** Editar: com opções reabre a escolha marcada; por peso sem opções vai direto à balança. */
+  /**
+   * Editar (o lápis): reabre a janela do item com as opções marcadas, a quantidade e a observação;
+   * item sem opções abre direto na observação (0.322). Por peso sem opções vai direto à balança.
+   */
   function edit(l: CartLine) {
     if (l.product.soldByWeight && !l.product.optionGroups.length)
       return setWeighing({ product: l.product, optionIds: l.optionIds, line: l });
@@ -1067,8 +1073,8 @@ export function NewSaleModal({
         <OptionPicker
           product={picking}
           onCancel={() => setPicking(null)}
-          onConfirm={(ids, n = 1) => {
-            for (let i = 0; i < n; i++) add(picking, ids);
+          onConfirm={(ids, n = 1, itemNotes = '') => {
+            add(picking, ids, undefined, itemNotes, n);
             setPicking(null);
             // No celular, voltar o foco à busca abriria o teclado a cada item.
             if (!picking.soldByWeight && !phone) searchRef.current?.focus();
@@ -1080,13 +1086,14 @@ export function NewSaleModal({
           product={editing.product}
           initialIds={editing.optionIds}
           initialQty={editing.product.soldByWeight ? undefined : editing.quantity}
+          initialNotes={editing.notes}
           confirmLabel="Salvar"
           onCancel={() => setEditing(null)}
-          onConfirm={(ids, n = 1) => {
+          onConfirm={(ids, n = 1, itemNotes = '') => {
             const key = `${editing.product.id}:${[...ids].sort().join(',')}`;
             const patch = editing.product.soldByWeight
-              ? { optionIds: ids, key }
-              : { optionIds: ids, key, quantity: n };
+              ? { optionIds: ids, key, notes: itemNotes }
+              : { optionIds: ids, key, quantity: n, notes: itemNotes };
             setLine(editing, patch);
             setEditing(null);
             // Por peso: depois das opções, confere o peso na balança.
@@ -1117,7 +1124,7 @@ export function NewSaleModal({
               onCancel={() => setWeighing(null)}
               onConfirm={(kg) => {
                 if (weighing.line) setLine(weighing.line, { quantity: kg });
-                else add(weighing.product, weighing.optionIds, kg);
+                else add(weighing.product, weighing.optionIds, kg, weighing.notes ?? '');
                 setWeighing(null);
                 if (!phone) searchRef.current?.focus();
               }}
@@ -1135,18 +1142,36 @@ export function OptionPicker({
   onConfirm,
   initialIds,
   initialQty,
+  initialNotes,
   confirmLabel = 'Adicionar',
 }: {
   product: MenuProduct;
   onCancel(): void;
-  /** `qty`: quantas unidades (o − n + do pé, no celular). */
-  onConfirm(ids: string[], qty?: number): void;
-  /** Editar um item já lançado: começa com as opções e a quantidade dele. */
+  /** `qty`: quantas unidades (o − n + do pé, no celular); `notes`: a observação do item. */
+  onConfirm(ids: string[], qty?: number, notes?: string): void;
+  /** Editar um item já lançado: começa com as opções, a quantidade e a observação dele. */
   initialIds?: string[];
   initialQty?: number;
+  initialNotes?: string;
   confirmLabel?: string;
 }) {
   const [qty, setQty] = useState(initialQty ?? 1);
+  // Observação do item (0.322, pedido do David: "lá embaixo um botão de observação que abre um
+  // campo de texto"). Abre sozinha quando já tem texto ou quando o item não tem opções (aí ela é
+  // o que dá para mudar no lápis).
+  const [notes, setNotes] = useState(initialNotes ?? '');
+  const [noteOpen, setNoteOpen] = useState(!!initialNotes || product.optionGroups.length === 0);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const noteId = useId();
+  function toggleNote() {
+    const open = !noteOpen;
+    setNoteOpen(open);
+    if (open)
+      window.setTimeout(() => {
+        noteRef.current?.focus({ preventScroll: true });
+        noteRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }, 280);
+  }
   // Obrigatório primeiro (redesenho de 30/11), na ordem do cadastro dentro de cada parte.
   const groups = [...product.optionGroups].sort(
     (a, b) => Number(b.minSelect > 0) - Number(a.minSelect > 0),
@@ -1171,7 +1196,7 @@ export function OptionPicker({
   const [tried, setTried] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   function confirm() {
-    if (valid) return onConfirm(ids, qty);
+    if (valid) return onConfirm(ids, qty, notes.trim());
     setTried(true);
     panel.current
       ?.querySelector(`[data-group="${missing[0]?.id}"]`)
@@ -1274,6 +1299,37 @@ export function OptionPicker({
             </fieldset>
           );
         })}
+        <div className="picker__note" data-open={noteOpen || undefined}>
+          <button
+            type="button"
+            className="picker__note-btn"
+            aria-expanded={noteOpen}
+            aria-controls={noteId}
+            onClick={toggleNote}
+          >
+            <MessageSquareText size={18} aria-hidden />
+            <span className="picker__note-label">Observação</span>
+            {!noteOpen && notes.trim() && <span className="picker__note-peek">{notes.trim()}</span>}
+            <ChevronDown size={16} aria-hidden className="picker__note-chev" />
+          </button>
+          <div className="picker__note-body" id={noteId} inert={!noteOpen}>
+            <div className="picker__note-inner">
+              <textarea
+                ref={noteRef}
+                className="cm-input picker__note-text"
+                aria-label={`Observação de ${product.name}`}
+                placeholder="Ex.: sem cebola, ponto da carne, molho à parte"
+                rows={3}
+                maxLength={200}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+              <span className="picker__note-count cm-num" aria-hidden>
+                {notes.length}/200
+              </span>
+            </div>
+          </div>
+        </div>
         <div className="picker__foot">
           {/* Por peso a quantidade é o peso da balança: sem o − n +. */}
           {!product.soldByWeight && (
