@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.320.1',
+    date: '2026-12-04',
+    title: 'Voltar desliza sem passar da tela',
+    summary:
+      'Ao voltar para a tela anterior no cardápio, a tela de destino aparecia por cima, deslocada para a esquerda, e corria de volta. Agora a tela atual sai deslizando para a direita e a anterior aparece por baixo, sem nada passar da borda.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Voltar (no botão de voltar ou nas abas para a esquerda) não dá mais aquela quebrada além da tela: a tela atual sai por cima para a direita e a de trás aparece no lugar.',
+      },
+    ],
+  },
+  {
     version: '0.320.0',
     date: '2026-12-04',
     title: 'Endereço em tela própria, ícones do dia novos e telas deslizando',

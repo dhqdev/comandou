@@ -47,6 +47,18 @@
     animation-fill-mode: both;
     mix-blend-mode: normal;
   }
+  /*
+   * Camadas sempre explícitas (0.320.1, David: "quando ela desliza pro lado dá uma quebrada além
+   * da tela e depois volta"). A troca de tema (tokens.css) põe a foto nova com z-index 2; no
+   * voltar a foto antiga também tinha 2 e o empate deixava a tela de destino por cima, deslocada
+   * para a esquerda, correndo de volta. Agora quem desliza fica sempre na camada de cima.
+   */
+  :root[data-cy-motion]::view-transition-old(root) {
+    z-index: 1;
+  }
+  :root[data-cy-motion]::view-transition-new(root) {
+    z-index: 2;
+  }
   :root[data-cy-motion='push']::view-transition-old(root) {
     animation-name: cy-vt-behind;
   }
@@ -56,12 +68,13 @@
     box-shadow: -12px 0 32px rgb(0 0 0 / 14%);
   }
   :root[data-cy-motion='back']::view-transition-old(root) {
-    z-index: 2;
+    z-index: 3;
     animation-name: cy-vt-to-right;
     animation-duration: 240ms;
     box-shadow: -12px 0 32px rgb(0 0 0 / 14%);
   }
   :root[data-cy-motion='back']::view-transition-new(root) {
+    z-index: 1;
     animation-name: cy-vt-from-behind;
     animation-duration: 240ms;
   }
