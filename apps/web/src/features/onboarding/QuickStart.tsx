@@ -442,8 +442,12 @@ export function QuickStart({
     setError(null);
     setStage({ at: 'applying', label: 'Começando' });
     try {
-      const r = await applyAll(store, drafts, (label, done, total) =>
-        setStage({ at: 'applying', label, done, total }),
+      const r = await applyAll(
+        store,
+        drafts,
+        (label, done, total) => setStage({ at: 'applying', label, done, total }),
+        null,
+        reading?.supplies,
       );
       // Já está na loja: voltar até aqui mostra o resumo (aplicar de novo duplicaria os itens).
       setStage({ at: 'done', result: r });

@@ -174,6 +174,15 @@ export const ResetPassword = z.object({
 });
 export const RenameTenant = z.object({ name: z.string().trim().min(1).max(120) });
 
+/** Endereço novo do restaurante (o subdomínio): o antigo continua levando a ele. */
+export const TenantAddress = z.object({
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .refine((s) => validateTenantSlug(s).ok, 'endereço inválido ou reservado'),
+});
+
 export const ServerCleanup = z.object({
   targets: z
     .array(z.enum(['containers', 'images', 'unused-images', 'build-cache']))

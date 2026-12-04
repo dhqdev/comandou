@@ -20,6 +20,20 @@ export interface ImportedItem {
   photoBox?: [number, number, number, number] | null;
   /** Estoque sugerido pela IA na criação pelo site (null = sem controle). */
   stock?: { qty: number; min: number } | null;
+  /** Ficha técnica sugerida na criação pelo site: quanto sai de cada insumo por unidade. */
+  recipe?: RecipeLine[];
+}
+/** Uma linha da ficha técnica sugerida: o insumo (pelo nome) e quanto sai dele. */
+export interface RecipeLine {
+  supply: string;
+  qty: number;
+}
+/** Insumo sugerido na criação pelo site, com quanto ter para começar e quando repor. */
+export interface SupplyDraft {
+  name: string;
+  unit: 'un' | 'g' | 'ml';
+  qty: number;
+  min: number;
 }
 export interface ImportedCategory {
   name: string;
@@ -51,6 +65,8 @@ export interface DraftItem {
   stock?: string;
   /** Com quanto avisar para repor (vem junto da sugestão). */
   stockMin?: string;
+  /** Ficha técnica sugerida (0.324): o item entra já com os insumos ligados. */
+  recipe?: RecipeLine[];
 }
 
 export const importStatus = () => api<ImportStatus>('/menu-import');
@@ -179,6 +195,7 @@ export function toDrafts(
               stockMin: i.stock ? String(i.stock.min) : '',
             }
           : {}),
+        ...(i.recipe?.length ? { recipe: i.recipe } : {}),
       });
     }
   }
@@ -227,6 +244,56 @@ export function draftStock(v: string | undefined): string | null {
   return n > 0 && n <= 99_999 ? String(n) : null;
 }
 
+/** 12.5 → "12.5"; até 3 casas, como o estoque guarda. */
+const stockQty = (n: number) => String(Math.round(n * 1000) / 1000);
+
+/**
+ * Cria os insumos sugeridos que as fichas dos itens marcados usam (0.324), com a quantidade para
+ * começar. Insumo com o mesmo nome já cadastrado é aproveitado (não mexe na quantidade dele).
+ * Podem ficar negativos: é um palpite da IA, e um palpite não pode travar a venda do primeiro
+ * dia; o dono conta o estoque de verdade e muda isso no Estoque. Devolve nome → id.
+ */
+async function saveSupplies(supplies: SupplyDraft[], ready: DraftItem[]) {
+  const ids = new Map<string, string>();
+  const used = new Set(ready.flatMap((d) => (d.recipe ?? []).map((l) => nameKey(l.supply))));
+  const wanted = supplies.filter((s) => used.has(nameKey(s.name)));
+  if (!wanted.length) return ids;
+  try {
+    const have = await api<{ id: string; name: string }[]>('/stock/items');
+    for (const h of have) ids.set(nameKey(h.name), h.id);
+  } catch {
+    return ids; // sem acesso ao estoque: os itens entram sem ficha
+  }
+  for (const s of wanted) {
+    if (ids.has(nameKey(s.name))) continue;
+    try {
+      const item = await api<{ id: string }>('/stock/items', {
+        method: 'POST',
+        json: {
+          name: s.name.slice(0, 80),
+          unit: s.unit,
+          minQuantity: stockQty(s.min),
+          allowNegative: true,
+          category: 'Insumos',
+        },
+      });
+      ids.set(nameKey(s.name), item.id);
+      if (s.qty > 0)
+        await api(`/stock/items/${item.id}/movements`, {
+          method: 'POST',
+          json: {
+            kind: 'count',
+            quantity: stockQty(s.qty),
+            note: 'Estoque inicial sugerido na criação do restaurante',
+          },
+        }).catch(() => undefined);
+    } catch (e) {
+      if (stopsAll(e)) break;
+    }
+  }
+  return ids;
+}
+
 export const readyDrafts = (list: DraftItem[]) =>
   list.filter((d) => d.on && d.name.trim() && draftPrice(d.price) !== null);
 
@@ -251,9 +318,11 @@ export async function saveDrafts(
   list: DraftItem[],
   photo: File | null,
   onProgress?: (done: number, total: number) => void,
+  supplies: SupplyDraft[] = [],
 ): Promise<SaveResult> {
   const ready = readyDrafts(list);
   const existing = await api<Category[]>('/categories');
+  const supplyIds = await saveSupplies(supplies, ready);
   const byName = new Map(existing.map((c) => [nameKey(c.name), c.id]));
   let imageId: string | null = null;
   if (photo && ready.length === 1) {
@@ -313,6 +382,18 @@ export async function saveDrafts(
         await api(`/stock/products/${product.id}/quantity`, {
           method: 'PUT',
           json: { quantity: qty, ...(min ? { minQuantity: min } : {}) },
+        }).catch(() => undefined);
+      }
+      // Ficha técnica sugerida: liga o item aos insumos criados acima. Também é um extra.
+      const lines = (d.recipe ?? [])
+        .map((l) => ({ id: supplyIds.get(nameKey(l.supply)), qty: l.qty }))
+        .filter((l): l is { id: string; qty: number } => !!l.id && l.qty > 0);
+      if (lines.length && product?.id) {
+        await api(`/stock/recipes/products/${product.id}`, {
+          method: 'PUT',
+          json: {
+            lines: lines.map((l) => ({ stockItemId: l.id, quantity: stockQty(l.qty) })),
+          },
         }).catch(() => undefined);
       }
     } catch (e) {

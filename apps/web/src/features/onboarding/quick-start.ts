@@ -12,6 +12,7 @@ import {
   type DraftItem,
   type ImportedCategory,
   type SaveResult,
+  type SupplyDraft,
 } from '../menu-import/menu-import';
 
 /**
@@ -60,6 +61,8 @@ interface ReadResult {
   store?: ImportedStore;
   categories?: ImportedCategory[];
   partial?: boolean;
+  /** Insumos da ficha técnica sugerida na criação pelo site (0.324). */
+  supplies?: SupplyDraft[];
 }
 
 /** Dados do cadastro do restaurante (feito pelo Comandou na contratação). */
@@ -397,6 +400,8 @@ export interface Reading {
   store: ImportedStore;
   drafts: DraftItem[];
   partial: boolean;
+  /** Insumos que as fichas dos itens usam (criação pelo site): entram no Estoque ao aplicar. */
+  supplies?: SupplyDraft[];
 }
 
 /** Lê o link do cardápio. */
@@ -497,6 +502,7 @@ async function combine(
     store: current ? mergeStore(current.store, store) : store,
     drafts: [...(current?.drafts ?? []), ...drafts],
     partial: (current?.partial ?? false) || !!r.partial,
+    supplies: [...(current?.supplies ?? []), ...(r.supplies ?? [])],
   };
 }
 
@@ -595,6 +601,8 @@ export async function applyAll(
   onStep: (label: string, done?: number, total?: number) => void,
   /** Ponto já confirmado no mapa (criação pelo site): grava sem procurar o endereço. */
   known?: { lat: number; lng: number } | null,
+  /** Insumos da ficha técnica sugerida (criação pelo site). */
+  supplies: SupplyDraft[] = [],
 ): Promise<ApplyResult> {
   const warnings: string[] = [];
   const patch: Omit<Partial<StoreSettings>, 'storeLat' | 'storeLng'> & {
@@ -660,8 +668,11 @@ export async function applyAll(
   }
 
   onStep('Cadastrando os itens', 0, drafts.filter((x) => x.on).length);
-  const r = await saveDrafts(drafts, null, (done, total) =>
-    onStep('Cadastrando os itens', done, total),
+  const r = await saveDrafts(
+    drafts,
+    null,
+    (done, total) => onStep('Cadastrando os itens', done, total),
+    supplies,
   );
   return {
     ...r,

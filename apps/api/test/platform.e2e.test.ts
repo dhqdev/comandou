@@ -678,6 +678,40 @@ describe('Suspensão', () => {
   });
 });
 
+describe('Trocar o endereço do restaurante', () => {
+  it('troca o subdomínio, o antigo leva ao novo, e dá para voltar', async () => {
+    const put = (slug: string) => psend('put', `/tenants/${fx.tenantB}/address`, { slug });
+    await put('A').expect(400);
+    await put('pf-a').expect(409); // de outro restaurante
+    await put('pf-b-novo').expect(200);
+    const d = await pget(`/tenants/${fx.tenantB}`).expect(200);
+    expect(d.body.slug).toBe('pf-b-novo');
+    expect(d.body.oldSlugs).toEqual(['pf-b']);
+    // Endereço antigo: 410 com o endereço novo (o site redireciona para a mesma página).
+    const old = await http.get('/api/v1/store').set('Host', HOST_B);
+    expect(old.status).toBe(410);
+    expect(old.body).toMatchObject({
+      code: 'tenant_moved',
+      movedTo: expect.stringMatching(/^https?:\/\/pf-b-novo\.comandou\.test$/),
+    });
+    expect((await tenantLogin('pf-b-novo.comandou.test', 'admin@pf-b.test')).res.status).toBe(200);
+    // O antigo continua no Traefik e não pode ser usado por outro restaurante.
+    const slugs = (await ownerQuery<{ slug: string }>(`SELECT slug FROM app_tenant_slugs()`)).map(
+      (r) => r.slug,
+    );
+    expect(slugs).toEqual(expect.arrayContaining(['pf-b', 'pf-b-novo']));
+    await psend('put', `/tenants/${fx.tenantA}/address`, { slug: 'pf-b' }).expect(409);
+    const audit = await ownerQuery<{ n: string }>(
+      `SELECT count(*) n FROM platform_audit_log WHERE action = 'platform.tenant.address_changed'`,
+    );
+    expect(Number(audit[0].n)).toBeGreaterThan(0);
+    // Volta ao endereço de antes (o resto do arquivo usa pf-b).
+    await put('pf-b').expect(200);
+    expect((await pget(`/tenants/${fx.tenantB}`)).body.oldSlugs).toEqual(['pf-b-novo']);
+    expect((await tenantLogin(HOST_B, 'admin@pf-b.test')).res.status).toBe(200);
+  });
+});
+
 describe('Domínio próprio', () => {
   let domainId = '';
 

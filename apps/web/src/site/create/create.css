@@ -59,7 +59,7 @@
 
 .stc-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+  grid-template-columns: minmax(0, 1fr);
   width: min(1400px, 100%);
   margin: 0 auto;
 }
@@ -563,182 +563,12 @@
   gap: 10px;
 }
 
-/* ---------------------------------------------------------------- prévia (cardápio de verdade) */
-.stc-side {
-  position: sticky;
-  top: var(--stc-head);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  height: calc(100dvh - var(--stc-head));
-  padding: 18px 24px;
-  border-left: 1px solid var(--cm-border);
-  background: color-mix(in oklab, var(--cm-surface-muted) 70%, var(--cm-bg));
-}
-.stc-side__label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--cm-text-muted);
-  font-size: var(--cm-text-sm);
-  font-weight: 600;
-}
-.stc-live {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--cm-success);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--cm-success) 22%, transparent);
-}
-.stc-side__hint {
-  max-width: 340px;
-  margin: 0;
-  color: var(--cm-text-muted);
-  font-size: var(--cm-text-xs);
-  text-align: center;
-}
-.stc-side__empty {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  max-width: 320px;
-  color: var(--cm-text-muted);
-  text-align: center;
-}
-.stc-side__empty strong {
-  color: var(--cm-text);
-  font-size: var(--cm-text-lg);
-}
-.stc-phone {
-  position: relative;
-  height: min(780px, calc(100dvh - var(--stc-head) - 110px));
-  aspect-ratio: 390 / 800;
-  max-width: 100%;
-  padding: 11px;
-  border-radius: 46px;
-  background: #121212;
-  box-shadow:
-    inset 0 0 0 2px #2b2b2b,
-    0 30px 60px -24px rgb(0 0 0 / 0.45);
-}
-.stc-phone__notch {
-  position: absolute;
-  top: 19px;
-  left: 50%;
-  z-index: 2;
-  width: 92px;
-  height: 24px;
-  border-radius: 99px;
-  background: #121212;
-  transform: translateX(-50%);
-}
-.stc-phone__view {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 36px;
-  background: #fff;
-}
-.stc-phone__screen {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: #fff;
-  transform-origin: 0 0;
-  opacity: 0;
-  transition: opacity var(--cm-dur-slow) var(--cm-ease);
-}
-.stc-phone__screen[data-ready] {
-  opacity: 1;
-}
-.stc-phone__wait {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  background: #fff;
-}
-
-/* Botão do celular e a prévia em tela cheia. */
-.stc-peek {
-  position: fixed;
-  top: calc(var(--stc-head) + 12px + env(safe-area-inset-top));
-  right: 12px;
-  z-index: 30;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border: 0;
-  border-radius: var(--cm-radius-full);
-  background: var(--cm-text);
-  color: var(--cm-bg);
-  font: inherit;
-  font-size: var(--cm-text-sm);
-  font-weight: 600;
-  box-shadow: var(--cm-shadow-md);
-  cursor: pointer;
-}
-.stc-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  background: var(--cm-bg);
-}
-.stc-sheet__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px 10px 16px;
-  padding-top: calc(10px + env(safe-area-inset-top));
-  border-bottom: 1px solid var(--cm-border);
-  background: var(--cm-surface);
-}
-.stc-sheet__x {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--cm-surface-muted);
-  color: inherit;
-  cursor: pointer;
-}
-.stc-sheet .stc-phone {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-  padding: 0;
-  border-radius: 0;
-  background: #fff;
-  box-shadow: none;
-}
-.stc-sheet .stc-phone__notch {
-  display: none;
-}
-.stc-sheet .stc-phone__view {
-  border-radius: 0;
-}
-
 @media (max-width: 960px) {
   .stc-body {
     grid-template-columns: minmax(0, 1fr);
   }
   .stc-addr {
     display: none;
-  }
-  /* O botão "Ver minha loja" fica no alto à direita: o primeiro balão desce um pouco. */
-  .stc .stc-thread {
-    padding-top: 68px;
   }
 }
 @media (max-width: 560px) {
@@ -777,11 +607,6 @@
   }
   .stc-reply {
     padding-inline: 12px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stc-phone__screen {
-    transition: none;
   }
 }
 
@@ -842,10 +667,6 @@
   .stc-end {
     scroll-margin-bottom: 12px;
   }
-  /* O botão "Ver minha loja" mora no topo da conversa, abaixo da barra. */
-  .stc-peek {
-    top: calc(var(--stc-head) + 10px + env(safe-area-inset-top));
-  }
 }
 /* Teclado aberto: a conversa ocupa só a parte visível, com o campo logo acima do teclado. */
 html.cm-kb-open .stc {
@@ -855,9 +676,6 @@ html.cm-kb-open .stc {
 }
 html.cm-kb-open .stc-reply {
   padding-bottom: 10px;
-}
-html.cm-kb-open .stc-peek {
-  display: none;
 }
 @media (max-width: 560px) {
   .stc-head {
@@ -1998,11 +1816,6 @@ label.stc-item__photo[data-sending]::after {
   to {
     transform: translate(calc(var(--x) * 1.4), 270px) rotate(600deg);
   }
-}
-
-/* Panda vivo no avatar do "digitando" (mesmo tamanho do desenho parado). */
-.stc-live-avatar {
-  flex: none;
 }
 
 @media (max-width: 560px) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readStockGuess, STOCK_MAX, stockQuestion } from './stock-guess';
+import { readStockGuess, readSupplies, STOCK_MAX, stockQuestion } from './stock-guess';
 
 describe('estoque sugerido pela IA', () => {
   it('numera os itens com categoria, preço e descrição curta', () => {
@@ -47,5 +47,52 @@ describe('estoque sugerido pela IA', () => {
   it('resposta que não é JSON não sugere nada', () => {
     expect(readStockGuess('não sei', 2)).toEqual([undefined, undefined]);
     expect(readStockGuess('{"itens": 3}', 1)).toEqual([undefined]);
+  });
+
+  it('insumos e ficha técnica: une repetidos, arredonda e só guarda o que alguma ficha usa', () => {
+    const raw = JSON.stringify({
+      supplies: [
+        { n: 'Pão de cachorro-quente', u: 'un', qty: 100.4, min: 20 },
+        { n: 'Salsicha', u: 'UN', qty: 0 },
+        { n: 'Maionese', u: 'ml', qty: 2000, min: 9000 },
+        { n: 'salsicha', u: 'un', qty: 30 }, // repetido: vira o mesmo insumo
+        { n: 'Areia', u: 'kg', qty: 1 }, // unidade fora da lista
+        { n: 'Sobrando', u: 'g', qty: 500 }, // nenhuma ficha usa
+      ],
+      items: [
+        {
+          i: 0,
+          recipe: [
+            { s: 0, q: 1.4 },
+            { s: 1, q: 1 },
+            { s: 2, q: 15.26 },
+            { s: 3, q: 2 }, // mesmo insumo da linha de cima: ignora
+            { s: 4, q: 1 }, // descartado
+            { s: 2, q: 5 },
+          ],
+        },
+        { i: 1, recipe: [{ s: 1, q: 0 }] }, // nada válido: sem ficha
+        { i: 9, recipe: [{ s: 0, q: 1 }] }, // fora da lista
+        { i: 0, recipe: [{ s: 0, q: 3 }] }, // item repetido: vale o primeiro
+      ],
+    });
+    const { supplies, recipes } = readSupplies(raw, 2);
+    expect(supplies).toEqual([
+      { name: 'Pão de cachorro-quente', unit: 'un', qty: 100, min: 20 },
+      { name: 'Salsicha', unit: 'un', qty: 50, min: 10 },
+      { name: 'Maionese', unit: 'ml', qty: 2000, min: 2000 },
+    ]);
+    expect(recipes).toEqual([
+      [
+        { supply: 'Pão de cachorro-quente', qty: 1 },
+        { supply: 'Salsicha', qty: 1 },
+        { supply: 'Maionese', qty: 15.3 },
+      ],
+      undefined,
+    ]);
+  });
+
+  it('insumos: resposta que não é JSON não monta nada', () => {
+    expect(readSupplies('não sei', 1)).toEqual({ supplies: [], recipes: [undefined] });
   });
 });

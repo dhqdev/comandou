@@ -9,10 +9,10 @@ import {
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { chatFallbacks } from '../../chat/ai-models';
+import { chatFallbacks, readFallbacks } from '../../chat/ai-models';
 import { MONTH_START } from '../../chat/ai-quota';
 import { type ContentPart, OpenRouterClient, OpenRouterError } from '../../chat/openrouter';
-import { readStockGuess, STOCK_PROMPT, stockQuestion } from '../../chat/stock-guess';
+import { readStockGuess, readSupplies, STOCK_PROMPT, stockQuestion } from '../../chat/stock-guess';
 import {
   EMPTY_STORE as EMPTY_IMPORTED_STORE,
   extractPage,
@@ -281,7 +281,12 @@ export class SiteAiService {
             content: [{ type: 'text', text: 'Leia este cardápio e devolva o JSON.' }, attachment],
           },
         ],
-        { json: true, maxTokens: 16_000, signal: AbortSignal.timeout(150_000) },
+        {
+          json: true,
+          fallbacks: readFallbacks(read),
+          maxTokens: 16_000,
+          signal: AbortSignal.timeout(150_000),
+        },
       );
     } catch (e) {
       this.logger.warn(`cardápio do site falhou: ${(e as Error).message.slice(0, 300)}`);
@@ -408,7 +413,7 @@ export class SiteAiService {
         ],
         {
           json: true,
-          maxTokens: Math.min(8000, 400 + targets.length * 40),
+          maxTokens: Math.min(12_000, 1200 + targets.length * 110),
           signal: AbortSignal.timeout(60_000),
           fallbacks: chatFallbacks(chat),
           reasoning: false,
@@ -423,6 +428,7 @@ export class SiteAiService {
       );
     }
     const guesses = readStockGuess(result.text, targets.length);
+    const found = readSupplies(result.text, targets.length);
     const u = result.usage;
     const draft = await this.db.tx(async (c) => {
       const { rows } = await c.query<{ draft: SiteDraft }>(
@@ -432,7 +438,7 @@ export class SiteAiService {
       const { stockAt: _s, ...cur } = (rows[0]?.draft ?? g.draft) as SiteDraft & {
         stockAt?: string;
       };
-      const next = applyStock(cur, targets, guesses);
+      const next = applyStock(cur, targets, guesses, found);
       await c.query(
         `UPDATE site_ai_generations
             SET draft = $2, prompt_tokens = prompt_tokens + $3,
@@ -492,6 +498,7 @@ export class SiteAiService {
         ],
         {
           json: true,
+          fallbacks: readFallbacks(r.model),
           maxTokens: r.max_tokens_per_site,
           signal: AbortSignal.timeout(90_000),
           ...(web ? { web: 5 } : {}),
@@ -574,7 +581,12 @@ export class SiteAiService {
             ],
           },
         ],
-        { json: true, maxTokens: 16_000, signal: AbortSignal.timeout(150_000) },
+        {
+          json: true,
+          fallbacks: readFallbacks(read),
+          maxTokens: 16_000,
+          signal: AbortSignal.timeout(150_000),
+        },
       );
     } catch (e) {
       this.logger.warn(`arquivo do site falhou: ${(e as Error).message.slice(0, 300)}`);
@@ -960,6 +972,7 @@ export class SiteAiService {
         ],
         {
           json: true,
+          fallbacks: readFallbacks(r.model),
           maxTokens: r.max_tokens_per_site,
           signal: AbortSignal.timeout(90_000),
           ...(web ? { web: 5 } : {}),
@@ -1076,8 +1089,16 @@ export class SiteAiService {
         suggested: false,
       };
       const photos = new Map<string, string>();
+      // A ficha técnica sugerida volta pelo nome do item (a conversa não mexe nela).
+      const recipes = new Map<
+        string,
+        NonNullable<SiteDraft['categories'][number]['items'][number]['recipe']>
+      >();
       for (const cat of base.categories)
-        for (const it of cat.items) if (it.imageUrl) photos.set(nameKey(it.name), it.imageUrl);
+        for (const it of cat.items) {
+          if (it.imageUrl) photos.set(nameKey(it.name), it.imageUrl);
+          if (it.recipe?.length) recipes.set(nameKey(it.name), it.recipe);
+        }
       // Fotos mandadas na conversa (`foto:<id>`, só as deste rascunho) viram a própria imagem.
       const refs = [
         s.store.logoUrl,
@@ -1107,7 +1128,11 @@ export class SiteAiService {
             description: it.description,
             price: it.price,
             imageUrl: image(it.imageUrl) ?? photos.get(nameKey(it.name)) ?? null,
-            ...(it.stock !== undefined ? { stock: it.stock } : {}),
+            ...(recipes.has(nameKey(it.name))
+              ? { stock: null, recipe: recipes.get(nameKey(it.name)) }
+              : it.stock !== undefined
+                ? { stock: it.stock }
+                : {}),
           })),
         })),
         store: {

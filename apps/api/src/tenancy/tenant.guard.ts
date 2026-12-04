@@ -34,6 +34,15 @@ export class TenantGuard implements CanActivate {
     const outcome = await this.resolver.resolve(req.hostname);
     if (!outcome.ok) {
       if (outcome.reason === 'invalid-host') throw new BadRequestException('Host inválido');
+      if (outcome.reason === 'renamed') {
+        // Endereço antigo (o restaurante trocou de endereço): leva ao mesmo lugar no novo.
+        const host = req.get('host') ?? req.hostname;
+        throw new GoneException({
+          message: 'Este restaurante mudou de endereço',
+          code: 'tenant_moved',
+          movedTo: `${req.protocol}://${outcome.slug}${host.slice(outcome.from.length)}`,
+        });
+      }
       throw new NotFoundException('Restaurante não encontrado');
     }
     if (outcome.tenant.status === 'migrated') {

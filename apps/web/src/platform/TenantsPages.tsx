@@ -4,6 +4,7 @@ import {
   SINGLE_PLAN_CODE,
   spDate,
   SUBSCRIPTION_LABELS,
+  validateTenantSlug,
 } from '@comandou/shared';
 import {
   ArrowLeft,
@@ -33,7 +34,7 @@ import { ConsumptionPanel, OperationPanel } from './TenantInsights';
 import { TenantBillingPanel } from './TenantBilling';
 import { isOnline, ROLE, TenantOverview } from './TenantOverview';
 import { DatabasePanel, DatabaseProgress, DeleteTenantModal, dbBusy } from './TenantDatabase';
-import { ProfilePanel, TIMEZONES } from './NewTenant';
+import { ProfilePanel, slugify, TIMEZONES } from './NewTenant';
 import { ContractsPanel } from './TenantContracts';
 import type { Plan, SupportLink, TeamMember, TenantDetail, TenantRow } from './types';
 import { ago, Dot, Level, Monogram, MoreMenu, PageHead, Tabs, Tag } from './ui';
@@ -313,6 +314,7 @@ export function TenantDetailPage() {
   const [member, setMember] = useState<TeamMember | null>(null);
   const [reason, setReason] = useState('');
   const [newName, setNewName] = useState('');
+  const [newSlug, setNewSlug] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   // Muda a cada assinatura salva: a parte de Cobrança logo abaixo recarrega junto.
   const [billingRev, setBillingRev] = useState(0);
@@ -349,6 +351,16 @@ export function TenantDetailPage() {
       status: form.status === 'trialing' && e.target.value ? 'active' : form.status,
     });
   const address = `${t.slug}.${baseDomain()}`;
+  const cleanSlug = newSlug.trim().replace(/^-+|-+$/g, '');
+  const slugCheck = validateTenantSlug(cleanSlug);
+  const slugError =
+    sheetKind !== 'rename' || cleanSlug === t.slug
+      ? null
+      : !cleanSlug
+        ? 'Escreva o endereço'
+        : slugCheck.ok
+          ? null
+          : slugCheck.reason;
 
   async function run<T>(key: string, fn: () => Promise<T>, ok: string): Promise<T | null> {
     setBusy(key);
@@ -460,10 +472,11 @@ export function TenantDetailPage() {
                         .then(() => toast('Endereço copiado', 'success')),
                   },
                   {
-                    label: 'Renomear',
+                    label: 'Nome e endereço',
                     icon: <Pencil size={16} />,
                     onClick: () => {
                       setNewName(t.name);
+                      setNewSlug(t.slug);
                       setSheetKind('rename');
                     },
                   },
@@ -682,24 +695,42 @@ export function TenantDetailPage() {
         onChanged={setData}
       />
 
-      {/* Renomear */}
+      {/* Nome e endereço (0.324: o endereço também muda; o antigo leva ao novo) */}
       <Modal
         open={sheetKind === 'rename'}
-        title="Renomear restaurante"
+        title="Nome e endereço"
         onClose={closeSheet}
         footer={
           <button
             className="adm-action adm-action--primary"
-            disabled={!newName.trim() || newName.trim() === t.name || busy === 'rename'}
+            disabled={
+              !newName.trim() ||
+              !!slugError ||
+              (newName.trim() === t.name && cleanSlug === t.slug) ||
+              busy === 'rename'
+            }
             onClick={async () => {
+              const nameChanged = newName.trim() !== t.name;
+              const slugChanged = cleanSlug !== t.slug;
               const ok = await runDetail(
                 'rename',
-                () =>
-                  api<TenantDetail>(`/platform/tenants/${t.id}/name`, {
-                    method: 'PUT',
-                    json: { name: newName.trim() },
-                  }),
-                'Nome alterado',
+                async () => {
+                  let d: TenantDetail | null = null;
+                  if (nameChanged)
+                    d = await api<TenantDetail>(`/platform/tenants/${t.id}/name`, {
+                      method: 'PUT',
+                      json: { name: newName.trim() },
+                    });
+                  if (slugChanged)
+                    d = await api<TenantDetail>(`/platform/tenants/${t.id}/address`, {
+                      method: 'PUT',
+                      json: { slug: cleanSlug },
+                    });
+                  return d!;
+                },
+                slugChanged
+                  ? `Endereço trocado para ${cleanSlug}.${baseDomain()}`
+                  : 'Nome alterado',
               );
               if (ok) closeSheet();
             }}
@@ -708,12 +739,44 @@ export function TenantDetailPage() {
           </button>
         }
       >
-        <TextField
-          label="Nome"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          hint={`O endereço (${address}) não muda.`}
-        />
+        <div className="adm-rename">
+          <TextField label="Nome" value={newName} onChange={(e) => setNewName(e.target.value)} />
+          <div className="adm-rename__slug">
+            <TextField
+              label="Endereço"
+              value={newSlug}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode="url"
+              onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))}
+              error={slugError ?? undefined}
+              hint={`${cleanSlug || 'endereco'}.${baseDomain()}`}
+            />
+            {slugify(newName) && slugify(newName) !== cleanSlug && (
+              <button
+                type="button"
+                className="adm-rename__suggest"
+                onClick={() => setNewSlug(slugify(newName))}
+              >
+                Usar {slugify(newName)}
+              </button>
+            )}
+          </div>
+          {cleanSlug !== t.slug && !slugError && (
+            <Alert tone="info">
+              O endereço antigo ({address}) continua funcionando e leva para o novo: QR Code das
+              mesas, link na bio e app instalado no celular dos clientes não quebram. A equipe
+              precisa entrar de novo no endereço novo.
+            </Alert>
+          )}
+          {(t.oldSlugs?.length ?? 0) > 0 && (
+            <p className="adm-rename__old">
+              Endereços antigos que levam para cá:{' '}
+              {t.oldSlugs!.map((o) => `${o}.${baseDomain()}`).join(', ')}
+            </p>
+          )}
+        </div>
       </Modal>
 
       {/* Encerrar todas as sessões */}

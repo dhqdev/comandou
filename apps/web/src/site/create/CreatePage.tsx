@@ -30,7 +30,6 @@ import {
   TextField,
   type PandaMood,
 } from '../../design-system';
-import type { StorePreviewData } from '../../lib/store-preview';
 import '../../features/onboarding/onboarding.css';
 import { goTo } from '../fx';
 import { loadSiteConfig, type SiteConfig } from '../host';
@@ -72,7 +71,6 @@ import {
   type EditCat,
   type EditItem,
 } from './MenuEditor';
-import { StorePreview } from './StorePreview';
 import { TABLES_DEFAULT, TablesCard, tablesLine, type TableSetup } from './TablesCard';
 import './create.css';
 
@@ -446,6 +444,8 @@ export function CreatePage() {
     }));
   };
 
+  /** O que a IA montou de estoque (insumos e fichas), contado no passo do cardápio. */
+  const stockNote = useRef<string | null>(null);
   /** Estoque sugerido pela IA (o sistema usa para começar o controle de estoque). */
   const suggestStock = async (claim: string, tries = 0): Promise<void> => {
     try {
@@ -463,6 +463,19 @@ export function CreatePage() {
           ),
         })),
       );
+      // Estoque por insumos (0.324): conta uma vez o que montou, com os primeiros insumos.
+      const supplies = r.menu.supplies ?? [];
+      const withRecipe = r.menu.categories.reduce(
+        (n, c) => n + c.items.filter((i) => i.recipe?.length).length,
+        0,
+      );
+      if (supplies.length && withRecipe && !stockNote.current) {
+        const some = supplies
+          .slice(0, 3)
+          .map((x) => x.name.toLocaleLowerCase('pt-BR'))
+          .join(', ');
+        stockNote.current = `Também deixei o estoque montado: ${supplies.length} ${supplies.length === 1 ? 'insumo' : 'insumos'} (${some}…) e a ficha técnica de ${withRecipe} ${withRecipe === 1 ? 'item' : 'itens'}. Cada venda já desconta os ingredientes; as quantidades você confere no Estoque.`;
+      }
       if (r.busy && tries < 8) window.setTimeout(() => void suggestStock(claim, tries + 1), 2500);
     } catch {
       /* sem sugestão agora: o estoque fica para depois */
@@ -624,12 +637,13 @@ export function CreatePage() {
     if (n)
       return say(
         again
-          ? ['Somei ao cardápio. Confira ao lado e aqui embaixo:']
+          ? ['Somei ao cardápio. Confira aqui embaixo:']
           : [
               ...(lead ? [lead] : []),
-              `Montei o seu cardápio com ${n} ${n === 1 ? 'item' : 'itens'}. Ele já aparece ao lado, do jeito que o cliente vai ver.`,
+              `Montei o seu cardápio com ${n} ${n === 1 ? 'item' : 'itens'}.`,
+              ...(stockNote.current ? [stockNote.current] : []),
               'Confira os nomes e os preços e mude o que quiser. Pode tirar, pôr item e mudar a descrição.',
-              'Toque na câmera de cada item para pôr a foto dele.',
+              'Toque na câmera de cada item para pôr ou trocar a foto dele.',
             ],
         'menu',
       );
@@ -1129,41 +1143,6 @@ export function CreatePage() {
       /* os dados estão na tela */
     }
   };
-
-  // ---------------------------------------------------------------- prévia
-
-  const preview: StorePreviewData | null = useMemo(() => {
-    if (!name && !cats.length && !result) return null;
-    return {
-      name: name || 'Seu restaurante',
-      // O mesmo texto que o primeiro acesso grava em "Sobre a loja".
-      about: result?.site.about ?? result?.site.tagline ?? null,
-      address: address || null,
-      whatsapp: whats || null,
-      logoUrl: shownLogo,
-      coverUrl: result?.site.coverUrl ?? null,
-      brandColor: brand.color,
-      accentColor: brand.accent,
-      delivery: sell.has('delivery'),
-      pickup: sell.has('pickup'),
-      tables: sell.has('tables'),
-      city: place.city,
-      state: place.state,
-      etaMin: eta?.[0] ?? 30,
-      etaMax: eta?.[1] ?? 45,
-      categories: cats.map((c) => ({
-        name: c.name,
-        items: c.items
-          .filter((i) => i.name.trim())
-          .map((i) => ({
-            name: i.name,
-            description: i.description || null,
-            price: fromBr(i.price) ?? '',
-            imageUrl: i.imageUrl,
-          })),
-      })),
-    };
-  }, [name, cats, result, address, whats, brand, shownLogo, sell, eta, place]);
 
   // ---------------------------------------------------------------- tela
 
@@ -2014,14 +1993,6 @@ export function CreatePage() {
           </div>
           {reply && <footer className="onb-reply stc-reply">{reply}</footer>}
         </main>
-        <StorePreview
-          data={preview}
-          hint={
-            countItems(cats)
-              ? 'Toque nos itens: é o cardápio de verdade. O que você muda na conversa aparece aqui.'
-              : 'O cardápio aparece aqui quando eu ler os itens.'
-          }
-        />
       </div>
     </div>
   );

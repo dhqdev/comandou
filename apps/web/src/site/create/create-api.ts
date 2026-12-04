@@ -13,6 +13,8 @@ export interface MenuItemOut {
   imageUrl?: string | null;
   /** undefined = ainda sem sugestão; null = sem controle (peso, rodízio, adicional). */
   stock?: { qty: number; min: number } | null;
+  /** Ficha técnica sugerida (0.324): insumo e quanto sai dele por unidade. */
+  recipe?: { supply: string; qty: number }[];
 }
 
 /** Resposta de cada parte do campo único (texto ou arquivo). */
@@ -34,6 +36,8 @@ export interface Composed {
     items: number;
     suggested: boolean;
     stockPending: boolean;
+    /** Insumos que as fichas técnicas usam (0.324). */
+    supplies?: { name: string; unit: 'un' | 'g' | 'ml'; qty: number; min: number }[];
     categories: { name: string; items: MenuItemOut[] }[];
   };
   legal: { document: string | null; legalName: string | null };

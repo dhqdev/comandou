@@ -390,6 +390,7 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
       if (!validateTenantSlug(slug).ok) continue;
       const taken = await this.db.query(
         `SELECT 1 FROM tenants WHERE slug = $1
+         UNION ALL SELECT 1 FROM tenant_slug_aliases WHERE slug = $1
          UNION ALL SELECT 1 FROM tenant_databases WHERE db_name = $2`,
         [slug, tenantDatabaseName(slug)],
       );

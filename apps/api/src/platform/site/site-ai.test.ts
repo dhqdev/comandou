@@ -1,8 +1,9 @@
 import { encodePng } from '../../birthdays/birthday-image';
 import { EMPTY_STORE } from '../../chat/store-import';
-import { cropBox, cropMenuPhotos } from './menu-photos';
+import { cropBox, cropMenuPhotos, padBox } from './menu-photos';
 import { describe, expect, it } from 'vitest';
 import {
+  applyStock,
   isCnpj,
   legalDocument,
   linksIn,
@@ -162,5 +163,72 @@ describe('nome e fotos da criação pelo site (0.282)', () => {
     // A cor do recorte é a do lado certo da imagem.
     const part = cropBox({ width: 200, height: 100, data: px }, [100, 50, 900, 450]);
     expect(Array.from(part!.data.slice(0, 3))).toEqual([220, 30, 30]);
+  });
+});
+
+describe('corte das fotos do cardápio', () => {
+  it('coluna de fotos: a primeira não sobe no título e as vizinhas se dividem no meio', () => {
+    const boxes: [number, number, number, number][] = [
+      [50, 100, 300, 300], // alta: pegou o título de cima
+      [290, 100, 400, 300],
+      [420, 100, 530, 300],
+      [550, 100, 660, 300],
+    ];
+    const [t, l, b, r] = padBox(boxes[0]!, boxes);
+    // Altura típica 110 → no máximo 121, cortando por cima (lado sem vizinho).
+    expect(t).toBeCloseTo(300 - 121 - 20);
+    // Embaixo encosta na de baixo (que começa em 290): corte no meio da sobra.
+    expect(b).toBe(295);
+    expect([l, r]).toEqual([80, 320]);
+    // A do meio, com vizinhas dos dois lados: mesma altura, folga até o meio de cada vizinha.
+    expect(padBox(boxes[2]!, boxes)).toEqual([410, 80, 540, 320]);
+  });
+});
+
+describe('estoque com ficha técnica', () => {
+  it('item com ficha não conta porções; insumos de outra página não se repetem', () => {
+    const d: SiteDraft = {
+      categories: [
+        {
+          name: 'Dogs',
+          items: [
+            { name: 'Tradicional', price: '19.00' },
+            { name: 'Refri lata', price: '6.00' },
+          ],
+        },
+      ],
+      supplies: [{ name: 'Salsicha', unit: 'un', qty: 50, min: 10 }],
+    } as SiteDraft;
+    const out = applyStock(
+      d,
+      [
+        { name: 'Tradicional', category: 'Dogs', price: '19.00' },
+        { name: 'Refri lata', category: 'Dogs', price: '6.00' },
+      ],
+      [
+        { qty: 30, min: 5 },
+        { qty: 24, min: 6 },
+      ],
+      {
+        supplies: [
+          { name: 'salsicha', unit: 'un', qty: 80, min: 10 },
+          { name: 'Pão', unit: 'un', qty: 100, min: 20 },
+        ],
+        recipes: [
+          [
+            { supply: 'Salsicha', qty: 1 },
+            { supply: 'Pão', qty: 1 },
+          ],
+          undefined,
+        ],
+      },
+    );
+    const [trad, refri] = out.categories[0]!.items;
+    expect(trad).toMatchObject({
+      stock: null,
+      recipe: [{ supply: 'Salsicha' }, { supply: 'Pão' }],
+    });
+    expect(refri).toMatchObject({ stock: { qty: 24, min: 6 } });
+    expect(out.supplies?.map((s) => s.name)).toEqual(['Salsicha', 'Pão']);
   });
 });

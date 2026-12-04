@@ -4258,3 +4258,38 @@ button.adm-card:hover {
 .adm-timeline__bad strong {
   color: var(--cm-danger);
 }
+
+/* Nome e endereço do restaurante (0.324) */
+.adm-rename {
+  display: grid;
+  gap: 14px;
+}
+.adm-rename__slug {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.adm-rename__slug > * {
+  justify-self: stretch;
+}
+.adm-rename__suggest {
+  justify-self: start !important;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--cm-border);
+  border-radius: 999px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.adm-rename__suggest:hover {
+  border-color: var(--cm-border-strong);
+}
+.adm-rename__old {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

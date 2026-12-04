@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.324.0',
+    date: '2026-12-04',
+    title: 'Criar restaurante com estoque e ficha técnica, e trocar o endereço no Super Admin',
+    summary:
+      'Ao criar o restaurante pelo cardápio, a IA já monta os insumos com a quantidade inicial e a ficha técnica de cada item feito na casa, e as fotos de cada item saem melhor recortadas e realçadas. A janela de criar ficou só com a conversa. No Super Admin dá para trocar o nome e o endereço do restaurante, e o endereço antigo continua levando ao novo. A IA voltou a responder com a chave do OpenRouter.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Criar restaurante (/criar): com os ingredientes no cardápio, a IA monta os insumos do estoque (pão, salsicha, molhos…, com quantidade para começar e mínimo) e a ficha técnica de cada item. Cada venda já desconta os ingredientes, sem travar a venda se o estoque acabar. As quantidades você confere em Estoque.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Fotos dos itens tiradas do cardápio: o recorte não pega mais pedaço da foto vizinha nem o título, e a foto sai com um pouco mais de contraste e cor.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Janela de criar o restaurante: saiu a prévia da loja ao lado. A conversa ocupa a tela, e o cardápio aparece para conferir dentro dela.',
+      },
+      {
+        tag: 'novo',
+        text: 'Super Admin: em cada restaurante, "Nome e endereço" troca o nome e o subdomínio. O endereço antigo continua funcionando e leva para a mesma página no novo (QR Code das mesas e links já divulgados não quebram), e não pode ser usado por outro restaurante. A equipe entra de novo no endereço novo.',
+      },
+      {
+        tag: 'correção',
+        text: 'A IA dava erro ao conversar mesmo com a chave do OpenRouter ligada: o modelo que estava configurado saiu do ar no OpenRouter. O padrão passou para o Gemini 3.5 Flash Lite, com outros modelos de reserva se um sair do ar.',
+      },
+    ],
+  },
+  {
     version: '0.323.0',
     date: '2026-12-04',
     title: 'Histórico das mesas, cliente no pedido e o que falta imprimir',

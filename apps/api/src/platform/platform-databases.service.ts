@@ -141,7 +141,11 @@ export class PlatformDatabasesService {
     /** Cadastro pelo site: link de uso único que abre o restaurante novo já logado. */
     extra: { entryTokenHash?: string } = {},
   ): Promise<string> {
-    const exists = await this.db.query(`SELECT 1 FROM tenants WHERE slug = $1`, [b.slug]);
+    // Endereço antigo de outro restaurante também conta (ele ainda leva para lá).
+    const exists = await this.db.query(
+      `SELECT 1 FROM tenants WHERE slug = $1 UNION ALL SELECT 1 FROM tenant_slug_aliases WHERE slug = $1`,
+      [b.slug],
+    );
     if (exists.length) throw new ConflictException('Já existe um restaurante com este endereço');
     if (b.planCode) {
       const p = await this.db.query(`SELECT 1 FROM plans WHERE code = $1 AND active`, [b.planCode]);

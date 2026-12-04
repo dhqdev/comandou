@@ -25,7 +25,7 @@ import type {
   TenantProfileInput,
 } from './platform.schemas';
 import { EMPTY_PROFILE, PROFILE_COLS, saveProfile } from './tenant-profile';
-import { TenantDatabaseUnavailable } from '../database/tenant-database';
+import { TenantDatabaseUnavailable, tenantDatabaseName } from '../database/tenant-database';
 import { PlatformDatabasesService } from './platform-databases.service';
 import { MailService } from '../mail/mail.service';
 import { accessEmail } from './site/welcome-email';
@@ -558,9 +558,15 @@ export class PlatformService {
     );
     // Criado pelo site (comandou.com): a tela mostra a aba Criação, com o gasto de IA dela.
     const site = await this.db.query(`SELECT 1 FROM trial_signups WHERE tenant_id = $1`, [id]);
+    // Endereços antigos (trocados no painel): continuam levando ao de hoje.
+    const old = await this.db.query<{ slug: string }>(
+      `SELECT slug FROM tenant_slug_aliases WHERE tenant_id = $1 ORDER BY created_at DESC`,
+      [id],
+    );
     return {
       ...t,
       fromSite: site.length > 0,
+      oldSlugs: old.map((o) => o.slug),
       iconUrl: h ? await tenantIcon(this.db, id) : null,
       subscription: subscription ?? null,
       profile: profile ?? EMPTY_PROFILE,
@@ -619,7 +625,11 @@ export class PlatformService {
   private async createTenantRow(b: NewTenantInput, a: Actor): Promise<string> {
     // Padrão: banco próprio, criado pelo serviço de backup (a resposta já volta "em criação").
     if (this.env.TENANT_DATABASE_MODE === 'dedicated') return this.databases.create(b, a);
-    const exists = await this.db.query(`SELECT 1 FROM tenants WHERE slug = $1`, [b.slug]);
+    // Endereço antigo de outro restaurante também conta (ele ainda leva para lá).
+    const exists = await this.db.query(
+      `SELECT 1 FROM tenants WHERE slug = $1 UNION ALL SELECT 1 FROM tenant_slug_aliases WHERE slug = $1`,
+      [b.slug],
+    );
     if (exists.length) throw new ConflictException('Já existe um restaurante com este endereço');
     let r;
     try {
@@ -852,6 +862,53 @@ export class PlatformService {
       });
     });
     await this.mirror(tenantId, `UPDATE tenants SET name = $2 WHERE id = $1`, [tenantId, name]);
+    return this.tenant(tenantId);
+  }
+
+  /**
+   * Troca o endereço do restaurante (0.324). O antigo fica guardado em `tenant_slug_aliases` e
+   * leva cada página ao mesmo lugar no endereço novo (QR Code de mesa, link na bio, app
+   * instalado). Voltar a um endereço antigo do próprio restaurante é permitido; o de outro, não.
+   * O banco do restaurante não muda de nome; os backups novos vão para a pasta do endereço novo.
+   */
+  async changeTenantAddress(tenantId: string, slug: string, a: Actor) {
+    const from = await this.db.tx(async (c) => {
+      const cur = await c.query<{ slug: string; status: string }>(
+        `SELECT slug, status FROM tenants WHERE id = $1 FOR UPDATE`,
+        [tenantId],
+      );
+      const t = cur.rows[0];
+      if (!t) throw new NotFoundException('Restaurante não encontrado');
+      if (t.slug === slug) return null;
+      if (!['provisioned', 'suspended'].includes(t.status))
+        throw new ConflictException('Só dá para trocar o endereço de um restaurante pronto');
+      const taken = await c.query(
+        `SELECT 1 FROM tenants WHERE slug = $1
+         UNION ALL SELECT 1 FROM tenant_slug_aliases WHERE slug = $1 AND tenant_id <> $2
+         UNION ALL SELECT 1 FROM tenant_databases WHERE db_name = $3 AND tenant_id <> $2`,
+        [slug, tenantId, tenantDatabaseName(slug)],
+      );
+      if (taken.rowCount) throw new ConflictException('Esse endereço já é de outro restaurante');
+      await c.query(`DELETE FROM tenant_slug_aliases WHERE slug = $1`, [slug]);
+      await c.query(`UPDATE tenants SET slug = $2 WHERE id = $1`, [tenantId, slug]);
+      await c.query(
+        `INSERT INTO tenant_slug_aliases (slug, tenant_id) VALUES ($1, $2)
+         ON CONFLICT (slug) DO NOTHING`,
+        [t.slug, tenantId],
+      );
+      await platformAudit(c, {
+        adminId: a.admin.id,
+        action: 'platform.tenant.address_changed',
+        entity: 'tenant',
+        entityId: tenantId,
+        tenantId,
+        data: { from: t.slug, to: slug },
+        ip: a.ip,
+      });
+      return t.slug;
+    });
+    if (from)
+      await this.mirror(tenantId, `UPDATE tenants SET slug = $2 WHERE id = $1`, [tenantId, slug]);
     return this.tenant(tenantId);
   }
 

@@ -1,6 +1,6 @@
 import { readImport, type ImportedItem } from '../../chat/menu-import.service';
 import { mergeStores } from '../../chat/place-research';
-import type { StockGuess, StockItemIn } from '../../chat/stock-guess';
+import type { RecipeGuess, StockGuess, StockItemIn, SupplyGuess } from '../../chat/stock-guess';
 import type { ImportedStore } from '../../chat/store-import';
 
 /**
@@ -14,7 +14,11 @@ export type SiteAiKind = 'site' | 'maps' | 'text';
  * Item do rascunho. `stock`: o estoque inicial sugerido pela IA (null = não controlar; sem o
  * campo = ainda não sugerido).
  */
-export type DraftItem = ImportedItem & { stock?: StockGuess | null };
+export type DraftItem = ImportedItem & {
+  stock?: StockGuess | null;
+  /** Ficha técnica sugerida (0.324): os insumos de `SiteDraft.supplies` que saem por unidade. */
+  recipe?: RecipeGuess[];
+};
 export interface DraftCategory {
   name: string;
   items: DraftItem[];
@@ -28,6 +32,8 @@ export interface SiteDraft {
   tagline: string | null;
   /** O lugar não mostrou cardápio: os itens são sugestões da IA, sem preço. */
   suggested: boolean;
+  /** Insumos sugeridos com a ficha técnica dos itens (0.324): o estoque já nasce montado. */
+  supplies?: SupplyGuess[];
   /** Cardápio enviado no site: quantas páginas (fotos ou PDFs) já foram lidas. */
   pages?: number;
   /** Campo único da criação (0.279): CNPJ/CPF e razão social que a IA achou no que veio. */
@@ -214,19 +220,35 @@ export function applyStock(
   d: SiteDraft,
   targets: StockItemIn[],
   guesses: (StockGuess | null | undefined)[],
+  found: { supplies: SupplyGuess[]; recipes: (RecipeGuess[] | undefined)[] } = {
+    supplies: [],
+    recipes: [],
+  },
 ): SiteDraft {
-  const byName = new Map<string, StockGuess | null>();
+  const byName = new Map<string, { stock: StockGuess | null; recipe?: RecipeGuess[] }>();
   targets.forEach((t, i) => {
     const g = guesses[i];
-    if (g !== undefined) byName.set(key(t.name), g);
+    const recipe = found.recipes[i];
+    // Com ficha, quem controla são os insumos: o item não conta porções.
+    if (recipe) byName.set(key(t.name), { stock: null, recipe });
+    else if (g !== undefined) byName.set(key(t.name), { stock: g });
   });
+  // Insumos de outra página do cardápio: o mesmo nome é o mesmo insumo.
+  const supplies = [...(d.supplies ?? [])];
+  const have = new Set(supplies.map((s) => key(s.name)));
+  for (const s of found.supplies)
+    if (!have.has(key(s.name))) {
+      supplies.push(s);
+      have.add(key(s.name));
+    }
   return {
     ...d,
+    ...(supplies.length ? { supplies } : {}),
     categories: d.categories.map((c) => ({
       name: c.name,
       items: c.items.map((it) => {
         const g = byName.get(key(it.name));
-        return it.stock === undefined && g !== undefined ? { ...it, stock: g } : it;
+        return it.stock === undefined && g !== undefined ? { ...it, ...g } : it;
       }),
     })),
   };
@@ -254,8 +276,10 @@ export function publicMenu(d: SiteDraft) {
         price: i.price,
         imageUrl: i.imageUrl ?? null,
         stock: i.stock,
+        ...(i.recipe ? { recipe: i.recipe } : {}),
       })),
     })),
+    supplies: d.supplies ?? [],
   };
 }
 

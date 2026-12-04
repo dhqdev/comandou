@@ -330,6 +330,7 @@ export function OnboardingChat({
         got.reading.drafts,
         (label, done, total) => setAuto({ label, done, total }),
         s?.location ?? null,
+        got.reading.supplies,
       );
       const patch: Partial<StoreSettings> = s
         ? { acceptsDelivery: s.delivery, acceptsPickup: s.pickup || !s.delivery }

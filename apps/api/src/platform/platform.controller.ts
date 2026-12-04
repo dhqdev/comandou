@@ -39,6 +39,7 @@ import {
   NewTenant,
   PlanBody,
   RenameTenant,
+  TenantAddress,
   TenantProfileBody,
   ResetPassword,
   RevokeSessions,
@@ -609,6 +610,16 @@ export class PlatformController {
     @Req() req: Request,
   ) {
     return this.svc.renameTenant(id, b.name, actor(req));
+  }
+
+  /** Troca o endereço (subdomínio) do restaurante; o antigo passa a levar ao novo. */
+  @Put('tenants/:id/address')
+  changeAddress(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(TenantAddress)) b: z.infer<typeof TenantAddress>,
+    @Req() req: Request,
+  ) {
+    return this.svc.changeTenantAddress(id, b.slug, actor(req));
   }
 
   @Post('tenants/:id/domains/:domainId/remove')

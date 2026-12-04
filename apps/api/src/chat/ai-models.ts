@@ -23,10 +23,12 @@ export const CHAT_FALLBACK_MODEL = 'google/gemini-2.5-flash-lite';
 export const IMAGE_MODEL = 'openai/gpt-image-2';
 
 /**
- * Ler o cardápio (PDF, foto, link) e achar o restaurante no Google: Gemini 2.5 Flash (0,30 / 2,50).
- * Mais caro, mas é uma vez por restaurante e errar preço do cardápio inteiro custa mais caro.
+ * Ler o cardápio (PDF, foto, link) e achar o restaurante no Google: Gemini 3.5 Flash Lite
+ * (0,30 / 2,50). Mais caro que o da conversa, mas é uma vez por restaurante e errar preço do
+ * cardápio inteiro custa mais caro. Até a 0.323 era o Gemini 2.5 Flash, que o OpenRouter tirou
+ * do ar em dezembro de 2026 (aí a criação pelo site parou de responder).
  */
-export const IMPORT_MODEL = 'google/gemini-2.5-flash';
+export const IMPORT_MODEL = 'google/gemini-3.5-flash-lite';
 
 /**
  * Ouvir o áudio do cliente no WhatsApp (0.304): GPT-4o Mini Transcribe, US$ 1,25 / 5 por milhão
@@ -46,6 +48,18 @@ export const VOICE_NAME = 'coral';
 export function chatFallbacks(model: string): string[] {
   return model === CHAT_FALLBACK_MODEL ? [] : [CHAT_FALLBACK_MODEL];
 }
+
+/**
+ * Reservas de quem lê cardápio, foto e PDF (criação pelo site, importar cardápio): o padrão de
+ * leitura e outro Gemini atual. Se o modelo escolhido sair do OpenRouter ou cair, a mesma chamada
+ * responde com um destes (0.324: o Gemini 2.5 Flash saiu e a criação parou inteira).
+ */
+export function readFallbacks(model: string): string[] {
+  return [IMPORT_MODEL, READ_FALLBACK_MODEL].filter((m) => m !== model);
+}
+
+/** Segunda reserva de leitura: outro Gemini atual, barato, que também lê foto e PDF. */
+export const READ_FALLBACK_MODEL = 'google/gemini-3.1-flash-lite';
 
 /**
  * Preço de referência e o porquê de cada modelo padrão, para os cartões "Modelos em uso" do
@@ -92,7 +106,7 @@ export const MODEL_NOTES: Record<
     why: 'Fala a resposta da IA em áudio quando o cliente mandou áudio, com voz natural.',
   },
   [IMPORT_MODEL]: {
-    name: 'Gemini 2.5 Flash',
+    name: 'Gemini 3.5 Flash Lite',
     promptPerM: 0.3,
     completionPerM: 2.5,
     why: 'Lê PDF, foto e link do cardápio com precisão; é uma vez por restaurante, então vale pagar mais.',

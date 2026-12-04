@@ -968,10 +968,10 @@ describe('Assistente de IA', () => {
     const o = (
       await psend('put', '/ai/settings', {
         ...base,
-        importModel: 'google/gemini-2.5-flash',
+        importModel: 'google/gemini-3.5-flash-lite',
       }).expect(200)
     ).body;
-    expect(o.settings.importModel).toBe('google/gemini-2.5-flash');
+    expect(o.settings.importModel).toBe('google/gemini-3.5-flash-lite');
     const card = (id: string) => o.models.find((m: { model: string }) => m.model === id);
     // O modelo da conversa (aqui o mesmo da reserva e o que olha a foto) vira um cartão só.
     const chat = card('google/gemini-2.5-flash-lite');
@@ -988,7 +988,7 @@ describe('Assistente de IA', () => {
         expect.objectContaining({ source: 'teste', scope: 'system' }),
       ]),
     );
-    expect(card('google/gemini-2.5-flash').roles.map((r: { key: string }) => r.key)).toContain(
+    expect(card('google/gemini-3.5-flash-lite').roles.map((r: { key: string }) => r.key)).toContain(
       'import',
     );
     expect(card('openai/gpt-image-2')).toMatchObject({ priceNote: '~US$ 0,014 por foto' });
@@ -996,7 +996,7 @@ describe('Assistente de IA', () => {
     const [cfg] = await ownerQuery<{ import_model: string }>(
       `SELECT import_model FROM platform_ai_settings WHERE id`,
     );
-    expect(cfg!.import_model).toBe('google/gemini-2.5-flash');
+    expect(cfg!.import_model).toBe('google/gemini-3.5-flash-lite');
   });
 
   it('saldo vem da própria chave: sem a chave de gerenciamento separada (0.274.1)', async () => {

@@ -4,8 +4,8 @@ import { fromBr } from './create-api';
 
 /**
  * O cardápio que a IA leu, para conferir dentro da conversa: renomear categoria e item, mudar o
- * preço e a descrição, tirar e pôr itens. Cada mudança aparece na hora no cardápio de verdade ao
- * lado (a prévia). Item sem preço fica marcado: ele só entra quando ganhar o preço.
+ * preço e a descrição, tirar e pôr itens. Item sem preço fica marcado: ele só entra quando ganhar
+ * o preço.
  */
 
 export interface EditItem {

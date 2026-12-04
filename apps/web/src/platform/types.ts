@@ -182,6 +182,8 @@ export interface Plan {
 export interface TenantDetail {
   id: string;
   slug: string;
+  /** Endereços antigos (trocados no painel) que levam a este. */
+  oldSlugs?: string[];
   name: string;
   status: string;
   iconUrl: string | null;

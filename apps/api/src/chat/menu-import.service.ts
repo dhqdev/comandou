@@ -25,10 +25,10 @@ import {
 } from '../platform/site/creation-ai';
 import { AI_KEY_CONTEXT } from './ai.service';
 import { availableTokens, loadAiQuota, recordAiUsage, type AiConfig } from './ai-quota';
-import { chatFallbacks } from './ai-models';
+import { chatFallbacks, readFallbacks } from './ai-models';
 import { ContentPart, OpenRouterClient, OpenRouterError, type Usage } from './openrouter';
 import { parseMenuText } from './menu-text';
-import type { StockGuess } from './stock-guess';
+import type { RecipeGuess, StockGuess, SupplyGuess } from './stock-guess';
 import {
   mergeStores,
   PLACE_PROMPT,
@@ -64,6 +64,8 @@ export interface ImportedItem {
   photoBox?: Box | null;
   /** Estoque inicial sugerido pela IA na criação pelo site (null = não controlar). */
   stock?: StockGuess | null;
+  /** Ficha técnica sugerida na criação pelo site (insumos de `supplies` por unidade vendida). */
+  recipe?: RecipeGuess[];
 }
 export interface ImportedCategory {
   name: string;
@@ -367,6 +369,7 @@ export class MenuImportService {
         ],
         {
           json: true,
+          fallbacks: readFallbacks(model),
           maxTokens: 16_000,
           signal: AbortSignal.timeout(150_000),
           ...(opts.web ? { web: opts.web } : {}),
@@ -795,6 +798,7 @@ export class MenuImportService {
       store?: ImportedStore;
       categories?: ImportedCategory[];
       suggested?: boolean;
+      supplies?: SupplyGuess[];
       /** Combinado na conversa da criação pelo site (0.282): aplicado sozinho no primeiro acesso. */
       setup?: SiteSetup;
     } | null;
@@ -813,8 +817,11 @@ export class MenuImportService {
         price: i.price ?? null,
         imageUrl: i.imageUrl ?? null,
         ...(i.stock !== undefined ? { stock: i.stock } : {}),
+        ...(i.recipe?.length ? { recipe: i.recipe } : {}),
       })),
     }));
+    // Insumos da ficha técnica: os do cardápio enviado; sem ele, os do site montado pela IA.
+    const supplies = (menu?.categories?.length ? menu.supplies : site?.supplies) ?? [];
     // A loja do site (nome, cores, logo); o cardápio enviado completa contato, endereço e horário.
     const store = mergeStores(
       { ...EMPTY_STORE, ...(site?.store ?? {}) },
@@ -828,6 +835,7 @@ export class MenuImportService {
       partial: false,
       items: categories.reduce((n, c) => n + c.items.length, 0),
       setup: site?.setup ?? null,
+      supplies,
     };
   }
 
