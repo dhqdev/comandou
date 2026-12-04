@@ -1,6 +1,7 @@
 import { ChevronDown, Printer } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge } from '../../design-system';
+import { useCan } from '../../app/auth';
+import { Badge, Button, useToast } from '../../design-system';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
 import type { OrderPrint } from '../../lib/types';
@@ -105,5 +106,145 @@ export function OrderPrintsList({ rows }: { rows: OrderPrint[] }) {
         );
       })}
     </ul>
+  );
+}
+
+/** Papel que ainda vai sair para este pedido (0.323). */
+export interface UpcomingPrint {
+  key: string;
+  kind: 'kitchen_ticket' | 'receipt' | 'delivery_slip';
+  print: 'kitchen' | 'receipt' | 'delivery';
+  target: string;
+  text: string;
+}
+
+/**
+ * O que ainda vai para a impressora (aba Impressões, 0.323): comanda de cada cozinha que não saiu,
+ * conferência de conta e, na entrega, a via do motoboy. Atualiza junto com a lista do que já saiu.
+ */
+export function useUpcomingPrints(orderId: string, enabled: boolean) {
+  const [data, setData] = useState<{ agent: boolean; rows: UpcomingPrint[] } | null>(null);
+  const load = useCallback(() => {
+    if (!enabled) return;
+    api<{ agent: boolean; rows: UpcomingPrint[] }>(`/orders/${orderId}/prints/upcoming`)
+      .then(setData)
+      .catch(() => setData((d) => d ?? { agent: false, rows: [] }));
+  }, [orderId, enabled]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  useEffect(() => setData(null), [orderId]);
+  useRealtime((e) => {
+    if (e.type === 'print.changed') load();
+    if (e.type === 'order.changed' && e.orderId === orderId) load();
+  }, load);
+  return { data, reload: load };
+}
+
+/**
+ * Aba Impressões inteira (0.323, pedido do David: "coloque o que ainda vai ser impresso de acordo
+ * com o pedido, coloque uma prévia. dai quando for impresso coloque o status como impresso"): em
+ * cima, "A imprimir" com a prévia de cada papel e o botão de mandar; embaixo, o que já saiu, com a
+ * situação (na fila, impresso, falhou). Mandou, o papel some de cima e aparece embaixo.
+ */
+export function OrderPrintsPanel({
+  orderId,
+  rows,
+  active,
+}: {
+  orderId: string;
+  rows: OrderPrint[];
+  active: boolean;
+}) {
+  const { data, reload } = useUpcomingPrints(orderId, active);
+  const canWrite = useCan('orders:write');
+  const canManage = useCan('printing:manage');
+  const can = canWrite || canManage;
+  const toast = useToast();
+  const [shown, setShown] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const upcoming = data?.rows ?? [];
+  useEffect(() => {
+    // Sem nada impresso ainda, o primeiro papel a sair já vem aberto.
+    if (rows.length === 0 && upcoming[0] && shown === null) setShown(upcoming[0].key);
+  }, [rows.length, upcoming, shown]);
+
+  async function send(u: UpcomingPrint) {
+    setSending(u.key);
+    try {
+      await api(`/orders/${orderId}/print`, {
+        method: 'POST',
+        json: { kind: u.print, ...(u.print === 'kitchen' ? { pending: true } : {}) },
+      });
+      toast('Enviado para a impressora', 'success');
+      reload();
+    } catch (e) {
+      toast((e as Error).message, 'danger');
+    } finally {
+      setSending(null);
+    }
+  }
+
+  if (upcoming.length === 0) return <OrderPrintsList rows={rows} />;
+  return (
+    <div className="od-prints">
+      <section className="od-prints__sec" aria-label="A imprimir">
+        <h4 className="od-prints__title">A imprimir</h4>
+        <ul className="od-prints__list">
+          {upcoming.map((u) => {
+            const isOpen = shown === u.key;
+            return (
+              <li key={u.key} className="od-prints__row" data-open={isOpen || undefined} data-next>
+                <button
+                  type="button"
+                  className="od-prints__head"
+                  aria-expanded={isOpen}
+                  onClick={() => setShown(isOpen ? null : u.key)}
+                >
+                  <Printer size={15} aria-hidden className="od-prints__icon" />
+                  <span className="od-prints__main">
+                    <strong>{KIND[u.kind]}</strong>
+                    <span className="od-item__sub">{u.target}</span>
+                  </span>
+                  <Badge tone="warning">A imprimir</Badge>
+                  <ChevronDown size={16} aria-hidden className="od-prints__chev" />
+                </button>
+                {isOpen && (
+                  <>
+                    <PaperText text={u.text} className="receipt-paper od-prints__paper" />
+                    {can && (
+                      <div className="od-prints__send">
+                        {data?.agent ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            icon={<Printer size={15} />}
+                            loading={sending === u.key}
+                            disabled={!!sending}
+                            onClick={() => void send(u)}
+                          >
+                            Imprimir agora
+                          </Button>
+                        ) : (
+                          <span className="od-item__sub">
+                            Nenhum aplicativo de impressão ligado. Configure em Impressão.
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      {rows.length > 0 && (
+        <section className="od-prints__sec" aria-label="Já impressos">
+          <h4 className="od-prints__title">Já saiu</h4>
+          <OrderPrintsList rows={rows} />
+        </section>
+      )}
+    </div>
   );
 }

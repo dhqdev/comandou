@@ -11,6 +11,7 @@ import {
 import {
   Banknote,
   Check,
+  ChefHat,
   CircleAlert,
   CreditCard,
   Ellipsis,
@@ -23,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Select, TextField } from '../../design-system';
+import { Alert, Button, Modal, Select, TextField } from '../../design-system';
 import { api, ApiError } from '../../lib/api';
 import { newIdempotencyKey } from '../../lib/idempotency';
 import { CASH_ONLY, isOfflineResult, offlineEnabled, reachable } from '../../lib/offline';
@@ -87,9 +88,17 @@ export function useCloseTab({
   onFee,
   onCancel,
   onDone,
+  kitchen,
 }: {
   tab: Tab | null;
   active: boolean;
+  /**
+   * Pedidos ainda na cozinha (0.323, pedido do David: "quando eu fechar a conta da mesa, quero que
+   * ele já termine automaticamente lá na cozinha e avise na tela"). Fechar pergunta antes; se a
+   * pessoa confirmar, `finish` marca tudo como terminado na cozinha e a conta segue; se não, nada
+   * muda (nem a cozinha nem a conta).
+   */
+  kitchen?: { numbers: number[]; finish(): Promise<boolean> } | null;
   /** Motivo de não poder fechar ainda (cozinha trabalhando, Pix para conferir). */
   blocked?: string | null;
   canFee: boolean;
@@ -109,6 +118,8 @@ export function useCloseTab({
   const [feeBusy, setFeeBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const typed = useRef(false);
+  /** "Terminar na cozinha?" aberto, com o que fazer depois (fechar, ou fechar e imprimir). */
+  const [askKitchen, setAskKitchen] = useState<{ print: boolean } | null>(null);
 
   const balance = Math.max(toCents(tab?.balance ?? '0'), 0);
   const total = toCents(tab?.total ?? '0');
@@ -183,6 +194,20 @@ export function useCloseTab({
     balance === 0 ||
     (!plan.invalid && plan.excess === 0 && plan.missing === 0 && !!sessionId && !noCash);
   const ready = !!tab && !busy && !feeBusy && !blocked && !taxError && payReady;
+
+  /** Fechar: com pedido na cozinha, pergunta antes se termina lá (0.323). */
+  function close(print = false) {
+    if (kitchen && kitchen.numbers.length > 0) setAskKitchen({ print });
+    else void finish(print);
+  }
+  async function finishKitchenThenClose() {
+    const print = askKitchen?.print ?? false;
+    setBusy(true);
+    const ok = await kitchen!.finish();
+    setBusy(false);
+    setAskKitchen(null);
+    if (ok) await finish(print);
+  }
 
   async function finish(print = false) {
     if (!tab) return;
@@ -517,6 +542,9 @@ export function useCloseTab({
               Só dinheiro pode passar do total (vira troco). Ajuste os valores.
             </Alert>
           )}
+          <button type="button" className="cb-addpay" disabled={busy} onClick={addRow}>
+            <Plus size={16} aria-hidden /> Outra forma de pagamento
+          </button>
           {(docOpen || !!taxDoc) && (
             <TextField
               label="CPF/CNPJ na nota (opcional)"
@@ -532,9 +560,6 @@ export function useCloseTab({
             />
           )}
           <div className="cb-more">
-            <button type="button" className="cb-link2" disabled={busy} onClick={addRow}>
-              <Plus size={14} aria-hidden /> Outra forma
-            </button>
             {!docOpen && !taxDoc && (
               <button
                 type="button"
@@ -570,16 +595,57 @@ export function useCloseTab({
           disabled={!ready}
           aria-label="Fechar e imprimir"
           title="Recebe, fecha a comanda e imprime o comprovante na hora"
-          onClick={() => void finish(true)}
+          onClick={() => close(true)}
         >
           <span className="cb-print__text">Fechar e imprimir</span>
         </Button>
-        <Button className="cb-close" loading={busy} disabled={!ready} onClick={() => void finish()}>
+        <Button className="cb-close" loading={busy} disabled={!ready} onClick={() => close()}>
           Fechar conta {balance > 0 && <span className="cb-close__amt">{money(balance)}</span>}
         </Button>
       </div>
     </div>
   );
 
-  return { form, actions };
+  const nk = kitchen?.numbers ?? [];
+  const kitchenAsk = (
+    <Modal
+      open={!!askKitchen}
+      onClose={() => !busy && setAskKitchen(null)}
+      title="Terminar na cozinha?"
+      footer={
+        <>
+          <Button variant="secondary" disabled={busy} onClick={() => setAskKitchen(null)}>
+            Agora não
+          </Button>
+          <Button
+            icon={<ChefHat size={17} />}
+            loading={busy}
+            onClick={() => void finishKitchenThenClose()}
+          >
+            Terminar e fechar a conta
+          </Button>
+        </>
+      }
+    >
+      <p className="cb-kitchen-ask">
+        {nk.length === 1
+          ? `O pedido #${nk[0]} ainda está na cozinha.`
+          : `Os pedidos ${nk.map((n) => `#${n}`).join(', ')} ainda estão na cozinha.`}{' '}
+        Fechando a conta, {nk.length === 1 ? 'ele vai' : 'eles vão'} como{' '}
+        <strong>terminado{nk.length === 1 ? '' : 's'}</strong> na cozinha e{' '}
+        {nk.length === 1 ? 'sai' : 'saem'} da tela de lá. Se preferir esperar, toque em Agora não:
+        nada muda.
+      </p>
+    </Modal>
+  );
+
+  return {
+    form: (
+      <>
+        {form}
+        {kitchenAsk}
+      </>
+    ),
+    actions,
+  };
 }

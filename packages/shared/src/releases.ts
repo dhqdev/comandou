@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.323.0',
+    date: '2026-12-04',
+    title: 'Histórico das mesas, cliente no pedido e o que falta imprimir',
+    summary:
+      'O Salão tem o histórico de cada mesa. No pedido dá para trocar o cliente, abrir a ficha dele e ir direto para a conversa no WhatsApp, e a forma de pagamento do topo acompanha o Fechar conta. A aba Impressões mostra o que ainda vai sair, com prévia. Fechar a conta da mesa com pedido na cozinha pergunta se termina tudo lá.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Histórico das mesas (Salão, botão Histórico, ou "Histórico da mesa" dentro da mesa): quem ficou em cada mesa, de que horas a que horas e quanto tempo, total, formas de pagamento, quem abriu e quem fechou, e os pedidos com os itens. Tem filtro por mesa e por período, e um resumo com atendimentos, tempo médio e ticket médio.',
+      },
+      {
+        tag: 'novo',
+        text: 'Fechar a conta da mesa com pedido ainda na cozinha: aparece o aviso "Terminar na cozinha?". Confirmando, os pedidos vão como terminados na cozinha e a conta fecha. Tocando em "Agora não", nada muda.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cliente do pedido: botão Trocar (ou Escolher) ao lado do nome, com a mesma busca da Nova venda. Tocar no nome abre a ficha do cliente. Com o WhatsApp da loja ligado, tocar no telefone abre a conversa com o cliente.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O "Vai pagar com" no topo do pedido muda junto com a forma escolhida no Fechar conta (Pix, Dinheiro, várias formas, Fiado ou A receber). Pedido já pago mostra "Pago com".',
+      },
+      {
+        tag: 'novo',
+        text: 'Aba Impressões: em cima, "A imprimir", com o que ainda vai sair do pedido (comanda de cada cozinha, conferência de conta e via de entrega) e a prévia de cada papel, mais o botão Imprimir agora. Depois de mandar, o papel desce para "Já saiu", com a situação (na fila, impresso).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Fechar conta: "Outra forma de pagamento" virou um botão de verdade, logo acima do CPF na nota.',
+      },
+    ],
+  },
+  {
     version: '0.322.1',
     date: '2026-12-04',
     title: 'Complementos do item em tópicos',

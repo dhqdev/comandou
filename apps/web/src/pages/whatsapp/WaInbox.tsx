@@ -611,6 +611,27 @@ export function WaInbox({ state }: { state: InboxState }) {
     [params, setParams, current],
   );
 
+  // Veio do pedido com o telefone do cliente (?tel=, 0.323): abre a conversa dele; se ainda não
+  // tem conversa, já abre o "nova conversa" com o número.
+  const tel = params.get('tel');
+  useEffect(() => {
+    if (!tel) return;
+    const digits = tel.replace(/\D/g, '');
+    const next = new URLSearchParams(params);
+    next.delete('tel');
+    const key = digits.slice(-8);
+    void api<InboxChat[]>(`/messaging/inbox/chats?q=${encodeURIComponent(key)}`)
+      .catch(() => [] as InboxChat[])
+      .then((l) => {
+        const hit = l.find((c) => (c.phone ?? c.key).replace(/\D/g, '').endsWith(key));
+        if (hit) next.set('c', hit.id);
+        setParams(next, { replace: true });
+        if (!hit && connected) setNewChat({ phone: digits });
+      });
+    // Só ao chegar com o número.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tel]);
+
   const load = useCallback(() => {
     const qs = new URLSearchParams();
     if (q.trim()) qs.set('q', q.trim());

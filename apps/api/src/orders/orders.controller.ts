@@ -93,6 +93,16 @@ const CountsQuery = z.object({
 });
 
 const Refund = z.object({ cashSessionId: uuid, amount: money, reason });
+/** Trocar o cliente do pedido (0.323): da ficha (id) ou só nome e telefone. */
+const SetCustomer = z
+  .object({
+    customerId: z.string().uuid().nullable(),
+    name: z.string().trim().max(80).optional(),
+    phone: z.string().trim().max(30).optional(),
+  })
+  .refine((b) => b.customerId || (b.name && b.name.length > 0), {
+    message: 'Escolha um cliente ou digite o nome',
+  });
 
 /** Bloqueio por cobrança não trava o que termina a venda já feita (só pedidos novos). */
 @AllowWhenBlocked()
@@ -240,6 +250,26 @@ export class OrdersController {
     @Req() req: Request,
   ) {
     return this.orders.adjust(ctxOf(t, u, req), id, b);
+  }
+
+  /** Troca o cliente do pedido (0.323): outro da ficha, ou só nome e telefone. */
+  @Patch(':id/customer')
+  @RequirePermission('orders:manage')
+  async setCustomer(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(SetCustomer)) b: z.infer<typeof SetCustomer>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const phone = b.phone ? normalizePhone(b.phone) : null;
+    if (b.phone && b.phone.replace(/\D/g, '') && !phone)
+      throw new UnprocessableEntityException('Telefone inválido: use DDD + número');
+    return this.orders.setCustomer(ctxOf(t, u, req), id, {
+      customerId: b.customerId,
+      name: b.name ?? null,
+      phone,
+    });
   }
 
   /**

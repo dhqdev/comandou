@@ -1,0 +1,232 @@
+/* Histórico das mesas (0.323): filtros, resumo em quatro números e os atendimentos por dia. */
+.th {
+  display: grid;
+  gap: var(--cm-space-4);
+  min-width: 0;
+}
+.th-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cm-space-2) var(--cm-space-3);
+}
+.th-filters__table {
+  flex: 1 1 200px;
+  max-width: 280px;
+}
+.th-sum {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-border);
+}
+.th-sum > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--cm-surface);
+}
+.th-sum dt {
+  font-size: var(--cm-text-2xs);
+  color: var(--cm-text-muted);
+}
+.th-sum dd {
+  margin: 0;
+  font-size: var(--cm-text-md, 1rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.th-error {
+  margin: 0;
+  color: var(--cm-danger);
+}
+.th-day {
+  display: grid;
+  gap: var(--cm-space-2);
+}
+.th-day__title {
+  margin: 0;
+  font-size: var(--cm-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cm-text-muted);
+}
+.th-day__title::first-letter {
+  text-transform: uppercase;
+}
+.th-list {
+  display: grid;
+  gap: var(--cm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.th-row {
+  min-width: 0;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+}
+.th-row__head {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--cm-space-2) var(--cm-space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.th-row__head:focus-visible {
+  outline: none;
+  border-radius: var(--cm-radius-md);
+  box-shadow: var(--cm-focus);
+}
+.th-row__table {
+  flex: none;
+  min-width: 64px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--cm-surface-muted);
+  font-size: var(--cm-text-xs);
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+}
+.th-row__main {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--cm-text-sm);
+}
+.th-row__main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.th-row__sub {
+  font-size: var(--cm-text-xs);
+  color: var(--cm-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.th-row__total {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.th-row__chev {
+  flex: none;
+  color: var(--cm-text-subtle);
+  transition: transform 160ms ease-out;
+}
+.th-row__head[aria-expanded='true'] .th-row__chev {
+  transform: rotate(180deg);
+}
+.th-row__body {
+  display: grid;
+  gap: var(--cm-space-2);
+  padding: 0 var(--cm-space-3) var(--cm-space-3);
+}
+.th-orders {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px dashed var(--cm-border);
+}
+.th-orders > li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--cm-border);
+}
+.th-orders > li[data-cancelled] {
+  opacity: 0.6;
+}
+.th-orders__top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.th-orders__num {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cm-brand-700, var(--cm-brand-600));
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.th-orders__total {
+  margin-left: auto;
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.th-orders__items {
+  margin: 0;
+  font-size: var(--cm-text-xs);
+  color: var(--cm-text-muted);
+  line-height: 1.45;
+}
+.th-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--cm-text-xs);
+  color: var(--cm-text-muted);
+}
+.th-meta > svg {
+  flex: none;
+  margin-top: 2px;
+}
+@media (max-width: 640px) {
+  .th-sum {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .th-filters__table {
+    max-width: none;
+  }
+  /* No celular: mesa e valor numa linha, cliente e horário embaixo, ocupando a largura. */
+  .th-row__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'table . total chev'
+      'main main main main';
+    row-gap: 6px;
+  }
+  .th-row__table {
+    grid-area: table;
+    min-width: 0;
+  }
+  .th-row__main {
+    grid-area: main;
+  }
+  .th-row__head > .cm-badge,
+  .th-row__total {
+    grid-area: total;
+  }
+  .th-row__chev {
+    grid-area: chev;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .th-row__chev {
+    transition: none;
+  }
+}

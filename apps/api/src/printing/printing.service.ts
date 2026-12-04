@@ -1222,6 +1222,7 @@ export class PrintingService {
     orderId: string,
     kind: 'kitchen' | 'receipt' | 'delivery',
     onlySector?: string,
+    pending = false,
   ) {
     const res = await this.db.withTenant(ctx, async (tx) => {
       if (!(await this.hasActiveAgent(tx)))
@@ -1242,14 +1243,18 @@ export class PrintingService {
           kind: 'delivery_slip',
         });
       } else {
-        const groups = await this.kitchenGroups(tx, orderId, onlySector);
+        let groups = await this.kitchenGroups(tx, orderId, onlySector);
+        // "Imprimir o que falta" (aba Impressões, 0.323): só as cozinhas que ainda não receberam
+        // a comanda, e sem a marca de reimpressão (é a primeira vez daquele papel).
+        const printed = pending ? await this.printedTargets(tx, orderId) : null;
+        if (printed) groups = groups.filter((g) => !printed.has(g[0]!.name.slice(0, 60)));
         if (!groups.length) throw new ConflictException('Nada desta cozinha para imprimir');
         for (const g of groups) {
           const t = await this.kitchenTicket(tx, orderId, g);
           if (t.count)
             jobs.push({
               target: g[0]!.name,
-              payload: `*** REIMPRESSÃO ***\n${t.text}`,
+              payload: printed ? t.text : `*** REIMPRESSÃO ***\n${t.text}`,
               kind: 'kitchen_ticket',
             });
         }
@@ -1276,6 +1281,83 @@ export class PrintingService {
     });
     this.realtime.publish(ctx.tenantId, { type: 'print.changed' });
     return res;
+  }
+
+  /** Destinos que já têm comanda de cozinha deste pedido (na fila, imprimindo ou impressa). */
+  private async printedTargets(tx: Tx, orderId: string) {
+    const rows = await q<{ target: string }>(
+      tx,
+      `SELECT DISTINCT target FROM print_jobs
+        WHERE order_id = $1 AND kind = 'kitchen_ticket' AND status NOT IN ('failed','cancelled')`,
+      [orderId],
+    );
+    return new Set(rows.map((r) => r.target));
+  }
+
+  /**
+   * O que ainda vai para a impressora neste pedido (aba Impressões, 0.323, pedido do David:
+   * "coloque o que ainda vai ser impresso de acordo com o pedido, coloque uma prévia"): a comanda
+   * de cada cozinha que ainda não saiu, a conferência de conta e, na entrega, a via do motoboy.
+   * Cada papel vem com o texto, para a prévia. O que já saiu fica de fora (está em `orderPrints`).
+   */
+  async upcomingPrints(ctx: Ctx, orderId: string) {
+    return this.db.withTenant(ctx, async (tx) => {
+      const o = await one<{ channel: OrderChannel; status: string; tab_id: string | null }>(
+        tx,
+        `SELECT channel, status, tab_id FROM orders WHERE id = $1`,
+        [orderId],
+      );
+      if (!o) throw new NotFoundException('Pedido não encontrado');
+      const agent = await this.hasActiveAgent(tx);
+      const rows: {
+        key: string;
+        kind: 'kitchen_ticket' | 'receipt' | 'delivery_slip';
+        print: 'kitchen' | 'receipt' | 'delivery';
+        target: string;
+        text: string;
+      }[] = [];
+      if (o.status === 'cancelled') return { agent, rows };
+      const printed = await this.printedTargets(tx, orderId);
+      for (const g of await this.kitchenGroups(tx, orderId)) {
+        const target = g[0]!.name.slice(0, 60);
+        if (printed.has(target)) continue;
+        const t = await this.kitchenTicket(tx, orderId, g);
+        if (t.count)
+          rows.push({
+            key: `kitchen:${sectorsKey(g.map((s) => s.id ?? 'none'))}`,
+            kind: 'kitchen_ticket',
+            print: 'kitchen',
+            target,
+            text: t.text,
+          });
+      }
+      const done = await q<{ kind: string }>(
+        tx,
+        `SELECT DISTINCT kind FROM print_jobs
+          WHERE status NOT IN ('failed','cancelled')
+            AND (order_id = $1 OR ($2::uuid IS NOT NULL AND order_id IS NULL
+                 AND dedupe_key LIKE 'tab:' || $2 || ':receipt:%'))`,
+        [orderId, o.tab_id],
+      );
+      const has = new Set(done.map((d) => d.kind));
+      if (!has.has('receipt'))
+        rows.push({
+          key: 'receipt',
+          kind: 'receipt',
+          print: 'receipt',
+          target: 'Caixa',
+          text: await this.receipt(tx, { kind: 'order', id: orderId }),
+        });
+      if (o.channel === 'delivery' && !has.has('delivery_slip'))
+        rows.push({
+          key: 'delivery',
+          kind: 'delivery_slip',
+          print: 'delivery',
+          target: 'Caixa',
+          text: await this.deliverySlip(tx, orderId),
+        });
+      return { agent, rows };
+    });
   }
 
   /**

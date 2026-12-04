@@ -26,6 +26,7 @@ import {
   Pencil,
   CreditCard,
   MapPin,
+  MessageCircle,
   MessageSquare,
   NotebookPen,
   Phone,
@@ -33,6 +34,7 @@ import {
   Receipt,
   ReceiptText,
   ShoppingBag,
+  UserRound,
   Timer,
   User,
   UtensilsCrossed,
@@ -44,12 +46,14 @@ import { mapsPlaceUrl } from '../delivery/nav-apps';
 import {
   type CSSProperties,
   type ReactNode,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   ItemThumb,
   Alert,
@@ -66,6 +70,7 @@ import { useCan } from '../../app/auth';
 import { FiscalSection } from '../fiscal/FiscalSection';
 import { OrderEditor } from './OrderEditor';
 import { OrderSideTabs } from './OrderSideTabs';
+import { OrderCustomerModal, useWhatsAppInbox } from './OrderCustomer';
 import { itemExtras } from './item-extras';
 import { OrderLiveMap } from '../delivery/OrderLiveMap';
 import { api } from '../../lib/api';
@@ -111,6 +116,10 @@ import { ChannelBadge } from '../channels/ChannelBadge';
 import { TabPixHistory, TabReceiptModal, useTabReceipts } from '../salon/TableCalls';
 
 // Ícone de cada passo do rodapé (0.211.1, pedido do David: todo botão do pedido com símbolo).
+const CustomerPanel = lazy(() =>
+  import('../../pages/customers/CustomersPage').then((m) => ({ default: m.CustomerPanel })),
+);
+
 const STEP_ICON: Partial<Record<OrderStatus, ReactNode>> = {
   new: <Check size={18} />,
   in_production: <Flame size={18} />,
@@ -159,6 +168,12 @@ export function OrderDetailModal({
   /** Comprovante do Pix aberto na prévia (na mesma tela, sem outra aba). */
   const [receiptView, setReceiptView] = useState<ReceiptFile | null>(null);
   const [previewKind, setPreviewKind] = useState<'receipt' | 'delivery' | null>(null);
+  /** Ficha do cliente aberta por cima do pedido e a janela de trocar o cliente (0.323). */
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const [pickCustomer, setPickCustomer] = useState(false);
+  const canChangeCustomer = useCan('orders:manage');
+  const canSeeCustomer = useCan('customers:read');
+  const navigate = useNavigate();
   async function print(kind: 'kitchen' | 'receipt') {
     if (!orderId) return;
     setPrinting(true);
@@ -869,10 +884,23 @@ export function OrderDetailModal({
       />
     </div>
   ) : null;
+  const changeable =
+    !!order && canChangeCustomer && order.status !== 'cancelled' && !order.app && !order.perk;
   const showClient = !!(
     order &&
-    (order.customerName || order.customerPhone || order.deliveryAddress)
+    (order.customerName || order.customerPhone || order.deliveryAddress || changeable)
   );
+  const wa = useWhatsAppInbox(!!order?.customerPhone);
+  // "Vai pagar com" acompanha o que está escolhido no Fechar conta (0.323, pedido do David).
+  const choice = bill.choice;
+  const choiceLabel = !choice
+    ? null
+    : choice.when === 'fiado'
+      ? 'Fiado'
+      : choice.when === 'later'
+        ? 'A receber depois'
+        : choice.methods.map((m) => PAYMENT_METHOD_LABELS[m]).join(' + ') || null;
+  const paidWith = [...new Set((order?.payments ?? []).map((p) => p.method))];
   return (
     <Frame
       open={open}
@@ -903,13 +931,57 @@ export function OrderDetailModal({
               <div className="od-card">
                 <dl className="od-facts">
                   {showClient && (
-                    <Fact icon={<User size={15} />} label="Cliente" hue="blue">
-                      {order.customerName || '—'}
+                    <Fact
+                      icon={<User size={15} />}
+                      label="Cliente"
+                      hue="blue"
+                      action={
+                        changeable ? (
+                          <button
+                            type="button"
+                            className="od-fact__act"
+                            onClick={() => setPickCustomer(true)}
+                          >
+                            {order.customerName ? 'Trocar' : 'Escolher'}
+                          </button>
+                        ) : null
+                      }
+                    >
+                      {order.customerId && canSeeCustomer ? (
+                        <button
+                          type="button"
+                          className="od-fact__name"
+                          title="Abrir a ficha do cliente"
+                          onClick={() => setProfileId(order.customerId!)}
+                        >
+                          {order.customerName || 'Cliente'}
+                          <UserRound size={13} aria-hidden />
+                        </button>
+                      ) : (
+                        order.customerName || '—'
+                      )}
                     </Fact>
                   )}
                   {order.customerPhone && (
                     <Fact icon={<Phone size={15} />} label="Telefone" hue="green">
-                      {maskPhone(localPhone(order.customerPhone))}
+                      {wa ? (
+                        <button
+                          type="button"
+                          className="od-fact__name od-fact__wa"
+                          title="Abrir a conversa no WhatsApp"
+                          onClick={() => {
+                            navigate(
+                              `/whatsapp?tel=${encodeURIComponent(order.customerPhone!.replace(/\D/g, ''))}`,
+                            );
+                            onClose();
+                          }}
+                        >
+                          {maskPhone(localPhone(order.customerPhone))}
+                          <MessageCircle size={13} aria-hidden />
+                        </button>
+                      ) : (
+                        maskPhone(localPhone(order.customerPhone))
+                      )}
                     </Fact>
                   )}
                   <Fact icon={<CalendarClock size={15} />} label="Feito em" hue="violet">
@@ -959,18 +1031,42 @@ export function OrderDetailModal({
                       </span>
                     </Fact>
                   )}
-                  {order.source === 'online' && order.paymentHint && (
+                  {choiceLabel ? (
                     <Fact icon={<Wallet size={15} />} label="Vai pagar com" hue="teal">
-                      {PAYMENT_METHOD_LABELS[order.paymentHint]}
-                      {order.changeFor && ` · troco para ${brl(order.changeFor)}`}
-                      {/* Quanto separar de troco (pedido do David): já aparece dentro do pedido. */}
-                      {changeDue && (
-                        <span className="od-change">
-                          Levar <strong>{brl(changeDue)}</strong> de troco
-                        </span>
-                      )}
+                      <span key={choiceLabel} className="od-fact__live">
+                        {choiceLabel}
+                      </span>
+                      {order.source === 'online' &&
+                        order.paymentHint &&
+                        !choice?.methods.includes(order.paymentHint) && (
+                          <span className="od-fact__muted">
+                            {' '}
+                            · pediu {PAYMENT_METHOD_LABELS[order.paymentHint]}
+                          </span>
+                        )}
                     </Fact>
-                  )}
+                  ) : !inlinePay && paidWith.length > 0 ? (
+                    <Fact icon={<Wallet size={15} />} label="Pago com" hue="teal">
+                      {paidWith
+                        .map((m) => (m === 'app' ? 'Aplicativo' : PAYMENT_METHOD_LABELS[m]))
+                        .join(' + ')}
+                    </Fact>
+                  ) : null}
+                  {!choiceLabel &&
+                    !paidWith.length &&
+                    order.source === 'online' &&
+                    order.paymentHint && (
+                      <Fact icon={<Wallet size={15} />} label="Vai pagar com" hue="teal">
+                        {PAYMENT_METHOD_LABELS[order.paymentHint]}
+                        {order.changeFor && ` · troco para ${brl(order.changeFor)}`}
+                        {/* Quanto separar de troco (pedido do David): já aparece dentro do pedido. */}
+                        {changeDue && (
+                          <span className="od-change">
+                            Levar <strong>{brl(changeDue)}</strong> de troco
+                          </span>
+                        )}
+                      </Fact>
+                    )}
                   {order.pixReceipts?.[0] && (
                     <Fact icon={<Receipt size={15} />} label="Comprovante Pix" hue="teal" wide>
                       {dateTime(order.pixReceipts[0].createdAt)}
@@ -1292,6 +1388,25 @@ export function OrderDetailModal({
             onClose={() => setPreviewKind(null)}
           />
           <ReceiptFileModal file={receiptView} onClose={() => setReceiptView(null)} />
+          {pickCustomer && (
+            <OrderCustomerModal
+              order={order}
+              onClose={() => setPickCustomer(false)}
+              onSaved={(o) => {
+                setOrder(o);
+                setPickCustomer(false);
+              }}
+            />
+          )}
+          {profileId && (
+            <Suspense fallback={null}>
+              <CustomerPanel
+                id={profileId}
+                onClose={() => setProfileId(null)}
+                onChanged={() => void load()}
+              />
+            </Suspense>
+          )}
           {reviewTabPix && tabReceipt && (
             <TabReceiptModal
               receipt={tabReceipt}
@@ -1386,12 +1501,15 @@ function Fact({
   icon,
   hue,
   wide,
+  action,
   children,
 }: {
   label: string;
   icon: ReactNode;
   hue?: Hue;
   wide?: boolean;
+  /** Botão pequeno ao lado do rótulo (ex.: "Trocar" no cliente, 0.323). */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -1400,7 +1518,10 @@ function Fact({
         {icon}
       </span>
       <div>
-        <dt>{label}</dt>
+        <dt>
+          {label}
+          {action}
+        </dt>
         <dd>{children}</dd>
       </div>
     </div>

@@ -1,5 +1,15 @@
 import { toCents, qtyLabel } from '@comandou/shared';
-import { ArrowRightLeft, BellRing, ChefHat, CircleCheck, Plus, ReceiptText, X } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  BellRing,
+  ChefHat,
+  CircleCheck,
+  History,
+  Plus,
+  ReceiptText,
+  X,
+} from 'lucide-react';
+import { TableHistoryModal } from './TableHistory';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, DetailPanel, EmptyState, Modal, useToast, Skeleton } from '../../design-system';
 import { useCan } from '../../app/auth';
@@ -75,6 +85,8 @@ export function TabModal({
    */
   const [closing, setClosing] = useState(false);
   const [transfer, setTransfer] = useState(false);
+  /** Histórico da mesa (0.323). */
+  const [history, setHistory] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** Comprovante de fechamento na tela (antes ou logo depois de fechar a conta). */
@@ -126,7 +138,7 @@ export function TabModal({
    * Cozinha terminada à mão (0.285): a conta só se recebe com tudo pronto, e quem não usa a tela
    * da cozinha marca aqui. Passa por Em produção quando o pedido ainda é Novo.
    */
-  async function markReady(list: NonNullable<Tab['orders']>) {
+  async function markReady(list: NonNullable<Tab['orders']>, quiet = false): Promise<boolean> {
     setBusy(true);
     try {
       for (const o of list) {
@@ -143,12 +155,14 @@ export function TabModal({
           json: { to: 'ready', expectedVersion: version },
         });
       }
-      toast(list.length === 1 ? 'Pedido pronto' : 'Pedidos prontos', 'success');
+      if (!quiet) toast(list.length === 1 ? 'Pedido pronto' : 'Pedidos prontos', 'success');
       await load();
       onChanged();
+      return true;
     } catch (e) {
       toast((e as Error).message, 'danger');
       void load();
+      return false;
     } finally {
       setBusy(false);
     }
@@ -230,15 +244,25 @@ export function TabModal({
     ? orders.filter((o) => ['new', 'in_production', 'cancel_requested'].includes(o.status))
     : [];
   const kitchenWait = cooking.length > 0;
+  // Quem pode marcar pronto fecha a conta direto: o Fechar conta pergunta se termina na cozinha
+  // (0.323). Cancelamento pedido à cozinha segue travando (a cozinha precisa responder).
+  const canFinishKitchen =
+    kitchenWait && canReady && cooking.every((o) => o.status !== 'cancel_requested');
   const waitWhat = owes ? 'A conta se recebe' : 'A conta fecha';
   const bill = useCloseTab({
     tab,
     active: closing && !!tab && open,
     blocked: pixWaiting
       ? 'A mesa mandou o comprovante do Pix: confira antes de fechar.'
-      : kitchenWait
+      : kitchenWait && !canFinishKitchen
         ? 'Falta a cozinha terminar. Marque os pedidos como prontos.'
         : null,
+    kitchen: canFinishKitchen
+      ? {
+          numbers: cooking.map((o) => o.number),
+          finish: () => markReady(cooking, true),
+        }
+      : null,
     canFee: canManage,
     defaultFee,
     onFee: setFee,
@@ -278,7 +302,7 @@ export function TabModal({
             >
               Conferir Pix {pix ? brl(pix.amount) : ''}
             </Button>
-          ) : kitchenWait ? (
+          ) : kitchenWait && !canFinishKitchen ? (
             <Button
               size="lg"
               variant="success"
@@ -396,6 +420,8 @@ export function TabModal({
                         {cooking.length === 1
                           ? `O pedido #${cooking[0]!.number} ainda está na cozinha (${ORDER_STATUS_LABELS[cooking[0]!.status as keyof typeof ORDER_STATUS_LABELS] ?? cooking[0]!.status}). ${waitWhat} quando estiver pronto.`
                           : `Os pedidos ${cooking.map((o) => `#${o.number}`).join(', ')} ainda estão na cozinha. ${waitWhat} quando tudo estiver pronto.`}
+                        {canFinishKitchen &&
+                          ' Ou feche a conta: o sistema pergunta se termina tudo na cozinha.'}
                       </span>
                       {canReady && cooking.every((o) => o.status !== 'cancel_requested') && (
                         <Button
@@ -515,6 +541,15 @@ export function TabModal({
                         </span>
                       </button>
                     )}
+                    {tab.tableId && (
+                      <button type="button" className="tabm-tool" onClick={() => setHistory(true)}>
+                        <History size={18} aria-hidden />
+                        <span className="tabm-tool__text">
+                          <strong>Histórico da mesa</strong>
+                          <span>Quem já sentou aqui, quanto tempo ficou e o que pediu.</span>
+                        </span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="tabm-tool"
@@ -531,6 +566,12 @@ export function TabModal({
               </aside>
             )}
           </div>
+          <TableHistoryModal
+            open={history}
+            onClose={() => setHistory(false)}
+            tables={tables}
+            tableId={tab.tableId}
+          />
           <NewSaleModal
             open={adding}
             onClose={() => setAdding(false)}

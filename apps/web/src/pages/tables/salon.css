@@ -1157,10 +1157,12 @@
   /* O seletor e o Escanear foram para o topo; Personalizar mesas, QR e Garçons continuam. */
   .salon[data-phone] > .page-head .salon__tabs,
   .salon[data-phone] > .page-head .tour-btn,
-  .salon[data-phone] > .page-head .salon__scan {
+  .salon[data-phone] > .page-head .salon__scan,
+  .salon[data-phone] > .page-head .salon__history {
     display: none;
   }
-  .salon[data-phone] > .page-head:not(:has(.actions-row > :not(.salon__scan))) {
+  .salon[data-phone]
+    > .page-head:not(:has(.actions-row > :not(.salon__scan):not(.salon__history))) {
     display: none;
   }
   .salon-phone__top {

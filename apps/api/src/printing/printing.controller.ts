@@ -66,7 +66,11 @@ const Retarget = z.object({
   from: z.string().trim().min(1).max(60),
   to: z.string().trim().min(1).max(60),
 });
-const PrintOrder = z.object({ kind: z.enum(['kitchen', 'receipt', 'delivery']) });
+const PrintOrder = z.object({
+  kind: z.enum(['kitchen', 'receipt', 'delivery']),
+  /** Só as comandas de cozinha que ainda não saíram, sem a marca de reimpressão (0.323). */
+  pending: z.boolean().optional(),
+});
 const Claim = z.object({
   limit: z.number().int().min(1).max(20).default(5),
   /** Impressoras desligadas no computador: o que vai para elas espera no Comandou (1.12+). */
@@ -810,6 +814,18 @@ export class PrintingController {
     return this.printing.orderPrints(ctxOf(t, u), id);
   }
 
+  /** O que ainda vai para a impressora neste pedido, com a prévia de cada papel (0.323). */
+  @Get('orders/:id/prints/upcoming')
+  @RequirePermission('orders:read')
+  async orderUpcomingPrints(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    await this.orders.assertInScope(ctxOf(t, u), id);
+    return this.printing.upcomingPrints(ctxOf(t, u), id);
+  }
+
   /** Comprovante de fechamento (conferência) do pedido, para ver antes de imprimir. */
   @Get('orders/:id/receipt')
   @RequirePermission('orders:read')
@@ -868,7 +884,7 @@ export class PrintingController {
     @Req() req: Request,
   ) {
     await this.orders.assertInScope(ctxOf(t, u, req), id);
-    return this.printing.printOrder(ctxOf(t, u, req), id, b.kind);
+    return this.printing.printOrder(ctxOf(t, u, req), id, b.kind, undefined, b.pending);
   }
 }
 

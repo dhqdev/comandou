@@ -1928,6 +1928,63 @@ export class OrdersService {
   }
 
   /**
+   * Troca o cliente do pedido (0.323, pedido do David: "coloque para eu conseguir mudar o
+   * cliente"). Da ficha: liga o pedido a ela (nome e telefone vêm da ficha). Sem ficha: só nome e
+   * telefone, e o pedido deixa de ser de alguém cadastrado. Não muda pedido cancelado, de
+   * aplicativo ou que já usou pontos/cupom do cliente (o desconto é dele).
+   */
+  async setCustomer(
+    ctx: Ctx,
+    id: string,
+    b: { customerId: string | null; name: string | null; phone: string | null },
+  ) {
+    const res = await this.db.withTenant(ctx, async (tx) => {
+      const o = await this.lock(tx, id);
+      if (o.status === 'cancelled') throw new ConflictException('Pedido cancelado');
+      assertNotAppOrder(o, 'trocar o cliente');
+      const before = await one<{ id: string | null; name: string | null }>(
+        tx,
+        `SELECT customer_id AS id, customer_name AS name FROM orders WHERE id = $1`,
+        [id],
+      );
+      if (await this.perkOfIn(tx, id))
+        throw new ConflictException(
+          'Este pedido usou pontos ou cupom do cliente: tire o desconto antes de trocar',
+        );
+      let next: { id: string | null; name: string; phone: string | null };
+      if (b.customerId) {
+        const c = await one<{ id: string; name: string; phone: string; blocked: boolean }>(
+          tx,
+          `SELECT id, name, phone, blocked_at IS NOT NULL AS blocked FROM customers WHERE id = $1`,
+          [b.customerId],
+        );
+        if (!c) throw new NotFoundException('Cliente não encontrado');
+        next = { id: c.id, name: c.name, phone: c.phone };
+      } else {
+        next = { id: null, name: b.name!.slice(0, 80), phone: b.phone };
+      }
+      await q(
+        tx,
+        `UPDATE orders SET customer_id = $2, customer_name = $3, customer_phone = $4,
+                version = version + 1 WHERE id = $1`,
+        [id, next.id, next.name, next.phone],
+      );
+      await this.audit.record(tx, {
+        tenantId: ctx.tenantId,
+        actorUserId: ctx.userId,
+        action: 'order.customer_changed',
+        entity: 'order',
+        entityId: id,
+        data: { from: before?.name ?? null, to: next.name, linked: !!next.id },
+        ip: ctx.ip,
+      });
+      return this.detail(tx, id);
+    });
+    this.realtime.publish(ctx.tenantId, { type: 'order.changed', orderId: id });
+    return res;
+  }
+
+  /**
    * Cancela UM item do pedido (pedido errado, item que acabou, cliente desistiu). Exige
    * `orders:cancel` e motivo; refaz subtotal e total (e a taxa de serviço da comanda), devolve
    * o estoque do item e avisa o setor que produz. Não pode deixar o total abaixo do já pago

@@ -170,6 +170,12 @@ export interface CloseNote {
  * confirmar cada linha. As regras do servidor continuam valendo: desconto alto e "a receber"
  * exigem o gerente, e o pedido só é concluído quando o saldo zera (ou fica a receber, com motivo).
  */
+/** Forma escolhida no Fechar conta, para o topo do pedido acompanhar (0.323). */
+export interface BillChoice {
+  when: 'now' | 'later' | 'fiado';
+  methods: Row['method'][];
+}
+
 export function useCloseBill({
   order,
   active,
@@ -182,7 +188,12 @@ export function useCloseBill({
   onDone(o: Order, note: CloseNote): void;
   /** Aberta por um botão (pedido em análise, "Receber agora" da entrega): "Agora não" fecha. */
   onCancel?: () => void;
-}): { form: ReactNode; actions: ReactNode } {
+}): {
+  form: ReactNode;
+  actions: ReactNode;
+  /** O que está escolhido agora na conta (0.323): o topo do pedido mostra "Vai pagar com" junto. */
+  choice: BillChoice | null;
+} {
   const canAdjustRole = useCan('orders:manage');
   const canBigDiscount = useCan('orders:discount');
   const canReceivable = useCan('orders:cancel');
@@ -583,7 +594,7 @@ export function useCloseBill({
     }
   }
 
-  if (!active || !order) return { form: null, actions: null };
+  if (!active || !order) return { form: null, actions: null, choice: null };
 
   // Mesa: taxa de serviço; balcão e entrega: acréscimo (o antigo "Desconto / Acréscimo" da barra
   // do pedido agora é só esta linha e a do desconto, 0.321).
@@ -1121,6 +1132,12 @@ export function useCloseBill({
                 Só dinheiro pode passar do total (vira troco). Ajuste os valores.
               </Alert>
             )}
+            {/* Outra forma é um botão de verdade, logo acima do CPF (0.323). */}
+            {due > 0 && (
+              <button type="button" className="cb-addpay" disabled={busy} onClick={addRow}>
+                <Plus size={16} aria-hidden /> Outra forma de pagamento
+              </button>
+            )}
             {/* CPF na nota abre e fecha num toque (0.313); fechado, o número fica no botão. */}
             <div className="cb-doc" data-open={docOpen || undefined}>
               <button
@@ -1161,13 +1178,6 @@ export function useCloseBill({
                   }
                 </div>
               </div>
-            </div>
-            <div className="cb-more">
-              {due > 0 && (
-                <button type="button" className="cb-link2" disabled={busy} onClick={addRow}>
-                  <Plus size={14} aria-hidden /> Outra forma
-                </button>
-              )}
             </div>
           </>
         )}
@@ -1237,5 +1247,9 @@ export function useCloseBill({
       </div>
     );
 
-  return { form, actions };
+  const choice: BillChoice = {
+    when,
+    methods: [...new Set(rows.filter((r) => !r.done).map((r) => r.method))],
+  };
+  return { form, actions, choice };
 }

@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useState } from 'react';
 import { Segmented, Skeleton } from '../../design-system';
 import type { Order } from '../../lib/types';
-import { OrderPrintsList, useOrderPrints } from '../printing/OrderPrints';
+import { OrderPrintsPanel, useOrderPrints } from '../printing/OrderPrints';
 import { OrderTrail, useOrderTimeline } from './OrderTrail';
 
 export type SideTab = 'conta' | 'historico' | 'impressoes';
@@ -91,7 +91,16 @@ export function OrderSideTabs({ order, account }: { order: Order; account: React
         {panel(
           'impressoes',
           'Impressões',
-          prints ? <OrderPrintsList key={order.id} rows={prints} /> : <Skeleton variant="list" />,
+          prints ? (
+            <OrderPrintsPanel
+              key={order.id}
+              orderId={order.id}
+              rows={prints}
+              active={tab === 'impressoes' || leaving?.tab === 'impressoes'}
+            />
+          ) : (
+            <Skeleton variant="list" />
+          ),
         )}
       </div>
     </div>

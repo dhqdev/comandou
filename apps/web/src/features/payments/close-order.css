@@ -854,6 +854,45 @@
   }
 }
 
+/* Outra forma de pagamento (0.323): botão de verdade, logo acima do CPF na nota. */
+.cb-addpay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--cm-border-strong, var(--cm-border));
+  border-radius: var(--cm-radius-lg, 14px);
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--cm-dur-fast, 160ms) var(--cm-ease, ease),
+    border-color var(--cm-dur-fast, 160ms) var(--cm-ease, ease);
+}
+.cb-addpay > svg {
+  color: var(--cm-primary);
+}
+.cb-addpay:hover:not(:disabled) {
+  background: var(--cm-surface-muted);
+}
+.cb-addpay:active:not(:disabled) {
+  transform: scale(0.99);
+}
+.cb-addpay:focus-visible {
+  outline: none;
+  box-shadow: var(--cm-focus);
+}
+.cb-addpay:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 /* CPF na nota que abre e fecha (0.313). */
 .cb-doc {
   border: 1px solid var(--cm-border);
@@ -925,4 +964,15 @@
 .cb .fiado-form {
   display: grid;
   gap: 10px;
+}
+
+/* "Terminar na cozinha?" ao fechar a conta da mesa (0.323). */
+.cb-kitchen-ask {
+  margin: 0;
+  font-size: var(--cm-text-sm);
+  line-height: 1.5;
+  color: var(--cm-text-muted);
+}
+.cb-kitchen-ask strong {
+  color: var(--cm-text);
 }

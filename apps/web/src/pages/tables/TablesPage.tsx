@@ -10,6 +10,7 @@ import {
   BellRing,
   Bike,
   CalendarClock,
+  History,
   LayoutGrid,
   PencilRuler,
   Plus,
@@ -23,6 +24,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { TableHistoryModal } from '../../features/salon/TableHistory';
 import {
   Alert,
   Button,
@@ -155,6 +157,8 @@ export function TablesPage() {
   const [waiterOpen, setWaiterOpen] = useState(false);
   const [freeTable, setFreeTable] = useState<DiningTable | null>(null);
   const [editor, setEditor] = useState(false);
+  /** Histórico das mesas (0.323). */
+  const [history, setHistory] = useState(false);
   /** Celular (redesenho de 30/11): Mesas e Comandas num seletor só (delivery e para levar
    * ficam em Pedidos), escanear vira ícone no topo e cada mesa diz a situação escrita. */
   const phone = useMedia(PHONE_MQ);
@@ -375,6 +379,14 @@ export function TablesPage() {
           <button
             type="button"
             className="salon-phone__icon"
+            aria-label="Histórico das mesas"
+            onClick={() => setHistory(true)}
+          >
+            <History size={24} />
+          </button>
+          <button
+            type="button"
+            className="salon-phone__icon"
             aria-label="Pesquisar"
             aria-pressed={phoneSearch}
             onClick={() => setPhoneSearch((v) => !v)}
@@ -451,6 +463,16 @@ export function TablesPage() {
         />
         <TourButton tour="salao" />
         <div className="actions-row" data-count={view === 'tables' && canSetup ? 4 : 1}>
+          {view === 'tables' && (
+            <Button
+              variant="ghost"
+              className="salon__history"
+              icon={<History size={16} />}
+              onClick={() => setHistory(true)}
+            >
+              Histórico
+            </Button>
+          )}
           {view === 'tables' && canSetup && (
             <>
               <Button
@@ -693,6 +715,7 @@ export function TablesPage() {
         <TableQrModal open={qrOpen} onClose={() => setQrOpen(false)} tables={tables ?? []} />
       )}
       {canSetup && <WaitersModal open={waiterOpen} onClose={() => setWaiterOpen(false)} />}
+      <TableHistoryModal open={history} onClose={() => setHistory(false)} tables={tables ?? []} />
     </div>
   );
   if (!side) return salon;

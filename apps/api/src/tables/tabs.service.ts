@@ -75,6 +75,59 @@ export class TabsService {
     );
   }
 
+  /**
+   * Histórico das mesas (0.323, pedido do David: "crie um histórico de cada mesa, qual cliente
+   * ficou em cada mesa e quanto tempo até fechar a conta, quais os pedidos de cada mesa"): as
+   * comandas já fechadas (ou canceladas), da mais nova para a mais antiga, com quem abriu e quem
+   * fechou, os clientes, o tempo, o total, as formas de pagamento e os pedidos com os itens.
+   */
+  history(ctx: Ctx, f: { tableId?: string; days: number; limit: number }) {
+    return this.db.withTenant(ctx, (tx) =>
+      q(
+        tx,
+        `SELECT tb.id, tb.number, tb.status, tb.customer_name AS "customerName",
+                tb.table_id AS "tableId", dt.label AS "tableLabel",
+                tb.opened_at AS "openedAt", tb.closed_at AS "closedAt",
+                uo.name AS "openedBy", uc.name AS "closedBy",
+                COALESCE(x.total, 0)::text AS total, COALESCE(x.fee, 0)::text AS "serviceFee",
+                COALESCE(x.n, 0)::int AS "orderCount",
+                COALESCE(x.customers, '{}') AS customers,
+                COALESCE(x.orders, '[]') AS orders,
+                COALESCE(pm.methods, '{}') AS methods
+           FROM tabs tb
+           LEFT JOIN dining_tables dt ON dt.id = tb.table_id
+           LEFT JOIN users uo ON uo.id = tb.opened_by
+           LEFT JOIN users uc ON uc.id = tb.closed_by
+           LEFT JOIN LATERAL (
+             SELECT sum(o.total) FILTER (WHERE o.status <> 'cancelled') AS total,
+                    sum(o.surcharge) FILTER (WHERE o.status <> 'cancelled') AS fee,
+                    count(*) FILTER (WHERE o.status <> 'cancelled') AS n,
+                    array_remove(array_agg(DISTINCT NULLIF(trim(o.customer_name), '')), NULL) AS customers,
+                    json_agg(json_build_object(
+                      'id', o.id, 'number', o.number, 'status', o.status,
+                      'total', o.total::text, 'createdAt', o.created_at,
+                      'by', (SELECT u.name FROM users u WHERE u.id = o.created_by),
+                      'items', (SELECT string_agg(
+                                  rtrim(rtrim(i.quantity::text, '0'), '.') || '× ' || i.name, ', '
+                                  ORDER BY i.created_at, i.id)
+                                  FROM order_items i
+                                 WHERE i.order_id = o.id AND i.status <> 'cancelled'))
+                      ORDER BY o.created_at, o.id) AS orders
+               FROM orders o WHERE o.tab_id = tb.id) x ON true
+           LEFT JOIN LATERAL (
+             SELECT array_agg(DISTINCT p.method) AS methods
+               FROM payments p JOIN orders o ON o.id = p.order_id
+              WHERE o.tab_id = tb.id) pm ON true
+          WHERE tb.status IN ('closed', 'cancelled')
+            AND ($1::uuid IS NULL OR tb.table_id = $1)
+            AND tb.opened_at >= now() - make_interval(days => $2)
+          ORDER BY COALESCE(tb.closed_at, tb.opened_at) DESC, tb.id
+          LIMIT $3`,
+        [f.tableId ?? null, f.days, f.limit],
+      ),
+    );
+  }
+
   async detail(tx: Tx, id: string) {
     const tab = await one<{ id: string; status: string }>(
       tx,

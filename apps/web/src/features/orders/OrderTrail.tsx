@@ -131,6 +131,16 @@ function fromAudit(e: TimelineEntry, i: number, appName: string): TrailStep | nu
   const amount = money(d.amount);
   const reason = str(d.reason);
   switch (e.action) {
+    case 'order.customer_changed':
+      return {
+        ...base,
+        icon: 'edit',
+        title: 'Cliente trocado',
+        lines: [
+          [str(d.from), str(d.to)].some(Boolean) &&
+            `${str(d.from) ?? 'Sem cliente'} → ${str(d.to) ?? '—'}`,
+        ].filter((x): x is string => !!x),
+      };
     case 'order.adjusted':
       return { ...base, icon: 'edit', title: 'Desconto e acréscimo', lines: adjustLines(d) };
     case 'order.edited': {

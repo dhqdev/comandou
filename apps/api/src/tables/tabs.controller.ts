@@ -56,6 +56,26 @@ export class TabsController {
     return this.tabs.list(ctxOf(t, u), f.status);
   }
 
+  /** Histórico das mesas: comandas fechadas, de uma mesa ou de todas (0.323). */
+  @Get('history')
+  @RequirePermission('orders:read')
+  history(
+    @Query(
+      new ZodPipe(
+        z.object({
+          tableId: z.string().uuid().optional(),
+          days: z.coerce.number().int().min(1).max(366).default(30),
+          limit: z.coerce.number().int().min(1).max(200).default(60),
+        }),
+      ),
+    )
+    f: { tableId?: string; days: number; limit: number },
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.tabs.history(ctxOf(t, u), f);
+  }
+
   @Get(':id')
   @RequirePermission('orders:read')
   get(

@@ -841,6 +841,77 @@
   outline: 2px solid var(--cm-brand-600);
   outline-offset: 2px;
 }
+/* Topo do pedido (0.323): "Trocar" ao lado do rótulo; nome e telefone que abrem a ficha e a
+   conversa; a forma de pagamento que acompanha o Fechar conta entra de leve quando muda. */
+.od-fact dt {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.od-fact__act {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cm-brand-700, var(--cm-brand-600));
+  font: inherit;
+  font-size: var(--cm-text-2xs);
+  font-weight: 650;
+  cursor: pointer;
+}
+.od-fact__act:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.od-fact__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 30%, transparent);
+  text-underline-offset: 3px;
+}
+.od-fact__name > svg {
+  flex: none;
+  color: var(--cm-text-muted);
+}
+.od-fact__name:hover {
+  text-decoration-color: currentColor;
+}
+.od-fact__wa > svg {
+  color: var(--cm-success);
+}
+.od-fact__act:focus-visible,
+.od-fact__name:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: var(--cm-focus);
+}
+.od-fact__live {
+  display: inline-block;
+  animation: od-live-in 220ms var(--cm-ease-out, ease-out);
+}
+@keyframes od-live-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .od-fact__live {
+    animation: none;
+  }
+}
+.od-custpick {
+  min-height: 320px;
+}
 .od-fact .cm-badge {
   height: 18px;
   padding: 0 6px;
@@ -1695,6 +1766,32 @@ button.od-fact__link {
 }
 .od-prints__head[aria-expanded='true'] .od-prints__chev {
   transform: rotate(180deg);
+}
+/* A imprimir e Já saiu (0.323). */
+.od-prints {
+  display: grid;
+  gap: var(--cm-space-4);
+}
+.od-prints__sec {
+  display: grid;
+  gap: var(--cm-space-2);
+  min-width: 0;
+}
+.od-prints__title {
+  margin: 0;
+  font-size: var(--cm-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cm-text-muted);
+}
+.od-prints__row[data-next] {
+  border-style: dashed;
+}
+.od-prints__send {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--cm-space-3) var(--cm-space-3);
 }
 .receipt-paper.od-prints__paper {
   box-sizing: border-box;

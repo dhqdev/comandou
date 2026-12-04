@@ -383,3 +383,85 @@ describe('Percurso do pedido (aba Histórico, 0.322)', () => {
     await get('waiterA', `/orders/${o.id}/timeline`).expect(404);
   });
 });
+
+describe('Pedido e mesas (0.323)', () => {
+  it('troca o cliente do pedido (só nome e telefone) e registra no percurso', async () => {
+    const o = await counterOrder();
+    const res = await send('patch', 'adminA', `/orders/${o.id}/customer`, {
+      customerId: null,
+      name: 'Maria da Mesa',
+      phone: '(11) 98888-7777',
+    }).expect(200);
+    expect(res.body).toMatchObject({ customerName: 'Maria da Mesa', customerId: null });
+    expect(String(res.body.customerPhone)).toMatch(/988887777$/);
+    const t = (await get('adminA', `/orders/${o.id}/timeline`).expect(200)).body as {
+      action: string;
+      data: Record<string, unknown>;
+    }[];
+    expect(t.find((e) => e.action === 'order.customer_changed')?.data).toMatchObject({
+      to: 'Maria da Mesa',
+    });
+    // Sem cliente e sem nome não dá.
+    await send('patch', 'adminA', `/orders/${o.id}/customer`, { customerId: null }).expect(400);
+    // O garçom não troca o cliente (exige gerência).
+    await send('patch', 'waiterA', `/orders/${o.id}/customer`, {
+      customerId: null,
+      name: 'Outro',
+    }).expect(403);
+  });
+
+  it('lista o que ainda vai para a impressora, com a prévia de cada papel', async () => {
+    const o = await counterOrder();
+    const up = (await get('adminA', `/orders/${o.id}/prints/upcoming`).expect(200)).body as {
+      agent: boolean;
+      rows: { kind: string; print: string; text: string }[];
+    };
+    const kinds = up.rows.map((r) => r.kind);
+    expect(kinds).toContain('receipt');
+    expect(kinds).not.toContain('delivery_slip');
+    const receipt = up.rows.find((r) => r.kind === 'receipt')!;
+    expect(receipt.text).toContain(String(o.number));
+    await get('waiterA', `/orders/${o.id}/prints/upcoming`).expect(404);
+  });
+
+  it('histórico da mesa: comanda fechada com o tempo, o cliente e os pedidos', async () => {
+    const tableId = await newTable('OGH');
+    const tab = (
+      await post('adminA', '/tabs', { tableId, customerName: 'Família Souza' }).expect(201)
+    ).body;
+    const o = (
+      await post('adminA', '/orders', {
+        channel: 'table',
+        tabId: tab.id,
+        items: [{ productId: fx.prodA, quantity: 2 }],
+      }).expect(201)
+    ).body as Order;
+    await post('adminA', `/orders/${o.id}/status`, { to: 'ready' }).expect(201);
+    await post(
+      'adminA',
+      `/tabs/${tab.id}/payments`,
+      { cashSessionId: sessionP, method: 'pix', amount: o.total },
+      key(),
+    ).expect(201);
+    await post('adminA', `/tabs/${tab.id}/close`).expect(201);
+    const h = (await get('adminA', `/tabs/history?tableId=${tableId}&days=1`).expect(200)).body as {
+      id: string;
+      customerName: string;
+      closedAt: string;
+      orderCount: number;
+      methods: string[];
+      orders: { number: number; items: string }[];
+    }[];
+    expect(h).toHaveLength(1);
+    expect(h[0]).toMatchObject({ id: tab.id, customerName: 'Família Souza', orderCount: 1 });
+    expect(h[0]!.closedAt).toBeTruthy();
+    expect(h[0]!.methods).toEqual(['pix']);
+    expect(h[0]!.orders[0]!.number).toBe(o.number);
+    expect(h[0]!.orders[0]!.items).toMatch(/^2× /);
+    // Mesa aberta não entra; outra mesa não aparece no filtro.
+    const other = await newTable('OGH2');
+    await post('adminA', '/tabs', { tableId: other }).expect(201);
+    const h2 = (await get('adminA', `/tabs/history?tableId=${other}`).expect(200)).body;
+    expect(h2).toHaveLength(0);
+  });
+});

@@ -49,11 +49,25 @@ vi.mock('../../lib/api', () => ({
   api: vi.fn(async (url: string) => {
     if (url.endsWith('/timeline')) return TIMELINE;
     if (url.endsWith('/prints')) return PRINTS;
+    if (url.endsWith('/prints/upcoming'))
+      return {
+        agent: true,
+        rows: [
+          {
+            key: 'receipt',
+            kind: 'receipt',
+            print: 'receipt',
+            target: 'Caixa',
+            text: 'CONFERENCIA\nTOTAL 60,00',
+          },
+        ],
+      };
     return {};
   }),
   ApiError: class extends Error {},
 }));
 vi.mock('../../lib/realtime', () => ({ useRealtime: () => undefined }));
+vi.mock('../../app/auth', () => ({ useCan: () => true }));
 
 import { buildTrail } from './OrderTrail';
 import { OrderSideTabs } from './OrderSideTabs';
@@ -145,6 +159,13 @@ describe('Percurso do pedido (aba Histórico, 0.322)', () => {
     expect(screen.getByText('Comanda da cozinha')).toBeTruthy();
     // A mais nova já vem aberta com a prévia da bobina.
     expect(document.querySelector('.od-prints__paper')!.textContent).toContain('PEDIDO #10');
+    // O que ainda vai sair vem em cima, marcado "A imprimir", com a prévia ao tocar (0.323).
+    expect(await screen.findByText('A imprimir', { selector: '.cm-badge' })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Conferência de conta/ }));
+    });
+    expect(screen.getByText(/TOTAL 60,00/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Imprimir agora/ })).toBeTruthy();
     // A conta segue montada (o botão de fechar do rodapé envia o formulário dela).
     expect(document.querySelector('[data-tab="conta"]')).toBeTruthy();
   });
