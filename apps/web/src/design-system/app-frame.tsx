@@ -522,6 +522,14 @@ export function AppFrame({
               <span className="cm-rail__profile-detail">{it.profile.detail}</span>
             )}
           </span>
+        ) : it.short ? (
+          <>
+            <span className="cm-rail__label cm-rail__label--full">{it.label}</span>
+            {/* Barra estreita do iPad: o nome curto cabe inteiro, sem reticências (0.326.1). */}
+            <span className="cm-rail__label cm-rail__label--short" aria-hidden>
+              {it.short}
+            </span>
+          </>
         ) : (
           <span className="cm-rail__label">{it.label}</span>
         )}

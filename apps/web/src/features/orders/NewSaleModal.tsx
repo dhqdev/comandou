@@ -37,6 +37,7 @@ import {
   Alert,
   Button,
   ItemThumb,
+  MOUSE_MQ,
   PHONE_MQ,
   Segmented,
   TextField,
@@ -150,6 +151,8 @@ export function NewSaleModal({
   const [tables, setTables] = useState<DiningTable[]>([]);
   /** Celular: a sacola (itens, cliente, tipo e o Lançar) abre numa folha por cima da grade. */
   const phone = useMedia(PHONE_MQ);
+  // Volta o cursor para a busca só com mouse: no iPad o teclado subiria a cada item.
+  const mouse = useMedia(MOUSE_MQ);
   const [bag, setBag] = useState(false);
   useEffect(() => {
     if (!open) setBag(false);
@@ -1077,7 +1080,7 @@ export function NewSaleModal({
             add(picking, ids, undefined, itemNotes, n);
             setPicking(null);
             // No celular, voltar o foco à busca abriria o teclado a cada item.
-            if (!picking.soldByWeight && !phone) searchRef.current?.focus();
+            if (!picking.soldByWeight && mouse) searchRef.current?.focus();
           }}
         />
       )}
@@ -1126,7 +1129,7 @@ export function NewSaleModal({
                 if (weighing.line) setLine(weighing.line, { quantity: kg });
                 else add(weighing.product, weighing.optionIds, kg, weighing.notes ?? '');
                 setWeighing(null);
-                if (!phone) searchRef.current?.focus();
+                if (mouse) searchRef.current?.focus();
               }}
             />
           </div>

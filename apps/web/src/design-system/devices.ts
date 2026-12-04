@@ -17,6 +17,12 @@ export const PHONE_MQ = '(max-width: 640px)';
 export const TABLET_MQ =
   '(min-width: 641px) and (max-width: 1099px), (min-width: 641px) and (max-width: 1400px) and (pointer: coarse)';
 
+/**
+ * Mouse de verdade (0.326.1): só aí o app põe o cursor num campo sozinho. No iPad e no celular,
+ * focar um campo sem o toque da pessoa abre o teclado e cobre a tela.
+ */
+export const MOUSE_MQ = '(hover: hover) and (pointer: fine)';
+
 export type Device = 'phone' | 'tablet' | 'desktop';
 
 const mq = (q: string) =>

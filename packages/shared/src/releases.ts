@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.326.1',
+    date: '2026-12-04',
+    title: 'Nova venda e Super Admin redondos no iPad',
+    summary:
+      'No iPad, adicionar um item na Nova venda não abre mais o teclado, a grade mostra mais produtos e a alça entre os produtos e os itens anda de fileira em fileira. Os itens do pedido ficaram mais espaçados e a barra lateral do Super Admin parou de sobrepor os nomes.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Nova venda no iPad e no celular: escolher um produto não põe mais o cursor na busca, então o teclado não sobe e não cobre a tela. Com mouse, a busca continua pronta para digitar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Nova venda no iPad: cartões de produto mais compactos, com 3 colunas em pé e 5 deitado (antes eram 2 e 4).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Nova venda: a alça entre os produtos e os itens do pedido anda uma fileira inteira por vez, com vibração a cada fileira, e nenhum cartão fica cortado pela metade. As setas do teclado também andam de fileira em fileira.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Nova venda no iPad: os itens do pedido ganharam mais espaço entre si e por dentro, e os botões de quantidade, editar, duplicar e excluir ficaram do tamanho do dedo. No iPad deitado a tabela não fica mais espremida.',
+      },
+      {
+        tag: 'correção',
+        text: 'Super Admin no iPad: os títulos dos grupos (Clientes, Vendas, Financeiro, Sistema) não ficam mais por cima dos ícones da barra lateral. Viraram um fio fino, os nomes cortados deram lugar a nomes curtos (Infra, Pagamentos, Tokens) e saiu o botão de recolher, que não fazia nada ali.',
+      },
+    ],
+  },
+  {
     version: '0.326.0',
     date: '2026-12-04',
     title: 'Criar com fotos e logo pela IA, QR do WhatsApp e Enter que confirma',

@@ -184,6 +184,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Nome curto só na barra estreita (iPad); a larga (≥1100) mostra o nome inteiro. */
+.cm-rail__label--full {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .cm-rail__label--full {
+    display: block;
+  }
+  .cm-rail__label--short {
+    display: none;
+  }
+}
 .cm-rail__dot {
   position: absolute;
   top: -2px;
@@ -300,6 +312,13 @@
   background: color-mix(in oklab, var(--cm-text) 6%, transparent);
   color: var(--cm-sidebar-text-strong);
 }
+/* Abaixo de 1100px a barra é sempre estreita: o botão de abrir/recolher não faz nada e ficava
+   colado na logo (Super Admin no iPad, 0.326.1). */
+@media (max-width: 1099px) {
+  .cm-rail__toggle {
+    display: none;
+  }
+}
 
 /* ---------------------------------------------------------------- logo do restaurante
  * A logo fica inteira (contain) num quadro branco com fio fino: logo larga ou com fundo
@@ -369,6 +388,16 @@
 }
 .cm-rail__section[data-first] {
   display: none;
+}
+/* Barra estreita (iPad, 0.326.1): o nome da seção ficava solto por cima dos ícones, porque o fio
+   tem 28px e o texto passava dele. Aqui só o fio aparece; o nome volta na barra larga (≥1100). */
+.cm-rail__section > span {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .cm-frame .cm-rail__section > span {
+    display: inline;
+  }
 }
 
 /* ---------------------------------------------------------------- barra lateral (computador)

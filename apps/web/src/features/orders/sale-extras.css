@@ -447,7 +447,7 @@
 .nsale__row {
   display: grid;
   /* Tabela larga embaixo da grade (0.318): Qtd, Produto, Complementos, Unitário, Total, Ações. */
-  grid-template-columns: 112px minmax(0, 1.5fr) minmax(0, 1fr) 104px 112px 110px;
+  grid-template-columns: var(--nsale-qty, 112px) minmax(0, 1.5fr) minmax(0, 1fr) 104px 112px 110px;
   grid-template-areas: 'qty prod opts unit sum del';
   column-gap: var(--cm-space-4);
   align-items: center;
@@ -734,7 +734,7 @@
 /* Tabela média: os complementos voltam para baixo do nome. */
 @container nsale-items (max-width: 900px) {
   .nsale__row {
-    grid-template-columns: 112px minmax(0, 1fr) 104px 112px 110px;
+    grid-template-columns: var(--nsale-qty, 112px) minmax(0, 1fr) 104px 112px 110px;
     grid-template-areas: 'qty prod unit sum del';
   }
   .nsale__c-opts {
@@ -752,7 +752,7 @@
    vai para baixo do total. */
 @container nsale-items (max-width: 760px) {
   .nsale__row {
-    grid-template-columns: 112px minmax(0, 1fr) auto auto;
+    grid-template-columns: var(--nsale-qty, 112px) minmax(0, 1fr) auto auto;
     grid-template-areas: 'qty prod sum del';
     column-gap: var(--cm-space-3);
   }
@@ -1598,10 +1598,26 @@
   .nsale__side-body {
     overflow-y: auto;
   }
+  /* Mais produtos à vista (0.326.1, pedido do David): a grade enche a largura com cartões mais
+     compactos, 3 colunas em pé e 5 deitado, em vez de 2 e 4. */
   .nsale__grid,
   .nsale__sk .cm-sk__grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    gap: 10px;
     max-height: none;
+  }
+  .nsale__photo {
+    padding-top: 62.5%;
+  }
+  .nsale__info {
+    gap: 6px;
+    padding: 8px 10px 10px;
+  }
+  .nsale__name {
+    font-size: var(--cm-text-sm);
+  }
+  .nsale__price {
+    font-size: var(--cm-text-md);
   }
   .nsale__icon,
   .nsale__title p,
@@ -1628,12 +1644,7 @@
     min-height: 56px;
   }
 }
-@media (min-width: 641px) and (max-width: 900px) {
-  .nsale__grid,
-  .nsale__sk .cm-sk__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-} /* O + e os pontos sobre a foto são do celular; no resto o cartão fica como antes. */
+/* O + e os pontos sobre a foto são do celular; no resto o cartão fica como antes. */
 .nsale__add,
 .nsale__pts--photo,
 .nsale__count {
@@ -1679,5 +1690,72 @@
 @media (min-width: 641px) {
   .nsale__side-body {
     grid-auto-rows: max-content;
+  }
+}
+
+/* Nova venda no tablet (0.326.1, pedido do David: "melhore o layout da tabela, está tudo muito
+   junto"). A rolagem da grade para em fileiras inteiras, como a alça; os itens do pedido ganham
+   ar entre si e por dentro, e os botões de cada item ficam do tamanho do dedo. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .nsale__grid {
+    scroll-snap-type: y proximity;
+    scroll-padding-top: 1px;
+  }
+  .nsale__tile {
+    scroll-snap-align: start;
+  }
+  .nsale__items {
+    --nsale-pad: 18px;
+    --nsale-qty: 132px;
+  }
+  /* O nome ocupa sempre três linhas: todas as fileiras têm a mesma altura e a alça e a rolagem
+     param certinho no fim de uma fileira (nome mais longo ainda aparece inteiro). */
+  .nsale__name {
+    min-height: 3.9em;
+  }
+  /* Vence o bloco de tela baixa (iPad deitado tem 820 px de altura), que apertava a tabela. */
+  .nsale__items-head {
+    padding-block: 14px 12px;
+  }
+  .nsale__row--head {
+    padding-block: 8px;
+  }
+  .nsale__row:not(.nsale__row--head) {
+    padding-block: 14px;
+  }
+  .nsale__prod {
+    column-gap: 14px;
+    row-gap: 6px;
+  }
+  .nsale__prod strong {
+    font-size: var(--cm-text-md);
+  }
+  .nsale__prod-text {
+    gap: 6px;
+  }
+  .nsale__note {
+    height: 40px;
+  }
+  .nsale__act {
+    width: 44px;
+    height: 44px;
+  }
+  .nsale__step {
+    grid-template-columns: 44px 40px 44px;
+    height: 44px;
+  }
+  .nsale__weight {
+    height: 44px;
+  }
+  @container nsale-items (max-width: 480px) {
+    .nsale__table {
+      gap: 12px;
+      padding: 2px 14px 14px;
+    }
+    .nsale__row:not(.nsale__row--head) {
+      row-gap: 14px;
+      padding: 16px 14px 14px 16px;
+    }
   }
 }
