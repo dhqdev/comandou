@@ -1,3 +1,4 @@
+import type { PinRole } from '@comandou/shared';
 import {
   createContext,
   ReactNode,
@@ -36,8 +37,8 @@ interface AuthState {
   movedTo?: string;
   error?: string;
   login(email: string, password: string): Promise<void>;
-  /** Garçom e entregador: só o PIN (6 números, ou o antigo de 4), no app do papel. */
-  loginWithPin(pin: string, app: 'waiter' | 'driver'): Promise<void>;
+  /** Garçom, entregador, caixa, PDV e cozinha: só o PIN (6 números, ou o antigo de 4), no app do papel. */
+  loginWithPin(pin: string, app: PinRole): Promise<void>;
   logout(): Promise<void>;
   refresh(): Promise<void>;
 }
@@ -137,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const loginWithPin = useCallback(
-    async (pin: string, app: 'waiter' | 'driver') => {
+    async (pin: string, app: PinRole) => {
       await api('/auth/pin', { method: 'POST', json: { pin, app, remember: true } });
       await refresh();
     },

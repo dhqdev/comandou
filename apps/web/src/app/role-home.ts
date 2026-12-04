@@ -38,7 +38,7 @@ export const ROUTE_PERMS: Record<string, string[]> = {
   chamados: ['plan:read'],
 };
 
-/** Área do login aberta pelo endereço: muda o título e, no garçom e entregador, mostra o PIN. */
+/** Área do login aberta pelo endereço: muda o título e, nos papéis com PIN, mostra o teclado. */
 export type LoginArea = 'waiter' | 'driver' | 'kitchen' | 'attendant' | 'cashier';
 
 /**

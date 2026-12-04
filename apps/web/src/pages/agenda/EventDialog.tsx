@@ -238,7 +238,11 @@ export function EventDialog({
           autoFocus={!event}
           placeholder="Ex.: Receber o fornecedor de carnes"
           onChange={(e) => set({ title: e.target.value })}
-          onKeyDown={(e) => e.key === 'Enter' && void save()}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            void save();
+          }}
         />
         <div className="cm-form__wide">
           <CheckField

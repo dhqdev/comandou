@@ -202,3 +202,20 @@
     display: none;
   }
 }
+
+/* Adicionar pessoa (0.326): e-mail e senha opcionais para quem entra com PIN. */
+.team-add__more {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--cm-brand-700);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.team-add__more:hover {
+  text-decoration: underline;
+}

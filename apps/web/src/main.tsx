@@ -6,6 +6,7 @@ import {
   applyTheme,
   cachedBranding,
   installDecimalEntry,
+  installEnterSubmit,
   installModalScrollLock,
   installNoZoom,
   installPullToRefresh,
@@ -18,6 +19,7 @@ import { installHaptics } from './lib/haptics';
 import { isMenuPath, storeTheme } from './lib/menu-boot';
 import { ErrorBoundary, ErrorFallback } from './lib/error-boundary';
 import { applyPosMode } from './lib/pos-device';
+import { installFormatBar } from './features/ui/FormatBar';
 import { applyAdminPwa, listenInstallPrompt } from './platform/pwa';
 import { isSandboxPath } from './lib/sandbox';
 
@@ -54,6 +56,10 @@ installModalScrollLock();
 installSheetDrag();
 // Celular: a tela não amplia (nem pinça, nem toque duplo, nem o zoom do iPhone no campo).
 installNoZoom();
+// Enter confirma (janela, cartão, formulário); Ctrl+Shift+Enter pula linha.
+installEnterSubmit();
+// Selecionar texto numa mensagem mostra a barra de formatação do WhatsApp.
+installFormatBar();
 // Maquininha (Smart POS): botões maiores para o dedo, antes do primeiro desenho.
 applyPosMode();
 

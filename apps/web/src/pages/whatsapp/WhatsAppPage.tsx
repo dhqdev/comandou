@@ -495,6 +495,7 @@ function NoticesCard({
                   </label>
                   {/* Várias linhas: Enter quebra a linha no WhatsApp também (0.281). */}
                   <textarea
+                    data-format="wa"
                     id={`wa-text-${k}`}
                     className="cm-input wa-notice__text"
                     rows={4}

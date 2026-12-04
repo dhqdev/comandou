@@ -34,7 +34,7 @@ import { PlanService } from '../plans/plan.service';
 const password = newPassword();
 const pin = z.string().regex(/^[0-9]{6}$/, 'PIN de 6 números');
 /**
- * Garçom e entregador podem ser cadastrados só com o nome: entram pelo PIN (sorteado ou escolhido).
+ * Garçom, entregador, caixa, PDV e cozinha podem ser cadastrados só com o nome: entram pelo PIN (sorteado ou escolhido).
  * Os outros papéis continuam com e-mail e senha.
  */
 const NewMember = z
@@ -43,7 +43,7 @@ const NewMember = z
     name: z.string().trim().min(2).max(80),
     password: password.optional(),
     role: z.enum(ROLES),
-    /** PIN escolhido; vazio sorteia um (só garçom e entregador). */
+    /** PIN escolhido; vazio sorteia um (só papéis com PIN). */
     pin: pin.optional(),
   })
   .refine((b) => isPinRole(b.role) || (b.email && b.password), {
@@ -51,7 +51,7 @@ const NewMember = z
   })
   .refine((b) => !b.email === !b.password, { message: 'informe e-mail e senha juntos' })
   .refine((b) => !b.pin || isPinRole(b.role), {
-    message: 'PIN só para garçom e entregador',
+    message: 'PIN só para garçom, entregador, caixa, PDV e cozinha',
   });
 const SetPin = z.object({ pin: pin.optional() });
 const UpdateMember = z
@@ -140,7 +140,7 @@ export class UsersController {
         data: { role: b.role, existingAccount: !r!.created, pinOnly },
         ip: req.ip,
       });
-      // Garçom e entregador já saem com PIN (o gerente vê uma vez e passa para a pessoa). Conta
+      // Papéis com PIN já saem com ele (o gerente vê uma vez e passa para a pessoa). Conta
       // que também entra em outro restaurante não ganha PIN: continua com o e-mail e a senha dela.
       const shared = isPinRole(b.role) && (await accountShared(tx, r!.user_id));
       if (shared && b.pin) throw new ConflictException(SHARED_ACCOUNT_PIN_MESSAGE);
@@ -293,7 +293,7 @@ export class UsersController {
       if (!m) throw new NotFoundException('Pessoa não encontrada na equipe');
       if (!isPinRole(m.role))
         throw new ConflictException(
-          'PIN só para garçom e entregador. Os outros papéis usam senha.',
+          'PIN só para garçom, entregador, caixa, PDV e cozinha. Gerente e administrador usam senha.',
         );
       const newPin = await assignPin(tx, t.id, id, b.pin);
       if (m.had) await this.revokeSessions(tx, id);

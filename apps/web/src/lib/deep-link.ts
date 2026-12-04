@@ -73,4 +73,10 @@ export function spotlight(found: HTMLElement) {
   el.addEventListener('animationend', () => el.classList.remove('cm-spotlight'), {
     once: true,
   });
+  // Campo: já fica pronto para digitar (0.326, "levar direto ao campo"), depois da rolagem.
+  if (
+    found.matches('input:not([type=checkbox]):not([type=radio]), textarea') &&
+    !found.hasAttribute('disabled')
+  )
+    setTimeout(() => found.focus({ preventScroll: true }), 450);
 }

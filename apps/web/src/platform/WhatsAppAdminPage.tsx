@@ -390,6 +390,7 @@ function Conversation({
       </div>
       <form className="wadm-compose" onSubmit={send}>
         <textarea
+          data-format="wa"
           ref={input}
           rows={1}
           value={text}
@@ -468,6 +469,7 @@ function NewChat({ onClose, onSent }: { onClose(): void; onSent(jid: string): vo
         <label className="wadm-new__text">
           <span>Mensagem</span>
           <textarea
+            data-format="wa"
             rows={4}
             maxLength={4000}
             value={text}

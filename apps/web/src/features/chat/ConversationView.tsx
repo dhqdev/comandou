@@ -32,6 +32,7 @@ import {
   useState,
 } from 'react';
 import { useToast } from '../../design-system';
+import { WaText } from './wa-text';
 import { mediaUrl } from '../../lib/media';
 import { useRealtimeEvents } from '../../lib/realtime';
 import { EmojiPanel, MediaViewer, SendButton, Ticks } from '../store-chat/ChatKit';
@@ -731,7 +732,7 @@ function Bubble({
           ) : (
             m.body && (
               <p className="scx-text">
-                {linkify(m.body)}
+                <WaText text={m.body} plain={(t, k) => <Fragment key={k}>{linkify(t)}</Fragment>} />
                 {!big && <span className="scx-meta-gap" aria-hidden />}
               </p>
             )
@@ -1036,6 +1037,7 @@ function Composer({
         <input ref={file} type="file" accept="image/*" hidden onChange={onFile} />
         <div className="scx-field">
           <textarea
+            data-format="wa"
             ref={area}
             rows={1}
             placeholder="Mensagem"

@@ -41,6 +41,7 @@ import {
 } from '../../design-system';
 import { CashMoves } from './CashCompact';
 import { CashReview } from './CashReview';
+import { FirstRegister } from './FirstRegister';
 import { useCan } from '../../app/auth';
 import { OrderDetailModal } from '../../features/orders/OrderDetailModal';
 import { dateTime, PAYMENT_METHOD_LABELS } from '../../features/ui/format';
@@ -244,13 +245,7 @@ export function CashPage() {
           <h1 className="page-title">Caixa</h1>
           <TourButton tour="caixa" />
         </div>
-        <Card>
-          <EmptyState
-            icon={<Wallet size={20} />}
-            title="Nenhum terminal de caixa"
-            description="Cadastre um terminal em Conta › Ajustes › Terminais de caixa (ex.: Caixa 1) e volte aqui para abrir o caixa."
-          />
-        </Card>
+        <FirstRegister onCreated={() => void loadRegisters()} />
       </>
     );
 

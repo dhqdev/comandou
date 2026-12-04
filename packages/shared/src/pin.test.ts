@@ -21,7 +21,9 @@ describe('PIN da equipe', () => {
     expect(isPinRole('waiter')).toBe(true);
     expect(isPinRole('driver')).toBe(true);
     expect(isPinRole('owner')).toBe(false);
-    expect(isPinRole('kitchen')).toBe(false);
+    expect(isPinRole('cashier')).toBe(true);
+    expect(isPinRole('kitchen')).toBe(true);
+    expect(isPinRole('manager')).toBe(false);
   });
   it('reconhece a conta criada só com PIN', () => {
     expect(isPinOnlyEmail('x1@pin.comandou.invalid')).toBe(true);

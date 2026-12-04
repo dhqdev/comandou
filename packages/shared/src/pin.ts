@@ -1,7 +1,17 @@
 import type { Role } from './roles';
 
-/** Papéis que entram com PIN de 6 números (garçom em /garcom, entregador em /entregas). */
-export const PIN_ROLES = ['waiter', 'driver'] as const satisfies readonly Role[];
+/**
+ * Papéis que entram com PIN de 6 números, cada um no seu app: garçom (/garcom), entregador
+ * (/entregas) e, desde a 0.326, caixa (/caixa), PDV de balcão (/pdv) e cozinha (/cozinha). Gerente
+ * e administrador entram sempre com e-mail e senha.
+ */
+export const PIN_ROLES = [
+  'waiter',
+  'driver',
+  'cashier',
+  'attendant',
+  'kitchen',
+] as const satisfies readonly Role[];
 export type PinRole = (typeof PIN_ROLES)[number];
 
 export const isPinRole = (role: string): role is PinRole =>

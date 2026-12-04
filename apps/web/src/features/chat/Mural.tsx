@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { WaText } from './wa-text';
 import { Bone, useToast } from '../../design-system';
 import { mediaUrl } from '../../lib/media';
 import { useRealtimeEvents } from '../../lib/realtime';
@@ -362,6 +363,7 @@ function Composer({
       <div className="tm-new__row">
         <Avatar name={myName} seed={me} size={42} />
         <textarea
+          data-format="wa"
           ref={area}
           rows={1}
           placeholder="O que a equipe precisa saber?"
@@ -534,7 +536,7 @@ function PostCard({
         )}
       </header>
       <p className="tm-post__text">
-        <Linked text={p.body} />
+        <WaText text={p.body} plain={(t, k) => <Linked key={k} text={t} />} />
       </p>
       {img && (
         <button
@@ -626,7 +628,7 @@ function PostCard({
                 <div className="tm-c__bubble">
                   <b>{c.authorName ?? 'Alguém'}</b>
                   <span>
-                    <Linked text={c.body} />
+                    <WaText text={c.body} plain={(t, k) => <Linked key={k} text={t} />} />
                   </span>
                 </div>
                 <small>
@@ -684,6 +686,7 @@ function CommentBox({
       <Avatar name={myName} seed={me} size={32} />
       <div className="tm-c__field">
         <textarea
+          data-format="wa"
           ref={inputRef}
           rows={1}
           placeholder="Escreva um comentário"

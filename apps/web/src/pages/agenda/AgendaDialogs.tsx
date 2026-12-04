@@ -195,7 +195,11 @@ export function TagsDialog({
             maxLength={40}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void add()}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              void add();
+            }}
           />
           <Swatches value={color} onChange={setColor} />
           <Button onClick={add} disabled={busy || !name.trim()}>
@@ -215,7 +219,10 @@ export function TagsDialog({
                     value={editing.name}
                     onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') void saveEdit();
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void saveEdit();
+                      }
                       if (e.key === 'Escape') {
                         e.stopPropagation();
                         setEditing(null);

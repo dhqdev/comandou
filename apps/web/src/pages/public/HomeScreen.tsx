@@ -907,7 +907,11 @@ export function HomeScreen() {
                   delete document.documentElement.dataset.sfTyping;
                 }}
                 enterKeyHint="search"
-                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }}
               />
               {search && (
                 <button type="button" aria-label="Limpar busca" onClick={() => setSearch('')}>

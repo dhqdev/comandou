@@ -1711,6 +1711,7 @@ export function ChatPane(props: ChatPaneProps) {
                 )}
                 <div className="scx-field">
                   <textarea
+                    data-format="wa"
                     ref={input}
                     rows={1}
                     value={text}

@@ -480,6 +480,7 @@ export function AiTab({ screen, onNavigate }: { screen: string; onNavigate?: () 
       <footer className="tc-composer">
         <div className="tc-composer__row">
           <textarea
+            data-format="wa"
             ref={area}
             className="tc-input"
             rows={1}

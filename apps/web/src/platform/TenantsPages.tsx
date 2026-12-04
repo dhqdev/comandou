@@ -905,8 +905,8 @@ function MemberSheet({
   const [mode, setMode] = useState<'idle' | 'password'>('idle');
   const [busy, setBusy] = useState(false);
   const active = m.status === 'active' && !m.disabledAt;
-  /** Garçom e entregador entram só com o PIN: não há senha para redefinir. */
-  const pinRole = isPinRole(m.role);
+  /** Papel com PIN e sem e-mail entra só com o PIN: não há senha para redefinir. */
+  const pinRole = isPinRole(m.role) && isPinOnlyEmail(m.email);
 
   async function call(path: string, json: object, ok: string) {
     setBusy(true);

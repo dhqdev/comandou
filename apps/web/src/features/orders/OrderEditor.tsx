@@ -279,7 +279,9 @@ export function OrderEditor({
                   onChange={(e) => setTyping((t) => ({ ...t, [i.id]: e.target.value }))}
                   onBlur={() => commitNotes(i)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.currentTarget.blur();
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    e.currentTarget.blur();
                   }}
                 />
                 {started && !kg && q > orig && (

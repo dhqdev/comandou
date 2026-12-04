@@ -2,6 +2,10 @@
 .su {
   --su-accent: var(--cm-brand-600);
   display: grid;
+  /* 0.326: coluna presa à largura da tela. Sem isto, o endereço longo do resumo (uma linha só)
+     alargava a grade e o "Tudo pronto" saía cortado para a direita no iPhone. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: clip;
   gap: 18px;
   max-width: 520px;
   margin-inline: auto;
@@ -9,7 +13,7 @@
 }
 .su-head {
   display: grid;
-  grid-template-columns: 44px 1fr auto;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(44px, auto);
   align-items: center;
   gap: 8px;
   min-height: 48px;
@@ -115,6 +119,7 @@
 
 /* Cada aba entra deslizando pelo lado para onde andou. */
 .su-stage {
+  min-width: 0;
   animation: su-in 420ms var(--cm-spring, cubic-bezier(0.2, 0.9, 0.2, 1)) both;
 }
 .su-stage[data-dir='-1'] {
@@ -135,6 +140,8 @@
 
 .su-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 12px;
   padding: 20px 16px;
   border-radius: 26px;
@@ -150,6 +157,8 @@
   text-align: center;
 }
 .su-intro h1 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   margin: 6px 0 0;
   font-size: 22px;
   line-height: 1.2;
@@ -464,6 +473,7 @@
 }
 .su-summary {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin: 0;
   padding: 0;

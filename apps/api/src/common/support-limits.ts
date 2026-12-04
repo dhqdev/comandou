@@ -11,7 +11,7 @@ export const SUPPORT_BLOCKED = 'support_blocked';
 export function assertNotSupport(u: { supportAdminName?: string | null }, what: string): void {
   if (u.supportAdminName)
     throw new ForbiddenException({
-      message: `No acesso de suporte não dá para ${what}. Peça ao administrador do restaurante.`,
+      message: `Pelo acesso de suporte do Comandou não dá para ${what}. Por segurança, isso fica com o dono do restaurante, entrando com a conta dele.`,
       code: SUPPORT_BLOCKED,
     });
 }

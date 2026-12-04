@@ -51,15 +51,20 @@ function rememberedEmail() {
 
 const WHO = {
   waiter: { place: 'Salão', title: 'Acesso do garçom', cta: 'Entrar no salão', pin: 'waiter' },
-  kitchen: { place: 'Cozinha', title: 'Acesso da cozinha', cta: 'Entrar na cozinha', pin: null },
+  kitchen: {
+    place: 'Cozinha',
+    title: 'Acesso da cozinha',
+    cta: 'Entrar na cozinha',
+    pin: 'kitchen',
+  },
   driver: {
     place: 'Entregas',
     title: 'Acesso do entregador',
     cta: 'Entrar nas entregas',
     pin: 'driver',
   },
-  attendant: { place: 'Balcão', title: 'Acesso do PDV', cta: 'Entrar no PDV', pin: null },
-  cashier: { place: 'Caixa', title: 'Acesso do caixa', cta: 'Entrar no caixa', pin: null },
+  attendant: { place: 'Balcão', title: 'Acesso do PDV', cta: 'Entrar no PDV', pin: 'attendant' },
+  cashier: { place: 'Caixa', title: 'Acesso do caixa', cta: 'Entrar no caixa', pin: 'cashier' },
 } as const;
 
 /**
@@ -81,7 +86,7 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [desk] = useState(deskFocus);
-  /** Garçom e entregador entram pelo PIN; o e-mail e senha fica como alternativa. */
+  /** Garçom, entregador, caixa, PDV e cozinha entram pelo PIN; o e-mail e senha fica como alternativa. */
   const [usePassword, setUsePassword] = useState(false);
   /** Redesenho de 30/11: quem já usou o aparelho aparece primeiro; tocar no nome pede o PIN. */
   const [people] = useState(pinPeople);

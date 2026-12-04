@@ -391,6 +391,7 @@ export function SettingsPage() {
     <Card searchId="secao-caixas" title="Terminais de caixa">
       <SimpleForm
         label="Nome do terminal"
+        searchId="caixa-novo"
         max={40}
         disabled={!canManage}
         onSave={(v) => call('/cash-registers', 'POST', { name: v }, 'Terminal criado')}
@@ -517,11 +518,14 @@ function ServiceFeeForm({ disabled }: { disabled?: boolean }) {
 
 function SimpleForm({
   label,
+  searchId,
   max,
   disabled,
   onSave,
 }: {
   label: string;
+  /** O campo que a busca (e o "Ver em Ajustes" do Caixa) abre piscando: `?foco=`. */
+  searchId?: string;
   max: number;
   disabled?: boolean;
   onSave(v: string): Promise<boolean>;
@@ -541,6 +545,7 @@ function SimpleForm({
         onChange={(e) => setV(e.target.value)}
         maxLength={max}
         disabled={disabled}
+        data-search-id={searchId}
       />
       <Button type="submit" icon={<Plus size={16} />} disabled={disabled || !v.trim()}>
         Adicionar

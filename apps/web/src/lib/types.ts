@@ -673,7 +673,7 @@ export interface Member {
   workingSince?: string | null;
   /** A mesma conta também entra em outro restaurante: só a pessoa troca a senha. */
   sharedAccount: boolean;
-  /** Garçom ou entregador com PIN para entrar. */
+  /** Papel com PIN (garçom, entregador, caixa, PDV, cozinha) com PIN para entrar. */
   hasPin?: boolean;
   /** 4 = PIN antigo (antes da 0.250), mais fácil de adivinhar: vale gerar um novo. */
   pinDigits?: 4 | 6 | null;

@@ -9,7 +9,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'ok', '0', 'del'] as 
 const OLD_LENGTH = 4;
 
 /**
- * Teclado de PIN (6 números) para o garçom e o entregador: bolinhas no topo e teclas grandes de
+ * Teclado de PIN (6 números) para quem entra com PIN (garçom, entregador, caixa, PDV, cozinha): bolinhas no topo e teclas grandes de
  * 64px. Envia sozinho no 6º número; o PIN antigo, de 4, vai pelo botão de confirmar (ou Enter).
  * No computador, as teclas numéricas e o Backspace também funcionam. Erro: as bolinhas balançam
  * e o PIN apaga para tentar de novo.

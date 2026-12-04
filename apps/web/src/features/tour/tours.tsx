@@ -113,7 +113,10 @@ export const WELCOME_STOPS: TourStop[] = [
       <>
         Toque em <b>Adicionar pessoa</b>.
       </>,
-      <>Informe nome, e-mail, uma senha inicial e o papel (Garçom, Cozinha, Caixa, Gerente).</>,
+      <>
+        Informe o nome e o papel. Garçom, entregador, caixa, PDV e cozinha entram só com o PIN (o
+        e-mail é opcional); gerente entra com e-mail e senha.
+      </>,
       <>
         No botão de link ao lado da pessoa, copie o link de acesso e mande junto com o PIN ou a
         senha: ele já abre o login certo. O botão de abrir mostra a tela dela para você.
@@ -136,11 +139,7 @@ export const WELCOME_STOPS: TourStop[] = [
         No fim: <b>Fechar caixa</b> e conte o que tem de cada forma.
       </>,
     ],
-    targets: [
-      { button: 'Abrir caixa' },
-      { button: 'Fechar caixa' },
-      { css: '.cm-empty', text: 'terminal' },
-    ],
+    targets: [{ button: 'Abrir caixa' }, { button: 'Fechar caixa' }, { css: '.cash-first' }],
   },
   {
     path: '/',
@@ -1005,7 +1004,8 @@ export const cashEnds: TourEnds = {
     targets: [{ css: '[data-tour-button]' }],
     text: (
       <>
-        Não tem terminal ainda? Crie em <b>Conta › Ajustes › Terminais de caixa</b>. {REVIEW}
+        Não tem terminal ainda? A própria tela do Caixa cria: digite o nome e toque em{' '}
+        <b>Criar caixa</b>. {REVIEW}
       </>
     ),
   },

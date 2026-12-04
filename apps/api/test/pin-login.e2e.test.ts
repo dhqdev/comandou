@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Client } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { PinRole } from '@comandou/shared';
 import { PIN_LOCK_THRESHOLD, pinHash } from '../src/auth/pin';
 import { createApp } from '../src/bootstrap';
 import { APP_URL, testEnv } from './env';
@@ -28,7 +29,7 @@ const cookieOf = (res: request.Response) =>
     .find((c) => c.startsWith('cm_sid='))
     ?.split(';')[0] ?? '';
 
-const pinLogin = (pin: string, appName: 'waiter' | 'driver', host = HOST_A, device?: string) => {
+const pinLogin = (pin: string, appName: PinRole, host = HOST_A, device?: string) => {
   const r = http.post('/api/v1/auth/pin').set('Host', host).set(CSRF);
   if (device) r.set('Cookie', device);
   return r.send({ pin, app: appName });
@@ -85,8 +86,8 @@ describe('PIN da equipe', () => {
     const couriers = await as(admin).get('/couriers');
     expect(couriers.body.find((c: { userId: string }) => c.userId === driver.id)).toBeTruthy();
 
-    // Outros papéis continuam pedindo e-mail e senha; PIN fraco ou repetido é recusado.
-    expect((await as(admin).post('/users', { name: 'Caixa', role: 'cashier' })).status).toBe(400);
+    // Gerente continua pedindo e-mail e senha; PIN fraco ou repetido é recusado.
+    expect((await as(admin).post('/users', { name: 'Gerente', role: 'manager' })).status).toBe(400);
     expect(
       (await as(admin).post('/users', { name: 'Xy', role: 'waiter', pin: '123456' })).status,
     ).toBe(409);
@@ -117,6 +118,32 @@ describe('PIN da equipe', () => {
     expect((await pinLogin('12a456', 'waiter')).status).toBe(400);
   });
 
+  it('caixa entra rápido: só nome e PIN, ou PIN com e-mail opcional (0.326)', async () => {
+    const c = await as(admin).post('/users', { name: 'Caixa Rápido', role: 'cashier' });
+    expect(c.status).toBe(201);
+    expect(c.body.pin).toMatch(/^[0-9]{6}$/);
+    const ok = await pinLogin(c.body.pin, 'cashier');
+    expect(ok.status).toBe(200);
+    expect(ok.body.user.role).toBe('cashier');
+    expect((await pinLogin(c.body.pin, 'waiter')).status).toBe(401);
+    // Com e-mail: entra pelo PIN no caixa e também com e-mail e senha.
+    const k = await as(admin).post('/users', {
+      name: 'Balcão Mail',
+      role: 'attendant',
+      email: 'balcao@pin-a.test',
+      password: 'senha-balcao-1',
+      pin: '507319',
+    });
+    expect(k.status).toBe(201);
+    expect((await pinLogin('507319', 'attendant')).status).toBe(200);
+    const byMail = await http
+      .post('/api/v1/auth/login')
+      .set('Host', HOST_A)
+      .set(CSRF)
+      .send({ email: 'balcao@pin-a.test', password: 'senha-balcao-1' });
+    expect(byMail.status).toBe(200);
+  });
+
   it('o PIN de um restaurante não entra no outro', async () => {
     expect((await pinLogin(driver.pin, 'driver', HOST_B)).status).toBe(401);
     // E o administrador do B não mexe no PIN de quem é do A.
@@ -135,10 +162,10 @@ describe('PIN da equipe', () => {
     waiter.pin = '582031';
   });
 
-  it('desativado não entra; virar caixa apaga o PIN', async () => {
+  it('desativado não entra; virar gerente apaga o PIN', async () => {
     await as(admin).patch(`/users/${waiter.id}`, { status: 'revoked' });
     expect((await pinLogin(waiter.pin, 'waiter')).status).toBe(401);
-    await as(admin).patch(`/users/${waiter.id}`, { status: 'active', role: 'cashier' });
+    await as(admin).patch(`/users/${waiter.id}`, { status: 'active', role: 'manager' });
     const list = await as(admin).get('/users');
     expect(list.body.find((m: { id: string }) => m.id === waiter.id).hasPin).toBe(false);
     expect((await as(admin).post(`/users/${waiter.id}/pin`, {})).status).toBe(409);

@@ -74,7 +74,7 @@ export function TeamPage() {
   const [ruleFor, setRuleFor] = useState<StaffPerson | null>(null);
   /** Quem vai ganhar senha nova (outra pessoa) ou 'self' (trocar a própria). */
   const [pwFor, setPwFor] = useState<Member | 'self' | null>(null);
-  /** Garçom ou entregador que vai ganhar PIN novo. */
+  /** Pessoa com papel de PIN que vai ganhar PIN novo. */
   const [pinFor, setPinFor] = useState<Member | null>(null);
   useLinkParam('acao', (a) => {
     if (a === 'pessoa') setAdding(true);
@@ -188,11 +188,21 @@ export function TeamPage() {
         <Button
           icon={<UserPlus size={18} />}
           data-search-id="botao-nova-pessoa"
+          disabled={!!me?.support}
           onClick={() => setAdding(true)}
         >
           Adicionar pessoa
         </Button>
       </div>
+      {me?.support && (
+        <Alert tone="info">
+          <div>
+            Você está no <b>acesso de suporte</b>. Pôr pessoas na equipe, criar PIN e trocar senhas
+            fica com o dono do restaurante, entrando com a conta dele. Aqui dá para ver a equipe e
+            ajudar com o resto.
+          </div>
+        </Alert>
+      )}
       {error && <Alert tone="danger">{error}</Alert>}
       {members && members.length > 0 && (
         <p className="team-summary">
@@ -325,7 +335,7 @@ const seenToday = (m: Member, now = new Date()) => {
 /**
  * Equipe no celular e no tablet (redesenho de 30/11): quem entrou hoje, os demais e os
  * desativados, uma pessoa por linha (bolinha da função, nome, papel · quando foi visto, o que tem
- * a receber à direita). Garçom ou entregador sem PIN ganha "Criar PIN" na própria linha.
+ * a receber à direita). Papel com PIN sem PIN ganha "Criar PIN" na própria linha.
  */
 function TeamRows({
   members,
@@ -436,19 +446,21 @@ function MemberCard({
   const active = m.status === 'active';
   const email = isPinOnlyEmail(m.email) ? null : m.email;
   const role = m.role as Role;
-  let change: { label: string; aria: string; run(): void } | null = null;
+  // Papel com PIN e e-mail de verdade (0.326: e-mail opcional) entra das duas formas.
+  const changes: { label: string; aria: string; run(): void }[] = [];
   if (pin && !self)
-    change = {
+    changes.push({
       label: m.hasPin ? 'Novo PIN' : 'Criar PIN',
       aria: `${m.hasPin ? 'Novo PIN' : 'Criar PIN'} para ${m.name}`,
       run: onPin,
-    };
-  else if (!pin && (self || email))
-    change = {
-      label: self ? 'Trocar senha' : 'Nova senha',
-      aria: self ? 'Trocar minha senha' : `Nova senha para ${m.name}`,
-      run: onPassword,
-    };
+    });
+  if (self || email)
+    if (!pin || email)
+      changes.push({
+        label: self ? 'Trocar senha' : 'Nova senha',
+        aria: self ? 'Trocar minha senha' : `Nova senha para ${m.name}`,
+        run: onPassword,
+      });
   return (
     <li
       className="team-mc"
@@ -501,17 +513,19 @@ function MemberCard({
                     : 'PIN criado'
                   : 'Sem PIN'
                 : 'Senha'}
+              {pin && email ? ' · ou senha' : ''}
             </span>
-            {change && (
+            {changes.map((c) => (
               <button
+                key={c.label}
                 type="button"
                 className="link-btn"
-                onClick={change.run}
-                aria-label={change.aria}
+                onClick={c.run}
+                aria-label={c.aria}
               >
-                {change.label}
+                {c.label}
               </button>
-            )}
+            ))}
           </dd>
         </div>
         <div>
@@ -616,8 +630,12 @@ function AddMemberModal({
   /** PIN criado: mostrado uma vez antes de fechar. */
   const [created, setCreated] = useState<{ name: string; pin: string } | null>(null);
   const pinRole = isPinRole(role);
-  /** Garçom e entregador entram só com o PIN: sem e-mail nem senha. */
-  const needsEmail = !pinRole;
+  /**
+   * Garçom, entregador, caixa, PDV e cozinha entram só com o PIN (0.326: e-mail opcional). Gerente
+   * e administrador sempre com e-mail e senha.
+   */
+  const [withEmail, setWithEmail] = useState(false);
+  const needsEmail = !pinRole || withEmail;
   const valid =
     name.trim().length >= 2 &&
     (!needsEmail || (/\S+@\S+\.\S+/.test(email) && password.length >= 8)) &&
@@ -628,6 +646,7 @@ function AddMemberModal({
     setEmail('');
     setPassword('');
     setPin('');
+    setWithEmail(false);
     setError(null);
   }
 
@@ -683,6 +702,7 @@ function AddMemberModal({
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={80}
+          autoFocus
         />
         <SelectField label="Papel" value={role} onChange={(e) => setRole(e.target.value as Role)}>
           {ROLES.map((r) => (
@@ -692,10 +712,20 @@ function AddMemberModal({
           ))}
         </SelectField>
         {pinRole && <PinField value={pin} onChange={setPin} />}
+        {pinRole && (
+          <button
+            type="button"
+            className="team-add__more"
+            aria-expanded={withEmail}
+            onClick={() => setWithEmail((v) => !v)}
+          >
+            {withEmail ? 'Sem e-mail (só PIN)' : '+ E-mail e senha (opcional)'}
+          </button>
+        )}
         {needsEmail && (
           <>
             <TextField
-              label="E-mail"
+              label={pinRole ? 'E-mail (opcional)' : 'E-mail'}
               type="email"
               autoComplete="off"
               value={email}
@@ -712,7 +742,12 @@ function AddMemberModal({
           </>
         )}
         <p className="cm-hint cm-form__block">
-          {ROLE_HINTS[role]} {pinRole ? 'Entra só com o PIN.' : 'Entra com e-mail e senha.'}
+          {ROLE_HINTS[role]}{' '}
+          {!pinRole
+            ? 'Entra com e-mail e senha.'
+            : withEmail
+              ? 'Entra com o PIN no aparelho do restaurante ou com e-mail e senha.'
+              : 'Entra só com o PIN: sem e-mail, pronto em segundos.'}
         </p>
       </Modal>
       <Modal
