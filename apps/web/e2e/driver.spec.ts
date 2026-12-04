@@ -45,6 +45,10 @@ async function openRuns(page: Page) {
 
 async function signIn(page: Page, path: string, email: string, password: string, cta: string) {
   await page.goto(path);
+  // Apps com PIN (cozinha, caixa, PDV desde a 0.326) abrem no teclado: troca para e-mail.
+  const byEmail = page.getByRole('button', { name: 'Entrar com e-mail' });
+  await byEmail.or(emailField(page)).first().waitFor();
+  if (await byEmail.isVisible()) await byEmail.click();
   await emailField(page).fill(email);
   await passwordField(page).fill(password);
   await page.getByRole('button', { name: cta }).click();

@@ -67,9 +67,15 @@ test('retaguarda: equipe, estoque, entrega com rastreio, financeiro e impressão
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nome').fill(`Balcão ${tag}`);
   await dialog.getByLabel('Papel').selectOption('attendant');
+  // PDV entra com PIN (0.326); e-mail e senha são opcionais, atrás do botão.
+  await dialog.getByRole('button', { name: '+ E-mail e senha (opcional)' }).click();
   await dialog.getByLabel('E-mail').fill(`balcao-${tag}@demo.local`);
   await dialog.getByLabel('Senha inicial').fill('senha-do-balcao-1');
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
+  // Com e-mail, o PDV também ganha um PIN (entra das duas formas).
+  dialog = page.getByRole('dialog', { name: 'Pessoa adicionada' });
+  await expect(dialog.getByTestId('staff-pin')).toHaveText(/^\s*[0-9]{6}\s*$/);
+  await dialog.getByRole('button', { name: 'Pronto' }).click();
   const desk = await teamMember(page, `Balcão ${tag}`);
   await desk.getByRole('button', { name: `Nova senha para Balcão ${tag}` }).click();
   dialog = page.getByRole('dialog', { name: 'Nova senha' });
