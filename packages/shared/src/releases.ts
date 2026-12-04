@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.327.0',
+    date: '2026-12-04',
+    title: 'Garçom com o cardápio em quadrados',
+    summary:
+      'No app do garçom, os produtos viraram quadrados com foto grande, nome e preço, separados por seção, no celular, no iPad e no notebook. O item que já está no pedido fica marcado, com o número na foto e o − e + no pé do quadrado.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'App do garçom › lançar pedido: cada produto é um quadrado com a foto, o nome e o preço bem à vista (2 colunas no celular, 4 no iPad, mais no notebook), em vez da lista. Cada seção tem o título com quantos itens tem.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'App do garçom: o produto que já está no pedido fica com a borda laranja e o número em cima da foto, e o − e + ocupam o pé do quadrado, grandes para o dedo. Esgotado aparece na foto.',
+      },
+    ],
+  },
+  {
     version: '0.326.2',
     date: '2026-12-04',
     title: 'Cardápio sem travar no iPad',

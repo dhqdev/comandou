@@ -409,70 +409,92 @@ export function WaiterOrder() {
           ) : (
             shown.map((c) => (
               <section key={c.id} id={`wt-cat-${c.id}`} data-cat={c.id} className="wt-cat-sec">
-                <h2 className="wt-cat-sec__title">{c.name}</h2>
-                {c.products.map((p) => {
-                  const n = inCart(p.id);
-                  return (
-                    <div key={p.id} className="wt-product" data-sold-out={p.soldOut || undefined}>
-                      <button
-                        type="button"
-                        className="wt-product__main"
-                        disabled={p.soldOut}
-                        onClick={() => choose(p)}
-                        aria-label={`Adicionar ${p.name}`}
+                <h2 className="wt-cat-sec__title">
+                  {c.name}
+                  <span>{c.products.length}</span>
+                </h2>
+                {/* Quadrados com foto (0.327, David: "quadrados que simbolizem os itens, não
+                    estilo de lista"): bem visíveis para o garçom achar o item de relance. */}
+                <div className="wt-grid">
+                  {c.products.map((p) => {
+                    const n = inCart(p.id);
+                    return (
+                      <div
+                        key={p.id}
+                        className="wt-product"
+                        data-sold-out={p.soldOut || undefined}
+                        data-in={n > 0 || undefined}
                       >
-                        {p.imageId ? (
-                          <img
-                            className="wt-product__img"
-                            src={mediaUrl(p.imageId, 640)!}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        ) : (
-                          <span className="wt-product__img wt-product__img--empty" aria-hidden>
-                            {p.name.slice(0, 1)}
+                        <button
+                          type="button"
+                          className="wt-product__main"
+                          disabled={p.soldOut}
+                          onClick={() => choose(p)}
+                          aria-label={`Adicionar ${p.name}`}
+                          title={p.description || undefined}
+                        >
+                          <span className="wt-product__photo">
+                            {p.imageId ? (
+                              <img
+                                className="wt-product__img"
+                                src={mediaUrl(p.imageId, 640)!}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                              />
+                            ) : (
+                              <span className="wt-product__img wt-product__img--empty" aria-hidden>
+                                {p.name.slice(0, 1)}
+                              </span>
+                            )}
+                            {n > 0 && (
+                              <span className="wt-product__count" aria-hidden>
+                                {n}
+                              </span>
+                            )}
+                            {p.soldOut && (
+                              <span className="wt-product__out">
+                                {p.stockOut ? 'Sem estoque' : 'Esgotado'}
+                              </span>
+                            )}
+                          </span>
+                          <span className="wt-product__text">
+                            <strong>{p.name}</strong>
+                            <span className="wt-product__meta">
+                              <span className="wt-product__price">
+                                {`${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`}
+                              </span>
+                              {p.soldByWeight ? (
+                                <em>por peso</em>
+                              ) : (
+                                p.optionGroups.length > 0 && <em>opções</em>
+                              )}
+                            </span>
+                          </span>
+                        </button>
+                        {n > 0 && (
+                          <span className="wt-stepper" aria-label={`${n} no pedido`}>
+                            <button
+                              type="button"
+                              aria-label={`Tirar um ${p.name}`}
+                              onClick={() => decProduct(p.id)}
+                            >
+                              {n > 1 ? <Minus size={18} /> : <Trash2 size={18} />}
+                            </button>
+                            <span>{n}</span>
+                            <button
+                              type="button"
+                              aria-label={`Mais um ${p.name}`}
+                              onClick={() => more(p)}
+                            >
+                              <Plus size={18} />
+                            </button>
                           </span>
                         )}
-                        <span className="wt-product__text">
-                          <strong>{p.name}</strong>
-                          {p.description && <span>{p.description}</span>}
-                          {p.soldByWeight ? (
-                            <em>por peso</em>
-                          ) : (
-                            p.optionGroups.length > 0 && <em>com opções</em>
-                          )}
-                        </span>
-                        <span className="wt-product__price">
-                          {p.soldOut ? (
-                            <Badge tone="danger">{p.stockOut ? 'Sem estoque' : 'Esgotado'}</Badge>
-                          ) : (
-                            `${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`
-                          )}
-                        </span>
-                      </button>
-                      {n > 0 && (
-                        <span className="wt-stepper" aria-label={`${n} no pedido`}>
-                          <button
-                            type="button"
-                            aria-label={`Tirar um ${p.name}`}
-                            onClick={() => decProduct(p.id)}
-                          >
-                            {n > 1 ? <Minus size={16} /> : <Trash2 size={16} />}
-                          </button>
-                          <span>{n}</span>
-                          <button
-                            type="button"
-                            aria-label={`Mais um ${p.name}`}
-                            onClick={() => more(p)}
-                          >
-                            <Plus size={16} />
-                          </button>
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
+                      </div>
+                    );
+                  })}
+                </div>
               </section>
             ))
           )}
