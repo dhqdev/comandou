@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.326.2',
+    date: '2026-12-04',
+    title: 'Cardápio sem travar no iPad',
+    summary:
+      'Abrir um item e colocar na sacola não trava nem pisca mais no iPad, e a troca de tela espera as fotos à vista para não mostrar quadros vazios.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Cardápio no iPad (e no celular): abrir um item e colocar na sacola parava a tela por até um segundo e piscava. A tela do item já tinha a própria animação (a foto sai do cartão, volta ou voa para a sacola), e o deslizar da tela inteira rodava por cima. Agora só a animação do item roda.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cardápio: na troca de tela, as fotos que aparecem já chegam prontas (espera curta, de no máximo um quarto de segundo), sem os quadros vazios que pipocavam no fim.',
+      },
+    ],
+  },
+  {
     version: '0.326.1',
     date: '2026-12-04',
     title: 'Nova venda e Super Admin redondos no iPad',

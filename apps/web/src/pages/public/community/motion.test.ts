@@ -26,6 +26,10 @@ describe('telas do cardápio deslizando (0.320)', () => {
     expect(storeMotionFor(ch('PUSH', '/pedir', '/pedir/assistir/abc'), TABS)).toBeNull();
     expect(storeMotionFor(ch('PUSH', '/pedir/sacola', '/pedir/sacola'), TABS)).toBeNull();
   });
+  it('tela do item fica com a própria animação (0.326.2)', () => {
+    expect(storeMotionFor(ch('PUSH', '/pedir/cardapio', '/pedir/produto/abc'), TABS)).toBeNull();
+    expect(storeMotionFor(ch('POP', '/pedir/produto/abc', '/pedir/cardapio'), TABS)).toBeNull();
+  });
 });
 
 describe('troca de tela sem quebrar no iPhone (0.322)', () => {

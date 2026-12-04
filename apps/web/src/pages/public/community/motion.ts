@@ -207,23 +207,34 @@ if (typeof window !== 'undefined') {
 }
 
 const STORE = '/pedir';
+const PRODUCT = '/pedir/produto/';
 const trim = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p);
 
 /**
  * Tela nova ainda baixando (esqueleto na tela): espera um pouco por ela, para a foto da tela
  * nova já sair pronta. Com timers (o Safari pode parar os quadros durante a transição).
  */
-function settle(path: string, maxMs = 650) {
+function settle(path: string, maxMs = 280) {
   return new Promise<void>((resolve) => {
     const start = Date.now();
     const ready = () => {
       const screen = document.querySelector<HTMLElement>('.screen[data-path]');
-      return (
-        !!screen &&
-        screen.dataset.path === path &&
-        !screen.querySelector('[data-screen-loading]') &&
-        screen.childElementCount > 0
-      );
+      if (
+        !screen ||
+        screen.dataset.path !== path ||
+        screen.querySelector('[data-screen-loading]') ||
+        screen.childElementCount === 0
+      )
+        return false;
+      // Fotos à vista já baixadas (0.326.2): sem isso a foto da tela nova saía com os quadros
+      // vazios e as fotos "pipocavam" no fim, o que no iPad parecia a tela piscando.
+      const h = window.innerHeight;
+      for (const img of screen.querySelectorAll('img')) {
+        if (img.complete) continue;
+        const r = img.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < h && r.width > 0) return false;
+      }
+      return true;
     };
     const tick = () => {
       if (ready() || Date.now() - start > maxMs) resolve();
@@ -250,6 +261,10 @@ export function storeMotionFor(
   if (change.action === 'REPLACE' || from === to) return null;
   if (!from.startsWith(STORE) || !to.startsWith(STORE)) return null;
   if (from.startsWith('/pedir/assistir') || to.startsWith('/pedir/assistir')) return null;
+  // Tela do item (0.326.2, David: "no iPad trava quando seleciono um item e jogo ele"): ela tem a
+  // própria animação (a foto sai do cartão e volta, ou voa para a sacola). O deslizar da tela
+  // inteira por cima congelava a tela até a trava de 1,2 s e piscava a folha já apagada.
+  if (from.startsWith(PRODUCT) || to.startsWith(PRODUCT)) return null;
   const order = tabs.map(trim);
   const a = order.indexOf(from);
   const b = order.indexOf(to);
