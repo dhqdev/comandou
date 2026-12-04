@@ -977,72 +977,43 @@
   color: var(--cm-text-muted);
   overflow-wrap: anywhere;
 }
-/* Complementos do item (0.322): o que vai a mais (+, com o valor), o que sai (−, em vermelho
-   suave) e as escolhas, em etiquetas pequenas; a observação embaixo, num fundo âmbar leve para a
-   cozinha e o caixa não passarem por cima. */
+/* Complementos do item em tópicos (0.322.1): escolhas, + acréscimo com o valor, − retirada e a
+   observação, uma linha cada, no cinza do texto de apoio. Sem fundo e sem cor. */
 .od-extras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 4px 0 0;
+  display: grid;
+  gap: 1px;
+  margin: 3px 0 0;
   padding: 0;
   list-style: none;
-}
-.od-extra {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  padding: 2px 8px;
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-full);
-  background: var(--cm-surface-sunken);
   font-size: var(--cm-text-xs);
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--cm-text-muted);
-  overflow-wrap: anywhere;
-}
-.od-extra > svg {
-  flex: none;
-}
-.od-extra[data-kind='add'] {
-  border-color: color-mix(in oklab, var(--cm-success) 30%, var(--cm-border));
-  background: color-mix(in oklab, var(--cm-success) 9%, var(--cm-surface));
-  color: var(--cm-text);
-}
-.od-extra[data-kind='add'] > svg {
-  color: var(--cm-success);
-}
-.od-extra[data-kind='remove'] {
-  border-color: color-mix(in oklab, var(--cm-danger) 30%, var(--cm-border));
-  background: color-mix(in oklab, var(--cm-danger) 8%, var(--cm-surface));
-  color: var(--cm-text);
-}
-.od-extra[data-kind='remove'] > svg {
-  color: var(--cm-danger);
-}
-.od-extra__price {
-  font-weight: 500;
+  line-height: 1.45;
   color: var(--cm-text-muted);
 }
-.od-item__note {
+.od-extras > li {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   gap: 6px;
-  margin: 6px 0 0;
-  padding: 6px 8px;
-  border-radius: var(--cm-radius-sm);
-  background: color-mix(in oklab, var(--cm-warning) 11%, var(--cm-surface));
-  font-size: var(--cm-text-xs);
-  line-height: 1.4;
-  color: var(--cm-text);
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.od-item__note > svg {
+.od-extras__mark {
   flex: none;
-  margin-top: 2px;
-  color: var(--cm-warning);
+  width: 10px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--cm-text-subtle);
+}
+.od-extras > li[data-kind='add'],
+.od-extras > li[data-kind='remove'],
+.od-extras > li[data-kind='note'] {
+  color: var(--cm-text);
+}
+.od-extras__price {
+  flex: none;
+  color: var(--cm-text-muted);
+}
+.od-extras > li[data-kind='note'] b {
+  font-weight: 650;
 }
 .od-item__bottom {
   display: flex;

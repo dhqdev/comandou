@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.322.1',
+    date: '2026-12-04',
+    title: 'Complementos do item em tópicos',
+    summary:
+      'Nos itens do pedido, as escolhas, o que foi acrescentado, o que foi retirado e a observação viraram uma lista em tópicos, sem cor, mais limpa de ler.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Itens do pedido: no lugar das etiquetas coloridas, uma lista simples embaixo do nome. As escolhas ficam numa linha só ("Simples · Ao ponto"), o que vai a mais começa com "+" (com o valor ao lado), o que sai começa com "−" e a observação vem por último.',
+      },
+    ],
+  },
+  {
     version: '0.322.0',
     date: '2026-12-04',
     title: 'Histórico e impressões no pedido, observação no item e cardápio sem andar para o lado',

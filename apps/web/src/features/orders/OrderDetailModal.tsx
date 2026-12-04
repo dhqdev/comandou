@@ -24,11 +24,9 @@ import {
   PackageCheck,
   RotateCcw,
   Pencil,
-  Plus,
   CreditCard,
   MapPin,
   MessageSquare,
-  Minus,
   NotebookPen,
   Phone,
   Printer,
@@ -1791,37 +1789,47 @@ function AppOrderNote({ app, order }: { app: AppOrderInfo; order: Order }) {
 }
 
 /**
- * O que o item leva a mais (com o valor), o que tira e o que foi escolhido, e a observação em
- * destaque (0.322). Vale para o pedido do salão, do cardápio e dos aplicativos.
+ * Complementos do item em tópicos (0.322.1, pedido do David: "muito colorido, por tópicos fica
+ * mais minimalista"): as escolhas numa linha, depois uma linha por acréscimo (+ e o valor), uma por
+ * retirada (−) e a observação. Texto pequeno e cinza, sem fundo nem cor.
  */
 function ItemExtras({ item }: { item: OrderItem }) {
   const { extras, note } = itemExtras(item);
   if (!extras.length && !note) return null;
+  const picks = extras.filter((e) => e.kind === 'pick');
+  const changes = extras.filter((e) => e.kind !== 'pick');
   return (
-    <>
-      {extras.length > 0 && (
-        <ul className="od-extras" aria-label={`Complementos de ${item.name}`}>
-          {extras.map((e) => (
-            <li key={e.key} className="od-extra" data-kind={e.kind}>
-              {e.kind === 'add' ? (
-                <Plus size={12} strokeWidth={2.6} aria-hidden />
-              ) : e.kind === 'remove' ? (
-                <Minus size={12} strokeWidth={2.6} aria-hidden />
-              ) : null}
-              <span>{e.label}</span>
-              {e.price && <span className="od-extra__price cm-num">{brl(e.price)}</span>}
-            </li>
-          ))}
-        </ul>
+    <ul className="od-extras" aria-label={`Detalhes de ${item.name}`}>
+      {picks.length > 0 && (
+        <li data-kind="pick">
+          <span className="od-extras__mark" aria-hidden>
+            •
+          </span>
+          <span>{picks.map((e) => e.label).join(' · ')}</span>
+        </li>
       )}
+      {changes.map((e) => (
+        <li key={e.key} data-kind={e.kind}>
+          <span className="od-extras__mark" aria-hidden>
+            {e.kind === 'add' ? '+' : '−'}
+          </span>
+          <span>
+            <span className="cm-sr-only">{e.kind === 'add' ? 'Acrescentado: ' : 'Retirado: '}</span>
+            {e.label}
+          </span>
+          {e.price && <span className="od-extras__price cm-num">{brl(e.price)}</span>}
+        </li>
+      ))}
       {note && (
-        <p className="od-item__note">
-          <MessageSquare size={13} aria-hidden />
+        <li data-kind="note">
+          <span className="od-extras__mark" aria-hidden>
+            •
+          </span>
           <span>
             <b>Obs.:</b> {note}
           </span>
-        </p>
+        </li>
       )}
-    </>
+    </ul>
   );
 }
