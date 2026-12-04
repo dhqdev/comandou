@@ -3,8 +3,8 @@ import { emailField, expectNoHorizontalScroll, passwordField } from './nav';
 
 /**
  * Site público (domínio base): a página abre com a barra de criar no meio do topo, o que a pessoa
- * escreve ali segue para a conversa de criar (0.282, página /criar), que monta o cardápio com a
- * prévia de verdade ao lado, pergunta cada coisa e cria o restaurante de teste, mostrando o
+ * escreve ali segue para a conversa de criar (0.282, página /criar), que monta o cardápio para
+ * conferir dentro da própria conversa, pergunta cada coisa e cria o restaurante de teste, mostrando o
  * endereço, o login e a senha.
  */
 test('site: descreve os itens e cria o restaurante de teste', async ({ page, baseURL }, info) => {
@@ -33,22 +33,14 @@ test('site: descreve os itens e cria o restaurante de teste', async ({ page, bas
   await page.getByLabel('Nome do restaurante').fill(`Pastelaria E2E ${id}`);
   await page.getByLabel('Nome do restaurante').press('Enter');
 
-  // O cardápio para conferir na conversa, e o cardápio de verdade na prévia.
+  // O cardápio para conferir fica dentro da conversa (sem a prévia da loja ao lado desde a 0.324).
   await expect(page.locator('.stc-menu')).toContainText('2 itens');
   await expect(page.getByLabel('Preço de Caldo de cana')).toHaveValue('8,50');
-  if (info.project.name === 'mobile')
-    await page.getByRole('button', { name: /Ver minha loja/ }).click();
-  const preview = page.frameLocator('.stc-phone__screen').first();
-  await expect(preview.getByText('Pastel de carne')).toBeVisible({ timeout: 15_000 });
-  await expect(preview.getByText('R$ 8,50')).toBeVisible();
-  // Mudou o preço na conversa: a prévia acompanha.
-  if (info.project.name === 'mobile') await page.getByLabel('Fechar a prévia').click();
+  await expect(page.locator('.stc-phone, .stc-side')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Ver minha loja/ })).toHaveCount(0);
   await page.getByLabel('Preço de Pastel de carne').fill('13,50');
-  if (info.project.name === 'mobile')
-    await page.getByRole('button', { name: /Ver minha loja/ }).click();
-  await expect(preview.getByText('R$ 13,50')).toBeVisible();
+  await expect(page.getByLabel('Preço de Pastel de carne')).toHaveValue('13,50');
   await page.screenshot({ path: `test-results/screens/${info.project.name}-site-conversa.png` });
-  if (info.project.name === 'mobile') await page.getByLabel('Fechar a prévia').click();
   await expectNoHorizontalScroll(page, ['/criar']);
 
   await page.getByRole('button', { name: 'Está certo, continuar' }).click();

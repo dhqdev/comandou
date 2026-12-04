@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.324.1',
+    date: '2026-12-04',
+    title: 'Criar restaurante funciona mesmo com a IA fora do ar',
+    summary:
+      'Na janela de criar o restaurante, se a IA não responder, os itens escritos com o preço (um por linha) entram no cardápio assim mesmo.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Criar restaurante (/criar): com a IA fora do ar, a conversa dizia "ainda não tenho o seu cardápio" mesmo com os itens escritos. Agora o que foi escrito com o preço (ex.: "Pastel de carne 12") entra no cardápio para conferir, e o resto segue normal.',
+      },
+    ],
+  },
+  {
     version: '0.324.0',
     date: '2026-12-04',
     title: 'Criar restaurante com estoque e ficha técnica, e trocar o endereço no Super Admin',

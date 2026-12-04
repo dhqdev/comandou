@@ -482,6 +482,29 @@ export function CreatePage() {
     }
   };
 
+  /** Itens escritos com o preço (um por linha) direto no cardápio, sem IA. Devolve quantos. */
+  const addTyped = (t: string) => {
+    const typed = parseItems(t, 200).filter((i) => i.price);
+    if (!typed.length) return 0;
+    touched.current.menu = true;
+    setCats((cur) =>
+      mergeCats(cur, [
+        {
+          key: newKey('c'),
+          name: 'Cardápio',
+          items: typed.map((i) => ({
+            key: newKey('i'),
+            name: i.name,
+            description: '',
+            price: i.price ?? '',
+            imageUrl: null,
+          })),
+        },
+      ]),
+    );
+    return typed.length;
+  };
+
   /** Manda o texto e os arquivos para a IA, um de cada vez, e soma no rascunho. */
   const send = async (t: string, list: File[]): Promise<Composed | null> => {
     let claim = result?.claim ?? draftClaim.current ?? undefined;
@@ -517,7 +540,8 @@ export function CreatePage() {
         claim = last.claim;
         fill(last);
       } catch (e) {
-        failed = (e as Error).message;
+        // A IA caiu: o que foi escrito com o preço (um por linha) entra assim mesmo, sem IA.
+        if (!addTyped(t)) failed = (e as Error).message;
       }
     }
     setReading(null);
@@ -537,31 +561,13 @@ export function CreatePage() {
     setError(null);
     if (!config?.ai) {
       // Sem IA no site: os itens escritos com o preço (um por linha) entram no cardápio.
-      const typed = parseItems(t, 200).filter((i) => i.price);
-      if (typed.length) {
-        touched.current.menu = true;
-        setCats((cur) =>
-          mergeCats(cur, [
-            {
-              key: newKey('c'),
-              name: 'Cardápio',
-              items: typed.map((i) => ({
-                key: newKey('i'),
-                name: i.name,
-                description: '',
-                price: i.price ?? '',
-                imageUrl: null,
-              })),
-            },
-          ]),
-        );
-      }
+      const typed = addTyped(t);
       if (back === 'menu')
         return say(
-          typed.length
-            ? [`Anotei ${typed.length} ${typed.length === 1 ? 'item' : 'itens'}. Confira:`]
+          typed
+            ? [`Anotei ${typed} ${typed === 1 ? 'item' : 'itens'}. Confira:`]
             : ['Não achei itens com preço. Escreva um por linha, assim: X-Burger 28,90'],
-          typed.length ? 'menu' : 'more',
+          typed ? 'menu' : 'more',
         );
       return askName(null);
     }
