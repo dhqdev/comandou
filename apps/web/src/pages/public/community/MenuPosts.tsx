@@ -90,7 +90,7 @@ function useAdd() {
       navigate(`/pedir/produto/${p.id}`);
       return;
     }
-    tap();
+    tap('add');
     addToCart(
       {
         key: `${p.id}::`,
@@ -407,7 +407,7 @@ export function StoreProfileScreen() {
                 aria-pressed={cat === s.id}
                 style={{ '--i': Math.min(i, 8) } as CSSProperties}
                 onClick={() => {
-                  tap();
+                  tap('select');
                   setCat((c) => (c === s.id ? null : s.id));
                 }}
                 onDoubleClick={() => {

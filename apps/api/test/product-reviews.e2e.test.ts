@@ -185,6 +185,8 @@ describe('avaliações do item', () => {
       (await pub(http.get(`/api/v1/store/products/${product}/reviews`), bia).expect(200)).body;
     await send(bia, {}).expect(400);
     await send(bia, { comment: '   ' }).expect(400);
+    // Palavrão nunca sai, nem com a loja sem lista própria (0.319).
+    await send(bia, { comment: 'que p0rra é essa' }).expect(400);
     const a = (await send(bia, { comment: 'Oi' }).expect(201)).body;
     expect(a).toMatchObject({ rating: null, comment: 'Oi', mine: true });
     const b = (await send(bia, { comment: 'De novo' }).expect(201)).body;

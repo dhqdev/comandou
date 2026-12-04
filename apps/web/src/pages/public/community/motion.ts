@@ -1,3 +1,4 @@
+import { haptic, type HapticKind } from '../../../lib/haptics';
 import { flushSync } from 'react-dom';
 import type { NavigateFunction, NavigateOptions, To } from 'react-router';
 
@@ -182,11 +183,7 @@ export function back(navigate: NavigateFunction, fallback: string) {
 /** Nome da foto de um post na transição (a mesma no cartão e no post aberto). */
 export const mediaName = (postId: string) => `cy-media-${postId.replace(/[^a-z0-9]/gi, '')}`;
 
-/** Vibração curta no toque (curtir, seguir), onde o aparelho deixa. */
-export function tap(ms = 8) {
-  try {
-    navigator.vibrate?.(ms);
-  } catch {
-    /* sem vibração */
-  }
+/** Vibração no toque (curtir, seguir, enviar), no Android e no iPhone (lib/haptics.ts). */
+export function tap(kind: HapticKind = 'like') {
+  haptic(kind);
 }

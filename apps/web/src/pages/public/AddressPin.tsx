@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import type { DeliveryQuote, PinnedQuote } from './store';
+import { haptic } from '../../lib/haptics';
 
 const pinIcon = L.divIcon({
   className: 'addr-pin',
@@ -366,7 +367,7 @@ export default function AddressPin({
               <button
                 type="button"
                 onClick={() => {
-                  navigator.vibrate?.(6);
+                  haptic('select');
                   setLocked(false);
                   // Na rua do endereço (ou onde está), sem valer até o cliente marcar a casa.
                   if (away.target) setPoint(away.target);
@@ -398,7 +399,7 @@ export default function AddressPin({
             type="button"
             className="addr-map__unlock"
             onClick={() => {
-              navigator.vibrate?.(6);
+              haptic('select');
               setLocked(false);
             }}
           >

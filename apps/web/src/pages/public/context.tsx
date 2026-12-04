@@ -32,6 +32,7 @@ import {
   type TablePresence,
   useStored,
 } from './store';
+import { haptic } from '../../lib/haptics';
 
 export interface StoreCtx {
   menu: PublicMenu;
@@ -316,7 +317,7 @@ export function StoreProvider({
         quantity: line.quantity,
         value: lineTotal(line) / 100,
       });
-      navigator.vibrate?.(12);
+      haptic('add');
     },
     [setCart],
   );
@@ -338,7 +339,7 @@ export function StoreProvider({
     bump,
     favs,
     toggleFav: (id) => {
-      navigator.vibrate?.(8);
+      haptic('like');
       if (!favs.includes(id)) track('favorite', { productId: id });
       setFavs((f) => (f.includes(id) ? f.filter((x) => x !== id) : [id, ...f]));
     },

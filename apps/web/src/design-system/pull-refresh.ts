@@ -18,6 +18,7 @@
  * Vale para qualquer tela que role (painel, cardápio digital, garçom, entregador). Fica de fora
  * quem começa o toque numa janela, num mapa, num campo de texto ou em [data-no-pull].
  */
+import { haptic } from '../lib/haptics';
 
 /** Quanto puxar (já com a resistência) para valer como "recarregar". */
 export const PULL_TRIGGER = 70;
@@ -324,7 +325,7 @@ export function installPullToRefresh(opts: Options = {}): () => void {
       // Passou do ponto: um toque leve no celular (Android), uma vez por puxada.
       if (armed && !wasArmed && !buzzed) {
         buzzed = true;
-        navigator.vibrate?.(8);
+        haptic('heavy');
       }
       move(movers, offset * 0.6);
       if (indicator) {

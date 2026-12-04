@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Modal } from '../../design-system';
 import './qr-scanner.css';
+import { haptic } from '../../lib/haptics';
 
 interface Detector {
   detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
@@ -113,7 +114,7 @@ export function QrScanner({
             }
             if (text) {
               stopped = true;
-              navigator.vibrate?.(60);
+              haptic('success');
               done.current(text);
               return;
             }

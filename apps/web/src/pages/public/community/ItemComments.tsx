@@ -1,4 +1,4 @@
-import { compactCount } from '@comandou/shared';
+import { compactCount, OFFENSIVE_MESSAGE, offensiveWordIn } from '@comandou/shared';
 import { ArrowUp, BadgeCheck, Heart, Star } from 'lucide-react';
 import {
   type CSSProperties,
@@ -15,6 +15,7 @@ import { useStore } from '../context';
 import { type ProductReview, type ReviewsState, when } from '../ProductReviews';
 import type { PublicProduct } from '../store';
 import { tap } from './motion';
+import { keepFocus, scrollWithin } from './Comments';
 import { Avatar, useNeedAccount } from './parts';
 import './item-comments.css';
 
@@ -196,11 +197,16 @@ export function ReviewCompose({
     e.preventDefault();
     if (need() || busy || !ready) return;
     const body = text.trim();
+    // Palavrão ou ofensa: avisa na hora, sem apagar o texto (a API confere de novo).
+    if (offensiveWordIn(body)) {
+      tap('error');
+      return toast(OFFENSIVE_MESSAGE, 'danger');
+    }
     setBusy(true);
     // Esvazia já (como numa conversa); volta o texto se não der certo.
     setText('');
     setSent((n) => n + 1);
-    tap();
+    tap('send');
     try {
       const r = await api<ProductReview>(`/store/products/${productId}/reviews`, {
         method: 'POST',
@@ -233,7 +239,7 @@ export function ReviewCompose({
             style={{ '--n': n } as CSSProperties}
             onClick={() => {
               if (need()) return;
-              tap();
+              tap('select');
               setRating((r) => (r === n ? 0 : n));
             }}
           >
@@ -269,6 +275,7 @@ export function ReviewCompose({
           <button
             type="submit"
             className="cy-compose__send"
+            {...keepFocus}
             aria-label="Enviar comentário"
             data-ready={ready || undefined}
             disabled={busy || !ready}
@@ -336,7 +343,7 @@ export function ItemCommentsSheet({
   useEffect(() => {
     if (!fresh) return;
     const el = list.current?.querySelector('[data-fresh]');
-    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    scrollWithin(el);
     const t = window.setTimeout(() => setFresh(null), 1800);
     return () => window.clearTimeout(t);
   }, [fresh, data]);

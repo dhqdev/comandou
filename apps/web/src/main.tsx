@@ -14,6 +14,7 @@ import {
 } from './design-system';
 import { isPlatformHost } from './platform/host';
 import { reloadIfStale } from './lib/fresh-reload';
+import { installHaptics } from './lib/haptics';
 import { isMenuPath, storeTheme } from './lib/menu-boot';
 import { ErrorBoundary, ErrorFallback } from './lib/error-boundary';
 import { applyPosMode } from './lib/pos-device';
@@ -42,6 +43,7 @@ if (new URLSearchParams(window.location.search).get('previa') === '1')
 void reloadIfStale();
 // Teclado do celular: as folhas que sobem de baixo acompanham a área visível.
 trackViewport();
+installHaptics();
 // App instalado: puxar no topo recarrega; no fim, o conteúdo estica e volta.
 installPullToRefresh();
 // Campos de valor ("0,00"): digitar começa antes da vírgula; a vírgula pula para os centavos.

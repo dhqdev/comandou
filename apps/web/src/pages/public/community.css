@@ -2422,37 +2422,69 @@ html.cm-kb-open .cy-postpage:not([data-layout='desktop']) .cy-postpage__side {
 }
 .cy-watch__rail {
   position: absolute;
-  right: 6px;
+  right: 10px;
   bottom: calc(318px + env(safe-area-inset-bottom));
   z-index: 3;
   display: grid;
-  gap: 14px;
+  gap: 2px;
+  padding: 8px 2px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 999px;
+  background: rgb(12 12 14 / 26%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 22%);
+  transition:
+    opacity 220ms ease,
+    transform 320ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1));
 }
+/* Barra de vidro (0.319): os três botões do mesmo tamanho, ícone num círculo de 44px e o número
+   (ou o nome da ação) embaixo, centralizado. */
 .cy-watch__act {
-  width: 58px;
+  width: 54px;
   display: grid;
   justify-items: center;
-  gap: 3px;
-  padding: 0;
+  gap: 2px;
+  padding: 4px 0 6px;
   border: 0;
   background: none;
   color: #fff;
   font: inherit;
-  font-size: var(--cm-text-xs);
-  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cy-watch__ico {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition:
+    transform 260ms var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    background-color 160ms ease;
+}
+.cy-watch__ico svg {
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 35%));
+}
+.cy-watch__act:active .cy-watch__ico {
+  transform: scale(0.84);
+  background: rgb(255 255 255 / 16%);
+}
+.cy-watch__lbl {
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 4px rgb(0 0 0 / 45%);
-  cursor: pointer;
-  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
-}
-.cy-watch__act:active {
-  transform: scale(0.88);
-}
-.cy-watch__act svg {
-  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 40%));
+  white-space: nowrap;
 }
 .cy-watch__act .cy-heart[data-on] {
-  color: var(--cm-brand-400);
+  color: #ff3b5c;
+}
+.cy-watch__act[data-on] .cy-watch__ico {
+  background: rgb(255 59 92 / 16%);
 }
 .cy-watch__info {
   position: absolute;
@@ -2948,9 +2980,13 @@ html.cm-kb-open .cy-postpage:not([data-layout='desktop']) .cy-postpage__side {
 
 /* ------------------------------------------------------------------ comentários (03/12) */
 
-/* Folha dos comentários do feed: alta (como no Instagram), a lista rola e o campo fica no pé. */
+/* Folha dos comentários do feed: alta (como no Instagram), a lista rola e o campo fica no pé.
+   O `display: flex` só vale aberta: sem o [open], a folha fechada continuava desenhada como uma
+   caixa branca no fim da página (a "janela branca" do Início no iPhone, 0.319). */
 .cm-modal.cy-cmsheet {
   height: min(78dvh, 720px);
+}
+.cm-modal.cy-cmsheet[open] {
   display: flex;
   flex-direction: column;
 }
@@ -3078,4 +3114,103 @@ html.cm-kb-open .cy-postpage:not([data-layout='desktop']) .cy-postpage__side {
 .cy-publish__caption textarea:focus-visible {
   outline: none;
   box-shadow: none;
+}
+
+/* ------------------------------------------------------- comentários no Assistir (0.319)
+   Como no Instagram: no vídeo, ele encolhe para o topo (cantos arredondados) e a folha ocupa o
+   resto da tela; na foto, ela fica no lugar, escurecida, e a folha sobe por cima. O que fica por
+   cima da foto (título, barra, informações) some enquanto a folha está aberta. */
+.cy-watch__stage,
+.cy-watch__info,
+.cy-watch__top {
+  transition:
+    transform 460ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)),
+    opacity 240ms ease,
+    filter 320ms ease,
+    border-radius 460ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1));
+}
+.cy-watch__item[data-cm] .cy-watch__info,
+.cy-watch__item[data-cm] .cy-watch__rail,
+.cy-watch__item[data-cm] .cy-watch__bars,
+.cy-watch:has(.cy-watch__item[data-cm]) .cy-watch__top {
+  opacity: 0;
+  pointer-events: none;
+}
+.cy-watch__item[data-cm] .cy-watch__rail {
+  transform: translateX(16px);
+}
+.cy-watch__item[data-cm] .cy-watch__info {
+  transform: translateY(24px);
+}
+.cy-watch:has(.cy-watch__item[data-cm]) .cy-watch__list {
+  overflow: hidden;
+}
+.cy-watch:not([data-layout='desktop']) .cy-watch__item[data-cm='video'] .cy-watch__stage {
+  transform-origin: 50% 0;
+  transform: translateY(calc(env(safe-area-inset-top) + 12px)) scale(0.34);
+  border-radius: 54px;
+  overflow: hidden;
+}
+.cy-watch__item[data-cm='video'] .cy-watch__stage::before,
+.cy-watch__item[data-cm='video'] .cy-watch__stage::after {
+  opacity: 0;
+}
+.cy-watch__item[data-cm='photo'] .cy-watch__stage {
+  filter: brightness(0.72);
+}
+.cy-watch__stage::before,
+.cy-watch__stage::after {
+  transition: opacity 240ms ease;
+}
+
+/* A folha: mais alta na foto, e no vídeo do tamanho que sobra embaixo dele. Fundo transparente
+   no vídeo (ele continua à vista em cima). */
+.cm-modal.cy-cmsheet--watch {
+  height: min(72dvh, 760px);
+}
+.cm-modal.cy-cmsheet--video {
+  height: calc(var(--cm-vvh, 100dvh) - 34dvh - env(safe-area-inset-top) - 24px);
+}
+.cy-cmsheet--video::backdrop {
+  background: transparent;
+}
+.cy-cmsheet--photo::backdrop {
+  background: rgb(0 0 0 / 20%);
+}
+html.cm-kb-open .cm-modal.cy-cmsheet--watch {
+  height: calc(var(--cm-vvh, 100dvh) - 12px);
+}
+
+/* Emojis de um toque em cima do campo. */
+.cy-emojis {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 0 0 6px;
+}
+.cy-emojis button {
+  flex: 1;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 260ms var(--cm-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+.cy-emojis button:active {
+  transform: scale(1.3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cy-watch__stage,
+  .cy-watch__info,
+  .cy-watch__top,
+  .cy-watch__rail {
+    transition: none;
+  }
 }

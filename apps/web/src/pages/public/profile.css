@@ -247,3 +247,6 @@
   box-shadow: none;
   border: 0;
 }
+.pf-bday__row--one {
+  grid-template-columns: 1fr;
+}

@@ -342,6 +342,13 @@ svg {
   }
 }
 
+/* Janela fechada nunca aparece: um `display` próprio numa classe de <dialog> vence o
+   `dialog:not([open]) { display: none }` do navegador, e a janela fechada ficava desenhada na
+   página (folha dos comentários, 0.319). Abrir/fechar animado acontece com ela ainda aberta. */
+dialog:not([open]) {
+  display: none !important;
+}
+
 /* Teclado aberto no celular (viewport.ts): o iPhone desliza a parte visível para cima e cobre o
    resto. Toda janela fica presa ao retângulo que sobrou, sem topo cortado, sem rodapé atrás do
    teclado e sem o fundo aparecendo por baixo. As alturas usam --cm-vvh para caber nele. */

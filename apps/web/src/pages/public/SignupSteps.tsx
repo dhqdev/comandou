@@ -1,4 +1,4 @@
-import { isValidCnpj, isValidCpf, BIRTHDAY_MONTHS } from '@comandou/shared';
+import { isValidCnpj, isValidCpf } from '@comandou/shared';
 import {
   Cake,
   Check,
@@ -16,6 +16,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useToast } from '../../design-system';
 import { api, ApiError } from '../../lib/api';
 import { birthdayForm, readBirthday } from '../../lib/birthday';
+import { BirthdayPicker } from './BirthdayPicker';
 import { maskDocument, onlyDigits } from '../../lib/br-format';
 import { AddressDraft, AddressFields, addressPayload } from './AddressFields';
 import { useStore } from './context';
@@ -306,37 +307,12 @@ function SignupSteps({ me, account }: { me: CustomerAccount; account: AccountSta
               </span>
               <span className="su-field__body">
                 <legend className="su-field__label">Aniversário (ganhe um mimo)</legend>
-                <span className="su-bday__row">
-                  <input
-                    inputMode="numeric"
-                    maxLength={2}
-                    placeholder="Dia"
-                    aria-label="Dia"
-                    autoComplete="bday-day"
-                    value={you.birthday.day}
-                    onChange={(e) =>
-                      setYou({
-                        ...you,
-                        birthday: { ...you.birthday, day: e.target.value.replace(/\D/g, '') },
-                      })
-                    }
-                  />
-                  <select
-                    aria-label="Mês"
-                    autoComplete="bday-month"
-                    value={you.birthday.month}
-                    onChange={(e) =>
-                      setYou({ ...you, birthday: { ...you.birthday, month: e.target.value } })
-                    }
-                  >
-                    <option value="">Mês</option>
-                    {BIRTHDAY_MONTHS.map((m, i) => (
-                      <option key={m} value={i + 1}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </span>
+                <BirthdayPicker
+                  className="su-bday__pick"
+                  withYear={false}
+                  value={you.birthday}
+                  onChange={(v) => setYou({ ...you, birthday: v })}
+                />
               </span>
             </fieldset>
             {bday.error && <small className="form-error">{bday.error}</small>}

@@ -415,6 +415,18 @@ describe('curtir, comentar, seguir e os avisos', () => {
       .send({ media: [{ imageId: pic }], dislikedText: 'veio um lixo' })
       .expect(422);
     await as(http.put('/api/v1/community/settings')).send(settings()).expect(200);
+    // Palavrão e ofensa da lista do sistema não saem nem sem lista da loja (0.319).
+    const bad = await pub(http.post(`/api/v1/store/community/posts/${anaPost}/comments`), bia)
+      .send({ body: 'que P0RRRA, seu v i a d o' })
+      .expect(422);
+    expect(bad.body.message).toContain('palavra ofensiva');
+    const pic2 = await photo(ana);
+    await pub(http.post('/api/v1/store/community/posts'), ana)
+      .send({ media: [{ imageId: pic2 }], caption: 'que merda de lanche' })
+      .expect(422);
+    await pub(http.put('/api/v1/store/community/me'), ana)
+      .send({ handle: 'ana.lima', name: 'Ana', bio: 'fdp' })
+      .expect(422);
     await pub(http.put('/api/v1/store/community/me'), ana)
       .send({ handle: 'bia.nogueira', name: 'Ana' })
       .expect(409);

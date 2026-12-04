@@ -1,5 +1,11 @@
 import { createPortal } from 'react-dom';
-import { compactCount, COMMUNITY_LIMITS, postAge } from '@comandou/shared';
+import {
+  compactCount,
+  COMMUNITY_LIMITS,
+  OFFENSIVE_MESSAGE,
+  offensiveWordIn,
+  postAge,
+} from '@comandou/shared';
 import { ArrowUp, Heart } from 'lucide-react';
 import {
   type CSSProperties,
@@ -226,6 +232,9 @@ export function CommentThreads({
   );
 }
 
+/** Emojis de um toque em cima do campo (folha do Assistir). */
+const QUICK_EMOJIS = ['❤️', '🙌', '🔥', '👏', '😢', '😍', '😮', '😂'];
+
 /** Campo de comentar (com o "Respondendo a…"). */
 export function CommentCompose({
   post,
@@ -233,12 +242,14 @@ export function CommentCompose({
   setReplyTo,
   input,
   onSent,
+  emojis,
 }: {
   post: C.Post;
   replyTo: C.Comment | null;
   setReplyTo(c: C.Comment | null): void;
   input: RefObject<HTMLTextAreaElement | null>;
   onSent(c: C.Comment): void;
+  emojis?: boolean;
 }) {
   const { menu, account } = useStore();
   const toast = useToast();
@@ -252,10 +263,15 @@ export function CommentCompose({
     const text = draft.trim();
     if (!text || sending) return;
     if (need()) return;
+    // Palavrão ou ofensa: avisa na hora (a API confere de novo).
+    if (offensiveWordIn(text)) {
+      tap('error');
+      return toast(OFFENSIVE_MESSAGE, 'danger');
+    }
     setSending(true);
     try {
       const r = await C.comment(post.id, text, replyTo?.id ?? null);
-      tap();
+      tap('send');
       setDraft('');
       setReplyTo(null);
       C.patchPost(post.id, (p) => ({ ...p, comments: r.count }));
@@ -276,6 +292,25 @@ export function CommentCompose({
             Cancelar
           </button>
         </p>
+      )}
+      {emojis && (
+        <div className="cy-emojis" role="group" aria-label="Emojis">
+          {QUICK_EMOJIS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              {...keepFocus}
+              aria-label={`Inserir ${e}`}
+              onClick={() => {
+                if (!account?.customer) return void need();
+                tap('select');
+                setDraft((d) => d + e);
+              }}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
       )}
       <div className="cy-compose__row">
         {mine?.profile ? <Avatar avatar={mine.profile.avatar} size={34} /> : null}
@@ -304,6 +339,7 @@ export function CommentCompose({
           <button
             type="submit"
             className="cy-compose__send"
+            {...keepFocus}
             aria-label="Enviar comentário"
             data-ready={draft.trim() ? true : undefined}
             disabled={!draft.trim() || sending}
@@ -316,14 +352,29 @@ export function CommentCompose({
   );
 }
 
+/**
+ * Rola só a caixa que tem a lista até `el` (0.319). O `scrollIntoView` também rolava a página e a
+ * parte visível do iPhone com o teclado aberto, e a folha dos comentários encolhia ao enviar.
+ */
+export function scrollWithin(el: Element | null | undefined) {
+  if (!(el instanceof HTMLElement)) return;
+  let box = el.parentElement;
+  while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+  if (!box) return;
+  const r = el.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  const delta =
+    r.bottom > b.bottom ? r.bottom - b.bottom + 8 : r.top < b.top ? r.top - b.top - 8 : 0;
+  if (delta) box.scrollBy({ top: delta, behavior: 'smooth' });
+}
+
 /** Rola até o comentário novo (depois de ele aparecer). */
 export function scrollToComment(list: HTMLElement | null, id: string) {
-  requestAnimationFrame(() =>
-    list
-      ?.querySelector(`[data-id="${id}"]`)
-      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
-  );
+  requestAnimationFrame(() => scrollWithin(list?.querySelector(`[data-id="${id}"]`)));
 }
+
+/** Botão de enviar que não tira o foco do campo: o teclado do iPhone fica aberto ao enviar. */
+export const keepFocus = { onPointerDown: (e: { preventDefault(): void }) => e.preventDefault() };
 
 /**
  * Folha de comentários do feed: sobe de baixo por cima do feed (arrastar para baixo fecha) com a
@@ -334,10 +385,16 @@ export function CommentsSheet({
   post,
   open,
   onClose,
+  className,
+  emojis,
 }: {
   post: C.Post;
   open: boolean;
   onClose(): void;
+  /** Classe a mais na folha (Assistir: `cy-cmsheet--watch`). */
+  className?: string;
+  /** Fileira de emojis de um toque em cima do campo (como no Instagram). */
+  emojis?: boolean;
 }) {
   const { menu } = useStore();
   const [replyTo, setReplyTo] = useState<C.Comment | null>(null);
@@ -350,7 +407,7 @@ export function CommentsSheet({
       open={open}
       title={post.comments ? `Comentários · ${compactCount(post.comments)}` : 'Comentários'}
       onClose={onClose}
-      className="cy-cmsheet"
+      className={className ? `cy-cmsheet ${className}` : 'cy-cmsheet'}
       footer={
         menu.community?.interact && t.allow ? (
           <CommentCompose
@@ -358,6 +415,7 @@ export function CommentsSheet({
             replyTo={replyTo}
             setReplyTo={setReplyTo}
             input={input}
+            emojis={emojis}
             onSent={(c) => {
               setComments((all) => [...all, c]);
               scrollToComment(list.current, c.id);

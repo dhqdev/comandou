@@ -28,6 +28,7 @@ import { canAnimate, useLiquidDialog } from './liquid';
 import { fitRail, trailFit } from './rail-fit';
 import { inViewTransition } from './transition';
 import './app-frame.css';
+import { haptic } from '../lib/haptics';
 
 /**
  * Moldura padrão de todos os apps do Comandou (restaurante e painel admin):
@@ -1307,7 +1308,7 @@ function holdHandlers(fn: () => void) {
       stop();
       hold.t = window.setTimeout(() => {
         hold.fired = true;
-        navigator.vibrate?.(10);
+        haptic('heavy');
         fn();
       }, 480);
     },

@@ -21,6 +21,7 @@ import {
 import { menuPathOf } from './social-home';
 import { Photo, ScreenHeader } from './ui';
 import './loyalty.css';
+import { haptic } from '../../lib/haptics';
 
 const int = (n: number) => n.toLocaleString('pt-BR');
 const day = (iso: string) =>
@@ -152,12 +153,12 @@ function RewardTiles({ l, balance }: { l: LoyaltyOn; balance: number | null }) {
       return;
     }
     if (balance === null || balance < r.cost) {
-      navigator.vibrate?.([10, 40, 10]);
+      haptic('warning');
       setShake((s) => ({ id: r.id, n: (s?.n ?? 0) + 1 }));
       toast(`Faltam ${int(r.cost - (balance ?? 0))} ${unit(r.cost - (balance ?? 0))}`);
       return;
     }
-    navigator.vibrate?.(14);
+    haptic('success');
     setDone(r.id);
     setPendingReward(r.id);
     const p = r.productId ? product(r.productId) : undefined;

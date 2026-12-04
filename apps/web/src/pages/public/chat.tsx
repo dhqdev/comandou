@@ -14,6 +14,7 @@ import { api } from '../../lib/api';
 import { playSound } from '../../lib/sounds';
 import { checkCacheEpoch, wipeTenantCache } from '../../lib/tenant-cache';
 import { useStore } from './context';
+import { haptic } from '../../lib/haptics';
 
 /** Evento da conversa (o servidor só manda ids; a tela busca as mensagens pela API). */
 export type ChatEvent =
@@ -105,7 +106,7 @@ export function StoreChatProvider({ children }: { children: ReactNode }) {
         if (open.current && document.visibilityState === 'visible') return;
         setUnread((n) => n + 1);
         playSound('message');
-        navigator.vibrate?.([20, 60, 20]);
+        haptic('send');
         if (!open.current) toast('Nova mensagem da loja', 'neutral');
       }
     });

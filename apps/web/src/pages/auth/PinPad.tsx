@@ -2,6 +2,7 @@ import { PIN_LENGTH } from '@comandou/shared';
 import { Check, Delete } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Spinner } from '../../design-system';
+import { haptic } from '../../lib/haptics';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'ok', '0', 'del'] as const;
 /** PIN antigo (antes da 0.250): 4 números, enviado pelo botão de confirmar. */
@@ -43,7 +44,7 @@ export function PinPad({
       if (!ok) {
         setShake((n) => n + 1);
         setPin('');
-        navigator.vibrate?.(120);
+        haptic('error');
       }
     },
     [onSubmit],

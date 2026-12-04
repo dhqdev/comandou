@@ -45,7 +45,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { BIRTHDAY_MONTHS, scheduleText } from '@comandou/shared';
+import { scheduleText } from '@comandou/shared';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { clickPoint, Mascot, switchTheme, useTheme, useToast, Skeleton } from '../../design-system';
 import { SlideTabs } from '../../features/ui/SlideTabs';
@@ -85,6 +85,8 @@ import {
 } from './store';
 import { Field, ScreenHeader, Switch } from './ui';
 import { birthdayForm, readBirthday, type BirthdayForm } from '../../lib/birthday';
+import { BirthdayPicker } from './BirthdayPicker';
+import { haptic } from '../../lib/haptics';
 
 function useAsync() {
   const [busy, setBusy] = useState(false);
@@ -254,7 +256,7 @@ function CodeLogin({ onPassword }: { onPassword(): void }) {
     });
     if (!acc?.customer) return;
     setAccount(acc);
-    navigator.vibrate?.(10);
+    haptic('success');
     toast(
       withName ? 'Conta criada!' : `Bem-vindo de volta, ${acc.customer.name.split(' ')[0]}!`,
       'success',
@@ -1220,38 +1222,8 @@ function ProfileForm({ me }: { me: CustomerAccount }) {
               </span>
               <span className="pf-field__label">Aniversário</span>
             </legend>
-            <div className="pf-bday__row">
-              <input
-                inputMode="numeric"
-                maxLength={2}
-                placeholder="Dia"
-                aria-label="Dia"
-                autoComplete="bday-day"
-                value={form.birthday.day}
-                onChange={(e) => setBday({ day: e.target.value.replace(/\D/g, '') })}
-              />
-              <select
-                aria-label="Mês"
-                autoComplete="bday-month"
-                value={form.birthday.month}
-                onChange={(e) => setBday({ month: e.target.value })}
-              >
-                <option value="">Mês</option>
-                {BIRTHDAY_MONTHS.map((m, i) => (
-                  <option key={m} value={i + 1}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-              <input
-                inputMode="numeric"
-                maxLength={4}
-                placeholder="Ano"
-                aria-label="Ano"
-                autoComplete="bday-year"
-                value={form.birthday.year}
-                onChange={(e) => setBday({ year: e.target.value.replace(/\D/g, '') })}
-              />
+            <div className="pf-bday__row pf-bday__row--one">
+              <BirthdayPicker value={form.birthday} onChange={(v) => setBday(v)} />
             </div>
             {bday.error && <small className="form-error">{bday.error}</small>}
           </fieldset>

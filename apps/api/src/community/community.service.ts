@@ -9,6 +9,8 @@ import {
 import {
   autoAvatar,
   blockedWordIn,
+  OFFENSIVE_MESSAGE,
+  offensiveWordIn,
   CUSTOMER_AVATARS,
   cleanTagList,
   COMMUNITY_LIMITS,
@@ -1240,6 +1242,9 @@ export class CommunityService {
         throw new UnprocessableEntityException(
           'Seu post tem uma palavra que esta loja não permite; mude o texto',
         );
+      // Palavrão e ofensa: a lista padrão vale em toda loja (0.319).
+      if (offensiveWordIn(`${caption ?? ''} ${dislikedText ?? ''}`))
+        throw new UnprocessableEntityException(OFFENSIVE_MESSAGE);
 
       // Fotos e vídeos: enviados por este cliente agora (ainda sem post).
       const imageIds = input.media.map((m) => m.imageId);
@@ -1517,6 +1522,7 @@ export class CommunityService {
         throw new UnprocessableEntityException(
           'Seu comentário tem uma palavra que esta loja não permite',
         );
+      if (offensiveWordIn(text)) throw new UnprocessableEntityException(OFFENSIVE_MESSAGE);
       const recent = await one<{ n: number }>(
         tx,
         `SELECT count(*)::int AS n FROM community_comments
@@ -1655,6 +1661,8 @@ export class CommunityService {
         throw new UnprocessableEntityException(
           'O perfil tem uma palavra que esta loja não permite',
         );
+      if (offensiveWordIn(`${name} ${bio ?? ''} ${handle.replace(/[._]/g, ' ')}`))
+        throw new UnprocessableEntityException(OFFENSIVE_MESSAGE);
       const taken = await one(
         tx,
         `SELECT 1 FROM community_profiles WHERE handle = $1 AND customer_id <> $2`,

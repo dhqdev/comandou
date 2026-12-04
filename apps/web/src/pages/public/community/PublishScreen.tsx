@@ -1,4 +1,5 @@
-import { COMMUNITY_LIMITS } from '@comandou/shared';
+import { COMMUNITY_LIMITS, OFFENSIVE_MESSAGE, offensiveWordIn } from '@comandou/shared';
+import { haptic } from '../../../lib/haptics';
 import {
   Camera,
   Check,
@@ -264,6 +265,11 @@ export function PublishScreen() {
 
   async function publish() {
     if (!ready || busy) return;
+    // Palavrão ou ofensa na legenda: avisa antes de subir (a API confere de novo).
+    if (offensiveWordIn(`${caption} ${disliked}`)) {
+      haptic('error');
+      return toast(OFFENSIVE_MESSAGE, 'danger');
+    }
     setBusy(true);
     try {
       const r = await C.createPost({

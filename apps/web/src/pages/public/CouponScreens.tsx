@@ -128,7 +128,7 @@ export function CouponCheckout({ quote }: { quote: CouponQuote }) {
     else if (quote.kind === 'ok' && cheered.current !== coupon) {
       cheered.current = coupon;
       setCheer((n) => n + 1);
-      tap(14);
+      tap('success');
     }
   }, [quote.kind, coupon]);
   if (!on) return null;
@@ -219,7 +219,7 @@ export function CouponCheckout({ quote }: { quote: CouponQuote }) {
                     type="button"
                     className="ck-tk"
                     onClick={() => {
-                      tap();
+                      tap('select');
                       setCoupon(c.code);
                     }}
                   >

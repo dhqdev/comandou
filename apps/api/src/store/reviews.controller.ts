@@ -13,7 +13,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { autoAvatar, CUSTOMER_AVATARS } from '@comandou/shared';
+import { autoAvatar, CUSTOMER_AVATARS, OFFENSIVE_MESSAGE, offensiveWordIn } from '@comandou/shared';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { CurrentTenant, Public } from '../common/decorators';
@@ -25,15 +25,19 @@ import type { ResolvedTenant } from '../tenancy/tenant.types';
 import { cookieOf, Customer, CUSTOMER_COOKIE, CustomersService } from './customers.service';
 import { StoreService } from './store.service';
 
+/** Texto do comentário: sem palavrão nem ofensa (lista padrão, 0.319). */
+const CommentText = z
+  .string()
+  .trim()
+  .max(500)
+  .nullable()
+  .optional()
+  .transform((v) => v || null)
+  .refine((v) => !v || !offensiveWordIn(v), { message: OFFENSIVE_MESSAGE });
+
 const Review = z.object({
   rating: z.number().int().min(1).max(5),
-  comment: z
-    .string()
-    .trim()
-    .max(500)
-    .nullable()
-    .optional()
-    .transform((v) => v || null),
+  comment: CommentText,
 });
 
 /**
@@ -44,13 +48,7 @@ const Review = z.object({
 const Comment = z
   .object({
     rating: z.number().int().min(1).max(5).nullable().optional(),
-    comment: z
-      .string()
-      .trim()
-      .max(500)
-      .nullable()
-      .optional()
-      .transform((v) => v || null),
+    comment: CommentText,
   })
   .refine((b) => b.rating != null || b.comment != null, {
     message: 'Escreva um comentário ou dê uma nota',

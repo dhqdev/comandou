@@ -43,6 +43,7 @@ import { PixPay, ReceiptPicker, sendReceipt, type ReceiptFile } from './PixPay';
 import { OnlineTrack, type OnlinePayView } from './OnlinePay';
 import { Photo } from './ui';
 import './public.css';
+import { haptic } from '../../lib/haptics';
 
 type Step = 'awaiting' | 'accepted' | 'ready' | 'dispatched' | 'completed';
 interface PublicOrder {
@@ -268,8 +269,7 @@ export function PublicOrderPage() {
   const step = o?.step;
   const lastStep = useRef(step);
   useEffect(() => {
-    if (lastStep.current && lastStep.current !== step && step === 'ready')
-      navigator.vibrate?.([120, 60, 120]);
+    if (lastStep.current && lastStep.current !== step && step === 'ready') haptic('success');
     lastStep.current = step;
   }, [step]);
 
@@ -277,7 +277,7 @@ export function PublicOrderPage() {
     setPicking(true);
     try {
       await api(`${base}/picked-up`, { method: 'POST' });
-      navigator.vibrate?.(12);
+      haptic('success');
     } catch (e) {
       window.alert((e as Error).message);
     } finally {

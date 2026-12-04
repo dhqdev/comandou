@@ -28,6 +28,7 @@ import {
   tableIdFromQr,
 } from './store';
 import './order-mode.css';
+import { haptic } from '../../lib/haptics';
 
 const AddressPin = lazy(() => import('./AddressPin'));
 // A câmera só baixa quando o cliente toca em "Na mesa".
@@ -83,7 +84,7 @@ export function OrderModeCard() {
           : 'table';
 
   const pick = (m: Mode) => {
-    navigator.vibrate?.(6);
+    haptic('select');
     if (m === 'table') return setScan(true);
     setCustomer((c) => ({ ...c, channel: m }));
   };
@@ -381,7 +382,7 @@ export function CheckoutModes() {
 
   const pick = (m: Mode) => {
     if (m === mode) return;
-    navigator.vibrate?.(6);
+    haptic('select');
     if (m === 'table') return setScan(true);
     setCustomer((c) => ({ ...c, channel: m }));
   };

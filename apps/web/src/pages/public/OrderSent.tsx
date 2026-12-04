@@ -5,6 +5,7 @@ import { brl } from '../../lib/money';
 import { BagArt } from './art';
 import { reducedMotion } from './morph';
 import './order-sent.css';
+import { haptic } from '../../lib/haptics';
 
 /** Tempo da comemoração antes de abrir o acompanhamento sozinho. */
 export const ORDER_SENT_MS = 2600;
@@ -41,7 +42,7 @@ export function OrderSent({
   useEffect(() => {
     btn.current?.focus({ preventScroll: true });
     try {
-      navigator.vibrate?.([24, 60, 40]);
+      haptic('success');
     } catch {
       // Sem vibração no aparelho: segue sem.
     }

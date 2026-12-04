@@ -5,6 +5,7 @@ import { useStore } from './context';
 import { reducedMotion } from './morph';
 import type { TablePresence } from './store';
 import './table-here.css';
+import { haptic } from '../../lib/haptics';
 
 type Phase = 'idle' | 'locating' | 'ok' | 'far' | 'denied' | 'unavailable' | 'nogeo';
 
@@ -66,7 +67,7 @@ export function TableHere() {
         return setPhase('far');
       }
       setPhase('ok');
-      navigator.vibrate?.(12);
+      haptic('success');
       window.setTimeout(() => setHere(p), reducedMotion() ? 0 : 600);
     } finally {
       busy.current = false;

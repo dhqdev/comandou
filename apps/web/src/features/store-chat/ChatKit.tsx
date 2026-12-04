@@ -58,6 +58,7 @@ import { AudioNote, clock } from './AudioNote';
 import { EMOJI_GROUPS, emojiCount, recentEmojis, rememberEmoji } from './emoji';
 import { canRecord, Recording, startRecording } from './voice-note';
 import './store-chat.css';
+import { haptic } from '../../lib/haptics';
 
 /* ------------------------------------------------------------------ util */
 
@@ -311,7 +312,7 @@ function Thread({
     if (!onReact || m.pending || m.sender === 'system') return;
     holdEnd();
     try {
-      navigator.vibrate?.(12);
+      haptic('heavy');
     } catch {
       /* sem vibração */
     }

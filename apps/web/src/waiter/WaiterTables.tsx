@@ -23,6 +23,7 @@ import { useDebounced, useRealtime } from '../lib/realtime';
 import { useArrivalSound } from '../lib/sounds';
 import type { DiningTable, Order, Tab } from '../lib/types';
 import { WaiterHead } from './common';
+import { haptic } from '../lib/haptics';
 
 type View = 'tables' | 'tabs';
 
@@ -79,7 +80,7 @@ export function WaiterTables() {
     try {
       const r = await api<Order>(`/orders/${o.id}/served`, { method: 'POST' });
       setToServe((l) => l?.filter((x) => x.id !== o.id) ?? l);
-      navigator.vibrate?.(12);
+      haptic('heavy');
       if (r.status === 'completed' && r.paymentStatus === 'paid')
         toast(`${placeOf(o)} entregue e já pago`, 'success');
       reload();

@@ -449,7 +449,7 @@ export function usePostActions(post: C.Post) {
   const save = useCallback(() => {
     if (need()) return;
     const to = !post.savedByMe;
-    tap();
+    tap('select');
     C.patchPost(post.id, (p) => ({ ...p, savedByMe: to }));
     C.savePost(post.id, to).then(
       () => toast(to ? 'Salvo no seu perfil' : 'Tirado dos salvos'),
@@ -872,7 +872,7 @@ export function FollowButton({
       onClick={async () => {
         if (need()) return;
         const to = !on;
-        tap();
+        tap('select');
         setOn(to);
         setBusy(true);
         try {

@@ -20,6 +20,47 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.319.0',
+    date: '2026-12-04',
+    title: 'Stories mais rápidos, comentários no estilo Instagram e vibração no toque',
+    summary:
+      'No Assistir, Adicionar já leva para a sacola e fecha o story, a barra de curtir, comentar e enviar ficou mais bonita e os comentários abrem com o vídeo pequeno em cima. Palavrões e ofensas não passam mais, o aniversário se escolhe numa janela que desce do topo e o celular vibra a cada toque.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Assistir: tocar em Adicionar manda a foto voando para a sacola e fecha o story na hora. "Escolher e adicionar" abre o item no lugar do story, e depois de adicionar a pessoa volta para onde estava.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Assistir: curtir, comentar e enviar numa barra de vidro, com os ícones em círculos do mesmo tamanho, alinhados, e o número embaixo de cada um. O coração fica vermelho quando curtido.',
+      },
+      {
+        tag: 'novo',
+        text: 'Comentários no Assistir no estilo Instagram: no vídeo, ele encolhe e sobe para o topo enquanto os comentários ocupam o resto da tela; na foto, ela escurece atrás da folha. Abrir e fechar são animados, e há uma fileira de emojis para responder rápido.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Lista de palavrões, ofensas e preconceito (português e inglês) que vale em toda loja, somada às palavras que a loja bloqueia: posts, comentários, perfis e comentários dos itens. Pega os disfarces comuns (acento, número no lugar de letra, letra repetida e letras separadas) sem barrar palavras comuns como "cuidado" ou "rabo de boi".',
+      },
+      {
+        tag: 'correção',
+        text: 'Início no iPhone: escrever um comentário e fechar a folha deixava uma janela branca na tela. A folha fechada agora some de verdade, em todas as janelas do sistema.',
+      },
+      {
+        tag: 'correção',
+        text: 'Folha de comentários: tocar em Enviar não fecha mais o teclado nem faz a folha encolher; o comentário novo aparece sem a tela pular.',
+      },
+      {
+        tag: 'novo',
+        text: 'Aniversário (Meus dados e cadastro): o campo abre uma janela que desce do topo, com os meses e os dias em blocos e o ano opcional. Arrastar para cima, tocar fora ou em Pronto fecha.',
+      },
+      {
+        tag: 'novo',
+        text: 'Vibração no toque: botões, abas e ícones dão um toque leve, e cada ocasião tem a sua vibração (curtir, adicionar à sacola, enviar, deu certo, atenção, erro e puxar para atualizar). Funciona no Android e no iPhone com iOS 18 ou mais novo.',
+      },
+    ],
+  },
+  {
     version: '0.318.0',
     date: '2026-12-03',
     title: 'Itens do pedido embaixo dos produtos, com tamanho ajustável',

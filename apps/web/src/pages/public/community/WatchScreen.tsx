@@ -24,7 +24,8 @@ import { useStore } from '../context';
 import { buildSections, useLayout } from '../sections';
 import type { PublicProduct } from '../store';
 import * as C from './api';
-import { go, mediaName } from './motion';
+import { CommentsSheet } from './Comments';
+import { go, tap } from './motion';
 import { Avatar, AuthorAvatar, HeartIcon, MediaView, usePostActions, useLivePost } from './parts';
 
 /** Uma foto do Assistir: da casa (cadastro do item) ou de um post de cliente. */
@@ -53,7 +54,11 @@ function slidesOf(p: PublicProduct, posts: C.Post[]): Slide[] {
   ];
 }
 
-/** Barra de ações do lado (curtir, comentar, enviar) da foto de cliente à vista. */
+/**
+ * Barra de ações do lado (curtir, comentar, enviar) da foto de cliente à vista: uma coluna de
+ * vidro com os três botões do mesmo tamanho, o número (ou o nome da ação) embaixo de cada um
+ * (0.319, David: "deixe mais bonito e melhore identado a parte de curtida, mensagem e envio").
+ */
 function SideRail({ post, onComments }: { post: C.Post; onComments(): void }) {
   const live = useLivePost(post);
   const a = usePostActions(live);
@@ -64,14 +69,21 @@ function SideRail({ post, onComments }: { post: C.Post; onComments(): void }) {
         className="cy-watch__act"
         aria-label={live.likedByMe ? 'Descurtir' : 'Curtir'}
         aria-pressed={live.likedByMe}
+        data-on={live.likedByMe || undefined}
         onClick={() => a.like()}
       >
-        <HeartIcon on={live.likedByMe} pop={a.pop} size={30} />
-        <span>{compactCount(live.likes)}</span>
+        <span className="cy-watch__ico">
+          <HeartIcon on={live.likedByMe} pop={a.pop} size={26} />
+        </span>
+        <span className="cy-watch__lbl">{live.likes ? compactCount(live.likes) : 'Curtir'}</span>
       </button>
       <button type="button" className="cy-watch__act" aria-label="Comentários" onClick={onComments}>
-        <MessageCircle size={29} />
-        <span>{compactCount(live.comments)}</span>
+        <span className="cy-watch__ico">
+          <MessageCircle size={26} strokeWidth={2} />
+        </span>
+        <span className="cy-watch__lbl">
+          {live.comments ? compactCount(live.comments) : 'Comentar'}
+        </span>
       </button>
       <button
         type="button"
@@ -79,8 +91,10 @@ function SideRail({ post, onComments }: { post: C.Post; onComments(): void }) {
         aria-label="Enviar para alguém"
         onClick={a.share}
       >
-        <Send size={27} />
-        <span>Enviar</span>
+        <span className="cy-watch__ico">
+          <Send size={24} strokeWidth={2} />
+        </span>
+        <span className="cy-watch__lbl">Enviar</span>
       </button>
     </div>
   );
@@ -95,6 +109,7 @@ function WatchItem({
   active,
   nextName,
   onNext,
+  onLeave,
 }: {
   p: PublicProduct;
   posts: C.Post[];
@@ -103,6 +118,8 @@ function WatchItem({
   active: boolean;
   nextName: string | null;
   onNext(): void;
+  /** Fecha o Assistir (depois de pôr o item na sacola). */
+  onLeave(): void;
 }) {
   const { addToCart } = useStore();
   const navigate = useNavigate();
@@ -133,15 +150,27 @@ function WatchItem({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
-  const openPost = () =>
-    s?.post &&
-    go(navigate, `/pedir/post/${s.post.id}`, 'up', {
-      from: track.current,
-      name: mediaName(s.post.id),
-    });
+  /**
+   * Comentários como no Instagram (0.319): no vídeo, ele encolhe para o topo e a folha ocupa o
+   * resto; na foto, ela fica parada atrás (escurecida) e a folha sobe por cima. A folha só monta
+   * no primeiro toque (busca os comentários aí).
+   */
+  const [cm, setCm] = useState(false);
+  const [cmPost, setCmPost] = useState<C.Post | null>(null);
+  const openComments = () => {
+    if (!s?.post) return;
+    setCmPost(s.post);
+    setCm(true);
+  };
+  const cmKind = s?.media.videoUrl ? 'video' : 'photo';
 
   return (
-    <section className="cy-watch__item" aria-label={p.name} data-active={active || undefined}>
+    <section
+      className="cy-watch__item"
+      aria-label={p.name}
+      data-active={active || undefined}
+      data-cm={cm ? cmKind : undefined}
+    >
       <div className="cy-watch__stage">
         <div
           ref={track}
@@ -184,8 +213,17 @@ function WatchItem({
             />
           </>
         )}
-        {s?.post && <SideRail key={s.post.id} post={s.post} onComments={openPost} />}
+        {s?.post && <SideRail key={s.post.id} post={s.post} onComments={openComments} />}
       </div>
+      {cmPost && (
+        <CommentsSheet
+          post={cmPost}
+          open={cm}
+          onClose={() => setCm(false)}
+          className={`cy-cmsheet--watch cy-cmsheet--${cmKind}`}
+          emojis
+        />
+      )}
 
       <div className="cy-watch__info">
         <p className="cy-watch__by">
@@ -243,7 +281,7 @@ function WatchItem({
           <button
             type="button"
             className="cy-watch__secondary"
-            onClick={() => navigate(`/pedir/produto/${p.id}`)}
+            onClick={() => navigate(`/pedir/produto/${p.id}`, { replace: true })}
           >
             Ver prato
           </button>
@@ -253,7 +291,15 @@ function WatchItem({
             className="cy-watch__add"
             disabled={p.soldOut}
             onClick={() => {
-              if (!simple) return navigate(`/pedir/produto/${p.id}`);
+              // Com opções: abre o item no lugar do Assistir; ao adicionar lá, volta para onde a
+              // pessoa estava antes dos stories (não para o story de novo).
+              if (!simple) {
+                tap('select');
+                return navigate(`/pedir/produto/${p.id}`, { replace: true });
+              }
+              // A foto voa para a sacola e o Assistir fecha junto (0.319, David: "é pra ele sair
+              // quando eu clicar e dar o efeito").
+              const photo = track.current?.children[at] as HTMLElement | undefined;
               addToCart(
                 {
                   key: `${p.id}::`,
@@ -266,8 +312,10 @@ function WatchItem({
                   quantity: 1,
                   notes: '',
                 },
-                addBtn.current,
+                photo ?? addBtn.current,
+                true,
               );
+              onLeave();
             }}
           >
             {p.soldOut ? (
@@ -463,6 +511,7 @@ export function WatchScreen() {
             active={Math.abs(i - at) <= 0}
             nextName={products[i + 1]?.name ?? null}
             onNext={() => scrollTo(i + 1)}
+            onLeave={close}
           />
         ))}
       </div>

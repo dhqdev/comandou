@@ -23,6 +23,7 @@ import type { DiningTable, Order, Tab } from '../lib/types';
 import { SplitPicker } from '../features/payments/PaymentModal';
 import '../app/ops.css';
 import { WaiterHead } from './common';
+import { haptic } from '../lib/haptics';
 
 /** Pedido que ainda dá para pedir cancelamento (o caixa/gerente aprova). */
 const CAN_ASK_CANCEL = new Set(['new', 'in_production', 'ready']);
@@ -92,7 +93,7 @@ export function WaiterTab() {
     setBusy(true);
     try {
       await api(`/orders/${o.id}/served`, { method: 'POST' });
-      navigator.vibrate?.(12);
+      haptic('success');
       await load();
     } catch (e) {
       toast((e as Error).message, 'danger');
