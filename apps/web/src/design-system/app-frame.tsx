@@ -245,6 +245,16 @@ export function AppFrame({
 }) {
   const { pathname } = useLocation();
   const [sheet, setSheet] = useState<string | null>(null);
+  // Aba tocada no celular: acende na hora. A troca de tela roda numa transição do React
+  // (a tela velha fica até a nova montar) e, sem isto, o toque parecia travado.
+  const [pressed, setPressed] = useState<string | null>(null);
+  useEffect(() => setPressed(null), [pathname]);
+  useEffect(() => {
+    // Navegação barrada (ex.: confirmação de sair sem salvar): a aba volta a ser a da rota.
+    if (!pressed) return;
+    const t = window.setTimeout(() => setPressed(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [pressed]);
   // Computador: menu largo (ícone + nome, grupos que abrem embaixo) ou estreito (só ícones, com o
   // submenu ao lado), em três jeitos (`RailMode`). A escolha fica guardada neste navegador.
   const [mode, setModeState] = useState<RailMode>(readRailMode);
@@ -838,7 +848,9 @@ export function AppFrame({
           .map((k) => all.find((i) => i.key === k))
           .filter((i): i is FrameItem => !!i)
           .flatMap((it, idx) => {
-            const active = itemActive(pathname, it) || sheet === it.key;
+            const active = pressed
+              ? pressed === it.key
+              : itemActive(pathname, it) || sheet === it.key;
             const label = it.short ?? it.label;
             const inner = (
               <>
@@ -866,6 +878,9 @@ export function AppFrame({
                 aria-label={label}
                 data-tour-key={it.key}
                 className={`cm-tabbar__item ${active ? 'is-active' : ''}`}
+                onClick={(e) => {
+                  if (!e.defaultPrevented && !itemActive(pathname, it)) setPressed(it.key);
+                }}
                 {...hold}
               >
                 {inner}
@@ -904,8 +919,9 @@ export function AppFrame({
         <NavLink
           to={FRAME_MENU_PATH}
           data-tour-key="more"
-          className={`cm-tabbar__item ${onMenu || (!sheet && !onTabScreen) ? 'is-active' : ''}`}
+          className={`cm-tabbar__item ${(pressed ? pressed === 'more' : onMenu || (!sheet && !onTabScreen)) ? 'is-active' : ''}`}
           onClick={() => {
+            if (!onMenu) setPressed('more');
             // Já na tela "Mais": tocar de novo volta ao topo, como nas abas do iPhone.
             if (onMenu) panel.current?.scrollTo({ top: 0, behavior: 'smooth' });
           }}

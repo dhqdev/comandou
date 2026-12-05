@@ -113,6 +113,18 @@ export function SaleSplitter({
     rows: number;
   } | null>(null);
   const [active, setActive] = useState(false);
+  const el = useRef<HTMLDivElement>(null);
+  // Safari do iPad: o touch-action nem sempre segura a rolagem do modal quando o dedo começa
+  // na alça; com o touchmove não passivo o arraste é sempre da alça (05/12).
+  useEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    const stop = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    node.addEventListener('touchmove', stop, { passive: false });
+    return () => node.removeEventListener('touchmove', stop);
+  }, []);
   /** Parte dos itens com fileiras inteiras para a grade de altura `wanted` (sem cartões: livre). */
   const snapTo = (wanted: number, total: number) => {
     const m = gridRef.current && rowStep(gridRef.current);
@@ -145,6 +157,7 @@ export function SaleSplitter({
   }, []);
   return (
     <div
+      ref={el}
       className="nsale__split"
       role="separator"
       aria-orientation="horizontal"

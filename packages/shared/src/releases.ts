@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.328.0',
+    date: '2026-12-05',
+    title: 'Abas mais rápidas no celular e colunas no iPad',
+    summary:
+      'No celular, a aba tocada acende na hora e os pedidos não sobem mais ao abrir. No iPad, o Hoje e a Cozinha ficaram em colunas fixas, uma para cada etapa, cada uma rolando sozinha. A alça da Nova venda ficou mais fácil de arrastar com o dedo e a Nova venda e o pedido aberto se ajustam ao zoom do navegador.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Celular: ao trocar de aba, a aba tocada acende no mesmo instante, sem esperar a tela nova carregar, e os pedidos e o nome da tela no topo não têm mais o efeito de subir.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'iPad › Hoje: Análise, Produção e Prontos viraram colunas fixas da altura da tela, com o título parado no topo e a própria rolagem, mostrando todos os pedidos de cada etapa. Em pé, "Precisa de você" e as vendas ficam lado a lado em cima.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'iPad › Cozinha: A fazer, Preparando e Pronto lado a lado também com o iPad em pé, cada coluna rolando sozinha e com o cartão compacto para caber.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Nova venda no iPad: a alça entre os produtos e os itens do pedido tem área de toque maior e o arraste não rola mais a janela.',
+      },
+      {
+        tag: 'correção',
+        text: 'Notebook com zoom do navegador (testado de 80% a 200%): na Nova venda o título divide a linha com a busca, o nome do item quebra em duas linhas em vez de cortar e, com a lista estreita, cada item vira um cartão com a observação inteira. No pedido aberto, o rodapé aperta numa faixa só e sobra espaço para rolar o pedido.',
+      },
+    ],
+  },
+  {
     version: '0.327.0',
     date: '2026-12-04',
     title: 'Garçom com o cardápio em quadrados',

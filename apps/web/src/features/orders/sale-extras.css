@@ -106,11 +106,13 @@
 /* No toque a alça é mais alta (o dedo pega fácil), sem aumentar o espaço visível. */
 @media (min-width: 641px) and (pointer: coarse) {
   .nsale__split {
-    height: 32px;
-    margin-block: -14px;
+    position: relative;
+    z-index: 2;
+    height: 44px;
+    margin-block: -20px;
   }
   .nsale__split-grip {
-    width: 64px;
+    width: 72px;
     height: 6px;
   }
 }
@@ -617,12 +619,15 @@
   min-width: 0;
 }
 .nsale__prod strong {
+  /* Até duas linhas antes das reticências: com zoom ou coluna estreita o nome não vira "Bolo Ab…". */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--cm-text-md);
   font-weight: 650;
   line-height: 1.3;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .nsale__opts {
   color: var(--cm-text-muted);
@@ -687,6 +692,7 @@
 .nsale__note input {
   flex: 1;
   min-width: 0;
+  text-overflow: ellipsis;
   height: 100%;
   padding: 0;
   border: 0;
@@ -767,8 +773,9 @@
 /* Lista estreita (painel da direita no notebook e no tablet, sacola do celular): cada item vira
    um cartãozinho separado (01/12, pedido do David: "deixe melhor separado"). Foto e nome em cima
    com a lixeira no canto; complementos e observação embaixo do nome; quantidade e total na
-   última linha, começando no mesmo recuo do nome (depois da foto). */
-@container nsale-items (max-width: 480px) {
+   última linha, começando no mesmo recuo do nome (depois da foto). Vale até 600px (05/12): com
+   zoom de 150% no notebook a lista fica com ~550px e, em tabela, o nome e a observação cortavam. */
+@container nsale-items (max-width: 600px) {
   .nsale__row--head {
     display: none;
   }
@@ -994,7 +1001,7 @@
     padding-block: 6px;
   }
   .nsale__prod {
-    gap: 1px;
+    row-gap: 1px;
   }
   .nsale__prod strong {
     font-size: var(--cm-text-sm);
@@ -1748,7 +1755,7 @@
   .nsale__weight {
     height: 44px;
   }
-  @container nsale-items (max-width: 480px) {
+  @container nsale-items (max-width: 600px) {
     .nsale__table {
       gap: 12px;
       padding: 2px 14px 14px;
@@ -1757,5 +1764,51 @@
       row-gap: 14px;
       padding: 16px 14px 14px 16px;
     }
+  }
+}
+
+/* Tela baixa (05/12, zoom de 150 a 200% no notebook: 600 a 450 px de altura). O título e a busca
+   dividem a mesma linha, as margens apertam e a grade aceita uma fileira menor, para sobrar
+   espaço aos itens do pedido. Vem por último para valer sobre os blocos de tablet e notebook. */
+@media (min-width: 641px) and (max-height: 620px) {
+  .nsale__main {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'head search' 'cats cats' 'grid grid' 'split split' 'items items';
+    grid-template-rows:
+      auto auto minmax(110px, var(--nsale-grid-fr, 2fr)) auto
+      minmax(96px, var(--nsale-items-fr, 1fr));
+    gap: 8px 12px;
+    padding: 10px 14px;
+  }
+  .nsale__head {
+    gap: 8px;
+  }
+  .nsale__icon,
+  .nsale__title p,
+  .nsale__cancel {
+    display: none;
+  }
+  .nsale__title h2 {
+    font-size: var(--cm-text-lg);
+    white-space: nowrap;
+  }
+  /* O Cancelar com Esc vira o X (no notebook ele só aparecia no tablet). */
+  .nsale__x {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: var(--cm-radius-sm);
+    background: none;
+    color: var(--cm-text-muted);
+    cursor: pointer;
+  }
+  .nsale__search,
+  .nsale__cat {
+    height: 38px;
+  }
+  .nsale__items-head {
+    padding-block: 6px 4px;
   }
 }

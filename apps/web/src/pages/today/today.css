@@ -509,18 +509,6 @@
   font-weight: 600;
   cursor: pointer;
 }
-.today__lanes {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-.today__lane {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  min-width: 0;
-}
 .today__lane h3 {
   display: flex;
   align-items: center;
@@ -608,17 +596,104 @@
   flex: 0 0 56px;
   color: var(--cm-danger);
 }
-.today__more {
-  min-height: 44px;
-  border: 0;
-  background: none;
-  color: var(--cm-text-muted);
-  font: inherit;
-  cursor: pointer;
+/* ---------------------------------------------------------------- colunas fixas (05/12)
+ * Análise, Produção e Prontos são painéis da altura da tela: o título fica parado no topo e
+ * cada coluna rola sozinha. A tela ocupa o painel inteiro (sem rolar a página) e a coluna da
+ * esquerda ("Precisa de você" e vendas) também rola por conta própria. */
+.cm-frame__content:has(> .today--tab) {
+  flex: 1 1 0;
+  min-height: 560px;
+  grid-template-rows: minmax(0, 1fr);
 }
-/* Tablet em pé: o quadro desce para baixo das colunas. */
+.today--tab {
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+.today__cols {
+  align-items: stretch;
+  min-height: 0;
+}
+.today--tab .today__left {
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* A sombra dos cartões não corta na borda da rolagem. */
+  margin: -4px;
+  padding: 4px;
+}
+.today__board {
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+.today__lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  min-height: 0;
+}
+.today__lane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--cm-border);
+  border-radius: 20px;
+  background: var(--cm-surface-sunken);
+  overflow: hidden;
+}
+.today__lane h3 {
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--cm-border);
+}
+.today__lane-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.today__lane-empty {
+  margin: 0;
+  padding: 28px 8px;
+  color: var(--cm-text-muted);
+  text-align: center;
+}
+/* Coluna estreita: Recusar vira um quadrado de 48 e o passo cabe sem vazar do cartão. */
+.today__lane .today__card {
+  padding: 12px 14px;
+}
+.today__lane .today__card[data-late] {
+  padding: 11px 13px;
+}
+.today__lane .today__card-acts .cm-btn {
+  min-width: 0;
+  padding-inline: 10px;
+}
+.today__lane .today__card-acts .today__reject {
+  flex: 0 0 48px;
+}
+/* Tablet em pé: "Precisa de você" e vendas lado a lado em cima; as colunas ocupam o resto. */
 @media (max-width: 1000px) {
   .today__cols {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(440px, 1fr);
+    gap: 22px;
+  }
+  .today--tab .today__left {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    align-items: start;
+    overflow: visible;
+  }
+}
+/* iPad deitado (até 1250): a esquerda afina para as três colunas respirarem. */
+@media (min-width: 1001px) and (max-width: 1250px) {
+  .today--tab .today__cols {
+    grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
+    gap: 24px;
   }
 }

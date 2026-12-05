@@ -18,6 +18,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth, useCan } from '../../app/auth';
 import { Button, NeedsYou, RowChip, Sheet, type NeedItem } from '../../design-system';
+import { useMedia } from '../../design-system/devices';
 import { NewsBell } from '../../features/shell/NewsBell';
 import {
   ageText,
@@ -96,6 +97,8 @@ export function TodayPhone({
   const calls = useTableCalls(canTables, false);
   const receipts = useTabReceipts(canPay, false);
   const [storeSheet, setStoreSheet] = useState(false);
+  // iPad em pé: o quadro desce e "Precisa de você" mostra só os 3 mais urgentes.
+  const portrait = useMedia('(max-width: 1000px)');
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -376,7 +379,7 @@ export function TodayPhone({
         </header>
         <div className="today__cols">
           <div className="today__left">
-            <NeedsYou items={needs} />
+            <NeedsYou items={needs} limit={portrait ? 3 : undefined} />
             {salesBlock}
           </div>
           <section className="today__board" aria-label="Pedidos agora">
@@ -391,41 +394,46 @@ export function TodayPhone({
                 Ver todos
               </button>
             </header>
+            {/* Colunas fixas (05/12): cada etapa é um painel da altura da tela com o título
+                parado no topo e a própria rolagem; nada de "Mais N abaixo". */}
             <div className="today__lanes">
               {STAGES.filter((x) => x.key !== 'saiu').map((st) => {
                 const lane = list
                   .filter((o) => st.statuses.includes(o.status))
                   .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+                const title = st.key === 'analise' ? 'Análise' : st.label;
                 return (
-                  <div key={st.key} className="today__lane">
+                  <section
+                    key={st.key}
+                    className="today__lane"
+                    aria-label={title}
+                    data-stage={st.key}
+                  >
                     <h3>
-                      {st.key === 'analise' ? 'Análise' : st.label}{' '}
+                      {title}{' '}
                       <span data-hot={(st.key === 'analise' && lane.length > 0) || undefined}>
                         {lane.length}
                       </span>
                     </h3>
-                    {lane.slice(0, 4).map((o, i) => (
-                      <BoardCard
-                        key={o.id}
-                        order={o}
-                        now={now}
-                        primary={i === 0 && st.key === 'analise'}
-                        busy={busyId === o.id}
-                        onOpen={() => onOpenOrder(o)}
-                        onStep={() => onStep?.(o)}
-                        onReject={() => onReject?.(o)}
-                      />
-                    ))}
-                    {lane.length > 4 && (
-                      <button
-                        type="button"
-                        className="today__more"
-                        onClick={() => navigate(`/pedidos?etapa=${st.key}`)}
-                      >
-                        Mais {lane.length - 4} abaixo
-                      </button>
-                    )}
-                  </div>
+                    <div className="today__lane-list">
+                      {lane.length === 0 ? (
+                        <p className="today__lane-empty">Nenhum pedido</p>
+                      ) : (
+                        lane.map((o, i) => (
+                          <BoardCard
+                            key={o.id}
+                            order={o}
+                            now={now}
+                            primary={i === 0 && st.key === 'analise'}
+                            busy={busyId === o.id}
+                            onOpen={() => onOpenOrder(o)}
+                            onStep={() => onStep?.(o)}
+                            onReject={() => onReject?.(o)}
+                          />
+                        ))
+                      )}
+                    </div>
+                  </section>
                 );
               })}
             </div>

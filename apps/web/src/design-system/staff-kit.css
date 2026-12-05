@@ -238,7 +238,6 @@
   gap: 12px;
   min-height: 72px;
   padding: 12px 14px;
-  animation: cm-need-in var(--cm-spring-snappy-dur) var(--cm-spring-snappy) both;
 }
 .cm-needs__item + .cm-needs__item {
   border-top: 1px solid var(--cm-border);
@@ -279,11 +278,6 @@
   background: var(--cm-surface);
   color: var(--cm-success);
   font-weight: 600;
-}
-@keyframes cm-need-in {
-  from {
-    transform: translateY(8px);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .cm-needs__item {

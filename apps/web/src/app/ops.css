@@ -2768,6 +2768,70 @@ button.pay-part {
     height: 34px;
   }
 }
+/* Tela baixa (05/12, zoom do navegador no notebook: 150 a 200% deixam a janela com 600 a 450 px
+   de altura). O rodapé do pedido aperta numa faixa por linha: ações com o ícone ao lado do nome,
+   os passos mais baixos e "Valor certo" ao lado dos botões de fechar. Sobra a altura para rolar
+   o pedido, que antes ficava com uma fresta de 150 px. */
+@media (min-width: 641px) and (max-height: 620px) {
+  .side-panel:has(> .side-panel__inner > .side-panel__body > :is(.order-detail, .od-takeover))
+    > .side-panel__inner
+    > .side-panel__head {
+    padding-block: 6px;
+  }
+  .side-panel__body:has(> :is(.order-detail, .od-takeover)) {
+    padding-block: 10px;
+  }
+  .side-panel__foot:has(> .od-foot) {
+    padding-block: 6px;
+  }
+  .od-foot,
+  .od-foot[data-pay] {
+    gap: 6px;
+  }
+  .od-foot .od-tools {
+    padding: 3px 6px;
+  }
+  .od-foot .od-tool {
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
+    max-width: none;
+    padding: 3px 4px;
+  }
+  .od-foot .od-tool__icon {
+    flex: none;
+    width: 30px;
+    height: 30px;
+  }
+  .od-foot .od-tool__icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .od-foot .od-tool__label {
+    text-align: left;
+    line-height: 1.15;
+  }
+  .od-foot .od-bar > .cm-btn,
+  .od-foot__order > .od-bar > .cm-btn,
+  .od-foot__order > .od-bar > .cm-btn.od-bar__close {
+    min-height: 36px;
+    max-height: 40px;
+  }
+  .od-foot .cb-actions__btns > .cm-btn {
+    height: 40px;
+    min-height: 40px;
+  }
+}
+/* Rodapé empilhado (moldura abaixo de 900 px): "Valor certo" vai para o lado dos botões. */
+@container od (max-width: 899px) {
+  @media (min-width: 641px) and (max-height: 620px) {
+    .od-foot .cb-actions {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 12px;
+    }
+  }
+}
 .settings-link + .inline-add {
   margin-top: var(--cm-space-4);
 }

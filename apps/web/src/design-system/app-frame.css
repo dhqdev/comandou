@@ -946,12 +946,6 @@
     opacity: 0;
   }
 }
-@keyframes cm-where-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
 @keyframes cm-fly-swap {
   from {
     opacity: 0;
@@ -1741,9 +1735,6 @@
   /* O ícone da tela já está aceso na barra de baixo: no topo fica só o nome, inteiro. */
   .cm-frame__where svg {
     display: none;
-  }
-  .cm-frame__where span {
-    animation: cm-where-in var(--cm-dur-slow) var(--cm-ease) both;
   }
   .cm-frame__where span {
     overflow: hidden;

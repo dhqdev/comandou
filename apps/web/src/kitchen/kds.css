@@ -299,6 +299,7 @@
 }
 .kds__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--cm-space-3);
   padding: var(--cm-space-3);
@@ -320,6 +321,7 @@
 .kds-card {
   --lvl: var(--cm-border-strong);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 10px;
   padding: 12px;
@@ -466,6 +468,7 @@
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 .kds-card__items > li {
@@ -883,10 +886,12 @@
     grid-row: 3;
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 640px) {
   .kds {
     --cols: 1 !important;
   }
+}
+@media (max-width: 860px) {
   .kds-root[data-standalone] {
     height: auto;
     min-height: 100dvh;
@@ -974,5 +979,91 @@
 @media (pointer: coarse) {
   .kds-tab {
     height: var(--cm-control);
+  }
+}
+
+/* =============================================================== Tablet em pé (05/12)
+ * A fazer, Preparando e Pronto lado a lado também em pé (antes virava uma coluna só): cada
+ * coluna da altura da tela, rolando sozinha. Coluna estreita (iPad em pé, ~220 px) fica
+ * compacta: sem foto, menos respiro e o horário embaixo do número. */
+.kds__col {
+  container: kdscol / inline-size;
+}
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .kds:not(:has(> .kds-phone__seg)) {
+    gap: 10px;
+  }
+  .kds__col,
+  .kds-root[data-standalone] .kds__col {
+    max-height: max(420px, calc(var(--cm-vvh, 100dvh) - 250px));
+    min-height: max(420px, calc(var(--cm-vvh, 100dvh) - 250px));
+  }
+}
+@container kdscol (max-width: 300px) {
+  .kds__head {
+    gap: 8px;
+    padding: 12px 10px;
+  }
+  .kds__list {
+    gap: 10px;
+    padding: 8px;
+  }
+  .kds-card {
+    gap: 8px;
+    padding: 10px;
+  }
+  .kds-card[data-level='warn'],
+  .kds-card[data-level='late'] {
+    padding: 9px;
+  }
+  .kds-item {
+    gap: 8px;
+    padding: 8px;
+  }
+  .kds-item .cm-thumb {
+    display: none;
+  }
+  .kds-item__qty {
+    min-width: 1.8em;
+  }
+  .kds-item__name {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  /* Topo em duas linhas: número e canal; atraso e tempo com a impressora na ponta. */
+  .kds-card__spacer {
+    display: none;
+  }
+  .kds-card__head {
+    gap: 6px;
+  }
+  .kds-card__num {
+    font-size: 1.2em;
+  }
+  .kds-chip {
+    padding: 0 8px;
+  }
+  .kds-chip svg {
+    display: none;
+  }
+  .kds-card__timer {
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 1em;
+  }
+  .kds-card__print {
+    order: 9;
+    margin-left: auto;
+    width: 34px;
+    height: 34px;
+  }
+  .kds-card__items > li > .cm-btn {
+    flex: 0 0 36px;
+    width: 36px;
+    padding: 0;
+  }
+  .kds-card__actions {
+    grid-auto-flow: row;
   }
 }
