@@ -1,7 +1,15 @@
-import { ChevronDown, Printer } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { parsePrintLines } from '@comandou/shared';
+import { ChevronDown, Maximize2, Printer } from 'lucide-react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useCan } from '../../app/auth';
-import { Badge, Button, useToast } from '../../design-system';
+import { Badge, Button, Modal, useToast } from '../../design-system';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
 import type { OrderPrint } from '../../lib/types';
@@ -60,6 +68,96 @@ export function useOrderPrints(orderId: string) {
   return rows;
 }
 
+/** Colunas do papel (a linha mais comprida, contando a letra grande em dobro): a fonte se ajusta
+ * para a bobina caber inteira na largura, sem rolar de lado. */
+export function paperCols(text: string) {
+  let cols = 24;
+  for (const l of parsePrintLines(text)) {
+    if (l.kind === 'text' || l.kind === 'bold') cols = Math.max(cols, l.text.length);
+    if (l.kind === 'big') cols = Math.max(cols, l.text.length * 2);
+  }
+  return Math.min(cols, 64);
+}
+
+/**
+ * Prévia da bobina (05/12, pedido do David: "melhore a pré-visualização e coloque um efeito para
+ * expandir quando eu clicar"): o papel sai da fenda da impressora ao abrir a linha (a altura
+ * abre de 0 até o tamanho do papel) e tocar nele amplia numa janela grande, que nasce do papel.
+ * A fonte acompanha a largura (`--cols`), então a bobina cabe inteira no celular, no tablet e no
+ * notebook.
+ */
+function PaperSlip({
+  open,
+  text,
+  title,
+  meta,
+  action,
+}: {
+  open: boolean;
+  text: string;
+  title: string;
+  meta?: string;
+  action?: ReactNode;
+}) {
+  const [big, setBig] = useState(false);
+  // A janela grande só existe depois do primeiro "Ampliar" (e fica para a animação de fechar).
+  const [zoomed, setZoomed] = useState(false);
+  // Só monta o papel depois da primeira abertura (lista longa de impressões não pesa).
+  const [seen, setSeen] = useState(open);
+  useEffect(() => {
+    if (open) setSeen(true);
+  }, [open]);
+  // Papel comprido (mais de 22 linhas) é cortado na prévia e some suave no pé; o Ampliar mostra inteiro.
+  const long = useMemo(() => text.split('\n').length > 22, [text]);
+  const style = useMemo(() => ({ '--cols': paperCols(text) }) as CSSProperties, [text]);
+  return (
+    <div className="od-slip" data-open={open || undefined} aria-hidden={!open}>
+      <div className="od-slip__clip">
+        {seen && (
+          <div className="od-slip__tray">
+            <span className="od-slip__slot" aria-hidden />
+            <button
+              type="button"
+              className="od-slip__paper"
+              data-long={long || undefined}
+              style={style}
+              tabIndex={open ? 0 : -1}
+              aria-label={`Ampliar a prévia: ${title}`}
+              onClick={() => {
+                setZoomed(true);
+                setBig(true);
+              }}
+            >
+              <PaperText text={text} className="od-slip__text" />
+              <span className="od-slip__zoom" aria-hidden>
+                <Maximize2 size={13} /> Toque para ampliar
+              </span>
+            </button>
+            {action && <div className="od-prints__send">{action}</div>}
+          </div>
+        )}
+      </div>
+      {zoomed && (
+        <Modal
+          open={big}
+          title={title}
+          size="lg"
+          className="od-slip-modal"
+          onClose={() => setBig(false)}
+          footer={action ? <div className="od-slip-modal__foot">{action}</div> : undefined}
+        >
+          {meta && <p className="od-slip-modal__meta">{meta}</p>}
+          <div className="od-slip-modal__stage">
+            <div className="od-slip__paper od-slip__paper--big" style={style}>
+              <PaperText text={text} className="od-slip__text" />
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
 /**
  * Impressões do pedido (0.220; aba própria em 0.322, pedido do David: "mostre as impressões,
  * uma prévia delas"): cada papel que saiu, com a hora, o quê, para onde e quem mandou. Tocar abre
@@ -101,7 +199,12 @@ export function OrderPrintsList({ rows }: { rows: OrderPrint[] }) {
               <Badge tone={tone}>{label}</Badge>
               <ChevronDown size={16} aria-hidden className="od-prints__chev" />
             </button>
-            {isOpen && <PaperText text={p.text} className="receipt-paper od-prints__paper" />}
+            <PaperSlip
+              open={isOpen}
+              text={p.text}
+              title={printKindLabel(p)}
+              meta={[dateTime(p.createdAt), where, p.byName, label].filter(Boolean).join(' · ')}
+            />
           </li>
         );
       })}
@@ -209,31 +312,32 @@ export function OrderPrintsPanel({
                   <Badge tone="warning">A imprimir</Badge>
                   <ChevronDown size={16} aria-hidden className="od-prints__chev" />
                 </button>
-                {isOpen && (
-                  <>
-                    <PaperText text={u.text} className="receipt-paper od-prints__paper" />
-                    {can && (
-                      <div className="od-prints__send">
-                        {data?.agent ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            icon={<Printer size={15} />}
-                            loading={sending === u.key}
-                            disabled={!!sending}
-                            onClick={() => void send(u)}
-                          >
-                            Imprimir agora
-                          </Button>
-                        ) : (
-                          <span className="od-item__sub">
-                            Nenhum aplicativo de impressão ligado. Configure em Impressão.
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
+                <PaperSlip
+                  open={isOpen}
+                  text={u.text}
+                  title={KIND[u.kind]}
+                  meta={`A imprimir · ${u.target}`}
+                  action={
+                    can ? (
+                      data?.agent ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          icon={<Printer size={15} />}
+                          loading={sending === u.key}
+                          disabled={!!sending}
+                          onClick={() => void send(u)}
+                        >
+                          Imprimir agora
+                        </Button>
+                      ) : (
+                        <span className="od-item__sub">
+                          Nenhum aplicativo de impressão ligado. Configure em Impressão.
+                        </span>
+                      )
+                    ) : undefined
+                  }
+                />
               </li>
             );
           })}

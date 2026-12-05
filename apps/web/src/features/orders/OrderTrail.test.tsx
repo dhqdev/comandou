@@ -158,7 +158,9 @@ describe('Percurso do pedido (aba Histórico, 0.322)', () => {
     });
     expect(screen.getByText('Comanda da cozinha')).toBeTruthy();
     // A mais nova já vem aberta com a prévia da bobina.
-    expect(document.querySelector('.od-prints__paper')!.textContent).toContain('PEDIDO #10');
+    expect(document.querySelector('.od-slip[data-open] .od-slip__text')!.textContent).toContain(
+      'PEDIDO #10',
+    );
     // O que ainda vai sair vem em cima, marcado "A imprimir", com a prévia ao tocar (0.323).
     expect(await screen.findByText('A imprimir', { selector: '.cm-badge' })).toBeTruthy();
     await act(async () => {

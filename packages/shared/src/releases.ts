@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.329.0',
+    date: '2026-12-05',
+    title: 'Prévia das impressões como papel de verdade',
+    summary:
+      'Na aba Impressões do pedido, a prévia agora parece a bobina saindo da impressora: o papel desce da fenda ao abrir, cabe inteiro na largura e tocar nele amplia em uma janela grande. No iPad as linhas ficaram maiores para o dedo e no celular o papel ampliado ocupa a tela de ponta a ponta.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Impressões do pedido: a prévia mostra o papel com a borda serrilhada, saindo da fenda da impressora com uma animação ao abrir cada linha.',
+      },
+      {
+        tag: 'novo',
+        text: 'Toque no papel para ampliar: abre uma janela com o papel inteiro em letra grande e o botão Imprimir agora.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O papel se ajusta à largura da tela, sem rolar para o lado; papéis compridos aparecem cortados com um esmaecido e inteiros ao ampliar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'iPad e tablet: linhas das impressões mais altas e botões de imprimir maiores; no celular o papel ampliado vai de ponta a ponta.',
+      },
+    ],
+  },
+  {
     version: '0.328.0',
     date: '2026-12-05',
     title: 'Abas mais rápidas no celular e colunas no iPad',

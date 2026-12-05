@@ -1793,17 +1793,217 @@ button.od-fact__link {
   justify-content: flex-end;
   padding: 0 var(--cm-space-3) var(--cm-space-3);
 }
-.receipt-paper.od-prints__paper {
-  box-sizing: border-box;
-  width: auto;
+/* Prévia da bobina (05/12): o papel sai da fenda ao abrir e tocar nele amplia. A altura abre de 0
+   ao tamanho do papel (grid 0fr → 1fr) e o papel desce da fenda com a mola. */
+.od-slip {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms var(--cm-spring-smooth, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.od-slip[data-open] {
+  grid-template-rows: 1fr;
+}
+.od-slip__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.od-slip__tray {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--cm-space-3);
   margin: 0 var(--cm-space-3) var(--cm-space-3);
-  max-height: 320px;
-  overflow: auto;
-  font-size: 11px;
+  padding: 14px 14px 16px;
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface-sunken);
+  container-type: inline-size;
+}
+/* Fenda da impressora de onde o papel sai. */
+.od-slip__slot {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: min(86%, 380px);
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cm-text) 22%, var(--cm-surface-sunken));
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.25);
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.od-slip__paper {
+  --paper: #fffdf7;
+  --tooth: 7px;
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, calc(var(--cols, 42) * 0.62em + 28px));
+  margin: 0;
+  padding: 16px 14px calc(12px + var(--tooth));
+  border: 0;
+  background: var(--paper);
+  color: #1a1a1a;
+  /* A fonte acompanha a largura da bandeja: a bobina cabe inteira, sem rolar de lado. */
+  font-size: clamp(9px, calc((100cqi - 30px) / (var(--cols, 42) * 0.62)), 14px);
+  text-align: left;
+  cursor: zoom-in;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 8px 20px -8px rgb(0 0 0 / 0.25);
+  /* Borda de baixo serrilhada, como o papel rasgado na serrinha da impressora. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom /
+      calc(var(--tooth) * 2) var(--tooth) repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom /
+      calc(var(--tooth) * 2) var(--tooth) repeat-x;
+  transition: transform var(--cm-spring-snappy-dur, 220ms) var(--cm-spring-snappy, ease-out);
+}
+.od-slip[data-open] .od-slip__paper:not(.od-slip__paper--big) {
+  animation: od-paper-out 520ms var(--cm-spring-smooth, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@keyframes od-paper-out {
+  from {
+    transform: translateY(-40px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.od-slip__paper:hover {
+  transform: translateY(-1px) scale(1.01);
+}
+.od-slip__paper:active {
+  transform: scale(0.985);
+}
+.od-slip__paper:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: 3px;
+}
+.od-slip__text {
+  display: block;
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1em;
+  line-height: 1.4;
+  white-space: pre;
+}
+/* Papel comprido: cortado na prévia e some suave no pé; o Ampliar mostra inteiro. */
+.od-slip__paper[data-long] .od-slip__text {
+  max-height: 30em;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(#000 calc(100% - 4em), #0000);
+  mask: linear-gradient(#000 calc(100% - 4em), #0000);
+}
+.od-slip__zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed rgb(0 0 0 / 0.14);
+  color: #6b6459;
+  font-family: var(--cm-font, inherit);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.od-slip__paper:hover .od-slip__zoom {
+  color: #1a1a1a;
+}
+.od-slip .od-prints__send {
+  justify-self: stretch;
+  padding: 0;
+}
+/* Janela grande: o papel inteiro, maior, no meio de um fundo como a mesa. */
+.od-slip-modal .cm-modal__body {
+  display: grid;
+  gap: var(--cm-space-3);
+}
+.od-slip-modal__meta {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.od-slip-modal__stage {
+  display: grid;
+  justify-items: center;
+  padding: 24px 16px;
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface-sunken);
+  container-type: inline-size;
+}
+.od-slip__paper--big {
+  cursor: default;
+  font-size: clamp(11px, calc((100cqi - 40px) / (var(--cols, 42) * 0.62)), 18px);
+  animation: od-paper-pop 420ms var(--cm-spring-smooth, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+.od-slip__paper--big:hover {
+  transform: none;
+}
+@keyframes od-paper-pop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+}
+.od-slip-modal__foot {
+  display: flex;
+  justify-content: flex-end;
+}
+/* Tablet e toque: linha de 56px, tudo maior para o dedo, a prévia com mais respiro. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .od-prints__head {
+    min-height: 60px;
+    padding: 10px 14px;
+    gap: 12px;
+  }
+  .od-prints__main strong {
+    font-size: var(--cm-text-md);
+  }
+  .od-slip__tray {
+    padding: 18px 18px 20px;
+  }
+  .od-slip__zoom {
+    font-size: 13px;
+  }
+  .od-slip .od-prints__send .cm-btn,
+  .od-slip-modal__foot .cm-btn {
+    min-height: 48px;
+    width: 100%;
+  }
+}
+/* Celular: a folha grande usa a tela de ponta a ponta para o papel crescer de verdade. */
+@media (max-width: 640px) {
+  .od-slip-modal__stage {
+    margin-inline: -16px;
+    padding: 16px 0 20px;
+    border-radius: 0;
+  }
+  .od-slip__paper--big {
+    padding-inline: 10px;
+    font-size: clamp(10px, calc((100cqi - 22px) / (var(--cols, 42) * 0.62)), 16px);
+  }
+}
+@media (pointer: coarse) {
+  .od-slip__paper:hover {
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .od-prints__chev {
+  .od-prints__chev,
+  .od-slip {
     transition: none;
+  }
+  .od-slip__paper,
+  .od-slip__paper--big,
+  .od-slip[data-open] .od-slip__paper:not(.od-slip__paper--big) {
+    animation: none;
   }
 }
 /* Cabeçalho da gaveta: ícone do tipo, número e etiquetas (mesa, comanda, origem). */
