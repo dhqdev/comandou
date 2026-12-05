@@ -20,7 +20,14 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useLocation } from 'react-router';
-import { BRAND_CACHED_EVENT, cachedBranding, LivePanda, useToast } from '../../design-system';
+import {
+  BRAND_CACHED_EVENT,
+  cachedBranding,
+  LivePanda,
+  PHONE_MQ,
+  TABLET_MQ,
+  useToast,
+} from '../../design-system';
 import { useRealtimeEvents } from '../../lib/realtime';
 import { useAuth } from '../../app/auth';
 import { api } from '../../lib/api';
@@ -37,6 +44,12 @@ import './chat.css';
 const ConversationView = lazy(() =>
   import('./ConversationView').then((m) => ({ default: m.ConversationView })),
 );
+/**
+ * O painel cobre a tela inteira: celular e, desde 05/12 (pedido do David), também o tablet. Aí o
+ * link do assistente para outra tela fecha o painel, para a pessoa ver onde chegou.
+ */
+const coversScreen = () => !!window.matchMedia?.(`${PHONE_MQ}, ${TABLET_MQ}`).matches;
+
 const HelpTab = lazy(() => import('./HelpTab').then((m) => ({ default: m.HelpTab })));
 const ConversationList = lazy(() =>
   import('./Lists').then((m) => ({ default: m.ConversationList })),
@@ -518,7 +531,7 @@ export function TeamChat({
               <AiTab
                 screen={pathname}
                 onNavigate={() => {
-                  if (window.matchMedia?.('(max-width: 640px)').matches) setOpen(false);
+                  if (coversScreen()) setOpen(false);
                 }}
               />
             </Suspense>
@@ -618,11 +631,10 @@ export function TeamChat({
               ) : tab === 'ia' ? (
                 <AiTab
                   screen={pathname}
-                  // Link do assistente para uma tela: no celular (ou com o chat ampliado) o painel
-                  // cobre a tela, então fecha para a pessoa ver onde chegou.
+                  // Link do assistente para uma tela: no celular e no tablet (ou com o chat
+                  // ampliado) o painel cobre a tela, então fecha para a pessoa ver onde chegou.
                   onNavigate={() => {
-                    if (expanded || window.matchMedia?.('(max-width: 640px)').matches)
-                      setOpen(false);
+                    if (expanded || coversScreen()) setOpen(false);
                   }}
                 />
               ) : tab === 'clientes' && canCustomers ? (
@@ -633,7 +645,7 @@ export function TeamChat({
                   onRead={() => setHelp((h) => ({ ...h, unread: 0 }))}
                   ticket={helpTicket}
                   onTicket={() => {
-                    if (window.matchMedia?.('(max-width: 640px)').matches) setOpen(false);
+                    if (coversScreen()) setOpen(false);
                   }}
                 />
               ) : (

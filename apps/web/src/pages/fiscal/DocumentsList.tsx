@@ -1,4 +1,5 @@
 import {
+  ClipboardList,
   CloudOff,
   Download,
   ExternalLink,
@@ -7,7 +8,7 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Badge,
@@ -41,6 +42,10 @@ import { useDebounced, useRealtime } from '../../lib/realtime';
 import type { FiscalDocument, FiscalKind } from '../../lib/types';
 import { DocumentDetail } from './DocumentDetail';
 import { fiscalDay, fiscalNeeds, whenShort } from './fiscal-day';
+
+const OrderDetailModal = lazy(() =>
+  import('../../features/orders/OrderDetailModal').then((m) => ({ default: m.OrderDetailModal })),
+);
 import {
   CHANNEL_LABEL,
   docTitle,
@@ -150,6 +155,8 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
   const split = compact && tablet && wide;
   const [sel, setSel] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  /** Pedido da nota aberto por cima da lista (número do pedido na tabela). */
+  const [orderOpen, setOrderOpen] = useState<string | null>(null);
   const picked = split ? (shown.find((d) => d.id === sel) ?? shown[0] ?? null) : null;
   const open = (d: FiscalDocument) => (split ? setSel(d.id) : navigate(`/fiscal/nota/${d.id}`));
   const needs = useMemo(() => fiscalNeeds(docs ?? [], label), [docs, label]);
@@ -161,7 +168,7 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
           key={d.id}
           className="fi-lrow"
           title={`${label} ${d.number ?? 'sem número'}`}
-          meta={`#${d.orderNumber}`}
+          meta={device === 'phone' ? `#${d.orderNumber}` : undefined}
           sub={[
             CHANNEL_LABEL[d.orderChannel] ?? d.orderChannel,
             whenShort(d.authorizedAt ?? d.createdAt),
@@ -178,6 +185,19 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
           }
           selected={picked?.id === d.id}
           onOpen={() => open(d)}
+          // O pedido da nota abre direto pelo número (05/12, pedido do David).
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              className="fi-lrow__order"
+              icon={<ClipboardList size={16} />}
+              aria-label={`Abrir o pedido #${d.orderNumber}`}
+              onClick={() => setOrderOpen(d.orderId)}
+            >
+              {device === 'phone' ? null : `#${d.orderNumber}`}
+            </Button>
+          }
         />
       ))}
     </div>
@@ -328,7 +348,19 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
                     <td>{fmtDateTime(d.authorizedAt ?? d.createdAt)}</td>
                     <td>
                       {CHANNEL_LABEL[d.orderChannel] ?? d.orderChannel}
-                      <span className="cm-hint"> · #{d.orderNumber}</span>
+                      <span className="cm-hint"> · </span>
+                      <button
+                        type="button"
+                        className="link-btn fi-order-link"
+                        aria-label={`Abrir o pedido #${d.orderNumber}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOrderOpen(d.orderId);
+                        }}
+                        onKeyDown={(e) => e.stopPropagation()}
+                      >
+                        #{d.orderNumber}
+                      </button>
                     </td>
                     <td>{d.recipientName ?? <span className="cm-hint">Consumidor</span>}</td>
                     <td className="cm-num">{brl(d.total)}</td>
@@ -354,6 +386,11 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
         )}
       </Card>
       <ExportModal open={exporting} kind={kind} onClose={() => setExporting(false)} />
+      {orderOpen && (
+        <Suspense fallback={null}>
+          <OrderDetailModal orderId={orderOpen} onClose={() => setOrderOpen(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }

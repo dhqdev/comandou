@@ -2880,3 +2880,45 @@
     display: none;
   }
 }
+
+/* Tablet (05/12, pedido do David): o Chat e a IA abrem na tela inteira, não numa janela no
+   canto. Por dentro fica o jeito do tablet (abas de lado, lista e conversa lado a lado); o botão
+   de ampliar sai, porque já está no máximo. Abaixo de 721 px vale o bloco do celular. */
+@media (min-width: 721px) and (max-width: 1099px),
+  (min-width: 721px) and (max-width: 1400px) and (pointer: coarse) {
+  .tc-panel,
+  .tc-panel.is-expanded,
+  .tc-panel--shell,
+  .tc-panel--shell.is-expanded,
+  .tc-panel--shell.tc-panel--ai {
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+    box-shadow: none;
+    z-index: 80;
+    animation: none;
+  }
+  .tc-panel__head {
+    height: 56px;
+    padding: 0 12px 0 20px;
+  }
+  .tc-panel__head strong {
+    font-size: var(--cm-text-lg);
+  }
+  .tc-panel__head .tc-icon {
+    width: 44px;
+    height: 44px;
+  }
+  .tc-hide-mobile {
+    display: none;
+  }
+  .tc-panel .tc-split {
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  }
+  .tc-panel .tc-tabs {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+}

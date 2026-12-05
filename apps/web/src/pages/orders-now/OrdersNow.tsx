@@ -33,6 +33,7 @@ import { brl } from '../../lib/money';
 import { useDebounced, useRealtime } from '../../lib/realtime';
 import type { Order } from '../../lib/types';
 import { OrderPanel, OrderSheet } from './OrderSheet';
+import { useLinkParam } from '../../lib/deep-link';
 import './orders-now.css';
 
 const EMPTY: Record<StageKey, string> = {
@@ -73,6 +74,8 @@ export function OrdersNow({ onHistory }: { onHistory(): void }) {
   const wide = useMedia('(min-width: 861px)');
   const split = tablet && wide;
   const [sel, setSel] = useState<string | null>(null);
+  // Link direto (busca do topo, outras telas): "/pedidos?abrir=<id>" abre o pedido inteiro.
+  useLinkParam('abrir', (id) => setFull({ id }));
 
   const load = useCallback(async () => {
     try {

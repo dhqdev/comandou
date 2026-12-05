@@ -19,10 +19,8 @@ import {
   ListRow,
   Modal,
   Sheet,
-  TABLET_MQ,
   TextField,
   useDevice,
-  useMedia,
   useToast,
   Select,
   Skeleton,
@@ -113,17 +111,12 @@ export function TeamPage() {
 
   const personOf = (id: string) => pay.data?.people.find((p) => p.userId === id) ?? null;
   const active = members?.filter((m) => m.status === 'active').length ?? 0;
-  // Celular e tablet (redesenho de 30/11): uma pessoa por linha, quem entrou hoje primeiro; tocar
-  // abre a ficha (folha no celular e no tablet em pé, painel ao lado no tablet deitado).
+  // Celular (redesenho de 30/11): uma pessoa por linha, quem entrou hoje primeiro; tocar abre a
+  // ficha numa folha. Tablet (05/12, pedido do David): os quadrados do notebook.
   const device = useDevice();
-  const compact = device !== 'desktop';
-  const tablet = useMedia(TABLET_MQ);
-  const wide = useMedia('(min-width: 861px)');
-  const split = compact && tablet && wide;
+  const compact = device === 'phone';
   const [openId, setOpenId] = useState<string | null>(null);
-  const picked = split
-    ? (members?.find((m) => m.id === openId) ?? members?.[0] ?? null)
-    : (members?.find((m) => m.id === openId) ?? null);
+  const picked = members?.find((m) => m.id === openId) ?? null;
   /** A ficha de uma pessoa (o cartão de sempre). Na folha, a ação fecha a folha antes de abrir a
    * janela dela (nunca janela em cima de janela). */
   const card = (m: Member, inSheet = false, searchId = true) => {
@@ -165,7 +158,7 @@ export function TeamPage() {
       members={members}
       selfId={me?.user.id}
       pending={(id) => (canSeePay ? (personOf(id)?.pending ?? null) : null)}
-      selected={split ? (picked?.id ?? null) : null}
+      selected={null}
       onOpen={(m) => setOpenId(m.id)}
       onPin={(m) => setPinFor(m)}
     />
@@ -227,13 +220,6 @@ export function TeamPage() {
         <Card>
           <EmptyState icon={<Users size={20} />} title="Ninguém na equipe ainda" />
         </Card>
-      ) : split ? (
-        <div className="cm-psplit team-split">
-          <div className="cm-psplit__list">{rows}</div>
-          <div className="cm-psplit__panel">
-            {picked && <ul className="team-one">{card(picked, false, false)}</ul>}
-          </div>
-        </div>
       ) : compact ? (
         rows
       ) : (
@@ -241,7 +227,7 @@ export function TeamPage() {
           {members.map((m) => card(m))}
         </ul>
       )}
-      {compact && !split && (
+      {compact && (
         <Sheet
           open={!!picked}
           title={picked?.name ?? ''}

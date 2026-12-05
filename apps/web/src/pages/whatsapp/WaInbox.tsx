@@ -16,7 +16,7 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAuth, useCan } from '../../app/auth';
-import { Alert, Button, Skeleton, useToast } from '../../design-system';
+import { Alert, Button, Skeleton, TABLET_MQ, useMedia, useToast } from '../../design-system';
 import {
   ChatMessage,
   ChatPane,
@@ -680,6 +680,12 @@ export function WaInbox({ state }: { state: InboxState }) {
       .catch(() => undefined);
   }, []);
 
+  // Celular e tablet: a lista sozinha e a conversa escolhida na tela inteira (05/12, pedido do
+  // David: no iPad ela abria só no canto, ao lado da lista).
+  const narrow = useMedia('(max-width: 760px)');
+  const tablet = useMedia(TABLET_MQ);
+  const stack = narrow || tablet;
+
   const timer = useRef<number | undefined>(undefined);
   useRealtime((e) => {
     if (e.type !== 'wa.message' && e.type !== 'wa.chat') return;
@@ -689,7 +695,12 @@ export function WaInbox({ state }: { state: InboxState }) {
   }, load);
 
   return (
-    <div className="wab" data-open={current ? '' : undefined} data-search-id="secao-mensagens">
+    <div
+      className="wab"
+      data-open={current ? '' : undefined}
+      data-stack={stack || undefined}
+      data-search-id="secao-mensagens"
+    >
       <aside className="wab__list" aria-label="Conversas">
         <div className="wab__tools">
           <div className="wab__tools-row">

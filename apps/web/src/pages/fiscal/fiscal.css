@@ -850,3 +850,16 @@
   min-height: 32px;
   font-weight: 600;
 }
+
+/* Pedido da nota: abre o pedido aqui mesmo (05/12). */
+.fi-order-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 650;
+}
+@media (pointer: coarse) {
+  .fi-order-link {
+    min-height: 40px;
+  }
+}

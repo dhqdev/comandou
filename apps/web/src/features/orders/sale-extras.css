@@ -1812,3 +1812,218 @@
     padding-block: 6px 4px;
   }
 }
+
+/* =============================================================== Tablet em duas páginas
+ * (05/12, pedido do David: "no tablet separar isso? aparecer primeiro o pedido com os itens que
+ * eu for selecionando e depois scrollar pro lado e ver as informações restantes"). A janela vira
+ * uma faixa de duas páginas que corre de lado com encaixe (scroll-snap nativo): primeiro os
+ * produtos e os itens na tela toda; depois o cliente, o tipo de atendimento, as observações e o
+ * Enviar. O "Cliente e atendimento ›" e o "‹ Produtos" do topo levam de uma para a outra. */
+.nsale__next,
+.nsale__back {
+  display: none;
+}
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .nsale[open][data-pages] {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .nsale[data-pages]::-webkit-scrollbar {
+    display: none;
+  }
+  .nsale[data-pages] > .nsale__main,
+  .nsale[data-pages] > .nsale__side {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .nsale[data-pages] > .nsale__side {
+    container: nsale-side / inline-size;
+    border-left: 0;
+    background: var(--cm-bg);
+  }
+  /* Topo da primeira página: o total e o Continuar para a segunda (no canto, como o "Avançar"
+     dos apps do iPad; embaixo ele roubava a altura dos itens com o iPad deitado). */
+  .nsale[data-pages] .nsale__next {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    margin-left: auto;
+    min-height: 52px;
+    padding: 4px 8px 4px 16px;
+    border: 1px solid var(--cm-border-strong);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+    color: var(--cm-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .nsale[data-pages] .nsale__next[data-ready] {
+    border-color: transparent;
+    background: var(--cm-brand-600);
+    color: var(--cm-on-brand);
+  }
+  .nsale__next-sum {
+    display: grid;
+    justify-items: end;
+    line-height: 1.15;
+  }
+  .nsale__next-sum small {
+    font-size: var(--cm-text-xs);
+    opacity: 0.8;
+  }
+  .nsale__next-sum strong {
+    font-size: var(--cm-text-lg);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+  .nsale__next-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 42px;
+    padding: 0 8px 0 14px;
+    border-left: 1px solid color-mix(in oklab, currentColor 25%, transparent);
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  /* Segunda página: topo com o voltar, conteúdo em duas colunas quando a página é larga. */
+  .nsale[data-pages] .nsale__side-head {
+    display: flex;
+    min-height: 64px;
+    padding: calc(env(safe-area-inset-top) + 8px) 24px 8px 12px;
+    background: var(--cm-surface);
+  }
+  .nsale[data-pages] .nsale__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 0 12px 0 4px;
+    border: 0;
+    border-radius: var(--cm-radius-md);
+    background: none;
+    color: var(--cm-text);
+    font: inherit;
+    font-size: var(--cm-text-md);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .nsale[data-pages] .nsale__back:active {
+    background: var(--cm-surface-muted);
+  }
+  .nsale__back-n {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    margin-left: 4px;
+    padding: 0 7px;
+    border-radius: var(--cm-radius-full);
+    background: var(--cm-brand-600);
+    color: var(--cm-on-brand);
+    font-size: var(--cm-text-xs);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+  .nsale[data-pages] .nsale__side-head strong {
+    margin-left: 4px;
+    padding-left: 12px;
+    border-left: 1px solid var(--cm-border);
+  }
+  .nsale[data-pages] .nsale__side-body {
+    gap: var(--cm-space-4);
+    padding: 20px 24px;
+  }
+  .nsale[data-pages] .nsale__group {
+    padding: 16px 18px;
+    border: 1px solid var(--cm-border);
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+  }
+  .nsale[data-pages] .nsale__foot {
+    padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--cm-border);
+    background: var(--cm-surface);
+  }
+  /* Resumo dos itens na segunda página: para conferir antes de enviar (Alterar volta). */
+  .nsale__sum-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cm-space-2);
+  }
+  .nsale__sum-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .nsale__sum-list li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: baseline;
+    font-size: var(--cm-text-sm);
+  }
+  .nsale__sum-q {
+    color: var(--cm-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .nsale__sum-name {
+    min-width: 0;
+  }
+  .nsale__sum-name small {
+    display: block;
+    color: var(--cm-text-muted);
+    font-size: var(--cm-text-xs);
+  }
+  .nsale__sum-v {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  @container nsale-side (min-width: 860px) {
+    .nsale__side-body {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+    /* Atendimento (com as mesas ou o endereço) na direita; cliente, observações e o resumo dos
+       itens descem na esquerda. */
+    .nsale__group--type {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+    }
+    .nsale__group--who,
+    .nsale__group--notes,
+    .nsale__group--sum {
+      grid-column: 1;
+    }
+    /* Total e Enviar lado a lado, o botão do tamanho da coluna da direita. */
+    .nsale__foot {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--cm-space-4);
+      align-items: center;
+    }
+    .nsale__foot > :not(.cm-btn) {
+      grid-column: 1;
+    }
+    .nsale__foot > .cm-btn {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nsale[data-pages] {
+    scroll-behavior: auto;
+  }
+}

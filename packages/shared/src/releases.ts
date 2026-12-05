@@ -20,6 +20,47 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.330.0',
+    date: '2026-12-05',
+    title: 'iPad: Nova venda em duas páginas, telas cheias e Pedidos em lista',
+    summary:
+      'No iPad, a Nova venda abre primeiro só com os produtos e os itens escolhidos; arrastando para o lado (ou no botão do topo) aparecem o cliente, o tipo de atendimento e o Enviar. Pedidos virou lista, um atrás do outro, como no computador. Conversas do WhatsApp, o Chat da equipe e o Assistente de IA abrem na tela inteira, a Equipe voltou aos quadrados e o pedido abre direto pela aba Fiscal.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'iPad › Nova venda: duas páginas que correm de lado. Na primeira, produtos e itens do pedido na tela toda, com o total e o botão "Cliente e atendimento" no topo; na segunda, cliente, tipo de atendimento (mesa, endereço, fiado), observações, o resumo dos itens e o Enviar pedido. "‹ Produtos" volta.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'iPad › Pedidos: a lista do computador, um pedido atrás do outro, com filtros, busca e linhas maiores para o dedo. As etapas (Análise, Produção, Prontos, Saiu) continuam no botão "Por etapa".',
+      },
+      {
+        tag: 'melhoria',
+        text: 'iPad › WhatsApp: tocar numa conversa abre ela na tela inteira, com o voltar para a lista (antes ela ficava espremida ao lado).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'iPad: o Chat da equipe e o Assistente de IA do topo abrem na tela inteira, em vez de uma janela no canto. Link do assistente para outra tela fecha o painel para mostrar a tela.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'iPad › Equipe: as pessoas em quadrados, como no computador (dois por linha em pé, três deitado), com Papel, Acesso, Visto, Ganhos e as ações em cada um.',
+      },
+      {
+        tag: 'correção',
+        text: 'Fiscal: tocar no número do pedido dentro da nota abre o pedido ali mesmo (antes levava para Pedidos e, no iPad e no celular, não abria). Na lista de notas, cada linha ganhou o botão do pedido.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'iPad em pé: o detalhe do pedido e os outros painéis laterais ocupam a tela toda, sem a faixa escura do lado, e o Fechar ficou do tamanho do dedo.',
+      },
+      {
+        tag: 'correção',
+        text: 'Celular: link direto para um pedido (busca do topo) abre o pedido também na tela Pedidos de agora.',
+      },
+    ],
+  },
+  {
     version: '0.329.0',
     date: '2026-12-05',
     title: 'Prévia das impressões como papel de verdade',

@@ -611,78 +611,77 @@
     padding-inline: 12px;
   }
 }
-/* Celular: uma coisa de cada vez; a conversa aberta ocupa a tela toda, por cima do menu. A lista
+/* Celular e tablet (data-stack, 05/12: no iPad a conversa também abre na tela inteira, pedido
+   do David): uma coisa de cada vez; a conversa aberta ocupa a tela toda, por cima do menu. A lista
    cabe na tela e rola por dentro (a página não rola). */
-@media (max-width: 760px) {
-  .wab {
-    display: flex;
-    flex-direction: column;
-    overflow: visible;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+.wab[data-stack] {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.wab[data-stack] .wab__list {
+  flex: 1;
+  border-right: 0;
+  background: transparent;
+}
+.wab[data-stack] .wab__tools {
+  padding: 0 0 10px;
+  border-bottom: 0;
+}
+.wab[data-stack] .wab__list ul {
+  padding: 0;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+}
+.wab[data-stack] .wab__main {
+  display: none;
+}
+.wab[data-stack][data-open] .wab__main {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  height: var(--cm-vvh, 100dvh);
+  padding-top: env(safe-area-inset-top);
+}
+.wab[data-stack][data-open] .scx {
+  --scx-safe: env(safe-area-inset-bottom, 0px);
+}
+/* Teclado aberto no iPhone (viewport.ts): a conversa fica presa ao pedaço visível da tela,
+   com o topo no alto e o campo logo acima do teclado (sem a página deslizar por baixo). */
+html.cm-kb-open .wab[data-stack][data-open] .wab__main {
+  top: var(--cm-vvtop, 0px);
+  bottom: auto;
+  height: var(--cm-vvh, 100dvh);
+  padding-top: 0;
+}
+html.cm-kb-open .wab[data-stack][data-open] .scx {
+  --scx-safe: 0px;
+}
+.wab[data-stack][data-open] .wab__conv {
+  animation-name: wab-in-phone;
+  animation-duration: 0.26s;
+}
+@keyframes wab-in-phone {
+  from {
+    transform: translateX(32%);
   }
-  .wab__list {
-    flex: 1;
-    border-right: 0;
-    background: transparent;
-  }
-  .wab__tools {
-    padding: 0 0 10px;
-    border-bottom: 0;
-  }
-  .wab__list ul {
-    padding: 0;
-    border: 1px solid var(--cm-border);
-    border-radius: var(--cm-radius-lg);
-    background: var(--cm-surface);
-  }
-  .wab__main {
-    display: none;
-  }
-  .wab[data-open] .wab__main {
-    position: fixed;
-    inset: 0;
-    z-index: 80;
-    display: flex;
-    height: var(--cm-vvh, 100dvh);
-    padding-top: env(safe-area-inset-top);
-  }
-  .wab[data-open] .scx {
-    --scx-safe: env(safe-area-inset-bottom, 0px);
-  }
-  /* Teclado aberto no iPhone (viewport.ts): a conversa fica presa ao pedaço visível da tela,
-     com o topo no alto e o campo logo acima do teclado (sem a página deslizar por baixo). */
-  html.cm-kb-open .wab[data-open] .wab__main {
-    top: var(--cm-vvtop, 0px);
-    bottom: auto;
-    height: var(--cm-vvh, 100dvh);
-    padding-top: 0;
-  }
-  html.cm-kb-open .wab[data-open] .scx {
-    --scx-safe: 0px;
-  }
-  .wab[data-open] .wab__conv {
-    animation-name: wab-in-phone;
-    animation-duration: 0.26s;
-  }
-  @keyframes wab-in-phone {
-    from {
-      transform: translateX(32%);
-    }
-  }
-  .wab__back {
-    display: grid;
-  }
-  .wab__head {
-    padding: 6px 10px 8px;
-  }
-  .wab__head-row {
-    gap: 8px;
-  }
-  .wab__actions .cm-btn {
-    padding-inline: 10px;
-  }
+}
+.wab[data-stack] .wab__back {
+  display: grid;
+}
+.wab[data-stack] .wab__head {
+  padding: 6px 10px 8px;
+}
+.wab[data-stack] .wab__head-row {
+  gap: 8px;
+}
+.wab[data-stack] .wab__actions .cm-btn {
+  padding-inline: 10px;
 }
 @media (prefers-reduced-motion: reduce) {
   .wab__conv {
@@ -1129,4 +1128,14 @@
 }
 .wab__face-btn:focus-visible {
   border-radius: 50%;
+}
+
+/* Tablet com a conversa na tela inteira: sobra largura, os botões do topo voltam com o nome. */
+@media (min-width: 761px) {
+  .wab[data-stack] .wab__btn-text {
+    display: inline;
+  }
+  .wab[data-stack] .wab__head {
+    padding: 8px 16px 10px;
+  }
 }

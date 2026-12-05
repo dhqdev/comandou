@@ -7,6 +7,7 @@ import {
 } from '@comandou/shared';
 import {
   ArrowLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   FileText,
@@ -18,7 +19,7 @@ import {
   Undo2,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   Alert,
@@ -59,6 +60,12 @@ import {
 } from './common';
 import { DOC_HELP } from '../../features/help/fiscal-help';
 
+// O pedido da nota abre aqui mesmo, por cima da nota (05/12, pedido do David): antes o link ia
+// para Pedidos e, no tablet e no celular, o pedido não abria.
+const OrderDetailModal = lazy(() =>
+  import('../../features/orders/OrderDetailModal').then((m) => ({ default: m.OrderDetailModal })),
+);
+
 const EDITABLE = ['draft', 'rejected', 'error'];
 const SOURCE_LABEL: Record<string, string> = {
   product: 'do item',
@@ -92,6 +99,7 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
   const [modal, setModal] = useState<
     'cancel' | 'correction' | 'email' | 'discard' | 'return' | null
   >(null);
+  const [orderOpen, setOrderOpen] = useState<string | null>(null);
 
   const apply = (d: FiscalDocumentDetail) => {
     setDoc(d);
@@ -391,7 +399,14 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
                 <KV label="Quando">{fmtDateTime(o.createdAt)}</KV>
                 <KV label="Tipo">{CHANNEL_LABEL[o.channel] ?? o.channel}</KV>
                 <KV label="Pedido">
-                  <Link to={`/pedidos?pedido=${o.id}`}>#{o.number}</Link>
+                  <button
+                    type="button"
+                    className="link-btn fi-order-link"
+                    onClick={() => setOrderOpen(o.id)}
+                    aria-label={`Abrir o pedido #${o.number}`}
+                  >
+                    #{o.number} <ChevronRight size={14} aria-hidden />
+                  </button>
                 </KV>
                 <KV label="Valor bruto">{brl(o.subtotal)}</KV>
                 <KV label="Taxa de entrega">{brl(o.deliveryFee)}</KV>
@@ -961,6 +976,11 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
               navigate(listPath);
             }}
           />
+        )}
+        {orderOpen && (
+          <Suspense fallback={null}>
+            <OrderDetailModal orderId={orderOpen} onClose={() => setOrderOpen(null)} />
+          </Suspense>
         )}
       </div>
     </HelpScope>

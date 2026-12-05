@@ -946,7 +946,8 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   prazos e Dia de início só no ícone, com `aria-label`), abas em `PillTabs` (as mesmas pílulas do
   `AreaNav`, mas `role="tab"`, para abas que não mudam o endereço) e, em uma coluna, os próximos
   vencimentos sobem para depois das leituras.
-- **Equipe:** `TeamRows` agrupa por quem entrou hoje (`lastSeenAt` do dia), os demais e os
+- **Equipe** (no tablet, desde a 0.330, valem os quadrados do notebook; o que segue é só do celular):
+  `TeamRows` agrupa por quem entrou hoje (`lastSeenAt` do dia), os demais e os
   desativados; linha com `RoleAvatar`, "Papel · visto às 18:05", o que tem a receber à direita (com
   "Criar PIN" na linha, ele desce para a linha de apoio). Tocar abre a ficha: o `MemberCard` de
   sempre numa `Sheet` (celular e tablet em pé; a ação da ficha fecha a folha antes de abrir a
@@ -1362,3 +1363,29 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
 - Pedido com zoom alto no notebook (0.328): teste sempre com o zoom do navegador, viewport = tela ÷ zoom (1440×900 a 150% = 960×600, a 200% = 720×450). Com altura até 620px (`@media (min-width: 641px) and (max-height: 620px)` em ops.css) o rodapé do pedido aperta: ações com o ícone ao lado do nome, passos de 36 a 40px e, no rodapé empilhado (`@container od (max-width: 899px)`), "Valor certo" ao lado dos botões de fechar.
 - Nova venda com zoom alto (0.328): com altura até 620px (último bloco de sale-extras.css) o título divide a linha com a busca e o Cancelar vira o X. A lista de itens vira cartões até 600px de largura (`@container nsale-items (max-width: 600px)`, antes 480). O nome do item tem até 2 linhas (`-webkit-line-clamp: 2`) e o placeholder da observação usa reticências. No bloco de tela baixa use `row-gap` em `.nsale__prod`: `gap` zera o espaço entre a foto e o nome.
 - Prévia de impressão (0.329, 05/12): use `PaperSlip` (features/printing/OrderPrints.tsx) para mostrar uma bobina. A linha abre com `grid-template-rows: 0fr → 1fr`, o papel sai da fenda (`.od-slip__slot`) com clip-path, a borda de baixo é serrilhada por máscara cônica e a fonte acompanha a largura da bandeja por `100cqi / (--cols × 0.62)` (`paperCols` conta as linhas grandes em dobro). Tocar no papel abre o Modal `od-slip-modal` com o papel em letra grande; no celular o palco vai de ponta a ponta. Papel com mais de 22 linhas ganha `data-long` (corta em 30em com esmaecido); papel curto nunca esmaece.
+
+## iPad em 05/12 (0.330, pedido do David com prints do iPad)
+
+- **Nova venda em duas páginas** (`data-pages` na `.nsale`, só no tablet: `TABLET_MQ` e não celular):
+  a janela é uma faixa de duas páginas com `scroll-snap` de lado (nativo, sem script de arrastar).
+  Página 1 = `.nsale__main` (produtos e itens na tela toda) com o `.nsale__next` no canto do topo
+  (itens, total e "Cliente e atendimento ›", laranja quando há item); página 2 = `.nsale__side`
+  com "‹ Produtos" (`.nsale__back`, contador de itens), os grupos em cartões e o resumo dos itens
+  (`.nsale__group--sum`, Alterar volta). Página larga (`@container nsale-side`, ≥ 860px): duas
+  colunas (atendimento à direita; cliente, observações e resumo à esquerda) e Total | Enviar lado
+  a lado. Enviar sem mesa/endereço/fiado na página 1 leva à página 2. Não ponha o Continuar
+  embaixo dos itens: no iPad deitado ele comia a lista.
+- **Pedidos no tablet** = a lista do notebook (`OrdersList`, linhas de 64px no toque); "Por etapa"
+  abre o `OrdersNow` (`?etapa=`, o mesmo link da tela Hoje) e o relógio dele volta para a lista.
+  O celular segue no `OrdersNow`.
+- **Tela inteira no tablet:** conversa do WhatsApp (`.wab[data-stack]`, a mesma regra do celular,
+  posta pelo `WaInbox` com `max-width: 760px` ou `TABLET_MQ`), Chat da equipe e Assistente de IA
+  (`.tc-panel` com `inset: 0` de 721px até o fim do tablet; o ampliar some) e, no iPad em pé
+  (641–1000px), a `SidePanel` (largura toda, sem sombra). Painel novo que cobre a tela no tablet:
+  o link de navegação dele fecha o painel (`coversScreen()` em `TeamChat.tsx`).
+- **Equipe no tablet:** `.team-cards` com `minmax(280px)` (dois em pé, três deitado); cartão
+  estreito (`@container team-mc` até 400px) desce Criar PIN/Nova senha para baixo do texto.
+- **Fiscal:** o número do pedido (detalhe da nota, tabela e o botão `.fi-lrow__order` da linha no
+  celular/tablet) abre o `OrderDetailModal` por cima, carregado sob demanda. Nunca link para
+  `/pedidos?pedido=` (não existe; o de Pedidos é `?abrir=`).
+

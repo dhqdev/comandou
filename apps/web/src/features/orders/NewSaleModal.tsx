@@ -16,6 +16,8 @@ import {
   Gift,
   HandCoins,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   MessageSquareText,
   Minus,
   Pencil,
@@ -40,6 +42,7 @@ import {
   MOUSE_MQ,
   PHONE_MQ,
   Segmented,
+  TABLET_MQ,
   TextField,
   showLiquid,
   useMedia,
@@ -156,6 +159,23 @@ export function NewSaleModal({
   const [bag, setBag] = useState(false);
   useEffect(() => {
     if (!open) setBag(false);
+  }, [open]);
+  /**
+   * Tablet (05/12, pedido do David): a venda em duas páginas que correm de lado. Primeiro os
+   * produtos e os itens escolhidos na tela toda; arrastando para o lado (ou no Continuar), o
+   * cliente, o tipo de atendimento, as observações e o Enviar.
+   */
+  const pages = useMedia(TABLET_MQ) && !phone;
+  const [page, setPage] = useState(0);
+  const goPage = (n: number) => {
+    const d = ref.current;
+    if (!d) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    d.scrollTo({ left: n * d.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+  };
+  useEffect(() => {
+    if (!open) setPage(0);
+    else if (ref.current) ref.current.scrollLeft = 0;
   }, [open]);
   // Sacola arrastada para baixo (sheet-drag.ts) fecha como o X.
   const bagRef = useRef<HTMLDivElement>(null);
@@ -355,7 +375,12 @@ export function NewSaleModal({
 
   async function submit() {
     // Trava contra toque duplo: o estado `busy` só chega na próxima renderização.
-    if (sending.current || !canSubmit) return;
+    if (sending.current) return;
+    // Tablet: falta mesa, endereço ou o fiado e a pessoa está nos produtos: mostra o que falta.
+    if (!canSubmit) {
+      if (pages && cart.length > 0) goPage(1);
+      return;
+    }
     sending.current = true;
     setBusy(true);
     setError(null);
@@ -594,13 +619,26 @@ export function NewSaleModal({
   const sideSection = (
     <aside className="nsale__side" aria-label="Dados do pedido">
       <header className="nsale__side-head">
-        <ShoppingCart size={20} aria-hidden />
+        {pages ? (
+          <button
+            type="button"
+            className="nsale__back"
+            onClick={() => goPage(0)}
+            aria-label="Voltar para os produtos"
+          >
+            <ChevronLeft size={22} aria-hidden />
+            Produtos
+            {itemCount > 0 && <span className="nsale__back-n">{itemCount}</span>}
+          </button>
+        ) : (
+          <ShoppingCart size={20} aria-hidden />
+        )}
         <strong>Pedido</strong>
         <span className="cm-num">{brl(fromCents(Math.max(0, total)))}</span>
       </header>
 
       <div className="nsale__side-body">
-        <div className="nsale__group">
+        <div className="nsale__group nsale__group--who">
           <span className="nsale__label">
             <User size={16} aria-hidden /> Cliente
           </span>
@@ -633,7 +671,7 @@ export function NewSaleModal({
             )}
         </div>
 
-        <div className="nsale__group">
+        <div className="nsale__group nsale__group--type">
           <span className="nsale__label">Tipo de atendimento</span>
           <div className="nsale__types" role="radiogroup" aria-label="Tipo de atendimento">
             {ORDER_CHANNELS.map((c) => (
@@ -758,7 +796,7 @@ export function NewSaleModal({
           )}
         </div>
 
-        <div className="nsale__group">
+        <div className="nsale__group nsale__group--notes">
           <label className="cm-field">
             <span className="cm-label">Observações do pedido</span>
             <textarea
@@ -770,6 +808,38 @@ export function NewSaleModal({
             />
           </label>
         </div>
+        {pages && cart.length > 0 && (
+          <div className="nsale__group nsale__group--sum">
+            <div className="nsale__sum-head">
+              <span className="nsale__label">Itens ({itemCount})</span>
+              <button type="button" className="link-btn" onClick={() => goPage(0)}>
+                Alterar
+              </button>
+            </div>
+            <ul className="nsale__sum-list">
+              {cart.map((l) => {
+                const opts = l.product.optionGroups
+                  .flatMap((g) => g.options)
+                  .filter((o) => l.optionIds.includes(o.id))
+                  .map((o) => o.name);
+                return (
+                  <li key={l.uid}>
+                    <span className="nsale__sum-q">
+                      {l.product.soldByWeight ? qtyLabel(l.quantity, 'kg') : `${l.quantity}×`}
+                    </span>
+                    <span className="nsale__sum-name">
+                      {l.product.name}
+                      {opts.length > 0 && <small>{opts.join(' · ')}</small>}
+                    </span>
+                    <span className="nsale__sum-v">
+                      {brl(fromCents(multiplyCents(unitCents(l.product, l.optionIds), l.quantity)))}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </div>
 
       <footer className="nsale__foot">
@@ -868,6 +938,13 @@ export function NewSaleModal({
       ref={ref}
       className="nsale"
       aria-labelledby={titleId}
+      data-pages={pages || undefined}
+      data-page={pages ? page : undefined}
+      onScroll={(e) => {
+        if (!pages || e.target !== e.currentTarget) return;
+        const d = e.currentTarget;
+        setPage(d.scrollLeft > d.clientWidth / 2 ? 1 : 0);
+      }}
       onCancel={(e) => {
         // Esc com a escolha de opções aberta fecha só a escolha.
         if (weighing) {
@@ -912,6 +989,24 @@ export function NewSaleModal({
             <h2 id={titleId}>{title}</h2>
             <p>Lance os produtos e informe os dados do pedido, se precisar.</p>
           </div>
+          {pages && (
+            <button
+              type="button"
+              className="nsale__next"
+              data-ready={cart.length > 0 || undefined}
+              onClick={() => goPage(1)}
+            >
+              <span className="nsale__next-sum">
+                <small>
+                  {itemCount} {itemCount === 1 ? 'item' : 'itens'}
+                </small>
+                <strong className="cm-money">{brl(fromCents(Math.max(0, total)))}</strong>
+              </span>
+              <span className="nsale__next-go">
+                Cliente e atendimento <ChevronRight size={20} aria-hidden />
+              </span>
+            </button>
+          )}
           <button type="button" className="nsale__cancel" onClick={() => ref.current?.close()}>
             Cancelar <kbd className="kbd">Esc</kbd>
           </button>

@@ -186,20 +186,15 @@
   border-radius: 0;
   background: transparent;
 }
-.team-split {
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-lg);
-  background: var(--cm-surface);
-  overflow: clip;
+/* Com a lista em linhas (celular), o resumo "N pessoas ativas…" do topo sai. */
+.team-summary:has(+ .team-rows) {
+  display: none;
 }
-.team-split .cm-psplit__list {
-  padding: var(--cm-space-4);
-}
-/* Com a lista em linhas, o resumo "N pessoas ativas…" do topo fica só no notebook. */
-@media (max-width: 1099px), (max-width: 1400px) and (pointer: coarse) {
-  .team-summary:has(+ .team-rows),
-  .team-summary:has(+ .team-split) {
-    display: none;
+/* Tablet (05/12, pedido do David): os quadrados do notebook, dois por linha já no iPad em pé. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .team-cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   }
 }
 
@@ -218,4 +213,21 @@
 }
 .team-add__more:hover {
   text-decoration: underline;
+}
+/* Cartão estreito (dois por linha no iPad em pé): o "Sem PIN · ou senha" fica numa linha e os
+   botões Criar PIN / Nova senha descem para baixo dele, em vez de espremer o texto. */
+.team-mc {
+  container: team-mc / inline-size;
+}
+@container team-mc (max-width: 400px) {
+  .team-mc__row {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    column-gap: 14px;
+    row-gap: 0;
+  }
+  .team-mc__how,
+  .team-mc__pay {
+    flex: 1 0 100%;
+  }
 }
