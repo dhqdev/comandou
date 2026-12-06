@@ -756,3 +756,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Nova reserva no tablet (0.335, pedido do David: "campos meio grandes e mal alinhados"). A folha
+   é de ponta a ponta; o formulário arruma os campos por assunto em vez de três colunas soltas:
+   em pé, nome e celular lado a lado, depois dia e horário, pessoas e tempo na mesa; deitado, em
+   quatro colunas (nome largo e celular; dia, horário, pessoas e tempo numa linha só). */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .cm-modal__body > .cm-form.rv-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px;
+  }
+  .rv-form > .rv-customer {
+    grid-column: auto;
+  }
+  .rv-form .cm-form__section {
+    margin-top: 6px;
+  }
+}
+@media (min-width: 1000px) and (max-width: 1099px),
+  (min-width: 1000px) and (max-width: 1400px) and (pointer: coarse) {
+  .cm-modal__body > .cm-form.rv-form {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rv-form > .rv-customer {
+    grid-column: span 3;
+  }
+  .rv-form > .rv-form__ask {
+    grid-column: span 2;
+  }
+}

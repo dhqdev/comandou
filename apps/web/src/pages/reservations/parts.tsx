@@ -448,7 +448,7 @@ export function ReservationForm({
         </>
       }
     >
-      <form id="rv-form" className="cm-form" onSubmit={submit}>
+      <form id="rv-form" className="cm-form rv-form" onSubmit={submit}>
         {error && <Alert tone="danger">{error}</Alert>}
         <h3 className="cm-form__section">Cliente</h3>
         <div className="cm-field cm-form__wide rv-customer">
@@ -475,6 +475,9 @@ export function ReservationForm({
           value={f.phone}
           onChange={(e) => setF((x) => ({ ...x, phone: maskPhone(e.target.value) }))}
         />
+        <h3 className="cm-form__section">Reserva</h3>
+        <TextField label="Dia" type="date" required value={f.date} onChange={set('date')} />
+        <TextField label="Horário" type="time" required value={f.time} onChange={set('time')} />
         <TextField
           label="Pessoas"
           type="number"
@@ -484,9 +487,6 @@ export function ReservationForm({
           value={f.partySize}
           onChange={set('partySize')}
         />
-        <h3 className="cm-form__section">Reserva</h3>
-        <TextField label="Dia" type="date" required value={f.date} onChange={set('date')} />
-        <TextField label="Horário" type="time" required value={f.time} onChange={set('time')} />
         <SelectField label="Tempo na mesa" value={f.duration} onChange={set('duration')}>
           {[...new Set([...DURATIONS, Number(f.duration)])]
             .sort((a, b) => a - b)
@@ -526,6 +526,7 @@ export function ReservationForm({
         </datalist>
         <TextField
           label="Pedido do cliente"
+          wrapClass="rv-form__ask"
           maxLength={300}
           placeholder="Cadeira de bebê, perto da janela…"
           value={f.notes}

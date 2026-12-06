@@ -186,6 +186,30 @@ input[type='date'].cm-input::-webkit-date-and-time-value {
   text-align: left;
   margin: 0;
 }
+/* Hora: mesmo campo à esquerda (no iPad o Safari centralizava e deixava mais baixo). */
+input[type='time'].cm-input {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  text-align: left;
+}
+input[type='time'].cm-input::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+/* No toque (iPhone e iPad), data e hora com a altura exata dos outros campos e o texto no meio
+   da altura (0.335, David: "na reserva os campos estão mal alinhados no tablet"): o Safari punha
+   a data no alto de um campo mais alto e a hora num campo mais baixo, lado a lado. */
+@media (pointer: coarse) {
+  input:is([type='date'], [type='time']).cm-input {
+    height: var(--cm-touch);
+    padding-block: 0;
+    line-height: calc(var(--cm-touch) - 2px);
+  }
+  input:is([type='date'], [type='time']).cm-input::-webkit-date-and-time-value {
+    line-height: inherit;
+  }
+}
 /* O calendário nativo não abre: quem abre é o do Comandou (date-picker.tsx). */
 input[type='date'].cm-input::-webkit-calendar-picker-indicator {
   display: none;

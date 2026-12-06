@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.335.0',
+    date: '2026-12-06',
+    title: 'Nova reserva arrumada no tablet',
+    summary:
+      'A janela de Nova reserva no tablet agrupa os campos por assunto e todos ficam da mesma altura: nome e celular lado a lado, e dia, horário, pessoas e tempo na mesa juntos. Os campos de data e hora do iPad não ficam mais desalinhados.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Tablet › Reservas › Nova reserva: nome e celular na mesma linha; dia, horário, pessoas e tempo na mesa numa linha só com o tablet deitado (dois por linha em pé); detalhes logo abaixo da escolha da mesa.',
+      },
+      {
+        tag: 'correção',
+        text: 'iPad e iPhone: campos de data e de hora com a mesma altura dos outros e o texto à esquerda, no meio do campo (o Safari deixava a data no alto de um campo maior e a hora num campo menor e centralizada).',
+      },
+    ],
+  },
+  {
     version: '0.334.0',
     date: '2026-12-06',
     title: 'Tablet deitado: Itens do pedido numa coluna à direita',

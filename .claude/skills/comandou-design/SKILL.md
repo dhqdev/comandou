@@ -1458,3 +1458,14 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   `'thumb name name sum' / 'thumb opts opts sum' / 'note note note note' / 'qty qty . del'`. O total
   ao lado do nome e a observação numa linha própria: com quantidade, total e três ações de 44px
   na mesma linha, o total ficava com 40px e passava por cima do − n +.
+
+## Data, hora e Nova reserva no toque (0.335)
+
+- `input[type=date|time].cm-input` no toque (`@media (pointer: coarse)` em `components.css`):
+  `height: var(--cm-touch)`, sem padding vertical e `line-height` da altura, valor
+  (`::-webkit-date-and-time-value`) à esquerda. O Safari do iPad deixava a data no alto de um
+  campo mais alto e a hora num campo mais baixo e centralizada, lado a lado.
+- Formulário com campos que andam juntos no tablet: dê uma classe ao `.cm-form` e arrume a grade
+  por assunto em vez de deixar as 2/3 colunas soltas da folha. Exemplo: `rv-form` (Nova reserva)
+  com nome + celular lado a lado; Dia, Horário, Pessoas e Tempo na mesa juntos (4 colunas deitado,
+  2 em pé); `wrapClass` do `TextField` para um campo ocupar duas colunas.
