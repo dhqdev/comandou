@@ -814,7 +814,6 @@
 .ck-coupon__list li {
   flex: none;
   scroll-snap-align: start;
-  animation: ck-tk-in 380ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
   animation-delay: calc(var(--i, 0) * 50ms);
 }
 .ck-tk {
@@ -1188,7 +1187,6 @@ button.acct-tile {
   background: var(--cm-surface);
   font-size: var(--cm-text-sm);
   line-height: 1.45;
-  animation: acct-in var(--cm-spring-dur) var(--cm-spring) backwards;
   animation-delay: calc(var(--i, 0) * 35ms);
 }
 .acct-invite svg {

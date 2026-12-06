@@ -1313,39 +1313,11 @@
 }
 
 @media (max-width: 699px) and (prefers-reduced-motion: no-preference) {
-  /* Os cartões chegam subindo de leve, um depois do outro. */
-  .track__status,
-  .track__sum,
-  .track .dcode,
-  .track__actions {
-    animation: trk-rise var(--cm-spring-dur) var(--cm-spring) both;
-  }
-  .track .dcode {
-    animation-delay: 50ms;
-  }
-  .track__sum {
-    animation-delay: 70ms;
-  }
-  .track__actions {
-    animation-delay: 140ms;
-  }
-  /* Desenho nasce crescendo; o texto do status entra deslizando quando a etapa muda. */
-  .track__art,
-  .track__badge {
-    transform-origin: 50% 80%;
-    animation: trk-pop var(--cm-spring-dur) var(--cm-spring) both;
-  }
+  /* Sem entrada nos cartões nem desenho crescendo (0.337, pedido do David: "retire o efeito de os
+     campos irem crescendo"): a tela já abre pronta. Só o texto do status desliza quando a etapa
+     muda e a etapa de agora tem o anel. */
   .track__head {
     animation: trk-swap var(--cm-spring-dur) var(--cm-spring) both;
-  }
-  /* Etapas feitas: visto aparece e a linha se desenha até a próxima, em sequência. */
-  .step[data-state='done'] .step__dot svg {
-    animation: trk-pop var(--cm-spring-snappy-dur) var(--cm-spring-snappy) both;
-    animation-delay: calc(120ms + var(--i, 0) * 70ms);
-  }
-  .step[data-state='done']::before {
-    animation: trk-line 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(160ms + var(--i, 0) * 70ms);
   }
   /* Etapa de agora: um anel que cresce e some (cor da borda, não opacidade). */
   .step[data-state='current'] .step__dot::before {

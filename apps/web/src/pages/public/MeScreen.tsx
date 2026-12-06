@@ -39,7 +39,7 @@ import {
 import { Link, useNavigate } from 'react-router';
 import { clickPoint, switchTheme, useTheme, useToast } from '../../design-system';
 import { useBackCloses } from '../../design-system/back-closes';
-import { AccountScreen, liveOrder, PhotoStack, useAccountOrders } from './AccountScreens';
+import { AccountScreen, liveOrder, useAccountOrders } from './AccountScreens';
 import { CustomerAvatar } from './avatars';
 import { useStoreChat } from './chat';
 import { useStore } from './context';
@@ -51,7 +51,16 @@ import { GGroup, GItem, GShortcut } from './gkit';
 import { useLoyalty } from './LoyaltyScreens';
 import { ProfilePhoto } from './ProfilePhoto';
 import { useLayout } from './sections';
-import { type CustomerAccount, fmtPhone, loyaltyUnit, PAYMENT_OPTIONS, STEP_LABEL } from './store';
+import {
+  type AccountOrder,
+  type CustomerAccount,
+  fmtPhone,
+  loyaltyUnit,
+  PAYMENT_OPTIONS,
+  STEP_LABEL,
+} from './store';
+import { brl } from '../../lib/money';
+import { sizedMedia } from '../../lib/media-size';
 import './me.css';
 
 /**
@@ -258,17 +267,7 @@ function MyProfile({ me }: { me: CustomerAccount }) {
         </section>
       )}
 
-      {live && (
-        <Link className="acct-live me-live" to={`/pedir/pedidos/${live.id}`} data-step={live.step}>
-          <span className="acct-live__dot" aria-hidden />
-          <span className="acct-live__text">
-            <strong>Pedido #{live.number}</strong>
-            <small>{STEP_LABEL[live.step]}</small>
-          </span>
-          <PhotoStack photos={live.items.map((it) => it.imageUrl)} />
-          <ChevronRight className="acct-row__chev" aria-hidden />
-        </Link>
-      )}
+      {live && <LiveOrderCard o={live} />}
 
       {/* Falta CPF ou endereço: um toque abre o cadastro em etapas (0.313). */}
       {(() => {
@@ -759,5 +758,47 @@ function DrawerBody({ onClose, inline = false }: { onClose(): void; inline?: boo
         {groups}
       </div>
     </div>
+  );
+}
+
+/** Etapas que o pedido percorre até sair da loja, por jeito de pedir (a barrinha do cartão). */
+const LIVE_STEPS: Record<AccountOrder['channel'], AccountOrder['step'][]> = {
+  delivery: ['awaiting', 'accepted', 'ready', 'dispatched'],
+  pickup: ['awaiting', 'accepted', 'ready'],
+  table: ['awaiting', 'accepted', 'ready'],
+};
+
+/**
+ * Pedido em andamento no perfil (0.337, pedido do David: "mais minimalista e mais bonito"): a foto
+ * do primeiro item, a etapa em destaque, o número com os itens e o total numa linha só, e uma
+ * barrinha fina dividida nas etapas. Sem bolinha pulsando nem fotos empilhadas.
+ */
+function LiveOrderCard({ o }: { o: AccountOrder }) {
+  const steps = LIVE_STEPS[o.channel] ?? LIVE_STEPS.pickup;
+  const at = Math.max(0, steps.indexOf(o.step));
+  const photo = o.items.find((it) => it.imageUrl)?.imageUrl ?? null;
+  const count = o.items.reduce((n, it) => n + (Number.isInteger(it.quantity) ? it.quantity : 1), 0);
+  return (
+    <Link className="me-live" to={`/pedir/pedidos/${o.id}`} data-step={o.step}>
+      <span className="me-live__ph" aria-hidden>
+        {photo ? (
+          <img src={sizedMedia(photo, 320)} alt="" loading="lazy" decoding="async" />
+        ) : (
+          <ReceiptText size={20} />
+        )}
+      </span>
+      <span className="me-live__text">
+        <strong>{STEP_LABEL[o.step]}</strong>
+        <small>
+          Pedido #{o.number} · {count} {count === 1 ? 'item' : 'itens'} · {brl(o.total)}
+        </small>
+      </span>
+      <ChevronRight className="me-live__chev" size={18} aria-hidden />
+      <span className="me-live__bar" aria-label={`Etapa ${at + 1} de ${steps.length}`}>
+        {steps.map((s, k) => (
+          <i key={s} data-on={k <= at || undefined} data-now={k === at || undefined} />
+        ))}
+      </span>
+    </Link>
   );
 }

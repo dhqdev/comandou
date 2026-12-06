@@ -214,7 +214,7 @@ const trim = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p);
  * Tela nova ainda baixando (esqueleto na tela): espera um pouco por ela, para a foto da tela
  * nova já sair pronta. Com timers (o Safari pode parar os quadros durante a transição).
  */
-function settle(path: string, maxMs = 120) {
+function settle(path: string, maxMs = 90) {
   return new Promise<void>((resolve) => {
     const start = Date.now();
     const ready = () => {
@@ -246,7 +246,7 @@ function settle(path: string, maxMs = 120) {
 
 /**
  * Para que lado a troca desliza (null: sem animação). Abrir uma tela: `push`; voltar: `back`;
- * entre as abas de baixo, na hora (0.331). Fora do cardápio e no Assistir (tem a própria): null.
+ * entre as abas de baixo, pela ordem delas (rápido desde a 0.337). Fora do cardápio e no Assistir (tem a própria): null.
  */
 export function storeMotionFor(
   change: {
@@ -268,9 +268,10 @@ export function storeMotionFor(
   const order = tabs.map(trim);
   const a = order.indexOf(from);
   const b = order.indexOf(to);
-  // Entre as abas de baixo a troca é na hora (0.331, David: "está demorando muito pra ir, deixe
-  // mais rápido e clicável"): como no app da equipe, o toque na aba não espera animação nenhuma.
-  if (a >= 0 && b >= 0) return null;
+  // Entre as abas de baixo o lado segue a ordem delas (0.337, David: "quero o efeito de scroll
+  // lateral, mas tem que ser rápido"; na 0.331 ele tinha saído por estar lento). Agora o deslize é
+  // de 170 ms, a espera pela tela nova é curta e um toque no meio pula a animação.
+  if (a >= 0 && b >= 0) return b > a ? 'push' : 'back';
   return change.action === 'POP' ? 'back' : 'push';
 }
 

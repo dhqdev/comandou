@@ -1420,7 +1420,8 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
 - **Cardápio do cliente no celular (0.331, "demorando muito pra ir"):** `storeMotionFor` devolve
   `null` entre as abas de baixo (troca na hora, como no app da equipe); o deslizar fica só para
   abrir/voltar uma tela, em 200ms, e `settle` espera no máximo 120ms. A lista de Pedidos (`.olist`)
-  não tem entrada (os cartões pareciam crescer): só o afundar no toque.
+  não tem entrada (os cartões pareciam crescer): só o afundar no toque. **Mudou na 0.337:** as
+  abas voltam a deslizar (veja "Cardápio sem crescer").
 
 ## Nova venda em 06/12 (0.332)
 
@@ -1478,3 +1479,33 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   das abas da esquerda e a caixa de mensagem ficava atrás do teclado. Grade nova dentro de
   painel preso à tela: linha `minmax(0, 1fr)`, nunca `1fr` solto. Para conferir sem iPad:
   pôr `cm-kb-open`, `--cm-kb` e `--cm-vvh` no `<html>` e medir o campo.
+
+## Cardápio sem crescer, pedido no perfil e bonecos (0.337)
+
+- **Abas de baixo deslizam de novo, rápido** (pedido do David: "quero o efeito de scroll lateral,
+  mas tem que ser rápido"): `storeMotionFor` devolve `push`/`back` pela ordem das abas; push e back
+  em 170ms (`screen-motion.css`) e `settle` espera no máximo 90ms. Teste em `community/motion.test.ts`.
+- **Nada entra crescendo no cardápio** ("retire o efeito de os campos irem crescendo, de todas as
+  telas"): saíram as entradas de montagem (`sf-rise`, `sf-panel-item`, `sf-btn-in`, `acct-in`,
+  `pf-rise`/`pf-pop`, `loy-rise`, `mp-in`/`mp-tile`, `rsv-pop`, `tw-go-in`, `me-*`, `ck-in`/`ck-hi-in`,
+  `ck-tk-in`, `es-pop` e as `trk-rise`/`trk-pop` do acompanhamento no celular). Os keyframes ficam
+  definidos, sem uso. Continua o que responde ao toque (afundar, coração, sacola voando, check),
+  as folhas que sobem (`sf-panel`, `sf-bar`), os laços (`es-bob`, anéis), a troca de etapa da
+  sacola (`ck-step-*`), a comunidade (`cy-*`), o cadastro e a comemoração. Tela nova do cardápio:
+  sem `animation` de entrada em cartão, lista ou campo.
+- **Pedido em andamento no perfil** (`LiveOrderCard` em `MeScreen.tsx`, `.me-live*` em `me.css`):
+  foto do 1º item (44px, raio 12), etapa em destaque, "Pedido #N · n itens · total" numa linha e a
+  barrinha das etapas (`LIVE_STEPS` por jeito de pedir: entrega 4, retirada e mesa 3) na cor da
+  etapa, com um brilho que passa só na atual (transform). Sem bolinha pulsando nem fotos empilhadas.
+- **Bonecos** (`avatars.tsx` + `avatars.css`): a figura inteira vai num `<g transform>` 10% maior
+  (desenho nas coordenadas antigas: cabeça `cx 50 cy 44 rx 19 ry 21`); olhos, sobrancelhas e boca
+  em `--av-feat` (quase preto, aparece em pele escura) e blush mais forte em `data-tone="dark"`.
+  Cada `Look` tem `eyes` (`dot`/`happy`) e `mouth` (`smile`/`grin`/`smirk`). Boné e gorro ficam
+  acima das sobrancelhas; o capacete é aberto (rosto à mostra, viseira levantada). **Animação de
+  cada um só com `live`** (grade de escolha, foto do perfil ≥64px e a da folha; listas e feed
+  ficam parados): todos de olho de bolinha piscam (`av-blink`, defasado por `--av-d`) e cada id
+  tem a sua em `[data-anim='<id>']` (inclinar, pular, balançar, cumprimentar, brilho, viseira,
+  ajeitar óculos, respirar). Só transform em `<g>` com `transform-box: fill-box` e dentro de
+  `prefers-reduced-motion: no-preference`. A peça animada nunca é a que tem o atributo
+  `transform` (o CSS o substituiria): por isso as camadas `av-back`, `av-head`, `av-hair`,
+  `av-hat`, `av-pom`, `av-visor`. Avatar novo: `Look` com `eyes`/`mouth` + uma animação própria.

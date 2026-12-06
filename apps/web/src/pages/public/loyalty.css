@@ -475,7 +475,6 @@
     ),
     var(--cm-surface);
   box-shadow: 0 14px 34px -22px color-mix(in oklab, var(--lv) 70%, transparent);
-  animation: loy-rise 480ms var(--cm-spring, ease) both;
 }
 .loy-hero__art {
   width: 132px;
@@ -552,7 +551,6 @@
   color: var(--cm-text);
   font: inherit;
   cursor: pointer;
-  animation: loy-rise 480ms var(--cm-spring, ease) both 80ms;
 }
 .loy-pin2__label {
   display: inline-flex;
@@ -599,7 +597,6 @@
   gap: 12px;
 }
 .loy-tiles > li {
-  animation: loy-rise 440ms var(--cm-spring, ease) both;
   animation-delay: calc(120ms + var(--i, 0) * 55ms);
 }
 .loy-tile {

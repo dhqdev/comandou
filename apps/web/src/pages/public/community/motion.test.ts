@@ -15,10 +15,10 @@ describe('telas do cardápio deslizando (0.320)', () => {
     expect(storeMotionFor(ch('PUSH', '/pedir/conta', '/pedir/conta/enderecos'), TABS)).toBe('push');
     expect(storeMotionFor(ch('POP', '/pedir/conta/enderecos', '/pedir/conta'), TABS)).toBe('back');
   });
-  it('entre as abas de baixo a troca é na hora (0.331)', () => {
-    expect(storeMotionFor(ch('PUSH', '/pedir', '/pedir/conta'), TABS)).toBeNull();
-    expect(storeMotionFor(ch('PUSH', '/pedir/conta/', '/pedir'), TABS)).toBeNull();
-    expect(storeMotionFor(ch('POP', '/pedir', '/pedir/pedidos'), TABS)).toBeNull();
+  it('entre as abas o lado segue a ordem delas (rápido desde a 0.337)', () => {
+    expect(storeMotionFor(ch('PUSH', '/pedir', '/pedir/conta'), TABS)).toBe('push');
+    expect(storeMotionFor(ch('PUSH', '/pedir/conta/', '/pedir'), TABS)).toBe('back');
+    expect(storeMotionFor(ch('POP', '/pedir', '/pedir/pedidos'), TABS)).toBe('push');
   });
   it('sem animação: trocar no lugar, fora do cardápio e no Assistir', () => {
     expect(storeMotionFor(ch('REPLACE', '/pedir', '/pedir/sacola'), TABS)).toBeNull();

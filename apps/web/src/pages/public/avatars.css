@@ -1,6 +1,8 @@
 /* Avatares do cliente (avatars.tsx): mesmo traço das ilustrações do cardápio. */
 .av {
   --av-ink: color-mix(in oklab, var(--cm-brand-800) 70%, #1a1410);
+  /* Olhos, sobrancelhas e boca quase pretos (0.337): aparecem também na pele escura. */
+  --av-feat: color-mix(in oklab, var(--av-ink) 40%, #0b0705);
   display: block;
   width: 100%;
   height: 100%;
@@ -19,11 +21,44 @@
   fill: var(--av-skin);
 }
 .av-eye {
-  fill: var(--av-ink);
+  fill: var(--av-feat);
+}
+.av-happy path {
+  fill: none;
+  stroke: var(--av-feat);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+}
+.av-grin path {
+  fill: var(--av-feat);
+  stroke: var(--av-feat);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.av-grin .av-teeth {
+  fill: #fff;
+  stroke: none;
+}
+.av-strap {
+  fill: none;
+  stroke: var(--av-ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.av-glint {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  transform: translateX(-16px);
 }
 .av-blush {
   fill: #ff8a7a;
   opacity: 0.32;
+}
+.av[data-tone='dark'] .av-blush {
+  fill: #ea5f4c;
+  opacity: 0.4;
 }
 /* Volume (0.314.1): sombra do rosto e do queixo, sobrancelha, nariz, brilho do olho e do cabelo. */
 .av-shade {
@@ -32,7 +67,7 @@
 }
 .av-brow {
   fill: none;
-  stroke: var(--av-ink);
+  stroke: var(--av-feat);
   stroke-width: 1.9;
   stroke-linecap: round;
   opacity: 0.85;
@@ -60,7 +95,7 @@
 }
 .av-mouth {
   fill: none;
-  stroke: var(--av-ink);
+  stroke: var(--av-feat);
   stroke-width: 2.2;
   stroke-linecap: round;
 }
@@ -113,6 +148,225 @@
   stroke: #000;
   stroke-opacity: 0.06;
   stroke-width: 1;
+}
+
+/*
+ * Animação de cada avatar (0.337), só com `live` (escolha do avatar e foto grande do perfil) e
+ * só transform (nada de opacidade em laço no cardápio). Todos com olho de bolinha piscam, cada um
+ * num tempo (`--av-d`), e cada um tem o seu jeito.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .av[data-live]
+    :is(.av-eyes, .av-head, .av-hair, .av-hat, .av-back, .av-pom, .av-visor, .av-glasses) {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+  .av[data-live] .av-eyes {
+    animation: av-blink 4.8s ease-in-out var(--av-d, 0s) infinite;
+  }
+  /* Cabelo curto: inclina a cabeça de um lado para o outro. */
+  .av[data-live][data-anim='curto'] .av-head {
+    transform-origin: 50% 95%;
+    animation: av-tilt 5s ease-in-out infinite;
+  }
+  /* Cacheado: os cachos pulam. */
+  .av[data-live][data-anim='cacheado'] .av-hair {
+    transform-origin: 50% 100%;
+    animation: av-bounce 2.6s ease-in-out infinite;
+  }
+  /* Chef: o chapéu balança. */
+  .av[data-live][data-anim='chef'] .av-hat {
+    transform-origin: 50% 100%;
+    animation: av-wobble 3.2s ease-in-out infinite;
+  }
+  /* Boné: levanta a aba para cumprimentar. */
+  .av[data-live][data-anim='bone'] .av-hat {
+    transform-origin: 20% 100%;
+    animation: av-tip 4s ease-in-out infinite;
+  }
+  /* Óculos: um brilho passa pelas lentes. */
+  .av[data-live][data-anim='oculos'] .av-glint {
+    animation: av-glint 3.6s ease-in-out infinite;
+  }
+  /* Coque e gorro: o coque e o pompom pulam. */
+  .av[data-live][data-anim='coque'] .av-back,
+  .av[data-live][data-anim='gorro'] .av-pom {
+    transform-origin: 50% 100%;
+    animation: av-bounce 2.4s ease-in-out infinite;
+  }
+  .av[data-live][data-anim='gorro'] .av-pom {
+    animation-name: av-wiggle;
+  }
+  /* Barba: a cabeça dá risada. */
+  .av[data-live][data-anim='barba'] .av-head {
+    transform-origin: 50% 100%;
+    animation: av-laugh 3s ease-in-out infinite;
+  }
+  /* Crespo: o cabelo respira. */
+  .av[data-live][data-anim='crespo'] .av-back {
+    transform-origin: 50% 80%;
+    animation: av-breathe 3.4s ease-in-out infinite alternate;
+  }
+  /* Capacete: a viseira desce e sobe. */
+  .av[data-live][data-anim='capacete'] .av-visor {
+    animation: av-visor 4.2s ease-in-out infinite;
+  }
+  /* Grisalho: ajeita os óculos. */
+  .av[data-live][data-anim='grisalho'] .av-glasses {
+    animation: av-push 3.8s ease-in-out infinite;
+  }
+  /* Cabelo longo: o cabelo balança. */
+  .av[data-live][data-anim='longo'] .av-back {
+    transform-origin: 50% 0%;
+    animation: av-sway 3.6s ease-in-out infinite;
+  }
+}
+@keyframes av-blink {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes av-tilt {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-6deg);
+  }
+  70% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes av-bounce {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  65% {
+    transform: translateY(-3px) scale(1.02, 0.98);
+  }
+  75% {
+    transform: translateY(0.5px) scale(0.99, 1.01);
+  }
+  85% {
+    transform: translateY(-1.2px);
+  }
+}
+@keyframes av-wiggle {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  60% {
+    transform: rotate(-22deg);
+  }
+  72% {
+    transform: rotate(18deg);
+  }
+  84% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes av-wobble {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes av-tip {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70%,
+  80% {
+    transform: translateY(-5px) rotate(-10deg);
+  }
+}
+@keyframes av-glint {
+  0%,
+  55% {
+    transform: translateX(-16px);
+  }
+  85%,
+  100% {
+    transform: translateX(18px);
+  }
+}
+@keyframes av-laugh {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  58%,
+  74% {
+    transform: translateY(-1.6px) rotate(-2deg);
+  }
+  66%,
+  82% {
+    transform: translateY(0.4px) rotate(1deg);
+  }
+}
+@keyframes av-breathe {
+  from {
+    transform: none;
+  }
+  to {
+    transform: scale(1.045);
+  }
+}
+@keyframes av-visor {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  65%,
+  82% {
+    transform: translateY(13px);
+  }
+}
+@keyframes av-push {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  66% {
+    transform: translateY(1.5px);
+  }
+  74%,
+  80% {
+    transform: translateY(-1.8px);
+  }
+}
+@keyframes av-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(2.5deg);
+  }
+  70% {
+    transform: rotate(-2.5deg);
+  }
 }
 
 .cavatar {

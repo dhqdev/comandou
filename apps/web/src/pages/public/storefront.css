@@ -237,7 +237,6 @@ html.sf-root {
   width: min(200px, 60%);
   justify-self: center;
   margin: -4px 0 -6px;
-  animation: sf-rise 0.3s var(--sf-ease) both;
 }
 .sf-info .status {
   display: inline-flex;
@@ -657,7 +656,6 @@ html.sf-root {
   cursor: pointer;
   isolation: isolate;
   background: var(--cm-brand-700);
-  animation: sf-rise 0.2s var(--sf-ease) both;
 }
 .banner:disabled {
   cursor: default;
@@ -842,7 +840,6 @@ html.sf-root {
   cursor: pointer;
   text-align: left;
   /* Aparece logo: fade curto, com um degrau pequeno entre os primeiros cartões. */
-  animation: sf-rise 0.18s calc(var(--i, 0) * 16ms) ease-out both;
   transition:
     transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy),
     border-color var(--cm-dur),
@@ -1282,7 +1279,6 @@ html.sf-root {
   right: 12px;
   display: flex;
   gap: 8px;
-  animation: sf-rise 0.2s 0.06s var(--sf-ease) both;
 }
 .pdp__topbar-space {
   flex: 1;
@@ -1325,7 +1321,6 @@ html.sf-root {
 }
 /* O conteúdo da folha chega em cascata curta (só opacidade e um passo pequeno). */
 .pdp__panel > * {
-  animation: sf-panel-item 0.22s var(--cm-spring-smooth) both;
 }
 .pdp__panel > :nth-child(2) {
   animation-delay: 0.04s;
@@ -1349,7 +1344,6 @@ html.sf-root {
   }
 }
 .pdp__topbar .iconbtn {
-  animation: sf-btn-in var(--cm-spring-snappy-dur) 0.08s var(--cm-spring-snappy) both;
 }
 @keyframes sf-btn-in {
   from {
@@ -1797,7 +1791,6 @@ html.sf-root {
   border: 1px solid var(--cm-border);
   border-radius: var(--sf-card-r);
   background: var(--cm-surface);
-  animation: sf-panel-item 0.22s var(--cm-spring-smooth) both;
 }
 .prv__rate {
   display: flex;
@@ -2573,7 +2566,6 @@ html.sf-root {
   border-radius: var(--sf-r);
   background: var(--cm-surface);
   border: 1px solid var(--cm-border);
-  animation: sf-rise 0.2s calc(var(--i, 0) * 25ms) var(--sf-ease) both;
 }
 .bag__go,
 .sf-cart__go {
@@ -2642,7 +2634,6 @@ html.sf-root {
   border-radius: var(--sf-r);
   background: var(--cm-surface);
   border: 1px solid var(--cm-border);
-  animation: sf-rise 0.2s var(--sf-ease) both;
 }
 /* Retirada: a lojinha com a sacola esperando, ao lado do endereço. */
 .ck-pickup {
@@ -2725,7 +2716,6 @@ html.sf-root {
   border: 1px solid color-mix(in oklab, var(--cm-brand-500) 30%, var(--cm-border));
   border-radius: var(--sf-r);
   background: color-mix(in oklab, var(--cm-brand-500) 8%, var(--cm-surface));
-  animation: sf-rise 180ms ease-out both;
 }
 .ck-pixlogin__icon {
   flex: none;
@@ -2885,7 +2875,6 @@ html.sf-root {
   padding: 28px 16px 36px;
   text-align: center;
   color: var(--cm-text-muted);
-  animation: sf-rise 0.2s var(--sf-ease) both;
 }
 .empty-state strong {
   color: var(--cm-text);
@@ -2901,16 +2890,14 @@ html.sf-root {
   margin-top: 10px;
 }
 /*
- * Desenho do vazio (0.326): grande, entra com uma mola e fica flutuando de leve. Só transform
+ * Desenho do vazio (0.326): grande e flutuando de leve (sem a entrada crescendo desde a 0.337). Só transform
  * (nada de opacidade em loop: no Safari do iPhone a tela inteira piscava junto, 0.241.1).
  */
 .empty-state__art {
   width: min(360px, 96%);
   margin-bottom: 6px;
   transform-origin: 50% 90%;
-  animation:
-    es-pop 640ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    es-bob 3.6s ease-in-out 700ms infinite;
+  animation: es-bob 3.6s ease-in-out infinite;
 }
 .empty-state__icon {
   display: grid;
@@ -2921,9 +2908,7 @@ html.sf-root {
   border-radius: 28px;
   background: color-mix(in oklab, var(--cm-brand-500) 14%, var(--cm-surface));
   color: var(--cm-brand-700);
-  animation:
-    es-pop 640ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    es-bob 3.6s ease-in-out 700ms infinite;
+  animation: es-bob 3.6s ease-in-out infinite;
 }
 .empty-state__icon svg {
   width: 40px;
@@ -3136,7 +3121,6 @@ html.sf-root {
   gap: 2px;
   text-align: center;
   padding-top: 8px;
-  animation: sf-rise 0.2s var(--cm-ease) both;
 }
 .auth__logo {
   width: 76px;
@@ -3176,12 +3160,10 @@ html.sf-root {
   border-radius: calc(var(--sf-r-lg) * 1.5);
   background: var(--cm-surface);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
-  animation: sf-rise 0.2s 40ms var(--cm-ease) both;
 }
 .auth__form {
   display: grid;
   gap: 4px;
-  animation: sf-rise 0.18s var(--cm-ease) both;
 }
 /* Campo com ícone na frente (e o olho da senha atrás). */
 .auth__input {
@@ -3260,7 +3242,6 @@ html.sf-root {
   margin: 0;
   padding: 0;
   list-style: none;
-  animation: sf-rise 0.2s 80ms var(--cm-ease) both;
 }
 .auth__perks li {
   display: grid;
@@ -3325,7 +3306,6 @@ html.sf-root {
 .acct-tile,
 .acct-list,
 .acct__out {
-  animation: acct-in var(--cm-spring-dur) var(--cm-spring) backwards;
   animation-delay: calc(var(--i, 0) * 35ms);
 }
 @keyframes acct-in {
@@ -3799,7 +3779,6 @@ html.sf-root {
   border-radius: var(--sf-r);
   background: var(--cm-surface);
   border: 1px solid var(--cm-border);
-  animation: sf-rise 0.2s calc(var(--i, 0) * 25ms) var(--sf-ease) both;
 }
 .addr-card__pin {
   margin-top: 2px;
@@ -4045,7 +4024,6 @@ html.sf-root {
     background: var(--cm-surface);
     backdrop-filter: none;
     box-shadow: none;
-    animation: sf-rise 0.2s var(--sf-ease) both;
   }
   .cart-page .checkout-bar__inner {
     max-width: none;

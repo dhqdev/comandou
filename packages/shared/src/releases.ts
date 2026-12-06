@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.337.0',
+    date: '2026-12-06',
+    title: 'Cardápio mais leve: troca de tela deslizando, nada crescendo e bonecos animados',
+    summary:
+      'No cardápio do cliente, trocar de aba volta a deslizar para o lado, só que bem rápido. As telas não têm mais cartões e campos que entram crescendo. O pedido em andamento no perfil virou um cartão simples com a etapa e uma barrinha, e os bonecos do perfil ganharam rosto novo e uma animação para cada um.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cardápio › abas de baixo: a tela nova entra deslizando do lado certo (para a direita ao ir para uma aba mais à frente, para a esquerda ao voltar), em 170 ms.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cardápio (celular e tablet): sem o efeito de crescer ao abrir as telas. Pedido aberto, Perfil, Conta, Fidelidade, Reservas, Sacola, Finalizar e o Início mostram tudo no lugar, de uma vez. Toques, coração, sacola e as folhas que sobem continuam com movimento.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Perfil › pedido em andamento: cartão mais limpo com a foto do item, a etapa em destaque, "Pedido #, itens e total" numa linha e uma barrinha fina com as etapas até sair da loja. Sem a bolinha pulsando e as fotos empilhadas.',
+      },
+      {
+        tag: 'novo',
+        text: 'Bonecos do perfil: rostos maiores no círculo, olhos e boca que aparecem em todas as cores de pele, uma expressão para cada um (sorriso aberto, olhos fechados de alegria, sorriso de lado) e uma animação própria na escolha do avatar e na foto do perfil: piscar, inclinar a cabeça, cachos e coque que pulam, chapéu do chef que balança, boné que cumprimenta, brilho nos óculos, viseira do capacete que desce, cabelo que balança. O boné e o gorro não cobrem mais os olhos e o capacete agora mostra o rosto. Com "reduzir movimento" ficam parados.',
+      },
+    ],
+  },
+  {
     version: '0.336.0',
     date: '2026-12-06',
     title: 'Chat no tablet deitado: a caixa de mensagem aparece com o teclado',

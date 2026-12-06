@@ -160,8 +160,111 @@ span.me-stat,
   background: color-mix(in oklab, var(--cm-text) 12%, var(--cm-surface-sunken));
   transition-duration: 0.08s;
 }
+/* Pedido em andamento (0.337): foto, etapa e uma barrinha fina nas etapas; sem bolinha pulsando. */
 .me-live {
+  --live: var(--cm-brand-500);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 12px;
   margin-top: 14px;
+  padding: 12px 12px 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.me-live[data-step='awaiting'] {
+  --live: var(--cm-warning);
+}
+.me-live[data-step='ready'] {
+  --live: var(--cm-success);
+}
+.me-live:active {
+  transform: scale(0.98);
+  transition-duration: 0.08s;
+}
+.me-live:focus-visible {
+  outline: 2px solid var(--cm-focus, var(--cm-brand-500));
+  outline-offset: 2px;
+}
+.me-live__ph {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+}
+.me-live__ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: var(--cm-photo-blend, normal);
+}
+.me-live__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.me-live__text strong {
+  font-size: var(--cm-text-md);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.me-live__text small {
+  overflow: hidden;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.me-live__chev {
+  color: var(--cm-text-muted);
+}
+/* Barrinha das etapas: as feitas na cor da etapa atual, a de agora com um brilho que passa. */
+.me-live__bar {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+}
+.me-live__bar i {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--cm-surface-sunken);
+}
+.me-live__bar i[data-on] {
+  background: var(--live);
+}
+.me-live__bar i[data-now]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: color-mix(in oklab, white 55%, transparent);
+  transform: translateX(-100%);
+  animation: me-live-shine 1.6s var(--cm-ease) infinite;
+}
+@keyframes me-live-shine {
+  to {
+    transform: translateX(260%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-live__bar i[data-now]::after {
+    animation: none;
+    display: none;
+  }
 }
 
 /* ---------------------------------------------------------------- destaques */
@@ -374,10 +477,8 @@ span.me-stat,
    sequência e o círculo do vazio flutua. */
 @media (prefers-reduced-motion: no-preference) {
   .me-head__photo {
-    animation: me-pop 520ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
   }
   .me-stat {
-    animation: me-rise 420ms var(--cm-spring, ease) both;
   }
   .me-stat:nth-child(2) {
     animation-delay: 60ms;
@@ -388,7 +489,6 @@ span.me-stat,
   .me-name,
   .me-bio,
   .me-btns {
-    animation: me-rise 420ms var(--cm-spring, ease) both 120ms;
   }
   .me-empty__ring {
     animation: me-float 3.2s ease-in-out infinite;
@@ -432,7 +532,6 @@ span.me-stat,
 }
 .me-dh__photo {
   justify-self: center;
-  animation: me-pop 520ms var(--cm-spring, ease) both;
 }
 .me-dh__info {
   display: grid;
@@ -525,7 +624,6 @@ span.me-stat,
   border-radius: 24px;
   background: var(--cm-surface);
   overflow: hidden;
-  animation: me-side-in 460ms var(--cm-spring, ease) both 120ms;
 }
 .me-side .me-drawer__head {
   padding: 18px 18px 10px;
@@ -578,7 +676,6 @@ span.me-stat,
   background: color-mix(in oklab, var(--cm-brand-600) 7%, var(--cm-surface));
   color: var(--cm-text);
   text-decoration: none;
-  animation: me-complete-in 480ms var(--cm-spring, ease) both;
 }
 .me-complete:active {
   transform: scale(0.98);

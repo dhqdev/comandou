@@ -1,5 +1,5 @@
 import { autoAvatar, type CustomerAvatar } from '@comandou/shared';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import './avatars.css';
 
 /**
@@ -48,6 +48,10 @@ interface Look {
   beard?: boolean;
   mustache?: boolean;
   earrings?: boolean;
+  /** Olhos: bolinha que pisca (padrão) ou fechados de alegria (^ ^). */
+  eyes?: 'dot' | 'happy';
+  /** Boca: sorriso (padrão), sorriso aberto com os dentes ou de lado. */
+  mouth?: 'smile' | 'grin' | 'smirk';
 }
 
 export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
@@ -58,6 +62,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.castanho,
     shirt: BRAND,
     bg: BG.ceu,
+    mouth: 'grin',
   },
   cacheado: {
     label: 'Cabelo cacheado',
@@ -66,6 +71,8 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.preto,
     shirt: ACCENT,
     bg: BG.pessego,
+    mouth: 'smile',
+    eyes: 'happy',
   },
   chef: {
     label: 'Chef',
@@ -76,6 +83,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     mustache: true,
     shirt: '#ffffff',
     bg: BG.manteiga,
+    mouth: 'grin',
   },
   bone: {
     label: 'Boné',
@@ -85,6 +93,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hat: 'bone',
     shirt: SHIRT_SOFT,
     bg: BG.menta,
+    mouth: 'smirk',
   },
   oculos: {
     label: 'Óculos',
@@ -94,6 +103,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     glasses: true,
     shirt: SHIRT_SOFT,
     bg: BG.lilas,
+    mouth: 'smile',
   },
   coque: {
     label: 'Coque',
@@ -103,6 +113,8 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     earrings: true,
     shirt: ACCENT,
     bg: BG.rosa,
+    mouth: 'grin',
+    eyes: 'happy',
   },
   barba: {
     label: 'Barba',
@@ -112,6 +124,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     beard: true,
     shirt: ACCENT,
     bg: BG.manteiga,
+    mouth: 'grin',
   },
   gorro: {
     label: 'Gorro',
@@ -121,6 +134,8 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hat: 'gorro',
     shirt: BRAND,
     bg: BG.ceu,
+    mouth: 'smile',
+    eyes: 'happy',
   },
   crespo: {
     label: 'Cabelo crespo',
@@ -129,6 +144,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.preto,
     shirt: SHIRT_SOFT,
     bg: BG.menta,
+    mouth: 'grin',
   },
   capacete: {
     label: 'Capacete',
@@ -138,6 +154,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hat: 'capacete',
     shirt: ACCENT,
     bg: BG.pessego,
+    mouth: 'grin',
   },
   grisalho: {
     label: 'Cabelo grisalho',
@@ -147,6 +164,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     glasses: true,
     shirt: SHIRT_SOFT,
     bg: BG.lilas,
+    mouth: 'smile',
   },
   longo: {
     label: 'Cabelo longo',
@@ -155,6 +173,7 @@ export const AVATAR_LOOKS: Record<CustomerAvatar, Look> = {
     hairColor: HAIR.loiro,
     shirt: BRAND,
     bg: BG.rosa,
+    mouth: 'smirk',
   },
 };
 
@@ -266,67 +285,83 @@ function hat(l: Look): ReactNode {
         <>
           <Puffs
             c={[
-              [37, 20, 10],
-              [50, 13, 12],
-              [63, 20, 10],
+              [37, 24, 9.5],
+              [50, 17, 11],
+              [63, 24, 9.5],
             ]}
             fill="#fff"
           />
-          <rect className="av-ink" fill="#fff" x="32" y="22" width="36" height="13" rx="3" />
+          <rect className="av-ink" fill="#fff" x="32" y="25" width="36" height="12" rx="3" />
         </>
       );
     case 'bone':
+      // Mais alto que antes (0.337): a aba não cobre mais os olhos.
       return (
         <>
           <path
             className="av-ink"
             fill={BRAND}
-            d="M29 40 C29 25 38 18 50 18 C62 18 71 25 71 40 Z"
+            d="M29.5 37 C29.5 23 38.5 16 50 16 C61.5 16 70.5 23 70.5 37 Z"
           />
           <path
             className="av-ink"
             fill="var(--cm-brand-600)"
-            d="M50 40 H82 C85 40 85 45 81 46 H50 Z"
+            d="M50 37 H80 C83.5 37 83.5 42 79.5 42 H50 Z"
           />
           <circle
             className="av-ink"
             fill="var(--cm-brand-600)"
             cx="50"
-            cy="18"
+            cy="16"
             r="3"
             strokeWidth="2"
           />
-          <path className="av-shine" d="M37 30 C39 26 42 24 46 23" />
+          <path className="av-shine" d="M37 29 C39 25 42 23 46 22" />
         </>
       );
     case 'gorro':
       return (
         <>
-          <circle className="av-ink" fill="#fff" cx="50" cy="12" r="5.5" />
+          <circle className="av-ink av-pom" fill="#fff" cx="50" cy="10" r="5.5" />
           <path
             className="av-ink"
             fill={ACCENT}
-            d="M29 40 C29 23 38 15 50 15 C62 15 71 23 71 40 Z"
+            d="M29.5 36 C29.5 21 38.5 13 50 13 C61.5 13 70.5 21 70.5 36 Z"
           />
-          <rect className="av-ink" fill={ACCENT} x="27" y="35" width="46" height="10" rx="5" />
-          <path className="av-rib" d="M36 37 V43 M44 37 V43 M52 37 V43 M60 37 V43 M66 37 V43" />
+          <rect
+            className="av-ink"
+            fill={ACCENT}
+            x="27.5"
+            y="31"
+            width="45"
+            height="9.5"
+            rx="4.75"
+          />
+          <path
+            className="av-rib"
+            d="M36 33 V38.5 M44 33 V38.5 M52 33 V38.5 M60 33 V38.5 M66 33 V38.5"
+          />
         </>
       );
     case 'capacete':
+      // Capacete aberto (0.337): o rosto aparece; a viseira fica levantada e às vezes desce.
       return (
         <>
           <path
             className="av-ink"
             fill="#fff"
-            d="M26 52 C25 30 36 17 50 17 C64 17 75 30 74 52 C74 60 70 63 64 63 H36 C30 63 26 60 26 52 Z"
+            d="M26 54 C24 31 36 16 50 16 C64 16 76 31 74 54 C74 58 71 60 68 60 H66.5 C67.5 44 61 33.5 50 33.5 C39 33.5 32.5 44 33.5 60 H32 C29 60 26 58 26 54 Z"
           />
-          <path className="av-stripe" d="M30 38 C33 26 41 20 50 19" />
-          <path
-            className="av-ink"
-            fill="var(--av-ink)"
-            d="M33 40 H67 C69 40 70 42 70 44 V52 C70 55 68 57 65 57 H35 C32 57 30 55 30 52 V44 C30 42 31 40 33 40 Z"
-          />
-          <path className="av-visor-shine" d="M38 45 C42 44 48 44 52 45" />
+          <path className="av-stripe" d="M29.5 41 C31.5 29 39.5 21.5 50 20.5" />
+          <path className="av-strap" d="M33.6 59 Q37 65.5 44 65" />
+          <g className="av-visor">
+            <path
+              className="av-ink"
+              fill="var(--av-ink)"
+              d="M32.5 32 C35.5 23.5 42.5 20 50 20 C57.5 20 64.5 23.5 67.5 32 C62.5 29 56.5 28 50 28 C43.5 28 37.5 29 32.5 32 Z"
+            />
+            <path className="av-visor-shine" d="M40 25.5 C43 24 47 23.4 50 23.4" />
+          </g>
         </>
       );
     default:
@@ -334,18 +369,58 @@ function hat(l: Look): ReactNode {
   }
 }
 
-/** Desenho de um avatar (quadrado, recortado em círculo). */
-export function AvatarArt({ id, className = '' }: { id: CustomerAvatar; className?: string }) {
-  const l = AVATAR_LOOKS[id] ?? AVATAR_LOOKS.curto;
+/** Boca de cada um: sorriso, sorriso aberto (com os dentes) ou de lado. */
+function mouth(l: Look): ReactNode {
+  if (l.mouth === 'grin')
+    return (
+      <g className="av-grin">
+        <path d="M44 55.6 Q50 63.5 56 55.6 Q50 57.2 44 55.6 Z" />
+        <path className="av-teeth" d="M45.6 56.5 Q50 57.8 54.4 56.5 L54 57.5 Q50 58.8 46 57.5 Z" />
+      </g>
+    );
+  const d = l.mouth === 'smirk' ? 'M45 56.8 Q51 59.8 56 55.2' : 'M44.5 56 Q50 61 55.5 56';
+  return <path className={l.beard ? 'av-mouth av-mouth--beard' : 'av-mouth'} d={d} />;
+}
+
+/**
+ * Desenho de um avatar (quadrado, recortado em círculo). Desde a 0.337 (pedido do David: "mais
+ * bonitos, trabalhe bem no rosto de cada um, uma animação em cada um") a figura é 10% maior no
+ * círculo, os olhos e a boca são quase pretos (aparecem em toda pele), cada um tem a sua
+ * expressão e, com `live`, a sua animação (só transform; parada com "reduzir movimento"):
+ * piscar, inclinar a cabeça, cachos e coque que pulam, chapéu que balança, boné que cumprimenta,
+ * brilho nos óculos, viseira que desce, cabelo que balança.
+ */
+export function AvatarArt({
+  id,
+  className = '',
+  live,
+}: {
+  id: CustomerAvatar;
+  className?: string;
+  /** Anima (escolha do avatar e foto grande do perfil); nas listas fica parado. */
+  live?: boolean;
+}) {
+  const key = id in AVATAR_LOOKS ? id : 'curto';
+  const l = AVATAR_LOOKS[key];
   const clip = useId().replace(/:/g, '');
   const helmet = l.hat === 'capacete';
+  const dark = l.skin === SKIN[3] || l.skin === SKIN[4];
+  const order = Object.keys(AVATAR_LOOKS).indexOf(key);
   return (
     <svg
       className={`av ${className}`}
       viewBox="0 0 100 100"
       aria-hidden
       focusable="false"
-      style={{ ['--av-skin' as string]: l.skin }}
+      data-anim={key}
+      data-live={live || undefined}
+      data-tone={dark ? 'dark' : undefined}
+      style={
+        {
+          '--av-skin': l.skin,
+          '--av-d': `${(order * 0.37).toFixed(2)}s`,
+        } as CSSProperties
+      }
     >
       <defs>
         <clipPath id={clip}>
@@ -353,6 +428,10 @@ export function AvatarArt({ id, className = '' }: { id: CustomerAvatar; classNam
         </clipPath>
         <clipPath id={`${clip}f`}>
           <ellipse cx="50" cy="44" rx="19" ry="21" />
+        </clipPath>
+        <clipPath id={`${clip}l`}>
+          <circle cx="43.5" cy="46" r="5.6" />
+          <circle cx="56.5" cy="46" r="5.6" />
         </clipPath>
         <radialGradient id={`${clip}g`} cx="35%" cy="28%" r="80%">
           <stop offset="0" stopColor="#fff" stopOpacity="0.75" />
@@ -362,81 +441,98 @@ export function AvatarArt({ id, className = '' }: { id: CustomerAvatar; classNam
       <g clipPath={`url(#${clip})`}>
         <rect width="100" height="100" fill={l.bg} />
         <rect width="100" height="100" fill={`url(#${clip}g)`} />
-        {backHair(l)}
-        <path
-          className="av-ink"
-          fill={l.shirt}
-          d="M10 106 C12 82 29 71 50 71 C71 71 88 82 90 106 Z"
-        />
-        <path className="av-ink av-skin" d="M43 60 V72 C46 76 54 76 57 72 V60 Z" />
-        {/* Sombra do queixo no pescoço. */}
-        <path className="av-shade" d="M43 61 Q50 69 57 61 V66 Q50 71 43 66 Z" />
-        <path className="av-collar" d="M42 73 Q50 82 58 73" />
-        {l.hat === 'chef' && (
-          <g className="av-buttons">
-            <circle cx="45" cy="87" r="1.6" />
-            <circle cx="55" cy="87" r="1.6" />
-            <circle cx="45" cy="95" r="1.6" />
-            <circle cx="55" cy="95" r="1.6" />
-          </g>
-        )}
-        {!helmet && (
-          <>
-            <circle className="av-ink av-skin" cx="31" cy="47" r="5" />
-            <circle className="av-ink av-skin" cx="69" cy="47" r="5" />
-          </>
-        )}
-        {l.earrings && (
-          <>
-            <circle className="av-ink" fill={BRAND} cx="30" cy="55" r="2.6" strokeWidth="1.6" />
-            <circle className="av-ink" fill={BRAND} cx="70" cy="55" r="2.6" strokeWidth="1.6" />
-          </>
-        )}
-        <ellipse className="av-ink av-skin" cx="50" cy="44" rx="19" ry="21" />
-        {/* Sombra leve do lado direito do rosto (volume). */}
-        <ellipse className="av-shade" cx="58" cy="49" rx="17" ry="20" clipPath={`url(#${clip}f)`} />
-        {l.beard && (
+        {/* A figura inteira 10% maior, com a cabeça no meio do círculo. */}
+        <g transform="translate(50 46) scale(1.1) translate(-50 -44)">
+          <g className="av-back">{backHair(l)}</g>
           <path
             className="av-ink"
-            fill={l.hairColor}
-            d="M31.5 46 C32 61 40 66 50 66 C60 66 68 61 68.5 46 C66 54 60 56 50 56 C40 56 34 54 31.5 46 Z"
+            fill={l.shirt}
+            d="M10 106 C12 82 29 71 50 71 C71 71 88 82 90 106 Z"
           />
-        )}
-        {!helmet && (
-          <>
-            <path className="av-brow" d="M39.5 40.5 Q43.5 38.2 47 40" />
-            <path className="av-brow" d="M53 40 Q56.5 38.2 60.5 40.5" />
-            <ellipse className="av-eye" cx="43.5" cy="46" rx="2.3" ry="2.9" />
-            <ellipse className="av-eye" cx="56.5" cy="46" rx="2.3" ry="2.9" />
-            <circle className="av-sparkle" cx="44.4" cy="44.9" r="0.9" />
-            <circle className="av-sparkle" cx="57.4" cy="44.9" r="0.9" />
+          <path className="av-ink av-skin" d="M43 60 V72 C46 76 54 76 57 72 V60 Z" />
+          {/* Sombra do queixo no pescoço. */}
+          <path className="av-shade" d="M43 61 Q50 69 57 61 V66 Q50 71 43 66 Z" />
+          <path className="av-collar" d="M42 73 Q50 82 58 73" />
+          {l.hat === 'chef' && (
+            <g className="av-buttons">
+              <circle cx="45" cy="87" r="1.6" />
+              <circle cx="55" cy="87" r="1.6" />
+              <circle cx="45" cy="95" r="1.6" />
+              <circle cx="55" cy="95" r="1.6" />
+            </g>
+          )}
+          <g className="av-head">
+            {!helmet && (
+              <>
+                <circle className="av-ink av-skin" cx="31" cy="47" r="5" />
+                <circle className="av-ink av-skin" cx="69" cy="47" r="5" />
+              </>
+            )}
+            {l.earrings && (
+              <>
+                <circle className="av-ink" fill={BRAND} cx="30" cy="55" r="2.6" strokeWidth="1.6" />
+                <circle className="av-ink" fill={BRAND} cx="70" cy="55" r="2.6" strokeWidth="1.6" />
+              </>
+            )}
+            <ellipse className="av-ink av-skin" cx="50" cy="44" rx="19" ry="21" />
+            {/* Sombra leve do lado direito do rosto (volume). */}
+            <ellipse
+              className="av-shade"
+              cx="58"
+              cy="49"
+              rx="17"
+              ry="20"
+              clipPath={`url(#${clip}f)`}
+            />
+            {l.beard && (
+              <path
+                className="av-ink"
+                fill={l.hairColor}
+                d="M31.5 46 C32 61 40 66 50 66 C60 66 68 61 68.5 46 C66 54 60 56 50 56 C40 56 34 54 31.5 46 Z"
+              />
+            )}
+            <path className="av-brow" d="M39.5 40 Q43.5 37.6 47 39.4" />
+            <path className="av-brow" d="M53 39.4 Q56.5 37.6 60.5 40" />
+            {l.eyes === 'happy' ? (
+              <g className="av-happy">
+                <path d="M41 46.8 Q43.5 43.4 46 46.8" />
+                <path d="M54 46.8 Q56.5 43.4 59 46.8" />
+              </g>
+            ) : (
+              <g className="av-eyes">
+                <ellipse className="av-eye" cx="43.5" cy="46" rx="2.5" ry="3.1" />
+                <ellipse className="av-eye" cx="56.5" cy="46" rx="2.5" ry="3.1" />
+                <circle className="av-sparkle" cx="44.4" cy="44.8" r="0.95" />
+                <circle className="av-sparkle" cx="57.4" cy="44.8" r="0.95" />
+              </g>
+            )}
             <path className="av-nose" d="M49 50.5 Q50.5 52 52 50.5" />
-            <circle className="av-blush" cx="38.5" cy="53" r="3.6" />
-            <circle className="av-blush" cx="61.5" cy="53" r="3.6" />
-          </>
-        )}
-        {l.mustache && (
-          <path
-            className="av-ink"
-            fill={l.hairColor}
-            strokeWidth="1.8"
-            d="M42 54.5 C45 51.5 48.5 52 50 54 C51.5 52 55 51.5 58 54.5 C55 57.5 51.5 56.5 50 55.5 C48.5 56.5 45 57.5 42 54.5 Z"
-          />
-        )}
-        <path
-          className={l.beard ? 'av-mouth av-mouth--beard' : 'av-mouth'}
-          d={helmet ? 'M45 60 Q50 63.5 55 60' : 'M44.5 56 Q50 61 55.5 56'}
-        />
-        {l.glasses && (
-          <g className="av-glasses">
-            <circle cx="43.5" cy="46" r="6.2" />
-            <circle cx="56.5" cy="46" r="6.2" />
-            <path d="M49.7 46 H50.3 M37.3 45 L32 43.5 M62.7 45 L68 43.5" />
+            <circle className="av-blush" cx="38" cy="52.5" r="3.6" />
+            <circle className="av-blush" cx="62" cy="52.5" r="3.6" />
+            {mouth(l)}
+            {l.mustache && (
+              <path
+                className="av-ink"
+                fill={l.hairColor}
+                strokeWidth="1.8"
+                d="M42 53.5 C45 50.5 48.5 51 50 53 C51.5 51 55 50.5 58 53.5 C55 56.5 51.5 55.5 50 54.5 C48.5 55.5 45 56.5 42 53.5 Z"
+              />
+            )}
+            {l.glasses && (
+              <g className="av-glasses">
+                <circle cx="43.5" cy="46" r="6.2" />
+                <circle cx="56.5" cy="46" r="6.2" />
+                <path d="M49.7 46 H50.3 M37.3 45 L32 43.5 M62.7 45 L68 43.5" />
+                <g clipPath={`url(#${clip}l)`}>
+                  <path className="av-glint" d="M36 52 L44 38 M40 52 L46 41.5" />
+                </g>
+              </g>
+            )}
+            <g className="av-hair">{frontHair(l)}</g>
+            {hairShine(l)}
+            <g className="av-hat">{hat(l)}</g>
           </g>
-        )}
-        {frontHair(l)}
-        {hairShine(l)}
-        {hat(l)}
+        </g>
       </g>
       <circle className="av-rim" cx="50" cy="50" r="48.5" />
     </svg>
@@ -454,8 +550,11 @@ export function CustomerAvatar({
   size = 40,
   className = '',
   decorative,
+  live,
 }: {
   customer: { id: string; name: string; avatar?: string | null; photoUrl?: string | null };
+  /** Avatar desenhado animado (foto grande do perfil). */
+  live?: boolean;
   size?: number;
   className?: string;
   /** Ao lado do nome (aba, lista): o leitor de tela pula a imagem. */
@@ -474,7 +573,7 @@ export function CustomerAvatar({
       {photo ? (
         <img src={photo} alt="" onError={() => setBroken(photo)} decoding="async" />
       ) : (
-        <AvatarArt id={avatarOf(customer)} />
+        <AvatarArt id={avatarOf(customer)} live={live} />
       )}
     </span>
   );

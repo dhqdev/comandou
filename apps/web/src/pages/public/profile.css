@@ -18,9 +18,6 @@
     #f7b733,
     var(--cm-brand-300)
   );
-  animation:
-    pf-pop 520ms var(--cm-spring, ease) both,
-    pf-spin 6s linear infinite;
 }
 .pf-hero__ring > * {
   border-radius: 50%;
@@ -46,7 +43,6 @@
   font-size: var(--cm-text-xl);
   font-weight: 800;
   letter-spacing: -0.01em;
-  animation: pf-rise 420ms var(--cm-spring, ease) both 80ms;
 }
 .pf-hero__phone {
   display: inline-flex;
@@ -60,7 +56,6 @@
   font-size: var(--cm-text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  animation: pf-rise 420ms var(--cm-spring, ease) both 130ms;
 }
 
 .pf-form {
@@ -74,7 +69,6 @@
   border-radius: 22px;
   background: var(--cm-surface);
   border: 1px solid var(--cm-border);
-  animation: pf-rise 440ms var(--cm-spring, ease) both;
   animation-delay: calc(160ms + var(--i, 0) * 70ms);
 }
 @keyframes pf-rise {

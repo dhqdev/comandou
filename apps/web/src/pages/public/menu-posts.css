@@ -35,7 +35,6 @@
 
 /* Post do cardápio: entra subindo (um depois do outro). */
 .mp-post {
-  animation: mp-in 420ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
   animation-delay: calc(var(--i, 0) * 50ms);
 }
 @keyframes mp-in {
@@ -323,7 +322,6 @@
   font: inherit;
   font-size: var(--cm-text-xs);
   cursor: pointer;
-  animation: mp-in 380ms var(--cm-spring, ease) both;
   animation-delay: calc(var(--i, 0) * 40ms);
 }
 .mp-store__cat > span:last-child {
@@ -405,7 +403,6 @@
   overflow: hidden;
   background: var(--cm-photo-bg);
   cursor: pointer;
-  animation: mp-tile 380ms var(--cm-spring, ease) both;
   animation-delay: calc(var(--i, 0) * 28ms);
 }
 @keyframes mp-tile {

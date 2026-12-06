@@ -19,7 +19,6 @@
     ),
     var(--cm-surface);
   border: 1px solid color-mix(in oklab, var(--tone) 22%, var(--cm-border));
-  animation: ck-in 420ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
 }
 .ck-hero[data-mode='pickup'] {
   --tone: #0d9488;
@@ -100,7 +99,6 @@
   display: grid;
   gap: 3px;
   scroll-snap-align: start;
-  animation: ck-hi-in 380ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
   animation-delay: calc(120ms + var(--i, 0) * 40ms);
 }
 .ck-hi__ph {
@@ -253,7 +251,6 @@
   border-radius: 16px;
   background: var(--cm-surface-sunken);
   border: 1px solid var(--cm-border);
-  animation: ck-in 380ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
 }
 .ck-modes__thumb {
   --tone: var(--cm-brand-600);
@@ -342,7 +339,6 @@
   position: relative;
   padding: 16px 16px 18px;
   border-radius: 22px;
-  animation: ck-in 440ms var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
   transition:
     border-color 200ms,
     box-shadow 200ms;
@@ -577,7 +573,6 @@
     align-items: center;
     gap: 10px;
     font-size: var(--cm-text-sm);
-    animation: ck-in 380ms var(--cm-spring, ease) both;
   }
   .ck-sumitems li > span {
     flex: 1;

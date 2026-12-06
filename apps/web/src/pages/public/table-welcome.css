@@ -46,7 +46,6 @@
   color: var(--cm-text);
   text-decoration: none;
   transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
-  animation: tw-go-in var(--cm-spring-dur) var(--cm-spring) both;
 }
 .tw-go__item + .tw-go__item {
   animation-delay: 60ms;

@@ -78,7 +78,7 @@ export function ProfilePhoto({ me, size = 72 }: { me: CustomerAccount; size?: nu
         onClick={() => setOpen(true)}
         aria-label="Trocar foto do perfil"
       >
-        <CustomerAvatar customer={me} size={size} decorative />
+        <CustomerAvatar customer={me} size={size} decorative live={size >= 64} />
         <span className="pphoto__cam" aria-hidden>
           <Camera size={14} />
         </span>
@@ -93,7 +93,7 @@ export function ProfilePhoto({ me, size = 72 }: { me: CustomerAccount; size?: nu
       <Modal open={open} title="Foto do perfil" onClose={() => !busy && setOpen(false)}>
         <div className="pphoto-sheet">
           <div className="pphoto-sheet__now">
-            <CustomerAvatar customer={me} size={96} />
+            <CustomerAvatar customer={me} size={96} live />
             <p>Aparece no seu perfil e na sua ficha de cliente na loja.</p>
           </div>
           <div className="pphoto-sheet__actions">
@@ -134,7 +134,7 @@ export function ProfilePhoto({ me, size = 72 }: { me: CustomerAccount; size?: nu
                 disabled={!!busy}
                 onClick={() => void choose(id)}
               >
-                <AvatarArt id={id} />
+                <AvatarArt id={id} live />
                 {current === id && (
                   <span className="pphoto-grid__on" aria-hidden>
                     <Check size={14} strokeWidth={3} />
