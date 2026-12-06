@@ -89,7 +89,9 @@ function Popover({
     const place = () => {
       const r = anchor.current?.getBoundingClientRect();
       if (!r) return;
-      const w = Math.min(width, window.innerWidth - 16);
+      // No toque (tablet) a caixa é mais larga, para as linhas maiores do dedo (0.339).
+      const coarse = !!window.matchMedia?.('(pointer: coarse)').matches;
+      const w = Math.min(coarse ? Math.max(width, 340) : width, window.innerWidth - 16);
       const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
       const below = window.innerHeight - r.bottom - 12;
       setPos({

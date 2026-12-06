@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.338.1',
+    date: '2026-12-06',
+    title: 'Filtros das listas voltam a abrir no tablet',
+    summary:
+      'No iPad, tocar em Data, Status op., Tipo, Status fin. e nos outros filtros de Pedidos (e das outras listas) não abria nada. Agora a caixa abre no toque, com linhas mais altas para o dedo.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Tablet › Pedidos e as outras listas: os filtros (Data, Status op., Tipo, Status fin. e os de "+ Filtro") abrem a caixa de opções no toque. A área de toque extra em volta do filtro ficava por cima do botão e engolia o toque.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet › caixas dos filtros: mais largas, com linhas de 44 px, caixa de marcar maior e a busca na altura do dedo.',
+      },
+    ],
+  },
+  {
     version: '0.338.0',
     date: '2026-12-06',
     title: 'Loja online organizada para o tablet',

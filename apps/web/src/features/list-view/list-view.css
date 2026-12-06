@@ -893,3 +893,28 @@
 .lv-pop__sheet .lv-fields__search + .lv-fields {
   margin-top: 10px;
 }
+
+/* Caixas dos filtros no toque (tablet, 0.339): linhas de 44px, caixa de marcar maior e busca
+   na altura do dedo. No celular elas já abrem em folha. */
+@media (pointer: coarse) {
+  .lv-pop .lv-pop__search {
+    min-height: 40px;
+    height: 40px;
+    font-size: var(--cm-text-md);
+  }
+  .lv-opt {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: var(--cm-text-md);
+  }
+  .lv-opt input {
+    width: 20px;
+    height: 20px;
+  }
+  .lv-date__preset {
+    min-height: 48px;
+  }
+  .lv-pop__title {
+    font-size: var(--cm-text-md);
+  }
+}

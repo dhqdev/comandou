@@ -1526,3 +1526,13 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   banners descem as ações. Campo lado a lado dentro das seções: `minmax(min(100%, Npx), 1fr)` com
   N do conteúdo inteiro (ex.: `.bc-row` 400px para a Letra do cardápio não cortar).
 
+## Área de toque invisível vai no botão (0.338.1)
+
+- O `::after` que aumenta o toque (`@media (pointer: coarse)` em `components.css`) é posicionado
+  e fica **por cima** dos filhos. Só pode ir no próprio elemento que recebe o clique: em `.lv-chip`
+  (caixa com o botão do filtro e o X dentro) ele cobria o `.lv-chip__btn` e no iPad Data, Status e
+  Tipo de Pedidos não abriam. Agora vai no `.lv-chip__btn`, e o `.lv-chip__x` fica com
+  `z-index: 1`. Classe nova na lista: confira que ela é o `<button>`, não um invólucro.
+- Caixas dos filtros (`.lv-pop`) no toque: no mínimo 340px de largura (`Popover`), `.lv-opt` de
+  44px, caixa de marcar de 20px, busca de 40px e atalhos de data de 48px.
+

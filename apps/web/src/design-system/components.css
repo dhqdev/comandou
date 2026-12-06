@@ -2425,7 +2425,9 @@ input[type='radio'] {
 
 /* Toque, celular e tablet (0.297, redesenho de 30/11: nenhum toque menor que 44 px no celular nem
    48 px no tablet). Abas deslizantes e botões de ícone crescem; pílulas pequenas (filtros,
-   etiquetas, chips) mantêm o desenho e ganham uma área de toque invisível em volta. */
+   etiquetas, chips) mantêm o desenho e ganham uma área de toque invisível em volta.
+   A área vai sempre no próprio botão (0.339): no filtro da lista ela ficava na caixa
+   `.lv-chip`, por cima do botão de dentro, e no iPad o toque nunca abria Data, Status e Tipo. */
 @media (pointer: coarse) {
   .slide-tabs__tab {
     min-height: var(--cm-control);
@@ -2435,7 +2437,7 @@ input[type='radio'] {
     min-height: 44px;
   }
   :is(
-    .lv-chip,
+    .lv-chip__btn,
     .lv-add,
     .lv-clear,
     .rv-tag,
@@ -2448,7 +2450,7 @@ input[type='radio'] {
     position: relative;
   }
   :is(
-    .lv-chip,
+    .lv-chip__btn,
     .lv-add,
     .lv-clear,
     .rv-tag,
@@ -2461,5 +2463,10 @@ input[type='radio'] {
     content: '';
     position: absolute;
     inset: -7px -3px;
+  }
+  /* O X do filtro fica por cima da área do botão ao lado. */
+  .lv-chip__x {
+    position: relative;
+    z-index: 1;
   }
 }
