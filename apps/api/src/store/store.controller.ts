@@ -45,6 +45,7 @@ import { CepService, isUf } from './cep.service';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 import { cookieOf, CUSTOMER_COOKIE, CustomersService } from './customers.service';
 import { checkReceipt, PixService } from './pix.service';
+import { PrivacyFactsService } from './privacy-facts.service';
 import { linkPreviewHtml, previewCsp, previewPath } from './link-preview';
 import { isThumbWidth, makeThumb, MediaMemory, ThumbQueue, type ThumbWidth } from './media-thumbs';
 import { SiteCopy } from '../chat/site-page';
@@ -345,6 +346,7 @@ export class StoreController {
     private readonly cep: CepService,
     private readonly loyalty: LoyaltyService,
     private readonly pix: PixService,
+    private readonly privacy: PrivacyFactsService,
   ) {}
 
   @Public()
@@ -353,6 +355,18 @@ export class StoreController {
   menu(@CurrentTenant() t: ResolvedTenant, @Query('mesa') mesa: string | undefined) {
     // ?mesa=<id>: cliente que leu o QR Code da mesa (preços do salão e a mesa escolhida).
     return this.store.publicMenu(t.id, t.name, t.slug, typeof mesa === 'string' ? mesa : undefined);
+  }
+
+  /**
+   * Política de privacidade do cardápio (LGPD, art. 9º): quem é a loja (razão social e CNPJ do
+   * cadastro; CPF de dono pessoa física nunca sai) e quais partes que tratam dado pessoal ela usa.
+   * Sem dado de cliente; vale com a loja online desligada (a política continua no ar).
+   */
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  @Get('privacy')
+  privacyFacts(@CurrentTenant() t: ResolvedTenant) {
+    return this.privacy.facts(t);
   }
 
   /** Situação da loja (aberta/fechada): leve, para o cardápio aberto se atualizar sozinho. */

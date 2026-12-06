@@ -109,6 +109,11 @@ cookie, CSRF, corpo gigante e Host estranho.
   `app_privacy_erase` e no export da LGPD (`store/privacy.service.ts`), senão o pedido do titular
   deixa o dado para trás. Função SECURITY DEFINER filtra `app_current_tenant()` em todo comando (o
   dono ignora o RLS).
+- Políticas de privacidade (0.341): fornecedor novo que recebe dado pessoal, dado novo guardado ou
+  prazo novo entra em `packages/shared/src/privacy-policy.ts` (`SUBPROCESSORS`, as seções e
+  `PRIVACY_POLICY_UPDATED`) e em `docs/lgpd.md`. `GET /store/privacy` é público e só devolve nome,
+  razão social, CNPJ (nunca CPF de dono), endereço, WhatsApp da loja e o que está ligado; nada de
+  cliente nem de configuração interna.
 
 ### Entrada de dados (A05 Injeção, ASVS V1/V2)
 - Corpo sempre por `ZodPipe` (o Zod descarta campo desconhecido: nada de `role`, `tenantId` ou

@@ -11,6 +11,7 @@ import {
   Copy,
   CreditCard,
   ExternalLink,
+  FileText,
   Gift,
   Instagram,
   MapPin,
@@ -1140,6 +1141,18 @@ export function AboutScreen() {
                   <span className="app-row__text">
                     <strong>Ajuda</strong>
                     <small>Pontos, cupons, conta e falar com a loja</small>
+                  </span>
+                  <ChevronRight size={18} aria-hidden className="app-row__go" />
+                </Link>
+              </li>
+              <li>
+                <Link className="app-row app-row--link" to="/pedir/privacidade">
+                  <span className="app-row__ic">
+                    <FileText />
+                  </span>
+                  <span className="app-row__text">
+                    <strong>Política de privacidade</strong>
+                    <small>Como a loja cuida dos seus dados</small>
                   </span>
                   <ChevronRight size={18} aria-hidden className="app-row__go" />
                 </Link>

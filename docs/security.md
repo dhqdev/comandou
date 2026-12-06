@@ -135,6 +135,17 @@ parte desligada não tem loja ligada, e o webhook não tem sessão. Teste:
 cliente vai como anexo embutido (PNG refeito no servidor a partir da imagem já conferida pela
 assinatura no envio), nunca como link para fora.
 
+## Revisão de 2026-12-06 (0.341, LGPD)
+
+Conferência de toda tabela com dado de cliente contra o apagar e o exportar: as ligadas por
+`customer_id` caem em cascata (conta, endereços, sessões, comunidade, fotos, vídeos, pontos,
+aniversário, links de entrada) ou ficam com `SET NULL` e o nome trocado (pedidos, reservas, notas,
+cupons usados); as ligadas só pelo telefone saem pela chave `app_phone_key`. Nova rota pública
+`GET /store/privacy` (limite 30/min, na lista da varredura): devolve só o nome da loja, a razão
+social, o CNPJ (CPF de dono pessoa física nunca sai), endereço e WhatsApp públicos da loja e quais
+partes ela usa, para montar a política de privacidade do cardápio. Políticas, papéis, fornecedores
+e o roteiro de incidente em [lgpd.md](lgpd.md).
+
 ## Riscos que continuam
 
 - **Bloqueio por conta pode ser usado para incomodar**: quem sabe o e-mail de alguém consegue

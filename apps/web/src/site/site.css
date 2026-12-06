@@ -1515,3 +1515,48 @@ html:has(.st) {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------- política de privacidade */
+.st-legal {
+  min-height: 100dvh;
+  background: var(--cm-bg);
+  color: var(--cm-text);
+}
+.st-legal__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 20px 0;
+}
+.st-legal__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.st-legal__back:hover {
+  color: var(--cm-text);
+}
+.st-legal__main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 20px 72px;
+}
+.st-legal__main h1 {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 5vw, 40px);
+  letter-spacing: var(--cm-tracking-tight);
+  line-height: 1.15;
+}
+.st-legal__lead {
+  margin: 0 0 32px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-lg);
+  line-height: 1.5;
+}

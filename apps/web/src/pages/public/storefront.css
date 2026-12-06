@@ -3215,6 +3215,20 @@ html.sf-root {
 .auth__form .cta {
   margin-top: 16px;
 }
+/* Link da política de privacidade embaixo do Criar minha conta (LGPD, art. 9º). */
+.auth__legal {
+  margin: 12px 0 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  line-height: 1.45;
+  text-align: center;
+}
+.auth__legal a {
+  color: var(--cm-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .auth__forgot {
   margin: 12px 0 0;
   text-align: center;
@@ -4283,6 +4297,12 @@ html.sf-root {
 }
 
 /* Conta › Privacidade e dados (LGPD): dois blocos com linha fina, baixar e apagar. */
+.privacy__policy {
+  margin: 4px 0 8px;
+}
+.pv-card {
+  padding: 18px 18px 16px;
+}
 .privacy__block {
   display: grid;
   gap: 8px;

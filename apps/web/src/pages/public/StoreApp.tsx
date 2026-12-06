@@ -152,6 +152,10 @@ const AboutScreen = lazyPage(
   () => import('./AppScreens'),
   (m) => m.AboutScreen,
 );
+const PolicyScreen = lazyPage(
+  () => import('./PolicyScreen'),
+  (m) => m.PolicyScreen,
+);
 // Comunidade (0.301): post aberto, perfil, Assistir, publicar e avisos.
 const PostScreen = lazyPage(
   () => import('./community/PostScreen'),
@@ -492,6 +496,7 @@ function Screens() {
           <Route path="conta/enderecos/:id" element={<AddressFormScreen />} />
           <Route path="conta/senha" element={<PasswordScreen />} />
           <Route path="conta/privacidade" element={<PrivacyScreen />} />
+          <Route path="privacidade" element={<PolicyScreen />} />
           <Route path="conta/esqueci-senha" element={<ForgotPasswordScreen />} />
           <Route path="conta/notificacoes" element={<Navigate to="/pedir/conta" replace />} />
           <Route

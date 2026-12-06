@@ -612,6 +612,12 @@ function PasswordForms() {
               </button>
             </p>
           )}
+          {mode === 'signup' && (
+            <p className="auth__legal">
+              Veja como a loja cuida dos seus dados na{' '}
+              <Link to="/pedir/privacidade">Política de privacidade</Link>.
+            </p>
+          )}
           {mode === 'login' && (
             <p className="auth__forgot">
               <Link to="/pedir/conta/esqueci-senha" state={{ phone: form.phone, back: after.back }}>
@@ -1413,6 +1419,16 @@ export function PrivacyScreen() {
   return (
     <div className="sf-wrap sf-page privacy">
       <ScreenHeader title="Privacidade e dados" back="/pedir/conta" />
+      <Link className="app-row app-row--link privacy__policy" to="/pedir/privacidade">
+        <span className="app-row__ic">
+          <ShieldCheck />
+        </span>
+        <span className="app-row__text">
+          <strong>Política de privacidade</strong>
+          <small>O que a loja guarda de você, para quê e com quem</small>
+        </span>
+        <ChevronRight size={18} aria-hidden className="app-row__go" />
+      </Link>
       <section className="privacy__block">
         <h2>Baixar meus dados</h2>
         <p>

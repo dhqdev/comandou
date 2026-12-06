@@ -10,11 +10,12 @@
 </p>
 
 <p align="center">
-  <img alt="versão" src="https://img.shields.io/badge/vers%C3%A3o-0.141-ea8a0b" />
+  <img alt="versão" src="https://img.shields.io/badge/vers%C3%A3o-0.341-ea8a0b" />
   <img alt="NestJS" src="https://img.shields.io/badge/NestJS-11-e0234e" />
   <img alt="React" src="https://img.shields.io/badge/React-19-149eca" />
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-336791" />
   <img alt="AMD64 e ARM64" src="https://img.shields.io/badge/imagens-amd64%20%7C%20arm64-555" />
+  <img alt="LGPD" src="https://img.shields.io/badge/LGPD-exportar%20e%20apagar%20pelo%20app-2f7d32" />
 </p>
 
 <picture>
@@ -28,18 +29,40 @@ financeiro, nota fiscal e avisos por WhatsApp. Funciona no computador, no tablet
 (instala como app), com tema claro e escuro, e continua vendendo sem internet: o que foi feito
 offline sobe sozinho quando a conexão volta. Os dados de um restaurante nunca aparecem para outro.
 
-> As telas abaixo são da antiga demonstração **Casa Brasa**, na versão 0.99. Hoje o sistema
-> já vem com a **Fumaça Burger & Co.**, uma hamburgueria com um ano de uso e fotos reais.
+> As telas abaixo são da **Fumaça Burger & Co.**, a hamburgueria de demonstração que já vem no
+> sistema (um ano de uso e fotos reais), na versão 0.341.
 
 ## Operação do dia a dia
 
 | Salão | Cozinha |
 | --- | --- |
 | ![Mapa do salão com mesas livres, ocupadas e pedindo a conta](docs/assets/screens/salao-claro.webp) | ![Fila da cozinha: a fazer, preparando e pronto, com o tempo de cada pedido](docs/assets/screens/cozinha-claro.webp) |
-| Mapa por área (salão, varanda, mezanino), comandas, delivery e para levar, QR Code de cada mesa e garçom pelo celular. | Fila por setor em tempo real, com tempo de espera, aviso de cancelamento e avanço por item ou pelo pedido inteiro. |
+| Mapa por área (salão, varanda, mezanino), comandas, delivery e para levar, QR Code de cada mesa e o app do garçom. | Fila por setor em tempo real, com tempo de espera, aviso de cancelamento e avanço por item ou pelo pedido inteiro. |
 | **Caixa** | **Pedidos** |
 | ![Caixa aberto com a linha do tempo de vendas, suprimentos e sangrias](docs/assets/screens/caixa-escuro.webp) | ![Lista de pedidos do dia com status de operação e de pagamento](docs/assets/screens/pedidos-claro.webp) |
 | Abertura por terminal, suprimento, sangria, emissão de NFC-e e fechamento conferido por forma de pagamento. | Todos os pedidos com filtros salvos, busca por cliente, telefone, mesa ou item, e o que falta receber. |
+| **Reservas** | **Equipe** |
+| ![Calendário de reservas no mês, com a situação de cada reserva](docs/assets/screens/reservas-claro.webp) | ![Equipe em cartões, com a função, o acesso por PIN e os pagamentos de cada pessoa](docs/assets/screens/equipe-claro.webp) |
+| Dia, semana, mês e lista, arrastar para remarcar, tempo na mesa e reserva feita pelo cliente no cardápio ou pela IA do WhatsApp. | Cada pessoa com a sua função, entrada por PIN, link de acesso, o botão Abrir e quanto tem a receber. |
+
+## App do garçom
+
+Três abas grandes, feitas para o dedo e para ler de longe: **Atender** abre com os cartões de
+Mesas, Comandas e Delivery e os pedidos prontos para levar; **Pedidos** tem a mesma barra de
+filtros do sistema (hoje, em andamento, prontos, últimos 7 dias, situação, tipo e pagamento) e o
+detalhe de cada pedido com a situação de cada item na cozinha; **Perfil** junta o chat da equipe,
+quanto o garçom vai receber, os desafios e a conta. No tablet deitado vira um menu ao lado.
+
+<p align="center">
+  <img src="docs/assets/screens/celular-garcom-atender.webp" width="23%" alt="Garçom: aba Atender com Mesas, Comandas, Delivery e os prontos para levar" />
+  <img src="docs/assets/screens/celular-garcom-mesas.webp" width="23%" alt="Garçom: mapa das mesas com a busca e a legenda" />
+  <img src="docs/assets/screens/celular-garcom-pedidos.webp" width="23%" alt="Garçom: pedidos com filtros, no tema escuro" />
+  <img src="docs/assets/screens/celular-garcom-perfil.webp" width="23%" alt="Garçom: Perfil com chat, ganhos, desafios e conta" />
+</p>
+<p align="center">
+  <img src="docs/assets/screens/tablet-garcom-atender.webp" width="38%" alt="Garçom no tablet em pé: cartões grandes e os prontos para levar" />
+  <img src="docs/assets/screens/tablet-garcom-pedidos.webp" width="56%" alt="Garçom no tablet deitado: menu ao lado e pedidos em duas colunas" />
+</p>
 
 ## Cardápio online
 
@@ -59,13 +82,14 @@ cliente entra só com o celular e o código que chega pelo WhatsApp.
 | Loja no computador | Tema escuro |
 | --- | --- |
 | ![Loja online com capa, banner da promoção, categorias e a sacola ao lado](docs/assets/screens/loja-cliente-claro.webp) | ![A mesma loja no tema escuro](docs/assets/screens/loja-cliente-escuro.webp) |
-| **Configuração da loja (com prévia do celular)** | **Cardápio do restaurante** |
-| ![Cores, letra e cantos da loja, com a prévia do celular ao lado](docs/assets/screens/loja-online-claro.webp) | ![Categorias e itens com foto, preço, situação e complementos](docs/assets/screens/cardapio-claro.webp) |
+| **Configuração da loja (com prévia do celular)** | **Política de privacidade da loja** |
+| ![Cores, letra e cantos da loja, com a prévia do celular ao lado](docs/assets/screens/loja-online-claro.webp) | <img src="docs/assets/screens/celular-privacidade-claro.webp" width="46%" alt="Política de privacidade do cardápio, montada com os dados da loja" /> |
 
 ## No celular
 
 O app instala na tela inicial e parece nativo: menu inferior grande, folhas que sobem de baixo e
-cada função abre na sua tela (garçom no Salão, cozinha na Cozinha, entregador nas Entregas).
+cada função abre na sua tela (garçom no app dele, cozinha na Cozinha, entregador nas Entregas). No
+tablet, em pé ou deitado, a tela se ajusta sozinha.
 
 <p align="center">
   <img src="docs/assets/screens/celular-pdv-claro.webp" width="16%" alt="PDV no celular" />
@@ -75,6 +99,9 @@ cada função abre na sua tela (garçom no Salão, cozinha na Cozinha, entregado
   <img src="docs/assets/screens/celular-loja-claro.webp" width="16%" alt="Loja online no celular" />
   <img src="docs/assets/screens/celular-loja-escuro.webp" width="16%" alt="Loja online no celular, tema escuro" />
 </p>
+<p align="center">
+  <img src="docs/assets/screens/tablet-pdv-claro.webp" width="70%" alt="Tela Hoje no tablet deitado: o que precisa de você, vendas do dia e pedidos por etapa" />
+</p>
 
 ## Gestão
 
@@ -83,8 +110,8 @@ cada função abre na sua tela (garçom no Salão, cozinha na Cozinha, entregado
 | ![Relatórios por assunto: vendas, perdas, cardápio, equipe e delivery](docs/assets/screens/relatorios-claro.webp) | ![Visão geral do financeiro: números do mês, saldo com previsão e leituras automáticas](docs/assets/screens/financeiro-claro.webp) |
 | **Estoque** | **Entregas** |
 | ![Insumos com saldo, mínimo, custo médio e quantos dias ainda duram](docs/assets/screens/estoque-escuro.webp) | ![Pedidos prontos para sair e entregadores na rua, no mapa](docs/assets/screens/entregas-claro.webp) |
-| **Clientes** | **Equipe** |
-| ![Clientes do cardápio online com pedidos, total gasto e último pedido](docs/assets/screens/clientes-claro.webp) | ![Equipe com o papel de cada pessoa](docs/assets/screens/equipe-claro.webp) |
+| **Clientes** | **Cardápio do restaurante** |
+| ![Clientes do cardápio online com pedidos, total gasto e último pedido](docs/assets/screens/clientes-claro.webp) | ![Categorias e itens com foto, preço, estoque e situação](docs/assets/screens/cardapio-claro.webp) |
 
 <p align="center">
   <img src="docs/assets/screens/login-claro.webp" width="60%" alt="Tela de entrada do restaurante" />
@@ -97,6 +124,10 @@ cobrança, contratos, servidor e backups. Entrada com senha e código do aplicat
 O menu fica em grupos (Clientes, Vendas, Financeiro, Sistema); o que aconteceu com cada
 restaurante (plano, suspensão, acesso de suporte, contrato) fica na aba **Histórico** dele, e as
 entradas no painel ficam em Conta › Registro do painel.
+
+**Valor único com partes por assinatura.** Em **Preço**, o valor da mensalidade e um quadrado para
+cada parte do sistema (reservas, fidelidade, aplicativos de delivery, nota fiscal…): a parte
+desligada some do app e a API recusa, e a página de preços do site se atualiza junto.
 
 **Status de verdade.** A tela inicial começa por **Pede atenção** (tudo o que precisa de você,
 do mais grave ao menos, cada linha levando à tela que resolve), depois o **Negócio** (receita por
@@ -122,8 +153,8 @@ restaurante novo, assinatura em atraso) e o resumo do dia. Guia em [docs/whatsap
 
 **E-mail próprio, sem n8n.** Todo e-mail do sistema (boas-vindas do teste, login e senha do
 restaurante criado no painel, código de nova senha, avisos de fim do teste e de mensalidade,
-contratos) sai pelo **Resend**, com o panda do Comandou e modo escuro, por uma fila que tenta de
-novo sozinha. A aba **E-mail** tem a configuração do Resend, os **modelos** (prévia de cada
+contratos) sai pelo **Resend**, num desenho minimalista (com a logo do restaurante quando vai em
+nome dele), por uma fila que tenta de novo sozinha. A aba **E-mail** tem a configuração do Resend, os **modelos** (prévia de cada
 e-mail e os avisos automáticos) e o histórico de envios, com reenviar e cancelar. Toda tela de
 entrada tem **Esqueci minha senha** com código por e-mail (o código vem no assunto: dá para
 copiar da notificação). Passo a passo em [docs/email.md](docs/email.md).
@@ -138,7 +169,7 @@ copiar da notificação). Passo a passo em [docs/email.md](docs/email.md).
 | Área | Recursos |
 | --- | --- |
 | **Venda** | PDV com atalhos de teclado, adicionais e variações, pedidos de balcão, mesa, retirada e delivery, descontos com limite por papel, busca global (Ctrl+K) |
-| **Salão** | Cliente da mesa chama o garçom e fecha a conta pelo celular (aba Garçom do cardápio do QR Code: o chamado aparece no PDV, no Salão e no app do garçom; a conta se paga pelo Pix da loja com comprovante, que o caixa aprova, ou pelo PagBank conectado: Pix que confirma sozinho e cartão, entrando no caixa e liberando a mesa), CPF no pedido pela mesa, mapa de mesas e comandas, reservas em calendário (dia, semana, mês e lista, arrastar para remarcar), QR Code por mesa em cartões para imprimir com a logo e a cor do restaurante (três estilos, 4 ou 9 por folha), garçom no celular (escaneia a mesa e monta cada item com opções, adicionais, retirar e observação), pedir a conta, transferência, divisão sem perder centavo |
+| **Salão** | Cliente da mesa chama o garçom e fecha a conta pelo celular (aba Garçom do cardápio do QR Code: o chamado aparece no PDV, no Salão e no app do garçom; a conta se paga pelo Pix da loja com comprovante, que o caixa aprova, ou pelo PagBank conectado: Pix que confirma sozinho e cartão, entrando no caixa e liberando a mesa), CPF no pedido pela mesa, mapa de mesas e comandas, reservas em calendário (dia, semana, mês e lista, arrastar para remarcar), QR Code por mesa em cartões para imprimir com a logo e a cor do restaurante (três estilos, 4 ou 9 por folha), app do garçom em três abas (Atender com Mesas, Comandas e Delivery; Pedidos com filtros e o detalhe de cada pedido; Perfil com chat, ganhos e desafios), que escaneia a mesa e monta cada item com opções, adicionais, retirar e observação, pedir a conta, transferência, divisão sem perder centavo |
 | **Cozinha** | Fila por setor de produção (KDS) em tempo real, avisos de atraso, avanço por item ou pedido |
 | **Caixa** | Abertura por terminal, pagamentos com troco, estornos, sangria e suprimento, fechamento conferido que vai sozinho para o financeiro (taxa da maquininha e dia em que cai na conta) |
 | **Cardápio online** | Loja própria com capa, banners e destaques, contas de cliente com endereços e favoritos, acompanhamento do pedido, aceite manual ou automático; pelo QR Code da mesa (ou pelo "Está no restaurante?", que lê o QR dentro do app) vira o cardápio da mesa, só para pedir e acompanhar (sem conversa, entrega ou reserva; entrar na conta é opcional e guarda os pedidos no histórico); depois que a conta da mesa é paga, o celular não mostra mais o que foi pedido; cada item pode ter foto melhorada pela IA (retoque leve ou fundo limpo) ou criada pela IA no clique da imagem; app do cliente com os pontos e o nível no topo, aviso de loja aberta ou fechada, opções do item com foto e contador, cupons (porcentagem, valor ou entrega grátis), PIN de 6 números para usar pontos e cupons no balcão, níveis, Indique um amigo e a Conta em quadrados (notificações, pagamento, endereços, a loja, ajuda e sobre), tudo ajustado em Loja online › Cupons, Fidelidade e App do cliente |
@@ -166,7 +197,11 @@ O histórico de versões aparece no próprio sistema, na tela **Novidades** (tel
   é apagado, só estornado.
 - **LGPD na mão do cliente.** O cliente do cardápio baixa os próprios dados e apaga a conta em
   Conta › Privacidade e dados; a equipe atende pela ficha do cliente ou pelo telefone. Pedidos e
-  notas ficam pelo prazo fiscal, sem nome, telefone e endereço.
+  notas ficam pelo prazo fiscal, sem nome, telefone e endereço. Cada cardápio tem a **política de
+  privacidade** em `/pedir/privacidade`, montada sozinha com a razão social, o CNPJ e o que a loja
+  usa de verdade (o restaurante é o controlador, o Comandou o operador), e o site tem a dele em
+  `/privacidade`. Papéis, bases legais, fornecedores, prazos e o que fazer num incidente:
+  [docs/lgpd.md](docs/lgpd.md).
 - **Confirmação só depois do servidor.** A tela não mostra pagamento ou operação de caixa como
   confirmados antes da resposta do backend; o aviso em tempo real é só um sinal.
 - **Tudo ao vivo, com o sinal à vista.** Pedidos, cozinha, mesas, caixa, entregas, reservas,
@@ -255,7 +290,7 @@ docs/                 arquitetura, decisões (ADR), operação, deploy, testes; 
 - [Desenvolvimento local](docs/development.md) · [Testes](docs/testing.md) · [Carga](docs/load-testing.md)
 - [Financeiro: fechamento, conciliação e DRE](docs/financeiro.md) · [Site público e teste grátis](docs/site.md) · [E-mail (Resend)](docs/email.md) · [Contratos](docs/contratos.md) · [Cobrança](docs/cobranca.md) · [WhatsApp com muitos restaurantes](docs/whatsapp.md) · [Agenda](docs/agenda.md) · [Reservas](docs/reservas.md) · [IA: modelos, assistente e uso](docs/ia.md) · [IA nas fotos dos itens](docs/ia-fotos.md)
 - [Aplicativos de delivery: como ligar e problemas comuns](docs/delivery-apps.md) · [Desenho dos canais (ADR 0015)](docs/decisions/0015-canais-de-delivery.md)
-- [Credenciais: todas as chaves e como conseguir](docs/credenciais.md) · [Instalação](docs/install.md) · [Deploy](docs/deploy.md) · [Operação](docs/operations.md) · [Backups e restauração](docs/backups.md) · [Segurança](docs/security.md) · [Auditoria de 2026-11](docs/auditorias/auditoria-2026-11.md) · [Auditoria das integrações e da nota fiscal](docs/auditorias/auditoria-integracoes-2026-11.md) · [Comparativo com os concorrentes](docs/comparativo-concorrentes.md) · [CrowdSec](docs/crowdsec.md)
+- [LGPD e proteção de dados](docs/lgpd.md) · [Credenciais: todas as chaves e como conseguir](docs/credenciais.md) · [Instalação](docs/install.md) · [Deploy](docs/deploy.md) · [Operação](docs/operations.md) · [Backups e restauração](docs/backups.md) · [Segurança](docs/security.md) · [Auditoria de 2026-11](docs/auditorias/auditoria-2026-11.md) · [Auditoria das integrações e da nota fiscal](docs/auditorias/auditoria-integracoes-2026-11.md) · [Comparativo com os concorrentes](docs/comparativo-concorrentes.md) · [CrowdSec](docs/crowdsec.md)
 
 ## Licença
 

@@ -209,8 +209,9 @@ pedidos do aplicativo não chegam e ele cancela sozinho depois do prazo.
 2. Revogue sessões do painel (`UPDATE platform_sessions SET revoked_at = now() WHERE revoked_at IS NULL`,
    com a conexão do dono) e, se preciso, de um restaurante (`sessions`, mesmo comando com `tenant_id`).
 3. Gire os segredos envolvidos (abaixo).
-4. LGPD: incidente com dado pessoal precisa ser comunicado à ANPD e aos titulares em prazo
-   razoável. Registre o que aconteceu, quando e quem foi afetado.
+4. LGPD: incidente com risco aos titulares é comunicado à ANPD e às pessoas em até 3 dias úteis
+   (Resolução CD/ANPD nº 15/2024); dado de cliente de restaurante, avise o restaurante na hora.
+   Registre o que aconteceu, quando e quem foi afetado. Passo a passo em [lgpd.md](lgpd.md#incidente-de-segurança-art-48).
 
 ## Rotação de segredos
 
@@ -277,3 +278,5 @@ servidor separado e confira que a API sobe e o login funciona nesse banco. Ensai
   sem dado pessoal) e o histórico do restaurante (`customer.data_exported`/`customer.data_erased`).
 - **Backups** ainda têm o dado até a regra de ciclo de vida do bucket descartá-los.
 - Pedidos da equipe do restaurante (nome, e-mail, IP) seguem manuais, com o suporte.
+- Política de privacidade de cada cardápio em `/pedir/privacidade` e a do site em `/privacidade`
+  (0.341): papéis, bases legais, fornecedores e incidentes em [lgpd.md](lgpd.md).

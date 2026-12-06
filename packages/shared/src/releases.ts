@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.341.0',
+    date: '2026-12-06',
+    title: 'Política de privacidade no cardápio e no site',
+    summary:
+      'Cada cardápio agora tem a sua política de privacidade, montada sozinha com a razão social, o CNPJ e o que a loja usa de verdade (entrega, conta, WhatsApp, IA, fidelidade, pagamento online, nota fiscal). O site do Comandou ganhou a dele, e o guia de LGPD explica quem é quem, as bases legais, os fornecedores e o que fazer num incidente.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Política de privacidade do cardápio em /pedir/privacidade, com links no Criar conta, em Conta › Privacidade e dados e no Sobre da loja. A loja aparece como responsável pelos dados, com a razão social e o CNPJ do cadastro.',
+      },
+      {
+        tag: 'novo',
+        text: 'Política de privacidade do site do Comandou em /privacidade, com link no rodapé e no cadastro do restaurante.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Conferência LGPD de todas as tabelas com dado de cliente: tudo sai ao apagar a conta ou fica sem nome, telefone e endereço (pedidos e notas, pelo prazo fiscal).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'README com as telas novas da Fumaça, o app do garçom no celular e no tablet, e o guia docs/lgpd.md.',
+      },
+    ],
+  },
+  {
     version: '0.340.0',
     date: '2026-12-06',
     title: 'App do garçom em três abas: Atender, Pedidos e Perfil',

@@ -40,6 +40,7 @@ import { brl } from '../lib/money';
 import { contactHref, includedList, type PublicPlan } from '../pages/pricing/pricing-data';
 import { modulesOffOf, type PlanModule } from '@comandou/shared';
 import { Builder } from './Builder';
+import { PrivacyPage } from './PrivacyPage';
 import { goTo, RollIn, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
 import { useReadingBar, useScrollProgress, useSmoothScroll } from './motion';
@@ -85,6 +86,7 @@ export function SiteApp() {
   const path = useSitePath();
   if (/^\/demo\/?$/.test(path)) return <DemoStore />;
   if (/^\/criar\/?$/.test(path)) return <CreatePage />;
+  if (/^\/privacidade\/?$/.test(path)) return <PrivacyPage />;
   return <Landing />;
 }
 
@@ -903,6 +905,9 @@ function Landing() {
         </div>
         <div className="st-foot__base">
           <small>© {new Date().getFullYear()} Comandou</small>
+          <SiteLink to="/privacidade" className="st-foot__legal">
+            Política de privacidade
+          </SiteLink>
           <small>Feito no Brasil, para quem vive de balcão.</small>
         </div>
       </footer>

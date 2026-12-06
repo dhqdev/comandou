@@ -1479,3 +1479,11 @@ button.st-tour__open {
     display: none;
   }
 }
+.st-foot__legal {
+  color: var(--cm-text-subtle);
+  font-size: var(--cm-text-sm);
+  text-decoration: none;
+}
+.st-foot__legal:hover {
+  color: var(--cm-text);
+}

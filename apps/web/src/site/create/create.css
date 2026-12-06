@@ -519,6 +519,16 @@
 .stc-owner__addr b {
   color: var(--cm-text);
 }
+.stc-owner__legal {
+  margin: 0;
+  color: var(--cm-text-subtle);
+  font-size: var(--cm-text-sm);
+  text-align: center;
+}
+.stc-owner__legal a {
+  color: var(--cm-text-muted);
+  font-weight: 600;
+}
 .stc-build {
   display: grid;
   gap: 10px;

@@ -60,6 +60,7 @@ import { AccountPrivacyController, StaffPrivacyController } from '../store/priva
 import { PrivacyService } from '../store/privacy.service';
 import { CustomerMailService } from '../store/customer-mail.service';
 import { MediaController, StoreController } from '../store/store.controller';
+import { PrivacyFactsService } from '../store/privacy-facts.service';
 import { StoreVideosController } from '../store/store-videos.controller';
 import { PixReceiptsController } from '../store/pix.controller';
 import { PixService } from '../store/pix.service';
@@ -151,6 +152,7 @@ import { OrdersService } from './orders.service';
     OnlinePayAdminController,
   ],
   providers: [
+    PrivacyFactsService,
     OrdersService,
     CashService,
     TabsService,

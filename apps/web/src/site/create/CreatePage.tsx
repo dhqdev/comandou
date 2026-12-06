@@ -2097,6 +2097,13 @@ export function CreatePage() {
                 <Button type="submit" size="lg" block loading={busy}>
                   Criar meu restaurante
                 </Button>
+                <p className="stc-owner__legal">
+                  Como cuidamos dos seus dados:{' '}
+                  <a href="/privacidade" target="_blank" rel="noopener">
+                    Política de privacidade
+                  </a>
+                  .
+                </p>
               </form>
             )}
 
