@@ -46,7 +46,6 @@ import {
   Skeleton,
 } from '../design-system';
 import { api } from '../lib/api';
-import { singlePlanList } from '../pages/pricing/pricing-data';
 import { brl } from '../lib/money';
 import { useLoad } from './OverviewPages';
 import { baseDomain } from './TenantsPages';
@@ -56,8 +55,10 @@ import { PageHead, Tile } from './ui';
 /**
  * Partes do sistema na assinatura (pedido do David, 0.339: "quadrados para eu liberar para a
  * assinatura"). Cada quadrado liga ou desliga uma parte para todos os restaurantes do valor
- * único; a API recusa as rotas da parte desligada (`@PlanModule`), o app tira do menu e o site e
- * a página de preços mostram só o que está ligado. Os travados são a base do sistema.
+ * único, na hora (0.342: sem janela; tirar pede confirmação). A API recusa as rotas da parte
+ * desligada (`@PlanModule`), o app tira do menu e a landing page mostra o cartão de cada parte
+ * ligada com o texto do `landing` (`plan-modules.ts`), que o quadrado também mostra. Os travados
+ * são a base do sistema.
  */
 const MODULE_ICON: Record<PlanModule, LucideIcon> = {
   store: Smartphone,
@@ -80,9 +81,12 @@ const CORE_ICONS: LucideIcon[] = [Store, UtensilsCrossed, BookOpen, Users, Print
 export function ModuleTiles({
   off,
   onToggle,
+  busy,
 }: {
   off: readonly PlanModule[];
   onToggle?: (m: PlanModule) => void;
+  /** Parte que está sendo salva agora (fica travada até voltar). */
+  busy?: PlanModule | null;
 }) {
   return (
     <div className="adm-mods">
@@ -99,7 +103,8 @@ export function ModuleTiles({
                 </span>
               </span>
               <strong>{m.label}</strong>
-              <small>{on ? m.hint : 'Fora da assinatura'}</small>
+              {/* Ligada: o texto que já está na landing page. */}
+              <small>{on ? m.landing.text : 'Fora da assinatura e da landing page'}</small>
             </>
           );
           return (
@@ -110,6 +115,8 @@ export function ModuleTiles({
                   className="adm-mod"
                   data-on={on || undefined}
                   aria-pressed={on}
+                  aria-busy={busy === m.key || undefined}
+                  disabled={!!busy}
                   title={on ? 'Tocar para tirar da assinatura' : 'Tocar para liberar'}
                   onClick={() => onToggle(m.key)}
                 >
@@ -151,6 +158,34 @@ export function ModuleTiles({
   );
 }
 
+/**
+ * O corpo do PUT do valor único: sempre sem limites, ativo, padrão e na página de preços. Os
+ * destaques saíram na 0.342 (pedido do David): a lista da página de preços é a base mais as
+ * partes ligadas, então grava vazio.
+ */
+function planBody(
+  plan: Plan,
+  next: { price?: string; trialDays?: number; tagline?: string; off?: readonly PlanModule[] },
+) {
+  return {
+    name: plan.name,
+    priceMonthly: next.price ?? plan.priceMonthly,
+    maxUsers: null,
+    maxProducts: null,
+    maxOrdersMonth: null,
+    trialDays: next.trialDays ?? plan.trialDays ?? 0,
+    // Nota fiscal, WhatsApp e domínio próprio seguem nas colunas antigas; o resto em modulesOff.
+    ...splitModulesOff(next.off ?? modulesOffOf(plan)),
+    isDefault: true,
+    active: true,
+    tagline: (next.tagline ?? plan.tagline ?? '').trim(),
+    highlights: [] as string[],
+    featured: true,
+    showPublic: true,
+    sortOrder: plan.sortOrder,
+  };
+}
+
 /** Página pública de preços: www.<domínio>/precos (a mesma página abre em qualquer restaurante). */
 export const pricingUrl = () =>
   `${window.location.protocol}//www.${baseDomain()}${window.location.port ? `:${window.location.port}` : ''}/precos`;
@@ -162,12 +197,48 @@ export const pricingUrl = () =>
  */
 export function PlansPage() {
   const { data, error, reload } = useLoad<Plan[]>('/platform/plans');
+  const toast = useToast();
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState<PlanModule | null>(null);
+  const [asking, setAsking] = useState<PlanModule | null>(null);
   const single = data?.find((p) => p.code === SINGLE_PLAN_CODE) ?? null;
   const legacy = (data ?? []).filter(
     (p) => p.code !== SINGLE_PLAN_CODE && (p.subscribers > 0 || p.active),
   );
   const moving = single?.scheduledIn ?? 0;
+  const off = single ? modulesOffOf(single) : [];
+
+  /** Liga ou desliga a parte e grava na hora: libera (ou tira) para os restaurantes e o site. */
+  async function setPart(m: PlanModule, turnOn: boolean) {
+    if (!single) return;
+    setSaving(m);
+    const next = turnOn
+      ? off.filter((x) => x !== m)
+      : PLAN_MODULES.map((x) => x.key).filter((k) => k === m || off.includes(k));
+    try {
+      await api(`/platform/plans/${single.id}`, {
+        method: 'PUT',
+        json: planBody(single, { off: next }),
+      });
+      toast(
+        turnOn
+          ? `${planModuleLabel(m)} liberado para os restaurantes e na landing page`
+          : `${planModuleLabel(m)} saiu da assinatura`,
+        'success',
+      );
+      reload();
+    } catch (err) {
+      toast((err as Error).message, 'danger');
+    } finally {
+      setSaving(null);
+      setAsking(null);
+    }
+  }
+  const toggle = (m: PlanModule) => {
+    if (off.includes(m)) void setPart(m, true);
+    else setAsking(m);
+  };
+
   return (
     <>
       <PageHead
@@ -186,7 +257,7 @@ export function PlansPage() {
             </a>
             {single && (
               <button className="adm-action adm-action--primary" onClick={() => setEditing(true)}>
-                <Pencil size={15} /> Mudar valor e partes
+                <Pencil size={15} /> Mudar valor
               </button>
             )}
           </>
@@ -235,21 +306,11 @@ export function PlansPage() {
           </Alert>
           <Card title="Partes do sistema na assinatura">
             <p className="adm-sub" style={{ whiteSpace: 'normal', margin: '0 0 12px' }}>
-              Valem para todos os restaurantes do valor único e aparecem no site e na página de
-              preços. Troque em Mudar valor e partes.
+              Toque para liberar ou tirar. Liberou, todos os restaurantes do valor único já podem
+              usar e a parte aparece na landing page com o texto do quadrado. Nada do que o
+              restaurante cadastrou é apagado.
             </p>
-            <ModuleTiles off={modulesOffOf(single)} />
-          </Card>
-          <Card title="O que aparece na página de preços">
-            <p className="adm-sub" style={{ whiteSpace: 'normal', margin: '0 0 8px' }}>
-              {single.tagline || 'Tudo do sistema por um valor fixo.'}
-            </p>
-            <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
-              {/* A mesma lista da página de preços: destaques, a base e as partes ligadas. */}
-              {singlePlanList(single).map((h) => (
-                <li key={h}>{h}</li>
-              ))}
-            </ul>
+            <ModuleTiles off={off} onToggle={toggle} busy={saving} />
           </Card>
           {legacy.length > 0 && (
             <Card title="Planos antigos" bodyless>
@@ -284,6 +345,30 @@ export function PlansPage() {
           )}
         </>
       )}
+      <Modal
+        open={!!asking}
+        title={asking ? `Tirar ${planModuleLabel(asking)} da assinatura?` : ''}
+        onClose={() => setAsking(null)}
+        footer={
+          <>
+            <Button variant="ghost" type="button" onClick={() => setAsking(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              loading={!!saving}
+              onClick={() => asking && void setPart(asking, false)}
+            >
+              Tirar da assinatura
+            </Button>
+          </>
+        }
+      >
+        <p style={{ margin: 0 }}>
+          Sai na hora para todos os restaurantes do valor único, inclusive quem já assina, e some da
+          landing page. Nada do que eles cadastraram é apagado: ligou de novo, volta como estava.
+        </p>
+      </Modal>
       {editing && single && (
         <PlanModal
           plan={single}
@@ -304,25 +389,7 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
     price: plan.priceMonthly.replace('.', ','),
     trialDays: String(plan.trialDays ?? 0),
     tagline: plan.tagline ?? '',
-    highlights: (plan.highlights ?? []).join('\n'),
   });
-  const before = modulesOffOf(plan);
-  const [off, setOff] = useState<PlanModule[]>(before);
-  const toggle = (m: PlanModule) =>
-    setOff((cur) =>
-      cur.includes(m)
-        ? cur.filter((x) => x !== m)
-        : PLAN_MODULES.map((x) => x.key).filter((k) => k === m || cur.includes(k)),
-    );
-  const turningOff = off.filter((m) => !before.includes(m));
-  const highlights = f.highlights
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
-  // Destaque que ainda fala de uma parte que saiu do plano (a página de preços mentiria).
-  const stale = highlights.filter((h) =>
-    off.some((m) => h.toLowerCase().includes(planModuleLabel(m).toLowerCase())),
-  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -335,27 +402,15 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
     e.preventDefault();
     setBusy(true);
     setError(null);
-    // Valor único: sempre sem limites, ativo, padrão e na página de preços; as partes saem dos
-    // quadrados.
-    const body = {
-      name: plan.name,
-      priceMonthly: price.includes('.') ? price : `${price}.00`,
-      maxUsers: null,
-      maxProducts: null,
-      maxOrdersMonth: null,
-      trialDays: Number(f.trialDays || 0),
-      // Nota fiscal, WhatsApp e domínio próprio seguem nas colunas antigas; o resto em modulesOff.
-      ...splitModulesOff(off),
-      isDefault: true,
-      active: true,
-      tagline: f.tagline.trim(),
-      highlights,
-      featured: true,
-      showPublic: true,
-      sortOrder: plan.sortOrder,
-    };
     try {
-      await api(`/platform/plans/${plan.id}`, { method: 'PUT', json: body });
+      await api(`/platform/plans/${plan.id}`, {
+        method: 'PUT',
+        json: planBody(plan, {
+          price: price.includes('.') ? price : `${price}.00`,
+          trialDays: Number(f.trialDays || 0),
+          tagline: f.tagline,
+        }),
+      });
       toast('Valor atualizado', 'success');
       onSaved();
     } catch (err) {
@@ -368,8 +423,7 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
   return (
     <Modal
       open
-      size="lg"
-      title="Valor único"
+      title="Mudar valor"
       onClose={onClose}
       footer={
         <>
@@ -380,7 +434,7 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
             type="submit"
             form="preco-form"
             loading={busy}
-            disabled={!priceOk || highlights.length > 8 || Number(f.trialDays || 0) > 90}
+            disabled={!priceOk || Number(f.trialDays || 0) > 90}
           >
             Salvar
           </Button>
@@ -410,41 +464,6 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
           onChange={(e) => set('tagline')(e.target.value)}
           hint="Aparece embaixo do preço"
         />
-        <fieldset className="adm-plan-parts">
-          <legend>Partes do sistema</legend>
-          <p className="cm-hint">
-            Toque para liberar ou tirar. Vale para todos os restaurantes do valor único, inclusive
-            quem já assina, e aparece na hora no site e na página de preços. Nada do que o
-            restaurante cadastrou é apagado.
-          </p>
-          <ModuleTiles off={off} onToggle={toggle} />
-          {turningOff.length > 0 && (
-            <Alert tone="warning">
-              Ao salvar, sai da assinatura de todos: {turningOff.map(planModuleLabel).join(', ')}.
-            </Alert>
-          )}
-        </fieldset>
-        <label className="cm-field" style={{ display: 'grid', gap: 4 }}>
-          <span className="cm-label">Destaques (um por linha, até 8)</span>
-          <textarea
-            className="cm-input"
-            rows={4}
-            value={f.highlights}
-            onChange={(e) => set('highlights')(e.target.value)}
-            placeholder={'Suporte pelo WhatsApp\nAtualizações sem custo'}
-          />
-          <span className={highlights.length > 8 ? 'cm-error-text' : 'cm-hint'}>
-            {highlights.length > 8
-              ? `São ${highlights.length} linhas: deixe no máximo 8`
-              : 'Extras que vão no topo da lista. As partes ligadas acima já aparecem sozinhas.'}
-          </span>
-        </label>
-        {stale.length > 0 && (
-          <Alert tone="info">
-            Estes destaques falam de uma parte que está fora do plano: {stale.join('; ')}. Tire ou
-            ajuste para a página de preços não prometer o que não tem.
-          </Alert>
-        )}
         {error && <Alert tone="danger">{error}</Alert>}
       </form>
     </Modal>

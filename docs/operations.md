@@ -21,7 +21,7 @@ Excluir restaurante no Super Admin não pede mais o código do autenticador.
 | Todo dia (automático) | Backup cifrado no bucket | serviço `backup` ([backups](backups.md)) |
 | Todo domingo (automático) | Teste de restauração | serviço `backup` |
 | A cada 6 h (automático) | Limpeza de dados vencidos (sessões antigas, chaves de idempotência, posição do entregador) | API, função `app_purge_expired()` |
-| Todo dia | Olhar a tela Status do painel: **Pede atenção** junta o que precisa de você (site fora do ar, backup, credencial faltando, fila com falha, faturas vencidas, versão nova) | painel → Status |
+| Todo dia | Ler os avisos do menu do Super Admin no WhatsApp (o resumo do dia junta o que precisa de você) e olhar a Infraestrutura (servidor, backups, versão nova). A tela Status saiu na 0.342 | WhatsApp do admin + painel → Infraestrutura |
 | Todo mês | Conferir as chaves no fornecedor | painel → Credenciais › Conferir todas agora |
 | Todo mês | Ler o registro do painel (entradas, logins recusados) e o histórico dos restaurantes (suspensões, planos, acessos de suporte) | painel → Conta › Registro do painel; Restaurantes › restaurante › Histórico |
 | A cada 3 meses | Ensaio de restauração completo num banco novo e rotação de segredos | seções abaixo |

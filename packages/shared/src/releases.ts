@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.342.0',
+    date: '2026-12-06',
+    title: 'Super Admin mais enxuto e partes da assinatura direto na landing page',
+    summary:
+      'O Super Admin perdeu o que não era usado: a tela Status saiu e o painel abre em Restaurantes. No restaurante, a Assinatura ficou organizada em linhas, o Consumo foi para Banco de dados e as abas Histórico e a atividade da equipe saíram. O Site virou abas de Criações, com menos cartões. Em Preço, ligar uma parte da assinatura libera na hora para os restaurantes e já põe o texto dela na landing page.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'A tela Status saiu do Super Admin (com os alertas dela): o painel abre direto em Restaurantes.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Restaurante › Assinatura refeita: plano, situação e datas em linhas alinhadas, a cobrança com modo, liberado até e contrato, e as faturas com as ações embaixo no celular.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Restaurante: o Consumo agora fica dentro de Banco de dados; saíram as abas Consumo e Histórico e a atividade da equipe da Operação.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Site e Criações numa tela só (Criações, Cadastro pelo site e Site com IA), com três números em vez de oito e sem as tabelas repetidas. Os endereços antigos /site levam para lá.',
+      },
+      {
+        tag: 'novo',
+        text: 'Preço: cada parte da assinatura tem o seu texto da landing page. Tocar no quadrado libera na hora para os restaurantes e põe o cartão na seção do site; tirar pede confirmação e some do site. Fidelidade, Assistente de IA e Domínio próprio ganharam cartão no site.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Preço sem os Destaques escritos à mão: a página de preços mostra a base e as partes ligadas. A janela ficou só para o valor, os dias de teste e a frase.',
+      },
+    ],
+  },
+  {
     version: '0.341.0',
     date: '2026-12-06',
     title: 'Política de privacidade no cardápio e no site',

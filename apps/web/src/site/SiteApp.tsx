@@ -7,6 +7,8 @@ import {
   Check,
   CheckCheck,
   ChefHat,
+  Gift,
+  Globe,
   Layers,
   Menu,
   MessageCircle,
@@ -18,7 +20,7 @@ import {
   Printer,
   QrCode,
   Receipt,
-  ShoppingBag,
+  Sparkles,
   Store,
   Users,
   Wallet,
@@ -38,7 +40,7 @@ import { lazyPage } from '../lib/lazy-page';
 import { SANDBOX_MSG, sandboxScreenOf, SITE_MSG } from '../lib/sandbox';
 import { brl } from '../lib/money';
 import { contactHref, includedList, type PublicPlan } from '../pages/pricing/pricing-data';
-import { modulesOffOf, type PlanModule } from '@comandou/shared';
+import { landingModules, modulesOffOf, type PlanModule } from '@comandou/shared';
 import { Builder } from './Builder';
 import { PrivacyPage } from './PrivacyPage';
 import { goTo, RollIn, SiteLink, useSitePath } from './fx';
@@ -439,46 +441,38 @@ function Tour() {
   );
 }
 
-/** Ícone de cada módulo (mesma chave de MODULES). */
-const MODULE_ICONS: Record<string, LucideIcon> = {
+/** Ícone de cada cartão da base (mesma chave de MODULES). */
+const BASE_ICONS: Record<string, LucideIcon> = {
   pdv: Monitor,
   salao: Armchair,
-  mesa: QrCode,
-  cozinha: ChefHat,
   caixa: Wallet,
-  loja: ShoppingBag,
-  entregas: Bike,
-  apps: Layers,
-  estoque: Package,
-  financeiro: PiggyBank,
-  fiscal: Receipt,
-  whatsapp: MessageCircle,
-  reservas: CalendarDays,
   equipe: Users,
   impressao: Printer,
-  relatorios: ChartColumn,
+};
+
+/** Ícone de cada parte da assinatura (o texto vem do `landing` de `plan-modules.ts`). */
+const PART_ICONS: Record<PlanModule, LucideIcon> = {
+  store: QrCode,
+  delivery: Bike,
+  channels: Layers,
+  kitchen: ChefHat,
+  stock: Package,
+  finance: PiggyBank,
+  reports: ChartColumn,
+  reservations: CalendarDays,
+  loyalty: Gift,
+  fiscal: Receipt,
+  whatsapp: MessageCircle,
+  ai: Sparkles,
+  custom_domain: Globe,
 };
 
 /**
  * Tudo o que vem junto: uma grade de linhas finas, ícone solto, nome e uma linha. Uma luz bem
  * fraca segue o mouse pela grade e acende as linhas por onde passa (no jeito do "MagicBento" do
- * React Bits, só com CSS e duas variáveis).
+ * React Bits, só com CSS e duas variáveis). Primeiro a base (sempre), depois cada parte ligada no
+ * Super Admin › Preço, com o texto dela (`landingModules`): ligou lá, aparece aqui.
  */
-/** Parte da assinatura de cada módulo do site (os sem parte são a base, sempre). */
-const MODULE_PART: Record<string, PlanModule> = {
-  mesa: 'store',
-  cozinha: 'kitchen',
-  loja: 'store',
-  entregas: 'delivery',
-  apps: 'channels',
-  estoque: 'stock',
-  financeiro: 'finance',
-  fiscal: 'fiscal',
-  whatsapp: 'whatsapp',
-  reservas: 'reservations',
-  relatorios: 'reports',
-};
-
 function Modules({ off }: { off: readonly PlanModule[] }) {
   const ref = useRef<HTMLUListElement>(null);
   const move = (e: PointerEvent<HTMLUListElement>) => {
@@ -490,13 +484,15 @@ function Modules({ off }: { off: readonly PlanModule[] }) {
   };
   return (
     <ul className="st-mods st-reveal" ref={ref} onPointerMove={move}>
-      {MODULES.filter((m) => !off.includes(MODULE_PART[m.key]!)).map((m, i) => {
-        const Icon = MODULE_ICONS[m.key] ?? Check;
+      {[
+        ...MODULES.map((m) => ({ ...m, Icon: BASE_ICONS[m.key] ?? Check })),
+        ...landingModules(off).map((m) => ({ ...m, Icon: PART_ICONS[m.key] ?? Check })),
+      ].map(({ key, title, text, Icon }, i) => {
         return (
-          <li key={m.key} style={{ '--k': i } as CSSProperties}>
+          <li key={key} style={{ '--k': i } as CSSProperties}>
             <Icon size={22} strokeWidth={1.6} aria-hidden />
-            <h3>{m.title}</h3>
-            <p>{m.text}</p>
+            <h3>{title}</h3>
+            <p>{text}</p>
           </li>
         );
       })}

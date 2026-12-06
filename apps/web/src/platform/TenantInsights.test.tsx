@@ -73,7 +73,7 @@ const insights = (op: TenantInsights['operation']): TenantInsights => ({
 const renderIt = (props: { timezone?: string } = {}) =>
   render(
     <MemoryRouter>
-      <OperationPanel id="t1" team={[]} timezone={props.timezone ?? 'America/Sao_Paulo'} />
+      <OperationPanel id="t1" timezone={props.timezone ?? 'America/Sao_Paulo'} />
     </MemoryRouter>,
   );
 

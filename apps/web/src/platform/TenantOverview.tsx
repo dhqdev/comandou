@@ -32,12 +32,12 @@ import type { ContractRow, Plan, TeamMember, TenantDetail } from './types';
 import { ago, bytes, daysUntil, Dot, Level, levelFor, Meter, Tag } from './ui';
 
 export type OverviewTarget =
-  'subscription' | 'profile' | 'contract' | 'database' | 'operation' | 'usage' | 'team';
+  'subscription' | 'profile' | 'contract' | 'database' | 'operation' | 'team';
 
 /** Função de cada pessoa na equipe: os mesmos nomes da tela Equipe do restaurante. */
 export const ROLE: Record<string, string> = ROLE_LABELS;
 
-/** "Online" é quem mexeu no sistema nos últimos 15 minutos (o mesmo número da aba Consumo). */
+/** "Online" é quem mexeu no sistema nos últimos 15 minutos (o mesmo número do Consumo, em Banco de dados). */
 export const ONLINE_MS = 15 * 60_000;
 export const isOnline = (m: { lastSeenAt: string | null }, now = Date.now()) =>
   !!m.lastSeenAt && now - new Date(m.lastSeenAt).getTime() < ONLINE_MS;

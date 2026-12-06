@@ -6,10 +6,10 @@ import { dateTime } from '../features/ui/format';
 import { SidePanel } from '../features/ui/SidePanel';
 import { useLoad } from './OverviewPages';
 import { CreationPanel } from './TenantCreation';
-import { PageHead, Section, Tile } from './ui';
+import { Section, Tile } from './ui';
 
 /**
- * Super Admin › Criações (0.279, pedido do David: "deixe em algum lugar, de quando criar o
+ * Super Admin › Criações › Criações (0.279, pedido do David: "deixe em algum lugar, de quando criar o
  * restaurante pelo site, o tanto de IA que usou e como foi o processo; crie uma nova aba no super
  * admin para esse controle"). Cada criação pelo site: o que a pessoa mandou, o que a IA montou,
  * quanto custou, se virou restaurante, o CNPJ/CPF e o contrato. Tocar abre o passo a passo.
@@ -177,38 +177,20 @@ export function CreationsPage() {
   const conv = m && m.started > 0 ? Math.round((m.created / m.started) * 100) : null;
   return (
     <>
-      <PageHead
-        page
-        title="Criações pelo site"
-        sub="Cada restaurante que começou a ser criado no comandou.com: o que a pessoa mandou, o que a IA montou, quanto custou e o contrato."
-      />
       {!data ? (
         <Skeleton variant="cards" />
       ) : (
         <>
-          <div className="adm-grid">
-            <Tile
-              label="Começaram neste mês"
-              value={m!.started}
-              sub="visitas que mandaram algo para a IA"
-            />
+          <div className="adm-grid adm-grid--3">
+            <Tile label="Começaram no mês" value={m!.started} />
             <Tile
               label="Viraram restaurante"
               value={m!.created}
-              sub={conv === null ? 'neste mês' : `${conv}% das que começaram`}
+              sub={conv === null ? undefined : `${conv}%`}
             />
-            <Tile label="Contratos assinados" value={m!.signed} sub="pelo cliente, neste mês" />
-            <Tile
-              label="IA da criação no mês"
-              value={usd(m!.costUsd)}
-              sub={
-                m!.created
-                  ? `${usd(m!.costUsd / m!.created)} por restaurante criado`
-                  : 'chave do sistema'
-              }
-            />
+            <Tile label="IA no mês" value={usd(m!.costUsd)} />
           </div>
-          <Section title="Criações" sub={`${rows.length} na lista`}>
+          <Section title="Lista" sub={`${rows.length}`}>
             <div className="adm-creations__tools">
               <Segmented<Filter>
                 label="Mostrar"
@@ -216,9 +198,9 @@ export function CreationsPage() {
                 onChange={setFilter}
                 options={[
                   { value: 'all', label: 'Todas' },
-                  { value: 'created', label: 'Viraram restaurante' },
+                  { value: 'created', label: 'Criadas' },
                   { value: 'left', label: 'Não terminaram' },
-                  { value: 'pending', label: 'Contrato pendente' },
+                  { value: 'pending', label: 'A assinar' },
                   { value: 'signed', label: 'Assinados' },
                 ]}
               />

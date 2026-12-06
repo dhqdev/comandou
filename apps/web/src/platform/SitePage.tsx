@@ -1,10 +1,10 @@
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router';
-import { Alert, Button, Card, EmptyState, TextField, useToast, Skeleton } from '../design-system';
+import { Alert, Button, Card, TextField, useToast, Skeleton } from '../design-system';
 import { CheckField } from '../features/ui/forms';
 import { api } from '../lib/api';
 import { useLoad } from './OverviewPages';
-import { ago, PageHead, Section, Tag, type Level } from './ui';
+import { Section, Tag } from './ui';
 
 interface SiteSettings {
   signupEnabled: boolean;
@@ -17,66 +17,22 @@ interface SiteSettings {
   siteUrl: string;
 }
 
-interface Trial {
-  id: string;
-  tenantId: string;
-  slug: string;
-  name: string;
-  status: string;
-  email: string;
-  contactName: string;
-  phone: string | null;
-  sourceKind: 'site' | 'maps' | 'text' | 'none';
-  sourceValue: string;
-  createdAt: string;
-  trialEndsAt: string;
-  subscription: string | null;
-  emailSentAt: string | null;
-  emailError: string | null;
-  expiredAt: string | null;
-  /** O restaurante nasceu de um site montado pela IA. */
-  aiSite?: boolean;
-  /** Mandou o cardápio (foto ou PDF) na janela de criar. */
-  aiMenu?: boolean;
-  /** Quanto a IA gastou na criação (site, cardápio, estoque e primeiros passos), em dólar. */
-  aiCostUsd?: number | null;
-}
-
-const SOURCE = { site: 'Site', maps: 'Google Maps', text: 'Descrição', none: 'Só o nome' };
-
-/** Em que pé está o teste: em teste, fechou (assinatura ativa), venceu ou ainda criando. */
-function situation(t: Trial): [string, Level] {
-  if (t.status !== 'provisioned' && t.status !== 'suspended') return ['Criando', 'info'];
-  if (t.subscription === 'active') return ['Fechou', 'ok'];
-  if (t.expiredAt || t.status === 'suspended') return ['Venceu', 'off'];
-  const left = new Date(t.trialEndsAt).getTime() - Date.now();
-  if (left <= 0) return ['Vencendo', 'warn'];
-  const days = Math.ceil(left / 86_400_000);
-  return [`Em teste, ${days} ${days === 1 ? 'dia' : 'dias'}`, days <= 1 ? 'warn' : 'info'];
-}
-
 /**
- * Super Admin › Site: o cadastro pelo comandou.com (ligado, limite por dia; os dias de teste são
- * os do plano, em Planos), os e-mails (que saem por Super Admin › E-mail) e os testes que as
- * pessoas criaram.
+ * Super Admin › Criações › Cadastro pelo site: o cadastro pelo comandou.com (ligado, limite por
+ * dia; os dias de teste são os do plano, em Preço) e o e-mail de boas-vindas. Os testes criados
+ * ficam na aba Criações (a tabela repetida saiu na 0.342).
  */
 export function SitePage() {
-  const { data, error, reload } = useLoad<{ settings: SiteSettings; trials: Trial[] }>(
-    '/platform/site',
-  );
+  const { data, error, reload } = useLoad<{ settings: SiteSettings }>('/platform/site');
   return (
     <>
-      <PageHead sub="Quem chega pelo site cria o próprio restaurante de teste. Aqui você liga o cadastro, vê o tempo de teste e acompanha quem entrou." />
       {error && <Alert tone="danger">{error}</Alert>}
       {!data ? (
         <Card>
           <Skeleton variant="form" />
         </Card>
       ) : (
-        <>
-          <SettingsForm settings={data.settings} onSaved={reload} />
-          <Trials trials={data.trials} />
-        </>
+        <SettingsForm settings={data.settings} onSaved={reload} />
       )}
     </>
   );
@@ -184,90 +140,5 @@ function SettingsForm({ settings, onSaved }: { settings: SiteSettings; onSaved()
         </Card>
       </Section>
     </>
-  );
-}
-
-function Trials({ trials }: { trials: Trial[] }) {
-  return (
-    <Section title="Testes criados pelo site" sub={trials.length ? `${trials.length}` : undefined}>
-      <Card bodyless>
-        {trials.length === 0 ? (
-          <EmptyState
-            title="Ninguém criou um teste ainda"
-            description="Quando alguém criar um restaurante pelo site, ele aparece aqui."
-          />
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="cm-table">
-              <thead>
-                <tr>
-                  <th>Restaurante</th>
-                  <th>Contato</th>
-                  <th>Veio de</th>
-                  <th>Situação</th>
-                  <th>E-mail</th>
-                  <th>Criado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {trials.map((t) => {
-                  const [label, level] = situation(t);
-                  return (
-                    <tr key={t.id}>
-                      <td>
-                        <Link to={`/restaurantes/${t.tenantId}`}>
-                          <strong>{t.name}</strong>
-                        </Link>
-                        <div className="cm-hint">{t.slug}</div>
-                      </td>
-                      <td>
-                        {t.contactName}
-                        <div className="cm-hint">
-                          {t.email}
-                          {t.phone ? ` · ${t.phone}` : ''}
-                        </div>
-                      </td>
-                      <td title={t.sourceValue}>
-                        {SOURCE[t.sourceKind]}
-                        {(t.aiSite || t.aiMenu || !!t.aiCostUsd) && (
-                          <div className="cm-hint">
-                            {[
-                              t.aiSite && 'site com IA',
-                              t.aiMenu && 'cardápio enviado',
-                              t.aiCostUsd
-                                ? `IA US$ ${t.aiCostUsd.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`
-                                : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        <Tag level={level}>{label}</Tag>
-                      </td>
-                      <td>
-                        {t.emailSentAt ? (
-                          <Tag level="ok">Enviado</Tag>
-                        ) : t.emailError?.includes('não configurado') ? (
-                          <Tag level="off">Sem envio</Tag>
-                        ) : t.emailError ? (
-                          <span title={t.emailError}>
-                            <Tag level="bad">Falhou</Tag>
-                          </span>
-                        ) : (
-                          <Tag level="off">Na fila</Tag>
-                        )}
-                      </td>
-                      <td>{ago(t.createdAt)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-    </Section>
   );
 }

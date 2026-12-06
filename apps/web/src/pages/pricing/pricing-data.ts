@@ -18,6 +18,7 @@ export interface PublicPlan {
   /** Partes do sistema fora do valor único (Super Admin › Preço); as outras aparecem na lista. */
   modulesOff?: string[];
   tagline?: string;
+  /** Destaques antigos (saíram da tela na 0.342): a lista não os usa mais. */
   highlights?: string[];
   featured?: boolean;
 }
@@ -63,14 +64,14 @@ export function singlePlan<T extends { featured?: boolean }>(plans: T[]): T | nu
 }
 
 /**
- * Lista do valor único: sem limites, os destaques do Super Admin e o que o sistema tem, só com as
- * partes ligadas (Super Admin › Preço). Plano de uma API antiga (sem `modulesOff`) sai pelas
- * colunas de nota fiscal, WhatsApp e domínio.
+ * Lista do valor único: sem limites e o que o sistema tem, só com as partes ligadas (Super Admin ›
+ * Preço). Os destaques escritos à mão saíram na 0.342 (pedido do David): a lista segue sozinha
+ * os quadrados. Plano de uma API antiga (sem `modulesOff`) sai pelas colunas de nota fiscal,
+ * WhatsApp e domínio.
  */
 export function singlePlanList(p: PublicPlan): string[] {
   const all = [
     'Sem limite de equipe, produtos e pedidos',
-    ...(p.highlights ?? []),
     ...includedList({ modulesOff: modulesOffOf(p) }),
   ];
   return [...new Set(all)];

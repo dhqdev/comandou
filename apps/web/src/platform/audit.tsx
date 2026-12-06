@@ -1,6 +1,5 @@
 import { SUBSCRIPTION_LABELS } from '@comandou/shared';
-import { useState } from 'react';
-import { Alert, Button, Modal, Skeleton } from '../design-system';
+import { Alert, Modal, Skeleton } from '../design-system';
 import { dateTime } from '../features/ui/format';
 import { brl } from '../lib/money';
 import { useLoad } from './OverviewPages';
@@ -8,9 +7,10 @@ import type { AuditRow, Plan } from './types';
 import { Dot, Level } from './ui';
 
 /**
- * Registro de tudo o que muda no painel (tabela platform_audit_log). Não tem mais tela própria no
- * menu: o que é de um restaurante aparece na aba Histórico dele; o que é do painel (entradas,
- * configurações, servidor) fica em Conta › Registro do painel.
+ * Registro de tudo o que muda no painel (tabela platform_audit_log). Não tem tela própria no
+ * menu: o que é do painel (entradas, configurações, servidor) fica em Conta › Registro do painel.
+ * A aba Histórico de cada restaurante saiu na 0.342 (pedido do David); o registro continua
+ * gravado e a API segue com `GET /platform/audit?tenantId=`.
  */
 
 type Group = 'assinatura' | 'contrato' | 'acesso' | 'cadastro' | 'sistema' | 'ia' | 'painel';
@@ -188,7 +188,6 @@ export function actionLabel(action: string) {
     return `Ação na VM (${action.slice('platform.server.vm_'.length).replace(/_/g, ' ')})`;
   return action;
 }
-const groupOf = (action: string): Group => ACTIONS[action]?.[1] ?? 'painel';
 
 const PROFILE_FIELDS: Record<string, string> = {
   name: 'nome',
@@ -450,69 +449,6 @@ export function AuditTable({
           </div>
         );
       })}
-    </div>
-  );
-}
-
-const PAGE = 100;
-
-/** Aba Histórico do restaurante: tudo o que o painel, o restaurante e o sistema fizeram nele. */
-export function TenantHistory({ tenantId, plans }: { tenantId: string; plans: Plan[] }) {
-  const [limit, setLimit] = useState(PAGE);
-  const [group, setGroup] = useState<Group | 'all'>('all');
-  const { data, error } = useLoad<AuditRow[]>(
-    `/platform/audit?tenantId=${tenantId}&limit=${limit}`,
-  );
-  if (error) return <Alert tone="danger">{error}</Alert>;
-  if (!data)
-    return (
-      <div className="adm-panel adm-panel__body">
-        <Skeleton variant="table" />
-      </div>
-    );
-  const counts = new Map<Group, number>();
-  for (const a of data) counts.set(groupOf(a.action), (counts.get(groupOf(a.action)) ?? 0) + 1);
-  const shown = group === 'all' ? data : data.filter((a) => groupOf(a.action) === group);
-  const chips = (Object.keys(GROUP_LABELS) as Group[]).filter((g) => counts.get(g));
-  return (
-    <div className="adm-stack">
-      {chips.length > 1 && (
-        <div className="adm-chips" role="group" aria-label="Filtrar o histórico">
-          <button
-            type="button"
-            className="adm-chip"
-            aria-pressed={group === 'all'}
-            onClick={() => setGroup('all')}
-          >
-            Tudo <span>{data.length}</span>
-          </button>
-          {chips.map((g) => (
-            <button
-              key={g}
-              type="button"
-              className="adm-chip"
-              aria-pressed={group === g}
-              onClick={() => setGroup(g)}
-            >
-              {GROUP_LABELS[g]} <span>{counts.get(g)}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="adm-panel">
-        <AuditTable rows={shown} plans={plans} />
-      </div>
-      {data.length >= limit && limit < 500 && (
-        <div>
-          <Button variant="secondary" onClick={() => setLimit((n) => Math.min(n + PAGE * 2, 500))}>
-            Carregar mais
-          </Button>
-        </div>
-      )}
-      <p className="adm-sub" style={{ whiteSpace: 'normal' }}>
-        Tudo o que mudou neste restaurante pelo painel, pela cobrança e pelo próprio restaurante
-        (plano e forma de pagar). Os pedidos e o dia a dia da loja ficam no sistema dele.
-      </p>
     </div>
   );
 }

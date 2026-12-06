@@ -33,13 +33,13 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
   await shot(page, info.project.name, 'admin-login');
 
   await adminLogin(page);
-  // Status sem os blocos de servidor e saúde (0.267.0): os restaurantes no ar seguem ali.
-  await expect(page.getByText('Restaurantes no ar').first()).toBeVisible();
+  // Sem a tela Status (0.342): o painel abre direto em Restaurantes.
+  await expect(page).toHaveURL(/\/restaurantes$/);
   // Aparelho lembrado: o painel continua conectado (cookie de semanas, não de horas).
   const session = (await page.context().cookies()).find((c) => c.name === 'cm_admin');
   expect(session!.expires * 1000 - Date.now()).toBeGreaterThan(7 * 86400_000);
   await page.reload();
-  await expect(page.locator('.topbar__tenant')).toContainText('Status');
+  await expect(page.locator('.topbar__tenant')).toContainText('Restaurantes');
   await shot(page, info.project.name, 'admin-visao-geral');
 
   // Preço: valor único (plano "comandou"), com os dias de teste de todo restaurante novo.
@@ -47,9 +47,16 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
   await expect(page.getByRole('heading', { name: 'Preço', level: 1 })).toBeVisible();
   await expect(page.locator('.adm-tile', { hasText: /^Mensalidade/ })).toContainText('R$ 400,00');
   await expect(page.locator('.adm-tile', { hasText: 'Teste grátis' })).toContainText('dias');
-  await expect(page.getByRole('button', { name: 'Mudar valor e partes' })).toBeVisible();
-  // Partes do sistema na assinatura (0.339.0): o que é sempre incluso e o que liga e desliga.
+  await expect(page.getByRole('button', { name: 'Mudar valor' })).toBeVisible();
+  // Partes do sistema na assinatura (0.339.0): o que é sempre incluso e o que liga e desliga. Desde
+  // a 0.342 o quadrado grava na hora (tirar pede confirmação) e mostra o texto da landing page.
   await expect(page.getByText('Partes do sistema na assinatura').first()).toBeVisible();
+  const loyalty = page.locator('button.adm-mod', { hasText: 'Fidelidade e cupons' });
+  await expect(loyalty).toHaveAttribute('aria-pressed', 'true');
+  await expect(loyalty).toContainText('Pontos, níveis, recompensas e cupons');
+  await loyalty.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  await expect(loyalty).toHaveAttribute('aria-pressed', 'true');
   await shot(page, info.project.name, 'admin-preco');
 
   // Restaurante novo no valor único: tela própria, em passos (não fecha num clique fora).
@@ -108,14 +115,15 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
   await expect(page.getByText(`comandou_e2e_${tag}`.replace(/-/g, '_')).first()).toBeVisible();
   await expect(page.getByText(`restaurantes/e2e-${tag}/`).first()).toBeVisible();
 
-  // Operação e consumo do restaurante
-  await page.getByRole('tab', { name: 'Operação' }).click();
-  await expect(page.getByText('Pedidos (30 dias)')).toBeVisible();
-  await expect(page.getByText('Faturamento (30 dias)')).toBeVisible();
-  await page.getByRole('tab', { name: 'Consumo' }).click();
+  // Consumo junto do Banco de dados (0.342).
   await expect(page.getByText('Dados no banco')).toBeVisible();
   await expect(page.getByText('Tamanho dos dados por tabela (estimado)')).toBeVisible();
   await shot(page, info.project.name, 'admin-consumo');
+  // Operação, sem a atividade da equipe (0.342).
+  await page.getByRole('tab', { name: 'Operação' }).click();
+  await expect(page.getByText('Pedidos (30 dias)')).toBeVisible();
+  await expect(page.getByText('Faturamento (30 dias)')).toBeVisible();
+  await expect(page.getByText('Atividade da equipe')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Assinatura' }).click();
 
   // Assinatura: pagamento pendente
@@ -136,11 +144,9 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
   await dialog.getByLabel('Motivo (fica na auditoria)').fill('Regularizado');
   await dialog.getByRole('button', { name: 'Reativar' }).click();
   await expect(page.getByRole('button', { name: 'Suspender' })).toBeVisible();
-
-  // Histórico do restaurante (a antiga tela Auditoria): a suspensão com o motivo e a criação.
-  await page.getByRole('tab', { name: 'Histórico' }).click();
-  await expect(page.getByText(`Motivo: Teste E2E ${tag}`)).toBeVisible();
-  await expect(page.getByText('Restaurante criado').first()).toBeVisible();
+  // Sem as abas Consumo e Histórico (0.342).
+  await expect(page.getByRole('tab', { name: 'Histórico' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Consumo' })).toHaveCount(0);
 
   // Ranking de consumo na tela do servidor (aparece mesmo sem o agente)
   await nav(page, 'Infraestrutura');
@@ -148,11 +154,14 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
   await expect(page.getByText('Consumo por restaurante')).toBeVisible();
   await expect(page.getByRole('link', { name: new RegExp(`Cantina ${tag}`) })).toBeVisible();
 
-  // Site: o cadastro pelo site e o site com IA são abas da mesma tela.
-  await nav(page, 'Site');
-  await expect(page.getByRole('heading', { name: 'Site', level: 1 })).toBeVisible();
+  // Criações: o cadastro pelo site e o site com IA são abas da mesma tela (0.342; /site redireciona).
+  await nav(page, 'Criações');
+  await expect(page.getByRole('heading', { name: 'Criações', level: 1 })).toBeVisible();
   await page.getByRole('tab', { name: 'Site com IA' }).click();
-  await expect(page).toHaveURL(/\/site\/ia$/);
+  await expect(page).toHaveURL(/\/criacoes\/ia$/);
+  await page.goto(new URL('/site', ADMIN_URL).href);
+  await expect(page).toHaveURL(/\/criacoes\/cadastro$/);
+  await expect(page.getByText('Aceitar cadastros pelo site')).toBeVisible();
   // Servidor, Bancos e Backups são abas da mesma tela (Infraestrutura).
   await nav(page, 'Infraestrutura');
   await page.getByRole('tab', { name: 'Backups' }).click();
@@ -166,15 +175,15 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
 
   // Nenhuma tela do painel rola na horizontal (celular e computador).
   await expectNoHorizontalScroll(page, [
-    '/',
     '/restaurantes',
     '/servidor',
     '/servidor/bancos',
     '/servidor/backups',
     '/planos',
     '/cobranca',
-    '/site',
-    '/site/ia',
+    '/criacoes',
+    '/criacoes/cadastro',
+    '/criacoes/ia',
     '/conversas',
   ]);
   // Conversas: no celular a lista (busca, abas e conversas) ocupa a largura toda da caixa, sem

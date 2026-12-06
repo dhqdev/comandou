@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PLAN_MODULES,
+  landingModules,
   modulesOffOf,
   pathModuleOff,
   siteModuleList,
@@ -48,6 +49,17 @@ describe('partes do sistema por assinatura', () => {
     const all = siteModuleList([]);
     expect(all).toHaveLength(PLAN_MODULES.length);
     expect(siteModuleList(['fiscal'])).not.toContain('Nota fiscal (NFC-e e NF-e)');
+  });
+
+  it('parte ligada já vem com o texto da landing page; desligada sai', () => {
+    for (const m of PLAN_MODULES) {
+      expect(m.landing.title.trim().length).toBeGreaterThan(2);
+      expect(m.landing.text.trim().length).toBeGreaterThan(10);
+    }
+    expect(landingModules([]).map((m) => m.key)).toEqual(PLAN_MODULES.map((m) => m.key));
+    const some = landingModules(['loyalty', 'ai']);
+    expect(some.find((m) => m.key === 'loyalty')).toBeUndefined();
+    expect(some.find((m) => m.key === 'stock')?.title).toBe('Estoque e ficha técnica');
   });
 
   it('chaves e caminhos não se repetem', () => {

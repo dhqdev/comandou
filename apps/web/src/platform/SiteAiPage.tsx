@@ -1,11 +1,9 @@
 import { Sparkles } from 'lucide-react';
 import { FormEvent, useState } from 'react';
-import { Link } from 'react-router';
 import {
   Alert,
   Button,
   Card,
-  EmptyState,
   LivePanda,
   Modal,
   TextField,
@@ -16,7 +14,7 @@ import { CheckField, SelectField } from '../features/ui/forms';
 import { api } from '../lib/api';
 import { useLoad } from './OverviewPages';
 import { KeyInUse } from './credentials/KeyInUse';
-import { ago, levelFor, PageHead, Section, Sparkline, Tag, Tile, type Level } from './ui';
+import { levelFor, Section, Tag, Tile } from './ui';
 
 type Kind = 'site' | 'maps' | 'text';
 type Off = 'disabled' | 'no_key' | 'daily' | 'monthly' | null;
@@ -96,12 +94,6 @@ interface Draft {
   }[];
 }
 
-const SOURCE: Record<Kind | 'menu', string> = {
-  site: 'Site',
-  maps: 'Google Maps',
-  text: 'Descrição',
-  menu: 'Cardápio enviado',
-};
 const KEY_LABEL = {
   owner: 'a chave do sistema',
   clients: 'a chave dos restaurantes (falta a do sistema)',
@@ -116,23 +108,20 @@ const OFF_TEXT: Record<Exclude<Off, null>, string> = {
 const int = (n: number) => new Intl.NumberFormat('pt-BR').format(Math.round(n));
 const compact = (n: number) =>
   new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
-const usd = (n: number, digits = 2) =>
-  `US$ ${n.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: Math.max(digits, 4) })}`;
 const pct = (used: number, limit: number) =>
   limit > 0 ? Math.round((used / limit) * 1000) / 10 : null;
 
 /**
- * Super Admin › Site › Site com IA: a loja montada pela IA no site do Comandou, o cardápio
+ * Super Admin › Criações › Site com IA: a loja montada pela IA no site do Comandou, o cardápio
  * enviado e o estoque sugerido. Tudo pela chave do sistema do OpenRouter (sem ela, a dos
  * restaurantes); aqui ficam o modelo, os limites de tokens e de sites por visitante, o limite dos
- * primeiros passos e o consumo de cada site e de cada cliente.
+ * primeiros passos e o teste. O que cada criação gastou fica na aba Criações (0.342).
  */
 export function SiteAiPage() {
   const { data, error, reload } = useLoad<Overview>('/platform/site-ai');
   const [open, setOpen] = useState<string | null>(null);
   return (
     <>
-      <PageHead sub="Quem chega pelo site cola o link ou descreve o cardápio e a IA monta a loja na hora. Aqui ficam o modelo, quanto isso pode gastar em tokens e o que já foi montado." />
       {error && <Alert tone="danger">{error}</Alert>}
       {!data ? (
         <Card>
@@ -143,8 +132,6 @@ export function SiteAiPage() {
           <Summary o={data} />
           <SettingsForm o={data} onSaved={reload} />
           <TryIt onDone={reload} onOpen={setOpen} />
-          <Clients o={data} />
-          <Log o={data} onOpen={setOpen} />
         </>
       )}
       <DraftModal id={open} onClose={() => setOpen(null)} />
@@ -157,7 +144,6 @@ function Summary({ o }: { o: Overview }) {
   const u = o.usage;
   const dayPct = pct(u.dayTokens, s.dailyTokens);
   const monthPct = pct(u.monthTokens, s.monthlyTokens);
-  const conv = u.monthOk ? Math.round((u.monthClaimed / u.monthOk) * 100) : null;
   return (
     <Section title="Agora">
       <div className="adm-ai-hero">
@@ -193,28 +179,6 @@ function Summary({ o }: { o: Overview }) {
           level={levelFor(monthPct, 70, 95)}
           meter={monthPct}
         />
-        <Tile
-          label="Gasto no mês"
-          value={usd(u.monthCostUsd)}
-          sub={`${int(u.todaySites)} site(s) hoje · ${usd(u.todayCostUsd)}`}
-        />
-        <Tile
-          label="Viraram restaurante"
-          value={conv === null ? '—' : `${conv}%`}
-          sub={`${int(u.monthClaimed)} de ${int(u.monthOk)} site(s) no mês${u.monthFailed ? ` · ${int(u.monthFailed)} falha(s)` : ''}`}
-        />
-      </div>
-      <div className="adm-panel adm-ai-chart">
-        <div className="adm-row__meta">Tokens por dia nos sites · últimos 30 dias</div>
-        <Sparkline
-          values={o.days.map((d) => d.tokens)}
-          color="var(--a-accent)"
-          label="Tokens por dia nos sites nos últimos 30 dias"
-        />
-        <div className="adm-ai-chart__axis">
-          <span>{o.days[0]?.day.slice(5).split('-').reverse().join('/')}</span>
-          <span>hoje</span>
-        </div>
       </div>
     </Section>
   );
@@ -407,139 +371,6 @@ function TryIt({ onDone, onOpen }: { onDone(): void; onOpen(id: string): void })
             </Button>
           </div>
         </form>
-      </Card>
-    </Section>
-  );
-}
-
-function situation(c: Overview['clients'][number]): [string, Level] {
-  if (c.subscription === 'active') return ['Fechou', 'ok'];
-  if (c.status === 'suspended') return ['Venceu', 'off'];
-  if (c.status !== 'provisioned') return ['Criando', 'info'];
-  return ['Em teste', 'info'];
-}
-
-function Clients({ o }: { o: Overview }) {
-  return (
-    <Section title="Por cliente" sub={o.clients.length ? `${o.clients.length}` : undefined}>
-      <Card bodyless>
-        {o.clients.length === 0 ? (
-          <EmptyState
-            title="Nenhum restaurante nasceu de um site com IA ainda"
-            description="Quando alguém criar o restaurante depois de ver o site montado, ele aparece aqui com o que gastou."
-          />
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="cm-table">
-              <thead>
-                <tr>
-                  <th>Restaurante</th>
-                  <th>Situação</th>
-                  <th className="cm-num">Sites</th>
-                  <th className="cm-num">Tokens</th>
-                  <th className="cm-num">Custo</th>
-                  <th>Quando</th>
-                </tr>
-              </thead>
-              <tbody>
-                {o.clients.map((c) => {
-                  const [label, level] = situation(c);
-                  return (
-                    <tr key={c.tenantId}>
-                      <td>
-                        <Link to={`/restaurantes/${c.tenantId}`}>
-                          <strong>{c.name}</strong>
-                        </Link>
-                        <div className="cm-hint">{c.slug}</div>
-                      </td>
-                      <td>
-                        <Tag level={level}>{label}</Tag>
-                      </td>
-                      <td className="cm-num">{int(c.sites)}</td>
-                      <td className="cm-num">{int(c.tokens)}</td>
-                      <td className="cm-num">{usd(c.costUsd, 4)}</td>
-                      <td>{ago(c.lastAt)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-    </Section>
-  );
-}
-
-function Log({ o, onOpen }: { o: Overview; onOpen(id: string): void }) {
-  const u = o.usage;
-  return (
-    <Section
-      title="Sites montados"
-      sub={`${int(u.allSites)} no total · ${compact(u.allTokens)} tokens · ${usd(u.allCostUsd)}`}
-    >
-      <Card bodyless>
-        {o.log.length === 0 ? (
-          <EmptyState
-            title="Nenhum site montado ainda"
-            description="Use o teste acima ou abra o site e cole um link."
-          />
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="cm-table">
-              <thead>
-                <tr>
-                  <th>Site</th>
-                  <th>Veio de</th>
-                  <th>Resultado</th>
-                  <th className="cm-num">Tokens</th>
-                  <th className="cm-num">Custo</th>
-                  <th>Virou</th>
-                  <th>Quando</th>
-                </tr>
-              </thead>
-              <tbody>
-                {o.log.map((g) => (
-                  <tr key={g.id}>
-                    <td>
-                      {g.status === 'ok' ? (
-                        <button type="button" className="adm-linkish" onClick={() => onOpen(g.id)}>
-                          <strong>{g.siteName ?? 'Sem nome'}</strong>
-                        </button>
-                      ) : (
-                        <strong>{g.siteName ?? '—'}</strong>
-                      )}
-                      <div className="cm-hint">{g.fromPanel ? 'Teste no painel' : g.model}</div>
-                    </td>
-                    <td title={g.sourceValue}>
-                      {SOURCE[g.sourceKind]}
-                      <div className="cm-hint adm-clip">{g.sourceValue}</div>
-                    </td>
-                    <td>
-                      {g.status === 'ok' ? (
-                        <Tag level="ok">{g.items} itens</Tag>
-                      ) : (
-                        <span title={g.error ?? ''}>
-                          <Tag level="bad">Falhou</Tag>
-                        </span>
-                      )}
-                    </td>
-                    <td className="cm-num">{int(g.tokens)}</td>
-                    <td className="cm-num">{usd(g.costUsd, 4)}</td>
-                    <td>
-                      {g.tenantId ? (
-                        <Link to={`/restaurantes/${g.tenantId}`}>{g.tenantName}</Link>
-                      ) : (
-                        <span className="cm-hint">—</span>
-                      )}
-                    </td>
-                    <td>{ago(g.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </Card>
     </Section>
   );

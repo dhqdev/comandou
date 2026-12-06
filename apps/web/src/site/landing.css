@@ -818,6 +818,32 @@ html.lenis {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* Os cartões das partes mudam com o Super Admin › Preço (0.342): o último estica até o fim da
+   linha para não sobrar buraco cinza na grade. */
+@media (min-width: 1080px) {
+  .st-mods li:last-child:nth-child(4n + 1) {
+    grid-column: span 4;
+  }
+  .st-mods li:last-child:nth-child(4n + 2) {
+    grid-column: span 3;
+  }
+  .st-mods li:last-child:nth-child(4n + 3) {
+    grid-column: span 2;
+  }
+}
+@media (min-width: 761px) and (max-width: 1079px) {
+  .st-mods li:last-child:nth-child(3n + 1) {
+    grid-column: span 3;
+  }
+  .st-mods li:last-child:nth-child(3n + 2) {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 760px) {
+  .st-mods li:last-child:nth-child(2n + 1) {
+    grid-column: span 2;
+  }
+}
 @media (max-width: 760px) {
   .st-mods {
     grid-template-columns: repeat(2, minmax(0, 1fr));

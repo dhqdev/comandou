@@ -1,5 +1,4 @@
 import {
-  Activity,
   BrainCircuit,
   Bike,
   Building2,
@@ -15,7 +14,6 @@ import {
   Server,
   Tags,
   Calculator,
-  Globe,
   WandSparkles,
   Mail,
   Wallet,
@@ -61,10 +59,6 @@ import { PageLoading } from '../app/PageLoading';
  * Cada tela do painel é um arquivo à parte, baixado quando abre (e em segundo plano logo depois da
  * primeira). Antes o painel inteiro vinha junto e a primeira tela demorava a aparecer.
  */
-const OverviewPage = lazyPage(
-  () => import('./OverviewPages'),
-  (m) => m.OverviewPage,
-);
 const TenantsPage = lazyPage(
   () => import('./TenantsPages'),
   (m) => m.TenantsPage,
@@ -76,10 +70,6 @@ const TenantDetailPage = lazyPage(
 const NewTenantPage = lazyPage(
   () => import('./NewTenant'),
   (m) => m.NewTenantPage,
-);
-const CreationsPage = lazyPage(
-  () => import('./CreationsPage'),
-  (m) => m.CreationsPage,
 );
 const SupportPage = lazyPage(
   () => import('./SupportPage'),
@@ -142,7 +132,6 @@ const ContractSignPage = lazyPage(
   (m) => m.ContractSignPage,
 );
 const PANEL_PAGES = [
-  OverviewPage,
   TenantsPage,
   TenantDetailPage,
   NewTenantPage,
@@ -359,16 +348,15 @@ function PlatformLogin() {
 /**
  * Menu em quatro grupos, na ordem do dia a dia: quem usa (Clientes), como chega gente nova
  * (Vendas), o dinheiro (Financeiro) e o que mantém tudo de pé (Sistema). O registro de ações
- * não tem tela própria: o de cada restaurante fica na aba Histórico dele e o do painel em Conta.
+ * não tem tela própria: o do painel fica em Conta › Registro do painel.
  */
 const NAV: {
   to: string;
   label: string;
   short?: string;
-  icon: typeof Activity;
+  icon: typeof Building2;
   section?: string;
 }[] = [
-  { to: '/', label: 'Status', icon: Activity },
   {
     to: '/restaurantes',
     label: 'Restaurantes',
@@ -379,7 +367,6 @@ const NAV: {
   { to: '/conversas', label: 'Conversas', icon: MessagesSquare, section: 'Clientes' },
   { to: '/whatsapp', label: 'WhatsApp', icon: MessageCircle, section: 'Clientes' },
   { to: '/chamados', label: 'Chamados', icon: KanbanSquare, section: 'Clientes' },
-  { to: '/site', label: 'Site', icon: Globe, section: 'Vendas' },
   { to: '/criacoes', label: 'Criações', icon: WandSparkles, section: 'Vendas' },
   { to: '/planos', label: 'Preço', icon: Tags, section: 'Vendas' },
   { to: '/orcamento', label: 'Orçamento', icon: Calculator, section: 'Vendas' },
@@ -410,10 +397,10 @@ const NAV: {
   { to: '/credenciais', label: 'Credenciais', icon: KeyRound, section: 'Sistema' },
 ];
 /** Abas do celular; o resto fica em "Mais". */
-const TABS = ['/', '/restaurantes', '/conversas', '/servidor'];
+const TABS = ['/restaurantes', '/conversas', '/chamados', '/servidor'];
 
 function titleFor(path: string) {
-  if (path === '/') return 'Status';
+  if (path === '/') return 'Restaurantes';
   if (path === FRAME_MENU_PATH) return 'Mais';
   return (
     NAV.find((n) => n.to !== '/' && (path === n.to || path.startsWith(`${n.to}/`)))?.label ??
@@ -661,7 +648,8 @@ function Gate() {
   return (
     <Routes>
       <Route element={<PlatformShell />}>
-        <Route index element={<OverviewPage />} />
+        {/* A tela Status saiu (0.342, pedido do David): o painel abre nos restaurantes. */}
+        <Route index element={<Navigate to="/restaurantes" replace />} />
         <Route path="restaurantes" element={<TenantsPage />} />
         <Route path="restaurantes/novo" element={<NewTenantPage />} />
         <Route path="restaurantes/:id" element={<TenantDetailPage />} />
@@ -677,22 +665,22 @@ function Gate() {
         <Route path="fiscal" element={<Navigate to="/credenciais#cred-focus_master" replace />} />
         <Route path="planos" element={<PlansPage />} />
         <Route path="orcamento" element={<QuotePage />} />
-        <Route path="site/*" element={<SiteArea />} />
-        <Route path="criacoes" element={<CreationsPage />} />
-        {/* Sites com IA virou uma aba do Site. */}
-        <Route path="sites-ia" element={<Navigate to="/site/ia" replace />} />
+        <Route path="criacoes/*" element={<SiteArea />} />
+        {/* O Site virou abas de Criações (0.342): endereços antigos. */}
+        <Route path="site" element={<Navigate to="/criacoes/cadastro" replace />} />
+        <Route path="site/ia" element={<Navigate to="/criacoes/ia" replace />} />
+        <Route path="sites-ia" element={<Navigate to="/criacoes/ia" replace />} />
         <Route path="cobranca" element={<BillingPage />} />
         <Route path="pagamentos" element={<OnlinePayPage />} />
         <Route path="tokens" element={<AiPage />} />
         <Route path="ia" element={<AiPage />} />
         <Route path="chamados" element={<TicketsBoardPage />} />
         <Route path="email/*" element={<MailPage />} />
-        {/* A Auditoria saiu do menu: cada restaurante tem a aba Histórico e o painel, o Registro
-            do painel (em Conta). */}
+        {/* A Auditoria saiu do menu: o painel tem o Registro do painel (em Conta). */}
         <Route path="auditoria" element={<Navigate to="/restaurantes" replace />} />
         {/* Tela "Mais" do celular: quem desenha é a moldura (AppFrame). */}
         <Route path="mais" element={null} />
-        <Route path="*" element={<OverviewPage />} />
+        <Route path="*" element={<Navigate to="/restaurantes" replace />} />
       </Route>
     </Routes>
   );

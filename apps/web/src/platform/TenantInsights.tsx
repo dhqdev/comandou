@@ -4,8 +4,7 @@ import { brl } from '../lib/money';
 import { Alert, Skeleton } from '../design-system';
 import { dateTime } from '../features/ui/format';
 import { useLoad } from './OverviewPages';
-import { isOnline, ROLE } from './TenantOverview';
-import type { Consumption, KeyCount, TeamMember, TenantInsights } from './types';
+import type { Consumption, KeyCount, TenantInsights } from './types';
 import { Columns, Donut, Ranking, SplitBar, type Part } from './charts';
 import { ago, bytes, Dot, Level, Section, Tile } from './ui';
 
@@ -363,19 +362,10 @@ export function ConsumptionPanel({ id }: { id: string }) {
   );
 }
 
-export function OperationPanel({
-  id,
-  team,
-  timezone,
-}: {
-  id: string;
-  team: TeamMember[] | null;
-  timezone: string;
-}) {
+export function OperationPanel({ id, timezone }: { id: string; timezone: string }) {
   const { data, error } = useInsights(id);
   if (!data) return <Loading error={error} />;
   const o = data.operation;
-  const users = new Map(o.users.map((u) => [u.id, u]));
   const points = dailyPoints(o.byDay, timezone);
   // Média por dia da semana (dias com e sem pedido entram na conta).
   const week = WEEKDAYS.map((name, wd) => {
@@ -594,40 +584,6 @@ export function OperationPanel({
         </Alert>
       )}
 
-      <Block title="Atividade da equipe (30 dias)">
-        {!team ? (
-          <div className="adm-panel__body">
-            <Skeleton />
-          </div>
-        ) : (
-          <div className="adm-rows">
-            {team.map((m) => {
-              const u = users.get(m.id);
-              return (
-                <div key={m.id} className="adm-row">
-                  <Dot
-                    level={
-                      m.status !== 'active' || m.disabledAt ? 'off' : isOnline(m) ? 'ok' : 'info'
-                    }
-                  />
-                  <span className="adm-row__main">
-                    <span className="adm-row__title">{m.name}</span>
-                    <span className="adm-row__meta">
-                      {label(ROLE, m.role)} · último acesso {ago(m.lastSeenAt)}
-                      {m.lastSeenAt ? ` (${dateTime(m.lastSeenAt)})` : ''}
-                    </span>
-                  </span>
-                  <span className="adm-row__side">
-                    {u?.orders30d ?? 0} pedidos
-                    <br />
-                    {u?.payments30d ?? 0} pagamentos
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Block>
       {o.orders.first && (
         <p className="adm-sub" style={{ whiteSpace: 'normal' }}>
           Primeiro pedido em {dateTime(o.orders.first)}. Só números agregados: nome, telefone e

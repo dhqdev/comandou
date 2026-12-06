@@ -28,7 +28,6 @@ import { SelectField } from '../features/ui/forms';
 import { api } from '../lib/api';
 import { brl } from '../lib/money';
 import { useAutoReload, useLoad } from './OverviewPages';
-import { TenantHistory } from './audit';
 import { CreationPanel } from './TenantCreation';
 import { ConsumptionPanel, OperationPanel } from './TenantInsights';
 import { TenantBillingPanel } from './TenantBilling';
@@ -266,10 +265,8 @@ type DetailTab =
   | 'contract'
   | 'database'
   | 'operation'
-  | 'usage'
   | 'creation'
-  | 'team'
-  | 'history';
+  | 'team';
 
 export function TenantDetailPage() {
   const { id } = useParams();
@@ -523,74 +520,88 @@ export function TenantDetailPage() {
             ['contract', 'Contrato'],
             ['database', 'Banco de dados'],
             ['operation', 'Operação'],
-            ['usage', 'Consumo'],
             ...(t.fromSite ? [['creation', 'Criação'] as [DetailTab, string]] : []),
             ['team', `Equipe (${team.data?.length ?? '…'})`],
-            ['history', 'Histórico'],
           ]}
         />
 
         {tab === 'overview' && <TenantOverview t={t} team={team.data} plans={plans} go={setTab} />}
 
         {tab === 'subscription' && (
-          <div className="adm-panel adm-panel__body">
-            <div style={{ marginBottom: 12 }}>
-              {s ? (
-                <Tag level={SUB_LEVEL[s.status]}>{SUBSCRIPTION_LABELS[s.status]}</Tag>
-              ) : (
-                <span className="adm-sub" style={{ whiteSpace: 'normal' }}>
-                  Sem assinatura: nenhum limite de plano se aplica.
-                </span>
-              )}
-            </div>
-            <form onSubmit={saveSub} className="form-grid">
-              <div className="adm-fixed-plan">
-                <span className="cm-label">Plano</span>
-                <strong>
-                  {single ? `${single.name} · ${brl(single.priceMonthly)}/mês` : 'Valor único'}
-                </strong>
-                <span className="cm-hint">
-                  {current && single && current.id !== single.id
-                    ? `Hoje no plano antigo ${current.name}: ao salvar, passa para o valor único.`
-                    : 'O Comandou tem um valor só: o plano é sempre este.'}
-                </span>
-              </div>
-              <SelectField label="Situação" value={form.status} onChange={setForm('status')}>
-                {(['trialing', 'active', 'past_due'] as const).map((k) => (
-                  <option key={k} value={k}>
-                    {SUBSCRIPTION_LABELS[k]}
-                  </option>
-                ))}
-                {s && <option value="cancelled">Cancelar assinatura</option>}
-              </SelectField>
-              {form.status === 'trialing' && (
-                <TextField
-                  label="Teste até"
-                  type="date"
-                  value={form.trialEndsAt}
-                  onChange={setForm('trialEndsAt')}
-                  hint="Vazio usa os dias de teste do plano"
-                />
-              )}
-              <TextField
-                label="Período pago até"
-                type="date"
-                value={form.currentPeriodEnd}
-                onChange={setPaidUntil}
-                hint="Aparece no calendário da Cobrança como “pago até aqui”, com a próxima mensalidade nesse dia"
-              />
-              <TextField label="Observação" value={form.notes} onChange={setForm('notes')} />
-              <div style={{ alignSelf: 'end' }}>
-                <Button
-                  type="submit"
-                  loading={busy === 'sub'}
-                  disabled={form.status !== 'cancelled' && !single && !form.planId}
-                  variant={form.status === 'cancelled' ? 'danger' : 'primary'}
-                >
-                  {form.status === 'cancelled' ? 'Cancelar assinatura' : 'Salvar'}
-                </Button>
-              </div>
-            </form>
+          <div className="adm-subs">
+            {/* Assinatura em dois blocos com rótulo e valor em colunas (0.342, pedido do David:
+                "melhor identado"): o que se muda aqui em cima e a cobrança embaixo. */}
+            <section className="adm-panel">
+              <header className="adm-panel__head adm-subs__head">
+                <span>Assinatura</span>
+                {s ? (
+                  <Tag level={SUB_LEVEL[s.status]}>{SUBSCRIPTION_LABELS[s.status]}</Tag>
+                ) : (
+                  <span className="adm-subs__note">Sem assinatura: nenhum limite se aplica</span>
+                )}
+              </header>
+              <form onSubmit={saveSub} className="adm-subs__body">
+                <dl className="adm-subs__facts">
+                  <div>
+                    <dt>Plano</dt>
+                    <dd>
+                      <strong>
+                        {single
+                          ? `${single.name} · ${brl(single.priceMonthly)}/mês`
+                          : 'Valor único'}
+                      </strong>
+                      <span className="adm-subs__note">
+                        {current && single && current.id !== single.id
+                          ? `Hoje no plano antigo ${current.name}: ao salvar, passa para o valor único.`
+                          : 'O Comandou tem um valor só: o plano é sempre este.'}
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+                <div className="adm-subs__fields">
+                  <SelectField label="Situação" value={form.status} onChange={setForm('status')}>
+                    {(['trialing', 'active', 'past_due'] as const).map((k) => (
+                      <option key={k} value={k}>
+                        {SUBSCRIPTION_LABELS[k]}
+                      </option>
+                    ))}
+                    {s && <option value="cancelled">Cancelar assinatura</option>}
+                  </SelectField>
+                  {form.status === 'trialing' && (
+                    <TextField
+                      label="Teste até"
+                      type="date"
+                      value={form.trialEndsAt}
+                      onChange={setForm('trialEndsAt')}
+                      hint="Vazio usa os dias de teste do plano"
+                    />
+                  )}
+                  <TextField
+                    label="Período pago até"
+                    type="date"
+                    value={form.currentPeriodEnd}
+                    onChange={setPaidUntil}
+                    hint="Vira o “pago até” do calendário da Cobrança"
+                  />
+                  <TextField
+                    label="Observação"
+                    value={form.notes}
+                    onChange={setForm('notes')}
+                    wrapClass="adm-subs__wide"
+                  />
+                </div>
+                <footer className="adm-subs__foot">
+                  <Button
+                    type="submit"
+                    loading={busy === 'sub'}
+                    disabled={form.status !== 'cancelled' && !single && !form.planId}
+                    variant={form.status === 'cancelled' ? 'danger' : 'primary'}
+                  >
+                    {form.status === 'cancelled' ? 'Cancelar assinatura' : 'Salvar'}
+                  </Button>
+                </footer>
+              </form>
+            </section>
             <TenantBillingPanel tenantId={t.id} revision={billingRev} onChanged={reload} />
           </div>
         )}
@@ -599,9 +610,14 @@ export function TenantDetailPage() {
         {tab === 'contract' && (
           <ContractsPanel t={t} initialOpen={params.get('contrato') ?? undefined} />
         )}
-        {tab === 'database' && <DatabasePanel t={t} onChanged={setData} />}
-        {tab === 'operation' && <OperationPanel id={t.id} team={team.data} timezone={t.timezone} />}
-        {tab === 'usage' && <ConsumptionPanel id={t.id} />}
+        {/* O Consumo mora dentro do Banco de dados (0.342, pedido do David). */}
+        {tab === 'database' && (
+          <div className="adm-stack">
+            <DatabasePanel t={t} onChanged={setData} />
+            {t.status !== 'deleting' && <ConsumptionPanel id={t.id} />}
+          </div>
+        )}
+        {tab === 'operation' && <OperationPanel id={t.id} timezone={t.timezone} />}
         {tab === 'creation' && t.fromSite && <CreationPanel id={t.id} />}
 
         {tab === 'team' && (
@@ -646,8 +662,6 @@ export function TenantDetailPage() {
             )}
           </div>
         )}
-
-        {tab === 'history' && <TenantHistory tenantId={t.id} plans={plans} />}
       </div>
 
       {/* Suspender / reativar */}

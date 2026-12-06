@@ -24,8 +24,8 @@ e assinado pelas duas partes: primeiro o cliente (CONTRATANTE), depois a platafo
      nem direto no banco.
 4. **Aviso para a contratada.** Assim que o cliente assina, o Comandou manda (evento
    `contract.client_signed`) um e-mail para o e-mail de aviso com o botão "Conferir e assinar", e
-   um recibo para o cliente dizendo que a via final chega depois. A tela Status do painel também
-   mostra o contrato pendente.
+   um recibo para o cliente dizendo que a via final chega depois. No painel, Criações (filtro
+   "A assinar") também mostra o contrato pendente.
 5. **Assinatura da contratada.** No painel, a pessoa confere a assinatura do cliente (imagem, IP,
    localização, navegador), informa nome e CPF, desenha ou digita a assinatura e confirma com o
    **código do aplicativo autenticador**, pedido sempre, mesmo em navegador confiável. Código

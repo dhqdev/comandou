@@ -549,7 +549,7 @@ a.adm-row:hover {
 .adm-grid--2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-/* Seis números em duas linhas iguais (Status › Negócio), em vez de 5 + 1. */
+/* Três números lado a lado (Criações), em vez de 2 + 1. */
 .adm-grid--3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -2305,7 +2305,7 @@ button.adm-card:hover {
   }
 }
 
-/* ---------------------------------------------------------------- status dos sites (tela inicial) */
+/* ---------------------------------------------------------------- pequenos ajustes comuns */
 .adm-text--ok {
   color: var(--a-ok);
 }
@@ -2317,198 +2317,6 @@ button.adm-card:hover {
   padding: 0 10px;
   font-size: 13px;
 }
-.adm-sites__bar {
-  align-items: center;
-}
-.adm-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.adm-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--a-line);
-  border-radius: var(--cm-radius-full);
-  background: var(--a-panel);
-  color: var(--a-muted);
-  font-family: var(--a-ui);
-  font-size: 13px;
-  cursor: pointer;
-  transition:
-    background var(--cm-dur-fast) var(--cm-ease),
-    border-color var(--cm-dur-fast) var(--cm-ease);
-}
-.adm-chip span {
-  font-variant-numeric: tabular-nums;
-  color: var(--a-subtle);
-}
-.adm-chip:hover {
-  background: var(--a-panel-2);
-  color: var(--a-text);
-}
-.adm-chip[aria-pressed='true'] {
-  border-color: var(--a-accent);
-  color: var(--a-text);
-  font-weight: 500;
-}
-.adm-chip[aria-pressed='true'] span {
-  color: var(--a-accent);
-}
-.adm-sites__row {
-  display: grid;
-  grid-template-columns: 130px minmax(0, 1.4fr) 128px minmax(0, 1fr) 140px 110px;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--a-line);
-  transition: background var(--cm-dur-fast) var(--cm-ease);
-}
-.adm-sites__row:first-child {
-  border-top: 0;
-}
-.adm-sites__row.is-link {
-  cursor: pointer;
-}
-.adm-sites__row.is-link:hover {
-  background: var(--a-panel-2);
-}
-/* Problema chama atenção por um fundo bem leve na cor da situação (a pílula diz qual), sem faixa
-   num lado só. */
-.adm-sites__row--bad {
-  background: color-mix(in oklab, var(--a-bad) 6%, transparent);
-}
-.adm-sites__row--warn {
-  background: color-mix(in oklab, var(--a-warn) 6%, transparent);
-}
-.adm-sites__head {
-  padding-top: 10px;
-  padding-bottom: 10px;
-  font-size: 12px;
-  color: var(--a-subtle);
-  background: var(--a-panel-2);
-}
-.adm-sites__cell {
-  min-width: 0;
-  display: grid;
-  justify-items: start;
-  gap: 3px;
-  font-size: 13px;
-  color: var(--a-muted);
-}
-.adm-sites__cell code,
-.adm-sites__host {
-  font-family: var(--a-mono);
-  font-size: 12.5px;
-  color: var(--a-text);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.adm-sites__site .adm-row__title {
-  max-width: 100%;
-  color: var(--a-text);
-}
-.adm-sites__domain {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-}
-.adm-sites__issues {
-  font-size: 12.5px;
-  white-space: normal;
-}
-.adm-sites__actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.adm-sites__db > span {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.adm-sites__foot {
-  white-space: normal;
-}
-@media (max-width: 1100px) {
-  .adm-sites__row {
-    grid-template-columns: 120px minmax(0, 1fr) 118px minmax(0, 0.9fr) 120px;
-  }
-  .adm-sites__row > .adm-sites__backup {
-    display: none;
-  }
-}
-@media (max-width: 860px) {
-  .adm-sites__head {
-    display: none;
-  }
-  /* Celular: cartão em linhas (situação e ações em cima, detalhes embaixo). */
-  .adm-sites__row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 12px;
-    padding: 14px;
-  }
-  .adm-sites__row > .adm-sites__site {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .adm-sites__row > .adm-sites__state {
-    grid-column: 1;
-    grid-row: 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .adm-sites__row > .adm-sites__actions {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .adm-sites__row > .adm-sites__db,
-  .adm-sites__row > .adm-sites__wa,
-  .adm-sites__row > .adm-sites__backup {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    grid-column: 1 / -1;
-  }
-  .adm-sites__row > .adm-sites__backup::before {
-    content: 'Backup';
-    font-size: 12px;
-    color: var(--a-subtle);
-  }
-  .adm-sites__row > .adm-sites__wa::before {
-    content: 'WhatsApp';
-    font-size: 12px;
-    color: var(--a-subtle);
-  }
-  .adm-sites__bar .adm-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    width: 100%;
-  }
-  .adm-chip {
-    flex: none;
-    min-height: 38px;
-  }
-}
-.adm-sites__cell > * {
-  max-width: 100%;
-}
-@media (max-width: 860px) {
-  .adm-sites__row > .adm-sites__wa--none {
-    display: none;
-  }
-}
-
 /* Aba Cozinha do restaurante: cozinhas com cor e o que aparece na tela da cozinha. */
 .adm-kitchen {
   display: grid;
@@ -3582,17 +3390,129 @@ button.adm-card:hover {
   min-width: 0;
 }
 
-/* Assinatura do restaurante: o plano é fixo (valor único), só para ler. */
-.adm-fixed-plan {
+/* Aba Assinatura do restaurante (0.342, pedido do David: "melhor identado"): dois blocos,
+   Assinatura e Cobrança, com o rótulo numa coluna fixa e o valor ao lado. */
+.adm-subs {
   display: grid;
-  gap: 4px;
-  align-content: start;
+  gap: 16px;
 }
-.adm-fixed-plan strong {
-  min-height: 38px;
+.adm-subs__head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.adm-subs__actions {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 400;
+}
+.adm-subs__body {
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+}
+.adm-subs__body > :is(.cm-alert, .adm-subs__note) {
+  margin: 0;
+}
+.adm-subs__note {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--a-subtle);
+  white-space: normal;
+}
+.adm-subs__facts {
+  display: grid;
+  margin: 0;
+}
+.adm-subs__facts > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-top: 1px solid var(--a-line);
+}
+.adm-subs__facts > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.adm-subs__facts dt {
+  font-size: 14px;
+  color: var(--a-muted);
+}
+.adm-subs__facts dd {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  margin: 0;
+  min-width: 0;
+  font-size: 15px;
+}
+.adm-subs__facts dd strong {
   font-weight: 600;
+}
+.adm-subs__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px 16px;
+  align-items: start;
+  padding-top: 18px;
+  border-top: 1px solid var(--a-line);
+}
+.adm-subs__wide {
+  grid-column: 1 / -1;
+}
+.adm-subs__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.adm-subs__foot .cm-btn {
+  min-width: 140px;
+}
+.adm-subs__listhead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--a-line);
+  font-size: 14px;
+  font-weight: 600;
+}
+.adm-subs__listhead span {
+  font-weight: 400;
+  color: var(--a-subtle);
+}
+.adm-invoice {
+  flex-wrap: wrap;
+}
+.adm-invoice__error {
+  color: var(--a-bad);
+}
+.adm-invoice__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+@media (max-width: 640px) {
+  .adm-subs__facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .adm-subs__foot .cm-btn {
+    flex: 1;
+  }
+  .adm-invoice__acts {
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 22px;
+  }
+  .adm-invoice .adm-row__meta {
+    white-space: normal;
+  }
 }
 
 /* Visão geral do restaurante (0.267.0): uma faixa com os números que importam, depois os cartões. */

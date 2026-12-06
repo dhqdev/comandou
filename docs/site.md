@@ -318,9 +318,10 @@ embaixo.
    feito depois, pelo Super Admin. Para continuar: Super Admin › Restaurantes › o cliente ›
    Reativar, e mude a assinatura para ativa (ou estenda o teste antes de vencer).
 
-Em **Super Admin › Site**: ligar/desligar o cadastro, limite por dia, se o e-mail está pronto e a
-lista de testes (quem criou, de onde veio, se o e-mail saiu, se fechou). O tempo de teste aparece
-ali só para conferir, com o atalho para Planos.
+Em **Super Admin › Criações › Cadastro pelo site** (desde a 0.342 o Site é uma aba de Criações):
+ligar/desligar o cadastro, limite por dia e se o e-mail está pronto. O tempo de teste aparece ali
+só para conferir, com o atalho para Preço. Quem criou, de onde veio e o contrato ficam na aba
+Criações.
 
 Proteções: 6 tentativas de cadastro por hora por IP, limite por dia (padrão 40), um teste por e-mail e um
 campo escondido contra robôs.
@@ -337,7 +338,7 @@ A página de planos continua em `/precos`.
 ## E-mail de boas-vindas
 
 O Comandou monta e manda o e-mail sozinho, pelo envio configurado em **Super Admin › E-mail**
-(Cloudflare, Resend ou SMTP; passo a passo em [email.md](email.md)). Em Super Admin › Site,
+(Cloudflare, Resend ou SMTP; passo a passo em [email.md](email.md)). Em Super Admin › Criações › Cadastro pelo site,
 **Enviar boas-vindas de teste** confere antes de abrir o cadastro.
 
 O e-mail leva o endereço do restaurante, o login e a senha inicial. A senha fica cifrada no banco
@@ -356,7 +357,7 @@ celular de outra pessoa não consegue trocar a senha dela.
 
 O e-mail sai pelo envio do Comandou (Super Admin › E-mail) com o **nome do restaurante** como
 remetente e o endereço padrão do Comandou. O código vai cifrado na fila e é apagado ao sair.
-**Enviar código de teste**, em Super Admin › Site, mostra o e-mail como o cliente recebe.
+**Enviar código de teste**, em Super Admin › Criações › Cadastro pelo site, mostra o e-mail como o cliente recebe.
 
 Sem envio configurado, o código continua só pelo WhatsApp da loja (ou a equipe gera em Clientes).
 
@@ -373,7 +374,7 @@ descrição). Lugar sem cardápio (só o Maps) ganha itens sugeridos, sempre sem
   do sistema (esteira)", Super Admin › Credenciais): é gasto do Comandou, não do restaurante.
   Sem ela, cai na dos restaurantes, e a aba Criação do restaurante avisa. Para segurar o gasto,
   use os limites abaixo.
-- **Limites** (Super Admin › Site › aba Site com IA): teto de tokens de resposta por site, tokens por dia
+- **Limites** (Super Admin › Criações › aba Site com IA): teto de tokens de resposta por site, tokens por dia
   e por mês somando todos os sites (0 = sem limite) e sites por visitante (IP) em 24 horas. Além
   disso, cada IP chama a geração no máximo 6 vezes em 10 minutos.
 - **Consumo.** Cada site montado fica registrado com tokens, custo, de onde veio e, se a pessoa

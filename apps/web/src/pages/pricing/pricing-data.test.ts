@@ -15,10 +15,10 @@ const plan: PublicPlan = {
 };
 
 describe('lista do valor único (site, /precos e Assinatura)', () => {
-  it('tudo ligado: a base, todas as partes e o suporte', () => {
+  it('tudo ligado: a base, todas as partes e o suporte, sem os destaques antigos', () => {
     const l = singlePlanList({ ...plan, modulesOff: [] });
     expect(l[0]).toBe('Sem limite de equipe, produtos e pedidos');
-    expect(l[1]).toBe('Suporte pelo WhatsApp');
+    expect(l).not.toContain('Suporte pelo WhatsApp');
     expect(l).toContain('Estoque e ficha técnica');
     expect(l).toContain('Nota fiscal (NFC-e e NF-e)');
     expect(l.at(-1)).toBe('Suporte pelo chat');

@@ -819,11 +819,14 @@ nele. Nas outras telas, só a linha `KeyInUse` (`.adm-keyuse` em `admin.css`): b
 uso:", o nome (link para o cartão), ambiente/conta e o final da chave; nada de explicação nem
 campo.
 
-## Super Admin › restaurante e Status (0.267)
+## Super Admin › restaurante (0.267, enxugado na 0.342)
 
-Pedido do David, uma lista de 8 ajustes:
-- **Status** sem Servidor e Saúde (ficam em Infraestrutura; o que der problema aparece no "Pede
-  atenção" por `statusAlerts`).
+Pedido do David, uma lista de 8 ajustes (0.267) e a limpeza da 0.342 ("não utilizo"):
+- **Sem tela Status** (0.342): o painel abre em Restaurantes (`/` e endereço desconhecido
+  redirecionam). `status-alerts.ts` e `SitesStatus.tsx` saíram; o `GET /platform/overview` da API
+  ficou (os testes usam). Abas do restaurante: Visão geral, Assinatura, Cadastro, Contrato, Banco
+  de dados (com o **Consumo** embaixo, `ConsumptionPanel`), Operação e Equipe; sem Consumo nem
+  Histórico, e a Operação sem a atividade da equipe.
 - **Detalhe do restaurante** sem a aba Cozinha (`TenantKitchen.tsx` saiu; `?aba=cozinha` cai na
   Visão geral).
 - **Visão geral** (`TenantOverview.tsx`, `adm-ov*`): uma faixa de números com linha fina
@@ -838,19 +841,28 @@ Pedido do David, uma lista de 8 ajustes:
   balcão 1, mesa 2, entrega 3, retirada 4; forma de pagamento 1 a 6), nunca pelo tamanho, com
   valores próprios do escuro em `admin.css`, conferidos com o validador de paleta (mesma exceção
   às cores de dado dos Tokens de IA). Legenda sempre com nome e número.
-- **Assinatura**: plano fixo (o único, `SINGLE_PLAN_CODE`, com o preço; `adm-fixed-plan`), sem
-  escolha. "Pago até" mudado aparece no calendário da Cobrança (`periodEnd`, "Pago até …" no
-  cartão) e tira do teste (vira Ativa).
+- **Assinatura** (refeita na 0.342, "deixe melhor identado"): dois `adm-panel` (`.adm-subs*` em
+  `admin.css`). Assinatura = cabeçalho com a `Tag` da situação, `dl.adm-subs__facts` (rótulo em
+  coluna de 160px e valor, linha fina entre as linhas; uma coluna até 640px), campos em grade
+  `adm-subs__fields` e o Salvar no pé à direita. Cobrança (`TenantBilling.tsx`) = mesmo formato:
+  Modo, Liberado até, Pagamento, Troca agendada, Contrato e as Faturas em `adm-row adm-invoice`
+  (ações à direita; no celular embaixo, recuadas, e o texto quebra em vez de cortar). Plano fixo
+  (`SINGLE_PLAN_CODE`). "Pago até" mudado aparece no calendário da Cobrança (`periodEnd`) e tira
+  do teste (vira Ativa).
 - **Preço** (`PlansPage.tsx`, 0.339, pedido do David: "quadrados para eu liberar para a
-  assinatura"): "Mudar valor e partes" abre a janela larga (`size="lg"`) com os **quadrados**
-  `ModuleTiles` (`adm-mods`/`adm-mod`): um por parte de `PLAN_MODULES` (shared
-  `plan-modules.ts`), ícone solto em cima, nome, uma linha e a bolinha do visto no canto. Ligado =
-  contorno laranja (`--a-accent`) e bolinha cheia `--cm-brand-600`; desligado = cinza com "Fora da
-  assinatura"; os travados (`CORE_MODULES`, "Sempre na assinatura") neutros com cadeado. Toque
-  afunda (`scale(.97)`, mola rápida), sem cor cheia, sem sombra, sem subir no hover. O cartão da
-  tela usa os mesmos quadrados só para ver (sem `onToggle`). Grade `minmax(150px, 1fr)`; 2 por
-  linha no celular. O fieldset é `.adm-plan-parts` (o `.adm-plan-pick` é o seletor de plano do
-  Novo restaurante; não misture).
+  assinatura"; 0.342: "quando tiver um item flagrado já venha com um texto na landing page e
+  libere"): os **quadrados** `ModuleTiles` (`adm-mods`/`adm-mod`) ficam na própria tela e gravam
+  no toque (`planBody` monta o PUT inteiro; ligar grava direto, tirar pede a janela "Tirar … da
+  assinatura?" com botão `danger`; o quadrado salvando fica `aria-busy` e os outros travados). Um
+  por parte de `PLAN_MODULES` (shared `plan-modules.ts`), ícone solto em cima, nome, **o texto da
+  landing page** (`landing.text`) e a bolinha do visto no canto. Ligado = contorno laranja
+  (`--a-accent`) e bolinha cheia `--cm-brand-600`; desligado = cinza com "Fora da assinatura e da
+  landing page"; os travados (`CORE_MODULES`) neutros com cadeado. Toque afunda (`scale(.97)`,
+  mola rápida), sem cor cheia, sem sombra, sem subir no hover. Grade `minmax(150px, 1fr)`; 2 por
+  linha no celular. "Mudar valor" abre a janela só com mensalidade, dias de teste e frase. **Sem
+  Destaques** (saíram na 0.342; grava `highlights: []` e a página de preços não os lê). Landing:
+  a grade `st-mods` é a base (`MODULES` de `site-data.ts`) + `landingModules(off)` com o ícone em
+  `PART_ICONS` do `SiteApp.tsx`; o último cartão estica até o fim da linha (sem buraco cinza).
 
 ## Super Admin › Aplicativos de delivery
 
@@ -907,12 +919,15 @@ fica dentro de `@media (min-width: 761px)`; regra de painel mais específica que
 
 O `NAV` de `PlatformApp.tsx` tem `section` (Clientes, Vendas, Financeiro, Sistema): no computador
 vira título no menu lateral e, no celular, cada seção é um bloco na tela Mais (`menuBySection` no
-`AppFrame`). Não existe tela de Auditoria: o que é de um restaurante aparece na aba **Histórico**
-dele (`TenantHistory` de `platform/audit.tsx`, com filtro por assunto e frase legível por ação em
-`describe`) e o resto (entradas, ajustes) em Conta › **Registro do painel** (`PanelLogModal`).
-Ação nova no `platformAudit`: dê nome e grupo em `ACTIONS` e, se tiver detalhe, um caso em
+`AppFrame`). Não existe tela de Auditoria nem aba Histórico do restaurante (saiu na 0.342, pedido
+do David): o registro fica gravado na API (`GET /platform/audit`) e o do painel em Conta ›
+**Registro do painel** (`PanelLogModal`, `ACTIONS` e `describe` em `platform/audit.tsx`). Ação
+nova no `platformAudit`: dê nome e grupo em `ACTIONS` e, se tiver detalhe, um caso em
 `describe`; nunca mostre id, hash ou token cru na tela. Telas com abas no mesmo endereço base
-(Infraestrutura, Site) usam `Tabs` com a rota mudando junto (`/site` e `/site/ia`).
+(Infraestrutura, Criações) usam `Tabs` com a rota mudando junto (`/criacoes`, `/criacoes/cadastro`
+e `/criacoes/ia`; o Site virou abas de Criações na 0.342, com 3 números na aba Criações, só os
+ajustes no Cadastro pelo site e, no Site com IA, a situação, 2 números, ajustes e o teste, sem
+as tabelas repetidas).
 
 O chat do sistema (`TeamChat`) fecha no Esc e num clique fora; os botões do topo abrem e fecham
 (`openTeamChat(tab, { toggle: true })`). Camada por cima dele (foto ampliada, janela, menu) não
