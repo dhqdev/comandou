@@ -140,16 +140,12 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
   await expect(created).toBeVisible();
   const num = (await created.textContent())!.match(/#(\d+)/)![1];
   if (isPhone(page)) {
-    // Celular: o pedido da equipe vai direto para a Produção; abre pela lista de Pedidos e o
-    // "Mais ações" da folha leva à janela completa do pedido.
+    // Celular (0.343): Pedidos é a lista com filtros, uma linha por pedido; tocar abre o pedido.
     await nav(page, 'Pedidos');
-    await page.getByRole('tab', { name: /^Produção/ }).click();
-    const row = page.locator('.onow__list .cm-row', { hasText: `#${num}` });
+    const row = page.locator('.ord-li', { hasText: `#${num}` });
     await expect(row).toContainText('R$ 28,50');
     await shot(page, info.project.name, 'pedidos');
     await row.click();
-    await settled(page);
-    await page.getByRole('button', { name: 'Mais ações' }).click();
   } else {
     // Cartão compacto: número, valor e cliente (os itens aparecem no modo "Completo").
     const card = page.locator('.hcard', {

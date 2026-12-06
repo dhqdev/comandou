@@ -10,7 +10,6 @@ import { ChevronDown, ChevronUp, ChevronsUpDown, ClipboardList, RotateCw } from 
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Alert, Badge, EmptyState, PHONE_MQ, Skeleton, useMedia } from '../../design-system';
-import { OrdersNow } from '../orders-now/OrdersNow';
 import {
   CHANNEL_LABELS,
   ORDER_STATUS_LABELS,
@@ -19,6 +18,7 @@ import {
   PAYMENT_STATUS_TONE,
   STATUS_TONE,
   dateTime,
+  time,
 } from '../../features/ui/format';
 import {
   boundsToIso,
@@ -33,6 +33,7 @@ import {
   type ListTab,
 } from '../../features/list-view';
 import { OrderDetailModal } from '../../features/orders/OrderDetailModal';
+import { STAGES } from '../../features/orders/order-flow';
 import { api } from '../../lib/api';
 import { useLinkParam } from '../../lib/deep-link';
 import { brl } from '../../lib/money';
@@ -169,21 +170,21 @@ const searchText = (o: Order) =>
     o.appChannel ? `${appLabel(o.appChannel)} ${o.externalCode ?? ''}` : ''
   }`;
 
+/** Pedido de hoje mostra só a hora; de outro dia, a data e a hora. */
+const when = (iso: string) =>
+  new Date(iso).toDateString() === new Date().toDateString() ? time(iso) : dateTime(iso);
+
 /**
- * Pedidos. No celular (redesenho de 30/11) abre nos pedidos de agora, uma etapa por vez
- * (OrdersNow); a lista completa do dia, com filtros, fica no botão do topo (?todos=1).
- * No tablet vale a lista do notebook, um pedido atrás do outro, com os filtros (05/12; desde a
- * 0.331 sem a visão por etapa, pedido do David).
+ * Pedidos. Uma lista com os filtros em todo tamanho: no notebook e no tablet a tabela; no celular
+ * (0.343, pedido do David: "quero que fique em lista, daí eu aplico os filtros") uma linha
+ * compacta por pedido (`PhoneRows`), sem a visão por etapa de antes (OrdersNow, de 30/11).
  */
 export function OrdersPage() {
-  const phone = useMedia(PHONE_MQ);
-  const [params, setParams] = useSearchParams();
-  if (phone && !params.get('todos'))
-    return <OrdersNow onHistory={() => setParams({ todos: '1' })} />;
   return <OrdersList />;
 }
 
 function OrdersList() {
+  const phone = useMedia(PHONE_MQ);
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -201,6 +202,26 @@ function OrdersList() {
     search: searchText,
     sorts: SORTS,
   });
+  // Os números de "Pedidos agora" do Hoje (celular) abrem aqui com ?etapa=: vira o filtro de
+  // situação de hoje (a tela por etapa saiu na 0.343).
+  const [params, setParams] = useSearchParams();
+  const stage = params.get('etapa');
+  useEffect(() => {
+    const st = STAGES.find((x) => x.key === stage);
+    if (!stage) return;
+    if (st) {
+      lv.setField('date', ['today']);
+      lv.setField('status', st.statuses);
+    }
+    setParams(
+      (p) => {
+        p.delete('etapa');
+        return p;
+      },
+      { replace: true },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
   const period = lv.filters.date?.[0];
   const [periodCounts, setPeriodCounts] = useState<Record<string, number> | null>(null);
 
@@ -274,18 +295,22 @@ function OrdersList() {
           searchLabel="Buscar pedido"
           dateCounts={{ date: periodCounts }}
           searchHint="nº, cliente, telefone, mesa ou item"
+          tabsScroll
           actions={
-            <>
-              <button
-                type="button"
-                className="ord-icon-btn"
-                onClick={() => void load()}
-                aria-label="Atualizar"
-                title="Atualizar"
-              >
-                <RotateCw size={15} aria-hidden />
-              </button>
-            </>
+            // No celular a lista já se atualiza sozinha: sem o botão, as abas ficam numa linha só.
+            phone ? undefined : (
+              <>
+                <button
+                  type="button"
+                  className="ord-icon-btn"
+                  onClick={() => void load()}
+                  aria-label="Atualizar"
+                  title="Atualizar"
+                >
+                  <RotateCw size={15} aria-hidden />
+                </button>
+              </>
+            )
           }
           summary={
             rows === null
@@ -319,6 +344,8 @@ function OrdersList() {
               ) : undefined
             }
           />
+        ) : phone ? (
+          <PhoneRows rows={rows} onOpen={setOpenId} />
         ) : (
           <ListTable>
             <table className="cm-table cm-table--click lv-table ord-table">
@@ -397,5 +424,58 @@ function OrdersList() {
       </section>
       <OrderDetailModal orderId={openId} onClose={() => setOpenId(null)} />
     </>
+  );
+}
+
+/**
+ * Celular: uma linha por pedido, sem rótulos repetidos. Em cima o número e quem (mesa, comanda ou
+ * cliente) com o valor à direita; no meio os itens; embaixo a situação, o pagamento, o tipo e a
+ * hora. Tocar abre o pedido.
+ */
+function PhoneRows({ rows, onOpen }: { rows: Order[]; onOpen(id: string): void }) {
+  return (
+    <ul className="ord-list" aria-label="Pedidos">
+      {rows.map((o) => {
+        // Só o nome do cliente quando não é ele no título; o telefone fica no pedido aberto.
+        const sub = o.customerName && o.customerName !== who(o) ? o.customerName : null;
+        return (
+          <li key={o.id}>
+            <button
+              type="button"
+              className="ord-li"
+              data-cancelled={o.status === 'cancelled' || undefined}
+              onClick={() => onOpen(o.id)}
+            >
+              <span className="ord-li__top">
+                <span className="ord-li__title">
+                  <strong className="ord-num">#{o.number}</strong>
+                  <span className="ord-li__who">{who(o) || CHANNEL_LABELS[o.channel]}</span>
+                </span>
+                <strong className="ord-li__total">{brl(o.total)}</strong>
+              </span>
+              {(sub || o.items.length > 0) && (
+                <span className="ord-li__items">
+                  {[sub, itemsSummary(o)].filter(Boolean).join(' · ')}
+                </span>
+              )}
+              <span className="ord-li__meta">
+                <Badge tone={STATUS_TONE[o.status]}>{ORDER_STATUS_LABELS[o.status]}</Badge>
+                <Badge tone={PAYMENT_STATUS_TONE[o.paymentStatus]}>
+                  {PAYMENT_STATUS_LABEL[o.paymentStatus]}
+                </Badge>
+                <span className="ord-li__kind">
+                  {CHANNEL_LABELS[o.channel]}
+                  {o.source === 'online' && ' online'}
+                </span>
+                {o.appChannel && (
+                  <ChannelBadge channel={o.appChannel} code={o.externalCode} size="sm" />
+                )}
+                <span className="ord-li__at">{when(o.createdAt)}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

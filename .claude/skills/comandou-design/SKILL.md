@@ -1411,7 +1411,7 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
   a lado. Enviar sem mesa/endereço/fiado na página 1 leva à página 2. Não ponha o Continuar
   embaixo dos itens: no iPad deitado ele comia a lista.
 - **Pedidos no tablet** = a lista do notebook (`OrdersList`, linhas de 64px no toque). O "Por etapa"
-  saiu na 0.331 (veja abaixo); o celular segue no `OrdersNow`.
+  saiu na 0.331 (veja abaixo). O celular também é lista desde a 0.343 (veja "Pedidos no celular").
 - **Tela inteira no tablet:** conversa do WhatsApp (`.wab[data-stack]`, a mesma regra do celular,
   posta pelo `WaInbox` com `max-width: 760px` ou `TABLET_MQ`), Chat da equipe e Assistente de IA
   (`.tc-panel` com `inset: 0` de 721px até o fim do tablet; o ampliar some) e, no iPad em pé
@@ -1439,7 +1439,16 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   `SidePanel` (pedido, ficha do cliente) ocupa `100vw` em todo o tablet (não só em pé).
   Não dê largura própria a janela no tablet: ela é sempre a folha.
 - **Pedidos no tablet:** só a lista (`OrdersList`) com filtros; "Por etapa" saiu (substitui a nota
-  da 0.330). O celular segue no `OrdersNow` e `?etapa=` só vale nele.
+  da 0.330).
+- **Pedidos no celular (0.343, pedido do David: "quero que fique em lista, daí eu aplico os
+  filtros"):** a mesma `OrdersList` com o `ListToolbar` (abas numa linha que corre de lado,
+  `tabsScroll`, sem o botão de atualizar) e, no lugar da tabela, `PhoneRows` (`.ord-list`/`.ord-li`
+  em `orders.css`): uma linha por pedido, sem rótulo por campo. Em cima `#nº` + mesa/comanda/
+  cliente e o valor à direita; no meio o nome do cliente (se não está no título) e os itens numa
+  linha com "…"; embaixo os `Badge` de situação e pagamento, o tipo e a hora à direita (só a hora
+  se for hoje). Linha fina entre os pedidos, toque afunda; cancelado riscado. Tocar abre o
+  `OrderDetailModal`. A tela por etapa do celular (`OrdersNow`, `pages/orders-now/`) saiu; o
+  `?etapa=` (números de "Pedidos agora" do Hoje) vira o filtro Status op. de hoje.
 - **Conversa do cliente (Chat › Clientes, `.sinbox`):** no tablet mostra a lista OU a conversa
   (`minmax(0,1fr)`, voltar visível), também dentro do `.tc-panel` (`chat.css`; era o que deixava
   a coluna de 320px). Topo com nome `md`, contatos sem quebrar (`nowrap`) e botões de 44px.

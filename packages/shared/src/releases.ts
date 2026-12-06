@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.343.0',
+    date: '2026-12-06',
+    title: 'Pedidos no celular em lista, com os filtros',
+    summary:
+      'No celular, Pedidos agora abre direto na lista com as abas e os filtros (data, situação, tipo e os outros), como no computador. Cada pedido é uma linha enxuta: número, mesa ou cliente e valor em cima, os itens no meio e a situação, o pagamento, o tipo e a hora embaixo. Tocar abre o pedido completo.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Pedidos no celular em lista com filtros, sem a tela por etapa (Análise, Produção, Prontos, Saiu). As abas ficam numa linha só, que corre de lado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Linha do pedido no celular sem os rótulos repetidos (Data, Tipo, Itens…): tudo à vista em três linhas, e o cancelado aparece riscado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Os números de "Pedidos agora" na tela Hoje abrem a lista já filtrada pela situação.',
+      },
+    ],
+  },
+  {
     version: '0.342.0',
     date: '2026-12-06',
     title: 'Super Admin mais enxuto e partes da assinatura direto na landing page',

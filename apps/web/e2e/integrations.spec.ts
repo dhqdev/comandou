@@ -100,14 +100,11 @@ test('integrações: dados fiscais, NFC-e no pedido e WhatsApp', async ({ page }
     `e2e-nf-${tag}`,
   );
   await nav(page, 'Pedidos');
-  // No celular a lista de pedidos é de cartões (redesenho de 30/11), no computador a tabela.
+  // No celular a lista de pedidos é de linhas (0.343), no computador a tabela.
   await page
     .getByRole(isPhone(page) ? 'button' : 'row', { name: new RegExp(`^#${order.number} `) })
     .first()
     .click();
-  // No celular a folha do pedido é curta: a janela completa (com a nota) fica em Mais ações.
-  if (isPhone(page))
-    await page.getByRole('dialog').getByRole('button', { name: 'Mais ações' }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: /Pedido #/ });
   await expect(dialog.getByRole('heading', { name: 'Nota fiscal' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Emitir NFC-e' }).click();

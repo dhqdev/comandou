@@ -219,3 +219,92 @@
     font-size: var(--cm-text-sm);
   }
 }
+
+/* Celular (0.343, pedido do David: "quero que fique em lista, daí eu aplico os filtros"): uma
+   linha por pedido, sem rótulo repetido em cada campo. Linha fina entre os pedidos; o toque
+   afunda de leve. */
+.ord-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ord-list > li + li {
+  border-top: 1px solid var(--cm-border);
+}
+.ord-li {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px var(--cm-space-3);
+  border: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--cm-dur-fast) var(--cm-ease),
+    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.ord-li:active {
+  background: var(--cm-surface-muted);
+  transform: scale(0.985);
+}
+.ord-li__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.ord-li__title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--cm-text-md);
+}
+.ord-li__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cm-text);
+}
+.ord-li__total {
+  flex-shrink: 0;
+  font-size: var(--cm-text-md);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ord-li__items {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.ord-li__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--cm-text-subtle);
+  font-size: var(--cm-text-xs);
+}
+.ord-li__meta .cm-badge {
+  height: 22px;
+  padding: 0 8px;
+  font-size: var(--cm-text-2xs);
+}
+.ord-li__at {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.ord-li[data-cancelled] .ord-li__total,
+.ord-li[data-cancelled] .ord-li__who {
+  color: var(--cm-text-subtle);
+  text-decoration: line-through;
+}
