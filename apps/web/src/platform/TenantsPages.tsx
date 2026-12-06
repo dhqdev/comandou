@@ -413,6 +413,7 @@ export function TenantDetailPage() {
       </Link>
       <div className="adm-section">
         <PageHead
+          className="adm-head--tenant"
           lead={<Monogram name={t.name} size={48} src={t.iconUrl} />}
           title={
             <>

@@ -4333,3 +4333,98 @@ button.adm-mod:focus-visible {
     padding: 10px;
   }
 }
+
+/* ---------------------------------------------------------------- 0.346: cabeçalho no celular */
+.adm-action__text {
+  display: none;
+}
+@media (max-width: 640px) {
+  /* Tela do menu: o nome já está no topo da moldura (como no painel do restaurante). Aqui fica
+     a explicação na largura toda e as ações numa linha embaixo, dividindo o espaço. O título
+     continua para o leitor de tela. */
+  .adm-head--page {
+    display: grid;
+    gap: 12px;
+  }
+  .adm-head--page .adm-head__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .adm-head--page .adm-head__sub {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .adm-head--page .adm-head__actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .adm-head--page .adm-head__actions > :is(.adm-action, a, button):not(.adm-action--icon),
+  .adm-head--page .adm-head__actions > * > .adm-action:not(.adm-action--icon) {
+    flex: 1 1 0;
+    min-width: max-content;
+    min-height: 44px;
+  }
+  .adm-head--page .adm-head__actions > .adm-more > .adm-action--icon {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  /* Restaurante: Abrir sistema na largura toda e as outras ações em quadradinhos iguais
+     (ícone em cima, nome embaixo), sem quebrar linha torta. */
+  .adm-head--tenant {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
+  }
+  .adm-head--tenant .adm-head__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .adm-head--tenant .adm-head__actions > .adm-action--primary {
+    flex: 1 0 100%;
+    min-height: 46px;
+    font-size: 15px;
+  }
+  .adm-head--tenant .adm-head__actions > .adm-action:not(.adm-action--primary),
+  .adm-head--tenant .adm-head__actions > .adm-more {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .adm-head--tenant .adm-head__actions > .adm-action:not(.adm-action--primary),
+  .adm-head--tenant .adm-head__actions > .adm-more > .adm-action {
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    min-height: 68px;
+    padding: 8px 4px;
+    border-color: var(--a-line);
+    border-radius: var(--cm-radius-lg);
+    font-size: 12.5px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .adm-head--tenant .adm-head__actions svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  .adm-head--tenant .adm-head__actions > .adm-action--primary svg {
+    width: 18px;
+    height: 18px;
+  }
+  .adm-head--tenant .adm-action__text {
+    display: inline;
+  }
+  .adm-head--tenant .adm-action:active:not(:disabled) {
+    transform: scale(0.97);
+    transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+  }
+}

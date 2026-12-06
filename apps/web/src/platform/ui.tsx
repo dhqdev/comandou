@@ -264,17 +264,21 @@ export function PageHead({
   lead,
   actions,
   page,
+  className,
 }: {
   /** Sem título: só a linha de explicação e as ações (tela dentro de uma aba). */
   title?: ReactNode;
   sub?: ReactNode;
   lead?: ReactNode;
   actions?: ReactNode;
-  /** Tela do menu (cabeçalho mais enxuto no celular). */
+  /** Tela do menu: no celular o título fica só no topo da moldura (não repete aqui). */
   page?: boolean;
+  className?: string;
 }) {
   return (
-    <header className={`adm-head${page ? ' adm-head--page' : ''}`}>
+    <header
+      className={`adm-head${page ? ' adm-head--page' : ''}${className ? ` ${className}` : ''}`}
+    >
       {lead}
       <div className="adm-head__text">
         {title && <h1 className="adm-head__title">{title}</h1>}
@@ -331,6 +335,8 @@ export function MoreMenu({
         onClick={() => setOpen((v) => !v)}
       >
         <MoreHorizontal size={16} />
+        {/* Só aparece onde as ações viram quadradinhos (restaurante no celular). */}
+        <span className="adm-action__text">Mais</span>
       </button>
       {open && (
         <div className="adm-more__menu" role="menu">

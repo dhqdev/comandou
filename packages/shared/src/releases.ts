@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.345.1',
+    date: '2026-12-06',
+    title: 'Super Admin no celular: topo das telas e botões do restaurante',
+    summary:
+      'No celular, as telas do Super Admin não repetem mais o título (ele já está no topo): a explicação ocupa a largura toda e os botões ficam numa linha embaixo. Na tela do restaurante, Abrir sistema vem largo e as outras ações em quadradinhos iguais.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Super Admin no celular: o topo de cada tela (Chamados, Preço, Cobrança, Credenciais…) sem o título repetido nem o texto espremido ao lado dos botões; os botões dividem a largura com 44 px de altura.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Restaurante no celular: Abrir sistema na largura toda e Conversar, Limpar cache, Suspender e Mais em quadradinhos do mesmo tamanho, com o ícone em cima e o nome embaixo.',
+      },
+    ],
+  },
+  {
     version: '0.345.0',
     date: '2026-12-06',
     title: 'Elástico e puxar para recarregar em todo lugar',

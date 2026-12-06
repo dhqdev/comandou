@@ -822,6 +822,14 @@ campo.
 ## Super Admin › restaurante (0.267, enxugado na 0.342)
 
 Pedido do David, uma lista de 8 ajustes (0.267) e a limpeza da 0.342 ("não utilizo"):
+- **Celular (0.345.1, "títulos meio quebrados", "botões ruins"):** `PageHead page` (tela do menu)
+  até 640px esconde o título só da vista (o topo da moldura já mostra; continua para o leitor de
+  tela e o e2e), a explicação ocupa a largura toda e as ações vão numa linha embaixo, dividindo a
+  largura com 44 px. O detalhe do restaurante usa `PageHead className="adm-head--tenant"`: Abrir
+  sistema na largura toda e as outras ações (e o "…" do `MoreMenu`, que mostra "Mais" pelo
+  `.adm-action__text`) em quadradinhos iguais, ícone em cima e nome embaixo. Ação nova no topo do
+  restaurante entra como `.adm-action` (vira quadradinho sozinha); nada de botões soltos que
+  quebram em linhas tortas.
 - **Sem tela Status** (0.342): o painel abre em Restaurantes (`/` e endereço desconhecido
   redirecionam). `status-alerts.ts` e `SitesStatus.tsx` saíram; o `GET /platform/overview` da API
   ficou (os testes usam). Abas do restaurante: Visão geral, Assinatura, Cadastro, Contrato, Banco
