@@ -1568,3 +1568,15 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   lateral presa (`sticky`) com `grid-template-columns: minmax(0, 1fr)` (sem isso o cartão da conta
   alargava a coluna para ~420px e cobria as áreas), cargo e restaurante quebram linha em vez de
   cortar, áreas em 3 por linha com o bloco deitado (ícone ao lado do nome, 72px de altura).
+
+## Entrar no cardápio pelo tablet (0.338.5)
+
+- A aba de perfil sem conta (`AccountScreen` com `!me`, `.acct--guest`) põe o que se vê sem entrar
+  (grade `tiles` e os ajustes `settings`) dentro de `.acct__aside`. No celular ele é
+  `display: contents` (a ordem segue: formulário, quadrados de 3, Tema).
+- Fora do celular (`.sf:not([data-layout='phone'])`) a `.auth` vira `display: contents` e os
+  pedaços dela entram na grade da tela: `.auth__hero` na linha toda, `.auth__card` e
+  `.auth__perks`/`.auth__note` na coluna da esquerda, `.acct__aside` na da direita com o título
+  "Na loja" e a grade virando uma lista num cartão só (linhas de 68px, linha fina entre elas,
+  seta no fim). Pedaço novo dentro da `.auth` precisa de lugar nessa grade.
+- Com conta, o perfil é o `MeScreen` (não estes quadrados).

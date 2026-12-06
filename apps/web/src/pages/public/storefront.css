@@ -3291,7 +3291,7 @@ html.sf-root {
   flex: 1 0 auto;
   justify-content: center;
 }
-.acct > .auth ~ .acct-list {
+.acct--guest .acct__aside > .acct-list {
   width: 100%;
   max-width: 420px;
   justify-self: center;

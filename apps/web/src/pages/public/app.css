@@ -1195,7 +1195,7 @@ button.acct-tile {
   color: var(--cm-brand-600);
 }
 /* Sem a conta: os quadrados vêm logo depois do formulário de entrar. */
-.acct > .auth ~ .acct__grid {
+.acct--guest .acct__aside > .acct__grid {
   margin-top: 8px;
 }
 
@@ -2418,4 +2418,114 @@ button.acct-tile {
 .sf[data-layout='desktop'] .hm-top > :not(.hm-store, .hm-wa),
 .sf[data-layout='desktop'] .hm-top:not(:has(.hm-wa)) .hm-store {
   grid-column: 1 / -1;
+}
+
+/* ================================================================ entrar no tablet e no notebook
+ * (0.338.5, pedido do David: "melhore a disposição dos elementos na aba de perfil pra fazer o
+ * login"). O nome da tela fica em cima, o formulário à esquerda (com o que a conta dá embaixo) e,
+ * à direita, o que dá para ver sem entrar numa lista só (ícone, nome e detalhe, linha fina entre
+ * eles) com o tema. Antes eram quadrados enormes de 200px embaixo do formulário. No celular o
+ * invólucro `.acct__aside` não existe para o layout e nada muda. */
+.acct__aside {
+  display: contents;
+}
+.acct__aside-title {
+  display: none;
+}
+.sf:not([data-layout='phone']) .acct--guest {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  column-gap: 28px;
+  row-gap: 18px;
+  align-items: start;
+}
+.sf:not([data-layout='phone']) .acct--guest > .auth:not(.auth--wait) {
+  display: contents;
+}
+.sf:not([data-layout='phone']) .acct--guest > .auth--wait {
+  grid-column: 1;
+  grid-row: 2 / 5;
+}
+.sf:not([data-layout='phone']) .acct--guest .auth__hero {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.sf:not([data-layout='phone']) .acct--guest .auth__card {
+  grid-column: 1;
+  grid-row: 2;
+}
+.sf:not([data-layout='phone']) .acct--guest :is(.auth__perks, .auth__note) {
+  grid-column: 1;
+  grid-row: 3;
+  margin-top: 4px;
+}
+.sf:not([data-layout='phone']) .acct--guest > .sf-note {
+  grid-column: 1 / -1;
+  grid-row: 5;
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside {
+  grid-column: 2;
+  grid-row: 2 / 5;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside-title {
+  display: block;
+  margin: 0 4px;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  color: var(--cm-text-muted);
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside > :is(.acct__grid, .acct-list) {
+  max-width: none;
+  margin: 0;
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside > .acct__grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--acct-r);
+  background: var(--cm-surface);
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside .acct-tile {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 44px 10px 14px;
+  border: 0;
+  border-radius: 0;
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside .acct-tile + .acct-tile {
+  border-top: 1px solid var(--cm-border);
+}
+/* Seta no fim da linha (a linha toda é o link). */
+.sf:not([data-layout='phone']) .acct--guest .acct__aside .acct-tile::after {
+  content: '';
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border: solid var(--cm-text-subtle);
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside .acct-tile__icon {
+  width: 40px;
+  height: 40px;
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside .acct-tile__icon svg {
+  width: 21px;
+  height: 21px;
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside .acct-tile__text strong {
+  font-size: 16px;
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside .acct-tile:active {
+  transform: none;
 }

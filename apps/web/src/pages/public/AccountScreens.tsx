@@ -868,16 +868,173 @@ export function AccountScreen() {
   const referral = loyalty?.referral ?? null;
   const unit = (n: number) => (loyalty ? loyaltyUnit(loyalty, n) : 'pontos');
   const payLabel = PAYMENT_OPTIONS.find((o) => o.value === customer.paymentMethod)?.label;
-  // Ordem de entrada de cada parte.
+  // Ordem de entrada de cada parte: o topo antes da grade.
   let n = 0;
   const at = (i: number) => ({ '--i': i }) as CSSProperties;
-  return (
-    <div className="sf-wrap sf-page acct">
-      {!me ? (
-        <>
-          <AuthForms />
+  const inviteI = !me && invite && referral ? n++ : 0;
+  const heroI = me ? n++ : 0;
+  const liveI = me && live ? n++ : 0;
+  // A grade das telas e os ajustes; sem conta, ficam ao lado do formulário no tablet.
+  const tiles = (
+    <nav className="acct__grid" aria-label="Minha conta">
+      {me && loyalty && <LoyaltyTile l={loyalty} i={n++} />}
+      {me && (
+        <Tile
+          i={n++}
+          to="/pedir/conta/dados"
+          icon={<UserRound />}
+          label="Minha conta"
+          hint={me.email ?? 'Nome, e-mail e foto'}
+        />
+      )}
+      {/* Comunidade (0.301): o perfil público com os posts, seguidores e salvos. */}
+      {me && menu.community && (
+        <Tile
+          i={n++}
+          to="/pedir/perfil"
+          icon={<Camera />}
+          label="Seu perfil"
+          hint="Posts, seguidores e salvos"
+        />
+      )}
+      {/* Na mesa não há entrega: endereços ficam para o cardápio online. */}
+      {me && rules.delivery && (
+        <Tile
+          i={n++}
+          to="/pedir/conta/enderecos"
+          icon={<MapPin />}
+          label="Endereços"
+          hint={home ? `${home.street}, ${home.number}` : 'Nenhum ainda'}
+        />
+      )}
+      {rules.delivery && (
+        <Tile
+          i={n++}
+          to="/pedir/conta/pagamento"
+          icon={<CreditCard />}
+          label="Pagamento"
+          hint={payLabel ? `Preferida: ${payLabel}` : 'Formas de pagar'}
+        />
+      )}
+      {rules.loyalty && referral && (
+        <Tile
+          i={n++}
+          to="/pedir/conta/indique"
+          icon={<UserPlus />}
+          label="Indique um amigo"
+          hint={
+            referral.points > 0
+              ? `Ganhe ${referral.points.toLocaleString('pt-BR')} ${unit(referral.points)}`
+              : 'Convide quem ainda não pede'
+          }
+        />
+      )}
+      {rules.favorites && (
+        <Tile
+          i={n++}
+          to="/pedir/favoritos"
+          icon={<Heart />}
+          label="Favoritos"
+          hint={
+            favs.length ? `${favs.length} ${favs.length === 1 ? 'item' : 'itens'}` : 'Nenhum ainda'
+          }
+        />
+      )}
+      {/* Reservas da conta: as do cardápio e as que a loja anotou no cadastro. */}
+      {me && rules.reservations && (reserveCfg?.enabled || !!reservations?.length) && (
+        <Tile
+          i={n++}
+          to="/pedir/reservas"
+          icon={<CalendarDays />}
+          label="Reservas"
+          hint={
+            nextReservation
+              ? new Date(nextReservation.startsAt).toLocaleString('pt-BR', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  timeZone: nextReservation.timeZone,
+                })
+              : 'Nenhuma por vir'
+          }
+        />
+      )}
+      {chat.enabled && (
+        <Tile
+          i={n++}
+          to="/pedir/conversa"
+          icon={<MessageCircle />}
+          label="Conversa"
+          hint={
+            chat.unread
+              ? `${chat.unread} ${chat.unread === 1 ? 'resposta nova' : 'respostas novas'}`
+              : 'Fale com a loja'
+          }
+          count={chat.unread}
+        />
+      )}
+      <Tile
+        i={n++}
+        to="/pedir/conta/loja"
+        icon={<Store />}
+        label="A loja"
+        hint={scheduleText(menu.store.isOpen, menu.store.schedule)}
+      />
+      <Tile
+        i={n++}
+        to="/pedir/conta/ajuda"
+        icon={<LifeBuoy />}
+        label="Ajuda"
+        hint="Perguntas frequentes"
+      />
+      <Tile
+        i={n++}
+        to="/pedir/conta/sobre"
+        icon={<Info />}
+        label="Sobre"
+        hint={menu.restaurant.name}
+      />
+      {me && (
+        <Tile
+          i={n++}
+          icon={<LogOut />}
+          label="Sair"
+          hint="Sair desta conta"
+          tone="danger"
+          onClick={async () => {
+            await logout();
+            toast('Você saiu da conta');
+          }}
+        />
+      )}
+    </nav>
+  );
+  const settings = (themeRow || me) && (
+    <nav className="acct-list" aria-label="Ajustes" style={at(n++)}>
+      {themeRow && (
+        <Row
+          icon={dark ? <Moon /> : <Sun />}
+          label="Tema escuro"
+          switchOn={dark}
+          onClick={(e) => switchTheme(dark ? 'light' : 'dark', clickPoint(e, e.currentTarget))}
+        />
+      )}
+      {me && <Row to="/pedir/conta/senha" icon={<KeyRound />} label="Trocar senha" />}
+      {me && (
+        <Row to="/pedir/conta/privacidade" icon={<ShieldCheck />} label="Privacidade e dados" />
+      )}
+    </nav>
+  );
+  if (!me)
+    return (
+      <div className="sf-wrap sf-page acct acct--guest">
+        <AuthForms />
+        {/* Tablet e notebook (0.338.5): o formulário à esquerda e o que dá para ver sem entrar à
+            direita, numa lista. No celular este invólucro não existe para o layout. */}
+        <div className="acct__aside">
           {invite && referral && (
-            <p className="acct-invite" style={at(n++)}>
+            <p className="acct-invite" style={at(inviteI)}>
               <UserPlus size={18} aria-hidden />
               <span>
                 Você recebeu o convite <strong>{invite}</strong>. Crie a conta e use o código em
@@ -888,184 +1045,40 @@ export function AccountScreen() {
               </span>
             </p>
           )}
-        </>
-      ) : (
-        <>
-          <header className="acct__hero" style={at(n++)}>
-            <ProfilePhoto me={me} size={96} />
-            <h1>{me.name}</h1>
-            <p>{fmtPhone(me.phone)}</p>
-          </header>
-          {live && (
-            <Link
-              className="acct-live"
-              to={`/pedir/pedidos/${live.id}`}
-              data-step={live.step}
-              style={at(n++)}
-            >
-              <span className="acct-live__dot" aria-hidden />
-              <span className="acct-live__text">
-                <strong>Pedido #{live.number}</strong>
-                <small>{STEP_LABEL[live.step]}</small>
-              </span>
-              <PhotoStack photos={live.items.map((it) => it.imageUrl)} />
-              <ChevronRight className="acct-row__chev" aria-hidden />
-            </Link>
-          )}
-        </>
+          <h2 className="acct__aside-title">Na loja</h2>
+          {tiles}
+          {settings}
+        </div>
+        <p className="store-foot__brand sf-note">
+          <Mascot size={20} badge /> Pedidos online por <strong>Comandou</strong>
+        </p>
+      </div>
+    );
+  return (
+    <div className="sf-wrap sf-page acct">
+      <header className="acct__hero" style={at(heroI)}>
+        <ProfilePhoto me={me} size={96} />
+        <h1>{me.name}</h1>
+        <p>{fmtPhone(me.phone)}</p>
+      </header>
+      {live && (
+        <Link
+          className="acct-live"
+          to={`/pedir/pedidos/${live.id}`}
+          data-step={live.step}
+          style={at(liveI)}
+        >
+          <span className="acct-live__dot" aria-hidden />
+          <span className="acct-live__text">
+            <strong>Pedido #{live.number}</strong>
+            <small>{STEP_LABEL[live.step]}</small>
+          </span>
+          <PhotoStack photos={live.items.map((it) => it.imageUrl)} />
+          <ChevronRight className="acct-row__chev" aria-hidden />
+        </Link>
       )}
-      <nav className="acct__grid" aria-label="Minha conta">
-        {me && loyalty && <LoyaltyTile l={loyalty} i={n++} />}
-        {me && (
-          <Tile
-            i={n++}
-            to="/pedir/conta/dados"
-            icon={<UserRound />}
-            label="Minha conta"
-            hint={me.email ?? 'Nome, e-mail e foto'}
-          />
-        )}
-        {/* Comunidade (0.301): o perfil público com os posts, seguidores e salvos. */}
-        {me && menu.community && (
-          <Tile
-            i={n++}
-            to="/pedir/perfil"
-            icon={<Camera />}
-            label="Seu perfil"
-            hint="Posts, seguidores e salvos"
-          />
-        )}
-        {/* Na mesa não há entrega: endereços ficam para o cardápio online. */}
-        {me && rules.delivery && (
-          <Tile
-            i={n++}
-            to="/pedir/conta/enderecos"
-            icon={<MapPin />}
-            label="Endereços"
-            hint={home ? `${home.street}, ${home.number}` : 'Nenhum ainda'}
-          />
-        )}
-        {rules.delivery && (
-          <Tile
-            i={n++}
-            to="/pedir/conta/pagamento"
-            icon={<CreditCard />}
-            label="Pagamento"
-            hint={payLabel ? `Preferida: ${payLabel}` : 'Formas de pagar'}
-          />
-        )}
-        {rules.loyalty && referral && (
-          <Tile
-            i={n++}
-            to="/pedir/conta/indique"
-            icon={<UserPlus />}
-            label="Indique um amigo"
-            hint={
-              referral.points > 0
-                ? `Ganhe ${referral.points.toLocaleString('pt-BR')} ${unit(referral.points)}`
-                : 'Convide quem ainda não pede'
-            }
-          />
-        )}
-        {rules.favorites && (
-          <Tile
-            i={n++}
-            to="/pedir/favoritos"
-            icon={<Heart />}
-            label="Favoritos"
-            hint={
-              favs.length
-                ? `${favs.length} ${favs.length === 1 ? 'item' : 'itens'}`
-                : 'Nenhum ainda'
-            }
-          />
-        )}
-        {/* Reservas da conta: as do cardápio e as que a loja anotou no cadastro. */}
-        {me && rules.reservations && (reserveCfg?.enabled || !!reservations?.length) && (
-          <Tile
-            i={n++}
-            to="/pedir/reservas"
-            icon={<CalendarDays />}
-            label="Reservas"
-            hint={
-              nextReservation
-                ? new Date(nextReservation.startsAt).toLocaleString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    timeZone: nextReservation.timeZone,
-                  })
-                : 'Nenhuma por vir'
-            }
-          />
-        )}
-        {chat.enabled && (
-          <Tile
-            i={n++}
-            to="/pedir/conversa"
-            icon={<MessageCircle />}
-            label="Conversa"
-            hint={
-              chat.unread
-                ? `${chat.unread} ${chat.unread === 1 ? 'resposta nova' : 'respostas novas'}`
-                : 'Fale com a loja'
-            }
-            count={chat.unread}
-          />
-        )}
-        <Tile
-          i={n++}
-          to="/pedir/conta/loja"
-          icon={<Store />}
-          label="A loja"
-          hint={scheduleText(menu.store.isOpen, menu.store.schedule)}
-        />
-        <Tile
-          i={n++}
-          to="/pedir/conta/ajuda"
-          icon={<LifeBuoy />}
-          label="Ajuda"
-          hint="Perguntas frequentes"
-        />
-        <Tile
-          i={n++}
-          to="/pedir/conta/sobre"
-          icon={<Info />}
-          label="Sobre"
-          hint={menu.restaurant.name}
-        />
-        {me && (
-          <Tile
-            i={n++}
-            icon={<LogOut />}
-            label="Sair"
-            hint="Sair desta conta"
-            tone="danger"
-            onClick={async () => {
-              await logout();
-              toast('Você saiu da conta');
-            }}
-          />
-        )}
-      </nav>
-
-      {(themeRow || me) && (
-        <nav className="acct-list" aria-label="Ajustes" style={at(n++)}>
-          {themeRow && (
-            <Row
-              icon={dark ? <Moon /> : <Sun />}
-              label="Tema escuro"
-              switchOn={dark}
-              onClick={(e) => switchTheme(dark ? 'light' : 'dark', clickPoint(e, e.currentTarget))}
-            />
-          )}
-          {me && <Row to="/pedir/conta/senha" icon={<KeyRound />} label="Trocar senha" />}
-          {me && (
-            <Row to="/pedir/conta/privacidade" icon={<ShieldCheck />} label="Privacidade e dados" />
-          )}
-        </nav>
-      )}
+      {tiles}
+      {settings}
       <p className="store-foot__brand sf-note">
         <Mascot size={20} badge /> Pedidos online por <strong>Comandou</strong>
       </p>

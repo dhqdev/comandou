@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.338.5',
+    date: '2026-12-06',
+    title: 'Entrar na conta do cardápio arrumado no tablet',
+    summary:
+      'No tablet e no computador, a aba de perfil do cardápio sem conta ficou em duas colunas: o formulário de entrar à esquerda e, à direita, Pagamento, Favoritos, Conversa, A loja, Ajuda e Sobre numa lista com o tema embaixo. Saíram os quadrados enormes e vazios embaixo do formulário.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cardápio › Perfil sem conta, no tablet: logo e "Entre na sua conta" em cima, o formulário e o que a conta dá à esquerda, e "Na loja" à direita em linhas (ícone, nome, detalhe e seta). Cabe tudo na tela, em pé ou deitado. No celular nada muda.',
+      },
+    ],
+  },
+  {
     version: '0.338.4',
     date: '2026-12-06',
     title: 'Menu no tablet deitado em duas colunas',
