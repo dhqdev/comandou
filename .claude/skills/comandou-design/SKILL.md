@@ -1420,3 +1420,17 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   `null` entre as abas de baixo (troca na hora, como no app da equipe); o deslizar fica só para
   abrir/voltar uma tela, em 200ms, e `settle` espera no máximo 120ms. A lista de Pedidos (`.olist`)
   não tem entrada (os cartões pareciam crescer): só o afundar no toque.
+
+## Nova venda em 06/12 (0.332)
+
+- **Alça que segue o dedo** (`SaleSplitter`, substitui o "de fileira em fileira" da 0.326.1): no
+  arraste a divisão acompanha o dedo ponto a ponto, escrita direto na `.nsale__main` com
+  `style.setProperty` num `requestAnimationFrame` (sem `setState` a cada movimento, que redesenhava
+  a Nova venda inteira e ficava atrás do dedo no iPad), e só é gravada ao soltar, onde o dedo
+  soltou. Cruzar uma fileira de cartões dá o `haptic('select')`; as setas do teclado ainda andam
+  uma fileira (`snapShare`); dois cliques voltam a `SPLIT_DEFAULT`. Não volte a encaixar no soltar
+  nem ao abrir.
+- **Opções do item no tablet** (`.picker`, `ops.css`): a folha do celular vale até o fim do tablet
+  (mesma consulta do `TABLET_MQ`), e um bloco do tablet aumenta tudo: foto 88px, nome 28px,
+  linhas de 64px com texto `lg`, preço extra `md`, margens de 28px, pé com − n + de 60px, o total
+  com o que falta escolher à esquerda e Adicionar de até 420px à direita.

@@ -495,7 +495,8 @@
   display: flex;
   gap: 8px;
 }
-@media (max-width: 640px) {
+/* Celular e tablet (0.332: no tablet a escolha também é folha de ponta a ponta, pé fixo). */
+@media (max-width: 1099px), (max-width: 1400px) and (pointer: coarse) {
   .picker {
     place-items: end stretch;
     padding: 0;
@@ -682,6 +683,100 @@
 @keyframes picker-up {
   from {
     transform: translateY(104%);
+  }
+}
+/* Tablet (0.332, pedido do David: "quando abre as coisas dentro do item preciso que ocupe mais
+   espaço e fique maior"): a mesma folha do celular, de ponta a ponta, com tudo maior para o dedo
+   e o preço com o que falta escolher à esquerda do pé. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .picker__panel {
+    max-height: calc(var(--cm-vvh, 100dvh) - env(safe-area-inset-top) - 24px);
+    border-radius: 22px 22px 0 0;
+  }
+  .picker__head {
+    gap: 16px;
+    padding: 28px 16px 16px 28px;
+  }
+  .picker__grab {
+    width: 40px;
+    margin-left: -20px;
+  }
+  .picker__img {
+    width: 88px;
+    height: 88px;
+    border-radius: 16px;
+  }
+  .picker__titles h3 {
+    font-size: 28px;
+  }
+  .picker__titles span {
+    font-size: var(--cm-text-lg);
+  }
+  .picker__group,
+  .picker__note {
+    margin-inline: 28px;
+    margin-bottom: 22px;
+  }
+  .picker__group > legend {
+    font-size: var(--cm-text-lg);
+    padding: 4px 0 12px;
+  }
+  .picker__group .picker__name {
+    font-size: var(--cm-text-lg);
+  }
+  .picker__need {
+    padding: 4px 12px;
+    font-size: var(--cm-text-sm);
+  }
+  .picker__opt {
+    min-height: 64px;
+    padding: 10px 20px;
+    font-size: var(--cm-text-lg);
+  }
+  .picker__opt input {
+    width: 28px;
+    height: 28px;
+  }
+  .picker__opt .cm-hint,
+  .picker__out {
+    font-size: var(--cm-text-md);
+  }
+  .picker__note-btn {
+    min-height: 64px;
+    padding: 0 20px;
+    font-size: var(--cm-text-lg);
+  }
+  .picker__foot {
+    gap: 16px;
+    padding: 14px 28px calc(16px + env(safe-area-inset-bottom));
+  }
+  .picker__acts {
+    justify-content: flex-end;
+  }
+  .picker__go {
+    flex: 0 1 420px;
+    min-height: 60px;
+    font-size: var(--cm-text-lg);
+  }
+  .picker__qty {
+    height: 60px;
+  }
+  .picker__qty button {
+    width: 56px;
+  }
+  .picker__qty .cm-num {
+    min-width: 32px;
+    font-size: var(--cm-text-xl);
+  }
+  .picker__total {
+    display: grid;
+  }
+  .picker__total strong {
+    font-size: var(--cm-text-xl);
+  }
+  .picker__missing {
+    font-size: var(--cm-text-sm);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.332.0',
+    date: '2026-12-06',
+    title: 'Nova venda: divisão que segue o dedo e opções do item na tela toda do tablet',
+    summary:
+      'A alça entre os produtos e os Itens do pedido agora acompanha o dedo (ou o mouse) ponto a ponto e fica exatamente onde você soltou. No tablet, a escolha das opções do item (ponto da carne, adicionais, observação) abre de ponta a ponta, com tudo maior e o Adicionar preso no pé.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'PDV › Nova venda: arrastar a alça entre os produtos e os Itens do pedido segue o dedo sem pulos nem atraso e para onde você soltou (antes andava de fileira em fileira). Dois cliques voltam ao padrão.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet › Nova venda: a janela de opções do item ocupa a largura toda, com foto, nome, opções e preços maiores, linhas de 64px para o dedo e quantidade, total e Adicionar fixos no pé.',
+      },
+    ],
+  },
+  {
     version: '0.331.0',
     date: '2026-12-06',
     title:

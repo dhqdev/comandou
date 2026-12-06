@@ -90,8 +90,12 @@ export function snapShare(
 
 /**
  * A alça entre a grade e os itens: segurar e arrastar (mouse, dedo ou caneta), setas do teclado
- * ou dois cliques para voltar ao meio-termo. A parte de cada um sai da altura real das duas
- * fileiras no início do arraste, então segue o dedo mesmo com os mínimos da grade.
+ * ou dois cliques para voltar ao meio-termo. Arrastando, a divisão segue o dedo ponto a ponto
+ * (0.332, David: "não vai conforme eu seguro e solto, preciso que vá de acordo com o meu dedo"):
+ * antes ela pulava de fileira em fileira e cada passo redesenhava a Nova venda inteira pelo React,
+ * o que no iPad ficava para trás do dedo. Agora o arraste escreve as variáveis direto na
+ * `.nsale__main` (um quadro por vez) e só grava a divisão ao soltar. Cruzar uma fileira de
+ * cartões ainda dá o toque de vibração; as setas do teclado andam uma fileira.
  */
 export function SaleSplitter({
   share,
@@ -111,6 +115,9 @@ export function SaleSplitter({
     step: number;
     pad: number;
     rows: number;
+    share: number;
+    raf: number;
+    host: HTMLElement | null;
   } | null>(null);
   const [active, setActive] = useState(false);
   const el = useRef<HTMLDivElement>(null);
@@ -125,36 +132,21 @@ export function SaleSplitter({
     node.addEventListener('touchmove', stop, { passive: false });
     return () => node.removeEventListener('touchmove', stop);
   }, []);
-  /** Parte dos itens com fileiras inteiras para a grade de altura `wanted` (sem cartões: livre). */
+  /** Parte dos itens com fileiras inteiras para a grade de altura `wanted` (teclado). */
   const snapTo = (wanted: number, total: number) => {
     const m = gridRef.current && rowStep(gridRef.current);
     if (!m) return { share: 1 - wanted / total, rows: 0 };
     return snapShare(wanted, total, m.step, m.pad);
   };
-  // Ao abrir (e ao girar o iPad), a divisão guardada vira fileiras inteiras.
-  useEffect(() => {
-    let raf = 0;
-    const fit = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        if (drag.current) return;
-        const g = gridRef.current?.getBoundingClientRect().height ?? 0;
-        const i = itemsRef.current?.getBoundingClientRect().height ?? 0;
-        if (!g || !i || !gridRef.current || !rowStep(gridRef.current)) return;
-        const next = snapTo(g, g + i).share;
-        if (Math.abs(next - share) > 0.005) setShare(next);
-      });
-    };
-    fit();
-    const t = window.setTimeout(fit, 400);
-    window.addEventListener('resize', fit);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(t);
-      window.removeEventListener('resize', fit);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const end = () => {
+    const d = drag.current;
+    if (!d) return;
+    cancelAnimationFrame(d.raf);
+    drag.current = null;
+    setActive(false);
+    // Grava onde o dedo soltou; daqui em diante o React escreve as mesmas variáveis.
+    setShare(d.share);
+  };
   return (
     <div
       ref={el}
@@ -182,37 +174,36 @@ export function SaleSplitter({
           items: i,
           step: m?.step ?? 0,
           pad: m?.pad ?? 0,
-          rows: m ? Math.round((g - m.pad) / m.step) : 0,
+          rows: m ? Math.floor((g - m.pad) / m.step) : 0,
+          share,
+          raf: 0,
+          host: e.currentTarget.parentElement,
         };
         setActive(true);
       }}
       onPointerMove={(e) => {
         const d = drag.current;
         if (!d) return;
-        const wanted = d.grid + (e.clientY - d.y);
         const total = d.grid + d.items;
-        if (!d.step) return setShare(1 - wanted / total);
-        // De fileira em fileira: a grade cresce ou encolhe um cartão inteiro por vez.
-        const r = snapShare(wanted, total, d.step, d.pad);
-        if (r.rows !== d.rows) {
-          d.rows = r.rows;
-          haptic('select');
+        const next = clampShare(1 - (d.grid + (e.clientY - d.y)) / total);
+        d.share = next;
+        if (d.step) {
+          const rows = Math.floor(((1 - next) * total - d.pad) / d.step);
+          if (rows !== d.rows) {
+            d.rows = rows;
+            haptic('select');
+          }
         }
-        setShare(r.share);
+        cancelAnimationFrame(d.raf);
+        d.raf = requestAnimationFrame(() => {
+          const vars = splitVars(next) as Record<string, string>;
+          for (const k in vars) d.host?.style.setProperty(k, vars[k]!);
+        });
       }}
-      onPointerUp={() => {
-        drag.current = null;
-        setActive(false);
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-        setActive(false);
-      }}
-      onDoubleClick={() => {
-        const g = gridRef.current?.getBoundingClientRect().height ?? 0;
-        const i = itemsRef.current?.getBoundingClientRect().height ?? 0;
-        setShare(g && i ? snapTo((g + i) * (1 - SPLIT_DEFAULT), g + i).share : SPLIT_DEFAULT);
-      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
+      onDoubleClick={() => setShare(SPLIT_DEFAULT)}
       onKeyDown={(e) => {
         const g = gridRef.current?.getBoundingClientRect().height ?? 0;
         const i = itemsRef.current?.getBoundingClientRect().height ?? 0;
