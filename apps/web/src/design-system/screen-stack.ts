@@ -194,6 +194,10 @@ export function useScreenStack({
   useEffect(() => {
     const p = panel.current;
     if (!p || !enabled) return;
+    // Eventos de toque (não de ponteiro): com o ponteiro o painel precisava de
+    // `touch-action: pan-y`, senão o navegador cancelava o gesto de lado, e esse pan-y tirava o
+    // elástico das pontas no iPhone nas telas de dentro (06/12, Super Admin). Aqui o touchmove
+    // segura o gesto com preventDefault assim que ele vira de lado.
     let start: { x: number; y: number; t: number; id: number } | null = null;
     let dx = 0;
     let dragging = false;
@@ -203,41 +207,52 @@ export function useScreenStack({
       m.style.willChange = '';
       m.style.transition = '';
     };
-    const down = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse' || !live.current.isInner(window.location.pathname)) return;
+    const touchOf = (e: TouchEvent, id: number) => {
+      for (const t of e.changedTouches) if (t.identifier === id) return t;
+      return null;
+    };
+    const down = (e: TouchEvent) => {
+      start = null;
+      if (e.touches.length !== 1 || !live.current.isInner(window.location.pathname)) return;
+      const t = e.touches[0]!;
       const left = p.getBoundingClientRect().left;
-      if (e.clientX - left > EDGE) return;
-      start = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+      if (t.clientX - left > EDGE) return;
+      start = { x: t.clientX, y: t.clientY, t: performance.now(), id: t.identifier };
       dx = 0;
       dragging = false;
     };
-    const move = (e: PointerEvent) => {
-      if (!start || e.pointerId !== start.id) return;
-      const ddx = e.clientX - start.x;
-      const ddy = e.clientY - start.y;
+    const move = (e: TouchEvent) => {
+      if (!start) return;
+      const t = touchOf(e, start.id);
+      if (!t) return;
+      const ddx = t.clientX - start.x;
+      const ddy = t.clientY - start.y;
       if (!dragging) {
         if (Math.abs(ddy) > 12 && Math.abs(ddy) > Math.abs(ddx)) {
           start = null;
           return;
         }
+        // Indo de lado: o gesto é nosso (o navegador não rola nem cancela o toque).
+        if (ddx > 0 && ddx >= Math.abs(ddy) && e.cancelable) e.preventDefault();
         if (ddx < 10) return;
         dragging = true;
         const m = main();
         if (m) m.style.willChange = 'transform';
       }
+      if (e.cancelable) e.preventDefault();
       dx = Math.max(0, ddx);
       const m = main();
       if (m) m.style.transform = `translateX(${dx}px)`;
     };
-    const up = (e: PointerEvent) => {
-      if (!start || e.pointerId !== start.id) return;
+    const up = (e: TouchEvent) => {
+      if (!start || !touchOf(e, start.id)) return;
       const s = start;
       start = null;
       if (!dragging) return;
       const m = main();
       const w = p.clientWidth;
       const speed = dx / Math.max(1, performance.now() - s.t);
-      const go = dx > w / 3 || speed > 0.6;
+      const go = e.type === 'touchend' && (dx > w / 3 || speed > 0.6);
       if (!m) return;
       if (calm()) {
         reset(m);
@@ -256,15 +271,15 @@ export function useScreenStack({
         go ? 150 : STACK_BACK_MS,
       );
     };
-    p.addEventListener('pointerdown', down, { passive: true });
-    window.addEventListener('pointermove', move, { passive: true });
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    p.addEventListener('touchstart', down, { passive: true });
+    p.addEventListener('touchmove', move, { passive: false });
+    p.addEventListener('touchend', up, { passive: true });
+    p.addEventListener('touchcancel', up, { passive: true });
     return () => {
-      p.removeEventListener('pointerdown', down);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
+      p.removeEventListener('touchstart', down);
+      p.removeEventListener('touchmove', move);
+      p.removeEventListener('touchend', up);
+      p.removeEventListener('touchcancel', up);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);

@@ -1,9 +1,10 @@
 /**
- * Puxar para recarregar (app instalado na tela inicial).
+ * Puxar para recarregar e elástico das pontas.
  *
- * O app instalado (e o navegador em tela cheia) não tem a barra nem o "puxar para atualizar" do
- * navegador, e base.css desliga o elástico da página para a moldura não sair do lugar (no
- * navegador comum do celular o elástico é o nativo, ligado por base.css e app-frame.css). Aqui:
+ * Vale no app instalado, no navegador em tela cheia e, no celular e no tablet, em toda tela com a
+ * moldura (`cm-framed`), também no navegador comum: base.css e app-frame.css desligam o elástico
+ * nativo ali para a moldura não sair do lugar. O cardápio no navegador comum fica com o nativo
+ * (elástico e recarregar do próprio navegador, storefront.css). Aqui:
  * - no topo da tela, puxar para baixo e segurar mostra uma bolinha que vai enchendo; passou do
  *   ponto, ela fica cheia e, ao soltar, a página recarrega. Soltar antes desiste;
  * - no fim da tela, puxar para cima estica o conteúdo um pouco (com resistência) e ele volta
@@ -161,8 +162,16 @@ export function installPullToRefresh(opts: Options = {}): () => void {
   const standalone =
     window.matchMedia?.('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  // No navegador comum, só em tela cheia (F11 ou o botão da Cozinha): aí também some a barra dele.
-  const enabled = () => opts.force || standalone || !!document.fullscreenElement;
+  const touch = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false;
+  // No navegador comum: em tela cheia (F11 ou o botão da Cozinha) e, no celular e no tablet, em
+  // toda tela com a moldura (painel do restaurante, Super Admin, garçom...), igual ao app
+  // instalado (06/12, David: "isso tem que ser padrão"). O cardápio no navegador fica com o
+  // elástico e o recarregar do próprio navegador (storefront.css).
+  const enabled = () =>
+    opts.force ||
+    standalone ||
+    !!document.fullscreenElement ||
+    (touch && document.documentElement.classList.contains('cm-framed'));
   const reload = () => window.location.reload();
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 

@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.345.0',
+    date: '2026-12-06',
+    title: 'Elástico e puxar para recarregar em todo lugar',
+    summary:
+      'No celular e no tablet, o Super Admin e o painel do restaurante passam das pontas e voltam (o efeito de mola) em todas as telas, e puxar até o topo e soltar recarrega a tela, também no navegador, não só no app instalado.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Super Admin no iPhone: as telas abertas pelo Mais (Preço, Cobrança, Credenciais, Tokens…) voltaram a ter o efeito de mola nas pontas da rolagem.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Puxar para recarregar virou padrão: no celular e no tablet, puxar até o topo e soltar recarrega a tela no Super Admin e no painel do restaurante, também abertos no navegador.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Puxar da borda esquerda para voltar continua nas telas de dentro, agora sem atrapalhar a rolagem.',
+      },
+    ],
+  },
+  {
     version: '0.344.1',
     date: '2026-12-06',
     title: 'Fiscal volta a abrir',

@@ -1166,16 +1166,21 @@ aparece: abas do chat (`.tc-tabs`, em `chat.css`), `.cm-tabbar`, `.wt-tabs`, `.d
 `CHAT` de `viewport.ts`: ao tocar no campo, ela já encolhe para o tamanho previsto do teclado (o
 último medido no aparelho, guardado em `cm-kb-h`), e o iPhone não empurra a tela para cima.
 
-## Rolagem elástica no celular (0.228.5)
+## Rolagem elástica e puxar para recarregar no celular (0.228.5, padrão desde a 0.345)
 
-No navegador do celular, toda tela passa um pouco das pontas e volta, com o elástico do próprio
-navegador (sem script, pedido do dono: "deixe o site leve"). Regras em `design-system/base.css`
-(página, `overscroll-behavior-y: contain`, só toque e fora do app instalado) e no fim de
-`app-frame.css` (o painel da moldura estica; a página fica parada pela classe `cm-framed` que o
-`AppFrame` põe no `<html>`, senão o topo e as abas iriam junto). No app instalado e em tela cheia
-quem faz o elástico e o puxar para atualizar é o `pull-refresh.ts` (o nativo brigaria com a
-bolinha do topo). Caixa nova que rola por dentro: `overscroll-behavior: contain` (estica e não
-leva a página), nunca `none`, a não ser que a tela precise ficar parada (conversa aberta).
+**Telas com a moldura** (`AppFrame`: painel do restaurante, Super Admin; a classe `cm-framed` no
+`<html>`): no celular e no tablet (`(hover: none) and (pointer: coarse)`) quem faz o elástico das
+pontas e o **puxar no topo e soltar para recarregar** é sempre o `pull-refresh.ts`, no app
+instalado **e no navegador** (pedido do David, 06/12: "isso tem que ser padrão"). O painel tem
+`overscroll-behavior-y: none` no celular (`app-frame.css`), para o nativo não brigar com a
+bolinha. **Cardápio do cliente no navegador** (`sf-root`): fica com o elástico e o recarregar do
+próprio navegador (`storefront.css`, `auto`); no app instalado, o `pull-refresh.ts`. Outras páginas
+sem moldura no navegador: `contain` de `base.css` (estica, sem recarregar).
+**Nunca `touch-action: pan-y` (nem outro valor) no painel ou em quem rola a tela:** no iPhone ele
+tirava o elástico das telas de dentro (Super Admin, 0.345). O "puxar da borda esquerda para
+voltar" (`screen-stack.ts`) usa eventos de toque com `preventDefault` quando o gesto vira de lado,
+não eventos de ponteiro. Caixa nova que rola por dentro: `overscroll-behavior: contain` (estica e
+não leva a página), nunca `none`, a não ser que a tela precise ficar parada (conversa aberta).
 Tela que trava a página: regra com `html.<classe>` já ganha da de base.css (ela vai em `:where`).
 
 ## Conversa com o assistente de IA (0.273)

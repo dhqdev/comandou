@@ -45,6 +45,38 @@ describe('puxar para recarregar', () => {
     expect(onRefresh).not.toHaveBeenCalled();
   });
 
+  it('celular no navegador, tela com a moldura (Super Admin, painel): recarrega', () => {
+    vi.useFakeTimers();
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('pointer: coarse'),
+      media: q,
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const onRefresh = vi.fn();
+      off = installPullToRefresh({ onRefresh });
+      const { child } = scroller(0);
+      // Sem a moldura (cardápio no navegador): fica com o do navegador.
+      touch('touchstart', child, 100);
+      touch('touchmove', child, 500);
+      touch('touchend', child, 500);
+      vi.advanceTimersByTime(200);
+      expect(onRefresh).not.toHaveBeenCalled();
+      document.documentElement.classList.add('cm-framed');
+      touch('touchstart', child, 100);
+      touch('touchmove', child, 120);
+      touch('touchmove', child, 500);
+      touch('touchend', child, 500);
+      vi.advanceTimersByTime(200);
+      expect(onRefresh).toHaveBeenCalledOnce();
+    } finally {
+      window.matchMedia = mm;
+      document.documentElement.classList.remove('cm-framed');
+    }
+  });
+
   it('puxou no topo e soltou depois do ponto: recarrega', () => {
     vi.useFakeTimers();
     const onRefresh = vi.fn();

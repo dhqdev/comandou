@@ -1759,8 +1759,8 @@
     border-radius: 0;
     border-left: 0;
     border-top: 0;
-    /* App instalado: o elástico e o puxar para atualizar são do pull-refresh.ts (o nativo
-       brigaria com a bolinha do topo). No navegador, o painel estica sozinho (abaixo). */
+    /* O elástico das pontas e o puxar para atualizar são do pull-refresh.ts, no app instalado e
+       no navegador (06/12, "isso tem que ser padrão"): o nativo brigaria com a bolinha do topo. */
     overscroll-behavior-y: none;
   }
   .cm-frame__content {
@@ -1882,10 +1882,8 @@
     transition-duration: var(--cm-spring-snappy-dur);
     transition-timing-function: var(--cm-spring-snappy);
   }
-  /* Tela de dentro: o dedo que puxa da borda esquerda é do "voltar", não da rolagem de lado. */
-  .cm-frame[data-inner] > .cm-frame__panel {
-    touch-action: pan-y;
-  }
+  /* Tela de dentro: puxar da borda esquerda volta (screen-stack.ts, por eventos de toque). Nada
+     de touch-action: pan-y no painel: ele tirava o elástico das pontas no iPhone (06/12). */
 
   .cm-sheet {
     width: 100vw;
@@ -1987,17 +1985,6 @@
   margin: 2px 0 0;
   color: var(--cm-text-muted);
   font-size: var(--cm-text-sm);
-}
-
-/* Celular no navegador: o painel passa um pouco das pontas e volta (o elástico do próprio
-   navegador, sem script). `contain` não deixa o gesto escapar para a página, e a moldura
-   (topo e abas) fica no lugar. Tela cheia e app instalado seguem com o pull-refresh.ts. */
-@media (max-width: 640px) {
-  @media not all and (display-mode: standalone) {
-    html:not(:fullscreen) .cm-frame__panel {
-      overscroll-behavior-y: contain;
-    }
-  }
 }
 
 /* ---------------------------------------------------------------- tela Menu (redesenho de 30/11)
