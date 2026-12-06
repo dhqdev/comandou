@@ -3033,11 +3033,6 @@ html.sf-root {
   display: grid;
   gap: 10px;
 }
-.olist li {
-  /* Só movimento, sem começar invisível: no iPhone, cartão "aparecendo" durante o toque faz o
-     Safari tratar o primeiro toque como passar o mouse, e o pedido só abria no segundo (0.313.3). */
-  animation: sf-order-in 0.2s calc(min(var(--i, 0), 6) * 25ms) var(--sf-ease) both;
-}
 .ocard {
   display: grid;
   gap: 6px;
@@ -4467,17 +4462,10 @@ html.sf-root {
   }
 }
 
-/* Lista de pedidos com mais movimento (03/12): os cartões sobem com mola um depois do outro, as
-   fotos entram deslizando e o selo dos pedidos em andamento tem a bolinha acesa. */
+/* Lista de pedidos parada ao abrir (0.331, David: "parece que os cartões de cada pedido estão
+   crescendo, retire isso"): sem entrada dos cartões nem das fotos; só o toque afunda o cartão e o
+   selo dos pedidos em andamento tem a bolinha acesa. */
 @media (prefers-reduced-motion: no-preference) {
-  .olist li {
-    animation: sf-order-in 380ms calc(min(var(--i, 0), 6) * 45ms)
-      var(--cm-spring, cubic-bezier(0.32, 0.72, 0, 1)) both;
-  }
-  .ocard__photos .ph {
-    animation: sf-order-ph 340ms var(--cm-spring, ease) both;
-    animation-delay: calc(100ms + min(var(--i, 0), 6) * 45ms);
-  }
   .ocard {
     transition:
       transform var(--cm-spring-snappy-dur, 200ms) var(--cm-spring-snappy, ease),
@@ -4485,16 +4473,6 @@ html.sf-root {
   }
   .ocard:active {
     transform: scale(0.97);
-  }
-}
-@keyframes sf-order-in {
-  from {
-    transform: translateY(14px) scale(0.98);
-  }
-}
-@keyframes sf-order-ph {
-  from {
-    transform: translateX(-10px) scale(0.85);
   }
 }
 .ocard {

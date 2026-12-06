@@ -1375,9 +1375,8 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
   colunas (atendimento à direita; cliente, observações e resumo à esquerda) e Total | Enviar lado
   a lado. Enviar sem mesa/endereço/fiado na página 1 leva à página 2. Não ponha o Continuar
   embaixo dos itens: no iPad deitado ele comia a lista.
-- **Pedidos no tablet** = a lista do notebook (`OrdersList`, linhas de 64px no toque); "Por etapa"
-  abre o `OrdersNow` (`?etapa=`, o mesmo link da tela Hoje) e o relógio dele volta para a lista.
-  O celular segue no `OrdersNow`.
+- **Pedidos no tablet** = a lista do notebook (`OrdersList`, linhas de 64px no toque). O "Por etapa"
+  saiu na 0.331 (veja abaixo); o celular segue no `OrdersNow`.
 - **Tela inteira no tablet:** conversa do WhatsApp (`.wab[data-stack]`, a mesma regra do celular,
   posta pelo `WaInbox` com `max-width: 760px` ou `TABLET_MQ`), Chat da equipe e Assistente de IA
   (`.tc-panel` com `inset: 0` de 721px até o fim do tablet; o ampliar some) e, no iPad em pé
@@ -1389,3 +1388,35 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
   celular/tablet) abre o `OrderDetailModal` por cima, carregado sob demanda. Nunca link para
   `/pedidos?pedido=` (não existe; o de Pedidos é `?abrir=`).
 
+
+## Tablet em 06/12 (0.331, pedido do David com prints do iPad)
+
+"Tablet" é qualquer tablet, em pé ou deitado: a regra é a do `TABLET_MQ` (`(min-width: 641px) and
+(max-width: 1099px), (min-width: 641px) and (max-width: 1400px) and (pointer: coarse)`), nunca
+uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
+
+- **Janela no tablet = folha de ponta a ponta** (`components.css`, bloco antes de `cm-sheet-up`):
+  todo `dialog.cm-modal` (o seletor dobrado `.cm-modal.cm-modal` vence larguras de tela, como
+  `.tabm-modal.cm-modal--lg`) sobe de baixo com `width: 100vw`, cantos de 22px só em cima, alça,
+  cabeçalho e corpo com 28px dos lados e **rodapé fixo** com Salvar/Confirmar/Cancelar de 52px
+  (primário com `min-width: min(300px, 40%)`, ghost com borda). Formulário solto no corpo vai a 2
+  colunas (3 a partir de 1000px no toque). A `.cm-sheet` do app-frame segue o mesmo desenho e a
+  `SidePanel` (pedido, ficha do cliente) ocupa `100vw` em todo o tablet (não só em pé).
+  Não dê largura própria a janela no tablet: ela é sempre a folha.
+- **Pedidos no tablet:** só a lista (`OrdersList`) com filtros; "Por etapa" saiu (substitui a nota
+  da 0.330). O celular segue no `OrdersNow` e `?etapa=` só vale nele.
+- **Conversa do cliente (Chat › Clientes, `.sinbox`):** no tablet mostra a lista OU a conversa
+  (`minmax(0,1fr)`, voltar visível), também dentro do `.tc-panel` (`chat.css`; era o que deixava
+  a coluna de 320px). Topo com nome `md`, contatos sem quebrar (`nowrap`) e botões de 44px.
+- **Busca no tablet** abre em tela cheia como no celular (`global-search.css`, mesma consulta de
+  celular+tablet), barra de 72px, campo de 20px e resultados de 64px.
+- **Acompanhamento do pedido (`/pedido/:token`)** de 700 a 879px de contêiner: uma coluna larga
+  (`max-width: none`, 32px dos lados); as duas colunas continuam a partir de 880px. Duas colunas
+  em 700px espremiam o iPad em pé.
+- **PIN no tablet** (`login.css`, com `min-height: 600px`): logo 96px, bolinhas 22px, teclas
+  `--pin-key: clamp(80px, 11vmin, 104px)` com letra de 34px (substitui as teclas de 60px).
+  `.wt-dock` a partir de 1024px tem 96px à direita para a bolinha do chat.
+- **Cardápio do cliente no celular (0.331, "demorando muito pra ir"):** `storeMotionFor` devolve
+  `null` entre as abas de baixo (troca na hora, como no app da equipe); o deslizar fica só para
+  abrir/voltar uma tela, em 200ms, e `settle` espera no máximo 120ms. A lista de Pedidos (`.olist`)
+  não tem entrada (os cartões pareciam crescer): só o afundar no toque.

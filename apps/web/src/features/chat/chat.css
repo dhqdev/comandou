@@ -2708,9 +2708,11 @@
     transform: translateY(-6px) scale(0.99);
   }
 }
-@media (max-width: 760px) {
+/* Celular e tablet (0.331): Clientes mostra a lista ou a conversa, cada uma na largura toda
+   (support-inbox.css); ao lado da lista, o topo do cliente quebrava espremido. */
+@media (max-width: 1099px), (max-width: 1400px) and (pointer: coarse) {
   .tc-panel .sinbox {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

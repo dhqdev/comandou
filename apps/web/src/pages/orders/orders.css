@@ -194,26 +194,9 @@
 }
 
 /* Tablet (05/12, pedido do David): a lista do notebook, um pedido atrás do outro, com linhas do
-   tamanho do dedo. "Por etapa" leva às etapas (Análise, Produção, Prontos, Saiu). */
-.ord-stages-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-sm);
-  background: var(--cm-surface);
-  color: var(--cm-text);
-  font: inherit;
-  font-size: var(--cm-text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
+   tamanho do dedo (sem a visão por etapa desde a 0.331). */
 @media (min-width: 641px) and (max-width: 1099px),
   (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
-  .ord-stages-btn,
   .ord-icon-btn {
     height: 44px;
     min-width: 44px;

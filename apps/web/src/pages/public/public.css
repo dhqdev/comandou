@@ -673,7 +673,23 @@
   font-size: var(--cm-text-md);
 }
 
-/* ---- notebook: duas colunas */
+/* ---- tablet em pé (0.331, pedido do David: o pedido ficava numa coluna de 620px no meio da tela):
+   uma coluna na largura toda, com letra e folga de tablet. */
+@container track (min-width: 700px) and (max-width: 879px) {
+  .track {
+    max-width: none;
+    padding: 24px 32px 32px;
+    gap: 18px;
+  }
+  .track__top .ph {
+    width: 48px;
+  }
+  .track__top strong {
+    font-size: var(--cm-text-lg);
+  }
+}
+
+/* ---- notebook e tablet deitado: duas colunas */
 @container track (min-width: 880px) {
   .track {
     max-width: 1120px;

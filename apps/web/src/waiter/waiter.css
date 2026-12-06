@@ -470,7 +470,8 @@
   .wt[data-focused] .wt-dock {
     left: var(--wt-side-w);
     bottom: 0;
-    padding: 14px 28px calc(14px + var(--cm-sab));
+    /* À direita, espaço para a bolinha do chat (no iPad deitado ela cobria o último botão). */
+    padding: 14px 96px calc(14px + var(--cm-sab)) 28px;
   }
   .wt-dock > .cm-btn--block {
     max-width: 420px;
@@ -2240,8 +2241,9 @@ button.wt-admin__who {
   margin: 0;
 }
 @media (min-width: 720px) {
+  /* Os quadros dividem a linha toda, sejam 3 ou 4 (no tablet sobrava um buraco no fim). */
   .wt-profile__stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   }
 }
 .wt-profile__stats div {

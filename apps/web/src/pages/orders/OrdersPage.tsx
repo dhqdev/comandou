@@ -6,25 +6,10 @@ import {
   type OrderStatus,
   qtyLabel,
 } from '@comandou/shared';
-import {
-  ChevronDown,
-  ChevronUp,
-  ChevronsUpDown,
-  ClipboardList,
-  Columns3,
-  RotateCw,
-} from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronsUpDown, ClipboardList, RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import {
-  Alert,
-  Badge,
-  EmptyState,
-  PHONE_MQ,
-  Skeleton,
-  TABLET_MQ,
-  useMedia,
-} from '../../design-system';
+import { Alert, Badge, EmptyState, PHONE_MQ, Skeleton, useMedia } from '../../design-system';
 import { OrdersNow } from '../orders-now/OrdersNow';
 import {
   CHANNEL_LABELS,
@@ -187,21 +172,18 @@ const searchText = (o: Order) =>
 /**
  * Pedidos. No celular (redesenho de 30/11) abre nos pedidos de agora, uma etapa por vez
  * (OrdersNow); a lista completa do dia, com filtros, fica no botão do topo (?todos=1).
- * No tablet (05/12, pedido do David) vale a lista do notebook, um pedido atrás do outro; as
- * etapas ficam no botão da barra (?etapa=, o mesmo endereço que a tela Hoje usa).
+ * No tablet vale a lista do notebook, um pedido atrás do outro, com os filtros (05/12; desde a
+ * 0.331 sem a visão por etapa, pedido do David).
  */
 export function OrdersPage() {
   const phone = useMedia(PHONE_MQ);
-  const tablet = useMedia(TABLET_MQ);
   const [params, setParams] = useSearchParams();
   if (phone && !params.get('todos'))
     return <OrdersNow onHistory={() => setParams({ todos: '1' })} />;
-  if (tablet && params.get('etapa'))
-    return <OrdersNow onHistory={() => setParams({}, { replace: true })} />;
-  return <OrdersList onStages={tablet ? () => setParams({ etapa: 'analise' }) : undefined} />;
+  return <OrdersList />;
 }
 
-function OrdersList({ onStages }: { onStages?(): void }) {
+function OrdersList() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -295,12 +277,6 @@ function OrdersList({ onStages }: { onStages?(): void }) {
           searchHint="nº, cliente, telefone, mesa ou item"
           actions={
             <>
-              {onStages && (
-                <button type="button" className="ord-stages-btn" onClick={onStages}>
-                  <Columns3 size={16} aria-hidden />
-                  Por etapa
-                </button>
-              )}
               <button
                 type="button"
                 className="ord-icon-btn"

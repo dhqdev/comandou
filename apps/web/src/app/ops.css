@@ -2197,6 +2197,18 @@ button.od-fact__link {
   padding: 0;
   font-variant-numeric: tabular-nums;
 }
+/* Tablet (0.331): na folha de ponta a ponta, botões do tamanho do dedo. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .split-picker {
+    grid-template-columns: repeat(7, minmax(0, 84px));
+    gap: 10px;
+  }
+  .split-picker > .chip {
+    min-height: 52px;
+    font-size: 17px;
+  }
+}
 /* Conta dividida: uma linha por pessoa; a da vez fica marcada e as pagas mostram a forma. */
 .pay-parts {
   display: grid;

@@ -214,7 +214,7 @@ const trim = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p);
  * Tela nova ainda baixando (esqueleto na tela): espera um pouco por ela, para a foto da tela
  * nova já sair pronta. Com timers (o Safari pode parar os quadros durante a transição).
  */
-function settle(path: string, maxMs = 280) {
+function settle(path: string, maxMs = 120) {
   return new Promise<void>((resolve) => {
     const start = Date.now();
     const ready = () => {
@@ -246,7 +246,7 @@ function settle(path: string, maxMs = 280) {
 
 /**
  * Para que lado a troca desliza (null: sem animação). Abrir uma tela: `push`; voltar: `back`;
- * entre as abas, pela ordem delas. Fora do cardápio e no Assistir (tem a própria): null.
+ * entre as abas de baixo, na hora (0.331). Fora do cardápio e no Assistir (tem a própria): null.
  */
 export function storeMotionFor(
   change: {
@@ -268,7 +268,9 @@ export function storeMotionFor(
   const order = tabs.map(trim);
   const a = order.indexOf(from);
   const b = order.indexOf(to);
-  if (a >= 0 && b >= 0) return b > a ? 'push' : 'back';
+  // Entre as abas de baixo a troca é na hora (0.331, David: "está demorando muito pra ir, deixe
+  // mais rápido e clicável"): como no app da equipe, o toque na aba não espera animação nenhuma.
+  if (a >= 0 && b >= 0) return null;
   return change.action === 'POP' ? 'back' : 'push';
 }
 

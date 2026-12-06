@@ -43,12 +43,12 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(*) {
-    animation-duration: 280ms;
+    animation-duration: 200ms;
     animation-timing-function: var(--cm-spring-smooth);
   }
   :root[data-cy-motion]::view-transition-old(root),
   :root[data-cy-motion]::view-transition-new(root) {
-    animation-duration: 280ms;
+    animation-duration: 200ms;
     animation-timing-function: var(--cm-spring-smooth);
     animation-fill-mode: both;
     mix-blend-mode: normal;

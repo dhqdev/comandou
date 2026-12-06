@@ -416,6 +416,60 @@
     animation: none;
   }
 }
+/* Tablet (0.331, pedido do David: "no login do garçom, botões maiores e tudo mais"): o PIN cresce
+   com a tela (teclas de 80 a 104px, conforme o lado menor do aparelho), logo e nome maiores e o
+   "Entrar com e-mail" do tamanho do dedo. Vale para todo login por PIN (garçom, cozinha, caixa,
+   entregador). Substitui as teclas de 60px da 0.285. */
+@media (min-width: 641px) and (max-width: 1099px) and (min-height: 600px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) and (min-height: 600px) {
+  .login__store-logo {
+    width: 96px;
+    height: 96px;
+  }
+  .login__store-name {
+    font-size: 28px;
+  }
+  .login__sub {
+    font-size: var(--cm-text-md);
+  }
+  .pinpad {
+    margin-top: var(--cm-space-6);
+    gap: var(--cm-space-3);
+  }
+  .pinpad__dots {
+    gap: 24px;
+    height: 26px;
+  }
+  .pinpad__dot {
+    width: 22px;
+    height: 22px;
+  }
+  .pinpad__error {
+    font-size: var(--cm-text-md);
+  }
+  .pinpad__keys {
+    --pin-key: clamp(80px, 11vmin, 104px);
+    grid-template-columns: repeat(3, var(--pin-key));
+    gap: clamp(14px, 2vmin, 20px) clamp(24px, 3.6vmin, 36px);
+  }
+  .pinpad__key {
+    width: var(--pin-key);
+    height: var(--pin-key);
+    font-size: 34px;
+  }
+  .pinpad__key--forgot {
+    font-size: var(--cm-text-lg) !important;
+  }
+  .pinpad__key--del svg {
+    width: 30px;
+    height: 30px;
+  }
+  .login__link {
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: var(--cm-text-md);
+  }
+}
 
 /* Esqueci minha senha (ForgotPassword.tsx): passos, título, código em 6 caixas e força da senha. */
 .forgot__link {

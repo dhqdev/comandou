@@ -126,14 +126,17 @@ html.cm-kb-open .side-panel__foot:has(.od-foot) {
   display: none;
 }
 
-/* iPad em pé (05/12, pedido do David: "abrir uma tela inteira ao invés de só uma aba"): o painel
-   ocupa a largura toda, sem a faixa escurecida do lado; Fechar fica do tamanho do dedo. Deitado
-   continua ao lado, com a tela de trás à vista. */
-@media (min-width: 641px) and (max-width: 1000px) {
+/* Tablet (05/12 em pé; desde a 0.331 também deitado, pedido do David: "todas as telas do tablet
+   num padrão"): o painel ocupa a largura toda, sem a faixa escurecida do lado; Fechar fica do
+   tamanho do dedo. */
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
   .side-panel,
   .side-panel--lg,
   .side-panel--xl {
-    width: 100vw;
+    /* !important: as larguras próprias do pedido e da ficha do cliente (ops.css, customers.css)
+       valem para o notebook e têm seletores mais fortes. */
+    width: 100vw !important;
     border-left: 0;
     box-shadow: none;
   }

@@ -20,6 +20,48 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.331.0',
+    date: '2026-12-06',
+    title:
+      'Tablet: janelas de ponta a ponta com os botões fixos, garçom maior e cardápio mais rápido',
+    summary:
+      'Em qualquer tablet, deitado ou em pé, toda janela agora sobe de baixo e ocupa a largura inteira, com Salvar, Confirmar e Cancelar sempre presos no pé. Pedidos ficou só na lista com filtros, a conversa com o cliente não quebra mais o topo e a busca abre na tela inteira junto com o teclado. O garçom ganhou teclado do PIN e botões maiores, e no celular o cardápio troca de aba na hora.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Tablet: todas as janelas (Novo insumo, cadastros, confirmações, "Pediu a conta" do garçom) sobem de baixo na largura toda, com os campos em 2 ou 3 colunas e Salvar/Confirmar/Cancelar fixos no pé, maiores para o dedo. As gavetas do lado (pedido, ficha do cliente) também ocupam a tela inteira em qualquer tablet.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet › Pedidos: saiu a visão "Por etapa"; os pedidos ficam só na lista com os filtros.',
+      },
+      {
+        tag: 'correção',
+        text: 'Tablet › Chat › Clientes: a conversa abre na tela inteira (com o voltar para a lista) e o topo com nome, telefone e botões do cliente não quebra mais.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet: tocar em Pesquisar abre a busca na tela inteira, junto com o teclado, com campo e resultados maiores.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cardápio no tablet: a janela de comentários do item ocupa a largura toda, e o acompanhamento do pedido aberto preenche a tela do iPad em pé.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Garçom no tablet: logo, teclado do PIN e botões bem maiores, que se ajustam ao tamanho de cada tablet; a barra de baixo deixa espaço para a bolinha do chat e os números do perfil se acomodam na largura.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cardápio no celular: trocar de aba no menu de baixo é na hora (sem deslizar a tela) e abrir ou voltar de uma tela ficou mais rápido e aceita o toque logo.',
+      },
+      {
+        tag: 'correção',
+        text: 'Cardápio › Pedidos: os cartões dos pedidos não "crescem" mais ao abrir a aba.',
+      },
+    ],
+  },
+  {
     version: '0.330.0',
     date: '2026-12-05',
     title: 'iPad: Nova venda em duas páginas, telas cheias e Pedidos em lista',
