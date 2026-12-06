@@ -154,6 +154,11 @@
 .tc-panel__body {
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr);
+  /* Linha que encolhe (0.336, David: "na horizontal, quando tento escrever não aparece a barra
+     de envio"): com o teclado do iPad deitado o painel fica com ~400px, e a coluna de abas da
+     esquerda (Conversas, Pessoas, Mural, Avisos, Clientes) segurava a linha na altura dela,
+     empurrando a caixa de mensagem para trás do teclado. Agora as abas rolam e a conversa cabe. */
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
 .tc-spacer {
@@ -165,6 +170,9 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
   padding: 8px 6px;
   border-right: 1px solid var(--cm-border);
   background: var(--cm-surface-muted);

@@ -1469,3 +1469,12 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   por assunto em vez de deixar as 2/3 colunas soltas da folha. Exemplo: `rv-form` (Nova reserva)
   com nome + celular lado a lado; Dia, Horário, Pessoas e Tempo na mesa juntos (4 colunas deitado,
   2 em pé); `wrapClass` do `TextField` para um campo ocupar duas colunas.
+
+## Chat com teclado no tablet deitado (0.336)
+
+- `.tc-panel__body` tem `grid-template-rows: minmax(0, 1fr)` e `.tc-tabs` rola (`min-height: 0;
+  overflow-y: auto`). Sem isso, com o teclado do iPad deitado o painel ficava com ~400px (o
+  `html.cm-kb-open .tc-panel` de base.css já encolhia), mas a linha da grade crescia até a altura
+  das abas da esquerda e a caixa de mensagem ficava atrás do teclado. Grade nova dentro de
+  painel preso à tela: linha `minmax(0, 1fr)`, nunca `1fr` solto. Para conferir sem iPad:
+  pôr `cm-kb-open`, `--cm-kb` e `--cm-vvh` no `<html>` e medir o campo.

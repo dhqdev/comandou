@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.336.0',
+    date: '2026-12-06',
+    title: 'Chat no tablet deitado: a caixa de mensagem aparece com o teclado',
+    summary:
+      'Com o tablet deitado e o teclado aberto, o Chat da equipe cortava a caixa de mensagem e o botão de enviar ficava atrás do teclado. Agora a conversa encolhe para caber acima do teclado e as abas da esquerda rolam.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Tablet deitado › Chat (Conversas, Clientes e as outras abas): ao tocar para escrever, a caixa de mensagem e o Enviar ficam logo acima do teclado. A coluna de abas da esquerda segurava a altura do painel e empurrava a caixa para trás do teclado; agora ela rola quando falta espaço.',
+      },
+    ],
+  },
+  {
     version: '0.335.0',
     date: '2026-12-06',
     title: 'Nova reserva arrumada no tablet',
