@@ -1580,3 +1580,17 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   "Na loja" e a grade virando uma lista num cartão só (linhas de 68px, linha fina entre elas,
   seta no fim). Pedaço novo dentro da `.auth` precisa de lugar nessa grade.
 - Com conta, o perfil é o `MeScreen` (não estes quadrados).
+
+## Super Admin no tablet (0.338.6)
+
+- Conversas (`SupportPage`, `.adm-support .sinbox`): a regra de duas colunas do `admin.css`
+  (`@media (min-width: 761px)`) é mais forte que a lista OU conversa do `support-inbox.css` e
+  prendia a conversa na coluna de 300px no iPad. Agora o `admin.css` repete o "uma coluna" na
+  faixa do tablet (`max-width: 1099px`, ou `1400px` no toque). Regra nova em `.adm-support`
+  que mexe em colunas precisa respeitar essa faixa.
+- O endereço no topo da conversa encurta com "…" (uma linha só) a partir de 761px; no celular ele
+  continua escondido (não ponha `display` nele fora do `@media`).
+- Tokens de IA › Chaves: `.adm-ai-keys` com colunas de no mínimo 480px (lado a lado só no
+  computador).
+- Para conferir telas do Super Admin aqui: admin local criado pelo `platform-admin-cli.js`, login
+  pela API com o código de `totpCode`, sessão guardada (`storageState`) para não repetir o código.

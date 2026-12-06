@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.338.6',
+    date: '2026-12-06',
+    title: 'Super Admin no tablet: Conversas e Tokens de IA',
+    summary:
+      'No Super Admin pelo tablet, a conversa aberta em Conversas ficava presa numa coluna estreita, com os botões Entrar no sistema e Encerrar por cima do nome do restaurante. Agora a lista e a conversa ocupam a largura toda, como no WhatsApp. Em Tokens de IA, os cartões das chaves ficam um embaixo do outro no tablet em pé.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Super Admin › Conversas no tablet: a lista ocupa a tela toda e, ao abrir a conversa, ela ocupa a largura toda com o nome, a situação e os botões numa linha só (o endereço encurta com "…").',
+      },
+      {
+        tag: 'correção',
+        text: 'Super Admin › Tokens de IA › Chaves e assistente no tablet em pé: os cartões Chave do sistema e Chave dos restaurantes ficam um embaixo do outro, sem a explicação espremida palavra por palavra.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Revisadas no tablet em pé e deitado as outras telas do Super Admin (Status, Restaurantes e as abas de cada um, WhatsApp, Chamados, Site, Criações, Preço, Orçamento, Cobrança, Pagamentos, Infraestrutura, Aplicativos, E-mail, Tokens e Credenciais).',
+      },
+    ],
+  },
+  {
     version: '0.338.5',
     date: '2026-12-06',
     title: 'Entrar na conta do cardápio arrumado no tablet',

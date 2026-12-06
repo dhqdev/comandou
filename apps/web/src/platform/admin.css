@@ -1398,9 +1398,11 @@ details.adm-fieldset[open] > summary::before {
   margin-bottom: 10px;
   max-width: 360px;
 }
+/* Lado a lado só com folga (computador): no tablet os dois cartões de 340px espremiam a
+   explicação ao lado do selo, uma palavra por linha (0.338.6). */
 .adm-ai-keys {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
   gap: 12px;
 }
 .adm-ai-key {
@@ -1981,6 +1983,14 @@ button.adm-card:hover {
     grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
   }
 }
+/* Tablet (até 1099px, ou até 1400px no toque): lista OU conversa, como no restaurante
+   (support-inbox.css, 0.331). A regra de cima é mais forte e deixava a conversa presa na coluna
+   de 300px da lista, com os botões do topo por cima do nome (0.338.6). */
+@media (max-width: 1099px), (max-width: 1400px) and (pointer: coarse) {
+  .adm-support .sinbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .adm-support .sinbox__head {
   min-height: 60px;
   padding: 8px 12px 8px 14px;
@@ -2013,6 +2023,17 @@ button.adm-card:hover {
 .adm-support .sinbox__who small {
   align-items: center;
   gap: 4px 0;
+  /* Uma linha só: o endereço encurta com "…" em vez de cair para baixo com o "·" solto. */
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+@media (min-width: 761px) {
+  .adm-support .sinbox__who small > .sinbox__host {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 .adm-support .sinbox__who small > span + span::before {
   content: '·';
