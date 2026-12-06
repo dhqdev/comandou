@@ -267,7 +267,6 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
           lv={lv}
           searchLabel={`Buscar ${label}`}
           searchHint="número, chave, pedido ou cliente"
-          noSort
           summary={`${shown.length} ${shown.length === 1 ? 'nota' : 'notas'}`}
         />
         {docs === null ? (

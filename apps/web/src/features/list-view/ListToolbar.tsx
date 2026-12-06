@@ -1,12 +1,4 @@
-import {
-  ArrowDownWideNarrow,
-  ArrowUpNarrowWide,
-  ChevronDown,
-  Pin,
-  Plus,
-  Search,
-  X,
-} from 'lucide-react';
+import { ChevronDown, Pin, Plus, Search, X } from 'lucide-react';
 import {
   ReactNode,
   RefObject,
@@ -18,7 +10,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { DateInput, Select, Sheet } from '../../design-system';
+import { DateInput, Sheet } from '../../design-system';
 import {
   chipText,
   fieldKind,
@@ -665,8 +657,6 @@ export function ListToolbar<T>({
   actions,
   summary,
   dateCounts,
-  sortInHeader,
-  noSort,
   tabsScroll,
 }: {
   lv: ListView<T>;
@@ -680,10 +670,6 @@ export function ListToolbar<T>({
   summary?: ReactNode;
   /** Contagem de cada atalho de data vinda do servidor, por campo (ex.: { date: { today: 12 } }). */
   dateCounts?: Record<string, Record<string, number> | null>;
-  /** A tabela ordena pelo cabeçalho das colunas: some o "Ordenar por" ao lado da busca. */
-  sortInHeader?: boolean;
-  /** Sem o "Ordenar por": a lista fica na ordem da tela (ex.: Fiscal, a nota mais nova primeiro). */
-  noSort?: boolean;
   /**
    * Celular: as abas numa linha só que corre de lado, em vez de quebrar em várias linhas (o padrão
    * das listas). Para a lista que o redesenho de 30/11 desenhou assim (Clientes).
@@ -705,7 +691,6 @@ export function ListToolbar<T>({
     return () => ro.disconnect();
   }, []);
 
-  const sortOpt = lv.sorts.find((s) => s.key === lv.sort.key);
   // Chips na ordem da barra: fixos da tela, os escolhidos pela pessoa e os com filtro de uma aba.
   const chips = lv.shown.flatMap((k) => lv.fields.filter((f) => f.key === k));
   const canClear = lv.active > 0 || !!lv.query;
@@ -747,39 +732,6 @@ export function ListToolbar<T>({
             onChange={(e) => lv.setQuery(e.target.value)}
           />
         </label>
-        {lv.sorts.length > 0 && !sortInHeader && !noSort && (
-          <div className="lv-sort">
-            <button
-              type="button"
-              className="lv-sort__dir"
-              aria-label={lv.sort.desc ? 'Ordem decrescente' : 'Ordem crescente'}
-              title={lv.sort.desc ? 'Decrescente' : 'Crescente'}
-              onClick={() => lv.setSort({ ...lv.sort, desc: !lv.sort.desc })}
-            >
-              {lv.sort.desc ? (
-                <ArrowDownWideNarrow size={15} aria-hidden />
-              ) : (
-                <ArrowUpNarrowWide size={15} aria-hidden />
-              )}
-            </button>
-            <Select
-              className="lv-sort__field"
-              aria-label="Ordenar por"
-              sheetTitle="Ordenar por"
-              value={sortOpt?.key ?? ''}
-              onChange={(e) => {
-                const s = lv.sorts.find((x) => x.key === e.target.value);
-                if (s) lv.setSort({ key: s.key, desc: !s.asc });
-              }}
-            >
-              {lv.sorts.map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
       </div>
 
       <div className="lv-chips">

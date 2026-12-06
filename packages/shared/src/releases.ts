@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.339.3',
+    date: '2026-12-06',
+    title: 'Listas só com a pesquisa e os filtros',
+    summary:
+      'Em todas as listas do sistema (pedidos, clientes, estoque, entradas, saídas, lotes, fichas, fatores, financeiro, cardápio e notas fiscais) a barra ficou só com a pesquisa e os filtros, no celular, no tablet e no computador. Saíram o botão de maior para menor e o "Ordenar por"; cada lista segue a ordem dela (pedidos e notas do mais novo, contas pelo vencimento, insumos pelo nome).',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Sem o "Ordenar por" e o botão de ordem ao lado da pesquisa em nenhuma lista, em todos os aparelhos.',
+      },
+    ],
+  },
+  {
     version: '0.339.2',
     date: '2026-12-06',
     title: 'Busca dos itens do cardápio mais limpa',

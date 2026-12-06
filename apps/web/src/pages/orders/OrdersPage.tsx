@@ -273,7 +273,6 @@ function OrdersList() {
           lv={lv}
           searchLabel="Buscar pedido"
           dateCounts={{ date: periodCounts }}
-          sortInHeader
           searchHint="nº, cliente, telefone, mesa ou item"
           actions={
             <>

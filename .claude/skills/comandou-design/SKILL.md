@@ -453,12 +453,12 @@ na barra e ele fica lá ao trocar de aba, limpar os filtros e recarregar; sai pe
 "Tirar da barra" no rodapé da caixa do filtro. Ordem (`barKeys`): fixos da tela (`pinned`, que a
 pessoa também pode tirar), os escolhidos na ordem da escolha e, no fim, campo fora da barra com
 filtro vindo de uma aba; todos antes do traço e do "+ Filtro". Mais usados = os da barra e os
-usados 3 vezes (menos os que a pessoa tirou). Tabela que ordena pelo cabeçalho (Pedidos) passa
-`sortInHeader` e some o "Ordenar por" ao lado da busca (pedido do David: nada de maior/menor e
-Data/Número ali).
-**No notebook (≥901px, mouse) o botão de ordem e o "Ordenar por" (`.lv-sort`) não aparecem em
-lista nenhuma** (0.262.4, pedido do David: só busca e filtros); a lista fica na `defaultSort` (ou
-no primeiro de `sorts`). Tablet e celular seguem com os dois. Não volte a mostrar no notebook.
+usados 3 vezes (menos os que a pessoa tirou).
+**Sem "Ordenar por" na barra, em nenhum aparelho** (0.339.3, pedido do David: "em todas as
+partes só a barra com os filtros"): nada de botão de maior/menor nem de escolher Data/Número/
+Categoria ao lado da busca. A `ListToolbar` é só abas, Pesquisar e filtros; a lista fica na
+`defaultSort` (ou no primeiro de `sorts`), então ponha primeiro a ordem que a tela deve ter.
+Ordenar pelo cabeçalho da tabela (Pedidos no computador) continua. Não volte com o seletor.
 
 ## Detalhe do pedido (gaveta da direita)
 
