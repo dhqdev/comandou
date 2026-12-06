@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.338.3',
+    date: '2026-12-06',
+    title: 'Observação do item à vista com o teclado aberto',
+    summary:
+      'Na Nova venda, ao escrever a observação de um item com o teclado aberto (principalmente no tablet deitado), o campo ficava numa fresta entre o topo e o botão Adicionar. Agora a escolha do item encolhe o topo e o pé enquanto o teclado está aberto e o campo fica inteiro à vista.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Nova venda › item › Observação, com o teclado aberto: a folha ocupa toda a parte visível acima do teclado, o topo vira uma linha (foto pequena, nome e preço), o pé fica mais baixo e o campo rola sozinho para a vista quando o teclado sobe. Dá para ver tudo o que se escreve.',
+      },
+    ],
+  },
+  {
     version: '0.338.2',
     date: '2026-12-06',
     title: 'Nova venda no tablet: só segue com itens e o botão mostra só o valor',

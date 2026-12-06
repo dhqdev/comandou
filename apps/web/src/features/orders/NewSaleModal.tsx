@@ -1321,6 +1321,25 @@ export function OptionPicker({
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Teclado subindo com o campo em uso (0.338.3): a folha encolhe para a parte visível e o campo
+  // ficava atrás do pé. A cada mudança da área visível, o campo volta para a vista.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let t = 0;
+    const keep = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => {
+        const el = noteRef.current;
+        if (el && document.activeElement === el) el.scrollIntoView({ block: 'nearest' });
+      }, 80);
+    };
+    vv.addEventListener('resize', keep);
+    return () => {
+      window.clearTimeout(t);
+      vv.removeEventListener('resize', keep);
+    };
+  }, []);
   function toggleNote() {
     const open = !noteOpen;
     setNoteOpen(open);

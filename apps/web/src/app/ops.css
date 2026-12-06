@@ -3204,3 +3204,53 @@ button.pay-part {
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
+
+/* Teclado aberto na escolha do item (0.338.3, pedido do David: "quando clico em colocar
+   observação fica quebrada, não consigo ver o que escrevo"). No iPad deitado sobram ~330px acima
+   do teclado e o topo (foto de 88px, nome de 28px) mais o pé (60px) comiam quase tudo: o campo
+   ficava numa fresta. Com o teclado, a folha ocupa a parte visível inteira (como as janelas em
+   base.css), o topo vira uma linha (foto de 40px, sem a alça) e o pé fica baixo; o meio, com o
+   campo, ganha o resto. */
+html.cm-kb-open .picker {
+  top: var(--cm-vvtop, 0px);
+  bottom: var(--cm-kb, 0px);
+}
+html.cm-kb-open .picker__panel {
+  max-height: calc(var(--cm-vvh, 100dvh) - 6px);
+}
+html.cm-kb-open .picker__grab {
+  display: none;
+}
+html.cm-kb-open .picker__head {
+  gap: 12px;
+  padding: 8px 8px 8px 20px;
+  border-bottom: 1px solid var(--cm-border);
+}
+html.cm-kb-open .picker__img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+html.cm-kb-open .picker__titles h3 {
+  font-size: var(--cm-text-lg);
+}
+html.cm-kb-open .picker__titles span {
+  font-size: var(--cm-text-sm);
+}
+html.cm-kb-open .picker__panel > .picker__group:first-of-type,
+html.cm-kb-open .picker__note {
+  margin-top: 12px;
+}
+html.cm-kb-open .picker__foot {
+  padding: 8px 20px;
+}
+html.cm-kb-open .picker__go {
+  min-height: 44px;
+}
+html.cm-kb-open .picker__qty {
+  height: 44px;
+}
+/* O campo para logo abaixo do topo, com o pé preso embaixo. */
+html.cm-kb-open .picker__note-text {
+  scroll-margin-block: 72px 76px;
+}

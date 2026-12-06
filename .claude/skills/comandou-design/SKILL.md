@@ -1546,3 +1546,14 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
 - Tablet deitado com os Itens do pedido ao lado é da 0.334: se aparecer embaixo num print, o
   servidor está numa versão anterior (o texto "toque nele na grade acima" é de antes da 0.334).
 
+## Escolha do item com o teclado aberto (0.338.3)
+
+- `.picker` (escolha de opções da Nova venda, fixa por cima da janela) não fica presa à janela:
+  com `html.cm-kb-open` ela recebe o mesmo `top: --cm-vvtop` / `bottom: --cm-kb` das janelas e o
+  painel `max-height: --cm-vvh - 6px`. Topo de uma linha (foto 40px, sem alça), pé de 44px e
+  `scroll-margin-block` no campo da observação. No iPad deitado sobram ~330px acima do teclado:
+  folha nova com campo de texto precisa do mesmo encolher quando `cm-kb-open`.
+- O campo volta à vista a cada `visualViewport` `resize` enquanto tem o foco (o teclado sobe
+  depois do `scrollIntoView` do abrir). Para conferir sem iPad: `cm-kb-open`, `--cm-kb` e
+  `--cm-vvh` no `<html>`, foco no campo e medir.
+
