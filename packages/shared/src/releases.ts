@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.339.2',
+    date: '2026-12-06',
+    title: 'Busca dos itens do cardápio mais limpa',
+    summary:
+      'Em Cardápio › Itens a barra ficou só com a pesquisa e os filtros: saíram o "Categoria" de ordenar e o botão de ordem. Os itens seguem a ordem das categorias e, dentro de cada uma, o nome.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cardápio › Itens: sem o "Ordenar por" ao lado da pesquisa; a lista fica na ordem das categorias e pelo nome.',
+      },
+    ],
+  },
+  {
     version: '0.339.1',
     date: '2026-12-06',
     title: 'Busca das notas fiscais mais limpa',

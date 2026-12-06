@@ -139,6 +139,8 @@ export function ItemsTab() {
     ],
     [categories, families, groupNames, stockOut],
   );
+  // Ordem fixa: pela ordem das categorias e, dentro delas, pelo nome. Sem o "Ordenar por" na
+  // barra (pedido do David, 0.339.2).
   const sorts = useMemo<ListSort<Product>[]>(
     () => [
       {
@@ -148,8 +150,6 @@ export function ItemsTab() {
           `${String(categories?.findIndex((c) => c.id === p.categoryId) ?? 0).padStart(4, '0')} ${fold(p.name)}`,
         asc: true,
       },
-      { key: 'name', label: 'Nome', get: (p) => fold(p.name), asc: true },
-      { key: 'price', label: 'Preço', get: (p) => Number(p.price) },
     ],
     [categories],
   );
@@ -358,6 +358,7 @@ export function ItemsTab() {
             lv={lv}
             searchLabel="Buscar item"
             searchHint="nome, código ou código de barras"
+            noSort
             summary={visible && `${visible.length} ${visible.length === 1 ? 'item' : 'itens'}`}
           />
           {visible === null ? (
