@@ -46,7 +46,7 @@ afterAll(async () => {
 });
 
 describe('Esqueci minha senha por e-mail', () => {
-  it('sem e-mail configurado e sem WhatsApp, manda falar com o restaurante', async () => {
+  it('sem e-mail configurado, manda falar com o restaurante (nunca pelo WhatsApp)', async () => {
     await post('/store/account/signup', {
       name: 'Joana Lima',
       phone: '11977776666',

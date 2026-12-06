@@ -438,7 +438,7 @@ export class AccountController {
     return this.customers.changePassword(t.id, c, b.next, cookieOf(req, CUSTOMER_COOKIE));
   }
 
-  /** Esqueci minha senha: manda um código pelo WhatsApp da loja (ou diz para falar com ela). */
+  /** Esqueci minha senha: manda um código só para o e-mail da conta (ou diz para falar com a loja). */
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Post('password/forgot')

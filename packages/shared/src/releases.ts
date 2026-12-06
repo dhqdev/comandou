@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.346.1',
+    date: '2026-12-06',
+    title: 'Esqueci minha senha do cliente só por e-mail',
+    summary:
+      'No cardápio, o código para criar uma senha nova vai só para o e-mail cadastrado na conta do cliente, nunca pelo WhatsApp da loja.',
+    notes: [
+      {
+        tag: 'segurança',
+        text: 'Esqueci minha senha no cardápio: o código chega só no e-mail da conta. Conta sem e-mail pede o código ao restaurante (Clientes › ficha do cliente).',
+      },
+    ],
+  },
+  {
     version: '0.346.0',
     date: '2026-12-06',
     title: 'Contador na equipe e revisão dos acessos',

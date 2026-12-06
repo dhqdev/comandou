@@ -839,17 +839,17 @@ export class CustomersService {
   }
 
   /**
-   * Pede o código pelo WhatsApp da loja e/ou pelo e-mail da conta (envio do Comandou, para a loja sem
-   * WhatsApp conectado). Manda um código, nunca uma senha nova: quem digita o celular de outra
-   * pessoa não troca a senha dela. A resposta é a mesma exista a conta ou não (ninguém descobre
-   * quem tem conta): diz só por onde a loja manda o código ou se é preciso falar com o restaurante.
+   * Esqueci minha senha: o código vai só para o e-mail da conta (envio do Comandou), nunca pelo
+   * WhatsApp (pedido do David, 0.346.1). Manda um código, nunca uma senha nova: quem digita o
+   * celular de outra pessoa não troca a senha dela. A resposta é a mesma exista a conta ou não, e
+   * tenha ela e-mail ou não (ninguém descobre quem tem conta): `email` quando o envio do Comandou
+   * está pronto, senão `restaurant` (a equipe gera o código na ficha do cliente).
    */
   async requestReset(tenantId: string, tenantName: string, phoneRaw: string, ip?: string) {
     const phone = normalizePhone(phoneRaw);
-    const emailReady = await this.mail.ready();
+    if (!(await this.mail.ready())) return { channel: 'restaurant' as const };
     const r = await this.db.withTenant({ tenantId }, async (tx) => {
-      const canSend = await this.messaging.canSendCode(tx);
-      if ((!canSend && !emailReady) || !phoneOk(phone)) return { canSend, code: null };
+      if (!phoneOk(phone)) return null;
       const c = await one<{
         id: string;
         name: string;
@@ -864,15 +864,13 @@ export class CustomersService {
            FROM customers c WHERE c.phone = $1`,
         [phone],
       );
-      if (!c || c.blocked) return { canSend, code: null };
-      // Sem WhatsApp e sem e-mail na conta: não há por onde mandar.
-      const email = emailReady ? c.email : null;
-      if (!canSend && !email) return { canSend, code: null };
+      // Sem conta, bloqueada ou sem e-mail: não há para onde mandar (a resposta não muda).
+      if (!c || c.blocked || !c.email) return null;
       if (c.recent >= RESET_PER_HOUR)
         throw new ThrottlerException(
           'Você já pediu vários códigos. Use o último que chegou ou aguarde uma hora.',
         );
-      const code = await this.newResetCode(tx, tenantId, c.id, canSend ? 'whatsapp' : 'email');
+      const code = await this.newResetCode(tx, tenantId, c.id, 'email');
       await this.audit.record(tx, {
         tenantId,
         action: 'customer.password_reset_requested',
@@ -881,27 +879,18 @@ export class CustomersService {
         ip,
       });
       // Logo da loja no topo do e-mail (sem logo, o ícone da aba; sem os dois, só o nome).
-      const logo = email
-        ? await one<{ type: string; bytes: Buffer }>(
-            tx,
-            `SELECT m.content_type AS type, m.bytes FROM tenant_store_settings s
-               JOIN media m ON m.id = COALESCE(s.logo_image_id, s.favicon_image_id)`,
-          )
-        : null;
-      return { canSend, code, email, name: c.name, logo };
+      const logo = await one<{ type: string; bytes: Buffer }>(
+        tx,
+        `SELECT m.content_type AS type, m.bytes FROM tenant_store_settings s
+           JOIN media m ON m.id = COALESCE(s.logo_image_id, s.favicon_image_id)`,
+      );
+      return { code, email: c.email, name: c.name, logo };
     });
-    if (!r.canSend && !emailReady) return { channel: 'restaurant' as const };
-    if (r.code) {
-      const [wa, mail] = await Promise.all([
-        r.canSend ? this.messaging.sendCode(tenantId, phone, r.code, tenantName) : false,
-        r.email ? this.sendResetMail(tenantId, tenantName, r.email, r.name, r.code, r.logo) : false,
-      ]);
-      if (!wa && !mail)
-        throw new ServiceUnavailableException(
-          'Não conseguimos mandar o código agora. Tente de novo ou fale com o restaurante.',
-        );
-    }
-    return { channel: r.canSend ? ('whatsapp' as const) : ('email' as const) };
+    if (r && !(await this.sendResetMail(tenantId, tenantName, r.email, r.name, r.code, r.logo)))
+      throw new ServiceUnavailableException(
+        'Não conseguimos mandar o código agora. Tente de novo ou fale com o restaurante.',
+      );
+    return { channel: 'email' as const };
   }
 
   /** Confere o código, troca a senha, encerra as outras sessões e abre uma nova neste aparelho. */

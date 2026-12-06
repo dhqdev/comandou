@@ -8,7 +8,7 @@ histórico, com reenviar e cancelar).
 | E-mail do sistema | Quando sai |
 | --- | --- |
 | Boas-vindas do teste grátis | O restaurante criado pelo site fica pronto (leva o login e a senha) |
-| Código de nova senha do cliente | O cliente do cardápio online pede "Esqueci minha senha" e a loja não tem WhatsApp conectado |
+| Código de nova senha do cliente | O cliente do cardápio online pede "Esqueci minha senha" (sempre por e-mail, nunca pelo WhatsApp, desde a 0.346.1) |
 | Código de nova senha da equipe e do Super Admin | "Esqueci minha senha" no painel, PDV, cozinha, entregas, garçom (com e-mail) ou Super Admin |
 | Senha trocada | Logo depois de trocar a senha com o código (aviso de segurança) |
 | Teste grátis acaba amanhã / terminou | Na véspera do fim do teste e quando ele acaba sem plano (avisos automáticos) |
@@ -49,6 +49,10 @@ números → senha nova (`apps/web/src/pages/auth/ForgotPassword.tsx`; abre dire
   autenticador.
 - Sem o Resend configurado, o pedido responde que é preciso falar com o administrador (equipe) ou
   usar o `platform-admin-cli` no servidor (Super Admin).
+- **Cliente do cardápio** (`CustomersService.requestReset`, `POST /store/account/password/forgot`):
+  digita o celular da conta e o código vai **só para o e-mail cadastrado nela**, nunca pelo
+  WhatsApp da loja (0.346.1). A resposta é a mesma com ou sem conta e com ou sem e-mail
+  (`{ channel: 'email' }`); sem o Resend, `restaurant` (a equipe gera o código na ficha do cliente).
 
 ## Avisos automáticos de teste grátis e cobrança
 

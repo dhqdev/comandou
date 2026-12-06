@@ -116,4 +116,18 @@ describe('cadastro com código no WhatsApp', () => {
     expect(asked.body.channel).toBe('none');
     await pub('/store/account/signup', body, HOST_B).expect(201);
   });
+
+  it('esqueci minha senha nunca manda o código pelo WhatsApp, mesmo com ele ligado (0.346.1)', async () => {
+    const before = gwSent.length;
+    // Sem o e-mail do Comandou configurado: manda falar com o restaurante, e nada vai ao WhatsApp.
+    const r = await pub('/store/account/password/forgot', { phone: body.phone }).expect(200);
+    expect(r.body).toEqual({ channel: 'restaurant' });
+    expect(gwSent.length).toBe(before);
+    const [n] = await ownerQuery<{ n: number }>(
+      `SELECT count(*)::int AS n FROM customer_password_resets r JOIN customers c ON c.id = r.customer_id
+        WHERE c.tenant_id = $1 AND c.phone = '11976543210'`,
+      [fx.tenantA],
+    );
+    expect(n!.n).toBe(0);
+  });
 });

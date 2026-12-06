@@ -148,6 +148,8 @@ cookie, CSRF, corpo gigante e Host estranho.
 - Cookie: `httpOnly`, `secure: env.COOKIE_SECURE`, `sameSite`, sem `Domain` (host-only).
   Login sempre cria token novo (sem fixação); sair apaga no servidor.
 - Limite por IP **e** bloqueio por conta em todo login, PIN e código de verificação.
+- Esqueci minha senha do cliente do cardápio: código só para o e-mail da conta (0.346.1, nunca
+  pelo WhatsApp da loja), mesma resposta com ou sem conta/e-mail.
 
 ### Resposta da API (A02 Configuração, ASVS V3/V14)
 - `common/api-headers.ts` põe `Cache-Control: no-store` e CSP `default-src 'none'` em tudo.

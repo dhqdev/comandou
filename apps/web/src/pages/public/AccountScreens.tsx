@@ -1511,7 +1511,7 @@ export function PrivacyScreen() {
   );
 }
 
-/** Esqueci minha senha: código pelo WhatsApp da loja ou pelo e-mail da conta, e nova senha. */
+/** Esqueci minha senha: código só pelo e-mail da conta (nunca pelo WhatsApp, 0.346.1) e nova senha. */
 export function ForgotPasswordScreen() {
   const { menu, setAccount } = useStore();
   const navigate = useNavigate();
@@ -1521,29 +1521,22 @@ export function ForgotPasswordScreen() {
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [form, setForm] = useState({ phone: prefill, code: '', password: '' });
   const [viaStore, setViaStore] = useState(false);
-  const [sentTo, setSentTo] = useState<'whatsapp' | 'email'>('whatsapp');
   const { busy, error, run } = useAsync();
   const wa = menu.restaurant.whatsapp?.replace(/\D/g, '');
 
   async function ask(e: FormEvent) {
     e.preventDefault();
     const r = await run(() =>
-      api<{ channel: 'whatsapp' | 'email' | 'restaurant' }>('/store/account/password/forgot', {
+      api<{ channel: 'email' | 'restaurant' }>('/store/account/password/forgot', {
         method: 'POST',
         json: { phone: form.phone },
       }),
     );
     if (!r) return;
     setViaStore(r.channel === 'restaurant');
-    if (r.channel !== 'restaurant') {
-      setSentTo(r.channel);
+    if (r.channel === 'email') {
       setStep('code');
-      toast(
-        r.channel === 'whatsapp'
-          ? 'Código enviado para o seu WhatsApp'
-          : 'Código enviado para o e-mail da sua conta',
-        'success',
-      );
+      toast('Código enviado para o e-mail da sua conta', 'success');
     }
   }
   async function reset(e: FormEvent) {
@@ -1585,10 +1578,10 @@ export function ForgotPasswordScreen() {
         step === 'phone' ? (
           <form className="auth__form" onSubmit={ask}>
             <p className="form-hint">
-              Informe o celular da sua conta. Enviamos um código de 6 dígitos pelo WhatsApp ou para
-              o e-mail cadastrado na conta.
+              Informe o celular da sua conta. Enviamos um código de 6 dígitos para o e-mail
+              cadastrado nela.
             </p>
-            <Field label="Celular (WhatsApp)">
+            <Field label="Celular da conta">
               <input
                 autoComplete="tel"
                 inputMode="tel"
@@ -1606,12 +1599,12 @@ export function ForgotPasswordScreen() {
         ) : (
           <form className="auth__form" onSubmit={reset}>
             <p className="form-hint">
-              {sentTo === 'email' && !viaStore
+              {!viaStore
                 ? 'Enviamos o código para o e-mail cadastrado na conta (olhe também o spam). '
                 : ''}
               Digite o código recebido e escolha a nova senha. O código vale por 15 minutos.
             </p>
-            {sentTo === 'email' && !viaStore && wa && (
+            {!viaStore && wa && (
               <p className="form-hint">
                 Não chegou? A conta pode estar sem e-mail.{' '}
                 <a

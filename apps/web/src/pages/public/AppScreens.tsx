@@ -882,7 +882,7 @@ function defaultFaq(
   add(
     'Conta',
     'Esqueci a minha senha',
-    'Na tela de entrar, toque em Esqueci a senha. O código para criar outra chega no seu WhatsApp ou e-mail.',
+    'Na tela de entrar, toque em Esqueci a senha. O código para criar outra chega no e-mail da sua conta.',
   );
   add(
     'Conta',
