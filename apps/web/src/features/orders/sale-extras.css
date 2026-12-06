@@ -1988,6 +1988,15 @@
     background: var(--cm-brand-600);
     color: var(--cm-on-brand);
   }
+  /* Sem itens (0.339): o botão fica apagado e a faixa não corre para Cliente e atendimento. */
+  .nsale[data-pages] .nsale__next[aria-disabled='true'] {
+    color: var(--cm-text-muted);
+    cursor: not-allowed;
+  }
+  .nsale[open][data-pages][data-empty] {
+    overflow-x: hidden;
+    touch-action: pan-y;
+  }
   .nsale__next-sum {
     display: grid;
     justify-items: end;

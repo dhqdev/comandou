@@ -190,6 +190,12 @@ export function NewSaleModal({
   const [cat, setCat] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
+  // Tirou o último item estando em Cliente e atendimento: volta para os produtos.
+  const emptyCart = cart.length === 0;
+  useEffect(() => {
+    if (pages && emptyCart && page === 1) goPage(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages, emptyCart, page]);
   const mainRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLElement>(null);
@@ -967,6 +973,7 @@ export function NewSaleModal({
       aria-labelledby={titleId}
       data-pages={pages || undefined}
       data-page={pages ? page : undefined}
+      data-empty={(pages && cart.length === 0) || undefined}
       onScroll={(e) => {
         if (!pages || e.target !== e.currentTarget) return;
         const d = e.currentTarget;
@@ -1017,16 +1024,23 @@ export function NewSaleModal({
             <p>Lance os produtos e informe os dados do pedido, se precisar.</p>
           </div>
           {pages && (
+            // Só o valor (0.339, pedido do David). Sem itens não segue para Cliente e
+            // atendimento: o toque avisa e a página não corre de lado (data-empty no CSS).
             <button
               type="button"
               className="nsale__next"
               data-ready={cart.length > 0 || undefined}
-              onClick={() => goPage(1)}
+              aria-disabled={cart.length === 0 || undefined}
+              aria-label={`Cliente e atendimento, ${itemCount} ${itemCount === 1 ? 'item' : 'itens'}, ${brl(fromCents(Math.max(0, total)))}`}
+              onClick={() => {
+                if (cart.length === 0) {
+                  toast('Coloque pelo menos um item no pedido para seguir.');
+                  return;
+                }
+                goPage(1);
+              }}
             >
               <span className="nsale__next-sum">
-                <small>
-                  {itemCount} {itemCount === 1 ? 'item' : 'itens'}
-                </small>
                 <strong className="cm-money">{brl(fromCents(Math.max(0, total)))}</strong>
               </span>
               <span className="nsale__next-go">

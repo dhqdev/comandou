@@ -1536,3 +1536,13 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
 - Caixas dos filtros (`.lv-pop`) no toque: no mínimo 340px de largura (`Popover`), `.lv-opt` de
   44px, caixa de marcar de 20px, busca de 40px e atalhos de data de 48px.
 
+## Nova venda no tablet só segue com itens (0.338.2)
+
+- `.nsale__next` (topo da 1ª página) mostra só o valor; a quantidade vai no `aria-label`.
+- Carrinho vazio: o botão fica com `aria-disabled` (cor apagada; o toque mostra o aviso, por isso
+  não é `disabled`), a janela ganha `data-empty` (`overflow-x: hidden` + `touch-action: pan-y`,
+  sem correr de lado) e, se o último item sai na 2ª página, `goPage(0)`. No Playwright o botão com
+  `aria-disabled` não aceita `click()` do locator: teste pelo `element.click()`.
+- Tablet deitado com os Itens do pedido ao lado é da 0.334: se aparecer embaixo num print, o
+  servidor está numa versão anterior (o texto "toque nele na grade acima" é de antes da 0.334).
+

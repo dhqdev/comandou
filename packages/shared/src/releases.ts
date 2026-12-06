@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.338.2',
+    date: '2026-12-06',
+    title: 'Nova venda no tablet: só segue com itens e o botão mostra só o valor',
+    summary:
+      'No tablet, o botão do topo da Nova venda mostra só o valor do pedido. Sem nenhum item, ele fica apagado, avisa que falta colocar um item e a tela não corre para Cliente e atendimento, nem arrastando de lado.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Tablet › Nova venda: o botão "Cliente e atendimento" do topo mostra só o valor (sem a quantidade de itens).',
+      },
+      {
+        tag: 'correção',
+        text: 'Tablet › Nova venda: sem itens no pedido não dá para seguir para Cliente e atendimento. O toque no botão avisa "Coloque pelo menos um item no pedido para seguir", arrastar de lado não muda de página e, se o último item sair estando lá, a tela volta para os produtos.',
+      },
+    ],
+  },
+  {
     version: '0.338.1',
     date: '2026-12-06',
     title: 'Filtros das listas voltam a abrir no tablet',
