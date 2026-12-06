@@ -47,9 +47,9 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
   await expect(page.getByRole('heading', { name: 'Preço', level: 1 })).toBeVisible();
   await expect(page.locator('.adm-tile', { hasText: /^Mensalidade/ })).toContainText('R$ 400,00');
   await expect(page.locator('.adm-tile', { hasText: 'Teste grátis' })).toContainText('dias');
-  await expect(page.getByRole('button', { name: 'Mudar valor e serviços' })).toBeVisible();
-  // Serviços do plano (0.267.0): o que é sempre incluso e o que liga e desliga.
-  await expect(page.getByText('Serviços do plano').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mudar valor e partes' })).toBeVisible();
+  // Partes do sistema na assinatura (0.339.0): o que é sempre incluso e o que liga e desliga.
+  await expect(page.getByText('Partes do sistema na assinatura').first()).toBeVisible();
   await shot(page, info.project.name, 'admin-preco');
 
   // Restaurante novo no valor único: tela própria, em passos (não fecha num clique fora).
