@@ -197,6 +197,8 @@ export function NewSaleModal({
   const [picking, setPicking] = useState<MenuProduct | null>(null);
   /** Item do pedido sendo editado: abre a escolha de opções de novo, já marcada. */
   const [editing, setEditing] = useState<CartLine | null>(null);
+  /** A folha do item abre já na observação (botão Observação da linha, no tablet). */
+  const [editNote, setEditNote] = useState(false);
   /** Item por peso esperando o peso da balança (com os complementos já escolhidos). */
   const [weighing, setWeighing] = useState<{
     product: MenuProduct;
@@ -330,6 +332,7 @@ export function NewSaleModal({
    * item sem opções abre direto na observação (0.322). Por peso sem opções vai direto à balança.
    */
   function edit(l: CartLine) {
+    setEditNote(false);
     if (l.product.soldByWeight && !l.product.optionGroups.length)
       return setWeighing({ product: l.product, optionIds: l.optionIds, line: l });
     setEditing(l);
@@ -534,22 +537,46 @@ export function NewSaleModal({
                 </span>
                 {/* Foto pequena do item ao lado do nome (01/12, pedido do David). */}
                 <span role="cell" className="nsale__c-prod nsale__prod">
-                  <ItemThumb src={mediaUrl(l.product.imageId)} name={l.product.name} size={44} />
+                  <ItemThumb
+                    src={mediaUrl(l.product.imageId)}
+                    name={l.product.name}
+                    size={pages ? 64 : 44}
+                  />
                   <span className="nsale__prod-text">
                     <strong title={l.product.name}>{l.product.name}</strong>
                     {opts.length > 0 && (
                       <span className="nsale__opts">{opts.map((o) => o.name).join(' · ')}</span>
                     )}
-                    <label className="nsale__note">
-                      <MessageSquareText size={14} aria-hidden />
-                      <input
-                        placeholder="Observação do item"
-                        aria-label={`Observação de ${l.product.name}`}
-                        value={l.notes}
-                        maxLength={200}
-                        onChange={(e) => setLine(l, { notes: e.target.value })}
-                      />
-                    </label>
+                    {/* No tablet (0.333, David: "quando eu clico em observação ele quebra"): o
+                        campo na linha, com o teclado aberto, ficava espremido no pé da tela. O
+                        toque abre a folha do item já com a observação aberta, que cabe com o
+                        teclado; o texto salvo aparece no botão. */}
+                    {pages ? (
+                      <button
+                        type="button"
+                        className="nsale__note nsale__note--btn"
+                        data-filled={l.notes.trim() ? '' : undefined}
+                        aria-label={`Observação de ${l.product.name}${l.notes.trim() ? `: ${l.notes.trim()}` : ''}`}
+                        onClick={() => {
+                          setEditNote(true);
+                          setEditing(l);
+                        }}
+                      >
+                        <MessageSquareText size={16} aria-hidden />
+                        <span>{l.notes.trim() || 'Observação'}</span>
+                      </button>
+                    ) : (
+                      <label className="nsale__note">
+                        <MessageSquareText size={14} aria-hidden />
+                        <input
+                          placeholder="Observação do item"
+                          aria-label={`Observação de ${l.product.name}`}
+                          value={l.notes}
+                          maxLength={200}
+                          onChange={(e) => setLine(l, { notes: e.target.value })}
+                        />
+                      </label>
+                    )}
                   </span>
                 </span>
                 {/* Complementos na própria coluna quando a tabela é larga (embaixo da grade). */}
@@ -1185,6 +1212,7 @@ export function NewSaleModal({
           initialIds={editing.optionIds}
           initialQty={editing.product.soldByWeight ? undefined : editing.quantity}
           initialNotes={editing.notes}
+          focusNote={editNote}
           confirmLabel="Salvar"
           onCancel={() => setEditing(null)}
           onConfirm={(ids, n = 1, itemNotes = '') => {
@@ -1194,8 +1222,8 @@ export function NewSaleModal({
               : { optionIds: ids, key, quantity: n, notes: itemNotes };
             setLine(editing, patch);
             setEditing(null);
-            // Por peso: depois das opções, confere o peso na balança.
-            if (editing.product.soldByWeight)
+            // Por peso: depois das opções, confere o peso na balança (só a observação: não).
+            if (editing.product.soldByWeight && !editNote)
               setWeighing({
                 product: editing.product,
                 optionIds: ids,
@@ -1241,6 +1269,7 @@ export function OptionPicker({
   initialIds,
   initialQty,
   initialNotes,
+  focusNote = false,
   confirmLabel = 'Adicionar',
 }: {
   product: MenuProduct;
@@ -1251,6 +1280,8 @@ export function OptionPicker({
   initialIds?: string[];
   initialQty?: number;
   initialNotes?: string;
+  /** Abre com a observação aberta e o cursor nela. */
+  focusNote?: boolean;
   confirmLabel?: string;
 }) {
   const [qty, setQty] = useState(initialQty ?? 1);
@@ -1258,9 +1289,24 @@ export function OptionPicker({
   // campo de texto"). Abre sozinha quando já tem texto ou quando o item não tem opções (aí ela é
   // o que dá para mudar no lápis).
   const [notes, setNotes] = useState(initialNotes ?? '');
-  const [noteOpen, setNoteOpen] = useState(!!initialNotes || product.optionGroups.length === 0);
+  const [noteOpen, setNoteOpen] = useState(
+    focusNote || !!initialNotes || product.optionGroups.length === 0,
+  );
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const noteId = useId();
+  // Depois da folha subir: cursor no fim do texto e o campo à vista acima do pé.
+  useEffect(() => {
+    if (!focusNote) return;
+    const t = window.setTimeout(() => {
+      const el = noteRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(el.value.length, el.value.length);
+      el.scrollIntoView({ block: 'nearest' });
+    }, 300);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function toggleNote() {
     const open = !noteOpen;
     setNoteOpen(open);

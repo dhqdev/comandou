@@ -947,9 +947,10 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   `AreaNav`, mas `role="tab"`, para abas que não mudam o endereço) e, em uma coluna, os próximos
   vencimentos sobem para depois das leituras.
 - **Equipe** (no tablet, desde a 0.330, valem os quadrados do notebook; o que segue é só do celular):
-  `TeamRows` agrupa por quem entrou hoje (`lastSeenAt` do dia), os demais e os
-  desativados; linha com `RoleAvatar`, "Papel · visto às 18:05", o que tem a receber à direita (com
-  "Criar PIN" na linha, ele desce para a linha de apoio). Tocar abre a ficha: o `MemberCard` de
+  `TeamRows` agrupa por quem está no turno, os demais e os desativados, em **quadrados dois por
+  linha** desde a 0.333 (`.team-tiles`/`.team-tile`, pedido do David): `RoleAvatar` de 48px, nome
+  em até 2 linhas, papel (· você), "visto às 18:05"/"no turno desde", o que tem a receber e
+  "Criar PIN" no pé. O `data-search-id="membro-…"` fica no botão que abre a ficha. Tocar abre a ficha: o `MemberCard` de
   sempre numa `Sheet` (celular e tablet em pé; a ação da ficha fecha a folha antes de abrir a
   janela dela) ou no `cm-psplit` (tablet deitado). Nos e2e, `teamMember`/`closeTeamMember` de
   `e2e/nav.ts` abrem a ficha nos dois jeitos.
@@ -1434,3 +1435,13 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   (mesma consulta do `TABLET_MQ`), e um bloco do tablet aumenta tudo: foto 88px, nome 28px,
   linhas de 64px com texto `lg`, preço extra `md`, margens de 28px, pé com − n + de 60px, o total
   com o que falta escolher à esquerda e Adicionar de até 420px à direita.
+
+## Itens da Nova venda no tablet (0.333)
+
+- Linhas: separação `--cm-border-strong`, faixa de 3,5% a cada dois itens, foto de 64px
+  (`ItemThumb size={pages ? 64 : 44}`) no meio da linha, sem a coluna Unitário ("2 × R$" embaixo do
+  total) e **total e ações com largura fixa** (120px e 140px): cada `.nsale__row` é uma grade
+  própria, então coluna `auto` desalinhava cabeçalho e linhas.
+- **Observação no tablet é botão** (`.nsale__note--btn`, mostra o texto salvo): abre o
+  `OptionPicker` do item com `focusNote` (observação aberta e cursor nela depois da folha subir).
+  O campo dentro da linha quebrava com o teclado. Item por peso não volta à balança nesse caminho.

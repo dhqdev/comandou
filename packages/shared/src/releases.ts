@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.333.0',
+    date: '2026-12-06',
+    title: 'Equipe em quadrados no celular e itens do pedido mais legíveis no tablet',
+    summary:
+      'No celular, a Equipe virou quadrados, dois por linha, com a função, quando a pessoa entrou e o que tem a receber; tocar abre a ficha completa. No tablet, os itens da Nova venda ganharam linhas bem separadas, foto maior ao lado da quantidade e a observação abre a janela do item pronta para escrever, em pé ou deitado.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Equipe no celular: quadrados dois por linha, separados por quem está no turno, fora do turno e desativados. Tocar abre a ficha completa; "Criar PIN" fica no pé do quadrado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet › Nova venda › Itens do pedido: linhas com separação mais forte e faixa leve alternada, foto de 64px alinhada com o − n +, total maior (com "2 × R$" embaixo) e colunas alinhadas com o cabeçalho, em pé e deitado.',
+      },
+      {
+        tag: 'correção',
+        text: 'Tablet › Nova venda: tocar em Observação de um item abre a janela do item já com o campo aberto e o cursor nele (antes o campo da linha quebrava com o teclado). O texto salvo aparece no botão da linha.',
+      },
+    ],
+  },
+  {
     version: '0.332.0',
     date: '2026-12-06',
     title: 'Nova venda: divisão que segue o dedo e opções do item na tela toda do tablet',

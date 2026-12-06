@@ -16,7 +16,6 @@ import {
   Button,
   Card,
   EmptyState,
-  ListRow,
   Modal,
   Sheet,
   TextField,
@@ -319,9 +318,9 @@ const seenToday = (m: Member, now = new Date()) => {
 };
 
 /**
- * Equipe no celular e no tablet (redesenho de 30/11): quem entrou hoje, os demais e os
- * desativados, uma pessoa por linha (bolinha da função, nome, papel · quando foi visto, o que tem
- * a receber à direita). Papel com PIN sem PIN ganha "Criar PIN" na própria linha.
+ * Equipe no celular (redesenho de 30/11; quadrados desde a 0.333): quem está no turno, os demais e
+ * os desativados, em quadrados dois por linha (bolinha da função, nome, papel, quando foi visto e o
+ * que tem a receber). Papel com PIN sem PIN ganha "Criar PIN" no pé do quadrado.
  */
 function TeamRows({
   members,
@@ -344,45 +343,56 @@ function TeamRows({
     ['Fora do turno', on.filter((m) => !onShift(m))],
     ['Desativados', members.filter((m) => m.status !== 'active')],
   ];
-  const row = (m: Member) => {
+  // Quadrados, dois por linha (0.333, pedido do David: "na aba de equipe quero que seja por cards
+  // também no celular, dois por linha"). O quadrado mostra quem é e o principal; tocar abre a ficha
+  // inteira (o mesmo cartão do notebook) na folha. "Criar PIN" fica no pé do quadrado.
+  const tile = (m: Member) => {
     const role = m.role as Role;
     const owes = pending(m.id);
     const self = m.id === selfId;
     const needsPin = m.status === 'active' && !self && isPinRole(m.role) && !m.hasPin;
-    const owed = owes && Number(owes) > 0 ? `${brl(owes)} a receber` : null;
+    const owed = owes && Number(owes) > 0 ? brl(owes) : null;
     return (
-      <ListRow
+      <li
         key={m.id}
-        searchId={`membro-${m.id}`}
-        icon={<RoleAvatar role={role} size={40} />}
-        title={m.name}
-        meta={self ? 'você' : undefined}
-        // Com o "Criar PIN" na linha, o que tem a receber desce para a linha de apoio (à direita
-        // não sobrava lugar para o nome no celular).
-        sub={[
-          ROLE_LABELS[role],
-          onShift(m) && m.workingSince ? `desde ${hm(m.workingSince)}` : seenText(m.lastSeenAt),
-          needsPin ? owed : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-        side={
-          owed && !needsPin ? <span className="cm-money team-row__owes">{owed}</span> : undefined
-        }
-        selected={selected === m.id}
-        onOpen={() => onOpen(m)}
-        action={
-          needsPin ? (
-            <Button
-              variant="secondary"
-              onClick={() => onPin(m)}
-              aria-label={`Criar PIN para ${m.name}`}
-            >
-              Criar PIN
-            </Button>
-          ) : undefined
-        }
-      />
+        className="team-tile"
+        data-off={m.status === 'active' ? undefined : ''}
+        data-on={selected === m.id || undefined}
+      >
+        <button
+          type="button"
+          className="team-tile__open"
+          data-search-id={`membro-${m.id}`}
+          onClick={() => onOpen(m)}
+        >
+          <RoleAvatar role={role} size={48} />
+          <strong className="team-tile__name">{m.name}</strong>
+          <span className="team-tile__role">
+            {ROLE_LABELS[role]}
+            {self && <span className="team-tile__me"> · você</span>}
+          </span>
+          <span className="team-tile__seen">
+            {onShift(m) && m.workingSince
+              ? `no turno desde ${hm(m.workingSince)}`
+              : seenText(m.lastSeenAt)}
+          </span>
+          {owed && (
+            <span className="team-tile__owes">
+              <b className="cm-money">{owed}</b> a receber
+            </span>
+          )}
+        </button>
+        {needsPin && (
+          <Button
+            variant="secondary"
+            className="team-tile__pin"
+            onClick={() => onPin(m)}
+            aria-label={`Criar PIN para ${m.name}`}
+          >
+            Criar PIN
+          </Button>
+        )}
+      </li>
     );
   };
   return (
@@ -396,7 +406,7 @@ function TeamRows({
         .map(([title, list]) => (
           <section key={title} className="team-rows__group" aria-label={title}>
             <h2 className="cm-list__title">{title}</h2>
-            <div className="cm-list">{list.map(row)}</div>
+            <ul className="team-tiles">{list.map(tile)}</ul>
           </section>
         ))}
     </div>

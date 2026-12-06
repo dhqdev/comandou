@@ -231,3 +231,99 @@
     flex: 1 0 100%;
   }
 }
+
+/* Celular (0.333, pedido do David): a equipe em quadrados, dois por linha. Tocar abre a ficha
+   inteira na folha; "Criar PIN" no pé. */
+.team-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.team-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  overflow: hidden;
+}
+.team-tile[data-off] {
+  background: var(--cm-surface-muted);
+}
+.team-tile[data-off] .team-tile__open {
+  opacity: 0.65;
+}
+.team-tile__open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px;
+  border: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.team-tile__open:active {
+  transform: scale(0.97);
+}
+.team-tile__open:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: -2px;
+  border-radius: var(--cm-radius-lg);
+}
+.team-tile__open .role-avatar {
+  margin-bottom: 8px;
+}
+.team-tile__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--cm-text-md);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.team-tile__me {
+  font-weight: 500;
+}
+.team-tile__role {
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  color: var(--cm-text-muted);
+}
+.team-tile__seen,
+.team-tile__owes {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.team-tile__owes {
+  margin-top: 6px;
+  color: var(--cm-text-muted);
+}
+.team-tile__owes b {
+  color: var(--cm-text);
+  font-size: var(--cm-text-sm);
+}
+.team-tile__pin.cm-btn {
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 12px 12px;
+}

@@ -709,6 +709,32 @@
 .nsale__note input::placeholder {
   color: var(--cm-text-subtle);
 }
+/* Tablet (0.333): a observação da linha é um botão que abre a folha do item na observação. */
+.nsale__note--btn {
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.nsale__note--btn span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nsale__note--btn[data-filled] {
+  border-style: solid;
+  border-color: var(--cm-border);
+  background: var(--cm-input-bg, var(--cm-surface));
+  color: var(--cm-text);
+}
+.nsale__note--btn[data-filled] svg {
+  color: var(--cm-brand-500);
+}
+.nsale__note--btn:active {
+  transform: scale(0.98);
+}
 .nsale__acts {
   display: flex;
   gap: 2px;
@@ -1742,7 +1768,9 @@
     gap: 6px;
   }
   .nsale__note {
-    height: 40px;
+    height: 44px;
+    max-width: 420px;
+    font-size: var(--cm-text-md);
   }
   .nsale__act {
     width: 44px;
@@ -1755,14 +1783,73 @@
   .nsale__weight {
     height: 44px;
   }
+  /* Linhas que se leem de longe (0.333, David: "está ruim de ver as linhas, a imagem está ruim
+     com a quantidade"): linha de separação mais forte e uma faixa leve a cada dois itens; foto de
+     64px no meio da linha, na altura do − n +; sem a coluna Unitário (o "2 × R$" fica embaixo do
+     total), para sobrar espaço ao nome e à observação. Deitado, os complementos têm coluna. */
+  .nsale__row {
+    /* Total e ações com largura fixa: cada linha é uma grade própria, e com colunas automáticas
+       o cabeçalho e as linhas não alinhavam. */
+    grid-template-columns: var(--nsale-qty) minmax(0, 1.4fr) minmax(0, 1fr) 120px 140px;
+    grid-template-areas: 'qty prod opts sum del';
+    column-gap: 20px;
+  }
+  .nsale__row:not(.nsale__row--head) {
+    border-top-color: var(--cm-border-strong);
+  }
+  .nsale__row:not(.nsale__row--head):nth-child(odd) {
+    background: color-mix(in oklab, var(--cm-text) 3.5%, transparent);
+  }
+  .nsale__c-unit {
+    display: none;
+  }
+  .nsale__each {
+    display: block;
+    font-size: var(--cm-text-sm);
+  }
+  .nsale__c-sum b {
+    font-size: var(--cm-text-lg);
+  }
+  .nsale__prod {
+    align-items: center;
+  }
+  .nsale__prod > .cm-thumb {
+    border-radius: 14px;
+  }
+  .nsale__opts {
+    font-size: var(--cm-text-sm);
+  }
+  .nsale__opt {
+    padding: 3px 10px;
+    font-size: var(--cm-text-sm);
+  }
+  @container nsale-items (max-width: 900px) {
+    .nsale__row {
+      grid-template-columns: var(--nsale-qty) minmax(0, 1fr) 120px 140px;
+      grid-template-areas: 'qty prod sum del';
+    }
+  }
   @container nsale-items (max-width: 600px) {
     .nsale__table {
       gap: 12px;
       padding: 2px 14px 14px;
     }
+    .nsale__row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        'prod prod prod'
+        'qty sum del';
+    }
     .nsale__row:not(.nsale__row--head) {
       row-gap: 14px;
       padding: 16px 14px 14px 16px;
+      border-color: var(--cm-border);
+    }
+    .nsale__row:not(.nsale__row--head):nth-child(odd) {
+      background: var(--cm-surface);
+    }
+    .nsale__note {
+      max-width: none;
     }
   }
 }
