@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.339.1',
+    date: '2026-12-06',
+    title: 'Busca das notas fiscais mais limpa',
+    summary:
+      'Nas listas de NFC-e e NF-e a barra ficou só com a pesquisa e os filtros: saíram o "Quando" e o botão de ordem. As notas aparecem sempre da mais nova para a mais antiga.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Fiscal › NFC-e e NF-e: sem o "Ordenar por" ao lado da pesquisa; a lista fica sempre com a nota mais nova em cima.',
+      },
+    ],
+  },
+  {
     version: '0.339.0',
     date: '2026-12-06',
     title: 'Partes do sistema na assinatura e a logo do restaurante nos e-mails',

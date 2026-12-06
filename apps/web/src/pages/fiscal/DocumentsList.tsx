@@ -55,10 +55,9 @@ import {
   StatusBadge,
 } from './common';
 
+/** Ordem fixa: a nota mais nova primeiro. Sem o "Ordenar por" na barra (pedido do David, 0.339.1). */
 const SORTS: ListSort<FiscalDocument>[] = [
   { key: 'when', label: 'Quando', get: (d) => d.authorizedAt ?? d.createdAt },
-  { key: 'number', label: 'Número', get: (d) => Number(d.number ?? 0) },
-  { key: 'total', label: 'Valor', get: (d) => Number(d.total) },
 ];
 
 /** Lista de NFC-e ou de NF-e, no estilo do caixa: filtro por situação, período e busca. */
@@ -268,6 +267,7 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
           lv={lv}
           searchLabel={`Buscar ${label}`}
           searchHint="número, chave, pedido ou cliente"
+          noSort
           summary={`${shown.length} ${shown.length === 1 ? 'nota' : 'notas'}`}
         />
         {docs === null ? (

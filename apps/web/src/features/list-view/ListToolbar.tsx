@@ -666,6 +666,7 @@ export function ListToolbar<T>({
   summary,
   dateCounts,
   sortInHeader,
+  noSort,
   tabsScroll,
 }: {
   lv: ListView<T>;
@@ -681,6 +682,8 @@ export function ListToolbar<T>({
   dateCounts?: Record<string, Record<string, number> | null>;
   /** A tabela ordena pelo cabeçalho das colunas: some o "Ordenar por" ao lado da busca. */
   sortInHeader?: boolean;
+  /** Sem o "Ordenar por": a lista fica na ordem da tela (ex.: Fiscal, a nota mais nova primeiro). */
+  noSort?: boolean;
   /**
    * Celular: as abas numa linha só que corre de lado, em vez de quebrar em várias linhas (o padrão
    * das listas). Para a lista que o redesenho de 30/11 desenhou assim (Clientes).
@@ -744,7 +747,7 @@ export function ListToolbar<T>({
             onChange={(e) => lv.setQuery(e.target.value)}
           />
         </label>
-        {lv.sorts.length > 0 && !sortInHeader && (
+        {lv.sorts.length > 0 && !sortInHeader && !noSort && (
           <div className="lv-sort">
             <button
               type="button"
