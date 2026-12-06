@@ -1509,3 +1509,20 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   `prefers-reduced-motion: no-preference`. A peça animada nunca é a que tem o atributo
   `transform` (o CSS o substituiria): por isso as camadas `av-back`, `av-head`, `av-hair`,
   `av-hat`, `av-pom`, `av-visor`. Avatar novo: `Look` com `eyes`/`mouth` + uma animação própria.
+
+## Loja online no tablet (0.338)
+
+- `OnlineStorePage` com `useDevice() === 'tablet'`: sem `SlideTabs` (11 abas não cabiam); as
+  seções vêm de `STORE_SECTIONS` (nome, o que tem dentro e ícone) numa coluna `SectionNav`
+  (`.os-nav`, presa ao rolar, `aria-current="page"` com fundo `--cm-brand-50` e ícone na cor da
+  loja, `aria-label="Seções da loja online"` que o tutorial aponta). Grade `.os-layout[data-tablet]`
+  200px + edição (188px em pé). Item novo de seção: entra em `STORE_SECTIONS` com ícone.
+- Topo `.os-head[data-tablet]`: título visível + Tutorial (só o ícone em pé), Página do restaurante,
+  Abrir cardápio e **Prévia**, numa linha. Sem "Copiar link" no topo (a faixa `.os-status` copia).
+- Prévia no tablet: `Modal` `os-preview-sheet` com o mesmo `phoneFrame` (o `ref` do iframe, então o
+  rascunho das cores chega por `postMessage` igual); a coluna `.os-preview` fixa é só do notebook.
+- Faixa `.os-status` no tablet: 3 colunas deitado; em pé 2, com o link na linha inteira.
+- A edição se arruma pela largura dela: `.os-main` é contêiner (`os-main`); abaixo de 620px os
+  banners descem as ações. Campo lado a lado dentro das seções: `minmax(min(100%, Npx), 1fr)` com
+  N do conteúdo inteiro (ex.: `.bc-row` 400px para a Letra do cardápio não cortar).
+

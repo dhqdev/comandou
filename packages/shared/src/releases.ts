@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.338.0',
+    date: '2026-12-06',
+    title: 'Loja online organizada para o tablet',
+    summary:
+      'No tablet, as seções da Loja online ficam numa coluna à esquerda, com ícone, no lugar das 11 abas que não cabiam na linha. O título e os botões ficam numa linha só, a faixa de Aberta, Aceitar sozinho e link não deixa buraco com o tablet em pé, e a prévia do cardápio abre pelo botão Prévia.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Tablet › Loja online: Aparência, Página, Banners, Destaques, Fidelidade, Cupons, App do cliente, Comunidade, Funcionamento, Pix e Pagamentos numa coluna presa à esquerda, com ícone, sempre à vista ao rolar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet › Loja online: título "Loja online" e os botões Tutorial, Página do restaurante, Abrir cardápio e Prévia numa linha só. O Copiar link do topo saiu (o link já se copia na faixa logo abaixo).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tablet › Loja online: Prévia abre o cardápio numa folha, com o celular inteiro e o botão Atualizar; as cores ainda não salvas aparecem nela também. A edição ganha a largura que a prévia ocupava.',
+      },
+      {
+        tag: 'correção',
+        text: 'Tablet em pé › Loja online: a faixa de situação fica em duas linhas sem espaço vazio (Aberta e Aceitar sozinho em cima, o link embaixo), os banners mostram o nome inteiro (as setas, editar e apagar descem para a linha de baixo) e "Arredondada" em Letra do cardápio não fica mais cortada.',
+      },
+    ],
+  },
+  {
     version: '0.337.0',
     date: '2026-12-06',
     title: 'Cardápio mais leve: troca de tela deslizando, nada crescendo e bonecos animados',

@@ -149,7 +149,8 @@
 }
 .bc-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  /* 400px: a Letra (4 opções) inteira, sem cortar "Arredondada" (0.338). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: var(--cm-space-4);
 }
 .bc-field {

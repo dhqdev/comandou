@@ -623,3 +623,154 @@
     border-radius: 47px;
   }
 }
+
+/* ======================================================= Loja online no tablet (0.338)
+ * Pedido do David ("melhore para o tablet essas seções"): as 11 abas não cabiam na linha e os
+ * botões do topo ocupavam uma linha só deles. Agora: título e botões numa linha, a faixa da
+ * situação embaixo e as seções numa coluna presa à esquerda; a prévia abre pelo botão Prévia. */
+.os-head[data-tablet] {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+}
+.os-head__title {
+  margin: 0;
+  white-space: nowrap;
+}
+.os-head[data-tablet] .os-head__tools {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.os-layout[data-tablet] {
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--cm-space-5, 20px);
+}
+.os-nav {
+  position: sticky;
+  top: var(--cm-space-4);
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--cm-border);
+  border-radius: 16px;
+  background: var(--cm-surface);
+}
+.os-nav__item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--cm-text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy),
+    background-color var(--cm-dur) var(--cm-ease);
+}
+.os-nav__item:active {
+  transform: scale(0.98);
+  transition-duration: 0.08s;
+}
+.os-nav__item:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: -2px;
+}
+.os-nav__item[aria-current='page'] {
+  background: var(--cm-brand-50);
+  color: var(--cm-text);
+}
+.os-nav__item[aria-current='page'] svg {
+  color: var(--cm-brand-600);
+}
+.os-nav__text {
+  display: grid;
+  min-width: 0;
+}
+.os-nav__text strong {
+  font-size: var(--cm-text-md);
+  font-weight: 600;
+  color: var(--cm-text);
+}
+.os-nav__text small {
+  display: none;
+}
+/* Em pé: coluna mais estreita, só o nome; a faixa da situação em duas linhas, sem buraco. */
+@media (orientation: portrait) {
+  .os-layout[data-tablet] {
+    grid-template-columns: 188px minmax(0, 1fr);
+    gap: var(--cm-space-4);
+  }
+  .os-nav__item {
+    min-height: 48px;
+  }
+  .os-head[data-tablet] .tour-btn__text {
+    display: none;
+  }
+}
+@media (min-width: 641px) and (max-width: 1099px),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
+  .os-status {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .os-status__link .cm-btn {
+    flex: none;
+  }
+}
+@media (min-width: 641px) and (max-width: 1099px) and (orientation: portrait),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) and (orientation: portrait) {
+  .os-status {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .os-status__link {
+    grid-column: 1 / -1;
+  }
+}
+/* Prévia na folha: o celular inteiro, no meio. */
+.os-preview.os-preview--sheet {
+  display: grid;
+  position: static;
+  justify-items: center;
+}
+.os-preview--sheet .os-phone {
+  overflow: hidden;
+  width: 360px;
+  height: min(720px, calc(100dvh - 220px));
+  min-height: 480px;
+}
+.os-preview--sheet .os-phone iframe {
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border-radius: 34px;
+}
+.os-preview__foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+/* A edição se arruma pela própria largura (0.338): no tablet em pé ela tem ~500px, mesmo com a
+   tela larga; os banners descem as ações para uma linha própria, como no celular. */
+.os-main {
+  container: os-main / inline-size;
+}
+@container os-main (max-width: 620px) {
+  .os-images,
+  .os-grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .os-banner {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+  }
+  .os-banner__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}

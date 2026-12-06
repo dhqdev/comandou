@@ -4,14 +4,24 @@ import {
   ArrowUp,
   ChevronRight,
   Clapperboard,
+  Clock,
+  CreditCard,
   ExternalLink,
+  Gift,
   Globe,
   ImagePlus,
+  Images,
   Link2,
+  type LucideIcon,
+  MessagesSquare,
+  Palette,
   Pencil,
   Plus,
+  QrCode,
   RotateCw,
   Smartphone,
+  Star,
+  Ticket,
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -849,20 +859,46 @@ function StoreStatus({ canManage, link }: { canManage: boolean; link: string }) 
   );
 }
 
-/** Seções da Loja online na lista do celular: nome e o que tem dentro. */
-const STORE_SECTIONS: [Tab, string, string][] = [
-  ['aparencia', 'Aparência', 'Cores, logo, letra e cantos'],
-  ['pagina', 'Página', 'O site do restaurante'],
-  ['banners', 'Banners', 'Fotos e vídeos do início'],
-  ['destaques', 'Destaques', 'Os queridinhos da casa'],
-  ['fidelidade', 'Fidelidade', 'Pontos, níveis e recompensas'],
-  ['cupons', 'Cupons', 'Descontos com código'],
-  ['app', 'App do cliente', 'Ajuda e sobre a loja'],
-  ['comunidade', 'Comunidade', 'O feed do Início: posts da loja e dos clientes'],
-  ['funcionamento', 'Funcionamento', 'Horários, entrega, retirada e mesa'],
-  ['pix', 'Pix', 'A chave Pix do checkout'],
-  ['pagamentos', 'Pagamentos', 'Pagamento online no cardápio'],
+/** Seções da Loja online (lista do celular e coluna do tablet): nome, o que tem dentro e ícone. */
+const STORE_SECTIONS: [Tab, string, string, LucideIcon][] = [
+  ['aparencia', 'Aparência', 'Cores, logo, letra e cantos', Palette],
+  ['pagina', 'Página', 'O site do restaurante', Globe],
+  ['banners', 'Banners', 'Fotos e vídeos do início', Images],
+  ['destaques', 'Destaques', 'Os queridinhos da casa', Star],
+  ['fidelidade', 'Fidelidade', 'Pontos, níveis e recompensas', Gift],
+  ['cupons', 'Cupons', 'Descontos com código', Ticket],
+  ['app', 'App do cliente', 'Ajuda e sobre a loja', Smartphone],
+  ['comunidade', 'Comunidade', 'O feed do Início: posts da loja e dos clientes', MessagesSquare],
+  ['funcionamento', 'Funcionamento', 'Horários, entrega, retirada e mesa', Clock],
+  ['pix', 'Pix', 'A chave Pix do checkout', QrCode],
+  ['pagamentos', 'Pagamentos', 'Pagamento online no cardápio', CreditCard],
 ];
+
+/**
+ * Tablet (0.338, pedido do David: "melhore para o tablet essas seções"): as seções numa coluna à
+ * esquerda, com ícone, no lugar das 11 abas que não cabiam na linha. Fica presa ao rolar.
+ */
+function SectionNav({ value, onChange }: { value: Tab; onChange(v: Tab): void }) {
+  return (
+    <nav className="os-nav" aria-label="Seções da loja online">
+      {STORE_SECTIONS.map(([v, label, sub, Icon]) => (
+        <button
+          key={v}
+          type="button"
+          className="os-nav__item"
+          aria-current={v === value ? 'page' : undefined}
+          title={sub}
+          onClick={() => onChange(v)}
+        >
+          <Icon size={19} aria-hidden />
+          <span className="os-nav__text">
+            <strong>{label}</strong>
+          </span>
+        </button>
+      ))}
+    </nav>
+  );
+}
 
 export function OnlineStorePage() {
   const { me } = useAuth();
@@ -871,7 +907,11 @@ export function OnlineStorePage() {
   const [tab, setTab] = useState<Tab>('aparencia');
   // Celular (redesenho de 30/11): as seções em lista; cada uma abre por dentro (?secao=…), e o
   // voltar do topo volta para a lista.
-  const phone = useDevice() === 'phone';
+  const device = useDevice();
+  const phone = device === 'phone';
+  const tablet = device === 'tablet';
+  // No tablet a prévia abre numa folha pelo botão Prévia (a coluna fixa tirava espaço da edição).
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const asked = params.get('secao') as Tab | null;
@@ -933,11 +973,30 @@ export function OnlineStorePage() {
     [products],
   );
 
+  const phoneFrame = (
+    <div className="os-phone">
+      <iframe ref={frame} key={preview} src="/pedir?previa=1" title="Prévia do cardápio online" />
+    </div>
+  );
+  const previewHint = (
+    <p className="cm-hint">
+      {products.some((p) => toCents(p.price) > 0)
+        ? 'A prévia se atualiza a cada alteração salva.'
+        : 'Cadastre produtos em Cardápio para eles aparecerem aqui.'}
+    </p>
+  );
+
   return (
     <>
-      <div className="page-head" data-phone-index={(phone && !phoneSection) || undefined}>
-        <h1 className="page-title cm-sr-only">Loja online</h1>
-        {!phone && (
+      <div
+        className="page-head os-head"
+        data-phone-index={(phone && !phoneSection) || undefined}
+        data-tablet={tablet || undefined}
+      >
+        <h1 className={tablet ? 'page-title os-head__title' : 'page-title cm-sr-only'}>
+          Loja online
+        </h1>
+        {!phone && !tablet && (
           <SlideTabs
             label="Seções da loja online"
             value={tab}
@@ -959,19 +1018,22 @@ export function OnlineStorePage() {
         )}
         <div className="actions-row os-head__tools">
           <TourButton tour="loja" />
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Link2 size={15} />}
-            onClick={() =>
-              navigator.clipboard
-                ?.writeText(link)
-                .then(() => toast('Link copiado', 'success'))
-                .catch(() => toast(link))
-            }
-          >
-            Copiar link
-          </Button>
+          {/* No tablet o link se copia na faixa logo abaixo (não repete aqui). */}
+          {!tablet && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Link2 size={15} />}
+              onClick={() =>
+                navigator.clipboard
+                  ?.writeText(link)
+                  .then(() => toast('Link copiado', 'success'))
+                  .catch(() => toast(link))
+              }
+            >
+              Copiar link
+            </Button>
+          )}
           <Button variant="secondary" size="sm" icon={<Globe size={15} />} onClick={openSitePage}>
             Página do restaurante
           </Button>
@@ -984,6 +1046,16 @@ export function OnlineStorePage() {
           >
             <ExternalLink size={15} /> Abrir cardápio
           </a>
+          {tablet && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Smartphone size={15} />}
+              onClick={() => setPreviewOpen(true)}
+            >
+              Prévia
+            </Button>
+          )}
         </div>
       </div>
       {!canManage && <Alert tone="info">Somente gerentes alteram a loja online.</Alert>}
@@ -1001,7 +1073,8 @@ export function OnlineStorePage() {
           ))}
         </div>
       ) : (
-        <div className="os-layout">
+        <div className="os-layout" data-tablet={tablet || undefined}>
+          {tablet && <SectionNav value={current} onChange={setTab} />}
           <div className="os-main">
             <div className="os-panel" key={current}>
               {current === 'aparencia' && (
@@ -1032,32 +1105,41 @@ export function OnlineStorePage() {
               {current === 'pagamentos' && <OnlinePaySettingsCard canManage={canManage} />}
             </div>
           </div>
-          <aside className="os-preview" aria-label="Prévia do cardápio">
-            <div className="os-preview__head">
-              <Smartphone size={16} /> Prévia
-              <Badge tone="success">ao vivo</Badge>
-              <Button
-                variant="ghost"
-                aria-label="Atualizar prévia"
-                icon={<RotateCw size={15} />}
-                onClick={refresh}
-              />
-            </div>
-            <div className="os-phone">
-              <iframe
-                ref={frame}
-                key={preview}
-                src="/pedir?previa=1"
-                title="Prévia do cardápio online"
-              />
-            </div>
-            <p className="cm-hint">
-              {products.some((p) => toCents(p.price) > 0)
-                ? 'A prévia se atualiza a cada alteração salva.'
-                : 'Cadastre produtos em Cardápio para eles aparecerem aqui.'}
-            </p>
-          </aside>
+          {!tablet && (
+            <aside className="os-preview" aria-label="Prévia do cardápio">
+              <div className="os-preview__head">
+                <Smartphone size={16} /> Prévia
+                <Badge tone="success">ao vivo</Badge>
+                <Button
+                  variant="ghost"
+                  aria-label="Atualizar prévia"
+                  icon={<RotateCw size={15} />}
+                  onClick={refresh}
+                />
+              </div>
+              {phoneFrame}
+              {previewHint}
+            </aside>
+          )}
         </div>
+      )}
+      {tablet && (
+        <Modal
+          open={previewOpen}
+          onClose={() => setPreviewOpen(false)}
+          title="Prévia do cardápio"
+          className="os-preview-sheet"
+        >
+          <div className="os-preview os-preview--sheet">
+            {phoneFrame}
+            <div className="os-preview__foot">
+              {previewHint}
+              <Button variant="ghost" size="sm" icon={<RotateCw size={15} />} onClick={refresh}>
+                Atualizar
+              </Button>
+            </div>
+          </div>
+        </Modal>
       )}
     </>
   );
