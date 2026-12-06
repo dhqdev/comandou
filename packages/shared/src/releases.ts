@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.338.4',
+    date: '2026-12-06',
+    title: 'Menu no tablet deitado em duas colunas',
+    summary:
+      'Com o tablet deitado, a tela Menu usa a largura toda: a sua conta, Suas abas e Sair ficam numa coluna à esquerda, parada ao rolar, e as áreas ficam à direita, 3 por linha, com o ícone ao lado do nome. Quase tudo cabe sem rolar.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Menu no tablet deitado: conta e Sair à esquerda, áreas à direita em blocos deitados (ícone ao lado do nome e da explicação), 3 por linha. No tablet em pé e no celular nada muda.',
+      },
+    ],
+  },
+  {
     version: '0.338.3',
     date: '2026-12-06',
     title: 'Observação do item à vista com o teclado aberto',

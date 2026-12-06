@@ -1557,3 +1557,14 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   depois do `scrollIntoView` do abrir). Para conferir sem iPad: `cm-kb-open`, `--cm-kb` e
   `--cm-vvh` no `<html>`, foco no campo e medir.
 
+
+## Menu no tablet deitado (0.338.4)
+
+- A tela Menu (`.cm-menu` em `app-frame.tsx`) tem dois invólucros: `.cm-menu__side` (cartão da
+  conta, Suas abas, Sair e a versão) e `.cm-menu__main` (os grupos de áreas). Fora do tablet
+  deitado os dois são `display: contents` e o Sair/versão ficam no fim pelo `order: 1`: celular e
+  tablet em pé seguem iguais.
+- Tablet deitado (`orientation: landscape` na faixa do tablet): grade `300px | 1fr` até 1280px,
+  lateral presa (`sticky`) com `grid-template-columns: minmax(0, 1fr)` (sem isso o cartão da conta
+  alargava a coluna para ~420px e cobria as áreas), cargo e restaurante quebram linha em vez de
+  cortar, áreas em 3 por linha com o bloco deitado (ícone ao lado do nome, 72px de altura).

@@ -1244,77 +1244,83 @@ function FrameMenu({
   return (
     <div className="cm-menu">
       <h1 className="cm-sr-only">{title}</h1>
-      {account && (
-        <section className="cm-menu__card" style={{ '--i': i++ } as CSSProperties}>
-          {/* Com a tela da conta, o cartão inteiro abre a conta (alvo grande para o dedo). */}
-          {account.to && (
-            <NavLink
-              to={account.to}
-              className="cm-menu__card-link"
-              aria-label={`Abrir a conta de ${account.name}`}
-            />
-          )}
-          <div className="cm-menu__who">
-            <div className="cm-menu__avatar" aria-hidden>
-              <AvatarFace initials={account.initials} photo={account.photo} />
+      {/* Tablet deitado (0.338.4): a conta numa coluna à esquerda e as áreas à direita. Nas
+          outras telas as duas partes são `display: contents` e nada muda. */}
+      <div className="cm-menu__side">
+        {account && (
+          <section className="cm-menu__card" style={{ '--i': i++ } as CSSProperties}>
+            {/* Com a tela da conta, o cartão inteiro abre a conta (alvo grande para o dedo). */}
+            {account.to && (
+              <NavLink
+                to={account.to}
+                className="cm-menu__card-link"
+                aria-label={`Abrir a conta de ${account.name}`}
+              />
+            )}
+            <div className="cm-menu__who">
+              <div className="cm-menu__avatar" aria-hidden>
+                <AvatarFace initials={account.initials} photo={account.photo} />
+              </div>
+              <div className="cm-menu__id">
+                <div className="cm-menu__name">{account.name}</div>
+                {areas ? (
+                  <div className="cm-menu__sub">
+                    {[account.role, account.note].filter(Boolean).join(' · ')}
+                  </div>
+                ) : (
+                  account.sub && <div className="cm-menu__sub">{account.sub}</div>
+                )}
+              </div>
+              {account.to && <ChevronRight className="cm-menu__card-chev" size={22} aria-hidden />}
             </div>
-            <div className="cm-menu__id">
-              <div className="cm-menu__name">{account.name}</div>
-              {areas ? (
-                <div className="cm-menu__sub">
-                  {[account.role, account.note].filter(Boolean).join(' · ')}
-                </div>
-              ) : (
-                account.sub && <div className="cm-menu__sub">{account.sub}</div>
-              )}
-            </div>
-            {account.to && <ChevronRight className="cm-menu__card-chev" size={22} aria-hidden />}
+            {!areas && (account.role || account.note) && (
+              <div className="cm-menu__plan">
+                {account.role && <div className="cm-menu__role">{account.role}</div>}
+                {account.note && <div className="cm-menu__note">{account.note}</div>}
+              </div>
+            )}
+          </section>
+        )}
+        {areas && tabsCard && (
+          <section className="cm-menu__tabs" style={{ '--i': i++ } as CSSProperties}>
+            <span>
+              Suas abas: <b>{areas.tabs}</b>
+            </span>
+            {areas.onChangeTabs && (
+              <button type="button" className="cm-btn cm-btn--ghost" onClick={areas.onChangeTabs}>
+                Trocar
+              </button>
+            )}
+          </section>
+        )}
+        {danger.length > 0 && (
+          <div className="cm-menu__end" style={{ '--i': i++ } as CSSProperties}>
+            {danger.map((a) => (
+              <button key={a.key} type="button" className="cm-menu__danger" onClick={a.onClick}>
+                {a.icon}
+                {a.label}
+              </button>
+            ))}
           </div>
-          {!areas && (account.role || account.note) && (
-            <div className="cm-menu__plan">
-              {account.role && <div className="cm-menu__role">{account.role}</div>}
-              {account.note && <div className="cm-menu__note">{account.note}</div>}
-            </div>
-          )}
-        </section>
-      )}
-      {areas && tabsCard && (
-        <section className="cm-menu__tabs" style={{ '--i': i++ } as CSSProperties}>
-          <span>
-            Suas abas: <b>{areas.tabs}</b>
-          </span>
-          {areas.onChangeTabs && (
-            <button type="button" className="cm-btn cm-btn--ghost" onClick={areas.onChangeTabs}>
-              Trocar
-            </button>
-          )}
-        </section>
-      )}
-      {(areaSections ?? sections).map((sec) => (
-        <section
-          key={sec.key}
-          className="cm-menu__group"
-          aria-labelledby={`cm-menu-${sec.key}`}
-          style={{ '--i': i++ } as CSSProperties}
-        >
-          <h2 className="cm-menu__title" id={`cm-menu-${sec.key}`}>
-            {sec.title}
-          </h2>
-          <TileGrid links={sec.links ?? []} actions={sec.actions} />
-          {sec.panel}
-        </section>
-      ))}
-      {danger.length > 0 && (
-        <div className="cm-menu__end" style={{ '--i': i++ } as CSSProperties}>
-          {danger.map((a) => (
-            <button key={a.key} type="button" className="cm-menu__danger" onClick={a.onClick}>
-              {a.icon}
-              {a.label}
-            </button>
-          ))}
-        </div>
-      )}
-      {account?.footnote && <p className="cm-menu__foot">{account.footnote}</p>}
+        )}
+        {account?.footnote && <p className="cm-menu__foot">{account.footnote}</p>}
+      </div>
+      <div className="cm-menu__main">
+        {(areaSections ?? sections).map((sec) => (
+          <section
+            key={sec.key}
+            className="cm-menu__group"
+            aria-labelledby={`cm-menu-${sec.key}`}
+            style={{ '--i': i++ } as CSSProperties}
+          >
+            <h2 className="cm-menu__title" id={`cm-menu-${sec.key}`}>
+              {sec.title}
+            </h2>
+            <TileGrid links={sec.links ?? []} actions={sec.actions} />
+            {sec.panel}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

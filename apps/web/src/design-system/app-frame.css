@@ -2058,3 +2058,71 @@
 .cm-tile__label {
   min-width: 0;
 }
+
+/* ---------------------------------------------------------------- tela Menu no tablet deitado
+ * (0.338.4, pedido do David: "na aba de menu no tablet poderia ficar melhor na horizontal").
+ * A conta (cartão, Suas abas, Sair) numa coluna à esquerda, presa ao rolar; as áreas à direita em
+ * blocos deitados (ícone ao lado do nome), 3 por linha: a tela quase toda cabe sem rolar. Nas
+ * outras telas os dois invólucros não existem para o layout (display: contents) e o Sair segue
+ * no fim (order). */
+.cm-menu__side,
+.cm-menu__main {
+  display: contents;
+}
+.cm-menu__end,
+.cm-menu__foot {
+  order: 1;
+}
+.cm-menu__side > *,
+.cm-menu__main > * {
+  animation: cm-fade 0.12s ease-out backwards;
+}
+@media (min-width: 641px) and (max-width: 1099px) and (orientation: landscape),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) and (orientation: landscape) {
+  .cm-menu {
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+    max-width: 1280px;
+  }
+  .cm-menu__side {
+    position: sticky;
+    top: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    min-width: 0;
+  }
+  .cm-menu__main {
+    display: grid;
+    gap: 22px;
+    min-width: 0;
+  }
+  .cm-menu__side .cm-menu__end {
+    margin-top: 4px;
+  }
+  .cm-menu__side .cm-menu__foot {
+    margin: 0;
+  }
+  /* Cargo e restaurante inteiros na coluna estreita (quebram em vez de cortar). */
+  .cm-menu__side .cm-menu__sub {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .cm-menu .cm-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cm-menu .cm-tile {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    min-height: 72px;
+    padding: 12px 14px;
+  }
+  .cm-menu .cm-tile__icon svg {
+    width: 26px;
+    height: 26px;
+  }
+}
