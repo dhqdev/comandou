@@ -469,7 +469,7 @@ export function NewSaleModal({
         <div className="nsale__empty">
           <Frown size={28} aria-hidden />
           <strong>Nenhum item adicionado</strong>
-          <span>Busque um produto ou toque nele na grade acima.</span>
+          <span>Busque um produto ou toque nele na grade.</span>
         </div>
       ) : (
         <div className="nsale__table" role="table" aria-label="Itens do pedido">

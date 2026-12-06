@@ -1834,14 +1834,46 @@
       gap: 12px;
       padding: 2px 14px 14px;
     }
+    /* Cartão estreito no toque (coluna da direita no iPad deitado): o total sobe para o lado do
+       nome e embaixo ficam o − n + e as ações (com os três botões de 44px na mesma linha, o
+       total ficava com 40px e passava por cima da quantidade). */
     .nsale__row {
-      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-columns: 64px 66px minmax(0, 1fr) auto;
       grid-template-areas:
-        'prod prod prod'
-        'qty sum del';
+        'thumb name name sum'
+        'thumb opts opts sum'
+        'note note note note'
+        'qty qty . del';
+      align-items: center;
+    }
+    /* Foto, nome, complementos e observação viram peças do cartão: a observação ganha a largura
+       toda numa linha só dela (ao lado do total ela ficava "Observ…"). */
+    .nsale__prod,
+    .nsale__prod-text {
+      display: contents;
+    }
+    .nsale__prod > .cm-thumb {
+      grid-area: thumb;
+      align-self: start;
+    }
+    .nsale__prod strong {
+      grid-area: name;
+      align-self: end;
+    }
+    .nsale__prod .nsale__opts {
+      grid-area: opts;
+      align-self: start;
+    }
+    .nsale__note {
+      grid-area: note;
+      margin-top: 0;
+    }
+    .nsale__c-sum {
+      grid-area: sum;
+      align-self: start;
     }
     .nsale__row:not(.nsale__row--head) {
-      row-gap: 14px;
+      row-gap: 10px;
       padding: 16px 14px 14px 16px;
       border-color: var(--cm-border);
     }
@@ -2112,5 +2144,53 @@
 @media (prefers-reduced-motion: reduce) {
   .nsale[data-pages] {
     scroll-behavior: auto;
+  }
+}
+
+/* =============================================================== Tablet deitado (0.334)
+ * Pedido do David: "quando estiver deitado, coloque os itens do pedido no canto de uma forma que
+ * dê pra entender e ver tudo". A primeira página vira duas colunas: produtos à esquerda (busca,
+ * categorias e grade na altura toda) e os Itens do pedido numa coluna fixa à direita, do topo ao
+ * pé, cada item num cartão (a lista estreita, @container nsale-items até 600px). Sem a alça: cada
+ * parte rola sozinha. Fica no fim do arquivo para vencer os blocos de tela baixa. */
+@media (min-width: 641px) and (max-width: 1099px) and (orientation: landscape),
+  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) and (orientation: landscape) {
+  .nsale[data-pages] .nsale__main {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 34vw, 430px);
+    grid-template-areas:
+      'head head'
+      'search items'
+      'cats items'
+      'grid items';
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    gap: 12px 20px;
+    overflow: hidden;
+  }
+  .nsale[data-pages] .nsale__split {
+    display: none;
+  }
+  .nsale[data-pages] .nsale__grid {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .nsale[data-pages] .nsale__items {
+    min-height: 0;
+    border-radius: var(--cm-radius-lg);
+    background: var(--cm-surface);
+  }
+  .nsale[data-pages] .nsale__items-head {
+    position: relative;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--cm-border);
+  }
+  .nsale[data-pages] .nsale__items-head h3 {
+    font-size: var(--cm-text-lg);
+  }
+  .nsale[data-pages] .nsale__items-sum {
+    font-size: var(--cm-text-lg);
+  }
+  .nsale[data-pages] .nsale__table {
+    padding-top: 12px;
   }
 }

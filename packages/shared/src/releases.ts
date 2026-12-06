@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.334.0',
+    date: '2026-12-06',
+    title: 'Tablet deitado: Itens do pedido numa coluna à direita',
+    summary:
+      'Com o tablet deitado, a Nova venda mostra os produtos à esquerda e os Itens do pedido numa coluna fixa à direita, do topo ao pé, com o total em cima. Cada item é um cartão com foto, nome, complementos e total na mesma linha, a observação na largura toda e a quantidade e as ações embaixo.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Tablet deitado › Nova venda: os Itens do pedido ficam numa coluna à direita (sem precisar arrastar a divisão), com a busca, as categorias e os produtos à esquerda, cada lado rolando sozinho. Em pé continua com os itens embaixo dos produtos.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Itens em cartão no tablet: total ao lado do nome (com "2 × R$" embaixo), observação numa linha só dela e − n + e editar/duplicar/excluir na última linha, sem nada passando por cima.',
+      },
+    ],
+  },
+  {
     version: '0.333.0',
     date: '2026-12-06',
     title: 'Equipe em quadrados no celular e itens do pedido mais legíveis no tablet',

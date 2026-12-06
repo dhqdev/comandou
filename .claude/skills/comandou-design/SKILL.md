@@ -1445,3 +1445,16 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
 - **Observação no tablet é botão** (`.nsale__note--btn`, mostra o texto salvo): abre o
   `OptionPicker` do item com `focusNote` (observação aberta e cursor nela depois da folha subir).
   O campo dentro da linha quebrava com o teclado. Item por peso não volta à balança nesse caminho.
+
+## Nova venda no tablet deitado (0.334)
+
+- Tablet deitado (consulta do tablet + `orientation: landscape`, no fim de `sale-extras.css` para
+  vencer os blocos de tela baixa): `.nsale[data-pages] .nsale__main` em duas colunas, produtos à
+  esquerda (`'search' 'cats' 'grid'`, a grade rola sozinha) e `.nsale__items` à direita,
+  `clamp(340px, 34vw, 430px)`, do topo ao pé (áreas `'head head' / 'search items' / 'cats items' /
+  'grid items'`). Sem a alça. Em pé segue com os itens embaixo e a alça.
+- Cartão de item no toque com a lista estreita (`@container nsale-items` até 600px, dentro do bloco
+  do tablet): `.nsale__prod` e `.nsale__prod-text` com `display: contents` e áreas
+  `'thumb name name sum' / 'thumb opts opts sum' / 'note note note note' / 'qty qty . del'`. O total
+  ao lado do nome e a observação numa linha própria: com quantidade, total e três ações de 44px
+  na mesma linha, o total ficava com 40px e passava por cima do − n +.
