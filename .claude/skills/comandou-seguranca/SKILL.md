@@ -21,7 +21,7 @@ pnpm audit                                                       # inclui as de 
 ```
 
 `security-sweep.e2e.test.ts` descobre **todas** as rotas pelo Nest (rota nova entra sozinha) e
-confere: sem sessão → 401; sessão de outro restaurante → 401; garçom, cozinha e entregador → 403
+confere: sem sessão → 401; sessão de outro restaurante → 401; garçom, cozinha, entregador, caixa, PDV e contador → 403
 onde não têm a permissão; rotas do painel → 404 no endereço do restaurante e 401 sem a sessão do
 Super Admin; rotas da equipe recusadas no site e no painel; injeção nos parâmetros e corpo hostil
 nunca dão 5xx (só 501/503 de "não configurado") e não mexem no outro restaurante; cabeçalhos,
@@ -40,6 +40,11 @@ cookie, CSRF, corpo gigante e Host estranho.
   no controlador (ou no método, se o controlador mistura partes). O `BillingGuard` recusa a parte
   desligada antes de qualquer coisa, até a leitura (403 `plan_module_off`); esconder a tela no app
   não basta. Teste em `test/plan-modules.e2e.test.ts`.
+- Papel novo da equipe: entra em `ROLES` (shared), na `CHECK` de `memberships.role` (migração), na
+  varredura (`it.each` de `security-sweep.e2e.test.ts`) e, se não deve ver a operação da loja, em
+  `PERSONAL_ROLES` (fica fora da sala de tempo real da loja; a sala das corridas é só do
+  entregador). Contador (0.346): só `fiscal:read`; rota de leitura do fiscal nova aceita
+  `fiscal:read`, e a que emite, cancela ou configura nunca.
 - Ação só do dono (plano, equipe, domínio): `ownerOnly(u)` ou papel conferido no serviço.
 - Dado do próprio usuário (agenda, conversa, corridas): filtre por `user_id` no SQL, não só pelo
   restaurante (o RLS separa restaurantes, não pessoas).

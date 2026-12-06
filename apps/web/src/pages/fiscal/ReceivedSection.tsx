@@ -108,7 +108,11 @@ export function ReceivedSection() {
           <EmptyState
             icon={<Inbox size={20} />}
             title="Nenhuma nota recebida"
-            description='Clique em "Buscar notas novas". A SEFAZ libera as notas algumas horas depois da emissão.'
+            description={
+              canManage
+                ? 'Clique em "Buscar notas novas". A SEFAZ libera as notas algumas horas depois da emissão.'
+                : 'As notas dos fornecedores aparecem aqui quando o restaurante buscar na SEFAZ.'
+            }
           />
         ) : (
           <>

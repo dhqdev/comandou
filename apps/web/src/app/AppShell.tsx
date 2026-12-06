@@ -187,7 +187,7 @@ const MAIN: NavItem[] = [
     to: '/fiscal',
     label: 'Fiscal',
     icon: <FileText />,
-    perms: ['fiscal:emit', 'fiscal:manage'],
+    perms: ['fiscal:read', 'fiscal:emit', 'fiscal:manage'],
     children: [
       { to: '/fiscal/nfce', also: '/fiscal/nota/*', label: 'NFC-e', icon: <Receipt /> },
       { to: '/fiscal/nfe', label: 'NF-e', icon: <FileStack /> },
@@ -302,7 +302,17 @@ const AREA_HINT: Record<string, string> = {
  * meio e Menu na última; as duas do meio (segunda e quarta) são escolha da pessoa (segurar a aba
  * troca) e, sem escolha, saem desta ordem pelo que a função dela pode ver.
  */
-const TAB_PREFERENCE = ['/', '/pedidos', '/mesas', '/cozinha', '/caixa', '/entregas', '/cardapio'];
+const TAB_PREFERENCE = [
+  '/',
+  '/pedidos',
+  '/mesas',
+  '/cozinha',
+  '/caixa',
+  '/entregas',
+  '/cardapio',
+  // Por último: só vira aba de quem tem poucas telas (o contador) ou de quem escolhe.
+  '/fiscal',
+];
 /**
  * Trilho do tablet (88 px), em ordem de preferência: as seis do dia a dia sempre; com altura
  * sobrando (iPad em pé), entram Entregas, Reservas, Estoque e Fiscal. Aparecem na ordem do menu

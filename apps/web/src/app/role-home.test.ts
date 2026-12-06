@@ -43,6 +43,7 @@ describe('links de acesso da Equipe', () => {
     expect(loginAreaFor('/cozinha/')).toBe('kitchen');
     expect(loginAreaFor('/pedidos')).toBeNull();
     expect(loginAreaFor('/caixas')).toBeNull();
+    expect(loginAreaFor('/fiscal/recebidas')).toBe('accountant');
   });
 });
 
@@ -54,6 +55,7 @@ describe('Equipe › Abrir (o administrador vai direto à tela da pessoa)', () =
     expect(openPathOf('kitchen', id)).toBe('/cozinha');
     expect(openPathOf('attendant', id)).toBe('/pdv');
     expect(openPathOf('cashier', id)).toBe('/caixa');
+    expect(openPathOf('accountant', id)).toBe('/fiscal');
     expect(openPathOf('manager', id)).toBe('/');
     expect(openPathOf('owner', id)).toBe('/');
   });

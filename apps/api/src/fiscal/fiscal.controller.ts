@@ -388,7 +388,7 @@ export class FiscalController {
   }
 
   @Get('fiscal/documents')
-  @RequirePermission('fiscal:emit', 'fiscal:manage')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage')
   list(
     @Query(new ZodPipe(ListQuery)) f: z.infer<typeof ListQuery>,
     @CurrentTenant() t: ResolvedTenant,
@@ -399,7 +399,7 @@ export class FiscalController {
 
   /** XMLs das notas do período num .zip (para o contador). */
   @Get('fiscal/xml-export')
-  @RequirePermission('fiscal:emit', 'fiscal:manage')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage')
   @Throttle({ default: { ttl: 60_000, limit: 4 } })
   async exportXml(
     @Query(new ZodPipe(ExportQuery)) f: z.infer<typeof ExportQuery>,
@@ -416,7 +416,7 @@ export class FiscalController {
   }
 
   @Get('fiscal/documents/:id')
-  @RequirePermission('fiscal:emit', 'fiscal:manage')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage')
   get(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Query('full') full: string | undefined,
@@ -481,7 +481,7 @@ export class FiscalController {
 
   /** Prévia do cupom da NFC-e autorizada (o texto da bobina, para mostrar na tela). */
   @Get('fiscal/documents/:id/receipt')
-  @RequirePermission('fiscal:emit', 'fiscal:manage')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage')
   receipt(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentTenant() t: ResolvedTenant,
@@ -554,7 +554,7 @@ export class FiscalController {
 
   // ---------------------------------------------------------------- padrões fiscais
   @Get('fiscal/rules')
-  @RequirePermission('fiscal:emit', 'fiscal:manage', 'catalog:read')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage', 'catalog:read')
   listRules(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
     return this.rules.list(ctxOf(t, u));
   }
@@ -632,7 +632,7 @@ export class FiscalController {
   }
 
   @Get('fiscal/ncm')
-  @RequirePermission('fiscal:emit', 'fiscal:manage', 'catalog:read')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage', 'catalog:read')
   ncms(
     @Query('q') query: string | undefined,
     @CurrentTenant() t: ResolvedTenant,
@@ -643,13 +643,13 @@ export class FiscalController {
 
   // ---------------------------------------------------------------- inutilização
   @Get('fiscal/voids')
-  @RequirePermission('fiscal:emit', 'fiscal:manage')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage')
   voids(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
     return this.extra.listVoids(ctxOf(t, u));
   }
 
   @Get('fiscal/voids/gaps')
-  @RequirePermission('fiscal:emit', 'fiscal:manage')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage')
   gaps(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
     return this.extra.gaps(ctxOf(t, u));
   }
@@ -667,7 +667,7 @@ export class FiscalController {
 
   // ---------------------------------------------------------------- notas recebidas
   @Get('fiscal/received')
-  @RequirePermission('fiscal:emit', 'fiscal:manage', 'stock:read')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage', 'stock:read')
   received(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
     return this.extra.listReceived(ctxOf(t, u));
   }
@@ -693,7 +693,7 @@ export class FiscalController {
   }
 
   @Get('fiscal/received/:id/file')
-  @RequirePermission('fiscal:emit', 'fiscal:manage', 'stock:read')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage', 'stock:read')
   async receivedFile(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Query('ext', new ZodPipe(z.enum(['xml', 'pdf']))) ext: 'xml' | 'pdf',

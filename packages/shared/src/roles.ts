@@ -11,6 +11,7 @@ export const ROLES = [
   'waiter',
   'kitchen',
   'driver',
+  'accountant',
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -22,6 +23,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   waiter: 'Garçom',
   kitchen: 'Cozinha',
   driver: 'Entregador',
+  accountant: 'Contador',
 };
 
 /** O que cada perfil faz, em uma linha (tela Equipe). */
@@ -33,6 +35,8 @@ export const ROLE_HINTS: Record<Role, string> = {
   waiter: 'Só o app do garçom (/garcom): mesas, comandas e os próprios pedidos.',
   kitchen: 'Só a tela da cozinha (/cozinha), em tela cheia.',
   driver: 'Só as próprias entregas, concluídas com o código do cliente.',
+  accountant:
+    'Só o Fiscal (/fiscal): vê e baixa as notas emitidas e recebidas, os XMLs e as inutilizações. Não emite, não cancela e não vê o resto da loja.',
 };
 
 /** Permissões por operação. Formato "<recurso>:<ação>". */
@@ -72,6 +76,11 @@ export const PERMISSIONS = [
   'finance:write',
   /** Agentes de impressão e reimpressões. */
   'printing:manage',
+  /**
+   * Ver e baixar as notas (emitidas, recebidas, inutilizações, XMLs do mês), sem emitir, cancelar
+   * nem mudar nada. É o que o contador usa.
+   */
+  'fiscal:read',
   /** Emitir e cancelar nota fiscal de um pedido. */
   'fiscal:emit',
   /** Configuração fiscal do restaurante (CNPJ, token, ambiente). */
@@ -119,6 +128,11 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   kitchen: ['catalog:read', 'kitchen:operate'],
   /** Só as próprias corridas (/entregas): sem pedidos, cardápio ou clientes da loja. */
   driver: ['delivery:operate'],
+  /**
+   * Contador (/fiscal): só lê e baixa as notas para a contabilidade. Sem pedidos, caixa,
+   * clientes, cardápio, estoque ou financeiro, e sem emitir, cancelar ou configurar a nota.
+   */
+  accountant: ['fiscal:read'],
   attendant: [
     'catalog:read',
     'orders:read',
@@ -130,6 +144,12 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'customers:create',
   ],
 };
+
+/**
+ * Papéis que não recebem os avisos em tempo real da loja inteira (pedidos, caixa, mesas…), só os
+ * deles: o entregador (as próprias corridas) e o contador (só o fiscal).
+ */
+export const PERSONAL_ROLES: readonly Role[] = ['driver', 'accountant'];
 
 export function roleHas(role: Role, permission: Permission): boolean {
   return DEFAULT_ROLE_PERMISSIONS[role]?.includes(permission) ?? false;

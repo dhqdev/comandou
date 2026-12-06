@@ -103,7 +103,23 @@ describe('roles', () => {
       for (const p of ['orders:read', 'orders:write', 'customers:read', 'settings:manage'] as const)
         expect(roleHas(r, p)).toBe(false);
   });
-  it('a equipe tem só os sete perfis', () => {
+  it('contador só lê o fiscal (0.346)', () => {
+    expect(DEFAULT_ROLE_PERMISSIONS.accountant).toEqual(['fiscal:read']);
+    for (const p of [
+      'fiscal:emit',
+      'fiscal:manage',
+      'orders:read',
+      'customers:read',
+      'finance:read',
+      'cash:operate',
+      'reports:read',
+      'catalog:read',
+    ] as const)
+      expect(roleHas('accountant', p)).toBe(false);
+    // Quem já cuidava do fiscal também lê.
+    for (const r of ['owner', 'manager'] as const) expect(roleHas(r, 'fiscal:read')).toBe(true);
+  });
+  it('a equipe tem só os oito perfis', () => {
     expect([...ROLES]).toEqual([
       'owner',
       'manager',
@@ -112,6 +128,7 @@ describe('roles', () => {
       'waiter',
       'kitchen',
       'driver',
+      'accountant',
     ]);
     for (const r of ROLES) expect(ROLE_HINTS[r]).toBeTruthy();
   });

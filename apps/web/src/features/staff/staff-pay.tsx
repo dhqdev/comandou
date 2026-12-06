@@ -10,6 +10,7 @@ import {
 } from '@comandou/shared';
 import {
   Bike,
+  Calculator,
   BriefcaseBusiness,
   ChefHat,
   ChevronLeft,
@@ -50,6 +51,7 @@ export const ROLE_ICON: Record<Role, (size: number) => ReactNode> = {
   waiter: (s) => <HandPlatter size={s} aria-hidden />,
   kitchen: (s) => <ChefHat size={s} aria-hidden />,
   driver: (s) => <Bike size={s} aria-hidden />,
+  accountant: (s) => <Calculator size={s} aria-hidden />,
 };
 
 /** Cor de cada função (a mesma paleta dos entregadores), para reconhecer de longe. */
@@ -61,6 +63,7 @@ export const ROLE_COLOR: Record<Role, string> = {
   waiter: '#e8590c',
   kitchen: '#e03131',
   driver: '#0c8599',
+  accountant: '#495057',
 };
 
 /** Bolinha cheia na cor da função, com o ícone do serviço em branco. */

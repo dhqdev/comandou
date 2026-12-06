@@ -236,7 +236,7 @@ const SCREENS: StaticEntry[] = [
     words: 'nfce nfc-e nota cupom fiscal sefaz focus',
     icon: 'fiscal',
     to: '/fiscal/nfce',
-    perms: ['fiscal:emit', 'fiscal:manage'],
+    perms: ['fiscal:read', 'fiscal:emit', 'fiscal:manage'],
   },
   {
     id: 's-whatsapp',
@@ -689,7 +689,7 @@ const SECTIONS: StaticEntry[] = [
     words: 'nfce cancelar nota xml danfe recusada recusadas rejeitada rejeitadas erro sefaz',
     icon: 'fiscal',
     to: '/fiscal/nfce',
-    perms: ['fiscal:emit', 'fiscal:manage'],
+    perms: ['fiscal:read', 'fiscal:emit', 'fiscal:manage'],
   },
   {
     id: 'c-emissao',
@@ -719,7 +719,7 @@ const SECTIONS: StaticEntry[] = [
     words: 'nfe nf-e nota fiscal produto modelo 55 empresa cnpj inscricao estadual',
     icon: 'fiscal',
     to: '/fiscal/nfe',
-    perms: ['fiscal:emit', 'fiscal:manage'],
+    perms: ['fiscal:read', 'fiscal:emit', 'fiscal:manage'],
   },
   {
     id: 'c-padroes',
@@ -739,7 +739,7 @@ const SECTIONS: StaticEntry[] = [
     words: 'inutilizar numero pulado sefaz',
     icon: 'fiscal',
     to: '/fiscal/inutilizacao',
-    perms: ['fiscal:emit', 'fiscal:manage'],
+    perms: ['fiscal:read', 'fiscal:emit', 'fiscal:manage'],
   },
   {
     id: 'c-recebidas',
@@ -749,7 +749,7 @@ const SECTIONS: StaticEntry[] = [
     words: 'nota fornecedor manifestacao ciencia confirmar compra xml entrada',
     icon: 'fiscal',
     to: '/fiscal/recebidas',
-    perms: ['fiscal:emit', 'fiscal:manage'],
+    perms: ['fiscal:read', 'fiscal:emit', 'fiscal:manage'],
   },
   // WhatsApp
   {

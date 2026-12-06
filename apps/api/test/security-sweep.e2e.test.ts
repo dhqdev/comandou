@@ -346,8 +346,9 @@ let sessions: Sessions;
 
 beforeAll(async () => {
   fx = await seedTwoTenants('swp');
-  // Cozinha e entregador no restaurante A (o garçom já vem do seedTwoTenants).
-  for (const role of ['kitchen', 'driver'] as const) {
+  // Cozinha, entregador, caixa, PDV e contador no restaurante A (o garçom já vem do
+  // seedTwoTenants).
+  for (const role of ['kitchen', 'driver', 'cashier', 'attendant', 'accountant'] as const) {
     const [u] = await ownerQuery<{ id: string }>(
       `INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) RETURNING id`,
       [`${role}@swp-a.test`, `Perfil ${role}`, await hashPassword(PASSWORD)],
@@ -376,6 +377,9 @@ beforeAll(async () => {
     waiter: [A, 'garcom@swp-a.test'],
     kitchen: [A, 'kitchen@swp-a.test'],
     driver: [A, 'driver@swp-a.test'],
+    cashier: [A, 'cashier@swp-a.test'],
+    attendant: [A, 'attendant@swp-a.test'],
+    accountant: [A, 'accountant@swp-a.test'],
   });
 }, 60_000);
 
@@ -459,7 +463,7 @@ describe('Varredura de acesso (todas as rotas)', () => {
     expect(wrong).toEqual([]);
   });
 
-  it.each(['waiter', 'kitchen', 'driver'] as const)(
+  it.each(['waiter', 'kitchen', 'driver', 'cashier', 'attendant', 'accountant'] as const)(
     'perfil %s só entra onde tem permissão (403 no resto)',
     async (role: Role) => {
       const wrong: string[] = [];

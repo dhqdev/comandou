@@ -1206,4 +1206,38 @@ describe('Tempo real (WebSocket)', () => {
       sb.close();
     }
   });
+  it('contador (0.346): não recebe os eventos da loja e a API só abre o fiscal', async () => {
+    await post('adminA', '/users', {
+      email: 'contador@ops-a.test',
+      name: 'Contador Ops',
+      password: PASSWORD,
+      role: 'accountant',
+    }).expect(201);
+    const cookie = await login(HOST_A, 'contador@ops-a.test');
+    const sc = await connect(HOST_A, cookie);
+    const got: { type: string }[] = [];
+    sc.on('event', (e) => got.push(e));
+    try {
+      await post('adminA', '/orders', {
+        channel: 'counter',
+        items: [{ productId: fx.prodA, quantity: 1, optionIds: [byName(sizeGroup, 'Simples')] }],
+      }).expect(201);
+      await new Promise((r) => setTimeout(r, 700));
+      expect(got).toEqual([]);
+      const as = (path: string) =>
+        request(app.getHttpServer())
+          .get(`/api/v1${path}`)
+          .set('Host', HOST_A)
+          .set('Cookie', cookie);
+      await as('/fiscal/documents?kind=nfce').expect(200);
+      await as('/fiscal/received').expect(200);
+      await as('/fiscal/voids').expect(200);
+      await as('/fiscal/settings').expect(403);
+      await as('/orders').expect(403);
+      await as('/customers').expect(403);
+      await as('/finance/entries').expect(403);
+    } finally {
+      sc.close();
+    }
+  });
 });

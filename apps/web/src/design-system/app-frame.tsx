@@ -1281,7 +1281,7 @@ function FrameMenu({
             )}
           </section>
         )}
-        {areas && tabsCard && (
+        {areas && tabsCard && areas.tabs && (
           <section className="cm-menu__tabs" style={{ '--i': i++ } as CSSProperties}>
             <span>
               Suas abas: <b>{areas.tabs}</b>

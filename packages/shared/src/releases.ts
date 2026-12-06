@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.346.0',
+    date: '2026-12-06',
+    title: 'Contador na equipe e revisão dos acessos',
+    summary:
+      'Em Equipe dá para criar o Contador: ele entra com e-mail e senha e vê só o Fiscal, com as notas emitidas e recebidas, as inutilizações e a exportação dos XMLs para a contabilidade. Não emite, não cancela e não vê pedidos, caixa, clientes nem o financeiro. Os acessos de todos os papéis foram revisados.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Papel Contador em Equipe: acesso só ao Fiscal (Notas, Recebidas, Inutilizações e Exportar XMLs), só para ver e baixar. Link de acesso em Equipe › Copiar link (/fiscal).',
+      },
+      {
+        tag: 'correção',
+        text: 'Equipe: os links de acesso da cozinha, do PDV e do caixa diziam "e-mail e senha", mas essas pessoas entram pelo PIN.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Fiscal: para quem só lê, a lista vazia explica que as notas aparecem quando o restaurante emitir ou buscar na SEFAZ.',
+      },
+      {
+        tag: 'segurança',
+        text: 'O contador não recebe os avisos em tempo real da loja (pedidos, caixa, mesas), e o sinal das corridas vai só para os entregadores. A conferência automática de acessos passou a cobrir também o caixa, o PDV e o contador em todas as rotas.',
+      },
+    ],
+  },
+  {
     version: '0.345.1',
     date: '2026-12-06',
     title: 'Super Admin no celular: topo das telas e botões do restaurante',

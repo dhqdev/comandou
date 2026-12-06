@@ -26,6 +26,7 @@ import {
   type NeedItem,
   useToast,
 } from '../../design-system';
+import { useCan } from '../../app/auth';
 import { downloadFile } from '../../lib/download';
 import {
   fold,
@@ -63,6 +64,8 @@ const SORTS: ListSort<FiscalDocument>[] = [
 /** Lista de NFC-e ou de NF-e, no estilo do caixa: filtro por situação, período e busca. */
 export function DocumentsList({ kind }: { kind: FiscalKind }) {
   const navigate = useNavigate();
+  // O contador só lê: não emite nem liga a emissão, então o vazio não fala desses botões.
+  const canEmit = useCan('fiscal:emit');
   const [docs, setDocs] = useState<FiscalDocument[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -278,9 +281,11 @@ export function DocumentsList({ kind }: { kind: FiscalKind }) {
             icon={<FileText size={20} />}
             title={`Nenhuma ${label} ainda`}
             description={
-              kind === 'nfe'
-                ? 'No detalhe de um pedido pago, use "Emitir NF-e" para abrir o rascunho.'
-                : 'No detalhe de um pedido pago, use "Emitir NFC-e". Ou ligue a emissão automática em Configuração.'
+              !canEmit
+                ? 'As notas aparecem aqui assim que o restaurante emitir.'
+                : kind === 'nfe'
+                  ? 'No detalhe de um pedido pago, use "Emitir NF-e" para abrir o rascunho.'
+                  : 'No detalhe de um pedido pago, use "Emitir NFC-e". Ou ligue a emissão automática em Configuração.'
             }
           />
         ) : shown.length === 0 ? (

@@ -8,6 +8,7 @@ export const ROLE_HOME: Record<string, string> = {
   waiter: '/garcom/atender',
   driver: '/entregas',
   kitchen: '/cozinha',
+  accountant: '/fiscal/nfce',
 };
 
 /**
@@ -30,7 +31,7 @@ export const ROUTE_PERMS: Record<string, string[]> = {
   relatorios: ['reports:read'],
   equipe: ['users:manage'],
   impressao: ['printing:manage'],
-  fiscal: ['fiscal:emit', 'fiscal:manage'],
+  fiscal: ['fiscal:read', 'fiscal:emit', 'fiscal:manage'],
   whatsapp: ['messaging:manage'],
   integracoes: ['orders:manage'],
   'assistente-ia': ['settings:manage'],
@@ -39,7 +40,7 @@ export const ROUTE_PERMS: Record<string, string[]> = {
 };
 
 /** Área do login aberta pelo endereço: muda o título e, nos papéis com PIN, mostra o teclado. */
-export type LoginArea = 'waiter' | 'driver' | 'kitchen' | 'attendant' | 'cashier';
+export type LoginArea = 'waiter' | 'driver' | 'kitchen' | 'attendant' | 'cashier' | 'accountant';
 
 /**
  * Qual login o endereço abre. Também vale nas telas de dentro (/garcom/mesas, /entregas/…): a
@@ -57,6 +58,7 @@ export function loginAreaFor(pathname: string): LoginArea | null {
   if (/^\/cozinha(\/|$)/.test(p)) return 'kitchen';
   if (/^\/pdv(\/|$)/.test(p)) return 'attendant';
   if (/^\/caixa(\/|$)/.test(p)) return 'cashier';
+  if (/^\/fiscal(\/|$)/.test(p)) return 'accountant';
   return null;
 }
 
@@ -73,9 +75,11 @@ export const ACCESS_LINKS: readonly {
 }[] = [
   { path: '/garcom', label: 'Garçom', how: 'Entra com o PIN', roles: ['waiter'] },
   { path: '/entregas', label: 'Entregador', how: 'Entra com o PIN', roles: ['driver'] },
-  { path: '/cozinha', label: 'Cozinha', how: 'Entra com e-mail e senha', roles: ['kitchen'] },
-  { path: '/pdv', label: 'PDV (balcão)', how: 'Entra com e-mail e senha', roles: ['attendant'] },
-  { path: '/caixa', label: 'Caixa', how: 'Entra com e-mail e senha', roles: ['cashier'] },
+  // Desde a 0.326 cozinha, PDV e caixa também entram pelo PIN (PIN_ROLES do shared).
+  { path: '/cozinha', label: 'Cozinha', how: 'Entra com o PIN', roles: ['kitchen'] },
+  { path: '/pdv', label: 'PDV (balcão)', how: 'Entra com o PIN', roles: ['attendant'] },
+  { path: '/caixa', label: 'Caixa', how: 'Entra com o PIN', roles: ['cashier'] },
+  { path: '/fiscal', label: 'Contador', how: 'Entra com e-mail e senha', roles: ['accountant'] },
   {
     path: '/',
     label: 'Gerente e administrador',

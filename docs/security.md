@@ -48,6 +48,7 @@ houve teste de invasão por terceiros; recomendamos um antes de abrir para muito
 | Cadastrar o celular de outra pessoa no cardápio | com o WhatsApp da loja, a conta só nasce com o código enviado ao número (`customer_phone_codes`, 0116) | `customer-signup-code.e2e.test.ts` |
 | Acesso de suporte virar acesso permanente | suporte não troca senha, PIN nem e-mail de login nem cria acesso/dono (`assertNotSupport`); a sessão dura até 2 horas | `platform.e2e.test.ts` |
 | Senha trocada num restaurante e a antiga ainda entrar nos outros | gatilho `users_password_changed_revoke` encerra as sessões nos outros restaurantes (0116) | `pin-login.e2e.test.ts` |
+| Contador ver o resto da loja ou mexer na nota | papel `accountant` só com `fiscal:read` (ver e baixar notas, XMLs e inutilizações; sem emitir, cancelar nem configurar); fora da sala de tempo real da loja e da dos entregadores (`PERSONAL_ROLES`), então não recebe pedido, caixa nem mesa | `security-sweep.e2e.test.ts`, `operations.e2e.test.ts`, `e2e/accountant.spec.ts` |
 | Segredo parar no log | log da requisição só com campos conhecidos (sem query), URL mascarada e cabeçalhos com segredo ocultos (`httpLogOptions`) | `log-redact.test.ts` |
 
 ## Achados desta revisão e o que foi feito
@@ -145,6 +146,18 @@ cupons usados); as ligadas só pelo telefone saem pela chave `app_phone_key`. No
 social, o CNPJ (CPF de dono pessoa física nunca sai), endereço e WhatsApp públicos da loja e quais
 partes ela usa, para montar a política de privacidade do cardápio. Políticas, papéis, fornecedores
 e o roteiro de incidente em [lgpd.md](lgpd.md).
+
+## Revisão de 2026-12-06 (0.346, papéis da equipe e contador)
+
+Papel novo **Contador** (`accountant`, migração 0155) com a permissão nova `fiscal:read`, que dono
+e gerente também têm. As 10 rotas de leitura do fiscal aceitam `fiscal:read`; emitir, cancelar,
+inutilizar, buscar na SEFAZ e a configuração seguem com `fiscal:emit`/`fiscal:manage`. Revisão de
+todos os papéis: a varredura passou a conferir o 403 também do caixa, do PDV e do contador em toda
+rota fora das permissões deles (antes: garçom, cozinha e entregador). Achado e corrigido antes de
+sair: sem o `PERSONAL_ROLES`, o contador entraria na sala de tempo real da loja e receberia os
+avisos de pedido; e a sala das corridas passou a ser só do entregador. Na tela, os links de
+acesso de cozinha, PDV e caixa diziam "e-mail e senha", mas esses papéis entram pelo PIN desde a
+0.326.
 
 ## Riscos que continuam
 

@@ -326,7 +326,7 @@ export class AiService {
         const run = async (name: string, fn: () => Promise<Problem[]>) =>
           out.push(...(await safely(tx, name, fn, [])));
         if (has('orders:manage')) await run('pedidos', () => orderProblems(tx));
-        if (has('fiscal:emit', 'fiscal:manage'))
+        if (has('fiscal:read', 'fiscal:emit', 'fiscal:manage'))
           await run('nota', () => fiscalProblems(tx, has('fiscal:manage')));
         if (has('printing:manage', 'orders:manage'))
           await run('impressao', () => printProblems(tx));

@@ -8,7 +8,7 @@ import {
 } from '@nestjs/websockets';
 import { parse as parseCookie } from 'cookie';
 import type { Server, Socket } from 'socket.io';
-import { tenantAcceptsTraffic } from '@comandou/shared';
+import { PERSONAL_ROLES, tenantAcceptsTraffic } from '@comandou/shared';
 import { SESSION_COOKIE, SessionService } from '../auth/session.service';
 import { ENV, Env } from '../config/env';
 import { DatabaseService } from '../database/database.service';
@@ -105,9 +105,11 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     const token = cookies[SESSION_COOKIE];
     const user = token ? await this.sessions.validate(outcome.tenant.id, token) : null;
     if (!user) return this.authenticateCustomer(socket, outcome.tenant.id, cookies);
-    // O entregador não entra na sala da loja (pedidos e posição dos outros motoboys): só na dele,
-    // onde chegam as próprias corridas (despacho na hora, com o som) e o chat.
-    socket.data.personal = user.role === 'driver';
+    // O entregador e o contador não entram na sala da loja (pedidos, caixa, posição dos outros
+    // motoboys): só na própria, onde chegam as corridas do entregador (despacho na hora, com o
+    // som) e o chat.
+    socket.data.personal = PERSONAL_ROLES.includes(user.role);
+    socket.data.driver = user.role === 'driver';
     socket.data.tenantId = outcome.tenant.id;
     socket.data.userId = user.id;
     socket.data.token = token;
@@ -170,9 +172,10 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     if (socket.data.chatId) return this.customerConnection(socket, tenantId);
     const own = userRoom(tenantId, socket.data.userId as string);
     const all = tenantAllRoom(tenantId);
-    await socket.join(
-      socket.data.personal ? [own, all, driversRoom(tenantId)] : [tenantRoom(tenantId), own, all],
-    );
+    // Só o entregador entra na sala das corridas (sinal para recarregar a aba Entregas).
+    const rooms = socket.data.personal ? [own, all] : [tenantRoom(tenantId), own, all];
+    if (socket.data.driver) rooms.push(driversRoom(tenantId));
+    await socket.join(rooms);
     socket.emit('ready', { tenantId, cacheEpoch: await this.cacheEpoch(tenantId) });
     // A cada minuto: sessão ainda válida e restaurante ainda ativo (suspenso desconecta).
     const timer = setInterval(() => {

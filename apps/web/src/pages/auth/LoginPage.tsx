@@ -65,10 +65,12 @@ const WHO = {
   },
   attendant: { place: 'Balcão', title: 'Acesso do PDV', cta: 'Entrar no PDV', pin: 'attendant' },
   cashier: { place: 'Caixa', title: 'Acesso do caixa', cta: 'Entrar no caixa', pin: 'cashier' },
+  // Contador: e-mail e senha (sem PIN), cai direto no Fiscal.
+  accountant: { place: 'Fiscal', title: 'Acesso do contador', cta: 'Entrar no fiscal', pin: null },
 } as const;
 
 /**
- * Login do restaurante (painel, /garcom, /entregas, /cozinha, /pdv e /caixa). Quem entra fica conectado neste
+ * Login do restaurante (painel, /garcom, /entregas, /cozinha, /pdv, /caixa e /fiscal). Quem entra fica conectado neste
  * aparelho: a sessão se renova a cada uso, então não precisa entrar de novo. Para trocar de pessoa,
  * use "Sair".
  */
