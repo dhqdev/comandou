@@ -35,7 +35,7 @@ export function WaiterChallenges() {
       <WaiterHead
         title="Desafios"
         sub="Lance pedidos para ganhar selos e subir de nível"
-        back="/garcom/mesas"
+        back="/garcom/perfil"
       />
 
       <section className="wt-player-card" aria-label="Seu nível">

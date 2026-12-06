@@ -325,7 +325,13 @@ export function WaiterOrder() {
     }
   }
 
-  const back = tabId ? `/garcom/comanda/${tabId}` : '/garcom/mesas';
+  const back = tabId
+    ? `/garcom/comanda/${tabId}`
+    : tableId
+      ? '/garcom/mesas'
+      : channel === 'table'
+        ? '/garcom/atender'
+        : '/garcom/delivery';
   const cartBody = (
     <CartContent
       cart={cart}

@@ -119,7 +119,7 @@ export function WaiterTab() {
             ? `Comanda ${tab.number}${tab.customerName ? ` · ${tab.customerName}` : ''}`
             : undefined
         }
-        back="/garcom/mesas"
+        back={tab && !tab.tableLabel ? '/garcom/comandas' : '/garcom/mesas'}
       />
       {error && <Alert tone="danger">{error}</Alert>}
       {!tab ? (

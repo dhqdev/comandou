@@ -1,9 +1,18 @@
-import { waiterLevel, type Role } from '@comandou/shared';
-import { CalendarDays, ChevronRight, Medal } from 'lucide-react';
+import { isPinOnlyEmail, waiterLevel, type Role } from '@comandou/shared';
+import {
+  CalendarDays,
+  ChevronRight,
+  KeyRound,
+  LogOut,
+  MessagesSquare,
+  Moon,
+  Wallet,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
-import { Alert, Skeleton } from '../design-system';
+import { useNavigate } from 'react-router';
+import { Alert, Skeleton, ThemeToggle } from '../design-system';
 import { useAuth } from '../app/auth';
+import { openTeamChat, useChatUnread } from '../features/chat/TeamChat';
 import {
   dayLabel,
   PayBreakdown,
@@ -33,13 +42,12 @@ const hour = (iso: string) =>
   new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 /**
- * Perfil do garçom: quem ele é, o nível dos desafios, quanto vai receber desde o último
- * pagamento (salário, diárias, comissão e taxa de serviço, pela regra que o restaurante
- * cadastrou), os números do mês, os dias trabalhados e os pagamentos já recebidos.
+ * Perfil › Meus ganhos: quanto vai receber desde o último pagamento (salário, diárias, comissão
+ * e taxa de serviço, pela regra que o restaurante cadastrou), os números do mês, os dias
+ * trabalhados e os pagamentos já recebidos.
  */
-export function WaiterProfile() {
+export function WaiterEarnings() {
   const { me } = useAuth();
-  const { stats } = useWaiterStats();
   const [p, setP] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
@@ -50,12 +58,11 @@ export function WaiterProfile() {
   }, []);
   useEffect(load, [load]);
   useLiveData(['team', 'finance'], load, ['order.changed']);
-  const level = waiterLevel(stats?.totalOrders ?? 0);
 
   if (error && !p)
     return (
       <div className="wt-page">
-        <WaiterHead title="Meu perfil" />
+        <WaiterHead title="Meus ganhos" back="/garcom/perfil" />
         <Alert tone="danger">{error}</Alert>
       </div>
     );
@@ -64,32 +71,7 @@ export function WaiterProfile() {
 
   return (
     <div className="wt-page wt-profile">
-      <WaiterHead title="Meu perfil" sub={me?.tenant.name} />
-
-      <section className="wt-player-card wt-profile__who" aria-label="Quem sou">
-        <div className="wt-player-card__top">
-          <RoleAvatar role={p.role} size={60} />
-          <div>
-            <h2>{p.name}</h2>
-            <p>
-              {p.roleLabel} · na equipe desde {dayLabel(p.since)}
-            </p>
-          </div>
-        </div>
-        <Link to="/garcom/desafios" className="wt-profile__level">
-          <Seal seal={level.seal} earned size={34} />
-          <span>
-            <strong>Nível {level.seal.name}</strong>
-            <span>
-              {stats?.totalOrders ?? 0} pedidos
-              {level.next
-                ? ` · ${level.missing === 1 ? 'falta' : 'faltam'} ${level.missing} para ${level.next.name}`
-                : ''}
-            </span>
-          </span>
-          <ChevronRight size={18} aria-hidden />
-        </Link>
-      </section>
+      <WaiterHead title="Meus ganhos" sub={me?.tenant.name} back="/garcom/perfil" />
 
       <section className="wt-profile__money" aria-label="Quanto vou receber">
         <span className="wt-profile__label">Vou receber</span>
@@ -192,10 +174,136 @@ export function WaiterProfile() {
           <p className="cm-hint">Conta como dia trabalhado o dia em que você entrou no app.</p>
         </section>
       )}
+    </div>
+  );
+}
 
-      <Link to="/garcom/desafios" className="wt-profile__link">
-        <Medal size={18} aria-hidden /> Ver meus desafios e selos
-      </Link>
+/**
+ * Aba Perfil do garçom (06/12, pedido do David: Perfil e Conta juntos, com o Chat dentro): quem
+ * ele é com o nível, as subáreas em cartões grandes (Chat da equipe, Meus ganhos e Desafios) e,
+ * embaixo, a conta (tema, trocar senha e sair).
+ */
+export function WaiterProfile({ onPassword }: { onPassword(): void }) {
+  const { me, logout } = useAuth();
+  const navigate = useNavigate();
+  const { stats } = useWaiterStats();
+  const unread = useChatUnread();
+  const [gross, setGross] = useState<string | null>(null);
+  const load = useCallback(() => {
+    api<Profile>('/staff-pay/me').then(
+      (r) => setGross(r.pending && Number(r.pending.gross) > 0 ? r.pending.gross : '0'),
+      () => undefined,
+    );
+  }, []);
+  useEffect(load, [load]);
+  useLiveData(['team', 'finance'], load, ['order.changed']);
+  const level = waiterLevel(stats?.totalOrders ?? 0);
+  // Garçom cadastrado só com PIN não tem senha para trocar (o PIN novo sai em Equipe).
+  const hasPassword = !isPinOnlyEmail(me?.user.email);
+
+  return (
+    <div className="wt-page wt-me">
+      <WaiterHead title="Perfil" sub={me?.tenant.name} />
+
+      <section className="wt-me__who" aria-label="Quem sou">
+        <RoleAvatar role={(me?.user.role ?? 'waiter') as Role} size={64} />
+        <div className="wt-me__name">
+          <h2>{me?.user.name}</h2>
+          <p>{me?.user.roleLabel}</p>
+        </div>
+      </section>
+
+      <div className="wt-hub wt-hub--me">
+        <button
+          type="button"
+
+          className="wt-hub__card"
+          onClick={() => openTeamChat()}
+          aria-label={unread > 0 ? `Chat da equipe, ${unread} não lidas` : 'Chat da equipe'}
+        >
+          <span className="wt-hub__icon" aria-hidden>
+            <MessagesSquare />
+            {unread > 0 && <b className="wt-hub__badge">{unread > 99 ? '99+' : unread}</b>}
+          </span>
+          <span className="wt-hub__text">
+            <strong>Chat da equipe</strong>
+            <span className="wt-hub__lines">
+              <span>
+                {unread > 0
+                  ? `${unread} ${unread === 1 ? 'mensagem nova' : 'mensagens novas'}`
+                  : 'Conversas com a cozinha, o caixa e o gerente'}
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="wt-hub__go" size={24} aria-hidden />
+        </button>
+        <button
+          type="button"
+
+          className="wt-hub__card"
+          onClick={() => navigate('/garcom/perfil/ganhos')}
+        >
+          <span className="wt-hub__icon" aria-hidden>
+            <Wallet />
+          </span>
+          <span className="wt-hub__text">
+            <strong>Meus ganhos</strong>
+            <span className="wt-hub__lines">
+              <span>
+                Vou receber <b className="wt-hub__money">{gross === null ? '…' : brl(gross)}</b>
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="wt-hub__go" size={24} aria-hidden />
+        </button>
+        <button
+          type="button"
+
+          className="wt-hub__card"
+          aria-label={`Desafios: nível ${level.seal.name}, ${stats?.totalOrders ?? 0} pedidos`}
+          onClick={() => navigate('/garcom/desafios')}
+        >
+          <span className="wt-hub__icon wt-hub__icon--seal" aria-hidden>
+            <Seal seal={level.seal} earned size={40} />
+          </span>
+          <span className="wt-hub__text">
+            <strong>Desafios</strong>
+            <span className="wt-hub__lines">
+              <span>
+                Nível {level.seal.name} · {stats?.totalOrders ?? 0} pedidos
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="wt-hub__go" size={24} aria-hidden />
+        </button>
+      </div>
+
+      <section className="wt-section" aria-label="Conta">
+        <h2 className="wt-section__title">Conta</h2>
+        <div className="wt-me__rows">
+          <div className="wt-me__row">
+            <Moon aria-hidden />
+            <span>Tema</span>
+            <ThemeToggle />
+          </div>
+          {hasPassword && (
+            <button type="button" className="wt-me__row" onClick={onPassword}>
+              <KeyRound aria-hidden />
+              <span>Trocar senha</span>
+              <ChevronRight size={20} aria-hidden />
+            </button>
+          )}
+          <button
+            type="button"
+            className="wt-me__row"
+            data-tone="danger"
+            onClick={() => void logout()}
+          >
+            <LogOut aria-hidden />
+            <span>Sair</span>
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

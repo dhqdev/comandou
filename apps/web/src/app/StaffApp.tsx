@@ -8,7 +8,7 @@ import { AppShell } from './AppShell';
 import { AuthProvider, useAuth } from './auth';
 import { ROLE_HOME, ROUTE_PERMS } from './role-home';
 import { NoAccess } from './NoAccess';
-import { WaiterEntry } from './WaiterEntry';
+import { WaiterEntry, waiterStart } from './WaiterEntry';
 import { TeamChat } from '../features/chat/TeamChat';
 import { lazyPage, preloadPages } from '../lib/lazy-page';
 import { inSandbox } from '../lib/sandbox';
@@ -194,7 +194,7 @@ function WaiterOnly() {
   return (
     <Routes>
       <Route path="garcom/*" element={<WaiterApp />} />
-      <Route path="*" element={<Navigate to={`/garcom/mesas${search}`} replace />} />
+      <Route path="*" element={<Navigate to={waiterStart(search)} replace />} />
     </Routes>
   );
 }

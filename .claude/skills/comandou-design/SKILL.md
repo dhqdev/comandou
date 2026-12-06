@@ -184,10 +184,23 @@ numa faixa com linha fina (a pagar agora em laranja de texto), uma linha por pes
 fixas (quem, A receber/No mês/Já recebeu, ações de 280px) para os números alinharem; Pagar é
 `secondary` (o primário é o da janela de pagar). Entregador: só "Abrir Acerto".
 
-App do garçom: abas de baixo **Mesas, Pedidos, Perfil, Chat, Conta**; Desafios mora na Conta (botão
-com o selo do nível) e no menu lateral do tablet. Perfil (`waiter/WaiterProfile.tsx`, `wt-profile*`):
-cartão de quem é com o nível, "Vou receber" grande em `--cm-brand-700` com a conta linha a linha
-(`PayBreakdown`), números do mês em quadros 2×2 (4 no tablet), pagamentos e dias trabalhados.
+App do garçom (0.340, pedido do David: "tudo bem visível e grande"): **três abas** embaixo no celular e
+no tablet em pé (`.wt-tabs`, 76px, ícone 28px, rótulo 15px): **Atender, Pedidos, Perfil**; no tablet
+deitado (≥1024px) o menu lateral tem as mesmas três com as subáreas embaixo (Mesas, Comandas, Delivery;
+Chat da equipe, Meus ganhos). **Atender** (`waiter/WaiterHome.tsx`) abre com três cartões grandes
+(`.wt-hub__card`: um por linha no celular, três altos de 200px com o ícone em cima a partir de 700px)
+para Mesas, Comandas e Delivery, cada um com o resumo em bolinhas de estado, e os "Prontos para levar"
+embaixo (`ServeList` de `waiter/floor.tsx`; o `ToServeProvider` toca o som em qualquer aba). As
+subáreas têm voltar para `/garcom/atender`. **Pedidos** (`WaiterOrders.tsx`) usa a barra do sistema
+(`ListToolbar` com `tabsScroll`, dentro de `.wt-lv`, que aumenta abas, campo e pílulas para o dedo),
+cartões `.wt-ocard` (`waiter/order-card.tsx`) e o detalhe em folha `WaiterOrderSheet` com a situação
+de cada item na cozinha; sem quadros de números (o total vai no resumo da barra). **Perfil**
+(`WaiterProfile`) junta quem é, cartões para Chat da equipe (com o número de não lidas; o balão
+flutuante do chat não aparece no app do garçom), Meus ganhos (`WaiterEarnings`, `/garcom/perfil/ganhos`:
+"Vou receber" grande em `--cm-brand-700`, `PayBreakdown`, números do mês 2×2/4 no tablet) e Desafios, e
+a conta em linhas (Tema, Trocar senha, Sair em vermelho). Tamanhos mínimos: cartão de mesa 112px com
+nome 19px, linha de comanda 80px, busca 54px/17px, botões de ação 56–60px. Conferir sempre em
+iPhone SE (320px, sem rolar de lado), celular, iPad em pé e deitado.
 
 ## Nova venda (PDV, F2)
 

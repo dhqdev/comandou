@@ -5,7 +5,7 @@ import type { Role } from '@comandou/shared';
  * na fila de preparo. Os outros começam no PDV.
  */
 export const ROLE_HOME: Record<string, string> = {
-  waiter: '/garcom/mesas',
+  waiter: '/garcom/atender',
   driver: '/entregas',
   kitchen: '/cozinha',
 };
@@ -93,7 +93,7 @@ export const accessUrl = (path: string) => `${window.location.origin}${path === 
  * (só para ver, com as corridas dele). Os outros: a tela da área no painel.
  */
 export function openPathOf(role: Role, userId: string): string {
-  if (role === 'waiter') return '/garcom/mesas';
+  if (role === 'waiter') return '/garcom/atender';
   if (role === 'driver') return `/equipe/${userId}/app`;
   const area = ACCESS_LINKS.find((l) => l.roles.includes(role));
   return area?.path ?? '/';

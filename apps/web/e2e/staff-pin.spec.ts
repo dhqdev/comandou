@@ -54,28 +54,38 @@ test('garçom: cadastro só com nome em Equipe e entrada pelo PIN', async ({
     expect(box!.y + box!.height).toBeLessThanOrEqual(w.viewportSize()!.height);
     await w.screenshot({ path: shot(`${label}-pin-garcom`) });
     for (const d of pin) await w.getByRole('button', { name: d, exact: true }).click();
-    await expect(w.getByLabel('Buscar mesa ou comanda')).toBeVisible();
+    // Começa na aba Atender: cartões grandes de Mesas, Comandas e Delivery.
+    await expect(w.getByRole('heading', { name: 'Atender', exact: true })).toBeVisible();
     await expectNoHorizontalScroll(w, [
+      '/garcom/atender',
       '/garcom/mesas',
+      '/garcom/comandas',
+      '/garcom/delivery',
       '/garcom/pedidos',
       '/garcom/perfil',
+      '/garcom/perfil/ganhos',
       '/garcom/desafios',
       '/garcom/pedido',
     ]);
-    await w.goto('/garcom/mesas');
+    // Embaixo só três abas: Atender, Pedidos e Perfil.
+    await w.goto('/garcom/atender');
+    const tabs = w.locator('.wt-tabs');
+    await expect(tabs.getByRole('link')).toHaveCount(3);
+    await w.getByRole('button', { name: /^Mesas/ }).click();
     await expect(w.getByLabel('Buscar mesa ou comanda')).toBeVisible();
     await w.waitForLoadState('networkidle');
     await w.screenshot({ path: shot(`${label}-garcom-mesas`) });
-    // Cadastrado só com PIN: a conta não oferece "Trocar senha".
-    await w.getByRole('button', { name: 'Conta' }).click();
+    // Perfil: chat, ganhos, desafios e a conta juntos. Só com PIN, sem "Trocar senha".
+    await tabs.getByRole('link', { name: 'Perfil' }).click();
+    await expect(w.getByRole('heading', { name: 'Perfil', exact: true })).toBeVisible();
+    await expect(w.getByRole('button', { name: /^Chat da equipe/ })).toBeVisible();
     await expect(w.getByRole('button', { name: 'Trocar senha' })).toHaveCount(0);
-    // Desafios saíram das abas de baixo e ficam dentro da Conta.
-    await expect(w.locator('.wt-tabs').getByRole('link', { name: 'Desafios' })).toHaveCount(0);
     await w.getByRole('button', { name: /^Desafios/ }).click();
     await expect(w.getByRole('heading', { name: 'Desafios', exact: true })).toBeVisible();
-    // Perfil: quanto vai receber (sem regra cadastrada, o aviso para falar com o gerente).
-    await w.locator('.wt-tabs').getByRole('link', { name: 'Perfil' }).click();
-    await expect(w.getByRole('heading', { name: 'Meu perfil' })).toBeVisible();
+    await w.goto('/garcom/perfil');
+    await w.getByRole('button', { name: /^Meus ganhos/ }).click();
+    await expect(w.getByRole('heading', { name: 'Meus ganhos' })).toBeVisible();
+    // Sem regra cadastrada, o aviso para falar com o gerente.
     await expect(w.getByText('Vou receber')).toBeVisible();
     await w.screenshot({ path: shot(`${label}-garcom-perfil`) });
     await ctx.close();

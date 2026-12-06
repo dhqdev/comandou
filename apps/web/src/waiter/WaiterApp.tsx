@@ -1,18 +1,17 @@
-import { isPinOnlyEmail, waiterLevel } from '@comandou/shared';
+import { waiterLevel } from '@comandou/shared';
 import {
-  ChevronRight,
+  Bike,
   CircleUserRound,
   ClipboardList,
-  IdCard,
-  KeyRound,
+  HandPlatter,
   LayoutGrid,
   LogOut,
-  Medal,
   MessagesSquare,
+  Receipt,
+  Wallet,
 } from 'lucide-react';
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
-import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router';
-import { Modal, ThemeToggle } from '../design-system';
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { useAuth } from '../app/auth';
 import { openTeamChat, useChatUnread } from '../features/chat/TeamChat';
 import { api } from '../lib/api';
@@ -23,37 +22,67 @@ import { TableServiceAlerts } from '../features/salon/TableCalls';
 import { useDebounced, useRealtime, useRealtimeStatus } from '../lib/realtime';
 import { ChangePasswordModal } from '../pages/team/TeamPage';
 import { Seal, WaiterStats, WaiterStatsContext } from './common';
+import { ToServeProvider, useToServe } from './floor';
 import { WaiterChallenges } from './WaiterChallenges';
+import { WaiterDelivery } from './WaiterDelivery';
+import { WaiterHome } from './WaiterHome';
 import { WaiterOrder } from './WaiterOrder';
 import { WaiterOrders } from './WaiterOrders';
-import { WaiterProfile } from './WaiterProfile';
+import { WaiterEarnings, WaiterProfile } from './WaiterProfile';
 import { WaiterTab } from './WaiterTab';
-import { WaiterTables } from './WaiterTables';
+import { WaiterTables, WaiterTabs } from './WaiterTables';
 import './waiter.css';
 
-const NAV = [
-  { to: '/garcom/mesas', label: 'Mesas', long: 'Mesas e comandas', icon: <LayoutGrid /> },
-  { to: '/garcom/pedidos', label: 'Pedidos', long: 'Meus pedidos', icon: <ClipboardList /> },
-  { to: '/garcom/perfil', label: 'Perfil', long: 'Meu perfil', icon: <IdCard /> },
+/**
+ * As três abas do garçom (06/12, pedido do David): Atender (mesas, comandas e delivery),
+ * Pedidos e Perfil (chat, ganhos, desafios e a conta). `match` diz quais telas acendem a aba.
+ */
+const NAV: { to: string; label: string; icon: ReactNode; match: RegExp }[] = [
+  {
+    to: '/garcom/atender',
+    label: 'Atender',
+    icon: <HandPlatter />,
+    match: /^\/garcom\/(atender|mesas|comandas|delivery)(\/|$)/,
+  },
+  {
+    to: '/garcom/pedidos',
+    label: 'Pedidos',
+    icon: <ClipboardList />,
+    match: /^\/garcom\/pedidos(\/|$)/,
+  },
+  {
+    to: '/garcom/perfil',
+    label: 'Perfil',
+    icon: <CircleUserRound />,
+    match: /^\/garcom\/(perfil|desafios)(\/|$)/,
+  },
 ];
 
 /**
- * App do garçom (/garcom), no molde do Anota AI e do PedidoJá: só o que o garçom usa no salão.
- * Mapa de mesas e comandas, lançar pedido (mesa, comanda, delivery ou para levar), pedir a
- * conta, transferir mesa, acompanhar os próprios pedidos, o perfil (quanto vai receber) e os
- * desafios com selos (dentro da Conta). Sem caixa, desconto, cancelamento direto, relatórios ou
- * configurações (o servidor também bloqueia).
- * Celular: abas embaixo (Mesas, Pedidos, Perfil, Chat, Conta). Notebook/tablet: menu à esquerda.
+ * App do garçom (/garcom): só o que o garçom usa no salão. Atender abre Mesas, Comandas e
+ * Delivery; lança pedido (mesa, comanda, delivery ou para levar), pede a conta, transfere mesa,
+ * acompanha os próprios pedidos com filtros e o Perfil junta o chat, quanto vai receber, os
+ * desafios e a conta. Sem caixa, desconto, cancelamento direto, relatórios ou configurações (o
+ * servidor também bloqueia).
+ * Celular e tablet em pé: abas grandes embaixo (Atender, Pedidos, Perfil). Tablet deitado e
+ * notebook (≥ 1024px): menu à esquerda com as mesmas partes.
  */
 export function WaiterApp() {
+  return (
+    <ToServeProvider>
+      <WaiterShell />
+    </ToServeProvider>
+  );
+}
+
+function WaiterShell() {
   const { me, logout } = useAuth();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const online = useOnline();
   const live = useRealtimeStatus();
   const [stats, setStats] = useState<WaiterStats | null>(null);
-  const [account, setAccount] = useState(false);
   const [pw, setPw] = useState(false);
+  const toServe = useToServe().orders?.length ?? 0;
 
   // QR da mesa lido pela câmera deste aparelho abre aqui, no app do garçom (lib/staff-app.ts).
   useEffect(() => rememberStaffApp('garcom'), []);
@@ -68,19 +97,17 @@ export function WaiterApp() {
   }, load);
 
   const chatUnread = useChatUnread();
-  // Garçom cadastrado só com PIN não tem senha para trocar (o PIN novo sai em Equipe).
-  const hasPassword = !isPinOnlyEmail(me?.user.email);
-  // Lançando pedido ou dentro da comanda: tela cheia, sem as abas de baixo. "/garcom/pedidos"
-  // (Meus pedidos) é uma aba como as outras e mantém a barra.
+  // Lançando pedido ou dentro da comanda: tela cheia, sem as abas de baixo.
   const focused = /^\/garcom\/(pedido|comanda)(\/|$)/.test(pathname);
-  const tab = NAV.findIndex((n) => pathname.startsWith(n.to));
+  const tab = NAV.findIndex((n) => n.match.test(pathname));
   const level = waiterLevel(stats?.totalOrders ?? 0);
-  const initials = (me?.user.name ?? '?')
-    .split(' ')
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  const badge = (i: number) => (i === 0 ? toServe : i === 2 ? chatUnread : 0);
+  const sub = (to: string, icon: ReactNode, label: string) => (
+    <NavLink to={to} className="wt-side__link wt-side__link--sub">
+      {icon}
+      {label}
+    </NavLink>
+  );
 
   return (
     <WaiterStatsContext.Provider value={{ stats, reload: load }}>
@@ -103,26 +130,42 @@ export function WaiterApp() {
             </span>
           </NavLink>
           <nav className="wt-side__nav">
-            {NAV.map((n) => (
-              <NavLink key={n.to} to={n.to} className="wt-side__link">
-                {n.icon}
-                {n.long}
-              </NavLink>
+            {NAV.map((n, i) => (
+              <div key={n.to} className="wt-side__group">
+                <Link
+                  to={n.to}
+                  className={`wt-side__link${tab === i ? ' active' : ''}`}
+                  aria-current={tab === i ? 'page' : undefined}
+                >
+                  {n.icon}
+                  {n.label}
+                  {badge(i) > 0 && <b className="wt-side__badge">{badge(i)}</b>}
+                </Link>
+                {i === 0 && (
+                  <>
+                    {sub('/garcom/mesas', <LayoutGrid />, 'Mesas')}
+                    {sub('/garcom/comandas', <Receipt />, 'Comandas')}
+                    {sub('/garcom/delivery', <Bike />, 'Delivery')}
+                  </>
+                )}
+                {i === 2 && (
+                  <>
+                    <button
+                      type="button"
+                      className="wt-side__link wt-side__link--sub"
+                      onClick={() => openTeamChat()}
+                    >
+                      <MessagesSquare />
+                      Chat da equipe
+                      {chatUnread > 0 && <b className="wt-side__badge">{chatUnread}</b>}
+                    </button>
+                    {sub('/garcom/perfil/ganhos', <Wallet />, 'Meus ganhos')}
+                  </>
+                )}
+              </div>
             ))}
           </nav>
           <div className="wt-side__foot">
-            <NavLink to="/garcom/desafios" className="wt-side__link">
-              <Medal /> Desafios
-            </NavLink>
-            <div className="wt-side__row">
-              <span>Tema</span>
-              <ThemeToggle />
-            </div>
-            {hasPassword && (
-              <button type="button" className="wt-side__link" onClick={() => setPw(true)}>
-                <KeyRound /> Trocar senha
-              </button>
-            )}
             <button type="button" className="wt-side__link" onClick={() => void logout()}>
               <LogOut /> Sair
             </button>
@@ -153,14 +196,18 @@ export function WaiterApp() {
             </div>
           )}
           <Routes>
-            <Route index element={<Navigate to="/garcom/mesas" replace />} />
+            <Route index element={<Navigate to="/garcom/atender" replace />} />
+            <Route path="atender" element={<WaiterHome />} />
             <Route path="mesas" element={<WaiterTables />} />
+            <Route path="comandas" element={<WaiterTabs />} />
+            <Route path="delivery" element={<WaiterDelivery />} />
             <Route path="pedido" element={<WaiterOrder />} />
             <Route path="comanda/:id" element={<WaiterTab />} />
             <Route path="pedidos" element={<WaiterOrders />} />
-            <Route path="perfil" element={<WaiterProfile />} />
+            <Route path="perfil" element={<WaiterProfile onPassword={() => setPw(true)} />} />
+            <Route path="perfil/ganhos" element={<WaiterEarnings />} />
             <Route path="desafios" element={<WaiterChallenges />} />
-            <Route path="*" element={<Navigate to="/garcom/mesas" replace />} />
+            <Route path="*" element={<Navigate to="/garcom/atender" replace />} />
           </Routes>
         </main>
 
@@ -171,87 +218,26 @@ export function WaiterApp() {
           data-tab={tab >= 0 ? tab : undefined}
         >
           <span className="wt-tabs__pill" aria-hidden />
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} className="wt-tabs__item">
+          {NAV.map((n, i) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              className={`wt-tabs__item${tab === i ? ' active' : ''}`}
+              aria-current={tab === i ? 'page' : undefined}
+              aria-label={badge(i) > 0 ? `${n.label}, ${badge(i)} novos` : undefined}
+            >
               {n.icon}
               <span>{n.label}</span>
-            </NavLink>
+              {badge(i) > 0 && (
+                <b className="wt-tabs__badge" aria-hidden>
+                  {badge(i) > 99 ? '99+' : badge(i)}
+                </b>
+              )}
+            </Link>
           ))}
-          {/* No celular o chat da equipe fica aqui, não num botão por cima dos preços. */}
-          <button
-            type="button"
-            className="wt-tabs__item"
-            onClick={() => openTeamChat()}
-            aria-label={chatUnread > 0 ? `Chat, ${chatUnread} não lidas` : 'Chat'}
-          >
-            <MessagesSquare />
-            <span>Chat</span>
-            {chatUnread > 0 && (
-              <b className="wt-tabs__badge" aria-hidden>
-                {chatUnread > 99 ? '99+' : chatUnread}
-              </b>
-            )}
-          </button>
-          <button type="button" className="wt-tabs__item" onClick={() => setAccount(true)}>
-            <CircleUserRound />
-            <span>Conta</span>
-          </button>
         </nav>
       </div>
 
-      <Modal open={account} onClose={() => setAccount(false)} title="Conta">
-        <div className="wt-account">
-          <div className="wt-account__who">
-            <span className="wt-avatar" aria-hidden>
-              {initials}
-            </span>
-            <span>
-              <strong>{me?.user.name}</strong>
-              <span className="cm-hint">
-                {me?.user.roleLabel} · {me?.tenant.name}
-              </span>
-            </span>
-          </div>
-          {/* Desafios saíram das abas de baixo: ficam aqui, com o nível de agora. */}
-          <button
-            type="button"
-            className="wt-account__challenges"
-            aria-label={`Desafios: nível ${level.seal.name}, ${stats?.totalOrders ?? 0} pedidos`}
-            onClick={() => {
-              setAccount(false);
-              navigate('/garcom/desafios');
-            }}
-          >
-            <Seal seal={level.seal} earned size={32} />
-            <span>
-              <strong>Desafios</strong>
-              <span className="cm-hint">
-                Nível {level.seal.name} · {stats?.totalOrders ?? 0} pedidos
-              </span>
-            </span>
-            <ChevronRight size={18} aria-hidden />
-          </button>
-          <div className="wt-side__row">
-            <span>Tema</span>
-            <ThemeToggle />
-          </div>
-          {hasPassword && (
-            <button
-              type="button"
-              className="wt-side__link"
-              onClick={() => {
-                setAccount(false);
-                setPw(true);
-              }}
-            >
-              <KeyRound /> Trocar senha
-            </button>
-          )}
-          <button type="button" className="wt-side__link" onClick={() => void logout()}>
-            <LogOut /> Sair
-          </button>
-        </div>
-      </Modal>
       <ChangePasswordModal open={pw} onClose={() => setPw(false)} />
     </WaiterStatsContext.Provider>
   );

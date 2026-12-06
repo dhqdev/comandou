@@ -2738,14 +2738,15 @@
     right: 12px;
   }
 }
-/* Garçom (celular/tablet) e entregador: o chat abre pela aba "Chat" e pelo botão do cabeçalho;
-   um botão redondo por cima cobria preços e endereços. Só a prévia de mensagem nova aparece. */
+/* Garçom (em todo tamanho, 06/12) e entregador: o chat abre pelo Perfil (garçom) e pelo botão
+   do cabeçalho; um botão redondo por cima cobria preços e endereços. Só a prévia de mensagem
+   nova aparece. */
+.tc-fab--waiter {
+  display: none;
+}
 @media (max-width: 1023px) {
-  .tc-fab--waiter {
-    display: none;
-  }
   .tc-peek--waiter {
-    --fab-bottom: calc(64px + env(safe-area-inset-bottom) - 40px);
+    --fab-bottom: calc(76px + env(safe-area-inset-bottom) - 40px);
   }
 }
 .tc-fab--driver {

@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.340.0',
+    date: '2026-12-06',
+    title: 'App do garçom em três abas: Atender, Pedidos e Perfil',
+    summary:
+      'O app do garçom ficou com três abas grandes embaixo. Atender abre com os cartões de Mesas, Comandas e Delivery; Pedidos tem a mesma barra de filtros do sistema e o detalhe de cada pedido; Perfil junta o chat da equipe, quanto vai receber, os desafios e a conta. Tudo maior, no celular e no tablet.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Aba Atender: três cartões grandes (Mesas, Comandas e Delivery) com o resumo de cada um; tocar entra na área. Os prontos para levar ficam logo embaixo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Aba Pedidos com as abas Hoje, Em andamento, Prontos e Últimos 7 dias, a pesquisa e os filtros de data, situação, tipo, pagamento e mesa. Tocar no pedido mostra os itens com a situação na cozinha, os valores e o botão para abrir a comanda.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Perfil e Conta viraram uma aba só, com o Chat da equipe dentro (com o número de mensagens novas), Meus ganhos, Desafios, tema, trocar senha e sair.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Abas, cartões de mesa, comandas, busca e botões maiores e mais fáceis de ler, do iPhone pequeno ao tablet deitado.',
+      },
+    ],
+  },
+  {
     version: '0.339.3',
     date: '2026-12-06',
     title: 'Listas só com a pesquisa e os filtros',

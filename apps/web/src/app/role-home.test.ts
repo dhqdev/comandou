@@ -49,7 +49,7 @@ describe('links de acesso da Equipe', () => {
 describe('Equipe › Abrir (o administrador vai direto à tela da pessoa)', () => {
   it('garçom no app dele, entregador na prévia do app dele, os outros na tela da área', () => {
     const id = '00000000-0000-4000-8000-000000000001';
-    expect(openPathOf('waiter', id)).toBe('/garcom/mesas');
+    expect(openPathOf('waiter', id)).toBe('/garcom/atender');
     expect(openPathOf('driver', id)).toBe(`/equipe/${id}/app`);
     expect(openPathOf('kitchen', id)).toBe('/cozinha');
     expect(openPathOf('attendant', id)).toBe('/pdv');

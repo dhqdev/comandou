@@ -12,5 +12,9 @@ export const waiterLink = () => `${window.location.origin}${WAITER_PATH}`;
  */
 export function WaiterEntry() {
   const { search } = useLocation();
-  return <Navigate to={`/garcom/mesas${search}`} replace />;
+  return <Navigate to={waiterStart(search)} replace />;
 }
+
+/** Começo do app do garçom: a aba Atender; com o ?mesa= do QR, direto nas mesas (que abrem a mesa). */
+export const waiterStart = (search: string) =>
+  new URLSearchParams(search).has('mesa') ? `/garcom/mesas${search}` : `/garcom/atender${search}`;

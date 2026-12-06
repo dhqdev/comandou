@@ -58,7 +58,7 @@ test('garçom no celular: PIN, pedido na mesa e comanda', async ({ page, browser
     const ctx = await phone(browser, baseURL!, dark);
     const w = await ctx.newPage();
     await typePin(w, '/garcom', waiter.pin);
-    await expect(w.getByLabel('Buscar mesa ou comanda')).toBeVisible();
+    await expect(w.getByRole('heading', { name: 'Atender', exact: true })).toBeVisible();
     await w.goto(`/garcom/pedido?mesa=${table.id}`);
     await w
       .getByRole('button', { name: `Adicionar Suco de laranja natural com hortelã ${tag}` })
@@ -80,7 +80,12 @@ test('garçom no celular: PIN, pedido na mesa e comanda', async ({ page, browser
     await w.waitForLoadState('networkidle');
     await w.screenshot({ path: shot(`iphone-se${dark ? '-escuro' : ''}-garcom-comanda`) });
     const tabPath = new URL(w.url()).pathname;
-    await expectNoHorizontalScroll(w, ['/garcom/mesas', tabPath, '/garcom/pedidos']);
+    await expectNoHorizontalScroll(w, [
+      '/garcom/atender',
+      '/garcom/mesas',
+      tabPath,
+      '/garcom/pedidos',
+    ]);
     await ctx.close();
   }
 });
@@ -148,7 +153,7 @@ test('garçom: tela de edição do item (opções, adicionais, retirar e observa
     const w = await ctx.newPage();
     const theme = dark ? '-escuro' : '';
     await typePin(w, '/garcom', waiter.pin);
-    await expect(w.getByLabel('Buscar mesa ou comanda')).toBeVisible();
+    await expect(w.getByRole('heading', { name: 'Atender', exact: true })).toBeVisible();
     await w.goto(`/garcom/pedido?mesa=${table.id}`);
     await w.getByRole('button', { name: `Adicionar Cheddar Bacon ${tag}` }).click();
     const dialog = w.getByRole('dialog');
@@ -180,7 +185,7 @@ test('garçom: tela de edição do item (opções, adicionais, retirar e observa
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL });
   const w = await ctx.newPage();
   await typePin(w, '/garcom', waiter.pin);
-  await expect(w.getByLabel('Buscar mesa ou comanda')).toBeVisible();
+  await expect(w.getByRole('heading', { name: 'Atender', exact: true })).toBeVisible();
   await w.goto(`/garcom/pedido?mesa=${table.id}`);
   await w.getByRole('button', { name: `Adicionar Cheddar Bacon ${tag}` }).click();
   const dialog = w.getByRole('dialog');
