@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { newPassword } from '../common/schemas';
 import { ROLE_LABELS, DEFAULT_ROLE_PERMISSIONS, PIN_ROLES } from '@comandou/shared';
 import { AuditService } from '../audit/audit.service';
+import { BillingService } from '../billing/billing.service';
 import { AllowWhenBlocked, CurrentTenant, CurrentUser, Public } from '../common/decorators';
 import { one } from '../common/sql';
 import { ZodPipe } from '../common/zod.pipe';
@@ -78,6 +79,7 @@ export class AuthController {
     private readonly audit: AuditService,
     @Inject(ENV) private readonly env: Env,
     private readonly resets: StaffPasswordResetService,
+    private readonly billing: BillingService,
   ) {}
 
   @Public()
@@ -424,6 +426,8 @@ export class AuthController {
     const photoAt = await this.db
       .withTenant({ tenantId: tenant.id, userId: user.id }, (tx) => memberPhotoAt(tx, user.id))
       .catch(() => null);
+    // Partes do sistema fora da assinatura: o menu e as telas delas somem (a API recusa também).
+    const modulesOff = await this.billing.modulesOff(tenant.id).catch(() => []);
     return {
       user: {
         id: user.id,
@@ -441,6 +445,7 @@ export class AuthController {
           }
         : null,
       permissions: DEFAULT_ROLE_PERMISSIONS[user.role],
+      modulesOff,
       tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name },
     };
   }

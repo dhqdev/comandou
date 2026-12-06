@@ -40,7 +40,7 @@ import { Link } from 'react-router';
 import { Alert, PHONE_MQ, Segmented, TABLET_MQ, useMedia, useToast } from '../../design-system';
 import { nextStep } from '../../features/orders/order-flow';
 import { TodayPhone } from '../today/TodayPhone';
-import { useCan } from '../../app/auth';
+import { useCan, useModuleOn } from '../../app/auth';
 import { CustomerPinModal } from '../../features/customers/CustomerPin';
 import { NewSaleModal } from '../../features/orders/NewSaleModal';
 import { OrderDetailModal } from '../../features/orders/OrderDetailModal';
@@ -549,6 +549,8 @@ export function PdvPage() {
   const tablet = useMedia(TABLET_MQ);
   const canSell = useCan('orders:write');
   const canManage = useCan('orders:manage');
+  // PIN do cliente (pontos e cupons) só com Fidelidade e cupons na assinatura.
+  const loyaltyOn = useModuleOn('loyalty');
   const canTables = useCan('tables:operate');
   const canPay = useCan('payments:create');
   /** Ação do menu do cartão que a comanda já faz ao abrir (transferir, fechar conta). */
@@ -1120,7 +1122,7 @@ export function PdvPage() {
             menu (página do restaurante, abrir e copiar o cardápio, PIN do cliente). */}
         <StoreLinksMenu
           hasSite={!!store?.hasSite}
-          canPin={canManage}
+          canPin={canManage && loyaltyOn}
           onCopy={() =>
             navigator.clipboard
               ?.writeText(storeLink)
@@ -1161,7 +1163,7 @@ export function PdvPage() {
           >
             <Link2 size={17} />
           </button>
-          {canManage && (
+          {canManage && loyaltyOn && (
             <button
               className="pdv__icon"
               aria-label="PIN do cliente: pontos e cupons"

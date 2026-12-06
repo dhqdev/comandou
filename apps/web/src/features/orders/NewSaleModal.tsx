@@ -49,7 +49,7 @@ import {
   useToast,
   Skeleton,
 } from '../../design-system';
-import { useCan } from '../../app/auth';
+import { useCan, useModuleOn } from '../../app/auth';
 import { api, ApiError } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
 import { newIdempotencyKey } from '../../lib/idempotency';
@@ -217,7 +217,9 @@ export function NewSaleModal({
   const [customer, setCustomerState] = useState<OrderCustomer>({ id: null, name: '', phone: '' });
   // Desconto, recompensa dos pontos e cupom saíram da Nova venda (01/12, pedido do David): ficam
   // no Fechar conta, com o cliente escolhido. Aqui o cliente ainda mostra PIN, nível e saldo.
-  const canPerks = useCan('orders:manage');
+  // Pontos e cupons só com Fidelidade e cupons na assinatura (Super Admin › Preço).
+  const loyaltyOn = useModuleOn('loyalty');
+  const canPerks = useCan('orders:manage') && loyaltyOn;
   const setCustomer = setCustomerState;
   const [address, setAddress] = useState('');
   const [deliveryFee, setDeliveryFee] = useState('');

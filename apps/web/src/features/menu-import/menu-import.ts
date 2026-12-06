@@ -1,3 +1,4 @@
+import { planModuleOn } from '../../lib/plan-modules';
 import { api, ApiError, type Category, type Product } from '../../lib/api';
 import { shrinkImage, uploadImage } from '../../lib/media';
 
@@ -257,7 +258,8 @@ async function saveSupplies(supplies: SupplyDraft[], ready: DraftItem[]) {
   const ids = new Map<string, string>();
   const used = new Set(ready.flatMap((d) => (d.recipe ?? []).map((l) => nameKey(l.supply))));
   const wanted = supplies.filter((s) => used.has(nameKey(s.name)));
-  if (!wanted.length) return ids;
+  // Estoque fora da assinatura: os itens entram sem ficha.
+  if (!wanted.length || !planModuleOn('stock')) return ids;
   try {
     const have = await api<{ id: string; name: string }[]>('/stock/items');
     for (const h of have) ids.set(nameKey(h.name), h.id);
@@ -377,7 +379,7 @@ export async function saveDrafts(
       savedKeys.push(d.key);
       // Estoque sugerido na criação pelo site: um extra; se falhar, o item já entrou.
       const qty = draftStock(d.stock);
-      if (qty && product?.id) {
+      if (qty && product?.id && planModuleOn('stock')) {
         const min = draftStock(d.stockMin);
         await api(`/stock/products/${product.id}/quantity`, {
           method: 'PUT',

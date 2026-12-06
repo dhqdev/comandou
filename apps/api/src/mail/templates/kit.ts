@@ -66,8 +66,11 @@ export interface Shell {
   assets: string;
   /** Pose do panda (não aparece mais no e-mail desde a 0.267.0; fica para a prévia de Modelos). */
   panda?: PandaPose;
-  /** Marca no topo: o Comandou (padrão) ou o nome do restaurante (e-mail para o cliente dele). */
-  brand?: { name: string } | null;
+  /**
+   * Marca no topo: o Comandou (padrão) ou o restaurante (e-mail para o cliente dele), com a logo
+   * dele quando houver (`logo`: `cid:` do anexo embutido ou o link da imagem).
+   */
+  brand?: { name: string; logo?: string | null } | null;
   /** Assunto curto em cima do título ("Segurança da conta", "Mensalidade"). */
   topic?: string;
   heading: string;
@@ -131,7 +134,12 @@ export function shell(s: Shell): string {
   // Marca em cima do cartão, pequena: o ícone e o nome do Comandou, ou só o nome do restaurante
   // no e-mail que sai com o nome dele. Sem capa nem panda (0.267.0).
   const top = s.brand
-    ? `<td class="em-ink" style="${f(700, 16, 22)}color:${C.ink};letter-spacing:-0.2px;">${esc(s.brand.name)}</td>`
+    ? `${
+        s.brand.logo
+          ? `<td style="padding-right:10px;" valign="middle"><img src="${esc(s.brand.logo)}" width="32" height="32" alt="" style="display:block;border:0;border-radius:8px;width:32px;height:32px;object-fit:cover;"></td>
+        `
+          : ''
+      }<td class="em-ink" valign="middle" style="${f(700, 16, 22)}color:${C.ink};letter-spacing:-0.2px;">${esc(s.brand.name)}</td>`
     : `<td style="padding-right:9px;" valign="middle"><img src="${esc(assets)}/icons/icon-192.png" width="24" height="24" alt="" style="display:block;border:0;border-radius:6px;width:24px;height:24px;"></td>
         <td class="em-ink" valign="middle" style="${f(700, 16, 22)}color:${C.ink};letter-spacing:-0.3px;">comandou</td>`;
 

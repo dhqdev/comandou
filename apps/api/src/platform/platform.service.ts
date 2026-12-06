@@ -1,3 +1,4 @@
+import { clearPlanModulesCache } from '../billing/billing.service';
 import {
   ConflictException,
   Inject,
@@ -64,8 +65,8 @@ export interface Actor {
 const PLAN_COLS = `id, code, name, price_monthly AS "priceMonthly", max_users AS "maxUsers",
   max_products AS "maxProducts", max_orders_month AS "maxOrdersMonth",
   feature_fiscal AS "featureFiscal", feature_whatsapp AS "featureWhatsapp",
-  feature_custom_domain AS "featureCustomDomain", trial_days AS "trialDays",
-  is_default AS "isDefault", active, tagline, highlights, featured,
+  feature_custom_domain AS "featureCustomDomain", modules_off AS "modulesOff",
+  trial_days AS "trialDays", is_default AS "isDefault", active, tagline, highlights, featured,
   show_public AS "showPublic", sort_order AS "sortOrder", created_at AS "createdAt"`;
 
 const SUB_COLS = `s.id, s.status, s.plan_id AS "planId", s.started_at AS "startedAt",
@@ -1089,6 +1090,7 @@ export class PlatformService {
       b.featured,
       b.showPublic,
       b.sortOrder,
+      b.modulesOff,
     ];
   }
 
@@ -1111,8 +1113,8 @@ export class PlatformService {
           await c.query(
             `INSERT INTO plans (code, name, price_monthly, max_users, max_products, max_orders_month,
                feature_fiscal, feature_whatsapp, feature_custom_domain, trial_days, is_default, active,
-               tagline, highlights, featured, show_public, sort_order)
-             VALUES ($17,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING ${PLAN_COLS}`,
+               tagline, highlights, featured, show_public, sort_order, modules_off)
+             VALUES ($18,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING ${PLAN_COLS}`,
             [...this.planValues(b), b.code],
           )
         ).rows[0];
@@ -1147,8 +1149,8 @@ export class PlatformService {
           `UPDATE plans SET name=$1, price_monthly=$2, max_users=$3, max_products=$4, max_orders_month=$5,
              feature_fiscal=$6, feature_whatsapp=$7, feature_custom_domain=$8, trial_days=$9,
              is_default=$10, active=$11, tagline=$12, highlights=$13, featured=$14,
-             show_public=$15, sort_order=$16
-           WHERE id = $17 RETURNING ${PLAN_COLS}`,
+             show_public=$15, sort_order=$16, modules_off=$17
+           WHERE id = $18 RETURNING ${PLAN_COLS}`,
           [...this.planValues(b), id],
         )
       ).rows[0];
@@ -1160,6 +1162,8 @@ export class PlatformService {
         data: { before, after: row },
         ip: a.ip,
       });
+      // Partes do sistema ligadas/desligadas valem na próxima requisição de cada restaurante.
+      clearPlanModulesCache();
       return row;
     });
   }

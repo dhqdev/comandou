@@ -22,7 +22,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../common/decorators';
 import { isoDate } from '../common/schemas';
 import { one, q } from '../common/sql';
 import { ZodPipe } from '../common/zod.pipe';
@@ -87,6 +87,7 @@ const addDays = (day: string, n: number) => {
  * (o dia em que abriram) e mostra o que já foi lançado, o que falta e o que já caiu no banco.
  */
 @Controller({ path: 'finance', version: '1' })
+@PlanModule('finance')
 export class FinanceCloseController {
   constructor(
     private readonly db: DatabaseService,

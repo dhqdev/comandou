@@ -9,7 +9,7 @@ vi.mock('../../lib/api', () => ({
   api: (...a: unknown[]) => apiMock(...a),
   ApiError: class extends Error {},
 }));
-vi.mock('../../app/auth', () => ({ useCan: () => true }));
+vi.mock('../../app/auth', () => ({ useCan: () => true, useModuleOn: () => true }));
 
 const menu = { id: 'm1', name: 'Delivery', kind: 'delivery', active: true, items: 1 };
 const products = [

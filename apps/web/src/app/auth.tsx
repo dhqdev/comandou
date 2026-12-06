@@ -29,6 +29,8 @@ import {
 } from '../lib/offline';
 import { closeRealtime } from '../lib/realtime';
 import { setGuideAccess } from '../design-system/fix-guide';
+import { setPlanModulesOff } from '../lib/plan-modules';
+import type { PlanModule } from '@comandou/shared';
 
 interface AuthState {
   status: 'loading' | 'anonymous' | 'authenticated' | 'unavailable' | 'suspended' | 'moved';
@@ -56,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Liga o modo offline antes das telas pedirem os dados (lib/offline.ts).
       await enableOffline(me.user.id);
       void saveMe(me);
+      setPlanModulesOff(me.modulesOff);
       setState({ status: 'authenticated', me });
       // Depois que a tela abrir, guarda as principais para funcionarem sem internet.
       setTimeout(() => void warmOfflineCache(me.user.id), 3_000);
@@ -70,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const saved = await cachedMe<Me>();
         if (saved) {
           await enableOffline(saved.user.id);
+          setPlanModulesOff(saved.modulesOff);
           setState({ status: 'authenticated', me: saved });
           return;
         }
@@ -179,6 +183,11 @@ export function useAuth(): AuthState {
   const v = useContext(Ctx);
   if (!v) throw new Error('useAuth fora do AuthProvider');
   return v;
+}
+
+/** A parte do sistema está na assinatura do restaurante? (Super Admin › Preço) */
+export function useModuleOn(m: PlanModule): boolean {
+  return !useAuth().me?.modulesOff?.includes(m);
 }
 
 export function useCan(permission: string): boolean {

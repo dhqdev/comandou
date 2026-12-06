@@ -6,10 +6,12 @@ import {
   Logger,
   NotFoundException,
   OnModuleInit,
+  Optional,
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { type BirthdayGiftKind, giftMessageLine } from '@comandou/shared';
+import { BillingService } from '../billing/billing.service';
 import { AuditService } from '../audit/audit.service';
 import { menuTreeSql } from '../catalog/menu-sql';
 import { Ctx } from '../common/context';
@@ -271,6 +273,7 @@ export class AiAgentService implements OnModuleInit {
     private readonly waOrders: WaOrderService,
     private readonly waMedia: WaMediaService,
     private readonly inbox: WaInboxService,
+    @Optional() private readonly billing?: BillingService,
   ) {}
 
   onModuleInit() {
@@ -1158,12 +1161,16 @@ export class AiAgentService implements OnModuleInit {
 
     // IA desligada ou sem cota: sem menu, a equipe responde pelo celular; com o menu, ele segue
     // funcionando (não gasta IA), só sem as perguntas livres e o pedido escrito pela IA.
+    // Assistente de IA fora da assinatura (Super Admin › Preço): o mesmo que a IA desligada.
+    const aiOff =
+      (await this.billing?.modulesOff(ctx.tenantId).catch(() => null))?.includes('ai') ?? false;
     let ai: AiClient | null = null;
     try {
-      ai = await this.client(ctx);
+      if (!aiOff) ai = await this.client(ctx);
     } catch {
-      if (!settings.menuMode) return null;
+      /* sem cota ou sem chave: segue sem IA */
     }
+    if (!ai && !settings.menuMode) return null;
 
     const name = msg.pushName?.trim().slice(0, 80) || null;
     const state = await this.db.withTenant(ctx, async (tx) => {

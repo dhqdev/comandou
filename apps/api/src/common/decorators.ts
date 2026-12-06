@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
-import type { Permission } from '@comandou/shared';
+import type { Permission, PlanModule as PlanModuleKey } from '@comandou/shared';
 import type { Request } from 'express';
 
 /** Rota não exige tenant (ex.: health check da plataforma). */
@@ -23,6 +23,13 @@ export const AllowWhenBlocked = () => SetMetadata(ALLOW_BLOCKED, true);
  * assim (o que começa venda nova: pedido novo, comanda nova).
  */
 export const BlockWhenBilling = () => SetMetadata(ALLOW_BLOCKED, false);
+
+/**
+ * Parte do sistema que precisa estar ligada na assinatura (Super Admin › Preço). Sem ela, a rota
+ * responde 403 `plan_module_off` (leitura também). Ver PLAN_MODULES em @comandou/shared.
+ */
+export const PLAN_MODULE = 'cm:plan-module';
+export const PlanModule = (m: PlanModuleKey) => SetMetadata(PLAN_MODULE, m);
 
 export const PERMISSION = 'cm:permission';
 /** Exige ao menos UMA das permissões informadas. */

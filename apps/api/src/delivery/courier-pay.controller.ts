@@ -14,7 +14,13 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, Public, RequirePermission } from '../common/decorators';
+import {
+  CurrentTenant,
+  CurrentUser,
+  Public,
+  RequirePermission,
+  PlanModule,
+} from '../common/decorators';
 import { uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
@@ -47,6 +53,7 @@ const CourierPay = z.object({
  * (finance:read / finance:write); o entregador vê só a própria central.
  */
 @Controller({ version: '1' })
+@PlanModule('delivery')
 export class CourierPayController {
   constructor(
     private readonly pay: CourierPayService,

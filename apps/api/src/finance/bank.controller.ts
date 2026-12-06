@@ -18,7 +18,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../common/decorators';
 import { isoDate, uuid } from '../common/schemas';
 import { one, q } from '../common/sql';
 import { ZodPipe } from '../common/zod.pipe';
@@ -99,6 +99,7 @@ const LINE_COLS = `l.id, l.account_id AS "accountId", a.name AS "accountName", l
  * ficar pendentes), menos quando ela baixou ou criou uma conta, que segue a regra do financeiro.
  */
 @Controller({ path: 'finance/bank', version: '1' })
+@PlanModule('finance')
 export class BankController {
   constructor(
     private readonly db: DatabaseService,

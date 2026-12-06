@@ -1,6 +1,7 @@
 import { channelInfo, isCustomOd } from '@comandou/shared';
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
+import { planModuleOn } from '../../lib/plan-modules';
 
 /**
  * Nome dado no Super Admin a cada aplicativo Open Delivery cadastrado (`od-anotaai` → "Anota
@@ -15,6 +16,8 @@ const listeners = new Set<() => void>();
 
 function load(): Promise<void> {
   if (Date.now() - loadedAt < TTL) return Promise.resolve();
+  // Aplicativos de delivery fora da assinatura: só os nomes padrão (a API recusa a rota).
+  if (!planModuleOn('channels')) return Promise.resolve();
   pending ??= api<{ labels: Record<string, string> }>('/channels/labels')
     .then(
       (r) => {

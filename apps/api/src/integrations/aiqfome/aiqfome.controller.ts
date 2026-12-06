@@ -8,6 +8,7 @@ import {
   Public,
   RequirePermission,
   SkipTenant,
+  PlanModule,
 } from '../../common/decorators';
 import { ZodPipe } from '../../common/zod.pipe';
 import { PlatformHostGuard } from '../../platform/platform-auth';
@@ -28,6 +29,7 @@ const back = (r: 'ok' | 'erro' | 'cancelado', motivo?: string) =>
 
 /** Aplicativos de delivery › aiqfome: ligar a loja pela autorização no ID Magalu. */
 @Controller({ path: 'channels/aiqfome', version: '1' })
+@PlanModule('channels')
 export class AiqfomeController {
   constructor(private readonly svc: AiqfomeService) {}
 

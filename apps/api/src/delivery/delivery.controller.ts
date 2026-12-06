@@ -24,6 +24,7 @@ import {
   CurrentUser,
   Public,
   RequirePermission,
+  PlanModule,
 } from '../common/decorators';
 import { PAYMENT_METHODS } from '@comandou/shared';
 import { requireKey } from '../common/idempotency';
@@ -74,6 +75,7 @@ const COURIER_COLS = `c.id, c.name, c.phone, c.user_id AS "userId", u.name AS "u
 /** Bloqueio por cobrança não trava o que termina a venda já feita (só pedidos novos). */
 @AllowWhenBlocked()
 @Controller({ version: '1' })
+@PlanModule('delivery')
 export class DeliveryController {
   constructor(
     private readonly db: DatabaseService,

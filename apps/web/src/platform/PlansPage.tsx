@@ -1,5 +1,38 @@
-import { SINGLE_PLAN_CODE } from '@comandou/shared';
-import { Check, ExternalLink, Minus, Pencil } from 'lucide-react';
+import {
+  CORE_MODULES,
+  modulesOffOf,
+  PLAN_MODULES,
+  planModuleLabel,
+  SINGLE_PLAN_CODE,
+  splitModulesOff,
+  type PlanModule,
+} from '@comandou/shared';
+import {
+  BarChart3,
+  Bike,
+  BookOpen,
+  Boxes,
+  CalendarDays,
+  Check,
+  ChefHat,
+  ExternalLink,
+  FileText,
+  Gift,
+  Globe,
+  LifeBuoy,
+  Lock,
+  MessageCircle,
+  Pencil,
+  Plug,
+  Printer,
+  Receipt,
+  Smartphone,
+  Sparkles,
+  Store,
+  Users,
+  UtensilsCrossed,
+  type LucideIcon,
+} from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import {
   Alert,
@@ -12,8 +45,8 @@ import {
   useToast,
   Skeleton,
 } from '../design-system';
-import { CheckField } from '../features/ui/forms';
 import { api } from '../lib/api';
+import { singlePlanList } from '../pages/pricing/pricing-data';
 import { brl } from '../lib/money';
 import { useLoad } from './OverviewPages';
 import { baseDomain } from './TenantsPages';
@@ -21,39 +54,102 @@ import type { Plan } from './types';
 import { PageHead, Tile } from './ui';
 
 /**
- * Serviços que o plano liga ou desliga (pedido do David, 0.267.0). Cada um é conferido pela API
- * na hora de usar (`PlanService.assertFeature`/`hasFeature`): desligado aqui, nenhum restaurante
- * do valor único consegue usar, a partir de agora. `words` acha o serviço nos destaques.
+ * Partes do sistema na assinatura (pedido do David, 0.339: "quadrados para eu liberar para a
+ * assinatura"). Cada quadrado liga ou desliga uma parte para todos os restaurantes do valor
+ * único; a API recusa as rotas da parte desligada (`@PlanModule`), o app tira do menu e o site e
+ * a página de preços mostram só o que está ligado. Os travados são a base do sistema.
  */
-export const PLAN_SERVICES = [
-  {
-    key: 'featureFiscal',
-    label: 'Nota fiscal (NFC-e e NF-e)',
-    off: 'ninguém do valor único emite nota fiscal',
-    words: /nota fiscal|nfc-?e|nf-?e/i,
-  },
-  {
-    key: 'featureWhatsapp',
-    label: 'WhatsApp (mensagens e atendimento com IA)',
-    off: 'nenhuma mensagem sai pelo WhatsApp dos restaurantes',
-    words: /whats/i,
-  },
-  {
-    key: 'featureCustomDomain',
-    label: 'Domínio próprio',
-    off: 'ninguém liga um domínio próprio',
-    words: /dom[ií]nio/i,
-  },
-] as const;
-type ServiceKey = (typeof PLAN_SERVICES)[number]['key'];
+const MODULE_ICON: Record<PlanModule, LucideIcon> = {
+  store: Smartphone,
+  delivery: Bike,
+  channels: Plug,
+  kitchen: ChefHat,
+  stock: Boxes,
+  finance: Receipt,
+  reports: BarChart3,
+  reservations: CalendarDays,
+  loyalty: Gift,
+  fiscal: FileText,
+  whatsapp: MessageCircle,
+  ai: Sparkles,
+  custom_domain: Globe,
+};
+const CORE_ICONS: LucideIcon[] = [Store, UtensilsCrossed, BookOpen, Users, Printer, LifeBuoy];
 
-/** O que está sempre no plano: a base do sistema, sem caixinha. */
-export const CORE_SERVICES = [
-  'PDV, salão, cozinha, caixa e entregas',
-  'Cardápio online e loja virtual próprios',
-  'Estoque, fichas técnicas e financeiro',
-  'Reservas, clientes e fidelidade',
-];
+/** Quadrados das partes: com `onToggle` liga e desliga; sem, só mostra. */
+export function ModuleTiles({
+  off,
+  onToggle,
+}: {
+  off: readonly PlanModule[];
+  onToggle?: (m: PlanModule) => void;
+}) {
+  return (
+    <div className="adm-mods">
+      <ul className="adm-mods__grid" aria-label="Partes que entram na assinatura">
+        {PLAN_MODULES.map((m) => {
+          const Icon = MODULE_ICON[m.key];
+          const on = !off.includes(m.key);
+          const body = (
+            <>
+              <span className="adm-mod__top">
+                <Icon size={20} aria-hidden />
+                <span className="adm-mod__state" aria-hidden>
+                  {on ? <Check size={12} strokeWidth={3} /> : null}
+                </span>
+              </span>
+              <strong>{m.label}</strong>
+              <small>{on ? m.hint : 'Fora da assinatura'}</small>
+            </>
+          );
+          return (
+            <li key={m.key}>
+              {onToggle ? (
+                <button
+                  type="button"
+                  className="adm-mod"
+                  data-on={on || undefined}
+                  aria-pressed={on}
+                  title={on ? 'Tocar para tirar da assinatura' : 'Tocar para liberar'}
+                  onClick={() => onToggle(m.key)}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div className="adm-mod" data-on={on || undefined}>
+                  {body}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="adm-mods__title">Sempre na assinatura</p>
+      <ul className="adm-mods__grid" aria-label="Sempre na assinatura">
+        {CORE_MODULES.map((m, i) => {
+          const Icon = CORE_ICONS[i] ?? Store;
+          return (
+            <li key={m.label}>
+              <div
+                className="adm-mod"
+                data-on
+                data-locked
+                title="A base do sistema: sempre liberada"
+              >
+                <span className="adm-mod__top">
+                  <Icon size={20} aria-hidden />
+                  <Lock size={13} className="adm-mod__lock" aria-hidden />
+                </span>
+                <strong>{m.label}</strong>
+                <small>{m.hint}</small>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 /** Página pública de preços: www.<domínio>/precos (a mesma página abre em qualquer restaurante). */
 export const pricingUrl = () =>
@@ -90,7 +186,7 @@ export function PlansPage() {
             </a>
             {single && (
               <button className="adm-action adm-action--primary" onClick={() => setEditing(true)}>
-                <Pencil size={15} /> Mudar valor e serviços
+                <Pencil size={15} /> Mudar valor e partes
               </button>
             )}
           </>
@@ -137,41 +233,22 @@ export function PlansPage() {
             está em teste paga este valor quando o teste vencer. Mudar o valor vale para a{' '}
             <strong>próxima mensalidade</strong> de todo mundo; as faturas já geradas não mudam.
           </Alert>
-          <Card title="Serviços do plano">
-            <p className="adm-sub" style={{ whiteSpace: 'normal', margin: '0 0 10px' }}>
-              Valem para todos os restaurantes do valor único. Troque em Mudar valor e teste.
+          <Card title="Partes do sistema na assinatura">
+            <p className="adm-sub" style={{ whiteSpace: 'normal', margin: '0 0 12px' }}>
+              Valem para todos os restaurantes do valor único e aparecem no site e na página de
+              preços. Troque em Mudar valor e partes.
             </p>
-            <ul className="adm-plan-services">
-              {CORE_SERVICES.map((x) => (
-                <li key={x} data-on>
-                  <Check size={14} aria-hidden /> {x}
-                  <small>sempre</small>
-                </li>
-              ))}
-              {PLAN_SERVICES.map((x) => (
-                <li key={x.key} data-on={single[x.key] || undefined}>
-                  {single[x.key] ? (
-                    <Check size={14} aria-hidden />
-                  ) : (
-                    <Minus size={14} aria-hidden />
-                  )}{' '}
-                  {x.label}
-                  <small>{single[x.key] ? 'incluso' : 'fora do plano'}</small>
-                </li>
-              ))}
-            </ul>
+            <ModuleTiles off={modulesOffOf(single)} />
           </Card>
           <Card title="O que aparece na página de preços">
             <p className="adm-sub" style={{ whiteSpace: 'normal', margin: '0 0 8px' }}>
               {single.tagline || 'Tudo do sistema por um valor fixo.'}
             </p>
             <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
-              {/* Igual à página de preços: a primeira linha é fixa e não se repete. */}
-              {[...new Set(['Sem limite de equipe, produtos e pedidos', ...single.highlights])].map(
-                (h) => (
-                  <li key={h}>{h}</li>
-                ),
-              )}
+              {/* A mesma lista da página de preços: destaques, a base e as partes ligadas. */}
+              {singlePlanList(single).map((h) => (
+                <li key={h}>{h}</li>
+              ))}
             </ul>
           </Card>
           {legacy.length > 0 && (
@@ -229,19 +306,23 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
     tagline: plan.tagline ?? '',
     highlights: (plan.highlights ?? []).join('\n'),
   });
-  const [services, setServices] = useState<Record<ServiceKey, boolean>>({
-    featureFiscal: plan.featureFiscal,
-    featureWhatsapp: plan.featureWhatsapp,
-    featureCustomDomain: plan.featureCustomDomain,
-  });
-  const off = PLAN_SERVICES.filter((x) => !services[x.key]);
-  const turningOff = off.filter((x) => plan[x.key]);
+  const before = modulesOffOf(plan);
+  const [off, setOff] = useState<PlanModule[]>(before);
+  const toggle = (m: PlanModule) =>
+    setOff((cur) =>
+      cur.includes(m)
+        ? cur.filter((x) => x !== m)
+        : PLAN_MODULES.map((x) => x.key).filter((k) => k === m || cur.includes(k)),
+    );
+  const turningOff = off.filter((m) => !before.includes(m));
   const highlights = f.highlights
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean);
-  // Destaque que ainda fala de um serviço que saiu do plano (a página de preços mentiria).
-  const stale = highlights.filter((h) => off.some((x) => x.words.test(h)));
+  // Destaque que ainda fala de uma parte que saiu do plano (a página de preços mentiria).
+  const stale = highlights.filter((h) =>
+    off.some((m) => h.toLowerCase().includes(planModuleLabel(m).toLowerCase())),
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -254,8 +335,8 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
     e.preventDefault();
     setBusy(true);
     setError(null);
-    // Valor único: sempre sem limites, ativo, padrão e na página de preços; os serviços saem das
-    // caixinhas.
+    // Valor único: sempre sem limites, ativo, padrão e na página de preços; as partes saem dos
+    // quadrados.
     const body = {
       name: plan.name,
       priceMonthly: price.includes('.') ? price : `${price}.00`,
@@ -263,9 +344,8 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
       maxProducts: null,
       maxOrdersMonth: null,
       trialDays: Number(f.trialDays || 0),
-      featureFiscal: services.featureFiscal,
-      featureWhatsapp: services.featureWhatsapp,
-      featureCustomDomain: services.featureCustomDomain,
+      // Nota fiscal, WhatsApp e domínio próprio seguem nas colunas antigas; o resto em modulesOff.
+      ...splitModulesOff(off),
       isDefault: true,
       active: true,
       tagline: f.tagline.trim(),
@@ -288,6 +368,7 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
   return (
     <Modal
       open
+      size="lg"
       title="Valor único"
       onClose={onClose}
       footer={
@@ -329,30 +410,18 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
           onChange={(e) => set('tagline')(e.target.value)}
           hint="Aparece embaixo do preço"
         />
-        <fieldset className="adm-plan-pick">
-          <legend>Serviços do plano</legend>
+        <fieldset className="adm-plan-parts">
+          <legend>Partes do sistema</legend>
           <p className="cm-hint">
-            Valem para todos os restaurantes do valor único, inclusive quem já assina: desligado,
-            ninguém consegue usar o serviço a partir de agora.
+            Toque para liberar ou tirar. Vale para todos os restaurantes do valor único, inclusive
+            quem já assina, e aparece na hora no site e na página de preços. Nada do que o
+            restaurante cadastrou é apagado.
           </p>
-          <ul className="adm-plan-core" aria-label="Sempre no plano">
-            {CORE_SERVICES.map((x) => (
-              <li key={x}>
-                <Check size={14} aria-hidden /> {x}
-              </li>
-            ))}
-          </ul>
-          {PLAN_SERVICES.map((x) => (
-            <CheckField
-              key={x.key}
-              label={x.label}
-              checked={services[x.key]}
-              onChange={(v) => setServices((cur) => ({ ...cur, [x.key]: v }))}
-              description={services[x.key] ? undefined : `Fora do plano: ${x.off}.`}
-            />
-          ))}
+          <ModuleTiles off={off} onToggle={toggle} />
           {turningOff.length > 0 && (
-            <Alert tone="warning">Ao salvar, {turningOff.map((x) => x.off).join('; ')}.</Alert>
+            <Alert tone="warning">
+              Ao salvar, sai da assinatura de todos: {turningOff.map(planModuleLabel).join(', ')}.
+            </Alert>
           )}
         </fieldset>
         <label className="cm-field" style={{ display: 'grid', gap: 4 }}>
@@ -362,17 +431,17 @@ function PlanModal({ plan, onClose, onSaved }: { plan: Plan; onClose(): void; on
             rows={4}
             value={f.highlights}
             onChange={(e) => set('highlights')(e.target.value)}
-            placeholder={'PDV, salão, cozinha, caixa e entregas\nNota fiscal (NFC-e e NF-e)'}
+            placeholder={'Suporte pelo WhatsApp\nAtualizações sem custo'}
           />
           <span className={highlights.length > 8 ? 'cm-error-text' : 'cm-hint'}>
             {highlights.length > 8
               ? `São ${highlights.length} linhas: deixe no máximo 8`
-              : '"Sem limite de equipe, produtos e pedidos" sempre aparece primeiro.'}
+              : 'Extras que vão no topo da lista. As partes ligadas acima já aparecem sozinhas.'}
           </span>
         </label>
         {stale.length > 0 && (
           <Alert tone="info">
-            Estes destaques falam de um serviço que está fora do plano: {stale.join('; ')}. Tire ou
+            Estes destaques falam de uma parte que está fora do plano: {stale.join('; ')}. Tire ou
             ajuste para a página de preços não prometer o que não tem.
           </Alert>
         )}

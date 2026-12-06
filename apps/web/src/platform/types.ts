@@ -166,6 +166,8 @@ export interface Plan {
   featureFiscal: boolean;
   featureWhatsapp: boolean;
   featureCustomDomain: boolean;
+  /** Partes do sistema fora do plano (Super Admin › Preço, quadrados); sem as colunas acima. */
+  modulesOff?: string[];
   trialDays: number;
   isDefault: boolean;
   active: boolean;

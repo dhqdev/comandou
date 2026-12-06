@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { MailService } from '../mail/mail.service';
+import type { OutgoingAttachment } from '../mail/providers';
+import { logoPng } from '../birthdays/birthday-image';
+
+/** `cid:` da logo do restaurante no e-mail (o HTML aponta para ela). */
+export const STORE_LOGO_CID = 'logo@restaurante';
 
 export interface CustomerEmail {
   /** O que é o e-mail (aparece em Super Admin › E-mail › Envios). */
@@ -12,11 +17,31 @@ export interface CustomerEmail {
   subject: string;
   html: string;
   text: string;
+  /** Logo do restaurante, já pronta por `logoAttachment` (vai embutida, `cid:`). */
+  logo?: OutgoingAttachment | null;
+}
+
+/**
+ * A logo da loja (Loja online › Aparência; sem logo, o ícone da aba) como anexo embutido do
+ * e-mail: PNG de até 96 px, que todo leitor de e-mail abre (o WebP do sistema não abre no
+ * Outlook). Embutida, aparece sem o cliente liberar imagens de fora.
+ */
+export async function logoAttachment(
+  m: { type: string; bytes: Buffer } | null | undefined,
+): Promise<OutgoingAttachment | null> {
+  const png = await logoPng(m, 96);
+  if (!png) return null;
+  return {
+    filename: png.type === 'image/png' ? 'logo.png' : 'logo.jpg',
+    contentType: png.type,
+    contentId: STORE_LOGO_CID,
+    data: png.bytes,
+  };
 }
 
 /**
  * E-mails para os clientes dos restaurantes (hoje, o código de nova senha). Saem pelo envio do
- * próprio Comandou (Super Admin › E-mail), com o nome do restaurante como remetente. O conteúdo
+ * próprio Comandou (Super Admin › E-mail), com o nome e a logo do restaurante. O conteúdo
  * tem um código: fica cifrado na fila e é apagado assim que sai. Sem envio configurado, não
  * manda nada.
  */
@@ -42,6 +67,7 @@ export class CustomerMailService {
         html: m.html,
         text: m.text,
         sensitive: true,
+        ...(m.logo ? { attachments: [m.logo] } : {}),
       });
       return r.ok;
     } catch {

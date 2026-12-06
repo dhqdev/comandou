@@ -1,3 +1,4 @@
+import type { PlanModule } from '@comandou/shared';
 import type { WeightRules } from '@comandou/shared';
 import {
   browserOnline,
@@ -307,6 +308,8 @@ export interface Me {
   tenant: { id: string; slug: string; name: string };
   /** Sessão aberta pelo suporte da plataforma. */
   support?: { adminName: string; adminHost?: string } | null;
+  /** Partes do sistema fora da assinatura (Super Admin › Preço): telas e menu somem. */
+  modulesOff?: PlanModule[];
 }
 
 export interface Category {

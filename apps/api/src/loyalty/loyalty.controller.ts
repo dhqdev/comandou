@@ -15,7 +15,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../common/decorators';
 import { money, uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
@@ -102,6 +102,7 @@ const RedeemAtStore = z.object({ rewardId: uuid });
 
 /** Programa de fidelidade visto pelo dono: regra, recompensas, relatório e ajustes. */
 @Controller({ path: 'loyalty', version: '1' })
+@PlanModule('loyalty')
 export class LoyaltyController {
   constructor(private readonly loyalty: LoyaltyService) {}
 

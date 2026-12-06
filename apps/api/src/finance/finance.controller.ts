@@ -29,7 +29,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../common/decorators';
 import { requireKey, withIdempotency } from '../common/idempotency';
 import { isoDate, money, reason } from '../common/schemas';
 import { one, q } from '../common/sql';
@@ -115,6 +115,7 @@ const ENTRY_FROM = `FROM finance_entries e CROSS JOIN tenants t`;
  * Datas de calendário seguem o fuso do restaurante.
  */
 @Controller({ path: 'finance', version: '1' })
+@PlanModule('finance')
 export class FinanceController {
   constructor(
     private readonly db: DatabaseService,

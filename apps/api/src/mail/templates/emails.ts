@@ -268,6 +268,8 @@ export function passwordCodeEmail(i: PasswordCodeInput): Mail {
 /** Código para o cliente do cardápio online: sai com o nome do restaurante. */
 export interface CustomerResetInput {
   restaurant: string;
+  /** Logo do restaurante no topo (`cid:` do anexo embutido ou link); sem ela, só o nome. */
+  logo?: string | null;
   customerName?: string | null;
   code: string;
   minutes: number;
@@ -280,7 +282,7 @@ export function customerResetEmail(i: CustomerResetInput): Mail {
     title: subject,
     preheader: `Código ${i.code}. Vale por ${i.minutes} minutos.`,
     assets: i.assets,
-    brand: { name: i.restaurant },
+    brand: { name: i.restaurant, logo: i.logo },
     panda: 'codigo',
     topic: 'Segurança da conta',
     heading: `${firstName(i.customerName) ? `${esc(firstName(i.customerName))}, aqui está` : 'Aqui está'} o seu código`,

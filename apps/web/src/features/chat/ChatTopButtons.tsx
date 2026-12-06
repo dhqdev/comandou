@@ -1,5 +1,5 @@
 import { MessagesSquare, Sparkles } from 'lucide-react';
-import { useCan } from '../../app/auth';
+import { useCan, useModuleOn } from '../../app/auth';
 import { useSupportUnread } from '../store-chat/SupportInbox';
 import { openTeamChat, useChatUnreadParts } from './TeamChat';
 
@@ -15,21 +15,25 @@ export function ChatTopButtons() {
   const canCustomers = useCan('orders:manage');
   const { chats } = useSupportUnread();
   const unread = team + help + (canCustomers ? chats : 0);
+  // Assistente de IA fora da assinatura (Super Admin › Preço): fica só o Chat.
+  const aiOn = useModuleOn('ai');
 
   return (
     <>
-      <button
-        type="button"
-        className="tc-top tc-top--ai"
-        onClick={() => openTeamChat('ia', { toggle: true })}
-        aria-label="Assistente de IA: tire dúvidas e peça ajuda"
-        title="Assistente de IA"
-      >
-        <Sparkles size={18} aria-hidden />
-        <span className="tc-top__label" aria-hidden>
-          IA
-        </span>
-      </button>
+      {aiOn && (
+        <button
+          type="button"
+          className="tc-top tc-top--ai"
+          onClick={() => openTeamChat('ia', { toggle: true })}
+          aria-label="Assistente de IA: tire dúvidas e peça ajuda"
+          title="Assistente de IA"
+        >
+          <Sparkles size={18} aria-hidden />
+          <span className="tc-top__label" aria-hidden>
+            IA
+          </span>
+        </button>
+      )}
       <button
         type="button"
         className="tc-top"

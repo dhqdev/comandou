@@ -37,7 +37,7 @@ import {
   useState,
 } from 'react';
 import { Alert, Button, Modal, Select, TextField } from '../../design-system';
-import { useCan } from '../../app/auth';
+import { useCan, useModuleOn } from '../../app/auth';
 import { api, ApiError } from '../../lib/api';
 import { newIdempotencyKey } from '../../lib/idempotency';
 import { CASH_ONLY, isOfflineResult, offlineEnabled, reachable } from '../../lib/offline';
@@ -323,7 +323,9 @@ export function useCloseBill({
   const freightC = freeDelivery ? 0 : typedFreight;
   /** Desconto do pedido: o da equipe mais a recompensa/cupom. */
   const discountC = staffC === null ? null : staffC + existingPerk + newPerk;
-  const canPerks = canAdjust && !!live?.customerId && !live?.perk && live?.channel !== undefined;
+  const loyaltyOn = useModuleOn('loyalty');
+  const canPerks =
+    loyaltyOn && canAdjust && !!live?.customerId && !live?.perk && live?.channel !== undefined;
   const surchargeC =
     pct === null || feeIn === null || discountC === null
       ? null

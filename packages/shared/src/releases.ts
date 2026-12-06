@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.339.0',
+    date: '2026-12-06',
+    title: 'Partes do sistema na assinatura e a logo do restaurante nos e-mails',
+    summary:
+      'O Super Admin › Preço ganhou quadrados com cada parte do sistema (cardápio online, entregas, aplicativos de delivery, cozinha, estoque, financeiro, relatórios, reservas, fidelidade e cupons, nota fiscal, WhatsApp, IA e domínio próprio). Tocar liga ou tira a parte do valor único de todos os restaurantes: a parte desligada some do menu, a API recusa as rotas dela e o site e a página de preços passam a mostrar só o que está liberado. O e-mail que sai em nome do restaurante (código de nova senha do cliente) leva a logo dele no topo.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Super Admin › Preço › Mudar valor e partes: um quadrado por parte do sistema para liberar ou tirar da assinatura, e os travados (PDV e caixa, salão e garçom, cardápio, clientes e equipe, impressão e suporte) que vêm sempre. A tela mostra os mesmos quadrados e a lista que aparece na página de preços.',
+      },
+      {
+        tag: 'novo',
+        text: 'Parte fora da assinatura: sai do menu e da tela Menu, a tela mostra "não está na sua assinatura" e nada do que foi cadastrado se perde. O PIN do cliente some sem Fidelidade e cupons, a coluna e a ficha técnica do estoque somem do Cardápio sem Estoque, o botão IA some sem o Assistente de IA, e a cozinha e o entregador veem o aviso no lugar do app deles.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cardápio do cliente segue a assinatura: sem o Cardápio online ele fica desligado (o pedido pelo menu do WhatsApp continua), sem Entregas só retirada, e sem Reservas ou Fidelidade e cupons essas telas não aparecem.',
+      },
+      {
+        tag: 'novo',
+        text: 'Site do Comandou e página de preços: a lista "o que está incluso" e a grade "Tudo o que o restaurante usa" mostram só as partes ligadas no Super Admin, na hora.',
+      },
+      {
+        tag: 'novo',
+        text: 'E-mail do código de nova senha do cliente sai com a logo do restaurante no topo (a da Loja online; sem ela, o ícone da aba). A logo vai dentro do e-mail, então aparece sem o cliente liberar imagens.',
+      },
+      {
+        tag: 'segurança',
+        text: 'A API confere a assinatura em toda rota de uma parte do sistema (guard de cobrança, `@PlanModule`): parte desligada responde 403 `plan_module_off`, inclusive na leitura, sem depender do app esconder a tela.',
+      },
+    ],
+  },
+  {
     version: '0.338.6',
     date: '2026-12-06',
     title: 'Super Admin no tablet: Conversas e Tokens de IA',

@@ -23,7 +23,7 @@ vi.mock('../../lib/api', () => ({
   }),
   ApiError: class extends Error {},
 }));
-vi.mock('../../app/auth', () => ({ useCan: () => true }));
+vi.mock('../../app/auth', () => ({ useCan: () => true, useModuleOn: () => true }));
 
 import { api } from '../../lib/api';
 import { useCloseBill } from './CloseBill';

@@ -1,3 +1,4 @@
+import { pathModuleOff } from '@comandou/shared';
 import { BillingBanner } from '../features/shell/BillingBanner';
 import {
   BarChart3,
@@ -383,7 +384,11 @@ export function AppShell() {
     (list?: string[]) => !list || list.some((p) => perms?.includes(p)),
     [perms],
   );
-  const can = (item: NavItem) => allowed(item.perms) && (!demo || SANDBOX_PATHS.has(item.to));
+  // Parte do sistema fora da assinatura (Super Admin › Preço): o item some do menu.
+  const modulesOff = me?.modulesOff;
+  const inPlan = (to: string) => !pathModuleOff(to, modulesOff ?? []);
+  const can = (item: NavItem) =>
+    allowed(item.perms) && inPlan(item.to) && (!demo || SANDBOX_PATHS.has(item.to));
   useSearchHotkey(() => setSearchOpen(true));
   // Pesquisar do topo da tela Hoje (celular) abre a mesma busca do Ctrl K.
   useEffect(() => {
@@ -447,9 +452,9 @@ export function AppShell() {
     enabled: device !== 'desktop' && !!me && location.pathname === '/mais' && !demo,
     orders: allowed(['orders:read']),
     cash: allowed(['cash:operate', 'cash:close', 'reports:read']),
-    stock: allowed(['stock:read']),
-    finance: allowed(['finance:read']),
-    store: allowed(['settings:manage']),
+    stock: allowed(['stock:read']) && inPlan('/estoque'),
+    finance: allowed(['finance:read']) && inPlan('/financeiro'),
+    store: allowed(['settings:manage']) && inPlan('/loja-online'),
   });
   const main: FrameItem[] = MAIN.filter(can).map((i) => ({
     key: i.to,
@@ -466,7 +471,9 @@ export function AppShell() {
     section: i.children ? 'Retaguarda' : 'Operação',
     hint: AREA_HINT[i.to],
     status: areaStatus[i.to],
-    children: i.children?.filter((c) => allowed(c.perms)).map(({ perms: _perms, ...c }) => c),
+    children: i.children
+      ?.filter((c) => allowed(c.perms) && inPlan(c.to))
+      .map(({ perms: _perms, ...c }) => c),
   }));
   const groups: FrameItem[] = GROUPS.map((g) => ({
     key: g.key,
@@ -615,12 +622,16 @@ export function AppShell() {
             ? []
             : [
                 // Celular (pedido do David, 0.294): o IA e o Chat saíram do topo; moram aqui.
-                {
-                  key: 'ia',
-                  label: 'Perguntar à IA',
-                  icon: <Sparkles />,
-                  onClick: () => openTeamChat('ia'),
-                },
+                ...(inPlan('/assistente-ia')
+                  ? [
+                      {
+                        key: 'ia',
+                        label: 'Perguntar à IA',
+                        icon: <Sparkles />,
+                        onClick: () => openTeamChat('ia'),
+                      },
+                    ]
+                  : []),
                 {
                   key: 'conversas',
                   label: 'Conversas',

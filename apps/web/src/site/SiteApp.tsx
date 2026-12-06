@@ -37,7 +37,8 @@ import { applyTheme, Button, LivePanda, Mascot, Modal, type ButtonProps } from '
 import { lazyPage } from '../lib/lazy-page';
 import { SANDBOX_MSG, sandboxScreenOf, SITE_MSG } from '../lib/sandbox';
 import { brl } from '../lib/money';
-import { contactHref, INCLUDED_IN_ALL, type PublicPlan } from '../pages/pricing/pricing-data';
+import { contactHref, includedList, type PublicPlan } from '../pages/pricing/pricing-data';
+import { modulesOffOf, type PlanModule } from '@comandou/shared';
 import { Builder } from './Builder';
 import { goTo, RollIn, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
@@ -461,7 +462,22 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
  * fraca segue o mouse pela grade e acende as linhas por onde passa (no jeito do "MagicBento" do
  * React Bits, só com CSS e duas variáveis).
  */
-function Modules() {
+/** Parte da assinatura de cada módulo do site (os sem parte são a base, sempre). */
+const MODULE_PART: Record<string, PlanModule> = {
+  mesa: 'store',
+  cozinha: 'kitchen',
+  loja: 'store',
+  entregas: 'delivery',
+  apps: 'channels',
+  estoque: 'stock',
+  financeiro: 'finance',
+  fiscal: 'fiscal',
+  whatsapp: 'whatsapp',
+  reservas: 'reservations',
+  relatorios: 'reports',
+};
+
+function Modules({ off }: { off: readonly PlanModule[] }) {
   const ref = useRef<HTMLUListElement>(null);
   const move = (e: PointerEvent<HTMLUListElement>) => {
     const el = ref.current;
@@ -472,7 +488,7 @@ function Modules() {
   };
   return (
     <ul className="st-mods st-reveal" ref={ref} onPointerMove={move}>
-      {MODULES.map((m, i) => {
+      {MODULES.filter((m) => !off.includes(MODULE_PART[m.key]!)).map((m, i) => {
         const Icon = MODULE_ICONS[m.key] ?? Check;
         return (
           <li key={m.key} style={{ '--k': i } as CSSProperties}>
@@ -617,12 +633,9 @@ function Landing() {
     setMenu(false);
     goTo('/criar');
   };
-  const included = [
-    ...INCLUDED_IN_ALL,
-    ...(plan?.featureFiscal ? ['Nota fiscal (NFC-e)'] : []),
-    ...(plan?.featureWhatsapp ? ['WhatsApp com avisos e atendente'] : []),
-    ...(plan?.featureCustomDomain ? ['Domínio próprio'] : []),
-  ];
+  // Só as partes que o Super Admin deixou na assinatura (Super Admin › Preço, quadrados).
+  const off = plan ? modulesOffOf(plan) : [];
+  const included = includedList({ modulesOff: off });
 
   return (
     <div className="st">
@@ -745,10 +758,10 @@ function Landing() {
             title="Tudo o que o restaurante usa."
             text="Um preço, um login, um cardápio. Mudou aqui, muda no PDV, no garçom, na loja e no iFood."
           />
-          <Modules />
+          <Modules off={off} />
         </section>
 
-        <section className="st-sec" id="aplicativos">
+        <section className="st-sec" id="aplicativos" hidden={off.includes('channels')}>
           <SectionHead
             title="Os pedidos dos aplicativos caem aqui."
             text="Ligue a loja do iFood, 99Food, Keeta, Rappi ou aiqfome e pare de pular entre tablets."

@@ -173,19 +173,30 @@ async function decodeWebp(bytes: Buffer) {
 }
 
 /**
+ * A logo em PNG, reduzida até `max` px no lado maior. PNG e JPEG pequenos entram como estão;
+ * WebP (o formato das fotos do sistema) é aberto e regravado em PNG. Logo que não abre: null.
+ */
+export async function logoPng(
+  m: { type: string; bytes: Buffer } | null | undefined,
+  max: number,
+): Promise<{ type: 'image/png' | 'image/jpeg'; bytes: Buffer } | null> {
+  if (!m?.bytes?.length) return null;
+  try {
+    if (m.type === 'image/png' || m.type === 'image/jpeg') return { type: m.type, bytes: m.bytes };
+    if (m.type !== 'image/webp') return null;
+    const img = await decodeWebp(m.bytes);
+    const s = shrink(img.width, img.height, img.data, max);
+    return { type: 'image/png', bytes: encodePng(s.width, s.height, s.data) };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * A logo pronta para a arte (data URI). PNG e JPEG entram como estão; WebP é aberto e regravado
  * em PNG, reduzido. Logo que não abre fica de fora (a arte usa as iniciais da loja).
  */
 export async function logoForArt(m: { type: string; bytes: Buffer } | null | undefined) {
-  if (!m?.bytes?.length) return null;
-  try {
-    if (m.type === 'image/png' || m.type === 'image/jpeg')
-      return `data:${m.type};base64,${m.bytes.toString('base64')}`;
-    if (m.type !== 'image/webp') return null;
-    const img = await decodeWebp(m.bytes);
-    const s = shrink(img.width, img.height, img.data, LOGO_MAX);
-    return `data:image/png;base64,${encodePng(s.width, s.height, s.data).toString('base64')}`;
-  } catch {
-    return null;
-  }
+  const png = await logoPng(m, LOGO_MAX);
+  return png ? `data:${png.type};base64,${png.bytes.toString('base64')}` : null;
 }

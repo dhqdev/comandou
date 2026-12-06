@@ -878,10 +878,18 @@ const STORE_SECTIONS: [Tab, string, string, LucideIcon][] = [
  * Tablet (0.338, pedido do David: "melhore para o tablet essas seções"): as seções numa coluna à
  * esquerda, com ícone, no lugar das 11 abas que não cabiam na linha. Fica presa ao rolar.
  */
-function SectionNav({ value, onChange }: { value: Tab; onChange(v: Tab): void }) {
+function SectionNav({
+  sections,
+  value,
+  onChange,
+}: {
+  sections: typeof STORE_SECTIONS;
+  value: Tab;
+  onChange(v: Tab): void;
+}) {
   return (
     <nav className="os-nav" aria-label="Seções da loja online">
-      {STORE_SECTIONS.map(([v, label, sub, Icon]) => (
+      {sections.map(([v, label, sub, Icon]) => (
         <button
           key={v}
           type="button"
@@ -904,6 +912,11 @@ export function OnlineStorePage() {
   const { me } = useAuth();
   const toast = useToast();
   const canManage = !!me?.permissions.includes('settings:manage');
+  // Fidelidade e cupons fora da assinatura (Super Admin › Preço): as duas seções somem.
+  const loyaltyOff = !!me?.modulesOff?.includes('loyalty');
+  const sections = STORE_SECTIONS.filter(
+    ([v]) => !(loyaltyOff && (v === 'fidelidade' || v === 'cupons')),
+  );
   const [tab, setTab] = useState<Tab>('aparencia');
   // Celular (redesenho de 30/11): as seções em lista; cada uma abre por dentro (?secao=…), e o
   // voltar do topo volta para a lista.
@@ -915,7 +928,7 @@ export function OnlineStorePage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const asked = params.get('secao') as Tab | null;
-  const phoneSection = phone && asked && STORE_SECTIONS.some(([v]) => v === asked) ? asked : null;
+  const phoneSection = phone && asked && sections.some(([v]) => v === asked) ? asked : null;
   const current: Tab = phoneSection ?? tab;
   useLinkParam('aba', (v) => {
     if (
@@ -1062,7 +1075,7 @@ export function OnlineStorePage() {
       {(!phone || !phoneSection) && <StoreStatus canManage={canManage} link={link} />}
       {phone && !phoneSection ? (
         <div className="cm-list os-sections">
-          {STORE_SECTIONS.map(([v, label, sub]) => (
+          {sections.map(([v, label, sub]) => (
             <ListRow
               key={v}
               title={label}
@@ -1074,7 +1087,7 @@ export function OnlineStorePage() {
         </div>
       ) : (
         <div className="os-layout" data-tablet={tablet || undefined}>
-          {tablet && <SectionNav value={current} onChange={setTab} />}
+          {tablet && <SectionNav sections={sections} value={current} onChange={setTab} />}
           <div className="os-main">
             <div className="os-panel" key={current}>
               {current === 'aparencia' && (

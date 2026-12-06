@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap';
@@ -103,6 +105,31 @@ describe('Esqueci minha senha por e-mail', () => {
       code,
       password: 'outrasenha9',
     }).expect(401);
+  });
+
+  it('com a logo da loja, ela vai embutida no topo do e-mail (PNG, cid:)', async () => {
+    const [t] = await ownerQuery<{ id: string }>(`SELECT id FROM tenants WHERE slug = 'mail-a'`);
+    const webp = readFileSync(
+      join(__dirname, '..', '..', 'web', 'public', 'site', 'food', 'logo.webp'),
+    );
+    const [m] = await ownerQuery<{ id: string }>(
+      `INSERT INTO media (tenant_id, content_type, bytes, size) VALUES ($1, 'image/webp', $2, $3)
+       RETURNING id`,
+      [t!.id, webp, webp.length],
+    );
+    await ownerQuery(
+      `INSERT INTO tenant_store_settings (tenant_id, logo_image_id) VALUES ($1, $2)
+       ON CONFLICT (tenant_id) DO UPDATE SET logo_image_id = EXCLUDED.logo_image_id`,
+      [t!.id, m!.id],
+    );
+    const before = mail!.sent.length;
+    await post('/store/account/password/forgot', { phone: '11977776666' }).expect(200);
+    expect(mail!.sent.length).toBe(before + 1);
+    const body = mail!.sent.at(-1)!.body;
+    expect(body.html).toContain('src="cid:logo@restaurante"');
+    const logo = body.attachments?.find((a) => a.content_id === 'logo@restaurante');
+    expect(logo?.content_type).toBe('image/png');
+    expect(Buffer.from(logo!.content, 'base64').subarray(1, 4).toString()).toBe('PNG');
   });
 
   it('conta sem e-mail ou celular sem conta: mesma resposta e nada é enviado', async () => {

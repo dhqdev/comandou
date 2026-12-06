@@ -70,7 +70,9 @@ toda imagem é PNG/JPG.
 
 **Desde a 0.267 o desenho é minimalista** (pedido do David: "muito feio, deixe mais minimalista
 e bonito"). Fundo `#F4F4F2`; em cima do cartão, solta, a marca pequena (`icons/icon-192.png` de
-24 px + "comandou"; no e-mail do cliente do restaurante, `brand`, o nome da loja, sem ícone). O
+24 px + "comandou"; no e-mail do cliente do restaurante, `brand`, a logo da loja de 32 px e o
+nome; desde a 0.339 a logo vai embutida no envio, `cid:logo@restaurante`, PNG de até 96 px feito
+por `logoAttachment` a partir da logo da Loja online ou do ícone da aba; sem os dois, só o nome). O
 cartão é branco, linha fina `#ECEAE7`, raio 16, folga 40/44 e no máximo 540 px. Dentro: o assunto
 curto (`topic`) em cinza claro, o título grande (24 px), o texto à esquerda, **um** botão laranja
 (raio 10), dados como lista de linhas finas (`rows`: rótulo à esquerda, valor à direita; no

@@ -2,7 +2,7 @@ import { Controller, Get, NotFoundException, Param, Query, Res } from '@nestjs/c
 import { ModuleRef } from '@nestjs/core';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../common/decorators';
 import { one, q } from '../common/sql';
 import { ZodPipe } from '../common/zod.pipe';
 import { DatabaseService } from '../database/database.service';
@@ -80,6 +80,7 @@ const Range = z
  * As duas visões podem divergir (pedido de ontem pago hoje, venda a receber etc.).
  */
 @Controller({ path: 'reports', version: '1' })
+@PlanModule('reports')
 export class ReportsController {
   constructor(
     private readonly db: DatabaseService,

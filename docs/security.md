@@ -120,6 +120,21 @@ pedido do próprio cliente, não cancelado e dos últimos 60 dias, uma vez por p
 `MediaMemory` (apagada, some na hora). LGPD: perfil, posts, comentários, curtidas, seguidores e
 arquivos saem com a conta (cascata a partir de `customers`) e vão no export.
 
+## Revisão de 2026-12-06 (0.339, partes do sistema na assinatura)
+
+Cada parte que o Super Admin tira do valor único (Preço → quadrados) é recusada pela API, não só
+escondida no app: o `BillingGuard` (último guard global) lê o `@PlanModule` do controlador ou do
+método e responde 403 `plan_module_off` para a parte desligada, inclusive em GET e nas rotas
+públicas da parte (reservas e cupons do cardápio). A lista de partes desligadas vem do plano da
+assinatura viva, pelo papel da plataforma, com cache de 30 s que a gravação do plano limpa. O
+cardápio do cliente aplica o mesmo no servidor (`StoreService.withModules`: loja desligada, sem
+entrega; `storeRules`: sem reservas, pontos e cupons; pedido com cupom ou recompensa sem a parte
+dá 422). Rotas de webhook e OAuth dos aplicativos (`@SkipTenant`) ficam de fora de propósito: a
+parte desligada não tem loja ligada, e o webhook não tem sessão. Teste:
+`test/plan-modules.e2e.test.ts` (A sem as partes, B com tudo). A logo do restaurante no e-mail do
+cliente vai como anexo embutido (PNG refeito no servidor a partir da imagem já conferida pela
+assinatura no envio), nunca como link para fora.
+
 ## Riscos que continuam
 
 - **Bloqueio por conta pode ser usado para incomodar**: quem sabe o e-mail de alguém consegue

@@ -66,7 +66,7 @@ import {
   Skeleton,
   useDevice,
 } from '../../design-system';
-import { useCan } from '../../app/auth';
+import { useCan, useModuleOn } from '../../app/auth';
 import { FiscalSection } from '../fiscal/FiscalSection';
 import { OrderEditor } from './OrderEditor';
 import { OrderSideTabs } from './OrderSideTabs';
@@ -159,7 +159,9 @@ export function OrderDetailModal({
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const canDispatch = useCan('delivery:manage');
+  // Despachar com o entregador da loja só com Entregas na assinatura (Super Admin › Preço).
+  const deliveryOn = useModuleOn('delivery');
+  const canDispatch = useCan('delivery:manage') && deliveryOn;
   const canFinance = useCan('finance:read');
   const canWrite = useCan('orders:write');
   const canManagePrint = useCan('printing:manage');

@@ -17,7 +17,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../common/decorators';
 import { positiveQty, qty, unitCost, uuid } from '../common/schemas';
 import { one, q } from '../common/sql';
 import { ZodPipe } from '../common/zod.pipe';
@@ -121,6 +121,7 @@ const MovementsQuery = z.object({
 });
 
 @Controller({ path: 'stock', version: '1' })
+@PlanModule('stock')
 export class StockController {
   constructor(
     private readonly db: DatabaseService,

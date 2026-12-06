@@ -108,6 +108,8 @@ export function emailSamples(
       fromName: 'Fumaça Burger',
       mail: customerResetEmail({
         restaurant: 'Fumaça Burger',
+        // No envio de verdade a logo da loja vai embutida (cid:); na prévia, a da demonstração.
+        logo: `${assets.replace(/\/+$/, '')}/site/food/logo.webp`,
         customerName: 'João Pedro',
         code: '730264',
         minutes: 15,

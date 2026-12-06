@@ -29,6 +29,7 @@ import {
   type PixKeyType,
   type StoreSchedule,
   type PixReceiptStatus,
+  type PlanModule,
 } from '@comandou/shared';
 import { createHash } from 'node:crypto';
 import { AuditService } from '../audit/audit.service';
@@ -46,6 +47,7 @@ import { customerMapOf } from '../delivery/delivery.service';
 import { menuTreeSql } from '../catalog/menu-sql';
 import { LinkPreview, oneLine, PRODUCT_PATH_RE } from './link-preview';
 import { SiteCopy } from '../chat/site-page';
+import { BillingService } from '../billing/billing.service';
 
 export const mediaUrl = (id: string | null | undefined) => (id ? `/api/v1/media/${id}` : null);
 /** O pedido da mesa saiu do acompanhamento: a conta foi fechada e ele terminou. */
@@ -445,8 +447,28 @@ export class StoreService {
     private readonly zones: ZonesService,
     private readonly onlinePay: OnlinePayService,
     @Optional() private readonly geocoder?: GeocoderService,
+    @Optional() private readonly billing?: BillingService,
   ) {
     realtime.onCacheClear((tenantId) => this.popularCache.delete(tenantId));
+  }
+
+  /** Partes do sistema fora da assinatura (Super Admin › Preço); sem cobrança, nenhuma. */
+  private async modulesOff(tenantId: string): Promise<PlanModule[]> {
+    return (await this.billing?.modulesOff(tenantId).catch(() => [])) ?? [];
+  }
+
+  /**
+   * Ajustes da loja como o cliente vê: sem o Cardápio online na assinatura, o cardápio fica
+   * desligado; sem Entregas, só retirada. Só para as rotas do cliente: a tela da Loja online
+   * mostra e grava os ajustes do jeito que o restaurante deixou.
+   */
+  private withModules<T extends StoreSettings>(s: T, off: readonly PlanModule[]) {
+    return {
+      ...s,
+      enabled: s.enabled && !off.includes('store'),
+      acceptsDelivery: s.acceptsDelivery && !off.includes('delivery'),
+      modulesOff: off,
+    };
   }
 
   /**
@@ -842,8 +864,9 @@ export class StoreService {
 
   /** Situação da loja agora (aberta, entrega, retirada): o cardápio aberto confere de tempos em tempos. */
   async publicStatus(tenantId: string) {
+    const off = await this.modulesOff(tenantId);
     const status = await this.db.withTenant({ tenantId }, async (tx) => {
-      const s = await this.settingsIn(tx);
+      const s = this.withModules(await this.settingsIn(tx), off);
       if (!s.enabled) throw new NotFoundException('Cardápio online desativado');
       const isOpen = await this.openNowIn(tx, s);
       return {
@@ -891,8 +914,9 @@ export class StoreService {
   async publicMenu(tenantId: string, tenantName: string, slug: string, tableId?: string) {
     // Pagamento pelo app (PagBank conectado): fora da transação do cardápio.
     const onlinePay = await this.onlinePay.offer(tenantId).catch(() => null);
+    const off = await this.modulesOff(tenantId);
     return this.db.withTenant({ tenantId }, async (tx) => {
-      const s = await this.settingsIn(tx);
+      const s = this.withModules(await this.settingsIn(tx), off);
       if (!s.enabled) throw new NotFoundException('Cardápio online desativado');
       const table = tableId ? await this.publicTableIn(tx, tableId) : null;
       const categories = await q<{
@@ -1051,6 +1075,8 @@ export class StoreService {
           socialHome: true,
           // Na mesa não há conversa: quem resolve é o garçom.
           chatEnabled: rules.chat,
+          // Partes fora da assinatura (reservas, fidelidade): o cardápio esconde pelas regras.
+          modulesOff: off,
         },
         mode: rules.mode,
         loyalty: lp?.enabled
@@ -1138,11 +1164,16 @@ export class StoreService {
   async placeOrder(tenantId: string, input: OnlineOrderInput, key: string, ip?: string) {
     const ctx = onlineCtx(tenantId);
     ctx.ip = ip;
+    const off = await this.modulesOff(tenantId);
     const { s, openNow } = await this.db.withTenant(ctx, async (tx) => {
       const st = await this.settingsIn(tx);
-      return { s: st, openNow: await this.openNowIn(tx, st) };
+      // Pedido pelo menu do WhatsApp vale sem o Cardápio online na assinatura (é do WhatsApp).
+      const seen = this.withModules(st, input.whatsapp ? off.filter((m) => m !== 'store') : off);
+      return { s: seen, openNow: await this.openNowIn(tx, seen) };
     });
     if (!s.enabled) throw new NotFoundException('Cardápio online desativado');
+    if ((input.rewardId || input.couponCode) && off.includes('loyalty'))
+      throw new UnprocessableEntityException('Esta loja não está com fidelidade e cupons agora');
     const atTable = input.channel === 'table';
     // Encomenda (0.325): com dia e hora escolhidos, a loja pode estar fechada agora.
     const scheduled = !atTable && !!input.scheduledFor;

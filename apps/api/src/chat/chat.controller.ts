@@ -18,7 +18,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../common/decorators';
 import { one } from '../common/sql';
 import { uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
@@ -413,6 +413,7 @@ export class ChatController {
 
   // ---------- assistente de IA ----------
 
+  @PlanModule('ai')
   @Get('ai')
   aiStatus(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
     return this.ai.status(ctxOf(t, u));
@@ -429,6 +430,7 @@ export class ChatController {
     return this.ai.usage(ctxOf(t, u), UsagePeriod.parse(period));
   }
 
+  @PlanModule('ai')
   @Delete('ai/messages')
   aiClear(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
     return this.ai.clear(ctxOf(t, u));
@@ -438,6 +440,7 @@ export class ChatController {
    * Pergunta ao assistente. A resposta chega em pedaços (text/event-stream): `delta` com o
    * texto, `done` com a mensagem gravada e o uso do mês, ou `error`.
    */
+  @PlanModule('ai')
   @Post('ai/messages')
   @Throttle({ default: { ttl: 60_000, limit: 15 } })
   async aiAsk(

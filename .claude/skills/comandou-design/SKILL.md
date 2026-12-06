@@ -828,10 +828,16 @@ Pedido do David, uma lista de 8 ajustes:
 - **Assinatura**: plano fixo (o único, `SINGLE_PLAN_CODE`, com o preço; `adm-fixed-plan`), sem
   escolha. "Pago até" mudado aparece no calendário da Cobrança (`periodEnd`, "Pago até …" no
   cartão) e tira do teste (vira Ativa).
-- **Preço** (`PlansPage.tsx`): "Mudar valor e serviços" abre a janela com caixas de marcar dos
-  serviços que valem para todos os clientes (`PLAN_SERVICES`: nota fiscal, WhatsApp, domínio
-  próprio; `adm-plan-pick`) e o que vem sempre (`CORE_SERVICES`, `adm-plan-core`). Desmarcar avisa
-  quem perde e marca o destaque da página de preços que fala do serviço.
+- **Preço** (`PlansPage.tsx`, 0.339, pedido do David: "quadrados para eu liberar para a
+  assinatura"): "Mudar valor e partes" abre a janela larga (`size="lg"`) com os **quadrados**
+  `ModuleTiles` (`adm-mods`/`adm-mod`): um por parte de `PLAN_MODULES` (shared
+  `plan-modules.ts`), ícone solto em cima, nome, uma linha e a bolinha do visto no canto. Ligado =
+  contorno laranja (`--a-accent`) e bolinha cheia `--cm-brand-600`; desligado = cinza com "Fora da
+  assinatura"; os travados (`CORE_MODULES`, "Sempre na assinatura") neutros com cadeado. Toque
+  afunda (`scale(.97)`, mola rápida), sem cor cheia, sem sombra, sem subir no hover. O cartão da
+  tela usa os mesmos quadrados só para ver (sem `onToggle`). Grade `minmax(150px, 1fr)`; 2 por
+  linha no celular. O fieldset é `.adm-plan-parts` (o `.adm-plan-pick` é o seletor de plano do
+  Novo restaurante; não misture).
 
 ## Super Admin › Aplicativos de delivery
 
@@ -1594,3 +1600,18 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   computador).
 - Para conferir telas do Super Admin aqui: admin local criado pelo `platform-admin-cli.js`, login
   pela API com o código de `totpCode`, sessão guardada (`storageState`) para não repetir o código.
+
+## Partes do sistema fora da assinatura (0.339)
+
+- Parte desligada no Super Admin › Preço some do menu e da tela Menu (`inPlan` no `AppShell`, por
+  `pathModuleOff`); quem abre o link cai no `NoAccess module=` ("<parte> não está na sua
+  assinatura", sem botão de comprar). Cozinha e entregador sem a parte deles veem esse aviso no
+  lugar do app.
+- Peça de uma parte dentro de outra tela some junto, pelo `useModuleOn` (`app/auth.tsx`): coluna
+  Estoque e aba Ficha técnica do Cardápio, PIN do cliente e Pontos e cupons do PDV, botão IA do
+  topo, aba IA do chat, seções Fidelidade/Cupons da Loja online, cartão de vendas do Hoje,
+  despachar com entregador. Código sem React usa `planModuleOn` (`lib/plan-modules.ts`). Peça nova
+  que chama rota de uma parte: esconda pelo mesmo jeito, nunca deixe a tela mostrar o erro 403.
+- Site e /precos: `includedList`/`singlePlanList` (`pages/pricing/pricing-data.ts`) e a grade
+  `Modules` da landing (`MODULE_PART`) mostram só o que está ligado.
+

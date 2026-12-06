@@ -67,7 +67,7 @@ vi.mock('../../lib/api', () => ({
   ApiError: class extends Error {},
 }));
 vi.mock('../../lib/realtime', () => ({ useRealtime: () => undefined }));
-vi.mock('../../app/auth', () => ({ useCan: () => true }));
+vi.mock('../../app/auth', () => ({ useCan: () => true, useModuleOn: () => true }));
 
 import { buildTrail } from './OrderTrail';
 import { OrderSideTabs } from './OrderSideTabs';

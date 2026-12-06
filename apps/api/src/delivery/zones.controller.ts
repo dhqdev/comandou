@@ -14,7 +14,13 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, Public, RequirePermission } from '../common/decorators';
+import {
+  CurrentTenant,
+  CurrentUser,
+  Public,
+  RequirePermission,
+  PlanModule,
+} from '../common/decorators';
 import { money } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
 import { DatabaseService } from '../database/database.service';
@@ -93,6 +99,7 @@ export class ZonesController {
     private readonly store: StoreService,
   ) {}
 
+  @PlanModule('delivery')
   @Get('delivery-zones')
   @RequirePermission('delivery:manage', 'settings:manage')
   async list(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
@@ -111,6 +118,7 @@ export class ZonesController {
     });
   }
 
+  @PlanModule('delivery')
   @Post('delivery-zones')
   @RequirePermission('settings:manage')
   create(
@@ -122,6 +130,7 @@ export class ZonesController {
     return this.zones.create(ctxOf(t, u, req), b);
   }
 
+  @PlanModule('delivery')
   @Patch('delivery-zones/:id')
   @RequirePermission('settings:manage')
   update(
@@ -134,6 +143,7 @@ export class ZonesController {
     return this.zones.update(ctxOf(t, u, req), id, b);
   }
 
+  @PlanModule('delivery')
   @Delete('delivery-zones/:id')
   @RequirePermission('settings:manage')
   remove(

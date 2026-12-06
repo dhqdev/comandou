@@ -21,7 +21,7 @@ import {
 import type { Request } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../../audit/audit.service';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../../common/decorators';
 import { one, q } from '../../common/sql';
 import { isoDate, money } from '../../common/schemas';
 import { ZodPipe } from '../../common/zod.pipe';
@@ -108,6 +108,7 @@ const STATE_COLUMNS = `s.channel_state AS "channelState", s.state_title AS "stat
  * último evento, erros e ajustes) e os itens que chegaram sem vínculo com o cardápio.
  */
 @Controller({ path: 'channels', version: '1' })
+@PlanModule('channels')
 export class ChannelsController {
   constructor(
     private readonly db: DatabaseService,

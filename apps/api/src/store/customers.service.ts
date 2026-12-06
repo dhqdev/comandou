@@ -19,7 +19,7 @@ import type { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
 import { ENV, Env } from '../config/env';
 import { DatabaseService, Tx } from '../database/database.service';
-import { CustomerMailService } from './customer-mail.service';
+import { CustomerMailService, logoAttachment, STORE_LOGO_CID } from './customer-mail.service';
 import { resetEmail } from './reset-email';
 import { siteUrlOf } from '../mail/templates/urls';
 import { MessagingService } from '../messaging/messaging.service';
@@ -810,6 +810,34 @@ export class CustomersService {
     return code;
   }
 
+  /** E-mail do código com o nome e a logo do restaurante (a logo vai embutida, `cid:`). */
+  private async sendResetMail(
+    tenantId: string,
+    tenantName: string,
+    to: string,
+    name: string,
+    code: string,
+    logo: { type: string; bytes: Buffer } | null | undefined,
+  ) {
+    const att = await logoAttachment(logo);
+    return this.mail.send({
+      event: 'customer.password_reset',
+      tenantId,
+      to,
+      toName: name,
+      fromName: tenantName,
+      logo: att,
+      ...resetEmail({
+        restaurant: tenantName,
+        logo: att ? `cid:${STORE_LOGO_CID}` : null,
+        customerName: name,
+        code,
+        minutes: RESET_TTL_MIN,
+        assets: siteUrlOf(this.env),
+      }),
+    });
+  }
+
   /**
    * Pede o código pelo WhatsApp da loja e/ou pelo e-mail da conta (envio do Comandou, para a loja sem
    * WhatsApp conectado). Manda um código, nunca uma senha nova: quem digita o celular de outra
@@ -852,28 +880,21 @@ export class CustomersService {
         entityId: c.id,
         ip,
       });
-      return { canSend, code, email, name: c.name };
+      // Logo da loja no topo do e-mail (sem logo, o ícone da aba; sem os dois, só o nome).
+      const logo = email
+        ? await one<{ type: string; bytes: Buffer }>(
+            tx,
+            `SELECT m.content_type AS type, m.bytes FROM tenant_store_settings s
+               JOIN media m ON m.id = COALESCE(s.logo_image_id, s.favicon_image_id)`,
+          )
+        : null;
+      return { canSend, code, email, name: c.name, logo };
     });
     if (!r.canSend && !emailReady) return { channel: 'restaurant' as const };
     if (r.code) {
       const [wa, mail] = await Promise.all([
         r.canSend ? this.messaging.sendCode(tenantId, phone, r.code, tenantName) : false,
-        r.email
-          ? this.mail.send({
-              event: 'customer.password_reset',
-              tenantId,
-              to: r.email,
-              toName: r.name,
-              fromName: tenantName,
-              ...resetEmail({
-                restaurant: tenantName,
-                customerName: r.name,
-                code: r.code,
-                minutes: RESET_TTL_MIN,
-                assets: siteUrlOf(this.env),
-              }),
-            })
-          : false,
+        r.email ? this.sendResetMail(tenantId, tenantName, r.email, r.name, r.code, r.logo) : false,
       ]);
       if (!wa && !mail)
         throw new ServiceUnavailableException(

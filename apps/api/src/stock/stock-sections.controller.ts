@@ -17,7 +17,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../common/decorators';
 import { positiveQty, unitCost, uuid } from '../common/schemas';
 import { one, q } from '../common/sql';
 import { ZodPipe } from '../common/zod.pipe';
@@ -140,6 +140,7 @@ function duplicateFactor(e: unknown): never {
  * produção e fatores de conversão.
  */
 @Controller({ path: 'stock', version: '1' })
+@PlanModule('stock')
 export class StockSectionsController {
   constructor(
     private readonly db: DatabaseService,

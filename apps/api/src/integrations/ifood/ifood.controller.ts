@@ -15,7 +15,7 @@ import {
 import type { Request } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../../audit/audit.service';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../../common/decorators';
 import { one } from '../../common/sql';
 import { ZodPipe } from '../../common/zod.pipe';
 import { DatabaseService } from '../../database/database.service';
@@ -38,6 +38,7 @@ const ImportBody = z.object({
 });
 /** Cardápio de integração com o iFood: lojas ligadas e sincronização. */
 @Controller({ path: 'ifood', version: '1' })
+@PlanModule('channels')
 export class IfoodController {
   constructor(
     private readonly db: DatabaseService,

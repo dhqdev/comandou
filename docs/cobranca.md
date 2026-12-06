@@ -68,11 +68,17 @@ continuam manuais até alguém ligar na aba Assinatura do restaurante.
 
 Pública, sem login, em `www.<domínio>/precos` (e em qualquer endereço de restaurante). Lê
 `GET /api/v1/public/plans`: planos **ativos** com **Mostrar na página de preços** marcado, na
-ordem escolhida. Frase, destaques e "Mais escolhido" vêm de Super Admin → Planos; os **serviços
-do plano** (nota fiscal, WhatsApp e domínio próprio) se marcam por caixa em Super Admin → Preço
-(`feature_fiscal`, `feature_whatsapp`, `feature_custom_domain` do plano, lidos pela API em
-`PlanService.assertFeature`): desmarcado sai para todo restaurante do plano, de quem já fechou e
-de quem fechar (0.267). O resto (PDV, cardápio, cozinha, entregas, estoque, financeiro…) vem em
+ordem escolhida. Frase e destaques vêm de Super Admin → Preço. As **partes do sistema** (0.339)
+se ligam e desligam por quadrados em Super Admin → Preço → Mudar valor e partes: cardápio online,
+entregas, aplicativos de delivery, tela da cozinha, estoque, financeiro, relatórios, reservas,
+fidelidade e cupons, nota fiscal, WhatsApp, assistente de IA e domínio próprio (lista em
+`packages/shared/src/plan-modules.ts`; as desligadas em `plans.modules_off`, e nota fiscal,
+WhatsApp e domínio nas colunas `feature_*`). Desligada, a parte sai para todo restaurante do plano
+na hora: some do menu, a API recusa as rotas dela (`@PlanModule`, 403 `plan_module_off`), o
+cardápio do cliente deixa de oferecer e o site e esta página mostram só o que está ligado. Nada do
+que o restaurante cadastrou é apagado; ligar de novo traz tudo de volta. PDV e caixa, salão e
+garçom, cardápio, clientes e equipe, impressão e suporte vêm sempre (os quadrados travados). O
+resto vem em
 todo plano. A tabela de
 comparação usa preço, teste, limites e recursos. O botão "Falar com a gente" usa o contato de
 vendas de Super Admin → Cobrança (número vira WhatsApp). No endereço do restaurante, o botão do

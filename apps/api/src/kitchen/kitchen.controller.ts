@@ -7,6 +7,7 @@ import {
   CurrentTenant,
   CurrentUser,
   RequirePermission,
+  PlanModule,
 } from '../common/decorators';
 import { uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
@@ -18,6 +19,7 @@ const SectorParam = z.union([uuid, z.literal('none')]).optional();
 /** Bloqueio por cobrança não trava o que termina a venda já feita (só pedidos novos). */
 @AllowWhenBlocked()
 @Controller({ path: 'kitchen', version: '1' })
+@PlanModule('kitchen')
 export class KitchenController {
   constructor(private readonly kitchen: KitchenService) {}
 

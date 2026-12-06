@@ -15,7 +15,7 @@ import {
   HelpScope,
   HelpTip,
 } from '../../design-system';
-import { useCan } from '../../app/auth';
+import { useCan, useModuleOn } from '../../app/auth';
 import { CheckField, fmtQty, parseQtyInput, SelectField, Tabs } from '../../features/ui/forms';
 import { ImagePicker } from '../../features/media/ImagePicker';
 import { PhotoTuneButton } from '../../features/media/PhotoTune';
@@ -171,8 +171,10 @@ export function ItemEditor({
   const navigate = useNavigate();
   const toast = useToast();
   const canWrite = useCan('catalog:write');
-  const canStock = useCan('stock:read');
-  const canStockWrite = useCan('stock:write');
+  // Estoque fora da assinatura (Super Admin › Preço): o cadastro fica sem ficha e sem quantidade.
+  const stockOn = useModuleOn('stock');
+  const canStock = useCan('stock:read') && stockOn;
+  const canStockWrite = useCan('stock:write') && stockOn;
   const [tab, setTab] = useState<Tab>('principal');
   const [product, setProduct] = useState<Product | null>(null);
   const [form, setForm] = useState<Form | null>(null);
@@ -538,7 +540,7 @@ export function ItemEditor({
           items={[
             ['principal', 'Principal'],
             ['complementos', `Complementos${groupIds.length ? ` (${groupIds.length})` : ''}`],
-            ['ficha', 'Ficha técnica'],
+            ...(stockOn ? [['ficha', 'Ficha técnica'] as [Tab, string]] : []),
           ]}
         />
         {error && <Alert tone="danger">{error}</Alert>}

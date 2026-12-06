@@ -14,7 +14,13 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, Public, RequirePermission } from '../common/decorators';
+import {
+  CurrentTenant,
+  CurrentUser,
+  Public,
+  RequirePermission,
+  PlanModule,
+} from '../common/decorators';
 import { money, uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
 import { cookieOf, CUSTOMER_COOKIE, CustomersService } from '../store/customers.service';
@@ -92,6 +98,7 @@ const Check = z.object({
 
 /** Cupons da loja vistos pela equipe (Loja online › Cupons) e o uso no balcão pelo PIN. */
 @Controller({ path: 'coupons', version: '1' })
+@PlanModule('loyalty')
 export class CouponsController {
   constructor(private readonly coupons: CouponsService) {}
 
@@ -189,6 +196,7 @@ export class CouponsController {
 
 /** Aba Cupons do cardápio: a vitrine e a conferência de um código digitado. */
 @Controller({ path: 'store/coupons', version: '1' })
+@PlanModule('loyalty')
 export class StoreCouponsController {
   constructor(
     private readonly coupons: CouponsService,

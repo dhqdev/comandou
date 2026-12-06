@@ -3725,37 +3725,22 @@ button.adm-card:hover {
   color: var(--a-subtle);
   font-size: 12px;
 }
-.adm-plan-pick {
+.adm-plan-parts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+  min-width: 0;
   margin: 0;
   padding: 12px 14px;
   border: 1px solid var(--a-line);
   border-radius: var(--cm-radius-lg);
 }
-.adm-plan-pick legend {
+.adm-plan-parts legend {
   padding: 0 4px;
   font-weight: 600;
 }
-.adm-plan-pick .cm-hint {
+.adm-plan-parts .cm-hint {
   margin: 0;
-}
-.adm-plan-core {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--a-muted);
-  font-size: 13px;
-}
-.adm-plan-core li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.adm-plan-core svg {
-  color: var(--a-ok);
 }
 .adm-ov-state {
   display: inline-flex;
@@ -4313,4 +4298,118 @@ button.adm-card:hover {
   color: var(--cm-text-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+/* Partes do sistema na assinatura (Super Admin › Preço, 0.339): quadrados que ligam e desligam.
+   Ligado = contorno laranja e a bolinha com o visto; desligado = cinza. Os travados (a base do
+   sistema) ficam neutros, com o cadeado. Sem cor cheia nem sombra. */
+.adm-mods {
+  display: grid;
+  gap: 10px;
+}
+.adm-mods__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-mods__grid > li {
+  display: grid;
+  min-width: 0;
+}
+.adm-mods__title {
+  margin: 6px 0 0;
+  color: var(--a-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.adm-mod {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 4px;
+  min-height: 118px;
+  padding: 12px;
+  border: 1px solid var(--a-line-strong);
+  border-radius: var(--cm-radius-md);
+  background: var(--a-bg);
+  color: var(--a-subtle);
+  font: inherit;
+  text-align: left;
+  transition:
+    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy),
+    border-color 0.15s,
+    color 0.15s;
+}
+button.adm-mod {
+  cursor: pointer;
+}
+button.adm-mod:hover {
+  border-color: var(--a-muted);
+}
+button.adm-mod:active {
+  transform: scale(0.97);
+}
+button.adm-mod:focus-visible {
+  outline: 2px solid var(--a-accent);
+  outline-offset: 2px;
+}
+.adm-mod[data-on] {
+  color: var(--a-text);
+}
+.adm-mod[data-on]:not([data-locked]) {
+  border-color: var(--a-accent);
+  box-shadow: inset 0 0 0 1px var(--a-accent);
+}
+.adm-mod__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.adm-mod__top > svg:first-child {
+  color: var(--a-subtle);
+}
+.adm-mod[data-on] .adm-mod__top > svg:first-child {
+  color: var(--a-text);
+}
+.adm-mod__state {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--a-line-strong);
+  border-radius: 50%;
+}
+.adm-mod[data-on] .adm-mod__state {
+  border-color: var(--cm-brand-600);
+  background: var(--cm-brand-600);
+  color: #fff;
+}
+.adm-mod__lock {
+  color: var(--a-subtle);
+}
+.adm-mod strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.adm-mod small {
+  color: var(--a-muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.adm-mod:not([data-on]) small {
+  color: var(--a-subtle);
+}
+@media (max-width: 640px) {
+  .adm-mods__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm-mod {
+    min-height: 108px;
+    padding: 10px;
+  }
 }

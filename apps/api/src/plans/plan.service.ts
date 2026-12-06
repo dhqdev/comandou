@@ -1,7 +1,9 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import {
   FEATURE_LABELS,
+  modulesOffOf,
   PlanFeature,
+  PlanModule,
   PlanLimits,
   PlanResource,
   RESOURCE_LABELS,
@@ -26,6 +28,8 @@ export interface CurrentPlan {
     priceMonthly: string;
     limits: PlanLimits;
     features: Record<PlanFeature, boolean>;
+    /** Partes do sistema fora da assinatura (Super Admin › Preço), com as colunas antigas. */
+    modulesOff: PlanModule[];
   };
 }
 
@@ -45,6 +49,7 @@ interface Row {
   feature_fiscal: boolean;
   feature_whatsapp: boolean;
   feature_custom_domain: boolean;
+  modules_off: string[];
 }
 
 /** Contagens usadas pelos limites. Rodam com o RLS do restaurante (só veem os dados dele). */
@@ -83,7 +88,8 @@ export class PlanService {
         q,
         `SELECT s.id AS sub_id, s.status, s.started_at, s.trial_ends_at, s.current_period_end,
               p.id AS plan_id, p.code, p.name, p.price_monthly, p.max_users, p.max_products,
-              p.max_orders_month, p.feature_fiscal, p.feature_whatsapp, p.feature_custom_domain
+              p.max_orders_month, p.feature_fiscal, p.feature_whatsapp, p.feature_custom_domain,
+              p.modules_off
          FROM subscriptions s JOIN plans p ON p.id = s.plan_id
         WHERE s.status <> 'cancelled'
         LIMIT 1`,
@@ -113,6 +119,12 @@ export class PlanService {
           whatsapp: r.feature_whatsapp,
           custom_domain: r.feature_custom_domain,
         },
+        modulesOff: modulesOffOf({
+          modulesOff: r.modules_off,
+          featureFiscal: r.feature_fiscal,
+          featureWhatsapp: r.feature_whatsapp,
+          featureCustomDomain: r.feature_custom_domain,
+        }),
       },
     };
   }
@@ -152,6 +164,12 @@ export class PlanService {
   async hasFeature(tx: Tx, feature: PlanFeature): Promise<boolean> {
     const cur = await this.current(tx);
     return cur ? cur.plan.features[feature] : true;
+  }
+
+  /** A parte do sistema está na assinatura? Sem assinatura viva, tudo está. */
+  async moduleOn(tx: Tx, m: PlanModule): Promise<boolean> {
+    const cur = await this.current(tx);
+    return !cur || !cur.plan.modulesOff.includes(m);
   }
 
   async assertFeature(tx: Tx, feature: PlanFeature): Promise<void> {

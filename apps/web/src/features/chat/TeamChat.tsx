@@ -29,7 +29,7 @@ import {
   useToast,
 } from '../../design-system';
 import { useRealtimeEvents } from '../../lib/realtime';
-import { useAuth } from '../../app/auth';
+import { useAuth, useModuleOn } from '../../app/auth';
 import { api } from '../../lib/api';
 import { chatApi, Conversation, Person } from './chat-api';
 import { useSupportUnread } from '../store-chat/SupportInbox';
@@ -184,6 +184,8 @@ export function TeamChat({
   // No painel do restaurante a IA tem botão próprio no topo e abre sozinha, sem as abas.
   const shell = variant === 'shell';
   const [aiOnly, setAiOnly] = useState(false);
+  // Assistente de IA fora da assinatura (Super Admin › Preço): sem a aba e sem o painel da IA.
+  const aiOn = useModuleOn('ai');
   const savedTab = prefs.current.tab;
   const [tab, setTabState] = useState<Tab>(
     savedTab && !(shell && savedTab === 'ia') ? savedTab : 'conversas',
@@ -402,7 +404,9 @@ export function TeamChat({
     },
     { key: 'pessoas', label: 'Pessoas', icon: <Users size={20} /> },
     { key: 'mural', label: 'Mural', icon: <Megaphone size={20} /> },
-    ...(shell ? [] : [{ key: 'ia' as const, label: 'IA', icon: <LivePanda size={24} still /> }]),
+    ...(shell || !aiOn
+      ? []
+      : [{ key: 'ia' as const, label: 'IA', icon: <LivePanda size={24} still /> }]),
     { key: 'avisos', label: 'Avisos', icon: <Bell size={20} />, badge: summary.notices },
     ...(canCustomers
       ? [
@@ -505,7 +509,7 @@ export function TeamChat({
         {!open && total > 0 && <span className="tc-fab__badge">{total > 99 ? '99+' : total}</span>}
       </button>
 
-      {open && aiOnly && (
+      {open && aiOnly && aiOn && (
         <div
           className={`tc-panel tc-panel--${variant} tc-panel--ai`}
           role="dialog"
@@ -628,7 +632,7 @@ export function TeamChat({
                   canPin={!!me.permissions.includes('settings:manage')}
                   pollMs={pollMs}
                 />
-              ) : tab === 'ia' ? (
+              ) : tab === 'ia' && aiOn ? (
                 <AiTab
                   screen={pathname}
                   // Link do assistente para uma tela: no celular e no tablet (ou com o chat

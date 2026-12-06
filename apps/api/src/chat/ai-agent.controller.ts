@@ -18,7 +18,7 @@ import type { Request, Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
+import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../common/decorators';
 import { uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
@@ -96,6 +96,7 @@ const Test = z.object({
  * e um teste de conversa como se fosse um cliente.
  */
 @Controller({ path: 'ai-agent', version: '1' })
+@PlanModule('ai')
 export class AiAgentController {
   constructor(private readonly agent: AiAgentService) {}
 

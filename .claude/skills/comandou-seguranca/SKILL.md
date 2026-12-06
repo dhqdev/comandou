@@ -35,6 +35,11 @@ cookie, CSRF, corpo gigante e Host estranho.
 ### Rota nova (A01 Controle de acesso, ASVS V8)
 - Sem `@Public()` a rota já exige sessão do restaurante pelo Host. Ponha `@RequirePermission(...)`
   com a permissão mínima; rota sem permissão vale para **qualquer perfil**, até o entregador.
+- Rota de uma parte do sistema que entra ou sai da assinatura (estoque, financeiro, relatórios,
+  reservas, fidelidade e cupons, entregas, cozinha, aplicativos de delivery, IA): `@PlanModule('<chave>')`
+  no controlador (ou no método, se o controlador mistura partes). O `BillingGuard` recusa a parte
+  desligada antes de qualquer coisa, até a leitura (403 `plan_module_off`); esconder a tela no app
+  não basta. Teste em `test/plan-modules.e2e.test.ts`.
 - Ação só do dono (plano, equipe, domínio): `ownerOnly(u)` ou papel conferido no serviço.
 - Dado do próprio usuário (agenda, conversa, corridas): filtre por `user_id` no SQL, não só pelo
   restaurante (o RLS separa restaurantes, não pessoas).

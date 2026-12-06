@@ -56,9 +56,25 @@ export interface StoreToggles {
   tableAccount?: boolean | null;
   /** Cupons da conta no pedido da mesa (pede o Perfil na mesa). */
   tableCoupons?: boolean | null;
+  /**
+   * Partes do sistema fora da assinatura (`plan-modules.ts`): sem Reservas não há reserva, sem
+   * Fidelidade e cupons não há pontos nem cupons, em nenhum dos dois cardápios.
+   */
+  modulesOff?: readonly string[] | null;
 }
 
 export function storeRules(mode: StoreMode, t: StoreToggles = {}): StoreRules {
+  const r = baseRules(mode, t);
+  const off = t.modulesOff ?? [];
+  if (off.includes('reservations')) r.reservations = false;
+  if (off.includes('loyalty')) {
+    r.loyalty = false;
+    r.coupons = false;
+  }
+  return r;
+}
+
+function baseRules(mode: StoreMode, t: StoreToggles): StoreRules {
   const chat = t.chatEnabled !== false;
   const accounts = !!t.accountsEnabled;
   if (mode === 'table') {

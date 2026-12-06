@@ -90,3 +90,23 @@ describe('regras de cada cardápio', () => {
     expect(storeRules('online').chat).toBe(true);
   });
 });
+
+describe('partes fora da assinatura', () => {
+  it('sem Reservas e sem Fidelidade, nenhum dos dois cardápios mostra', () => {
+    const off = ['reservations', 'loyalty'];
+    for (const mode of ['online', 'table'] as const) {
+      const r = storeRules(mode, {
+        accountsEnabled: true,
+        tableAccount: true,
+        tableCoupons: true,
+        modulesOff: off,
+      });
+      expect(r.reservations).toBe(false);
+      expect(r.loyalty).toBe(false);
+      expect(r.coupons).toBe(false);
+      expect(storeScreenAllowed(r, 'fidelidade')).toBe(false);
+      expect(storeScreenAllowed(r, 'reservar')).toBe(false);
+    }
+    expect(storeRules('online', { accountsEnabled: true, modulesOff: [] }).coupons).toBe(true);
+  });
+});

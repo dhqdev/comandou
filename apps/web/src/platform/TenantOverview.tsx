@@ -1,4 +1,10 @@
-import { formatDocument, ROLE_LABELS, SUBSCRIPTION_LABELS } from '@comandou/shared';
+import {
+  formatDocument,
+  ROLE_LABELS,
+  SUBSCRIPTION_LABELS,
+  modulesOffOf,
+  planModuleLabel,
+} from '@comandou/shared';
 import {
   BrainCircuit,
   Check,
@@ -107,16 +113,6 @@ function Usage({ label, used, max }: { label: string; used: number; max: number 
     </div>
   );
 }
-
-/** Serviços do plano (Super Admin › Preço): o que o restaurante tem ou não. */
-const PLAN_SERVICES: {
-  key: 'featureFiscal' | 'featureWhatsapp' | 'featureCustomDomain';
-  label: string;
-}[] = [
-  { key: 'featureFiscal', label: 'Nota fiscal' },
-  { key: 'featureWhatsapp', label: 'WhatsApp' },
-  { key: 'featureCustomDomain', label: 'Domínio próprio' },
-];
 
 /**
  * Visão geral do restaurante (refeita na 0.267.0, pedido do David): uma faixa com os números que
@@ -262,17 +258,21 @@ export function TenantOverview({
                 <dd>{day(s.startedAt)}</dd>
               </dl>
               {plan && (
-                <ul className="adm-ov-services" aria-label="Serviços do plano">
-                  {PLAN_SERVICES.map((x) => (
-                    <li key={x.key} data-on={plan[x.key] || undefined}>
-                      {plan[x.key] ? (
-                        <Check size={13} aria-hidden />
-                      ) : (
-                        <Minus size={13} aria-hidden />
-                      )}
-                      {x.label}
+                <ul className="adm-ov-services" aria-label="Partes do sistema no plano">
+                  {/* Partes do Super Admin › Preço: tudo liberado numa linha, senão o que está fora. */}
+                  {modulesOffOf(plan).length === 0 ? (
+                    <li data-on>
+                      <Check size={13} aria-hidden />
+                      Todas as partes do sistema
                     </li>
-                  ))}
+                  ) : (
+                    modulesOffOf(plan).map((m) => (
+                      <li key={m}>
+                        <Minus size={13} aria-hidden />
+                        {planModuleLabel(m)} fora do plano
+                      </li>
+                    ))
+                  )}
                 </ul>
               )}
               {leftText && <Note level={leftLevel}>{leftText}</Note>}

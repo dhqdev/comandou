@@ -6,6 +6,7 @@ export * from './orders';
 // baixa à parte); daqui saem só os tipos.
 export type { Release, ReleaseNote, ReleaseTag } from './releases';
 export * from './plans';
+export * from './plan-modules';
 export * from './waiter';
 export * from './courier-pay';
 export * from './staff-pay';

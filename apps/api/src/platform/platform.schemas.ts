@@ -1,4 +1,10 @@
-import { isMoneyString, validateTenantSlug } from '@comandou/shared';
+import {
+  isMoneyString,
+  PLAN_MODULE_KEYS,
+  type PlanModule,
+  splitModulesOff,
+  validateTenantSlug,
+} from '@comandou/shared';
 import { z } from 'zod';
 import { newPassword } from '../common/schemas';
 
@@ -147,6 +153,13 @@ export const PlanBody = z.object({
   featureFiscal: z.boolean().default(false),
   featureWhatsapp: z.boolean().default(false),
   featureCustomDomain: z.boolean().default(false),
+  // Partes do sistema desligadas (quadrados do Super Admin › Preço). Nota fiscal, WhatsApp e
+  // domínio próprio vão nas colunas acima: aqui ficam de fora.
+  modulesOff: z
+    .array(z.enum(PLAN_MODULE_KEYS as [PlanModule, ...PlanModule[]]))
+    .max(PLAN_MODULE_KEYS.length)
+    .default([])
+    .transform((v) => splitModulesOff(v).modulesOff),
   trialDays: z.number().int().min(0).max(90).default(0),
   isDefault: z.boolean().default(false),
   active: z.boolean().default(true),

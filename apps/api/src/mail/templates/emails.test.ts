@@ -40,6 +40,26 @@ describe('e-mails do Comandou', () => {
     expect(m.html).toContain('Bar &lt;script&gt;');
   });
 
+  it('e-mail do cliente leva a logo do restaurante no topo (0.339)', () => {
+    const com = customerResetEmail({
+      restaurant: 'Fumaça',
+      logo: 'cid:logo@restaurante',
+      code: '123456',
+      minutes: 15,
+      assets: ASSETS,
+    });
+    expect(com.html).toContain('src="cid:logo@restaurante"');
+    // Sem logo, só o nome (nunca o ícone do Comandou no lugar da marca do restaurante).
+    const sem = customerResetEmail({
+      restaurant: 'Fumaça',
+      code: '1',
+      minutes: 15,
+      assets: ASSETS,
+    });
+    expect(sem.html).not.toContain('cid:logo');
+    expect(sem.html).not.toContain('icons/icon-192.png');
+  });
+
   it('lembrete de vencimento: hoje, amanhã ou em N dias', () => {
     const base = {
       restaurant: 'Fumaça',

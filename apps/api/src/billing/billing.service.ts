@@ -22,7 +22,10 @@ import {
   fromCents,
   invoiceDue,
   paymentBlocked,
+  modulesOffOf,
+  type PlanModuleSource,
   periodAfterPayment,
+  PlanModule as PlanModuleKey,
   SINGLE_PLAN_CODE,
   spDate,
   toCents,
@@ -201,6 +204,14 @@ const dateBR = (d: Date | string) => spDate(d).split('-').reverse().join('/');
  * mais 30 dias e quem não paga é bloqueado automaticamente. Tudo pelo pool da plataforma; as rotas
  * do restaurante só chegam aqui com o restaurante resolvido pelo Host e a sessão conferida.
  */
+/** Partes desligadas por restaurante (ver `BillingService.modulesOff`). */
+const modulesCache = new Map<string, { at: number; off: PlanModuleKey[] }>();
+
+/** Plano mudou no painel (Super Admin › Preço): a próxima requisição lê de novo. */
+export function clearPlanModulesCache() {
+  modulesCache.clear();
+}
+
 @Injectable()
 export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger('Billing');
@@ -674,6 +685,38 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /** Motivo do bloqueio do restaurante (cache de 30 s). null = liberado. */
+  /**
+   * Partes do sistema desligadas no plano do restaurante (Super Admin › Preço), para o
+   * `BillingGuard`. Guardado 30 s por restaurante; o painel limpa ao salvar o plano.
+   * Sem assinatura viva (ou sem o banco do painel), nada fica desligado.
+   */
+  async modulesOff(tenantId: string): Promise<PlanModuleKey[]> {
+    if (!this.db.enabled) return [];
+    const hit = modulesCache.get(tenantId);
+    if (hit && Date.now() - hit.at < 30_000) return hit.off;
+    const [r] = await this.db.query<{
+      modules_off: string[];
+      feature_fiscal: boolean;
+      feature_whatsapp: boolean;
+      feature_custom_domain: boolean;
+    }>(
+      `SELECT p.modules_off, p.feature_fiscal, p.feature_whatsapp, p.feature_custom_domain
+         FROM subscriptions s JOIN plans p ON p.id = s.plan_id
+        WHERE s.tenant_id = $1 AND s.status <> 'cancelled'`,
+      [tenantId],
+    );
+    const off = r
+      ? modulesOffOf({
+          modulesOff: r.modules_off,
+          featureFiscal: r.feature_fiscal,
+          featureWhatsapp: r.feature_whatsapp,
+          featureCustomDomain: r.feature_custom_domain,
+        })
+      : [];
+    modulesCache.set(tenantId, { at: Date.now(), off });
+    return off;
+  }
+
   async blockOf(tenantId: string): Promise<BlockReason | null> {
     if (!this.db.enabled) return null;
     const hit = this.blockCache.get(tenantId);
@@ -1707,6 +1750,7 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
       featureFiscal: boolean;
       featureWhatsapp: boolean;
       featureCustomDomain: boolean;
+      modulesOff: string[];
       tagline: string;
       highlights: string[];
       featured: boolean;
@@ -1714,7 +1758,8 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
       `SELECT id, code, name, price_monthly::text AS "priceMonthly", max_users AS "maxUsers",
               max_products AS "maxProducts", max_orders_month AS "maxOrdersMonth",
               feature_fiscal AS "featureFiscal", feature_whatsapp AS "featureWhatsapp",
-              feature_custom_domain AS "featureCustomDomain", tagline, highlights, featured
+              feature_custom_domain AS "featureCustomDomain", modules_off AS "modulesOff",
+              tagline, highlights, featured
          FROM plans WHERE active ORDER BY sort_order, price_monthly, name`,
     );
     const card = sub ? await this.cardOf(tenantId, s.environment) : null;
@@ -2439,11 +2484,15 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
               max_users AS "maxUsers", max_products AS "maxProducts",
               max_orders_month AS "maxOrdersMonth", feature_fiscal AS "featureFiscal",
               feature_whatsapp AS "featureWhatsapp", feature_custom_domain AS "featureCustomDomain",
-              tagline, highlights, featured
+              tagline, highlights, featured, modules_off AS "modulesOff"
          FROM plans WHERE active AND show_public
         ORDER BY sort_order, price_monthly, name`,
     );
     const s = await this.settingsRow();
-    return { plans, salesContact: s.sales_contact };
+    // Partes desligadas já com as colunas antigas: a landing e /precos só mostram as ligadas.
+    return {
+      plans: plans.map((p) => ({ ...p, modulesOff: modulesOffOf(p as PlanModuleSource) })),
+      salesContact: s.sales_contact,
+    };
   }
 }

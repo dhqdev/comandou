@@ -1,3 +1,4 @@
+import { pathModuleOff } from '@comandou/shared';
 import { useEffect, type ReactElement } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { Alert, AppSkeleton, StoreMark } from '../design-system';
@@ -183,6 +184,8 @@ function Guard({ path, children }: { path: string; children: ReactElement }) {
   const { me } = useAuth();
   const need = ROUTE_PERMS[path];
   if (need && !need.some((p) => me?.permissions.includes(p))) return <NoAccess />;
+  const off = pathModuleOff(path, me?.modulesOff ?? []);
+  if (off) return <NoAccess module={off} />;
   return children;
 }
 
@@ -264,6 +267,19 @@ function Gate() {
         <WaiterOnly />
         <TeamChat variant="waiter" />
       </>
+    );
+  // Entregador e cozinha sem a parte deles na assinatura (Super Admin › Preço): o aviso, sem o app.
+  const ownOff =
+    me?.user.role === 'driver'
+      ? pathModuleOff('entregas', me.modulesOff ?? [])
+      : me?.user.role === 'kitchen'
+        ? pathModuleOff('cozinha', me.modulesOff ?? [])
+        : null;
+  if (ownOff)
+    return (
+      <main style={{ maxWidth: 520, margin: '12vh auto', padding: 16 }}>
+        <NoAccess module={ownOff} />
+      </main>
     );
   // Entregador e cozinha: só o app de cada um (/entregas e /cozinha), sem o menu da loja.
   if (me?.user.role === 'driver')

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useAuth, useCan } from '../../app/auth';
+import { useAuth, useCan, useModuleOn } from '../../app/auth';
 import { Button, NeedsYou, RowChip, Sheet, type NeedItem } from '../../design-system';
 import { useMedia } from '../../design-system/devices';
 import { NewsBell } from '../../features/shell/NewsBell';
@@ -91,7 +91,9 @@ export function TodayPhone({
   const navigate = useNavigate();
   const canTables = useCan('tables:operate');
   const canPay = useCan('payments:create');
-  const canReports = useCan('reports:read');
+  // Relatórios fora da assinatura: o cartão de vendas some (a API recusa a rota).
+  const reportsOn = useModuleOn('reports');
+  const canReports = useCan('reports:read') && reportsOn;
   const canCash = useCan('cash:operate');
   const canManage = useCan('orders:manage');
   const calls = useTableCalls(canTables, false);

@@ -15,7 +15,13 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { ctxOf } from '../common/context';
-import { CurrentTenant, CurrentUser, Public, RequirePermission } from '../common/decorators';
+import {
+  CurrentTenant,
+  CurrentUser,
+  Public,
+  RequirePermission,
+  PlanModule,
+} from '../common/decorators';
 import { isoDate, uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
 import { cookieOf, CUSTOMER_COOKIE, CustomersService } from '../store/customers.service';
@@ -117,6 +123,7 @@ const Range = z
 
 /** Reservas pelo cardápio online (cliente final, sem login da equipe). */
 @Controller({ path: 'store/reservations', version: '1' })
+@PlanModule('reservations')
 export class PublicReservationsController {
   constructor(
     private readonly reservations: ReservationsService,
@@ -183,6 +190,7 @@ export class PublicReservationsController {
  * cadastro dele. Cookie da conta conferido em cada chamada; reserva de outra pessoa é 404.
  */
 @Controller({ path: 'store/account/reservations', version: '1' })
+@PlanModule('reservations')
 export class AccountReservationsController {
   constructor(
     private readonly reservations: ReservationsService,
@@ -231,6 +239,7 @@ export class AccountReservationsController {
 
 /** Agenda de reservas da equipe e regras das reservas online. */
 @Controller({ path: 'reservations', version: '1' })
+@PlanModule('reservations')
 export class ReservationsController {
   constructor(private readonly reservations: ReservationsService) {}
 

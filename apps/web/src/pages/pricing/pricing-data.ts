@@ -1,3 +1,5 @@
+import { modulesOffOf, siteModuleList } from '@comandou/shared';
+
 /**
  * Textos dos planos usados na página pública /precos e nos cartões da tela Assinatura. Tudo que
  * muda por plano vem do Super Admin → Preço; aqui fica só o que vale para todos.
@@ -13,23 +15,24 @@ export interface PublicPlan {
   featureFiscal: boolean;
   featureWhatsapp: boolean;
   featureCustomDomain: boolean;
+  /** Partes do sistema fora do valor único (Super Admin › Preço); as outras aparecem na lista. */
+  modulesOff?: string[];
   tagline?: string;
   highlights?: string[];
   featured?: boolean;
 }
 
-/** O que o Comandou inclui (o sistema inteiro, para qualquer restaurante). */
-export const INCLUDED_IN_ALL = [
-  'PDV e caixa',
-  'Mesas, comandas e app do garçom',
-  'Tela da cozinha',
-  'Cardápio online e pedidos pelo celular',
-  'Delivery com rastreio e app do entregador',
-  'Estoque e ficha técnica',
-  'Financeiro e relatórios',
-  'Reservas e clientes',
-  'Suporte pelo chat',
-];
+/**
+ * A base do sistema, que vem sempre (os quadrados travados do Super Admin › Preço). As partes
+ * que o Super Admin liga ou desliga saem de `siteModuleList` (`plan-modules.ts`).
+ */
+export const INCLUDED_IN_ALL = ['PDV e caixa', 'Mesas, comandas e app do garçom'];
+const SUPPORT_LINE = 'Suporte pelo chat';
+
+/** Tudo o que o valor único tem: a base, as partes ligadas no Super Admin e o suporte. */
+export function includedList(p: Pick<PublicPlan, 'modulesOff'> | null): string[] {
+  return [...INCLUDED_IN_ALL, ...siteModuleList(p?.modulesOff ?? []), SUPPORT_LINE];
+}
 
 export const PRICING_FAQ: { q: string; a: string }[] = [
   {
@@ -59,15 +62,17 @@ export function singlePlan<T extends { featured?: boolean }>(plans: T[]): T | nu
   return plans.find((p) => p.featured) ?? plans[0] ?? null;
 }
 
-/** Lista do valor único: os destaques do Super Admin (ou os extras) e tudo que o sistema tem. */
+/**
+ * Lista do valor único: sem limites, os destaques do Super Admin e o que o sistema tem, só com as
+ * partes ligadas (Super Admin › Preço). Plano de uma API antiga (sem `modulesOff`) sai pelas
+ * colunas de nota fiscal, WhatsApp e domínio.
+ */
 export function singlePlanList(p: PublicPlan): string[] {
-  const extras = [
-    ...(p.featureFiscal ? ['Nota fiscal (NFC-e)'] : []),
-    ...(p.featureWhatsapp ? ['Avisos no WhatsApp'] : []),
-    ...(p.featureCustomDomain ? ['Domínio próprio'] : []),
+  const all = [
+    'Sem limite de equipe, produtos e pedidos',
+    ...(p.highlights ?? []),
+    ...includedList({ modulesOff: modulesOffOf(p) }),
   ];
-  const top = p.highlights && p.highlights.length ? p.highlights : extras;
-  const all = ['Sem limite de equipe, produtos e pedidos', ...top, ...INCLUDED_IN_ALL];
   return [...new Set(all)];
 }
 

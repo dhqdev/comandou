@@ -120,6 +120,8 @@ export interface PublicMenu {
     tableCoupons?: boolean;
     /** Conversa com a loja pelo cardápio (no lugar do WhatsApp). */
     chatEnabled: boolean;
+    /** Partes fora da assinatura do restaurante (reservas, fidelidade): entram no `storeRules`. */
+    modulesOff?: string[];
   };
   /**
    * Resumo da fidelidade (o saldo vem em /store/loyalty): o início mostra os pontos de cada item
