@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.344.1',
+    date: '2026-12-06',
+    title: 'Fiscal volta a abrir',
+    summary:
+      'As telas do Fiscal (NFC-e, NF-e, notas recebidas, padrões e configuração) abriam em "Algo deu errado" na 0.344.0. Corrigido, com um teste que impede o mesmo erro de voltar.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Fiscal abre de novo em todos os aparelhos (a lista nova das notas recebidas quebrava a área inteira).',
+      },
+    ],
+  },
+  {
     version: '0.344.0',
     date: '2026-12-06',
     title: 'Listas do celular em linhas enxutas',

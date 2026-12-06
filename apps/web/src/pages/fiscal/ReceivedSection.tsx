@@ -38,9 +38,9 @@ const ACTIONS: [Manifest, string, string][] = [
   ],
 ];
 
-const phone = usePhone();
 /** NF-e de fornecedores emitidas contra o CNPJ do restaurante, com a manifestação do destinatário. */
 export function ReceivedSection() {
+  const phone = usePhone();
   const toast = useToast();
   const canManage = useCan('fiscal:manage');
   const [data, setData] = useState<{ rows: FiscalReceived[]; syncedAt: string | null } | null>(
