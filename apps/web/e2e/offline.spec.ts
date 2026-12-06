@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enterPanel, nav } from './nav';
+import { enterPanel, listRow, nav } from './nav';
 
 const EMAIL = process.env.E2E_EMAIL ?? 'dono@demo.local';
 const PASSWORD = process.env.E2E_PASSWORD ?? '';
@@ -49,5 +49,5 @@ test('salva sem internet, recarrega e sincroniza quando a conexão volta', async
   await page.reload();
   await expect(page.getByLabel('Nome do item', { exact: true })).toHaveValue(name);
   await page.getByRole('main').getByRole('link', { name: 'Itens' }).click();
-  await expect(page.getByRole('row', { name: new RegExp(name) })).toHaveCount(1);
+  await expect(listRow(page, name)).toHaveCount(1);
 });

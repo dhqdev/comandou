@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   Segmented,
   TextField,
@@ -29,7 +30,7 @@ import { api } from '../../lib/api';
 import { useDebounced, useRealtime } from '../../lib/realtime';
 import { brl, parseBrlInput } from '../../lib/money';
 import type { PricingData, PricingProduct, PricingSettings } from '../../lib/types';
-import { rowClick } from '../../features/list-view';
+import { PhoneList, PhoneSide, rowClick, usePhone } from '../../features/list-view';
 import { CostChangesCard } from './CostChanges';
 
 const STATUS: Record<
@@ -66,6 +67,7 @@ export function PricingTab() {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [sim, setSim] = useState<PricingProduct | null>(null);
+  const phone = usePhone();
 
   const load = useCallback(async () => {
     try {
@@ -180,6 +182,35 @@ export function PricingTab() {
         </div>
         {shown.length === 0 ? (
           <EmptyState icon={<Search size={20} />} title="Nenhum produto com esses filtros" />
+        ) : phone ? (
+          <PhoneList rows={shown} label="Produtos">
+            {({ p, a }) => (
+              <ListRow
+                key={p.id}
+                title={p.name}
+                sub={
+                  p.hasRecipe
+                    ? [
+                        `custo ${formatBRL(costToCents(p.cost)!)}`,
+                        `CMV ${fmtPct(a.cmvPercent)}`,
+                        a.suggestedRoundCents !== null &&
+                          `sugerido ${formatBRL(a.suggestedRoundCents)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : p.categoryName
+                }
+                chip={<Badge tone={STATUS[a.status].tone}>{STATUS[a.status].label}</Badge>}
+                side={
+                  <PhoneSide
+                    value={brl(p.price)}
+                    note={p.hasRecipe ? `lucro ${formatBRL(a.netCents)}` : undefined}
+                  />
+                }
+                onOpen={() => setSim(p)}
+              />
+            )}
+          </PhoneList>
         ) : (
           <div className="st-scroll">
             <table className="cm-table cm-table--click st-table st-pricing">
@@ -284,52 +315,91 @@ export function PricingTab() {
 
       {data.options.length > 0 && (
         <Card title="Adicionais" bodyless>
-          <div className="st-scroll">
-            <table className="cm-table st-table">
-              <thead>
-                <tr>
-                  <th>Adicional</th>
-                  <th className="cm-num">Preço</th>
-                  <th className="cm-num">Custo</th>
-                  <th className="cm-num">CMV</th>
-                  <th className="cm-num">Margem contrib.</th>
-                  <th className="cm-num">Sugerido</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.options
-                  .filter((o) => o.active)
-                  .map((o) => {
-                    const a = analyzePrice(
-                      toCents(o.price),
-                      o.hasRecipe ? costToCents(o.cost) : null,
-                      toParams(data.settings),
-                    );
-                    return (
-                      <tr key={o.id}>
-                        <td>
-                          <div className="st-name">
-                            <strong>{o.name}</strong>
-                            <span className="st-name__meta">{o.groupName}</span>
-                          </div>
-                        </td>
-                        <td className="cm-num">{brl(o.price)}</td>
-                        <td className="cm-num">
-                          {o.hasRecipe ? formatBRL(costToCents(o.cost)!) : '—'}
-                        </td>
-                        <td className="cm-num">{fmtPct(a.cmvPercent)}</td>
-                        <td className="cm-num">
-                          {o.hasRecipe ? formatBRL(a.contributionCents) : '—'}
-                        </td>
-                        <td className="cm-num">
-                          {a.suggestedRoundCents !== null ? formatBRL(a.suggestedRoundCents) : '—'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
+          {phone ? (
+            <PhoneList rows={data.options.filter((o) => o.active)} label="Adicionais">
+              {(o) => {
+                const a = analyzePrice(
+                  toCents(o.price),
+                  o.hasRecipe ? costToCents(o.cost) : null,
+                  toParams(data.settings),
+                );
+                return (
+                  <ListRow
+                    key={o.id}
+                    title={o.name}
+                    sub={
+                      o.hasRecipe
+                        ? [
+                            o.groupName,
+                            `custo ${formatBRL(costToCents(o.cost)!)}`,
+                            `CMV ${fmtPct(a.cmvPercent)}`,
+                          ].join(' · ')
+                        : `${o.groupName} · sem ficha`
+                    }
+                    side={
+                      <PhoneSide
+                        value={brl(o.price)}
+                        note={
+                          a.suggestedRoundCents !== null
+                            ? `sugerido ${formatBRL(a.suggestedRoundCents)}`
+                            : undefined
+                        }
+                      />
+                    }
+                  />
+                );
+              }}
+            </PhoneList>
+          ) : (
+            <div className="st-scroll">
+              <table className="cm-table st-table">
+                <thead>
+                  <tr>
+                    <th>Adicional</th>
+                    <th className="cm-num">Preço</th>
+                    <th className="cm-num">Custo</th>
+                    <th className="cm-num">CMV</th>
+                    <th className="cm-num">Margem contrib.</th>
+                    <th className="cm-num">Sugerido</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.options
+                    .filter((o) => o.active)
+                    .map((o) => {
+                      const a = analyzePrice(
+                        toCents(o.price),
+                        o.hasRecipe ? costToCents(o.cost) : null,
+                        toParams(data.settings),
+                      );
+                      return (
+                        <tr key={o.id}>
+                          <td>
+                            <div className="st-name">
+                              <strong>{o.name}</strong>
+                              <span className="st-name__meta">{o.groupName}</span>
+                            </div>
+                          </td>
+                          <td className="cm-num">{brl(o.price)}</td>
+                          <td className="cm-num">
+                            {o.hasRecipe ? formatBRL(costToCents(o.cost)!) : '—'}
+                          </td>
+                          <td className="cm-num">{fmtPct(a.cmvPercent)}</td>
+                          <td className="cm-num">
+                            {o.hasRecipe ? formatBRL(a.contributionCents) : '—'}
+                          </td>
+                          <td className="cm-num">
+                            {a.suggestedRoundCents !== null
+                              ? formatBRL(a.suggestedRoundCents)
+                              : '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Card>
       )}
 

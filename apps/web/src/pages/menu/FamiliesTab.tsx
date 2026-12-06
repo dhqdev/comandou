@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   Skeleton,
   TextField,
@@ -13,7 +14,7 @@ import {
   HelpScope,
 } from '../../design-system';
 import { useCan } from '../../app/auth';
-import { rowClick } from '../../features/list-view';
+import { PhoneList, PhoneSide, rowClick, usePhone } from '../../features/list-view';
 import { CheckField } from '../../features/ui/forms';
 import { api, type Product } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
@@ -23,6 +24,7 @@ import { FAMILY_HELP } from '../../features/help/menu-help';
 /** Famílias de itens: agrupam as vendas nos relatórios. */
 export function FamiliesTab() {
   const canWrite = useCan('catalog:write');
+  const phone = usePhone();
   const [families, setFamilies] = useState<Family[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [editing, setEditing] = useState<Family | 'new' | null>(null);
@@ -76,6 +78,19 @@ export function FamiliesTab() {
           title="Nenhuma família ainda"
           description="Ex.: Lanches, Bebidas, Sobremesas, Sabores de pizza. Os relatórios mostram quanto cada família vendeu."
         />
+      ) : phone ? (
+        <PhoneList rows={families} label="Famílias">
+          {(f) => (
+            <ListRow
+              key={f.id}
+              title={f.name}
+              sub={f.countsAsProduct ? 'Conta como produto na análise de cardápio' : undefined}
+              chip={f.active ? <Badge tone="success">Ativa</Badge> : <Badge>Inativa</Badge>}
+              side={<PhoneSide value={f.items} note={f.items === 1 ? 'item' : 'itens'} />}
+              onOpen={() => setEditing(f)}
+            />
+          )}
+        </PhoneList>
       ) : (
         <div className="mn-table-wrap">
           <table className="cm-table cm-table--click">

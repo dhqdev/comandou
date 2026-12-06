@@ -671,8 +671,8 @@ export function ListToolbar<T>({
   /** Contagem de cada atalho de data vinda do servidor, por campo (ex.: { date: { today: 12 } }). */
   dateCounts?: Record<string, Record<string, number> | null>;
   /**
-   * Celular: as abas numa linha só que corre de lado, em vez de quebrar em várias linhas (o padrão
-   * das listas). Para a lista que o redesenho de 30/11 desenhou assim (Clientes).
+   * Celular: as abas numa linha só que corre de lado. Desde a 0.344 todas as listas fazem isso no
+   * celular (o CSS não olha mais o atributo); fica para marcar as que nasceram assim.
    */
   tabsScroll?: boolean;
 }) {

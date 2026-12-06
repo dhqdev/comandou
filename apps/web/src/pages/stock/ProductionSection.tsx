@@ -1,8 +1,18 @@
 import { formatBRL } from '@comandou/shared';
 import { Factory, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Link } from 'react-router';
-import { Alert, Badge, Button, Card, EmptyState, TextField, useToast } from '../../design-system';
+import { Link, useNavigate } from 'react-router';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ListRow,
+  TextField,
+  useToast,
+} from '../../design-system';
+import { PhoneList, PhoneSide, usePhone } from '../../features/list-view';
 import { useCan } from '../../app/auth';
 import { dateTime } from '../../features/ui/format';
 import { fmtDate, fmtQty, parseQtyInput, SelectField, todayIso } from '../../features/ui/forms';
@@ -28,6 +38,8 @@ interface Line {
 export function ProductionSection() {
   const canWrite = useCan('stock:write');
   const toast = useToast();
+  const navigate = useNavigate();
+  const phone = usePhone();
   const { items, error } = useStockItems();
   const [recipes, setRecipes] = useState<PrepRecipeLine[]>([]);
   const [history, setHistory] = useState<StockProduction[] | null>(null);
@@ -366,6 +378,31 @@ export function ProductionSection() {
             title="Nenhuma produção registrada"
             description="Monte a ficha de preparo em Estoque › Fichas técnicas › Ficha de preparo e registre a primeira produção."
           />
+        ) : phone ? (
+          <PhoneList rows={history.slice(0, 50)} label="Produções recentes">
+            {(p) => (
+              <ListRow
+                key={p.id}
+                title={p.itemName}
+                meta={p.code}
+                sub={[
+                  dateTime(p.createdAt),
+                  p.createdByName,
+                  p.lotCode && `lote ${p.lotCode}`,
+                  p.expiresOn && `validade ${fmtDate(p.expiresOn)}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                side={
+                  <PhoneSide
+                    value={`${fmtQty(p.quantity)} ${p.unit}`}
+                    note={p.totalCost ? brl(p.totalCost) : 'sem ficha'}
+                  />
+                }
+                onOpen={() => navigate(`/estoque/insumos/${p.stockItemId}`)}
+              />
+            )}
+          </PhoneList>
         ) : (
           <div className="st-scroll">
             <table className="cm-table st-table">

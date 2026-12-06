@@ -7,12 +7,14 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   TextField,
   useToast,
   HelpScope,
   Skeleton,
 } from '../../design-system';
 import { SelectField } from '../../features/ui/forms';
+import { PhoneList, usePhone } from '../../features/list-view';
 import { api } from '../../lib/api';
 import type { FiscalKind, FiscalVoid } from '../../lib/types';
 import { FiscalHead, fmtDateTime, KIND_LABEL } from './common';
@@ -38,6 +40,7 @@ function ranges(gaps: Gap[]) {
 
 /** Inutilização: avisa a SEFAZ que números pulados não vão virar nota. */
 export function VoidsSection() {
+  const phone = usePhone();
   const toast = useToast();
   const canManage = useCan('fiscal:manage');
   const [rows, setRows] = useState<FiscalVoid[] | null>(null);
@@ -214,6 +217,32 @@ export function VoidsSection() {
               title="Nenhuma inutilização"
               description="Os pedidos de inutilização aparecem aqui."
             />
+          ) : phone ? (
+            <PhoneList rows={rows} label="Inutilizações">
+              {(v) => (
+                <ListRow
+                  key={v.id}
+                  title={`${KIND_LABEL[v.kind]} · série ${v.series}`}
+                  meta={
+                    v.numberFrom === v.numberTo
+                      ? `nº ${v.numberFrom}`
+                      : `nº ${v.numberFrom} a ${v.numberTo}`
+                  }
+                  sub={[
+                    fmtDateTime(v.createdAt),
+                    v.createdByName,
+                    v.status !== 'authorized' && v.sefazMessage ? v.sefazMessage : v.reason,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  chip={
+                    <Badge tone={v.status === 'authorized' ? 'success' : 'danger'}>
+                      {v.status === 'authorized' ? 'Inutilizada' : 'Recusada'}
+                    </Badge>
+                  }
+                />
+              )}
+            </PhoneList>
           ) : (
             <div className="fi-table-wrap">
               <table className="cm-table fi-table">

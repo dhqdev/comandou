@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   TextField,
   useToast,
@@ -18,6 +19,9 @@ import {
   ListTable,
   rowClick,
   ListToolbar,
+  PhoneList,
+  PhoneSide,
+  usePhone,
   useListView,
   type ListField,
   type ListSort,
@@ -63,6 +67,16 @@ export function ExpiryBadge({ lot }: { lot: StockLot }) {
       )}
     </span>
   );
+}
+
+/** Só o aviso de vencimento (a data já vai na linha do celular). */
+function ExpiryChip({ lot }: { lot: StockLot }) {
+  const d = daysToExpiry(lot.expiresOn!)!;
+  if (d < 0) return <Badge tone="danger">vencida</Badge>;
+  if (d === 0) return <Badge tone="warning">vence hoje</Badge>;
+  if (d <= SOON_DAYS)
+    return <Badge tone="warning">{d === 1 ? 'vence amanhã' : `vence em ${d} dias`}</Badge>;
+  return null;
 }
 
 const FIELDS: ListField<StockLot>[] = [
@@ -142,6 +156,7 @@ export function LotsSection() {
     sorts: SORTS,
   });
   const shown = lv.visible ?? [];
+  const phone = usePhone();
 
   async function markUsed(l: StockLot) {
     // Fechar o lote não tem volta: ele sai da lista de validade.
@@ -198,6 +213,36 @@ export function LotsSection() {
             title="Nada por aqui"
             description="Nenhum lote com esses filtros."
           />
+        ) : phone ? (
+          <PhoneList rows={shown} label="Lotes">
+            {(l) => (
+              <ListRow
+                key={l.id}
+                title={l.itemName}
+                meta={l.code}
+                sub={[
+                  LOT_STATUS[l.status],
+                  l.expiresOn ? `validade ${fmtDate(l.expiresOn)}` : 'sem validade',
+                  l.note,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                chip={l.expiresOn && l.status === 'available' ? <ExpiryChip lot={l} /> : undefined}
+                side={<PhoneSide value={`${fmtQty(l.quantity)} ${l.unit}`} />}
+                action={
+                  canWrite && l.status === 'available' ? (
+                    <Button
+                      variant="secondary"
+                      icon={<CheckCheck size={16} />}
+                      aria-label={`Marcar ${l.code} como usado`}
+                      onClick={() => markUsed(l)}
+                    />
+                  ) : undefined
+                }
+                onOpen={() => navigate(`/estoque/insumos/${l.stockItemId}`)}
+              />
+            )}
+          </PhoneList>
         ) : (
           <ListTable>
             <table className="cm-table cm-table--click lv-table st-table">

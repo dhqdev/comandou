@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   TextField,
   useToast,
@@ -19,6 +20,9 @@ import {
   ListTable,
   rowClick,
   ListToolbar,
+  PhoneList,
+  PhoneSide,
+  usePhone,
   useListView,
   type ListField,
   type ListSort,
@@ -218,6 +222,7 @@ export function RecipesSection() {
     sorts: SORTS,
   });
   const shown = lv.visible ?? [];
+  const phone = usePhone();
   const missing = rows?.filter((r) => r.kind === 'product' && !r.lines.length).length ?? 0;
   const out = rows?.filter((r) => r.kind !== 'prep' && isOut(r)) ?? [];
 
@@ -290,6 +295,50 @@ export function RecipesSection() {
                 : 'Nenhuma ficha com esses filtros.'
             }
           />
+        ) : phone ? (
+          <PhoneList rows={shown} label="Fichas técnicas">
+            {(r) => (
+              <ListRow
+                key={r.key}
+                title={r.name}
+                meta={r.kind === 'product' ? undefined : KIND[r.kind]}
+                sub={
+                  r.stock?.missing.length
+                    ? `Falta ${r.stock.missing.join(', ')}`
+                    : r.lines.length
+                      ? r.lines
+                          .map((l) => byId.get(l.stockItemId)?.name)
+                          .filter(Boolean)
+                          .join(', ')
+                      : 'Toque para montar a ficha'
+                }
+                chip={
+                  !r.lines.length ? (
+                    <Badge tone="warning">sem ficha</Badge>
+                  ) : r.stock?.missing.length ? (
+                    <Badge tone="danger">Sem estoque · não vende</Badge>
+                  ) : r.kind !== 'prep' && r.stock ? (
+                    <StockCell row={r} />
+                  ) : undefined
+                }
+                side={
+                  <PhoneSide
+                    value={r.lines.length ? formatBRL(r.costCents) : undefined}
+                    note={
+                      r.priceCents && r.lines.length
+                        ? `CMV ${fmtPct((r.costCents / r.priceCents) * 100)}`
+                        : r.kind === 'prep'
+                          ? `rende ${fmtQty(r.yieldQty ?? '1')} ${r.unit ?? ''}`
+                          : r.priceCents !== null
+                            ? formatBRL(r.priceCents)
+                            : undefined
+                    }
+                  />
+                }
+                onOpen={() => setEditing(r)}
+              />
+            )}
+          </PhoneList>
         ) : (
           <ListTable>
             <table className="cm-table cm-table--click lv-table st-table">

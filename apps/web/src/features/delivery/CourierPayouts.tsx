@@ -20,11 +20,13 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   TextField,
   useToast,
   Skeleton,
 } from '../../design-system';
+import { PhoneList, PhoneSide, usePhone } from '../list-view';
 import { useAuth, useCan } from '../../app/auth';
 import { api } from '../../lib/api';
 import { brl, parseBrlInput } from '../../lib/money';
@@ -406,6 +408,7 @@ function PaidList({
   payouts: Payout[];
   onReceipt(p: Payout): void;
 }) {
+  const phone = usePhone();
   return (
     <Card title={`Pagamentos feitos em ${monthLabel(month)}`} bodyless>
       {payouts.length === 0 ? (
@@ -414,6 +417,26 @@ function PaidList({
           title="Nenhum pagamento neste mês"
           description='Use "Pagar" em A pagar agora para acertar as corridas pendentes.'
         />
+      ) : phone ? (
+        <PhoneList rows={payouts} label="Pagamentos feitos">
+          {(p) => (
+            <ListRow
+              key={p.id}
+              title={p.courierName}
+              meta={METHOD_LABEL[p.method] ?? p.method}
+              sub={`${dateTime(p.paidAt)} · ${p.periodFrom ? `${fmtDay(p.periodFrom)} a ` : 'até '}${fmtDay(p.periodTo)} · ${p.deliveries} entregas`}
+              side={<PhoneSide value={brl(p.net)} note={`bruto ${brl(p.gross)}`} />}
+              action={
+                <Button
+                  variant="ghost"
+                  icon={<Printer size={16} />}
+                  aria-label={`Recibo de ${p.courierName}`}
+                  onClick={() => onReceipt(p)}
+                />
+              }
+            />
+          )}
+        </PhoneList>
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table className="cm-table cp-table">

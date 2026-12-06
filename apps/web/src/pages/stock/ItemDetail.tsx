@@ -1,7 +1,8 @@
 import { ArrowLeft, ClipboardCheck, PackageMinus, PackagePlus, Pencil, Tag } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { Alert, Badge, Button, Card, EmptyState, Skeleton } from '../../design-system';
+import { Link, useNavigate, useParams } from 'react-router';
+import { Alert, Badge, Button, Card, EmptyState, ListRow, Skeleton } from '../../design-system';
+import { PhoneList, PhoneSide, usePhone } from '../../features/list-view';
 import { useCan } from '../../app/auth';
 import { dateTime } from '../../features/ui/format';
 import { fmtDate, fmtQty, Tabs } from '../../features/ui/forms';
@@ -64,6 +65,8 @@ export function ItemDetail({ id: given, embedded }: { id?: string; embedded?: bo
   }, load);
 
   const shown = moves?.slice(page * PAGE, (page + 1) * PAGE) ?? [];
+  const phone = usePhone();
+  const navigate = useNavigate();
   const pages = moves ? Math.max(1, Math.ceil(moves.length / PAGE)) : 1;
   const openLots = lots?.filter((l) => l.status === 'available').length ?? 0;
 
@@ -195,56 +198,94 @@ export function ItemDetail({ id: given, embedded }: { id?: string; embedded?: bo
                 <EmptyState title="Nenhuma movimentação registrada" />
               ) : (
                 <>
-                  <div className="st-scroll">
-                    <table className="cm-table st-table">
-                      <thead>
-                        <tr>
-                          <th>Quando</th>
-                          <th>Movimento</th>
-                          <th className="cm-num">Quantidade</th>
-                          <th className="cm-num">Custo</th>
-                          <th className="cm-num">Saldo</th>
-                          <th>Origem</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {shown.map((m) => (
-                          <tr key={m.id}>
-                            <td>{dateTime(m.createdAt)}</td>
-                            <td>
-                              <Badge tone={KIND_TONE[m.kind]}>{kindLabel(m)}</Badge>
-                            </td>
-                            <td className="cm-num">
-                              <span
-                                className="st-delta"
-                                data-neg={m.quantity.startsWith('-') || undefined}
-                              >
-                                {m.quantity.startsWith('-') ? '' : '+'}
-                                {fmtQty(m.quantity)} {m.unit}
-                              </span>
-                            </td>
-                            <td className="cm-num">
-                              {m.unitCost ? `${fmtCost(m.unitCost)}/${m.unit}` : '—'}
-                            </td>
-                            <td className="cm-num">
-                              {fmtQty(m.balanceAfter)} {m.unit}
-                            </td>
-                            <td>
-                              {m.receiptId ? (
-                                <Link to={`/estoque/recebimento/${m.receiptId}`}>
-                                  {originLabel(m)}
-                                </Link>
-                              ) : (
-                                originLabel(m)
-                              )}
-                              {m.lotCode && <div className="cm-hint">Lote {m.lotCode}</div>}
-                              {m.createdByName && <div className="cm-hint">{m.createdByName}</div>}
-                            </td>
+                  {phone ? (
+                    <PhoneList rows={shown} label="Movimentações do insumo">
+                      {(m) => {
+                        const neg = m.quantity.startsWith('-');
+                        const receipt = m.receiptId;
+                        return (
+                          <ListRow
+                            key={m.id}
+                            title={originLabel(m)}
+                            sub={[
+                              dateTime(m.createdAt),
+                              m.createdByName,
+                              m.lotCode && `lote ${m.lotCode}`,
+                              m.unitCost && `${fmtCost(m.unitCost)}/${m.unit}`,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                            chip={<Badge tone={KIND_TONE[m.kind]}>{kindLabel(m)}</Badge>}
+                            side={
+                              <PhoneSide
+                                value={`${neg ? '' : '+'}${fmtQty(m.quantity)} ${m.unit}`}
+                                tone={neg ? 'danger' : 'success'}
+                                note={`saldo ${fmtQty(m.balanceAfter)} ${m.unit}`}
+                              />
+                            }
+                            onOpen={
+                              receipt
+                                ? () => navigate(`/estoque/recebimento/${receipt}`)
+                                : undefined
+                            }
+                          />
+                        );
+                      }}
+                    </PhoneList>
+                  ) : (
+                    <div className="st-scroll">
+                      <table className="cm-table st-table">
+                        <thead>
+                          <tr>
+                            <th>Quando</th>
+                            <th>Movimento</th>
+                            <th className="cm-num">Quantidade</th>
+                            <th className="cm-num">Custo</th>
+                            <th className="cm-num">Saldo</th>
+                            <th>Origem</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {shown.map((m) => (
+                            <tr key={m.id}>
+                              <td>{dateTime(m.createdAt)}</td>
+                              <td>
+                                <Badge tone={KIND_TONE[m.kind]}>{kindLabel(m)}</Badge>
+                              </td>
+                              <td className="cm-num">
+                                <span
+                                  className="st-delta"
+                                  data-neg={m.quantity.startsWith('-') || undefined}
+                                >
+                                  {m.quantity.startsWith('-') ? '' : '+'}
+                                  {fmtQty(m.quantity)} {m.unit}
+                                </span>
+                              </td>
+                              <td className="cm-num">
+                                {m.unitCost ? `${fmtCost(m.unitCost)}/${m.unit}` : '—'}
+                              </td>
+                              <td className="cm-num">
+                                {fmtQty(m.balanceAfter)} {m.unit}
+                              </td>
+                              <td>
+                                {m.receiptId ? (
+                                  <Link to={`/estoque/recebimento/${m.receiptId}`}>
+                                    {originLabel(m)}
+                                  </Link>
+                                ) : (
+                                  originLabel(m)
+                                )}
+                                {m.lotCode && <div className="cm-hint">Lote {m.lotCode}</div>}
+                                {m.createdByName && (
+                                  <div className="cm-hint">{m.createdByName}</div>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                   <div className="st-pager">
                     <span className="cm-hint">
                       {page * PAGE + 1}–{Math.min((page + 1) * PAGE, moves.length)} de{' '}
@@ -278,6 +319,23 @@ export function ItemDetail({ id: given, embedded }: { id?: string; embedded?: bo
                   title="Nenhum lote"
                   description="Lotes nascem no recebimento (com validade) e na produção. Veja todos em Estoque › Lotes e validade."
                 />
+              ) : phone ? (
+                <PhoneList rows={lots} label="Lotes do insumo">
+                  {(l) => (
+                    <ListRow
+                      key={l.id}
+                      title={l.code}
+                      sub={[
+                        LOT_STATUS[l.status],
+                        l.madeOn && `fabricação ${fmtDate(l.madeOn)}`,
+                        l.expiresOn ? `validade ${fmtDate(l.expiresOn)}` : 'sem validade',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      side={<PhoneSide value={`${fmtQty(l.quantity)} ${l.unit}`} />}
+                    />
+                  )}
+                </PhoneList>
               ) : (
                 <div className="st-scroll">
                   <table className="cm-table st-table">

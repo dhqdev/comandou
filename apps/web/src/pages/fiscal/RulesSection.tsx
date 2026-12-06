@@ -21,6 +21,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   TextField,
   useToast,
@@ -28,6 +29,7 @@ import {
   HelpTip,
   Skeleton,
 } from '../../design-system';
+import { PhoneList, usePhone } from '../../features/list-view';
 import { CheckField, SelectField, Tabs } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import type { FiscalRule, FiscalRulesResponse, FiscalSettings } from '../../lib/types';
@@ -140,6 +142,7 @@ function Options({ list, empty }: { list: CodeList; empty?: string }) {
 
 /** Padrões fiscais: a tributação de cada item (CFOP, ICMS, PIS/COFINS, IPI, IBS/CBS). */
 export function RulesSection() {
+  const phone = usePhone();
   const toast = useToast();
   const canManage = useCan('fiscal:manage');
   const [data, setData] = useState<FiscalRulesResponse | null>(null);
@@ -233,6 +236,32 @@ export function RulesSection() {
                   'Enquanto não houver padrão, as notas usam os códigos de reserva da Configuração.'
                 }
               />
+            ) : phone ? (
+              <PhoneList rows={rules} label="Padrões fiscais">
+                {(r) => (
+                  <ListRow
+                    key={r.id}
+                    title={r.name}
+                    meta={r.code}
+                    sub={[
+                      SCOPE_LABEL[r.scope],
+                      `CFOP ${r.cfop}`,
+                      `ICMS ${r.icmsCst}${r.icmsRate ? ` ${pct(r.icmsRate)}%` : ''}`,
+                      `PIS/COFINS ${r.pisCst}/${r.cofinsCst}`,
+                    ].join(' · ')}
+                    chip={
+                      regime !== null && !icmsMatchesRegime(r.icmsCst, regime) ? (
+                        <Badge tone="danger">ICMS não combina com o regime</Badge>
+                      ) : r.isDefault ? (
+                        <Badge tone="info">padrão da empresa</Badge>
+                      ) : !r.active ? (
+                        <Badge>inativo</Badge>
+                      ) : undefined
+                    }
+                    onOpen={canManage ? () => setEditing(r) : undefined}
+                  />
+                )}
+              </PhoneList>
             ) : (
               <div className="fi-table-wrap">
                 <table className="cm-table fi-table">

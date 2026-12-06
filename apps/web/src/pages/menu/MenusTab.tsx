@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   Card,
+  ListRow,
   Modal,
   Skeleton,
   TextField,
@@ -14,7 +15,7 @@ import {
   HelpScope,
 } from '../../design-system';
 import { useCan } from '../../app/auth';
-import { rowClick } from '../../features/list-view';
+import { PhoneList, PhoneSide, rowClick, usePhone } from '../../features/list-view';
 import { SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
@@ -26,6 +27,7 @@ import { MENUS_HELP } from '../../features/help/menu-help';
 /** Cardápios do restaurante: o ativo de cada tipo vale nos canais dele. */
 export function MenusTab() {
   const canWrite = useCan('catalog:write');
+  const phone = usePhone();
   const toast = useToast();
   const navigate = useNavigate();
   const [menus, setMenus] = useState<MenuDef[] | null>(null);
@@ -85,6 +87,36 @@ export function MenusTab() {
         <div style={{ padding: 16 }}>
           <Skeleton height={100} />
         </div>
+      ) : phone ? (
+        <PhoneList rows={menus} label="Cardápios">
+          {(m) => (
+            <ListRow
+              key={m.id}
+              title={m.name}
+              sub={[
+                MENU_KIND[m.kind].label,
+                m.kind === 'ifood' && m.ifoodMerchantName
+                  ? ifoodLabel({ merchantName: m.ifoodMerchantName })
+                  : null,
+                m.customPrices > 0
+                  ? `${m.customPrices} ${m.customPrices === 1 ? 'preço próprio' : 'preços próprios'}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              chip={m.active ? <Badge tone="success">Ativo</Badge> : <Badge>Pausado</Badge>}
+              side={<PhoneSide value={m.items} note={m.items === 1 ? 'item' : 'itens'} />}
+              action={
+                canWrite && !m.active ? (
+                  <Button variant="secondary" onClick={() => activate(m)}>
+                    Ativar
+                  </Button>
+                ) : undefined
+              }
+              onOpen={() => navigate(`/cardapio/cardapios/${m.id}`)}
+            />
+          )}
+        </PhoneList>
       ) : (
         <div className="mn-table-wrap">
           <table className="cm-table cm-table--click">

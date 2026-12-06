@@ -540,9 +540,10 @@
   }
 }
 
-/* Abas numa linha só que corre de lado (ListToolbar tabsScroll), com a ponta esmaecida. */
+/* Abas numa linha só que corre de lado, com a ponta esmaecida. Desde a 0.344 vale para todas
+   as listas no celular (antes só com `tabsScroll`): as abas quebravam em três linhas. */
 @media (max-width: 640px) {
-  .lv-tabs[data-scroll] .lv-tabs__list {
+  .lv-tabs .lv-tabs__list {
     flex-wrap: nowrap;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -854,5 +855,53 @@
   }
   .lv-pop__title {
     font-size: var(--cm-text-md);
+  }
+}
+
+/* Lista do celular (0.344, `PhoneList`): linhas compactas num quadro só no lugar da tabela. */
+.lv-phone {
+  padding: var(--cm-space-3);
+}
+.cm-card__body .lv-phone {
+  padding: 0;
+}
+.lv-phone .cm-row {
+  min-height: 60px;
+}
+.lv-phone .cm-row--open:active {
+  transform: scale(0.985);
+}
+.lv-phone .cm-row--open {
+  transition:
+    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy),
+    background-color var(--cm-dur) var(--cm-ease);
+}
+.lv-phone__v {
+  color: var(--cm-text);
+  font-size: var(--cm-text-md);
+  font-weight: 700;
+}
+.lv-phone__v[data-tone='danger'] {
+  color: var(--cm-danger);
+}
+.lv-phone__v[data-tone='success'] {
+  color: var(--cm-success);
+}
+.lv-phone__v[data-tone='warning'] {
+  color: var(--cm-warning);
+}
+.lv-phone__n {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--cm-text-xs);
+  font-weight: 500;
+}
+.lv-phone .cm-row__money .cm-badge {
+  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv-phone .cm-row--open:active {
+    transform: none;
   }
 }

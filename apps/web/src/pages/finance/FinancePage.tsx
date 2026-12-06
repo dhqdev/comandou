@@ -11,7 +11,7 @@ import {
   type FinanceMonth,
   type PaymentMethod,
 } from '@comandou/shared';
-import { CalendarDays, ChevronLeft, ChevronRight, Percent, Plus, Receipt } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Percent, Plus, Receipt, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -19,6 +19,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   PillTabs,
   Segmented,
@@ -34,6 +35,9 @@ import {
   fold,
   ListTable,
   ListToolbar,
+  PhoneList,
+  PhoneSide,
+  usePhone,
   useListView,
   type ListField,
   type ListSort,
@@ -538,6 +542,7 @@ function EntriesTab({
     1500,
   );
   const rows = lv.visible;
+  const phone = usePhone();
   const total = rows?.reduce((s, e) => s + toCents(e.amount), 0) ?? 0;
 
   const done = () => {
@@ -577,6 +582,58 @@ function EntriesTab({
           </div>
         ) : rows.length === 0 ? (
           <EmptyState icon={<Receipt size={20} />} title="Nenhum lançamento" />
+        ) : phone ? (
+          <PhoneList rows={rows} label="Contas">
+            {(e) => (
+              <ListRow
+                key={e.id}
+                searchId={`conta-${e.id}`}
+                title={e.description}
+                sub={[
+                  `${e.kind === 'payable' ? 'Pagar' : 'Receber'} até ${fmtDate(e.dueDate)}`,
+                  e.counterparty,
+                  e.category,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                chip={
+                  e.status === 'paid' ? (
+                    <Badge tone="success">
+                      {e.kind === 'payable' ? 'Pago' : 'Recebido'} {fmtDate(e.paidAt!)}
+                    </Badge>
+                  ) : e.status === 'cancelled' ? (
+                    <Badge>Cancelado</Badge>
+                  ) : e.overdue ? (
+                    <Badge tone="danger">Vencido</Badge>
+                  ) : (
+                    <Badge tone="neutral">Em aberto</Badge>
+                  )
+                }
+                side={
+                  <PhoneSide
+                    value={brl(e.amount)}
+                    tone={e.kind === 'receivable' ? 'success' : undefined}
+                    note={e.status === 'paid' ? methodLabel(e.paidMethod!) : undefined}
+                  />
+                }
+                action={
+                  canWrite && e.status === 'open' ? (
+                    <>
+                      <Button variant="secondary" onClick={() => setSettling(e)}>
+                        {e.kind === 'payable' ? 'Pagar' : 'Receber'}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        icon={<X size={16} />}
+                        aria-label={`Cancelar ${e.description}`}
+                        onClick={() => setCancelling(e)}
+                      />
+                    </>
+                  ) : undefined
+                }
+              />
+            )}
+          </PhoneList>
         ) : (
           <ListTable>
             <table className="cm-table lv-table">

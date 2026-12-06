@@ -1449,6 +1449,24 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
   se for hoje). Linha fina entre os pedidos, toque afunda; cancelado riscado. Tocar abre o
   `OrderDetailModal`. A tela por etapa do celular (`OrdersNow`, `pages/orders-now/`) saiu; o
   `?etapa=` (números de "Pedidos agora" do Hoje) vira o filtro Status op. de hoje.
+- **Listas no celular (0.344, pedido do David: "mesma coisa no formato de listas… só pro
+  móbile"):** até 640px nenhuma lista vira mais o cartão "rótulo: valor" da `.cm-table`. Use
+  `usePhone()` + `PhoneList` (`features/list-view/PhoneList.tsx`, CSS `.lv-phone` em
+  `list-view.css`): `phone ? <PhoneList rows label>{(r) => <ListRow …/>}</PhoneList> : <tabela>`.
+  Cada `ListRow`: `title` (nome), `meta` só quando acrescenta (código, tipo que não é o da aba),
+  `sub` numa linha só (detalhes com " · ", sem rótulo por campo), `chip` com um `Badge` de
+  situação, `side` = `PhoneSide` (número principal em cima, nota curta embaixo; `tone` vermelho
+  para saída/negativo, verde para entrada/receber) e `action` só para o passo rápido (Pagar,
+  Usado, interruptor à venda; ícone com `aria-label` quando aperta o espaço). Tocar abre o
+  detalhe/edição. Tablet e computador seguem com a tabela (o tablet deitado com `cm-psplit`
+  onde já existia). Já feitas: Estoque (Fichas, Saída e perdas, Produção, Lotes, Unidades de
+  compra, Inventário, Custo e preço, histórico e uso do insumo), Financeiro › Contas e
+  Aplicativos, Fiscal (recebidas, padrões, inutilizações), Cardápio (Itens com a linha do
+  tablet, Complementos, Famílias, Cardápios), entregas encerradas, pagamentos dos entregadores e
+  fidelidade. Tabela que é formulário (linhas da Produção, contagem do Inventário) ou demonstrativo
+  com total (DRE, Fluxo, fechamento por forma) continua tabela. As abas das listas
+  (`ListToolbar`) correm de lado numa linha só em todo celular (o `tabsScroll` virou padrão). No
+  e2e, `listRow(page, texto)` de `e2e/nav.ts` acha a linha nos dois jeitos.
 - **Conversa do cliente (Chat › Clientes, `.sinbox`):** no tablet mostra a lista OU a conversa
   (`minmax(0,1fr)`, voltar visível), também dentro do `.tc-panel` (`chat.css`; era o que deixava
   a coluna de 320px). Topo com nome `md`, contatos sem quebrar (`nowrap`) e botões de 44px.

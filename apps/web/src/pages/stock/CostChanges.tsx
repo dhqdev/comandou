@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   Alert,
   Badge,
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   Skeleton,
   TextField,
   useToast,
 } from '../../design-system';
 import { dateTime } from '../../features/ui/format';
+import { PhoneList, PhoneSide, usePhone } from '../../features/list-view';
 import { parseCostInput } from '../../features/ui/forms';
 import { fmtCost } from '../../features/stock/stock-math';
 import { api } from '../../lib/api';
@@ -167,6 +169,8 @@ export function CostChangesCard({ itemId, limit = 15 }: { itemId?: string; limit
 
 /** Onde o insumo é usado: preparos (em cascata) e itens do cardápio, com o custo de cada ficha. */
 export function UsageCard({ item }: { item: StockItem }) {
+  const phone = usePhone();
+  const navigate = useNavigate();
   const [data, setData] = useState<StockUsage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -196,57 +200,84 @@ export function UsageCard({ item }: { item: StockItem }) {
     <>
       {data.preps.length > 0 && (
         <Card title="Preparos que levam este insumo" bodyless>
-          <div className="st-scroll">
-            <table className="cm-table st-table">
-              <thead>
-                <tr>
-                  <th>Preparo</th>
-                  <th className="cm-num">Custo pela ficha</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.preps.map((p) => (
-                  <tr key={p.id}>
-                    <td>
-                      <Link to={`/estoque/insumos/${p.id}`}>{p.name}</Link>
-                    </td>
-                    <td className="cm-num">
-                      {fmtCost(p.cost)}/{p.unit}
-                    </td>
+          {phone ? (
+            <PhoneList rows={data.preps} label="Preparos que levam este insumo">
+              {(p) => (
+                <ListRow
+                  key={p.id}
+                  title={p.name}
+                  side={<PhoneSide value={`${fmtCost(p.cost)}/${p.unit}`} />}
+                  onOpen={() => navigate(`/estoque/insumos/${p.id}`)}
+                />
+              )}
+            </PhoneList>
+          ) : (
+            <div className="st-scroll">
+              <table className="cm-table st-table">
+                <thead>
+                  <tr>
+                    <th>Preparo</th>
+                    <th className="cm-num">Custo pela ficha</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {data.preps.map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        <Link to={`/estoque/insumos/${p.id}`}>{p.name}</Link>
+                      </td>
+                      <td className="cm-num">
+                        {fmtCost(p.cost)}/{p.unit}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Card>
       )}
       {data.menu.length > 0 && (
         <Card title="Itens do cardápio" bodyless>
-          <div className="st-scroll">
-            <table className="cm-table st-table">
-              <thead>
-                <tr>
-                  <th>Item</th>
-                  <th className="cm-num">Preço</th>
-                  <th className="cm-num">Custo da ficha</th>
-                  <th className="cm-num">Custo no preço</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.menu.map((m) => (
-                  <tr key={`${m.kind}:${m.id}`}>
-                    <td>
-                      {m.name}
-                      {m.kind === 'option' && <div className="cm-hint">Complemento</div>}
-                    </td>
-                    <td className="cm-num">{brl(m.price)}</td>
-                    <td className="cm-num">{fmtCost(m.cost)}</td>
-                    <td className="cm-num">{cmv(m.cost, m.price)}</td>
+          {phone ? (
+            <PhoneList rows={data.menu} label="Itens do cardápio">
+              {(m) => (
+                <ListRow
+                  key={`${m.kind}:${m.id}`}
+                  title={m.name}
+                  meta={m.kind === 'option' ? 'Complemento' : undefined}
+                  sub={`preço ${brl(m.price)} · custo no preço ${cmv(m.cost, m.price)}`}
+                  side={<PhoneSide value={fmtCost(m.cost)} />}
+                />
+              )}
+            </PhoneList>
+          ) : (
+            <div className="st-scroll">
+              <table className="cm-table st-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th className="cm-num">Preço</th>
+                    <th className="cm-num">Custo da ficha</th>
+                    <th className="cm-num">Custo no preço</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {data.menu.map((m) => (
+                    <tr key={`${m.kind}:${m.id}`}>
+                      <td>
+                        {m.name}
+                        {m.kind === 'option' && <div className="cm-hint">Complemento</div>}
+                      </td>
+                      <td className="cm-num">{brl(m.price)}</td>
+                      <td className="cm-num">{fmtCost(m.cost)}</td>
+                      <td className="cm-num">{cmv(m.cost, m.price)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Card>
       )}
     </>

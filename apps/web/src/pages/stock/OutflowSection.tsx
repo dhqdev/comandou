@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   TextField,
   useToast,
@@ -19,6 +20,9 @@ import {
   ListTable,
   rowClick,
   ListToolbar,
+  PhoneList,
+  PhoneSide,
+  usePhone,
   useListView,
   type ListField,
   type ListSort,
@@ -106,6 +110,7 @@ export function OutflowSection() {
     sorts: SORTS,
   });
   const shown = lv.visible ?? [];
+  const phone = usePhone();
   const total = shown.reduce((s, m) => s - Math.round(Number(m.value ?? 0) * 100), 0);
 
   return (
@@ -146,6 +151,35 @@ export function OutflowSection() {
             title="Nada por aqui"
             description="Nenhuma saída com esses filtros."
           />
+        ) : phone ? (
+          <PhoneList rows={shown} label="Saídas do estoque">
+            {(m) => (
+              <ListRow
+                key={m.id}
+                title={m.itemName}
+                sub={[
+                  originLabel(m) === '—' ? null : originLabel(m),
+                  m.createdByName,
+                  dateTime(m.createdAt),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                chip={<Badge tone={KIND_TONE[m.kind]}>{kindLabel(m)}</Badge>}
+                side={
+                  <PhoneSide
+                    value={
+                      m.kind === 'sale_reversal'
+                        ? `+${fmtQty(m.quantity)} ${m.unit}`
+                        : `−${fmtQty(m.quantity.replace('-', ''))} ${m.unit}`
+                    }
+                    tone={m.kind === 'sale_reversal' ? 'success' : 'danger'}
+                    note={m.value ? brl(m.value.replace('-', '')) : undefined}
+                  />
+                }
+                onOpen={() => navigate(`/estoque/insumos/${m.stockItemId}`)}
+              />
+            )}
+          </PhoneList>
         ) : (
           <ListTable>
             <table className="cm-table cm-table--click lv-table st-table">

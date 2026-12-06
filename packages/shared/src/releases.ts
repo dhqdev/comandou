@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.344.0',
+    date: '2026-12-06',
+    title: 'Listas do celular em linhas enxutas',
+    summary:
+      'No celular, as listas do Estoque, do Financeiro, do Fiscal, do Cardápio e das Entregas deixaram os cartões com "rótulo: valor" e viraram linhas no jeito de Pedidos: o nome em cima, os detalhes numa linha só embaixo, a situação numa etiqueta e o valor à direita. Tablet e computador continuam com a tabela.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Estoque no celular em linhas: Fichas técnicas (insumos, quanto dá para vender, custo e CMV), Saída e perdas, Produção, Lotes e validade (com o botão de usado), Unidades de compra, Inventários anteriores, Custo e preço e o histórico de cada insumo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Financeiro › Contas, Aplicativos, Fiscal (recebidas, padrões e inutilizações), Cardápio (itens com foto e o interruptor de à venda, complementos, famílias e cardápios), entregas encerradas, pagamentos dos entregadores e os clientes da fidelidade também em linhas no celular.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'As abas das listas no celular ficam numa linha só, que corre de lado, em vez de quebrar em três linhas.',
+      },
+    ],
+  },
+  {
     version: '0.343.0',
     date: '2026-12-06',
     title: 'Pedidos no celular em lista, com os filtros',

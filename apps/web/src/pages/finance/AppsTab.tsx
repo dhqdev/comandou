@@ -1,7 +1,17 @@
 import { channelInfo, fromCents, toCents, type FinanceMonth, withArticle } from '@comandou/shared';
 import { RefreshCw, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, EmptyState, useToast, Skeleton } from '../../design-system';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ListRow,
+  useToast,
+  Skeleton,
+} from '../../design-system';
+import { PhoneList, PhoneSide, usePhone } from '../../features/list-view';
 import { useCan } from '../../app/auth';
 import { fmtDate } from '../../features/ui/forms';
 import { api } from '../../lib/api';
@@ -77,6 +87,7 @@ function payoutBadge(p: Payout, label: string) {
  */
 export function AppsTab({ period }: { period: FinanceMonth | null }) {
   const canWrite = useCan('finance:write');
+  const phone = usePhone();
   const toast = useToast();
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -212,6 +223,31 @@ export function AppsTab({ period }: { period: FinanceMonth | null }) {
         ))}
         {d.payouts.length === 0 ? (
           <p className="cm-hint">Nenhum repasse com data neste mês.</p>
+        ) : phone ? (
+          <PhoneList rows={d.payouts} label="Repasses dos aplicativos">
+            {(p) => {
+              const label = channelInfo(p.channel).label;
+              return (
+                <ListRow
+                  key={p.id}
+                  title={label}
+                  meta={p.storeName ?? undefined}
+                  sub={[
+                    `cai em ${fmtDate(p.expectedDate)}`,
+                    p.periodStart && p.periodEnd
+                      ? p.periodStart === p.periodEnd
+                        ? `vendas de ${ddmm(p.periodStart)}`
+                        : `vendas de ${ddmm(p.periodStart)} a ${ddmm(p.periodEnd)}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  chip={payoutBadge(p, label)}
+                  side={<PhoneSide value={brl(p.amount)} />}
+                />
+              );
+            }}
+          </PhoneList>
         ) : (
           <div className="fin-apps__scroll">
             <table className="cm-table fin-apps">

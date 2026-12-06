@@ -7,10 +7,12 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   TextField,
   useToast,
 } from '../../design-system';
+import { PhoneList, PhoneSide, usePhone } from '../../features/list-view';
 import { dateTime } from '../../features/ui/format';
 import { fmtQty, parseQtyInput, SelectField } from '../../features/ui/forms';
 import {
@@ -39,6 +41,7 @@ export function InventoryTab({
   onChanged(): void;
 }) {
   const toast = useToast();
+  const phone = usePhone();
   const [counted, setCounted] = useState<Record<string, string>>({});
   const [category, setCategory] = useState('');
   const [onlyDiff, setOnlyDiff] = useState(false);
@@ -259,6 +262,29 @@ export function InventoryTab({
       <Card title="Inventários anteriores" bodyless>
         {history === null ? null : history.length === 0 ? (
           <EmptyState icon={<History size={20} />} title="Nenhum inventário ainda" />
+        ) : phone ? (
+          <PhoneList rows={history} label="Inventários anteriores">
+            {(c) => (
+              <ListRow
+                key={c.id}
+                title={c.note || 'Inventário'}
+                sub={[
+                  dateTime(c.createdAt),
+                  c.createdByName,
+                  `${c.itemsCounted} contados`,
+                  `${c.itemsChanged} ajustados`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                side={
+                  <PhoneSide
+                    value={brl(c.valueDelta)}
+                    tone={c.valueDelta.startsWith('-') ? 'danger' : undefined}
+                  />
+                }
+              />
+            )}
+          </PhoneList>
         ) : (
           <div className="st-scroll">
             <table className="cm-table">

@@ -7,6 +7,7 @@ import {
   skipTour,
   expectNoHorizontalScroll,
   expectHome,
+  listRow,
 } from './nav';
 
 const EMAIL = process.env.E2E_EMAIL ?? 'dono@demo.local';
@@ -48,7 +49,7 @@ test('login, PDV e cadastro de produto no cardápio', async ({ page }, info) => 
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByText('Item criado')).toBeVisible();
   await page.getByRole('main').getByRole('link', { name: 'Itens' }).click();
-  const row = page.getByRole('row', { name: new RegExp(name) });
+  const row = listRow(page, name);
   await expect(row).toBeVisible();
   await expect(row).toContainText('29,90');
   await page.screenshot({

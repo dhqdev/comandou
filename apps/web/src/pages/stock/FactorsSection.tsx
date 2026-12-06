@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   TextField,
   useToast,
@@ -16,6 +17,8 @@ import {
   fold,
   ListTable,
   ListToolbar,
+  PhoneList,
+  usePhone,
   useListView,
   type ListField,
   type ListSort,
@@ -84,6 +87,7 @@ export function FactorsSection() {
     sorts: SORTS,
   });
   const shown = lv.visible ?? [];
+  const phone = usePhone();
 
   async function remove(f: StockFactor) {
     if (!window.confirm(`Excluir a unidade de compra ${f.code}?`)) return;
@@ -137,6 +141,30 @@ export function FactorsSection() {
             title="Nada por aqui"
             description="Nenhuma unidade de compra com esses filtros."
           />
+        ) : phone ? (
+          <PhoneList rows={shown} label="Unidades de compra">
+            {(f) => (
+              <ListRow
+                key={f.id}
+                title={f.code}
+                meta={f.name}
+                sub={`1 ${f.code} = ${fmtFactorQty(f.factor)} ${f.unit} · ${
+                  f.itemName ?? `todo insumo em ${f.unit}`
+                }`}
+                action={
+                  canWrite ? (
+                    <Button
+                      variant="ghost"
+                      icon={<Trash2 size={16} />}
+                      aria-label={`Excluir ${f.code}`}
+                      onClick={() => remove(f)}
+                    />
+                  ) : undefined
+                }
+                onOpen={canWrite ? () => setEditing(f) : undefined}
+              />
+            )}
+          </PhoneList>
         ) : (
           <ListTable>
             <table className="cm-table lv-table st-table">

@@ -195,7 +195,12 @@ test('retaguarda: equipe, estoque, entrega com rastreio, financeiro e impressão
   await dialog.getByLabel('Descrição').fill(`Fornecedor ${tag}`);
   await dialog.getByLabel('Valor (R$)').fill('123,45');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
-  const bill = page.getByRole('row', { name: new RegExp(`Fornecedor ${tag}`) });
+  // Celular (0.344): uma conta por linha compacta, sem a tabela.
+  const billRow = () =>
+    phone
+      ? page.locator('.cm-row', { hasText: `Fornecedor ${tag}` })
+      : page.getByRole('row', { name: new RegExp(`Fornecedor ${tag}`) });
+  const bill = billRow();
   await expect(bill).toContainText('R$ 123,45');
   await bill.getByRole('button', { name: 'Pagar' }).click();
   await page
@@ -204,9 +209,7 @@ test('retaguarda: equipe, estoque, entrega com rastreio, financeiro e impressão
     .click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.getByRole('tab', { name: /^Pagos/ }).click();
-  await expect(page.getByRole('row', { name: new RegExp(`Fornecedor ${tag}`) })).toContainText(
-    'Pago',
-  );
+  await expect(billRow()).toContainText('Pago');
   // Mês financeiro: o gerente escolhe o dia em que o mês começa.
   await page.getByRole('button', { name: 'Dia de início do mês' }).click();
   dialog = page.getByRole('dialog');

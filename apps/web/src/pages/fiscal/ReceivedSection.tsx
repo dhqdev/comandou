@@ -6,12 +6,14 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   TextField,
   useToast,
   HelpScope,
   Skeleton,
 } from '../../design-system';
+import { PhoneList, PhoneSide, usePhone } from '../../features/list-view';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import type { FiscalReceived } from '../../lib/types';
@@ -36,6 +38,7 @@ const ACTIONS: [Manifest, string, string][] = [
   ],
 ];
 
+const phone = usePhone();
 /** NF-e de fornecedores emitidas contra o CNPJ do restaurante, com a manifestação do destinatário. */
 export function ReceivedSection() {
   const toast = useToast();
@@ -115,54 +118,81 @@ export function ReceivedSection() {
                 prazo para confirmar é de 180 dias.
               </p>
             )}
-            <div className="fi-table-wrap">
-              <table className="cm-table fi-table">
-                <thead>
-                  <tr>
-                    <th>Fornecedor</th>
-                    <th>Emitida</th>
-                    <th>Situação</th>
-                    <th className="cm-num">Valor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr
-                      key={r.id}
-                      className="fi-row"
-                      tabIndex={0}
-                      onClick={() => setOpen(r)}
-                      onKeyDown={(e) => e.key === 'Enter' && setOpen(r)}
-                    >
-                      <td>
-                        <strong>{r.issuerName ?? 'Fornecedor'}</strong>
-                        <div className="cm-hint">{fmtDoc(r.issuerDocument)}</div>
-                      </td>
-                      <td>{fmtDateTime(r.issuedAt)}</td>
-                      <td>
-                        <div className="fi-badges">
-                          {r.situation !== 'autorizada' && (
-                            <Badge tone="danger">
-                              {r.situation === 'cancelada' ? 'Cancelada' : 'Denegada'}
-                            </Badge>
-                          )}
-                          {r.manifestation ? (
-                            <Badge tone={MANIFEST[r.manifestation][1]}>
-                              {MANIFEST[r.manifestation][0]}
-                            </Badge>
-                          ) : (
-                            r.situation === 'autorizada' && (
-                              <Badge tone="warning">Sem manifestação</Badge>
-                            )
-                          )}
-                        </div>
-                      </td>
-                      <td className="cm-num">{r.total ? brl(r.total) : '—'}</td>
+            {phone ? (
+              <PhoneList rows={rows} label="Notas recebidas">
+                {(r) => (
+                  <ListRow
+                    key={r.id}
+                    title={r.issuerName ?? 'Fornecedor'}
+                    sub={[fmtDoc(r.issuerDocument), fmtDateTime(r.issuedAt)].join(' · ')}
+                    chip={
+                      r.situation !== 'autorizada' ? (
+                        <Badge tone="danger">
+                          {r.situation === 'cancelada' ? 'Cancelada' : 'Denegada'}
+                        </Badge>
+                      ) : r.manifestation ? (
+                        <Badge tone={MANIFEST[r.manifestation][1]}>
+                          {MANIFEST[r.manifestation][0]}
+                        </Badge>
+                      ) : (
+                        <Badge tone="warning">Sem manifestação</Badge>
+                      )
+                    }
+                    side={<PhoneSide value={r.total ? brl(r.total) : '—'} />}
+                    onOpen={() => setOpen(r)}
+                  />
+                )}
+              </PhoneList>
+            ) : (
+              <div className="fi-table-wrap">
+                <table className="cm-table fi-table">
+                  <thead>
+                    <tr>
+                      <th>Fornecedor</th>
+                      <th>Emitida</th>
+                      <th>Situação</th>
+                      <th className="cm-num">Valor</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr
+                        key={r.id}
+                        className="fi-row"
+                        tabIndex={0}
+                        onClick={() => setOpen(r)}
+                        onKeyDown={(e) => e.key === 'Enter' && setOpen(r)}
+                      >
+                        <td>
+                          <strong>{r.issuerName ?? 'Fornecedor'}</strong>
+                          <div className="cm-hint">{fmtDoc(r.issuerDocument)}</div>
+                        </td>
+                        <td>{fmtDateTime(r.issuedAt)}</td>
+                        <td>
+                          <div className="fi-badges">
+                            {r.situation !== 'autorizada' && (
+                              <Badge tone="danger">
+                                {r.situation === 'cancelada' ? 'Cancelada' : 'Denegada'}
+                              </Badge>
+                            )}
+                            {r.manifestation ? (
+                              <Badge tone={MANIFEST[r.manifestation][1]}>
+                                {MANIFEST[r.manifestation][0]}
+                              </Badge>
+                            ) : (
+                              r.situation === 'autorizada' && (
+                                <Badge tone="warning">Sem manifestação</Badge>
+                              )
+                            )}
+                          </div>
+                        </td>
+                        <td className="cm-num">{r.total ? brl(r.total) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </>
         )}
       </Card>

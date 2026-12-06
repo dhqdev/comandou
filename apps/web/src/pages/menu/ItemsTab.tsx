@@ -24,6 +24,8 @@ import {
   ListTable,
   rowClick,
   ListToolbar,
+  PhoneList,
+  usePhone,
   useListView,
   type ListField,
   type ListSort,
@@ -226,8 +228,53 @@ export function ItemsTab() {
   const tablet = useMedia(TABLET_MQ);
   const wide = useMedia('(min-width: 861px)');
   const split = device !== 'desktop' && tablet && wide;
+  const phone = usePhone();
   const [sel, setSel] = useState<string | null>(null);
   const picked = split ? (visible?.find((p) => p.id === sel) ?? visible?.[0] ?? null) : null;
+
+  // Linha do item (tablet deitado ao lado do painel e celular, 0.344).
+  const itemRow = (p: Product) => {
+    const st = stock.get(p.id);
+    const opts = groupNames(p.id).join(', ');
+    const state = p.soldOut
+      ? 'esgotado'
+      : st?.out
+        ? `sem estoque: falta ${st.missing.join(', ')}`
+        : st && st.portions !== null
+          ? `${st.portions} pela ficha`
+          : null;
+    return (
+      <ListRow
+        key={p.id}
+        searchId={`produto-${p.id}`}
+        className="mn-row"
+        icon={<ItemThumb src={mediaUrl(p.imageId)} name={p.name} size={44} />}
+        title={p.name}
+        sub={
+          <span data-tone={p.soldOut || st?.out ? 'danger' : undefined}>
+            {[brl(p.price), !p.active ? 'pausado' : null, state, opts && `Opções: ${opts}`]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        }
+        selected={picked?.id === p.id}
+        onOpen={() => (split ? setSel(p.id) : navigate(`/cardapio/itens/${p.id}`))}
+        action={
+          canWrite ? (
+            <label className="switch" title={p.soldOut ? 'Esgotado' : 'À venda'}>
+              <input
+                type="checkbox"
+                aria-label={`${p.name} à venda`}
+                checked={!p.soldOut}
+                onChange={() => patch(p, { soldOut: !p.soldOut })}
+              />
+              <span className="switch__track" aria-hidden />
+            </label>
+          ) : undefined
+        }
+      />
+    );
+  };
 
   async function patch(p: Product, json: Partial<Product>, msg?: string) {
     try {
@@ -374,52 +421,14 @@ export function ItemsTab() {
                   : 'Tente outra busca ou tire algum filtro.'
               }
             />
+          ) : phone ? (
+            <PhoneList rows={visible} label="Itens do cardápio">
+              {itemRow}
+            </PhoneList>
           ) : split ? (
             <div className="cm-psplit mn-split">
               <div className="cm-psplit__list">
-                <div className="cm-list">
-                  {visible.map((p) => {
-                    const st = stock.get(p.id);
-                    const state = p.soldOut
-                      ? 'esgotado'
-                      : st?.out
-                        ? `sem estoque: falta ${st.missing.join(', ')}`
-                        : st && st.portions !== null
-                          ? `${st.portions} pela ficha`
-                          : null;
-                    return (
-                      <ListRow
-                        key={p.id}
-                        searchId={`produto-${p.id}`}
-                        className="mn-row"
-                        icon={<ItemThumb src={mediaUrl(p.imageId)} name={p.name} size={44} />}
-                        title={p.name}
-                        sub={
-                          <span data-tone={p.soldOut || st?.out ? 'danger' : undefined}>
-                            {[brl(p.price), !p.active ? 'pausado' : null, state]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </span>
-                        }
-                        selected={picked?.id === p.id}
-                        onOpen={() => setSel(p.id)}
-                        action={
-                          canWrite ? (
-                            <label className="switch" title={p.soldOut ? 'Esgotado' : 'À venda'}>
-                              <input
-                                type="checkbox"
-                                aria-label={`${p.name} à venda`}
-                                checked={!p.soldOut}
-                                onChange={() => patch(p, { soldOut: !p.soldOut })}
-                              />
-                              <span className="switch__track" aria-hidden />
-                            </label>
-                          ) : undefined
-                        }
-                      />
-                    );
-                  })}
-                </div>
+                <div className="cm-list">{visible.map(itemRow)}</div>
               </div>
               <div className="cm-psplit__panel">
                 {picked && (

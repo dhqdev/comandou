@@ -3,6 +3,15 @@ import { expect, Page, Request } from '@playwright/test';
 /** Mesma regra do AppFrame (devices.ts): até 640px de largura vale a navegação do celular. */
 export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1200) <= 640;
 
+/**
+ * Linha de uma lista pelo texto: a linha da tabela (computador e tablet) ou, no celular, a linha
+ * compacta (`.cm-row`) que troca a tabela desde a 0.344.
+ */
+export const listRow = (page: Page, text: string) =>
+  isPhone(page)
+    ? page.locator('.cm-row', { hasText: text })
+    : page.getByRole('row', { name: new RegExp(text) });
+
 /** Última aba do celular: "Menu" no app da equipe (redesenho de 30/11), "Mais" no Super Admin. */
 /** Abas do Super Admin com nome curto no celular (nome da tela → endereço). */
 const SHORT_TAB: Record<string, string> = {

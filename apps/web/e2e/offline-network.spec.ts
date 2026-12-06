@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enterPanel, nav } from './nav';
+import { enterPanel, listRow, nav } from './nav';
 
 const EMAIL = process.env.E2E_EMAIL ?? 'dono@demo.local';
 const PASSWORD = process.env.E2E_PASSWORD ?? '';
@@ -82,7 +82,7 @@ test('sem rede nenhuma: abre, salva, fecha a aba e sincroniza sem duplicar', asy
   // Voltar, recarregar e trocar de tela não reenviam nada.
   await again.reload();
   await expect(again.getByRole('heading', { name: 'Cardápio' })).toBeVisible();
-  await expect(again.getByRole('row', { name: new RegExp(name) })).toHaveCount(1);
+  await expect(listRow(again, name)).toHaveCount(1);
   expect(await onServer(again, name)).toBe(1);
 });
 

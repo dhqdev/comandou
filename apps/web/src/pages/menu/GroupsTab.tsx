@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   Skeleton,
   TextField,
@@ -16,7 +17,7 @@ import {
 } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { ImagePicker } from '../../features/media/ImagePicker';
-import { rowClick } from '../../features/list-view';
+import { PhoneList, PhoneSide, rowClick, usePhone } from '../../features/list-view';
 import { SelectField } from '../../features/ui/forms';
 import { api, type Product } from '../../lib/api';
 import { brl, parseBrlInput } from '../../lib/money';
@@ -34,6 +35,7 @@ import { GROUP_HELP } from '../../features/help/menu-help';
 /** Lista dos grupos de complementos; o editor abre por cima. */
 export function GroupsTab() {
   const canWrite = useCan('catalog:write');
+  const phone = usePhone();
   const [groups, setGroups] = useState<OptionGroup[] | null>(null);
   const [editing, setEditing] = useState<OptionGroup | 'new' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +76,25 @@ export function GroupsTab() {
           title="Nenhum grupo ainda"
           description="Ex.: Tamanho (P/M/G), Adicionais (bacon, ovo), Sabores da pizza ou Retirar ingrediente."
         />
+      ) : phone ? (
+        <PhoneList rows={groups} label="Grupos de opções">
+          {(g) => (
+            <ListRow
+              key={g.id}
+              searchId={`grupo-${g.id}`}
+              title={g.name}
+              meta={!g.active ? 'Pausado' : undefined}
+              sub={`${groupRule(g)} · ${g.options
+                .slice(0, 6)
+                .map((o) => o.name)
+                .join(', ')}${g.options.length > 6 ? '…' : ''}`}
+              side={
+                <PhoneSide value={g.productCount} note={g.productCount === 1 ? 'item' : 'itens'} />
+              }
+              onOpen={() => setEditing(g)}
+            />
+          )}
+        </PhoneList>
       ) : (
         <div className="mn-table-wrap">
           <table className="cm-table cm-table--click">

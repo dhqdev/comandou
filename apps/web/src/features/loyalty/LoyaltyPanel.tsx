@@ -7,12 +7,14 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   Segmented,
   TextField,
   useToast,
   Skeleton,
 } from '../../design-system';
+import { PhoneList, PhoneSide, usePhone } from '../list-view';
 import { api, Product } from '../../lib/api';
 import { brl, parseBrlInput } from '../../lib/money';
 import { CustomerPinModal } from '../customers/CustomerPin';
@@ -112,6 +114,7 @@ export function LoyaltyPanel({
   onSaved(): void;
 }) {
   const toast = useToast();
+  const phone = usePhone();
   const [s, setS] = useState<LoyaltySettings | null>(null);
   const [rewards, setRewards] = useState<LoyaltyReward[]>([]);
   const [rule, setRule] = useState({ pointsPerReal: '1', stampMinOrder: '', expiryDays: '' });
@@ -465,6 +468,17 @@ export function LoyaltyPanel({
                 <Stamp size={14} style={{ verticalAlign: -2 }} /> Assim que os primeiros pedidos de
                 clientes com conta forem concluídos, eles aparecem aqui.
               </p>
+            ) : phone ? (
+              <PhoneList rows={report.top} label="Clientes com mais pontos">
+                {(c) => (
+                  <ListRow
+                    key={c.id}
+                    title={c.name}
+                    sub={`ganhou ${int(c.earned)} · trocou ${int(c.redeemed)} · ${new Date(c.lastAt).toLocaleDateString('pt-BR')}`}
+                    side={<PhoneSide value={int(c.balance)} note="pontos" />}
+                  />
+                )}
+              </PhoneList>
             ) : (
               <div className="lp-table">
                 <table className="cm-table">

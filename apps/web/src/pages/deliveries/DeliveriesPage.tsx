@@ -22,6 +22,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ListRow,
   Modal,
   TextField,
   useToast,
@@ -57,6 +58,7 @@ import {
   phoneLabel,
   whatsappNumber,
 } from '../../features/delivery/courier-status';
+import { PhoneList, PhoneSide, usePhone } from '../../features/list-view';
 import { SelectField } from '../../features/ui/forms';
 import { SlideTabs } from '../../features/ui/SlideTabs';
 import { useLinkParam } from '../../lib/deep-link';
@@ -80,6 +82,7 @@ const trackingUrl = (path: string) => `${window.location.origin}${path}`;
 type Aba = 'despacho' | 'entregadores' | 'area' | 'hoje' | 'acerto';
 
 export function DeliveriesPage() {
+  const phoneList = usePhone();
   const canManage = useCan('delivery:manage');
   const canSetup = useCan('settings:manage');
   const canPay = useCan('finance:read');
@@ -347,6 +350,37 @@ export function DeliveriesPage() {
         <Card title="Encerradas hoje" bodyless>
           {today.length === 0 ? (
             <EmptyState icon={<Truck size={20} />} title="Nenhuma entrega encerrada hoje" />
+          ) : phoneList ? (
+            <PhoneList rows={today} label="Entregas encerradas hoje">
+              {(d) => (
+                <ListRow
+                  key={d.id}
+                  title={`#${d.orderNumber}${d.customerName ? ` · ${d.customerName}` : ''}`}
+                  sub={[
+                    d.courierName,
+                    `saiu ${time(d.dispatchedAt)}`,
+                    d.status !== 'delivered' && d.failureReason,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  chip={
+                    d.status === 'delivered' ? (
+                      <Badge tone="success">Entregue {d.finishedAt && time(d.finishedAt)}</Badge>
+                    ) : (
+                      <Badge tone="danger">Não entregue</Badge>
+                    )
+                  }
+                  side={
+                    d.finishedAt ? (
+                      <PhoneSide
+                        value={`${Math.max(1, Math.round((new Date(d.finishedAt).getTime() - new Date(d.dispatchedAt).getTime()) / 60_000))} min`}
+                      />
+                    ) : undefined
+                  }
+                  onOpen={() => setRoute(d)}
+                />
+              )}
+            </PhoneList>
           ) : (
             <div style={{ overflowX: 'auto' }}>
               <table className="cm-table">

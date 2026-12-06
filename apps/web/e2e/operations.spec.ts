@@ -5,6 +5,7 @@ import {
   enterPanel,
   expectNoHorizontalScroll,
   isPhone,
+  listRow,
   openBag,
   openNewSale,
   sendSale,
@@ -103,9 +104,7 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
 
   await page.goto('/cardapio');
   await page.getByLabel('Buscar item').fill(product);
-  await expect(page.getByRole('row', { name: new RegExp(product) })).toContainText(
-    `Opções: Tamanho ${tag}`,
-  );
+  await expect(listRow(page, product)).toContainText(`Opções: Tamanho ${tag}`);
   await shot(page, info.project.name, 'cardapio-opcoes');
 
   // Caixa: abrir com fundo de troco
