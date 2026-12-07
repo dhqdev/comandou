@@ -269,10 +269,11 @@ function MyProfile({ me }: { me: CustomerAccount }) {
 
       {live && <LiveOrderCard o={live} />}
 
-      {/* Falta CPF ou endereço: um toque abre o cadastro em etapas (0.313). */}
+      {/* Falta e-mail, aniversário ou endereço: um toque abre o cadastro em etapas (0.353). */}
       {(() => {
         const missing = [
-          !me.cpf && 'CPF',
+          !me.email && 'e-mail',
+          !me.birthDay && 'aniversário',
           rules.delivery && !account?.addresses.length && 'endereço',
         ].filter(Boolean);
         return missing.length ? (
@@ -286,7 +287,12 @@ function MyProfile({ me }: { me: CustomerAccount }) {
             </span>
             <span className="me-complete__text">
               <strong>Complete seu cadastro</strong>
-              <small>Falta {missing.join(' e ')}</small>
+              <small>
+                Falta{' '}
+                {missing.length > 1
+                  ? `${missing.slice(0, -1).join(', ')} e ${missing.at(-1)}`
+                  : missing[0]}
+              </small>
             </span>
             <ChevronRight aria-hidden />
           </Link>

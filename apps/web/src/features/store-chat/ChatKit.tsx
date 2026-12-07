@@ -247,7 +247,7 @@ function Media({
  * Documento na conversa (0.351): ícone pelo tipo, nome, tipo e tamanho. Tocar abre o PDF no
  * leitor do navegador; os outros baixam com o nome.
  */
-function DocCard({
+export function DocCard({
   url,
   name,
   size,
@@ -1136,8 +1136,13 @@ export interface ChatPaneProps extends Omit<ThreadProps, 'onRetry'> {
   allowVideo?: boolean;
   /** Formato da foto reduzida (o WhatsApp abre JPEG em qualquer celular). */
   imageType?: 'image/webp' | 'image/jpeg';
-  /** Qualquer arquivo como documento (caixa do WhatsApp, 0.351). */
+  /** Qualquer arquivo como documento (caixa do WhatsApp, 0.351; outros chats, 0.353). */
   allowFiles?: boolean;
+  /**
+   * Caminho da API para subir o documento, quando não é o mesmo da foto/vídeo (chats do sistema,
+   * 0.353: `/store/chat/documents`, `/help/chat/documents`...). Sem ele, vai pelo `uploadPath`.
+   */
+  documentPath?: string;
   /** Teto do vídeo (WhatsApp da loja: 16 MB). */
   maxVideoBytes?: number;
   /** Pedido que vai junto da próxima mensagem. */
@@ -1186,6 +1191,7 @@ export function ChatPane(props: ChatPaneProps) {
     allowVideo = true,
     imageType,
     allowFiles = false,
+    documentPath,
     maxVideoBytes,
     orderNumber,
     onClearOrder,
@@ -1325,9 +1331,8 @@ export function ChatPane(props: ChatPaneProps) {
     try {
       let fileId = inputData.fileId ?? null;
       if (prepared && !fileId) {
-        const up = await uploadFile(uploadPath, prepared, (f) =>
-          setProgress((p) => ({ ...p, [id]: f })),
-        );
+        const path = prepared.kind === 'document' && documentPath ? documentPath : uploadPath;
+        const up = await uploadFile(path, prepared, (f) => setProgress((p) => ({ ...p, [id]: f })));
         fileId = up.id;
         // Se o envio da mensagem falhar, tenta de novo sem subir o arquivo outra vez.
         setPending((p) =>

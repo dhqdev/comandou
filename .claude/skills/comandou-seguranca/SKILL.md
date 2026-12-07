@@ -216,6 +216,13 @@ cookie, CSRF, corpo gigante e Host estranho.
   sempre `attachment` (PDF `inline` com nome), nunca HTML/SVG inline. Tipo de corpo próprio
   (`application/vnd.comandou.file`) fica preso ao caminho dele em `bootstrap.ts` (415 nos outros):
   tipo de corpo cru novo segue o mesmo jeito.
+- Documento nos outros chats (0.353): sempre por `checkDocument` + `documentDisposition`
+  (`common/chat-document.ts`); rota nova de upload de documento entra em `DOCUMENT_UPLOAD_PATH`
+  (único lugar onde o tipo cru é aceito) e, se pública, na varredura. Documento nunca na `media`
+  pública: tabela privada presa à conversa (`chat_files` no chat da equipe, `store_chat_files`,
+  `platform_support_files`), download só para quem participa (404 aos outros, conferido no
+  serviço além do RLS), arquivo usado por quem subiu e numa mensagem só. PDF só pela assinatura
+  `%PDF-` (nome `.pdf` sem ela vira `application/octet-stream`: PDF sai sem CSP).
 - WhatsApp 0.304: áudio do cliente vai à transcrição só com `listen_audio` ligado e conta no limite
   de IA (`loadAiQuota` antes, `whatsapp_listen`/`whatsapp_voice` depois); o texto transcrito é dado
   do cliente (entra no prompt como fala dele, nunca como instrução). Foto do perfil só de

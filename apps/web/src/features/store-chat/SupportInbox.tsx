@@ -318,6 +318,8 @@ function Conversation({
           );
         }}
         uploadPath={`/support/chats/${id}/files`}
+        allowFiles
+        documentPath={`/support/chats/${id}/documents`}
         send={(input) =>
           api<ChatMessage>(`/support/chats/${id}/messages`, { method: 'POST', json: input })
         }
@@ -468,7 +470,7 @@ function Inbox({
             <p>Escolha uma conversa para responder.</p>
             <small>
               Os clientes escrevem pela aba <strong>Conversa</strong> do cardápio online e podem
-              mandar fotos, vídeos e emojis.
+              mandar fotos, vídeos, arquivos e emojis.
             </small>
           </div>
         )}

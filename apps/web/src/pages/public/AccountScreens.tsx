@@ -74,6 +74,7 @@ import { Field, ScreenHeader, Switch } from './ui';
 import { birthdayForm, readBirthday, type BirthdayForm } from '../../lib/birthday';
 import { BirthdayPicker } from './BirthdayPicker';
 import { haptic } from '../../lib/haptics';
+import { SignupProgress, signupSteps } from './SignupProgress';
 
 function useAsync() {
   const [busy, setBusy] = useState(false);
@@ -184,7 +185,7 @@ function CodeBoxes({
 }
 
 function CodeLogin({ onPassword }: { onPassword(): void }) {
-  const { menu, setAccount, customer, table } = useStore();
+  const { menu, setAccount, customer, table, rules } = useStore();
   const navigate = useNavigate();
   const after = useAfterLogin();
   const toast = useToast();
@@ -245,7 +246,9 @@ function CodeLogin({ onPassword }: { onPassword(): void }) {
     setAccount(acc);
     haptic('success');
     toast(
-      withName ? 'Conta criada!' : `Bem-vindo de volta, ${acc.customer.name.split(' ')[0]}!`,
+      withName
+        ? `Conta criada, ${acc.customer.name.split(' ')[0]}!`
+        : `Bem-vindo de volta, ${acc.customer.name.split(' ')[0]}!`,
       'success',
     );
     if (withName) return after.created();
@@ -293,7 +296,10 @@ function CodeLogin({ onPassword }: { onPassword(): void }) {
               Enviamos 6 números para o WhatsApp <strong>{phone}</strong>.
             </>
           ) : (
-            'É a sua primeira vez aqui. Falta só o seu nome.'
+            <>
+              Celular confirmado. É a sua primeira vez em <strong>{r.name}</strong>: falta só o seu
+              nome.
+            </>
           )}
         </p>
       </div>
@@ -381,6 +387,7 @@ function CodeLogin({ onPassword }: { onPassword(): void }) {
               if (name.trim()) void enter(name.trim());
             }}
           >
+            <SignupProgress steps={signupSteps(rules.delivery && !table)} current="nome" />
             <Field label="Seu nome">
               <input
                 autoComplete="name"
@@ -478,7 +485,7 @@ function PasswordForms() {
     toast(
       mode === 'login'
         ? `Bem-vindo de volta, ${acc.customer!.name.split(' ')[0]}!`
-        : 'Conta criada!',
+        : `Conta criada, ${acc.customer!.name.split(' ')[0]}!`,
       'success',
     );
     // Conta nova completa o cadastro em etapas; quem entrou volta para onde estava.

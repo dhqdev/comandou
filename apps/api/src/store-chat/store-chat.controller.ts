@@ -18,6 +18,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { CurrentTenant, CurrentUser, Public, RequirePermission } from '../common/decorators';
+import { checkDocument, documentDisposition } from '../common/chat-document';
 import { ZodPipe } from '../common/zod.pipe';
 import { ENV, Env } from '../config/env';
 import { sniff } from '../store/store.controller';
@@ -58,6 +59,8 @@ const Dim = z.coerce.number().int().min(1).max(8192).optional();
 const ListQuery = z.enum(['open', 'closed', 'all']).default('open');
 const Search = z.string().trim().max(60).optional();
 const Status = z.object({ status: z.enum(['open', 'closed']) });
+/** Nome do documento (o servidor limpa com `safeFileName`). */
+export const DocName = z.string().max(200).optional();
 
 /** Confere tipo, tamanho e assinatura de uma foto ou vídeo enviado no corpo da requisição. */
 export function checkFile(body: unknown, type: string | undefined) {
@@ -85,13 +88,16 @@ export function checkFile(body: unknown, type: string | undefined) {
 export function sendFile(
   req: Request,
   res: Response,
-  f: { contentType: string; bytes: Buffer },
+  f: { contentType: string; bytes: Buffer; kind?: string; name?: string | null },
 ): void {
   const total = f.bytes.length;
   res.setHeader('Content-Type', f.contentType);
   res.setHeader('Cache-Control', 'private, max-age=86400, immutable');
   res.setHeader('Accept-Ranges', 'bytes');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  // Documento (0.353) nunca abre no endereço do sistema: baixa com o nome (o PDF abre no leitor).
+  if (f.kind === 'document' || !/^(image\/(webp|jpeg|png)|video\/)/.test(f.contentType))
+    res.setHeader('Content-Disposition', documentDisposition(f.contentType, f.name ?? null));
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
   if (range && (range[1] || range[2])) {
     let start = range[1] ? Number(range[1]) : total - Number(range[2]);
@@ -213,6 +219,21 @@ export class PublicStoreChatController {
     return this.chat.customerUpload(t.id, await this.who(t, req), { ...f, width, height });
   }
 
+  /** Documento qualquer (PDF, Word, Excel, ZIP...) até 16 MB, 0.353. */
+  @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @Post('documents')
+  async document(
+    @Body() body: unknown,
+    @Headers('content-type') type: string | undefined,
+    @Query('name', new ZodPipe(DocName)) name: string | undefined,
+    @CurrentTenant() t: ResolvedTenant,
+    @Req() req: Request,
+  ) {
+    const f = checkDocument(body, type, name);
+    return this.chat.customerUpload(t.id, await this.who(t, req), f);
+  }
+
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 300 } })
   @Get('files/:id')
@@ -317,6 +338,19 @@ export class SupportChatController {
   ) {
     const f = checkFile(body, type);
     return this.chat.staffUpload(t.id, u.id, id, { ...f, width, height });
+  }
+
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  @Post(':id/documents')
+  document(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+    @Headers('content-type') type: string | undefined,
+    @Query('name', new ZodPipe(DocName)) name: string | undefined,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.chat.staffUpload(t.id, u.id, id, checkDocument(body, type, name));
   }
 
   @Post(':id/read')

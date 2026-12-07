@@ -12,6 +12,7 @@ import { requestContext } from './common/request-context';
 import { Env } from './config/env';
 import { CHUNK_LIMIT } from './migration/protocol';
 import { INBOX_FILE_TYPE } from './messaging/wa-inbox-rules';
+import { DOCUMENT_UPLOAD_PATH } from './common/chat-document';
 
 /** Mensagem do WhatsApp com áudio ou foto, vinda do gateway (ver apps/whatsapp-gateway/forwarder). */
 export const WA_MEDIA_JSON = 'application/vnd.comandou.wa+json';
@@ -46,10 +47,11 @@ export async function createApp(
       res.status(415).json({ statusCode: 415, message: 'Tipo de conteúdo não aceito' });
       return;
     }
-    // Documento qualquer da caixa do WhatsApp (0.351): tipo próprio, só na rota de envio dela.
+    // Documento qualquer (caixa do WhatsApp, 0.351; outros chats, 0.353): tipo próprio, só nas
+    // rotas de envio de documento (`DOCUMENT_UPLOAD_PATH`).
     if (
       (req.headers['content-type'] ?? '').startsWith(INBOX_FILE_TYPE) &&
-      !req.path.endsWith('/messaging/inbox/uploads')
+      !DOCUMENT_UPLOAD_PATH.test(req.path)
     ) {
       res.status(415).json({ statusCode: 415, message: 'Tipo de conteúdo não aceito' });
       return;
@@ -71,7 +73,7 @@ export async function createApp(
     type: ['video/mp4', 'video/webm', 'video/quicktime'],
     limit: '20mb',
   });
-  // Qualquer documento da caixa de conversas do WhatsApp (até 16 MB; só nessa rota, acima).
+  // Qualquer documento dos chats (até 16 MB; só nas rotas de documento, acima).
   app.useBodyParser('raw', { type: INBOX_FILE_TYPE, limit: '16mb' });
   // Áudio gravado na caixa de conversas do WhatsApp (até 16 MB; a rota confere a assinatura).
   app.useBodyParser('raw', {

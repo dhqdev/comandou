@@ -300,6 +300,8 @@ function Conversation({
             );
           }}
           uploadPath={`/platform/support/${tenantId}/files`}
+          allowFiles
+          documentPath={`/platform/support/${tenantId}/documents`}
           tickets={tickets}
           initialTicket={initialTicket}
           onTicket={(x) => navigate(`/chamados?chamado=${x.id}`)}

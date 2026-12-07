@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.353.0',
+    date: '2026-12-07',
+    title: 'Cadastro do cliente em etapas e arquivos em todos os chats',
+    summary:
+      'O cliente se cadastra no cardápio em etapas curtas, com uma barra mostrando quanto falta, boas-vindas com o nome e os pontos, e volta para onde estava (sacola, reserva ou mesa). E dá para mandar qualquer arquivo (PDF, Word, Excel, ZIP...) no chat da equipe, na conversa com o cliente do cardápio e no Suporte.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Cadastro do cliente no cardápio: celular com o código do WhatsApp, nome, e-mail, aniversário e endereço (só com entrega), uma etapa por tela e a barra "Etapa 3 de 5" no topo. Só o celular e o nome são obrigatórios; o resto tem "Continuar sem..." e o "Depois" no topo.',
+      },
+      {
+        tag: 'novo',
+        text: 'Boas-vindas com o nome do cliente e, com a fidelidade ligada, a regra dos pontos e a primeira recompensa. No fim, um resumo do que foi salvo (com Alterar e Adicionar) e o botão leva de volta para a sacola, para a reserva ou para a mesa, de onde o cliente veio.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O e-mail entra no cadastro com o porquê: com ele o cliente também entra na conta e recupera a senha se trocar de celular. Etapas entram deslizando de lado, sem nada crescendo ou piscando na tela.',
+      },
+      {
+        tag: 'novo',
+        text: 'Qualquer arquivo nos chats: chat da equipe, conversa com o cliente do cardápio (os dois lados), Suporte do restaurante e Super Admin › Conversas. O arquivo vira um cartão com o nome, o tipo e o tamanho; PDF abre no leitor e os outros baixam com o nome. Até 16 MB.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Arquivos dos chats ficam em tabelas privadas presas à conversa (nunca na pasta pública das fotos): só quem participa baixa. O tipo sai do conteúdo, nunca do nome; um arquivo com nome .pdf que não é PDF não abre como PDF, HTML nunca abre como página, e todo arquivo baixa como anexo.',
+      },
+    ],
+  },
+  {
     version: '0.352.0',
     date: '2026-12-07',
     title: 'Erros claros, rodinha no cursor e entrar com e-mail no cardápio',

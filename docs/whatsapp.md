@@ -220,6 +220,15 @@ menu** (`ai_agent_settings.menu_mode`, padrão ligado; migração 0132).
   página. Documento sem legenda chega com o nome no texto (a IA e a lista leem), e a conversa não
   repete o nome embaixo do cartão.
 
+### Os mesmos arquivos nos outros chats (0.353)
+
+As regras acima valem também no chat da equipe, na conversa com o cliente do cardápio e no
+Suporte, por `common/chat-document.ts` (`checkDocument`, `documentDisposition`,
+`DOCUMENT_UPLOAD_PATH`). Na tela, o mesmo `ChatPane` com `allowFiles` e `documentPath` (a rota de
+documento de cada chat; foto e vídeo seguem pelo `uploadPath`), e o chat da equipe usa o `DocCard`
+no balão e o clipe no campo (`uploadChatDocument` de `features/chat/chat-api.ts`). Rota nova de
+documento entra em `DOCUMENT_UPLOAD_PATH` e, se for pública, na lista da varredura de segurança.
+
 ### Reações, onda do áudio, ficha do cliente e microfone (0.305)
 
 - **Reações**: o gateway repassa `reactionMessage` como `kind: 'reaction'` com o id da mensagem em

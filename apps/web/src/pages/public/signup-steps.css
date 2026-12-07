@@ -1,4 +1,5 @@
-/* Cadastro em etapas do cliente (0.313): abas Você, CPF, Onde mora e Pronto. */
+/* Cadastro em etapas do cliente (0.313, refeito na 0.353): barra de etapas, E-mail, Aniversário,
+   Endereço e Pronto. Nada entra crescendo: só a etapa desliza de lado (transform, sem opacidade). */
 .su {
   --su-accent: var(--cm-brand-600);
   display: grid;
@@ -33,108 +34,65 @@
   cursor: pointer;
 }
 
-/* Abas: bolinha com ícone, linha que enche conforme avança. */
-.su-tabs {
-  position: relative;
+/* Barra de etapas (SignupProgress): texto em cima, segmentos finos embaixo. */
+.su-progress {
+  --su-accent: var(--cm-brand-600);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 0 4px;
+  gap: 8px;
 }
-.su-tabs__bar {
-  position: absolute;
-  top: 22px;
-  left: 12.5%;
-  right: 12.5%;
-  height: 4px;
+.su-progress__text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.su-progress__text strong {
+  color: var(--cm-text);
+  font-weight: 600;
+}
+.su-progress__bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.su-progress__bar i {
+  position: relative;
+  height: 6px;
   border-radius: 99px;
   background: var(--cm-border);
   overflow: hidden;
 }
-.su-tabs__bar i {
+.su-progress__bar i::after {
+  content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: var(--su-accent);
   transform-origin: left;
-  transform: scaleX(var(--p, 0));
-  transition: transform 520ms var(--cm-spring, cubic-bezier(0.2, 0.9, 0.2, 1));
-}
-.su-tab {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--cm-text-subtle);
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.su-tab:disabled {
-  cursor: default;
-}
-.su-tab__dot {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--cm-surface);
-  border: 2px solid var(--cm-border);
-  transition:
-    background 240ms ease,
-    border-color 240ms ease,
-    color 240ms ease,
-    transform 320ms var(--cm-spring, ease);
-}
-.su-tab__label {
-  font-size: var(--cm-text-xs);
-  font-weight: 700;
-  white-space: nowrap;
-  transition: color 240ms ease;
-}
-.su-tab[data-done] {
-  color: var(--cm-text-muted);
-}
-.su-tab[data-done] .su-tab__dot {
-  background: var(--su-accent);
-  border-color: var(--su-accent);
-  color: #fff;
-}
-.su-tab[data-on] {
-  color: var(--cm-text);
-}
-.su-tab[data-on] .su-tab__dot {
-  border-color: var(--su-accent);
-  color: var(--su-accent);
-  background: color-mix(in oklab, var(--su-accent) 12%, var(--cm-surface));
-  transform: scale(1.1);
-  box-shadow: 0 0 0 6px color-mix(in oklab, var(--su-accent) 14%, transparent);
-}
-.su-tab:not(:disabled):not([data-on]):active .su-tab__dot {
-  transform: scale(0.92);
+  transform: scaleX(var(--f, 0));
+  transition: transform 260ms var(--cm-spring-snappy, ease);
 }
 
-/* Cada aba entra deslizando pelo lado para onde andou. */
+/* Cada etapa entra deslizando pelo lado para onde andou (só transform). */
 .su-stage {
   min-width: 0;
-  animation: su-in 420ms var(--cm-spring, cubic-bezier(0.2, 0.9, 0.2, 1)) both;
+  animation: su-in 220ms var(--cm-spring-smooth, cubic-bezier(0.2, 0.9, 0.2, 1)) both;
 }
 .su-stage[data-dir='-1'] {
   animation-name: su-in-back;
 }
 @keyframes su-in {
   from {
-    opacity: 0;
-    transform: translateX(28px);
+    transform: translateX(24px);
   }
 }
 @keyframes su-in-back {
   from {
-    opacity: 0;
-    transform: translateX(-28px);
+    transform: translateX(-24px);
   }
 }
 
@@ -173,7 +131,6 @@
   padding: 3px;
   border-radius: 50%;
   background: conic-gradient(from 200deg, var(--su-accent), #f59e0b, var(--su-accent));
-  animation: su-pop 520ms var(--cm-spring, ease) both;
 }
 .su-badge {
   --c: var(--su-accent);
@@ -184,7 +141,6 @@
   border-radius: 24px;
   background: color-mix(in oklab, var(--c) 14%, var(--cm-surface));
   color: var(--c);
-  animation: su-pop 520ms var(--cm-spring, ease) both;
 }
 .su-badge[data-c='green'] {
   --c: #16a34a;
@@ -192,11 +148,8 @@
 .su-badge[data-c='blue'] {
   --c: #2563eb;
 }
-@keyframes su-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.6) rotate(-8deg);
-  }
+.su-badge[data-c='pink'] {
+  --c: #db2777;
 }
 
 /* Campo com ícone (mesmo jeito do Meus dados). */
@@ -214,18 +167,10 @@
   transition:
     border-color 200ms ease,
     box-shadow 200ms ease;
-  animation: su-rise 420ms var(--cm-spring, ease) both;
-  animation-delay: calc(120ms + var(--i, 0) * 60ms);
 }
 .su-field:focus-within {
   border-color: var(--su-accent);
   box-shadow: 0 0 0 4px color-mix(in oklab, var(--su-accent) 14%, transparent);
-}
-@keyframes su-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
 }
 .su-field__icon {
   --c: var(--su-accent);
@@ -345,7 +290,6 @@
   border-radius: 50%;
   background: #16a34a;
   color: #fff;
-  animation: su-pop 360ms var(--cm-spring, ease) both;
 }
 @keyframes su-shake {
   25% {
@@ -417,6 +361,9 @@
 }
 
 /* Pronto: confete, o selo e o resumo com o que falta. */
+.su-done {
+  position: relative;
+}
 .su-done .su-intro {
   padding-top: 8px;
 }
@@ -424,21 +371,10 @@
   width: 84px;
   height: 84px;
   border-radius: 50%;
-  animation: su-cheer 700ms var(--cm-spring, ease) both;
-}
-@keyframes su-cheer {
-  0% {
-    opacity: 0;
-    transform: scale(0.3) rotate(-30deg);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.12) rotate(6deg);
-  }
 }
 .su-confetti {
   position: absolute;
-  top: 48px;
+  top: 70px;
   left: 50%;
   pointer-events: none;
 }
@@ -449,7 +385,7 @@
   height: 12px;
   border-radius: 2px;
   background: var(--su-accent);
-  opacity: 0;
+  transform: scale(0);
   animation: su-burst 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 180ms both;
 }
 .su-confetti i:nth-child(3n) {
@@ -461,14 +397,13 @@
 .su-confetti i:nth-child(4n) {
   background: #f59e0b;
 }
+/* Só transform (cardápio sem opacidade animada): o confete sai e encolhe até sumir. */
 @keyframes su-burst {
   0% {
-    opacity: 1;
-    transform: rotate(var(--a)) translateY(0) scale(0.4);
+    transform: rotate(var(--a)) translateY(0) scale(1);
   }
   100% {
-    opacity: 0;
-    transform: rotate(var(--a)) translateY(-86px) rotate(180deg) scale(1);
+    transform: rotate(var(--a)) translateY(-86px) rotate(180deg) scale(0);
   }
 }
 .su-summary {
@@ -487,8 +422,6 @@
   padding: 8px 12px;
   border-radius: 16px;
   background: var(--cm-surface-2, color-mix(in oklab, var(--cm-text) 4%, var(--cm-surface)));
-  animation: su-rise 420ms var(--cm-spring, ease) both;
-  animation-delay: calc(360ms + var(--i, 0) * 80ms);
 }
 .su-sum__icon {
   flex: none;
@@ -530,6 +463,81 @@
   font-size: var(--cm-text-xs);
   font-weight: 700;
   cursor: pointer;
+}
+
+/* Por que pôr o e-mail (0.353): uma linha com o ícone, sem caixa colorida. */
+.su-why {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  line-height: 1.45;
+}
+.su-why svg {
+  flex: none;
+  margin-top: 2px;
+  color: #2563eb;
+}
+.su-why strong {
+  color: var(--cm-text);
+}
+.su-field[data-bad] {
+  border-color: var(--cm-danger, #dc2626);
+}
+
+/* Boas-vindas do programa de fidelidade: saldo, regra e a barra até a próxima recompensa. */
+.su-loy {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--cm-border);
+  background: color-mix(in oklab, var(--su-accent) 5%, var(--cm-surface));
+}
+.su-loy__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--su-accent) 14%, var(--cm-surface));
+  color: var(--su-accent);
+}
+.su-loy__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.su-loy__text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+}
+.su-loy__text small strong {
+  color: var(--cm-text);
+}
+.su-loy__bar {
+  display: block;
+  height: 6px;
+  margin: 4px 0 2px;
+  border-radius: 99px;
+  background: var(--cm-border);
+  overflow: hidden;
+}
+.su-loy__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--su-accent);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+}
+.su-sum__fix--edit {
+  color: var(--cm-text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

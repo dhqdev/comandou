@@ -1,4 +1,5 @@
 import { api, ApiError } from '../../lib/api';
+import { MAX_DOCUMENT_BYTES, uploadFile } from '../store-chat/chat-media';
 
 /** Tipos e chamadas do chat da equipe e do assistente (ver apps/api/src/chat). */
 export type Kind = 'direct' | 'group' | 'channel';
@@ -51,6 +52,10 @@ export interface Message {
   authorName: string | null;
   body: string;
   imageId: string | null;
+  /** Documento (PDF, Word, planilha, ZIP...) da mensagem (0.353). */
+  file?: ChatDoc | null;
+  /** O documento saiu pelo limite de espaço: o balão mostra "Arquivo apagado". */
+  fileGone?: 'document' | null;
   reply: { id: string; body: string | null; authorName: string | null } | null;
   reactions: Record<string, string[]>;
   system: boolean;
@@ -66,6 +71,17 @@ export interface Message {
   failed?: boolean;
   /** Foto escolhida aparecendo na hora, enquanto sobe. */
   localUrl?: string;
+  /** Documento escolhido aparecendo na hora, enquanto sobe. */
+  localDoc?: { url: string; name: string; size: number };
+}
+
+export interface ChatDoc {
+  id: string;
+  kind: 'document';
+  url: string;
+  name: string | null;
+  mime: string | null;
+  size: number;
 }
 
 export interface PostComment {
@@ -171,7 +187,13 @@ export const chatApi = {
     ),
   send: (
     id: string,
-    b: { body: string; imageId?: string | null; replyTo?: string | null; mentions?: string[] },
+    b: {
+      body: string;
+      imageId?: string | null;
+      fileId?: string | null;
+      replyTo?: string | null;
+      mentions?: string[];
+    },
   ) => post<Message>(`/chat/conversations/${id}/messages`, b),
   edit: (id: string, body: string) =>
     api<Message>(`/chat/messages/${id}`, { method: 'PATCH', json: { body } }),
@@ -218,6 +240,36 @@ export async function uploadChatImage(file: File): Promise<string> {
     headers: { 'Content-Type': out.type },
   });
   return res.id;
+}
+
+/** Foto que vai reduzida pelo `uploadChatImage`; o resto segue como documento. */
+export const isChatPhoto = (f: File) => /^image\/(jpeg|png|webp|gif)$/.test(f.type);
+
+/**
+ * Sobe um documento qualquer para a conversa (0.353): vai cru, com o tipo próprio e o nome, e a
+ * API descobre o tipo pelo conteúdo. Fica preso à conversa (só quem participa baixa).
+ */
+export async function uploadChatDocument(
+  conversationId: string,
+  file: File,
+  onProgress?: (fraction: number) => void,
+): Promise<string> {
+  checkChatDocument(file);
+  const up = await uploadFile(
+    `/chat/conversations/${conversationId}/documents`,
+    { kind: 'document', blob: file, previewUrl: '', name: file.name || 'arquivo' },
+    onProgress,
+  );
+  return up.id;
+}
+
+/** Confere antes de mostrar na conversa (a API confere de novo). */
+export function checkChatDocument(file: File) {
+  if (!file.size) throw new Error('Arquivo vazio');
+  if (file.size > MAX_DOCUMENT_BYTES)
+    throw new Error(
+      `Arquivo de ${Math.ceil(file.size / 1024 / 1024)} MB: o máximo é ${MAX_DOCUMENT_BYTES / 1024 / 1024} MB.`,
+    );
 }
 
 /**

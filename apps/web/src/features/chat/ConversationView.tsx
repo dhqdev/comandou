@@ -7,9 +7,10 @@ import {
   Check,
   ChevronDown,
   CornerUpLeft,
-  Image as ImageIcon,
+  ImageOff,
   Info,
   LogOut,
+  Paperclip,
   Pencil,
   Pin,
   PinOff,
@@ -35,7 +36,7 @@ import { useToast } from '../../design-system';
 import { WaText } from './wa-text';
 import { mediaUrl } from '../../lib/media';
 import { useRealtimeEvents } from '../../lib/realtime';
-import { EmojiPanel, MediaViewer, SendButton, Ticks } from '../store-chat/ChatKit';
+import { DocCard, EmojiPanel, MediaViewer, SendButton, Ticks } from '../store-chat/ChatKit';
 import { emojiCount } from '../store-chat/emoji';
 import { runInfo, useFreshKeys } from './bubbles';
 import { glide, glideShift, topOf } from './glide';
@@ -45,6 +46,9 @@ import {
   Message,
   Person,
   REACTIONS,
+  checkChatDocument,
+  isChatPhoto,
+  uploadChatDocument,
   uploadChatImage,
 } from './chat-api';
 import { Avatar, avatarColors, dayLabel, hhmm, keepFocus } from './util';
@@ -59,6 +63,9 @@ interface Outgoing {
   file?: File;
   imageId?: string | null;
   preview?: string;
+  /** Documento (0.353): sobe pela rota da conversa e vai pelo `fileId`. */
+  doc?: File;
+  fileId?: string | null;
 }
 
 type Status = 'sending' | 'failed' | 'sent' | 'read';
@@ -284,15 +291,17 @@ export function ConversationView({
     void (async () => {
       try {
         if (out.file && !out.imageId) out.imageId = await uploadChatImage(out.file);
+        if (out.doc && !out.fileId) out.fileId = await uploadChatDocument(id, out.doc);
         await turn;
         const saved = await chatApi.send(id, {
           body: out.body,
           imageId: out.imageId ?? null,
+          fileId: out.fileId ?? null,
           replyTo: out.replyTo,
           mentions: out.mentions,
         });
         keys.current.set(saved.id, tempId);
-        if (out.preview) previews.current.set(saved.id, out.preview);
+        if (out.preview && !out.doc) previews.current.set(saved.id, out.preview);
         outbox.current.delete(tempId);
         setMsgs((cur) =>
           inOrder([...cur.filter((m) => m.id !== tempId && m.id !== saved.id), saved]),
@@ -329,9 +338,26 @@ export function ConversationView({
       );
       return;
     }
+    const doc = file && !isChatPhoto(file) ? file : undefined;
+    if (doc) {
+      try {
+        checkChatDocument(doc);
+      } catch (e) {
+        toast((e as Error).message, 'danger');
+        return;
+      }
+    }
+    const photo = doc ? undefined : file;
     const tempId = `local-${++localSeq}`;
     const preview = file ? URL.createObjectURL(file) : undefined;
-    outbox.current.set(tempId, { body, mentions, replyTo: reply?.id ?? null, file, preview });
+    outbox.current.set(tempId, {
+      body,
+      mentions,
+      replyTo: reply?.id ?? null,
+      file: photo,
+      doc,
+      preview,
+    });
     const temp: Message = {
       id: tempId,
       conversationId: id,
@@ -339,7 +365,9 @@ export function ConversationView({
       authorName: null,
       body,
       imageId: null,
-      localUrl: preview,
+      localUrl: doc ? undefined : preview,
+      localDoc:
+        doc && preview ? { url: preview, name: doc.name || 'arquivo', size: doc.size } : undefined,
       reply: reply ? { id: reply.id, body: reply.body, authorName: reply.authorName } : null,
       reactions: {},
       system: false,
@@ -381,7 +409,9 @@ export function ConversationView({
     try {
       await chatApi.remove(m.id);
       setMsgs((cur) =>
-        cur.map((x) => (x.id === m.id ? { ...x, deleted: true, body: '', imageId: null } : x)),
+        cur.map((x) =>
+          x.id === m.id ? { ...x, deleted: true, body: '', imageId: null, file: null } : x,
+        ),
       );
     } catch (e) {
       toast((e as Error).message, 'danger');
@@ -671,7 +701,13 @@ function Bubble({
   }, [picker, active]);
   const reactions = Object.entries(m.reactions).filter(([, u]) => u.length);
   const img = m.deleted ? null : src;
-  const big = !m.deleted && !img && !m.reply ? emojiCount(m.body) : 0;
+  const doc = m.deleted
+    ? null
+    : m.file
+      ? { url: m.file.url, name: m.file.name ?? 'arquivo', size: m.file.size }
+      : (m.localDoc ?? null);
+  const gone = !m.deleted && !doc && m.fileGone === 'document';
+  const big = !m.deleted && !img && !doc && !gone && !m.reply ? emojiCount(m.body) : 0;
   const other = group && !mine;
   const [bg, fg] = avatarColors(m.authorId ?? m.authorName ?? '?');
   return (
@@ -723,6 +759,12 @@ function Bubble({
             >
               <img src={img} alt="Foto enviada" loading="lazy" decoding="async" />
             </button>
+          )}
+          {doc && <DocCard url={doc.url} name={doc.name} size={doc.size} mine={mine} />}
+          {gone && (
+            <span className="scx-gone">
+              <ImageOff size={16} /> Arquivo apagado para liberar espaço
+            </span>
           )}
           {m.deleted ? (
             <p className="scx-text tcm__gone">
@@ -987,7 +1029,10 @@ function Composer({
           {editing ? <Pencil size={15} aria-hidden /> : <CornerUpLeft size={15} aria-hidden />}
           <span>
             <b>{editing ? 'Editando mensagem' : `Respondendo ${reply!.authorName ?? ''}`}</b>
-            <small>{(editing ?? reply)!.body || 'Foto'}</small>
+            <small>
+              {(editing ?? reply)!.body ||
+                ((editing ?? reply)!.file || (editing ?? reply)!.fileGone ? 'Arquivo' : 'Foto')}
+            </small>
           </span>
           <button
             type="button"
@@ -1028,13 +1073,13 @@ function Composer({
             type="button"
             className="scx-icon"
             onClick={() => file.current?.click()}
-            aria-label="Enviar foto"
-            title="Enviar foto"
+            aria-label="Anexar foto ou arquivo"
+            title="Foto ou arquivo (PDF, Word, Excel, ZIP... até 16 MB)"
           >
-            <ImageIcon size={21} />
+            <Paperclip size={21} />
           </button>
         )}
-        <input ref={file} type="file" accept="image/*" hidden onChange={onFile} />
+        <input ref={file} type="file" hidden onChange={onFile} />
         <div className="scx-field">
           <textarea
             data-format="wa"
