@@ -63,6 +63,7 @@ export const sessions = pgTable('sessions', {
   userAgent: text('user_agent'),
   supportAdminName: text('support_admin_name'),
   remember: boolean('remember').notNull().default(false),
+  visitor: boolean('visitor').notNull().default(false),
 });
 
 export const auditLog = pgTable('audit_log', {

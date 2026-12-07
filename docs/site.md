@@ -19,7 +19,8 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
 | `Shuffle.tsx` | Shuffle do React Bits (MIT + Commons Clause, créditos no arquivo), passado do GSAP para Web Animations. |
 | `DemoStore.tsx` + `demo-data.ts` + `demo.css` | A lanchonete de demonstração (`/demo`), num arquivo à parte que só baixa quando alguém abre. |
 | `../sandbox/` + `../lib/sandbox.ts` | O sistema de exemplo (`/experimente`, seção abaixo): o app da equipe com um servidor de mentira no navegador. |
-| `fx.tsx` | Número que rola (`RollingValue`, `RollIn`) e a navegação entre o site e a `/demo`. |
+| `fx.tsx` + `fx.css` | Número que rola (`RollingValue`, `RollIn`) e a navegação entre o site e a `/demo`; o CSS do número e do Shuffle fica em `fx.css`, que a página `/precos` também usa. |
+| `../pages/pricing/` | A página de preço (`/precos`, vitrine escura, 0.357): o botão Preço do menu leva para ela. |
 | `site.css` / `landing.css` | Menu, campo de criar e efeitos / o topo com a barra de criar e as seções. |
 
 - **Topo** (no meio desde a 0.285.2, pedido do dono: "tirar completamente o celular... deixar no
@@ -37,15 +38,40 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
   Fora da tela tudo pausa (`data-off`, por `IntersectionObserver`); com "reduzir movimento", fica
   parado. O teste `Builder.test.tsx` confere que os efeitos só mexem em `transform` (ou no
   ângulo) e que param.
-- **Seções, em ordem**: a faixa "Recebe os pedidos de" (nomes com Shuffle), **O sistema** (o
-  sistema de exemplo numa moldura que se endireita com a rolagem), **Módulos** (grade de linhas
-  finas; uma luz fraca segue o mouse e acende só as linhas por perto), **Aplicativos**, **três passos**,
-  **preço** (o valor rola até o certo ao aparecer; o cartão é o `PixelCard` do React Bits desde a
-  0.348: pixels laranja que acendem ao aparecer, seguem o mouse e acendem de novo quando a pessoa
-  toca em Preço no menu), **perguntas** e o fim.
-- **Menu de cima** (0.348): os botões Início, O sistema, Preço e Perguntas são o `JellyRadio` do
-  React Bits (`JellyRadio.tsx`, sem a biblioteca `motion`): o escolhido incha, os vizinhos abrem
-  espaço e ele acompanha a seção na tela; tocar rola até ela (`scrollToSection` de `motion.ts`).
+- **Seções, em ordem** (enxugadas na 0.357, pedido do David: "bem animado mas ao mesmo tempo
+  minimalista"): a faixa "Recebe os pedidos de" (nomes com Shuffle), **Recursos** (`#modulos`:
+  quadros de linha fina, cada ícone com o seu movimento, que roda no hover e num quadro sorteado
+  a cada 1,1 s enquanto a grade está na tela), **Aplicativos** (`#aplicativos`: os logos de cada
+  integração flutuando e o painel "Pedidos" com pedidos de exemplo chegando a cada 2,6 s, cada um
+  com o logo do aplicativo, descendo pela fila Aceitar → Preparando → Pronto → Saiu), **perguntas**
+  e o rodapé. Saíram na 0.357: a prévia do sistema (O sistema), os três passos, o preço (virou a
+  página `/precos`) e o painel final.
+- **Menu de cima** (0.348): os botões Início, Recursos, Aplicativos, Preço e Perguntas são o
+  `JellyRadio` do React Bits (`JellyRadio.tsx`, sem a biblioteca `motion`): o escolhido incha, os
+  vizinhos abrem espaço e ele acompanha a seção na tela; tocar rola até ela (`scrollToSection` de
+  `motion.ts`). **Preço** abre a página `/precos`. Ao lado: **Entrar**, **Ver o sistema** (entra
+  na Fumaça de verdade como visitante, seção abaixo) e **Testar grátis**, que rola ao topo e chama
+  a barra de criar (`askCompose()`: a moldura chacoalha, o contorno acende e o cursor vai para o
+  campo). Barra vazia não manda: o Enter não faz nada e o botão só chama a atenção.
+- **Página `/precos`** (0.357, `pages/pricing/PricingPage.tsx` + `pricing.css`): vitrine escura
+  com o mesmo menu em pílula, brilho laranja que respira atrás de "Um preço só. Tudo dentro.", o
+  cartão `PixelCard` com o preço que rola ao aparecer e a lista do que vem incluso entrando item a
+  item, três "sem surpresa" (sem limite, pague como quiser, nada é apagado) e as perguntas. O
+  "Testar grátis" de lá vai para `/#comecar`, que abre o site já chamando a barra.
+
+## Ver o sistema (visitante na Fumaça, 0.357)
+
+O botão **Ver o sistema** leva a `https://fumaca.<domínio>/visitar` (o `demoSystemUrl` do
+`GET /public/site`; sem a demonstração, o botão não aparece). A tela `/visitar` chama
+`POST /auth/demo`, que abre uma sessão de **visitante** na conta do gerente da demonstração, sem
+senha: a pessoa mexe à vontade (pedidos, mesas, caixa, cozinha, entregas, estoque, reservas,
+financeiro), com a faixa "Sistema de exemplo da Fumaça Burger" no topo e o link para criar o
+próprio restaurante. A API recusa com 403 `demo_blocked` o que trancaria a demonstração para os
+próximos, gastaria dinheiro ou falaria com gente de verdade: senha, e-mail, equipe, assinatura,
+WhatsApp, IA, aplicativos, pagamentos, nota fiscal, LGPD, suporte, fotos, cardápio e loja online e
+impressoras (lista em `apps/api/src/auth/demo-visitor.ts`). A sessão dura no máximo 2 horas e
+nunca fica lembrada. Só funciona no restaurante criado pela subida como demonstração
+(`platform.demo_created`); para zerar o que os visitantes mexeram, suba com `COMANDOU_DEMO=reset`.
 - **Prato em 3D**: saiu na 0.272 junto com o 3D dos itens do cardápio (`Dish3D.tsx`,
   `depth-photo.ts` e `public/site/3d` estão no git na 0.271.1).
 - **Movimento**: Lenis no computador (no toque, a rolagem do aparelho), Shuffle nos títulos (toca
@@ -56,7 +82,8 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
 
 ## Sistema de exemplo (`/experimente`, 0.277)
 
-Na seção **O sistema** do site roda o Comandou de verdade (`StaffApp`, o mesmo menu, telas e
+Desde a 0.357 a landing não mostra mais esta prévia (o botão Ver o sistema entra na Fumaça de
+verdade); a rota continua para quem tiver o link e para o e2e. Nela roda o Comandou de verdade (`StaffApp`, o mesmo menu, telas e
 botões), com os dados da Fumaça Burger respondidos **dentro do navegador**: nada vai para a API,
 nada fica salvo e recarregar zera. Pedido do dono: "deixe o cliente clicar, como se fosse dentro
 do sistema, cada tela mesmo".
@@ -82,11 +109,6 @@ do sistema, cada tela mesmo".
   403; a lista fica em `window.__cmSandbox.unknown`. **Tela nova no app**: abra
   `/experimente?tela=…`, clique por ela e registre o que aparecer ali (o e2e
   `e2e/sandbox.spec.ts` falha com chamada desconhecida, erro na página ou pedido à API).
-- **Na página** (`Tour` em `SiteApp.tsx`): no computador o exemplo roda num iframe desenhado em
-  1280 × 800 e encolhido para a moldura, só carrega perto da seção e precisa de um clique para
-  pegar o mouse (antes disso a rolagem passa por cima); as abas mandam `{source:'comandou-site',
-  go}` e o exemplo responde `{source:'comandou-sandbox', at}` para acender a aba. No celular, a
-  foto da tela e "Abrir e mexer no sistema" abrem o exemplo em tela cheia (`<dialog>`).
 - **Moldura**: o Nginx serve `/experimente` com `security-headers-frame-self.conf` (só o próprio
   site emoldura) e o service worker não guarda essa página (`navigateFallbackDenylist`), senão
   viria o `index.html` com `X-Frame-Options: DENY`.

@@ -11,6 +11,7 @@ import { Permission, roleHas } from '@comandou/shared';
 import type { Request, Response } from 'express';
 import { PERMISSION, PUBLIC, SKIP_CSRF, SKIP_TENANT } from '../common/decorators';
 import { ENV, Env } from '../config/env';
+import { assertVisitorMay } from './demo-visitor';
 import { SESSION_COOKIE, sessionCookieOptions, SessionService } from './session.service';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -74,6 +75,9 @@ export class SessionGuard implements CanActivate {
         .getResponse<Response>()
         .cookie(SESSION_COOKIE, token, sessionCookieOptions(this.env, renewedUntil));
     req.user = authenticated;
+    // Visitante da demonstração (botão "Ver o sistema" do site): grava a operação, nunca o que
+    // tranca a demonstração, gasta dinheiro ou muda o cardápio público (demo-visitor.ts).
+    assertVisitorMay(authenticated, req.method, req.originalUrl);
     return true;
   }
 }

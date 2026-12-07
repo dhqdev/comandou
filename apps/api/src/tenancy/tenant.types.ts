@@ -15,6 +15,8 @@ export interface AuthenticatedUser {
   sessionId: string;
   /** Sessão aberta pelo suporte da plataforma (nome de quem entrou). */
   supportAdminName?: string | null;
+  /** Visitante da demonstração (botão "Ver o sistema" do site): gravações perigosas travadas. */
+  visitor?: boolean;
 }
 
 declare module 'express' {

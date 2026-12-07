@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { Builder } from './Builder';
-import type { SiteConfig } from './host';
+import { act } from 'react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { askCompose, Builder } from './Builder';
+import { COMPOSE_HASH, type SiteConfig } from './host';
 
 const CONFIG: SiteConfig = {
   site: true,
@@ -71,6 +72,43 @@ describe('Barra de criar do topo do site', () => {
 
     fireEvent.change(field, { target: { value: '   ' } });
     expect(bar).not.toHaveAttribute('data-ready');
+  });
+
+  it('vazia, o Enter não manda e o botão só chama a atenção para a barra (0.357)', () => {
+    const { container } = render(<Builder config={CONFIG} />);
+    const bar = container.querySelector('.st-build')!;
+    const field = screen.getByLabelText('Conte sobre o seu restaurante');
+    const before = window.location.pathname;
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(bar).not.toHaveAttribute('data-call');
+    expect(window.location.pathname).toBe(before);
+    const button = screen.getByRole('button', { name: /Criar meu restaurante/ });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button);
+    expect(window.location.pathname).toBe(before);
+    expect(bar).toHaveAttribute('data-call');
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('"Testar grátis" do menu e o /#comecar da página de preços chamam a barra', () => {
+    vi.useFakeTimers();
+    try {
+      const first = render(<Builder config={CONFIG} />);
+      const bar = () => first.container.querySelector('.st-build')!;
+      act(() => askCompose());
+      expect(bar()).toHaveAttribute('data-call');
+      act(() => void vi.advanceTimersByTime(1300));
+      expect(bar()).not.toHaveAttribute('data-call');
+      first.unmount();
+
+      window.history.replaceState(null, '', `/${COMPOSE_HASH}`);
+      const again = render(<Builder config={CONFIG} />);
+      expect(window.location.hash).toBe('');
+      act(() => void vi.advanceTimersByTime(400));
+      expect(again.container.querySelector('.st-build')).toHaveAttribute('data-call');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('o panda espia atrás da barra, fica feliz com o anexo e dorme com o cadastro fechado', () => {

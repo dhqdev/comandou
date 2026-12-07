@@ -233,6 +233,14 @@
   background: var(--cm-info-bg);
   color: var(--cm-info);
 }
+.visitor-banner {
+  background: var(--cm-brand-50);
+  color: var(--cm-text);
+}
+.visitor-banner a {
+  color: var(--cm-brand-700);
+  font-weight: 600;
+}
 .support-banner button {
   border: 0;
   background: none;

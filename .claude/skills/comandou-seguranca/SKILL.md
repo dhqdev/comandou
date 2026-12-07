@@ -77,6 +77,16 @@ cookie, CSRF, corpo gigante e Host estranho.
   número da conta, token `randomBytes(24)` guardado em hash, uso único (`UPDATE ... RETURNING`),
   30 minutos, até 6 por hora por conta, `@Throttle` 10/min, login novo (sem fixação) e auditoria
   `customer.login` com `via: whatsapp_link`.
+- Visitante da demonstração (0.357, `POST /auth/demo`, `@Public` com `@Throttle` 10/min): só
+  abre em restaurante que a própria subida criou como demonstração (`app_demo_tenant`, pelo
+  `platform.demo_created` do histórico do painel e `status = 'provisioned'`); endereço de
+  restaurante de verdade responde 404, mesmo com o mesmo nome. A sessão nasce nova (sem fixação),
+  marcada `visitor`, dura no máximo 2 h, nunca é lembrada e grava `auth.demo_visitor` na
+  auditoria. Toda gravação passa pelo `assertVisitorMay` no `SessionGuard` (`demo-visitor.ts`):
+  senha, e-mail, equipe, assinatura, WhatsApp, IA, credenciais e pagamentos, aplicativos, nota
+  fiscal, LGPD, suporte, fotos, cardápio público e impressoras dão 403 `demo_blocked`. Rota nova
+  de gravação que gasta dinheiro, fala com alguém de fora, tranca a conta ou muda o que o cliente
+  vê entra na `RULES` (e no `demo-visitor.test.ts`), senão o visitante consegue usar.
 - `@SkipTenant()` desliga a sessão também: só com `PlatformHostGuard` + `PlatformSessionGuard`
   (painel) ou token próprio conferido **antes** de ler o corpo (`bearerMatches`, tempo constante).
 - `@SkipCsrf()` só para webhook de terceiro com token ou assinatura.

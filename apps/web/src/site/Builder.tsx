@@ -5,7 +5,7 @@ import { FILE_ACCEPT, linksOf, MAX_FILES, shortLink } from './create/create-api'
 import { AttachmentThumb, FilePreviewModal } from './create/FilePreview';
 import { handOff } from './create/handoff';
 import { goTo } from './fx';
-import type { SiteConfig } from './host';
+import { COMPOSE_HASH, type SiteConfig } from './host';
 import { calmMotion } from './motion';
 
 /**
@@ -19,6 +19,10 @@ import { calmMotion } from './motion';
  * que passa no botão e o panda espiando atrás da barra. Fora da tela os efeitos param; com
  * "reduzir movimento", tudo parado.
  */
+
+/** Aviso de "Testar grátis" (menu do site): a barra ganha o foco e o contorno acende. */
+const COMPOSE_EVENT = 'st:compose';
+export const askCompose = () => window.dispatchEvent(new Event(COMPOSE_EVENT));
 
 /** Exemplos que o campo escreve sozinho enquanto está vazio. */
 const EXAMPLES = [
@@ -116,6 +120,35 @@ export function Builder({ config }: { config: SiteConfig | null }) {
 
   const links = useMemo(() => linksOf(text), [text]);
 
+  // "Testar grátis" de qualquer lugar da página: a rolagem volta ao topo e a barra é chamada
+  // (cursor no campo, contorno acendendo uma vez com `data-call`). Também quando a pessoa tenta
+  // mandar a barra vazia.
+  const [call, setCall] = useState(0);
+  const callT = useRef(0);
+  const callAttention = (focusLater: boolean) => {
+    window.clearTimeout(callT.current);
+    setCall((c) => c + 1);
+    if (!focusLater) field.current?.focus();
+    callT.current = window.setTimeout(() => {
+      if (focusLater) field.current?.focus({ preventScroll: true });
+      setCall(0);
+    }, 1200);
+  };
+  useEffect(() => {
+    const on = () => callAttention(true);
+    window.addEventListener(COMPOSE_EVENT, on);
+    // Chegou pelo "Testar grátis" da página /precos (`/#comecar`): chama a barra uma vez.
+    if (window.location.hash === COMPOSE_HASH) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      window.setTimeout(on, 350);
+    }
+    return () => {
+      window.clearTimeout(callT.current);
+      window.removeEventListener(COMPOSE_EVENT, on);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // O panda reage (chegou foto ou PDF) e volta ao normal sozinho.
   const react = (m: PandaMood) => {
     window.clearTimeout(calm.current);
@@ -132,13 +165,17 @@ export function Builder({ config }: { config: SiteConfig | null }) {
     react('happy');
   };
 
-  /** Vai para a conversa de criar levando o que já foi escrito e anexado. */
+  const has = !!text.trim() || files.length > 0;
+
+  /**
+   * Vai para a conversa de criar levando o que já foi escrito e anexado. Com a barra vazia não vai
+   * (0.357, pedido do David): o campo ganha o foco e o contorno pisca, pedindo o que mandar.
+   */
   const start = () => {
+    if (!has) return callAttention(false);
     handOff({ text: text.trim(), files });
     goTo('/criar');
   };
-
-  const has = !!text.trim() || files.length > 0;
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -153,6 +190,7 @@ export function Builder({ config }: { config: SiteConfig | null }) {
       id="criar"
       data-ready={has || undefined}
       data-drag={drag || undefined}
+      data-call={call || undefined}
     >
       <span className="st-build__halo" aria-hidden />
       <span className="st-build__peek">
@@ -192,9 +230,10 @@ export function Builder({ config }: { config: SiteConfig | null }) {
                 }
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                // Enter manda (Shift+Enter pula linha); vazio, não manda nada.
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  start();
+                  if (has) start();
                 }
               }}
             />
@@ -246,7 +285,13 @@ export function Builder({ config }: { config: SiteConfig | null }) {
                   ? 'Texto, links, fotos, PDF e outros arquivos. Tudo junto ou aos poucos.'
                   : 'Cole o link do site ou escreva os itens com o preço.'}
               </span>
-              <Button type="submit" size="lg" className="st-build__go st-press" disabled={!!closed}>
+              <Button
+                type="submit"
+                size="lg"
+                className="st-build__go st-press"
+                disabled={!!closed}
+                aria-disabled={!has || undefined}
+              >
                 {config?.ai && has ? 'Criar com IA' : 'Criar meu restaurante'}
                 {config?.ai && has ? (
                   <Sparkles size={17} aria-hidden className="st-build__spark" />

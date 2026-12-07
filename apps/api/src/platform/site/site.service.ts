@@ -151,7 +151,14 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
   /** O que a página precisa saber antes de mostrar o formulário. */
   async config() {
     if (!this.db.enabled)
-      return { signup: false, trialDays: 0, demoUrl: null, salesContact: '', ai: false };
+      return {
+        signup: false,
+        trialDays: 0,
+        demoUrl: null,
+        demoSystemUrl: null,
+        salesContact: '',
+        ai: false,
+      };
     const s = await this.settingsRow();
     const plan = await this.sitePlan();
     // Plano sem dias de teste: não há teste para oferecer, o botão de criar fica fechado.
@@ -167,6 +174,8 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
       signup,
       trialDays: plan?.trial_days ?? 0,
       demoUrl: demo ? `${this.tenantUrl(demo.slug)}/pedir` : null,
+      /** "Ver o sistema" do menu do site: entra na demonstração como visitante (0.357). */
+      demoSystemUrl: demo ? `${this.tenantUrl(demo.slug)}/visitar` : null,
       salesContact: b?.sales_contact ?? '',
       /** Monta o site com IA (Super Admin › Site › Site com IA ligado, com chave e dentro do limite). */
       ai: signup && (await this.siteAi.available()),

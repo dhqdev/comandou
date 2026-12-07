@@ -20,6 +20,43 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.357.0',
+    date: '2026-12-07',
+    title: 'Ver o sistema de verdade e um site mais leve',
+    summary:
+      'O botão Ver o sistema do site entra na Fumaça Burger de verdade, sem senha e com travas. A página inicial ficou mais enxuta e animada, e o Preço tem página própria, refeita.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Site: o botão Ver o sistema, no menu de cima, abre a Fumaça Burger de verdade como visitante. Dá para lançar pedidos, abrir mesas, mexer no caixa, na cozinha e nas entregas, com uma faixa no topo lembrando que é o sistema de exemplo.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Visitante da demonstração: só abre no restaurante de demonstração, a sessão dura no máximo 2 horas e não fica lembrada. Senha, e-mail, equipe, assinatura, WhatsApp, IA, credenciais, nota fiscal, dados de clientes, cardápio público e impressoras ficam travados.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Site: saíram a prévia do sistema, os três passos, a seção de preço e o painel do fim. Ficaram o topo, os recursos, os aplicativos e as perguntas.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Site, Recursos: cada ícone tem o seu movimento (o caixa solta moedas, a cozinha mexe a panela, o entregador anda…), em quadros de linha fina.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Site, Aplicativos: os logos de cada integração e um painel com pedidos de exemplo chegando do iFood, 99Food, Keeta, Rappi, aiqfome e Open Delivery, passando por Aceitar, Preparando, Pronto e Saiu.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Preço: o botão do menu leva à página de preço, refeita com o valor que rola ao aparecer, os pixels laranja no cartão, a lista do que vem incluso entrando item a item e as perguntas.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Site: Testar grátis leva ao campo do topo e o chama com um balanço, e o campo vazio não manda nada no Enter.',
+      },
+    ],
+  },
+  {
     version: '0.356.2',
     date: '2026-12-07',
     title: 'Tablet e notebook mais alinhados',

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { calmMotion } from './motion';
+import './fx.css';
 
 /**
  * Efeitos pequenos do site, sem biblioteca: o número que rola (no jeito do Counter do React Bits)

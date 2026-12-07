@@ -1,6 +1,7 @@
 import {
   Armchair,
   ArrowRight,
+  Bell,
   Bike,
   CalendarDays,
   ChartColumn,
@@ -13,8 +14,6 @@ import {
   Menu,
   MessageCircle,
   Monitor,
-  Maximize2,
-  MousePointerClick,
   Package,
   PiggyBank,
   Printer,
@@ -27,37 +26,26 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent,
-} from 'react';
-import { applyTheme, Button, LivePanda, Mascot, Modal, type ButtonProps } from '../design-system';
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { applyTheme, Button, Mascot, Modal, type ButtonProps } from '../design-system';
+import { AppLogo } from '../features/channels/AppLogo';
 import { lazyPage } from '../lib/lazy-page';
-import { SANDBOX_MSG, sandboxScreenOf, SITE_MSG } from '../lib/sandbox';
-import { brl } from '../lib/money';
-import { contactHref, includedList, type PublicPlan } from '../pages/pricing/pricing-data';
+import { contactHref, type PublicPlan } from '../pages/pricing/pricing-data';
 import { landingModules, modulesOffOf, type PlanModule } from '@comandou/shared';
-import { Builder } from './Builder';
+import { askCompose, Builder } from './Builder';
 import { PrivacyPage } from './PrivacyPage';
-import { goTo, HeroTitle, RollIn, SiteLink, useSitePath } from './fx';
+import { HeroTitle, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
-import { scrollToSection, useReadingBar, useScrollProgress, useSmoothScroll } from './motion';
+import { scrollToSection, useReadingBar, useSmoothScroll } from './motion';
 import JellyRadio from './JellyRadio';
-import PixelCard from './PixelCard';
 import { Shuffle } from './Shuffle';
 import {
   APP_FEATURES,
-  APP_HUE,
   APP_ORDERS,
   DELIVERY_APPS,
   MODULES,
   SITE_FAQ,
-  STEPS,
-  TOUR,
+  type AppOrder,
 } from './site-data';
 import './site.css';
 import './landing.css';
@@ -204,243 +192,6 @@ function SectionHead({ title, text, center }: { title: string; text?: string; ce
   );
 }
 
-/** Tamanho em que o exemplo é desenhado dentro da moldura (depois encolhe para caber). */
-const TOUR_W = 1280;
-const TOUR_H = 800;
-
-/** Celular: o exemplo abre em tela cheia por cima do site (na moldura ficaria pequeno demais). */
-function useNarrow(query = '(max-width: 760px)') {
-  const [narrow, setNarrow] = useState(
-    () => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches,
-  );
-  useEffect(() => {
-    const mq = window.matchMedia?.(query);
-    if (!mq) return;
-    const on = () => setNarrow(mq.matches);
-    on();
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, [query]);
-  return narrow;
-}
-
-/** O exemplo do sistema (`/experimente`) num iframe, conversando com as abas de fora. */
-function useSandboxFrame(tab: string, setTab: (k: string) => void) {
-  const frame = useRef<HTMLIFrameElement>(null);
-  const [ready, setReady] = useState(false);
-  const want = useRef(tab);
-  want.current = tab;
-  useEffect(() => {
-    const onMsg = (e: MessageEvent) => {
-      if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
-      const d = e.data as { source?: string; ready?: boolean; at?: string } | null;
-      if (d?.source !== SANDBOX_MSG) return;
-      if (d.ready) setReady(true);
-      if (typeof d.at === 'string') {
-        const key = sandboxScreenOf(d.at);
-        if (key && TOUR.some((x) => x.key === key)) setTab(key);
-      }
-    };
-    window.addEventListener('message', onMsg);
-    return () => window.removeEventListener('message', onMsg);
-  }, [setTab]);
-  const go = (key: string) =>
-    frame.current?.contentWindow?.postMessage(
-      { source: SITE_MSG, go: key },
-      window.location.origin,
-    );
-  // Abriu numa aba e a pessoa já trocou antes do exemplo terminar de carregar.
-  useEffect(() => {
-    if (ready) go(want.current);
-  }, [ready]);
-  return { frame, ready, go, reset: () => setReady(false) };
-}
-
-/**
- * O sistema de verdade, para clicar: as abas trocam a tela do exemplo (`/experimente`, com os dados
- * da Fumaça Burger respondidos dentro do navegador, nada vai para o servidor). No computador ele
- * roda dentro da moldura, desenhado em 1280 × 800 e encolhido para caber; o primeiro clique libera
- * o mouse lá dentro (antes disso a rolagem da página passa por cima). No celular, a foto da tela e
- * um botão que abre o exemplo em tela cheia. A moldura chega deitada em 3D e se endireita conforme
- * a seção sobe (`--p`).
- */
-function Tour() {
-  const [tab, setTab] = useState(TOUR[0]!.key);
-  const [near, setNear] = useState(false);
-  const [live, setLive] = useState(false);
-  const [full, setFull] = useState(false);
-  const [scale, setScale] = useState(0);
-  const narrow = useNarrow();
-  const root = useRef<HTMLDivElement>(null);
-  const view = useRef<HTMLDivElement>(null);
-  const sheet = useRef<HTMLDialogElement>(null);
-  const rise = useScrollProgress<HTMLDivElement>('enter', 0.3);
-  const t = TOUR.find((x) => x.key === tab)!;
-  const sandbox = useSandboxFrame(tab, setTab);
-  // A tela em que o exemplo abre; depois as abas trocam lá dentro, sem recarregar.
-  const start = useRef<string | null>(null);
-  const embedded = near && !narrow;
-
-  // Só baixa o exemplo quando a seção chega perto; saiu da tela, devolve a rolagem para a página.
-  useEffect(() => {
-    const el = root.current;
-    if (!el || !('IntersectionObserver' in window)) {
-      setNear(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting) setNear(true);
-        else setLive(false);
-      },
-      { rootMargin: '600px 0px' },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  useLayoutEffect(() => {
-    const el = view.current;
-    if (!el) return;
-    const fit = () => setScale(el.clientWidth / TOUR_W);
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const d = sheet.current;
-    if (!d) return;
-    if (full && !d.open) d.showModal();
-    if (!full && d.open) d.close();
-  }, [full]);
-
-  const pick = (key: string) => {
-    setTab(key);
-    if (sandbox.ready) sandbox.go(key);
-  };
-  const src = `/experimente?tela=${tab}`;
-
-  return (
-    <div className="st-tour" ref={root}>
-      <div className="st-tour__tabs" role="tablist" aria-label="Telas do sistema">
-        {TOUR.map((x) => (
-          <button
-            key={x.key}
-            type="button"
-            role="tab"
-            aria-selected={x.key === tab}
-            className={x.key === tab ? 'is-on' : ''}
-            onClick={() => pick(x.key)}
-          >
-            {x.label}
-          </button>
-        ))}
-      </div>
-      <div className="st-tour__scene" ref={rise}>
-        <div className="st-tour__frame">
-          <div className="st-tour__bar">
-            <i aria-hidden />
-            <i aria-hidden />
-            <i aria-hidden />
-            <span>fumaca.comandou.com</span>
-            <em className="st-tour__note">Exemplo: clique à vontade, nada fica salvo</em>
-            <button
-              type="button"
-              className="st-tour__expand"
-              onClick={() => setFull(true)}
-              aria-label={`Expandir o sistema de exemplo em tela cheia: ${t.label}`}
-              title="Expandir em tela cheia"
-            >
-              <Maximize2 size={14} aria-hidden />
-              Expandir
-            </button>
-          </div>
-          <div className="st-tour__view" ref={view} data-ready={sandbox.ready || undefined}>
-            <img
-              src={`/site/${tab}-light.webp`}
-              width={1600}
-              height={1000}
-              alt={`Tela ${t.label} do Comandou: ${t.text}`}
-              loading="lazy"
-              decoding="async"
-            />
-            {embedded && scale > 0 && (
-              <iframe
-                ref={sandbox.frame}
-                src={`/experimente?tela=${(start.current ??= tab)}`}
-                title="Sistema Comandou de exemplo"
-                width={TOUR_W}
-                height={TOUR_H}
-                style={{ transform: `scale(${scale})` }}
-                tabIndex={live ? 0 : -1}
-              />
-            )}
-            {(!embedded || !live) && (
-              <button
-                type="button"
-                className="st-tour__start"
-                onClick={() => (narrow ? setFull(true) : setLive(true))}
-                aria-label={`Mexer no sistema de exemplo: ${t.label}`}
-              >
-                <span className="cm-btn cm-btn--primary st-press">
-                  <MousePointerClick size={16} aria-hidden />
-                  {narrow ? 'Abrir e mexer no sistema' : 'Clique para mexer'}
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="st-tour__caption" key={`${tab}-cap`}>
-        <strong>{t.title}</strong>
-        <span>
-          {t.text}{' '}
-          {!narrow && (
-            <button type="button" className="st-tour__open" onClick={() => setFull(true)}>
-              Abrir em tela cheia
-            </button>
-          )}
-        </span>
-      </div>
-      {
-        <dialog
-          ref={sheet}
-          className="st-tour__sheet"
-          aria-label="Sistema Comandou de exemplo"
-          onClose={() => {
-            setFull(false);
-            if (narrow) sandbox.reset();
-          }}
-        >
-          <div className="st-tour__sheet-bar">
-            <span>
-              <strong>Sistema de exemplo</strong> · mexa à vontade nos pedidos, mesas, caixa e
-              cardápio. Nada fica salvo.
-            </span>
-            <button
-              type="button"
-              className="cm-btn cm-btn--secondary"
-              onClick={() => setFull(false)}
-            >
-              <X size={16} aria-hidden />
-              Fechar
-            </button>
-          </div>
-          {full &&
-            (narrow ? (
-              <iframe ref={sandbox.frame} src={src} title="Sistema Comandou de exemplo" />
-            ) : (
-              // No computador a moldura de cima segue com o exemplo dela; este é outro, grande.
-              <iframe src={src} title="Sistema Comandou de exemplo em tela cheia" />
-            ))}
-        </dialog>
-      }
-    </div>
-  );
-}
-
 /** Ícone de cada cartão da base (mesma chave de MODULES). */
 const BASE_ICONS: Record<string, LucideIcon> = {
   pdv: Monitor,
@@ -468,34 +219,106 @@ const PART_ICONS: Record<PlanModule, LucideIcon> = {
 };
 
 /**
- * Tudo o que vem junto: uma grade de linhas finas, ícone solto, nome e uma linha. Uma luz bem
- * fraca segue o mouse pela grade e acende as linhas por onde passa (no jeito do "MagicBento" do
- * React Bits, só com CSS e duas variáveis). Primeiro a base (sempre), depois cada parte ligada no
- * Super Admin › Preço, com o texto dela (`landingModules`): ligou lá, aparece aqui.
+ * Movimento próprio de cada ícone (0.357, pedido do David: "cada ícone tenha movimentos
+ * específicos de cada um"): o PDV aperta a tecla, a moto anda, a gaveta chacoalha as moedas, o
+ * gráfico cresce barra a barra... O nome vira `data-move` e o CSS (`st-m-*` em landing.css) faz o
+ * resto, só com transform. Chave nova sem movimento fica parada.
+ */
+const MOVES: Record<string, string> = {
+  pdv: 'tap',
+  salao: 'hop',
+  caixa: 'coins',
+  equipe: 'team',
+  impressao: 'print',
+  store: 'scan',
+  delivery: 'ride',
+  channels: 'stack',
+  kitchen: 'stir',
+  stock: 'drop',
+  finance: 'nod',
+  reports: 'grow',
+  reservations: 'flip',
+  loyalty: 'shake',
+  fiscal: 'print',
+  whatsapp: 'pop',
+  ai: 'twinkle',
+  custom_domain: 'spin',
+};
+
+const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Chama `fn` só enquanto o elemento está na tela (e nunca com "reduzir movimento"). */
+function useWhileVisible(
+  ref: RefObject<HTMLElement | null>,
+  fn: () => () => void,
+  deps: unknown[] = [],
+) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducedMotion() || !('IntersectionObserver' in window)) return;
+    let stop: (() => void) | null = null;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting && !stop) stop = fn();
+        else if (!e?.isIntersecting && stop) {
+          stop();
+          stop = null;
+        }
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      stop?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
+/**
+ * Tudo o que vem junto: cartões de linha fina com o ícone num palco redondo, cada um com o seu
+ * movimento. Com o mouse em cima o ícone se mexe; parado, um de cada vez se mexe sozinho enquanto a
+ * grade está na tela (sorteado, nunca o mesmo duas vezes seguidas). Primeiro a base (sempre),
+ * depois cada parte ligada no Super Admin › Preço, com o texto dela (`landingModules`).
  */
 function Modules({ off }: { off: readonly PlanModule[] }) {
   const ref = useRef<HTMLUListElement>(null);
-  const move = (e: PointerEvent<HTMLUListElement>) => {
-    const el = ref.current;
-    if (!el || e.pointerType !== 'mouse') return;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    el.style.setProperty('--my', `${e.clientY - r.top}px`);
-  };
+  const items = [
+    ...MODULES.map((m) => ({ ...m, Icon: BASE_ICONS[m.key] ?? Check })),
+    ...landingModules(off).map((m) => ({ ...m, Icon: PART_ICONS[m.key] ?? Check })),
+  ];
+  useWhileVisible(ref, () => {
+    let last = -1;
+    let t = 0;
+    const tick = () => {
+      const all = [...(ref.current?.querySelectorAll<HTMLElement>(':scope > li') ?? [])];
+      if (all.length > 1) {
+        let k = Math.floor(Math.random() * all.length);
+        if (k === last) k = (k + 1) % all.length;
+        last = k;
+        const li = all[k]!;
+        li.dataset.play = '';
+        window.setTimeout(() => delete li.dataset.play, 1400);
+      }
+      t = window.setTimeout(tick, 1100);
+    };
+    t = window.setTimeout(tick, 900);
+    return () => window.clearTimeout(t);
+  }, [items.length]);
   return (
-    <ul className="st-mods st-reveal" ref={ref} onPointerMove={move}>
-      {[
-        ...MODULES.map((m) => ({ ...m, Icon: BASE_ICONS[m.key] ?? Check })),
-        ...landingModules(off).map((m) => ({ ...m, Icon: PART_ICONS[m.key] ?? Check })),
-      ].map(({ key, title, text, Icon }, i) => {
-        return (
-          <li key={key} style={{ '--k': i } as CSSProperties}>
-            <Icon size={22} strokeWidth={1.6} aria-hidden />
+    <ul className="st-mods st-reveal" ref={ref}>
+      {items.map(({ key, title, text, Icon }, i) => (
+        <li key={key} data-move={MOVES[key]} style={{ '--k': i } as CSSProperties}>
+          <span className="st-mods__ic" aria-hidden>
+            <Icon size={26} strokeWidth={1.6} />
+          </span>
+          <span className="st-mods__tx">
             <h3>{title}</h3>
             <p>{text}</p>
-          </li>
-        );
-      })}
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -503,53 +326,94 @@ function Modules({ off }: { off: readonly PlanModule[] }) {
 /** Ícone de cada item de APP_FEATURES (mesma ordem). */
 const APP_FEATURE_ICONS = [Layers, CheckCheck, Bike, Store, Wallet];
 
+/** Passo de cada lugar da fila: o de cima acabou de chegar, o de baixo já saiu. */
+const QUEUE_STEPS = [
+  { label: 'Aceitar', tone: 'new' },
+  { label: 'Preparando', tone: 'cook' },
+  { label: 'Pronto', tone: 'ready' },
+  { label: 'Saiu', tone: 'out' },
+] as const;
+const QUEUE_EVERY_MS = 2600;
+
 /**
- * Aplicativos de delivery: a fila de pedidos como aparece no Comandou (as linhas entram uma a uma
- * quando a seção chega) e, ao lado, o que dá para fazer sem abrir o portal de cada aplicativo.
+ * Aplicativos de delivery (0.357, pedido do David: "exemplos de pedidos com o ícone de cada
+ * integração… divertida e bonita"): os logos dos aplicativos em volta e a fila do Comandou no meio.
+ * A cada 2,6 s um aplicativo dá um pulinho e o pedido dele entra no topo da fila; os outros descem um
+ * passo (Aceitar → Preparando → Pronto → Saiu) e o mais velho sai por baixo. Cada pedido mora num
+ * lugar de altura fixa e só o `--j` muda, então a descida é uma transição de transform. Fora da
+ * tela ou com "reduzir movimento", a fila fica parada.
  */
 function Apps() {
-  const hue = (app: string) =>
-    ({ '--hue': `var(--cm-tint-${APP_HUE[app] ?? 'slate'})` }) as CSSProperties;
+  const ref = useRef<HTMLDivElement>(null);
+  const [count, setCount] = useState(QUEUE_STEPS.length - 1);
+  useWhileVisible(ref, () => {
+    const t = window.setInterval(() => setCount((c) => c + 1), QUEUE_EVERY_MS);
+    return () => window.clearInterval(t);
+  });
+  const order = (i: number): AppOrder => APP_ORDERS[i % APP_ORDERS.length]!;
+  const sender = order(count).app;
+  // Um a mais do que cabe: o último está saindo (some e desce) antes de ser tirado.
+  const slots = Array.from({ length: QUEUE_STEPS.length + 1 }, (_, j) => count - j).filter(
+    (i) => i >= 0,
+  );
+  const total = slots.length ? 120 + count : 0;
   return (
-    <div className="st-apps">
-      <div className="st-apps__feed st-reveal" aria-hidden>
+    <div className="st-apps" ref={ref}>
+      <ul className="st-apps__logos" aria-label="Aplicativos ligados ao Comandou">
+        {DELIVERY_APPS.map((a, k) => (
+          <li
+            key={a.id}
+            data-send={a.id === sender || undefined}
+            style={{ '--k': k } as CSSProperties}
+            title={a.name}
+          >
+            <span className="st-apps__logo" key={a.id === sender ? count : 'idle'}>
+              <AppLogo channel={a.id} size={52} />
+            </span>
+            <span className="st-apps__name">{a.name}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="st-apps__panel st-reveal" aria-hidden>
         <div className="st-apps__bar">
-          <strong>Pedidos</strong>
-          <span className="st-apps__tabs">
-            <b>
-              Todos <em>{APP_ORDERS.length}</em>
-            </b>
-            <span>Salão</span>
-            <span>Aplicativos</span>
+          <span className="st-apps__bell" key={count}>
+            <Bell size={16} strokeWidth={2} />
           </span>
+          <strong>Pedidos</strong>
+          <span className="st-apps__count">{total} hoje</span>
           <span className="st-live-dot">
             <i /> Ao vivo
           </span>
         </div>
-        <ul>
-          {APP_ORDERS.map((o, k) => (
-            <li key={o.n} style={{ ...hue(o.app), '--k': k } as CSSProperties}>
-              <span className="st-apps__app">{o.app}</span>
-              <span className="st-apps__who">
-                <strong>
-                  #{o.n} <span>· {o.who}</span>
-                </strong>
-                <small>{o.items}</small>
-              </span>
-              <span className="st-apps__val">
-                <strong>R$ {o.total}</strong>
-                <small>{o.time}</small>
-              </span>
-              {o.tone === 'new' ? (
-                <span className="st-apps__act">Aceitar</span>
-              ) : (
-                <span className="st-apps__st" data-tone={o.tone}>
-                  {o.status}
+        <ol className="st-apps__queue">
+          {slots.map((i, j) => {
+            const o = order(i);
+            const step = QUEUE_STEPS[Math.min(j, QUEUE_STEPS.length - 1)]!;
+            return (
+              <li
+                key={i}
+                data-out={j >= QUEUE_STEPS.length || undefined}
+                data-fresh={(j === 0 && i > QUEUE_STEPS.length - 1) || undefined}
+                style={{ '--j': j } as CSSProperties}
+              >
+                <AppLogo channel={o.app} size={36} />
+                <span className="st-apps__who">
+                  <strong>
+                    #{o.n} <span>· {o.who}</span>
+                  </strong>
+                  <small>{o.items}</small>
                 </span>
-              )}
-            </li>
-          ))}
-        </ul>
+                <span className="st-apps__val">
+                  <strong>R$ {o.total}</strong>
+                  <small>{o.kind}</small>
+                </span>
+                <span className="st-apps__st" data-tone={step.tone}>
+                  {step.label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       </div>
       <ul className="st-apps__list st-reveal">
         {APP_FEATURES.map((f, i) => {
@@ -569,16 +433,17 @@ function Apps() {
   );
 }
 
-/** Links do menu (e do rodapé). */
+/** Seções da página no menu de cima e no rodapé. "Preço" é a página /precos (0.357). */
 const NAV: [string, string][] = [
-  ['#sistema', 'O sistema'],
-  ['#preco', 'Preço'],
+  ['#modulos', 'Recursos'],
+  ['#aplicativos', 'Aplicativos'],
+  ['/precos', 'Preço'],
   ['#perguntas', 'Perguntas'],
 ];
+const SECTIONS = NAV.filter(([h]) => h.startsWith('#'));
 
-/** Aviso de "a pessoa pediu o preço pelo menu" para o cartão do preço acender. */
-const PRICE_EVENT = 'st:preco';
-const askPrice = () => window.dispatchEvent(new Event(PRICE_EVENT));
+/** Preço tem página própria (fora do site em uma página só): troca de endereço de verdade. */
+const goPrices = () => window.location.assign('/precos');
 
 /** Botões do menu de cima (0.348, pedido do dono): o JellyRadio do React Bits, com "Início". */
 const NAV_JELLY: { value: string; label: string }[] = [
@@ -598,7 +463,7 @@ function NavJelly() {
     const read = () => {
       const line = window.innerHeight * 0.4;
       let cur = '#topo';
-      for (const [hash] of NAV) {
+      for (const [hash] of SECTIONS) {
         const el = document.querySelector(hash);
         if (el && el.getBoundingClientRect().top <= line) cur = hash;
       }
@@ -636,11 +501,11 @@ function NavJelly() {
       gap={4}
       swell={0.14}
       barge={4}
-      onChange={(hash) => {
+      onChange={(to) => {
+        if (to === '/precos') return goPrices();
         hold.current = Date.now() + 1500;
-        setAt(hash);
-        scrollToSection(hash);
-        if (hash === '#preco') askPrice();
+        setAt(to);
+        scrollToSection(to);
       }}
     />
   );
@@ -648,11 +513,18 @@ function NavJelly() {
 
 function NavLink({ href, label, onPick }: { href: string; label: string; onPick?: () => void }) {
   return href.startsWith('/') ? (
-    <SiteLink to={href} onClick={onPick}>
-      {label}
-    </SiteLink>
-  ) : (
     <a href={href} onClick={onPick}>
+      {label}
+    </a>
+  ) : (
+    <a
+      href={href}
+      onClick={(e) => {
+        e.preventDefault();
+        onPick?.();
+        scrollToSection(href);
+      }}
+    >
       {label}
     </a>
   );
@@ -663,20 +535,6 @@ function Landing() {
   const [plan, setPlan] = useState<PublicPlan | null>(null);
   const [enter, setEnter] = useState(false);
   const [menu, setMenu] = useState(false);
-  // Tocou em "Preço" no menu: o cartão do preço acende quando a rolagem chega lá.
-  const [priceKey, setPriceKey] = useState(0);
-  useEffect(() => {
-    let t = 0;
-    const on = () => {
-      window.clearTimeout(t);
-      t = window.setTimeout(() => setPriceKey((k) => k + 1), 650);
-    };
-    window.addEventListener(PRICE_EVENT, on);
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener(PRICE_EVENT, on);
-    };
-  }, []);
   // Menu solto: depois de rolar um pouco, fica mais compacto e com sombra.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -707,17 +565,20 @@ function Landing() {
       .catch(() => undefined);
   }, []);
 
-  // Os dias de teste vêm do plano (Super Admin › Planos): o mesmo tempo do sistema todo.
-  const days = config?.trialDays ?? 0;
-  const free = days > 0 ? `${days} ${days === 1 ? 'dia' : 'dias'} grátis` : 'Teste grátis';
   const contact = contactHref(config?.salesContact ?? '');
+  /**
+   * "Testar grátis" (0.357, pedido do David): volta para a barra de criar do topo, com o cursor
+   * nela e o contorno acendendo, em vez de abrir a conversa com o campo vazio.
+   */
   const toBuilder = () => {
     setMenu(false);
-    goTo('/criar');
+    scrollToSection('#topo');
+    askCompose();
   };
   // Só as partes que o Super Admin deixou na assinatura (Super Admin › Preço, quadrados).
   const off = plan ? modulesOffOf(plan) : [];
-  const included = includedList({ modulesOff: off });
+  // "Ver o sistema": entra na Fumaça de verdade como visitante (sem senha, com travas, 0.357).
+  const system = config?.demoSystemUrl ?? null;
 
   return (
     <div className="st">
@@ -735,6 +596,12 @@ function Landing() {
             <Button variant="ghost" className="st-nav__enter" onClick={() => setEnter(true)}>
               Entrar
             </Button>
+            {system && (
+              <a className="cm-btn cm-btn--secondary st-press st-nav__see" href={system}>
+                <Monitor size={16} aria-hidden />
+                Ver o sistema
+              </a>
+            )}
             <CtaButton className="st-nav__cta" onClick={toBuilder}>
               Testar grátis
             </CtaButton>
@@ -752,16 +619,9 @@ function Landing() {
         </div>
         <nav id="st-menu" className="st-nav__sheet" aria-label="Menu" hidden={!menu}>
           {NAV.map(([href, label]) => (
-            <NavLink
-              key={href}
-              href={href}
-              label={label}
-              onPick={() => {
-                setMenu(false);
-                if (href === '#preco') askPrice();
-              }}
-            />
+            <NavLink key={href} href={href} label={label} onPick={() => setMenu(false)} />
           ))}
+          {system && <a href={system}>Ver o sistema</a>}
           <button
             type="button"
             onClick={() => {
@@ -794,24 +654,16 @@ function Landing() {
           <p>Recebe os pedidos de</p>
           <ul>
             {DELIVERY_APPS.map((a) => (
-              <li key={a}>
-                <Shuffle text={a} mode="sequence" stagger={24} />
+              <li key={a.id}>
+                <Shuffle text={a.name} mode="sequence" stagger={24} />
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="st-sec" id="sistema">
-          <SectionHead
-            center
-            title="Tudo numa tela só."
-            text="Balcão, salão, cozinha, caixa e entrega conversando entre si, sem planilha no meio."
-          />
-          <Tour />
-        </section>
-
         <section className="st-sec" id="modulos">
           <SectionHead
+            center
             title="Tudo o que o restaurante usa."
             text="Um preço, um login, um cardápio. Mudou aqui, muda no PDV, no garçom, na loja e no iFood."
           />
@@ -820,89 +672,11 @@ function Landing() {
 
         <section className="st-sec" id="aplicativos" hidden={off.includes('channels')}>
           <SectionHead
+            center
             title="Os pedidos dos aplicativos caem aqui."
             text="Ligue a loja do iFood, 99Food, Keeta, Rappi ou aiqfome e pare de pular entre tablets."
           />
           <Apps />
-        </section>
-
-        <section className="st-sec" id="como">
-          <SectionHead center title="No ar em três passos." />
-          <ol className="st-steps st-reveal">
-            {STEPS.map((s, i) => (
-              <li key={s.title} style={{ '--k': i } as CSSProperties}>
-                <span className="st-steps__n">{i + 1}</span>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="st-sec" id="preco">
-          {/* Pixels do React Bits (0.348, pedido do dono): acendem ao chegar, seguem o mouse e
-              acendem de novo quando a pessoa toca em "Preço" no menu (`playKey`). */}
-          <PixelCard
-            className="st-price st-reveal"
-            theme="light"
-            colors={['var(--cm-brand-300)', 'var(--cm-brand-500)', 'var(--cm-brand-200)']}
-            glowColor="var(--cm-brand-400)"
-            gap={6}
-            pixelSize={2}
-            speed={35}
-            revealDuration={700}
-            spotlight={0.5}
-            glow={0.5}
-            opacity={0.55}
-            fade={0.75}
-            radius={28}
-            noFocus
-            playKey={priceKey}
-          >
-            <div className="st-price__main">
-              <h2>
-                <Shuffle text="Um preço só. Tudo dentro." />
-              </h2>
-              <div className="st-price__value">
-                {plan ? (
-                  <>
-                    <strong>
-                      <RollIn text={brl(plan.priceMonthly).replace(/,00$/, '')} />
-                    </strong>
-                    <span>por mês</span>
-                  </>
-                ) : (
-                  <strong className="st-price__ask">Fale com a gente</strong>
-                )}
-              </div>
-              <p>
-                {free}, sem cartão. O valor não muda com o número de pessoas, produtos ou pedidos.
-              </p>
-              <div className="st-price__cta">
-                <CtaButton size="lg" arrow onClick={toBuilder}>
-                  {days > 0 ? `Testar ${free}` : 'Testar grátis'}
-                </CtaButton>
-                {contact && (
-                  <a
-                    className="cm-btn cm-btn--secondary cm-btn--lg"
-                    href={contact}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Falar com a gente
-                  </a>
-                )}
-              </div>
-            </div>
-            <ul className="st-price__list">
-              {included.map((x, i) => (
-                <li key={x} style={{ '--i': i } as CSSProperties}>
-                  <Check size={16} aria-hidden />
-                  {x}
-                </li>
-              ))}
-            </ul>
-          </PixelCard>
         </section>
 
         <section className="st-sec" id="perguntas">
@@ -918,26 +692,6 @@ function Landing() {
                   <p>{f.a}</p>
                 </details>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="st-end">
-          <div className="st-end__in st-reveal">
-            <div className="st-end__panda" aria-hidden>
-              <LivePanda size={96} mood="happy" />
-            </div>
-            <h2>
-              <Shuffle text="Vamos colocar o seu no ar?" />
-            </h2>
-            <p>{free}, sem cartão. Hoje mesmo o primeiro pedido chega na cozinha.</p>
-            <div className="st-end__cta">
-              <CtaButton size="lg" arrow onClick={toBuilder}>
-                Criar meu restaurante
-              </CtaButton>
-              <a href="#sistema" className="cm-btn cm-btn--secondary cm-btn--lg">
-                Mexer no sistema
-              </a>
             </div>
           </div>
         </section>
@@ -957,14 +711,14 @@ function Landing() {
           </div>
           <nav className="st-foot__col" aria-label="Produto">
             <h3>Produto</h3>
-            <a href="#sistema">O sistema</a>
+            <a href="#modulos">Recursos</a>
             <a href="#aplicativos">Aplicativos</a>
-            <a href="#sistema">Sistema de exemplo</a>
+            {system && <a href={system}>Ver o sistema</a>}
+            <a href="/precos">Preço</a>
           </nav>
           <nav className="st-foot__col" aria-label="Ajuda">
             <h3>Ajuda</h3>
             <a href="#perguntas">Perguntas</a>
-            <a href="/precos">Planos</a>
             {contact && (
               <a href={contact} target="_blank" rel="noreferrer">
                 Falar com a gente

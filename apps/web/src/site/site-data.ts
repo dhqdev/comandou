@@ -2,77 +2,6 @@ import { validateTenantSlug } from '@comandou/shared';
 
 /** Textos do site público (comandou.com). Tudo aqui descreve o que o sistema já faz hoje. */
 
-export interface TourTab {
-  key: string;
-  label: string;
-  title: string;
-  text: string;
-}
-
-/** Telas de verdade do sistema (public/site/<key>-light.webp), tiradas da demonstração. */
-export const TOUR: TourTab[] = [
-  {
-    key: 'pdv',
-    label: 'PDV',
-    title: 'O balcão inteiro numa tela',
-    text: 'Mesas em cima, pedidos andando por coluna embaixo. Pedido do cardápio online cai aqui na hora.',
-  },
-  {
-    key: 'mesas',
-    label: 'Salão',
-    title: 'O mapa do seu salão',
-    text: 'Mesas por área, comandas, QR Code em cada mesa e o garçom lançando pelo celular.',
-  },
-  {
-    key: 'cozinha',
-    label: 'Cozinha',
-    title: 'A fila da cozinha, sem papel',
-    text: 'A fazer, preparando e pronto, por setor, com o tempo de cada pedido e aviso de cancelamento.',
-  },
-  {
-    key: 'caixa',
-    label: 'Caixa',
-    title: 'Caixa que fecha batendo',
-    text: 'Abertura por terminal, sangria, suprimento e fechamento conferido por forma de pagamento.',
-  },
-  {
-    key: 'cardapio',
-    label: 'Cardápio',
-    title: 'Um cardápio só, em todo lugar',
-    text: 'Categorias, complementos, fotos e preço. Mudou aqui, mudou no PDV, no garçom e na loja online.',
-  },
-  {
-    key: 'entregas',
-    label: 'Entregas',
-    title: 'Delivery com rastreio',
-    text: 'Pedidos prontos para sair, entregadores no mapa e o cliente acompanhando pelo link.',
-  },
-  {
-    key: 'estoque',
-    label: 'Estoque',
-    title: 'Estoque que avisa antes de faltar',
-    text: 'Insumos, ficha técnica, custo médio e quantos dias cada item ainda dura.',
-  },
-  {
-    key: 'financeiro',
-    label: 'Financeiro',
-    title: 'O mês inteiro numa página',
-    text: 'Contas a pagar e a receber, resumo do mês e o que entrou por forma de pagamento.',
-  },
-  {
-    key: 'relatorios',
-    label: 'Relatórios',
-    title: 'Números que respondem perguntas',
-    text: 'Vendas, perdas, itens mais pedidos, equipe e delivery, do dia ou do ano.',
-  },
-];
-
-export const STEPS: { title: string; text: string }[] = [
-  { title: 'Cole o link', text: 'Do site, do Google Maps ou a lista do que você vende.' },
-  { title: 'Ganhe o seu site', text: 'Cardápio online, PDV, cozinha e caixa prontos.' },
-  { title: 'Venda', text: 'Confira, ajuste as cores e receba o primeiro pedido.' },
-];
-
 /**
  * A base do sistema na grade "Tudo o que o restaurante usa" (vem sempre). As partes da assinatura
  * entram depois, com o texto do `landing` de `PLAN_MODULES` (shared), só as ligadas no Super Admin.
@@ -134,8 +63,18 @@ export const SITE_FAQ: { q: string; a: string }[] = [
   },
 ];
 
-/** Aplicativos de delivery ligados ao Comandou (seção Aplicativos do site). */
-export const DELIVERY_APPS = ['iFood', '99Food', 'Keeta', 'Rappi', 'aiqfome', 'Open Delivery'];
+/**
+ * Aplicativos de delivery ligados ao Comandou (seção Aplicativos do site). `id` é o canal do sistema
+ * (o mesmo do `AppLogo`, que desenha o logo oficial de cada um).
+ */
+export const DELIVERY_APPS: { id: string; name: string }[] = [
+  { id: 'ifood', name: 'iFood' },
+  { id: '99food', name: '99Food' },
+  { id: 'keeta', name: 'Keeta' },
+  { id: 'rappi', name: 'Rappi' },
+  { id: 'aiqfome', name: 'aiqfome' },
+  { id: 'opendelivery', name: 'Open Delivery' },
+];
 
 /** O que dá para fazer com os pedidos dos aplicativos sem abrir o portal de cada um. */
 export const APP_FEATURES: { title: string; text: string }[] = [
@@ -155,77 +94,83 @@ export const APP_FEATURES: { title: string; text: string }[] = [
   },
 ];
 
-/** Tom suave de cada canal (tokens `--cm-tint-*`): só a bolinha e um fundo bem fraco. */
-export type Hue = 'rose' | 'amber' | 'green' | 'violet' | 'blue' | 'teal' | 'slate';
-export const APP_HUE: Record<string, Hue> = {
-  iFood: 'rose',
-  '99Food': 'amber',
-  Keeta: 'green',
-  Rappi: 'violet',
-  aiqfome: 'blue',
-  'Open Delivery': 'slate',
-};
-
-/** A fila de exemplo da seção Aplicativos. */
-export const APP_ORDERS: {
+/**
+ * Pedidos de exemplo que chegam na fila da seção Aplicativos, um de cada vez, em roda (0.357): um
+ * de cada aplicativo, com o cliente, os itens e o valor. A fila mostra o aplicativo pelo logo.
+ */
+export interface AppOrder {
   app: string;
   n: string;
   who: string;
   items: string;
   total: string;
-  status: string;
-  time: string;
-  tone: 'new' | 'cook' | 'ready';
-}[] = [
+  /** Entrega ou retirada (o que aparece embaixo do nome). */
+  kind: 'Entrega' | 'Retirada';
+}
+export const APP_ORDERS: AppOrder[] = [
   {
-    app: 'iFood',
+    app: 'ifood',
     n: '7421',
     who: 'Isadora Q.',
     items: '2× Smash duplo, Batata',
     total: '71,80',
-    status: 'Novo',
-    time: 'agora',
-    tone: 'new',
+    kind: 'Entrega',
   },
   {
-    app: '99Food',
+    app: '99food',
     n: '3108',
     who: 'Bruno M.',
     items: 'Fumaça (o da casa)',
     total: '38,90',
-    status: 'Novo',
-    time: '1 min',
-    tone: 'new',
+    kind: 'Entrega',
   },
   {
-    app: 'Keeta',
+    app: 'keeta',
     n: '5530',
     who: 'Lívia S.',
     items: 'Combo Fumaça, Limonada',
     total: '54,90',
-    status: 'Preparando',
-    time: '6 min',
-    tone: 'cook',
+    kind: 'Retirada',
   },
   {
-    app: 'Rappi',
+    app: 'rappi',
     n: '9914',
     who: 'Caio R.',
     items: '3× Smash duplo',
     total: '98,70',
-    status: 'Preparando',
-    time: '9 min',
-    tone: 'cook',
+    kind: 'Entrega',
   },
   {
     app: 'aiqfome',
     n: '2276',
     who: 'Elisa F.',
-    items: 'Batata frita',
-    total: '18,00',
-    status: 'Pronto',
-    time: '14 min',
-    tone: 'ready',
+    items: 'Batata frita, Milkshake',
+    total: '41,00',
+    kind: 'Entrega',
+  },
+  {
+    app: 'opendelivery',
+    n: '0815',
+    who: 'Rafa T.',
+    items: 'Bacon lover, Coca 600',
+    total: '47,40',
+    kind: 'Retirada',
+  },
+  {
+    app: 'ifood',
+    n: '7422',
+    who: 'Marcos P.',
+    items: 'Smash simples, Onion rings',
+    total: '44,90',
+    kind: 'Entrega',
+  },
+  {
+    app: 'keeta',
+    n: '5531',
+    who: 'Bia L.',
+    items: '2× Combo Fumaça',
+    total: '109,80',
+    kind: 'Entrega',
   },
 ];
 

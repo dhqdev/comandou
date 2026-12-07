@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Inject,
+  NotFoundException,
   Post,
   Req,
   Res,
@@ -419,6 +420,52 @@ export class AuthController {
     });
   }
 
+  /**
+   * "Ver o sistema" do site (0.357): entra na demonstração sem senha, pela conta do gerente, numa
+   * sessão de visitante (2 horas, nunca lembrada; `demo-visitor.ts` trava senha, equipe, IA,
+   * WhatsApp, nota, pagamentos e o cardápio público). Só no restaurante criado pela subida como
+   * demonstração (`app_demo_tenant`, banco central): em qualquer outro, 404 como rota que não existe.
+   */
+  @Public()
+  @Post('demo')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  async demo(
+    @CurrentTenant() tenant: ResolvedTenant,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const [demo] = await this.db.queryUnscoped<{ ok: boolean }>(
+      'SELECT app_demo_tenant($1) AS ok',
+      [tenant.id],
+    );
+    if (!demo?.ok) throw new NotFoundException();
+    const [row] = await this.db.queryTenantDb<{ user_id: string; name: string }>(
+      tenant.id,
+      'SELECT user_id, name FROM app_demo_visitor_user($1)',
+      [tenant.id],
+    );
+    if (!row) throw new NotFoundException();
+    return this.db.withTenant({ tenantId: tenant.id, userId: row.user_id }, async (tx) => {
+      const s = await this.sessions.create(tx, tenant.id, row.user_id, {
+        ip: req.ip,
+        userAgent: req.get('user-agent'),
+        visitor: true,
+      });
+      await this.audit.record(tx, {
+        tenantId: tenant.id,
+        actorUserId: row.user_id,
+        action: 'auth.demo_visitor',
+        entity: 'user',
+        entityId: row.user_id,
+        data: { by: 'site' },
+        ip: req.ip,
+      });
+      res.cookie(SESSION_COOKIE, s.token, sessionCookieOptions(this.env, s.expiresAt));
+      return { expiresAt: s.expiresAt };
+    });
+  }
+
   @Get('me')
   async me(@CurrentUser() user: AuthenticatedUser, @CurrentTenant() tenant: ResolvedTenant) {
     // Foto do perfil (Conta › Meus dados): só a versão, para a tela montar a URL. Falhou a
@@ -437,6 +484,8 @@ export class AuthController {
         roleLabel: ROLE_LABELS[user.role],
         photoAt,
       },
+      /** Visitante da demonstração: o app mostra a faixa "Sistema de exemplo". */
+      visitor: !!user.visitor,
       support: user.supportAdminName
         ? {
             adminName: user.supportAdminName,

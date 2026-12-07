@@ -86,6 +86,7 @@ import { ROLE_HOME } from './role-home';
 import { ErrorBoundary, ErrorFallback } from '../lib/error-boundary';
 import { ChatTopButtons } from '../features/chat/ChatTopButtons';
 import { inSandbox, SANDBOX_SCREENS } from '../lib/sandbox';
+import { siteOrigin } from '../lib/site-origin';
 import './shell.css';
 import './ops.css';
 
@@ -687,6 +688,12 @@ export function AppShell() {
               <div className="offline-banner support-banner" role="status">
                 Acesso de suporte: {me.support.adminName} entrou como {me.user.name}. Tudo fica
                 registrado. <button onClick={endSupport}>Encerrar acesso</button>
+              </div>
+            )}
+            {me?.visitor && (
+              <div className="offline-banner visitor-banner" role="status">
+                Sistema de exemplo da {me.tenant.name}: mexa à vontade.{' '}
+                <a href={`${siteOrigin()}/criar`}>Criar o meu restaurante grátis</a>
               </div>
             )}
             {/* Sem internet, o que for salvo fica no aparelho até a conexão voltar. */}

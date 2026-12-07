@@ -319,6 +319,8 @@ export interface Me {
   tenant: { id: string; slug: string; name: string };
   /** Sessão aberta pelo suporte da plataforma. */
   support?: { adminName: string; adminHost?: string } | null;
+  /** Visitante da demonstração ("Ver o sistema" do site): faixa no topo e gravações travadas. */
+  visitor?: boolean;
   /** Partes do sistema fora da assinatura (Super Admin › Preço): telas e menu somem. */
   modulesOff?: PlanModule[];
 }

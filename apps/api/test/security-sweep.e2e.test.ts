@@ -51,6 +51,7 @@ const routes: Route[] = [];
 /** Rotas abertas (sem sessão da equipe) no endereço do restaurante. Cada uma foi revisada. */
 const PUBLIC_TENANT_ROUTES = [
   // Entrar, PIN, nova senha, acesso de suporte e primeiro acesso do teste grátis.
+  'POST /api/v1/auth/demo',
   'POST /api/v1/auth/entry',
   'POST /api/v1/auth/login',
   'POST /api/v1/auth/password-reset/complete',

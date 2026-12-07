@@ -1,0 +1,66 @@
+/*
+ * Efeitos do site que a página /precos também usa (0.357): as letras do Shuffle e o número que
+ * rola (RollingValue/RollIn de fx.tsx). Importado pelo fx.tsx e pelo Shuffle.tsx.
+ */
+/* ---------------------------------------------------------------- Shuffle (React Bits) */
+/*
+ * Cada letra numa janela do tamanho dela (largura fixa e recorte só enquanto corre, pelo
+ * Shuffle.tsx). O preenchimento em cima e embaixo, anulado pela margem, deixa acento e perna de
+ * letra fora do recorte sem mudar a linha.
+ */
+.st-shuffle__w {
+  white-space: nowrap;
+}
+.st-shuffle__c {
+  display: inline-block;
+  vertical-align: bottom;
+  padding-block: 0.18em;
+  margin-block: -0.18em;
+}
+.st-shuffle__s {
+  display: inline-flex;
+  white-space: nowrap;
+}
+.st-shuffle__g {
+  display: inline-block;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- número que rola */
+.st-roll {
+  display: inline-grid;
+  overflow: hidden;
+  padding: 0 0.04em 0.1em;
+  margin-bottom: -0.1em;
+  vertical-align: bottom;
+}
+.st-roll__vis {
+  display: inline-flex;
+  align-items: flex-end;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.st-roll__s {
+  height: 1.15em;
+}
+.st-roll__d {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+}
+.st-roll__col {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--d, 0) * -10%));
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.st-roll__col span {
+  height: 1.15em;
+  line-height: 1.15em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-roll__col {
+    transition: none;
+  }
+}

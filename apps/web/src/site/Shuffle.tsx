@@ -9,6 +9,7 @@
  */
 import { Fragment, useEffect, useRef } from 'react';
 import { calmMotion } from './motion';
+import './fx.css';
 
 /**
  * Use dentro do título (`<h2><Shuffle text="..." /></h2>`): o componente é só um `<span>`, e o

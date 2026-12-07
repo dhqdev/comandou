@@ -38,6 +38,10 @@ const StoreApp = lazyPage(
   () => import('../pages/public/StoreApp'),
   (m) => m.StoreApp,
 );
+const VisitPage = lazyPage(
+  () => import('../pages/auth/VisitPage'),
+  (m) => m.VisitPage,
+);
 const PricingPage = lazyPage(
   () => import('../pages/pricing/PricingPage'),
   (m) => m.PricingPage,
@@ -109,6 +113,8 @@ export function App() {
             <Route path="/suporte" element={<SupportEntryPage />} />
             {/* Chegada de quem acabou de criar o restaurante pelo site (link de uso único). */}
             <Route path="/entrar" element={<EntryPage />} />
+            {/* "Ver o sistema" do site: entra na demonstração como visitante (0.357). */}
+            <Route path="/visitar" element={<VisitPage />} />
             {/* Planos e preços (público): sai do Super Admin → Preço. */}
             <Route path="/precos" element={<PricingPage />} />
             <Route path="/preços" element={<PricingPage />} />

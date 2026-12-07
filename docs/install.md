@@ -122,6 +122,12 @@ equipe e da loja online; entregadores com repasse e GPS; regras fiscais e notas 
   que você mexeu. Para começar do zero, suba uma vez com `COMANDOU_DEMO=reset`.
 - As demonstrações antigas (Casa Brasa em `exemplo.` e Aurora em `aurora.`) são removidas na
   subida. Um restaurante de verdade com o mesmo endereço nunca é tocado.
+- **Ver o sistema** (0.357): o botão do site entra na Fumaça como visitante pela conta do primeiro
+  gerente ativo (`gerente@`), sem senha, em `https://fumaca.<domínio>/visitar`. O visitante mexe na
+  operação, mas não troca senha, e-mail, equipe, assinatura, WhatsApp, IA, credenciais, nota fiscal
+  nem o cardápio público, e a sessão dura no máximo 2 horas. Só vale para a demonstração criada
+  pela subida; com `COMANDOU_DEMO=false` o botão some. Para zerar o que os visitantes mexeram, suba
+  com `COMANDOU_DEMO=reset`.
 - Senha de todos os usuários: `comandou123`. E-mails: `dono@` (Thiago Ferraz), `gerente@`,
   `caixa@`, `garcom@`, `garcom2@`, `cozinha@`, `entregador@`, `entregador2@` e
   `atendente@fumaca.<domínio>`. Cliente do cardápio online: Ana Almeida, `(11) 97100-0000`, senha

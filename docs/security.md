@@ -43,6 +43,7 @@ houve teste de invasão por terceiros; recomendamos um antes de abrir para muito
 | Dados pessoais guardados demais | limpeza automática de sessões, chaves de idempotência e posição do entregador | `security.e2e.test.ts` |
 | Pedido de titular (LGPD) mal atendido ou usado para apagar dado de outra pessoa | o cliente baixa e apaga só a conta do cookie, apagar pede a senha (conta no bloqueio do login) e a palavra APAGAR; a equipe só com `customers:manage` (dono e gerente), telefone no corpo e nunca na URL; apagar é a função `app_privacy_erase` (0122), que filtra pelo restaurante em todo comando, trava com pedido em andamento, valor em aberto, Pix a devolver ou reserva marcada, e mantém pedidos, pagamentos e notas sem nome, telefone, endereço e CPF (o CPF só fica com nota autorizada); o registro `privacy_requests` não guarda dado pessoal | `privacy.e2e.test.ts`, `security-sweep.e2e.test.ts` |
 | Dono de um restaurante tomar a conta que a pessoa usa em outro (mesmo banco) | conta compartilhada não ganha PIN (409) nem entra por PIN (403); trocar a própria senha de conta compartilhada pede a senha atual, conferida de novo no banco (`app_set_own_password`, migração 0101) | `pin-login.e2e.test.ts`, `backoffice.e2e.test.ts` |
+| Visitante do "Ver o sistema" trancar a demonstração, gastar dinheiro ou falar com gente de verdade | `POST /auth/demo` (público, 10/min) só abre no restaurante que a subida criou como demonstração (`platform.demo_created`, migração 0161; outro endereço dá 404), sessão nova marcada `visitor`, até 2 h e nunca lembrada; o `SessionGuard` recusa toda gravação da lista de `demo-visitor.ts` com 403 `demo_blocked` (senha, e-mail, equipe, assinatura, WhatsApp, IA, credenciais e pagamentos, aplicativos, nota fiscal, LGPD, suporte, fotos, cardápio público, impressoras) | `demo-visitor.test.ts`, `demo-visitor.e2e.test.ts`, `security-sweep.e2e.test.ts` |
 | Administrador agir em nome de alguém da equipe pela prévia (Equipe › Abrir) | a prévia do app do entregador é só leitura (`GET deliveries/preview/:userId`, só `users:manage`), não cria sessão e a tela não manda GPS nem pega ou conclui corrida | `waiter-delivery.e2e.test.ts` |
 | Adivinhar PIN com muitas tentativas ao mesmo tempo | contagem, conferência e registro do erro na mesma transação, uma por vez por restaurante (`pg_advisory_xact_lock`) | `pin-login.e2e.test.ts` |
 | Adivinhar PIN pelo aparelho, ou travar a equipe toda de fora | PIN novo de 6 números; erros contam por aparelho (`cm_pdev` → `pin_devices`) e, para aparelho que nunca entrou, no restaurante (0116) | `pin-login.e2e.test.ts` |
@@ -228,6 +229,22 @@ revisão: um arquivo com nome `.pdf` sem a assinatura `%PDF-` ganhava o tipo PDF
 PDF sai sem CSP para abrir no leitor); agora PDF só pela assinatura, também na caixa do WhatsApp.
 O nome do arquivo entra no exportar da LGPD da conversa. Prova: `chat-document.test.ts`,
 `store-chat.e2e.test.ts`, `support-desk.e2e.test.ts`, `chat.e2e.test.ts` e a varredura.
+
+## Revisão de 2026-12-07 (0.357, visitante na demonstração)
+
+O botão "Ver o sistema" do site passou a entrar na Fumaça Burger de verdade, sem senha, pela rota
+pública `POST /auth/demo` (`@Throttle` 10/min, na lista revisada da varredura). Cuidados: só abre
+no restaurante que a própria subida criou como demonstração (`app_demo_tenant`, pela entrada
+`platform.demo_created` do histórico do painel e `status = 'provisioned'`; um restaurante de
+verdade com o mesmo endereço dá 404); a conta é a do primeiro gerente ativo
+(`app_demo_visitor_user`), nunca a do dono; a sessão nasce nova (sem fixação), marcada `visitor`
+(migração 0161), dura no máximo 2 horas, nunca é lembrada, não marca dia trabalhado e grava
+`auth.demo_visitor`. Toda gravação do visitante passa pelo `assertVisitorMay` no `SessionGuard`,
+que recusa com 403 `demo_blocked` o que trancaria a demonstração (senha, e-mail, equipe,
+assinatura), gastaria dinheiro ou falaria com gente de fora (IA, WhatsApp, nota fiscal, pagamentos,
+aplicativos, suporte), apagaria dados de clientes (LGPD) ou mudaria o cardápio público (itens,
+fotos, loja online, comunidade, cupons, fidelidade) e as impressoras. Rota nova desse tipo entra
+na lista. Prova: `demo-visitor.test.ts`, `demo-visitor.e2e.test.ts` e a varredura.
 
 ## Riscos que continuam
 

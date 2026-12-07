@@ -7,6 +7,7 @@ import { DatabaseService, Tx } from '../database/database.service';
 import { memberships, sessions, users } from '../database/schema';
 import type { AuthenticatedUser } from '../tenancy/tenant.types';
 import { markWorkday } from '../users/workdays';
+import { VISITOR_SESSION_HOURS } from './demo-visitor';
 
 export const SESSION_COOKIE = 'cm_sid';
 
@@ -54,16 +55,25 @@ export class SessionService {
     tx: Tx,
     tenantId: string,
     userId: string,
-    meta: { ip?: string; userAgent?: string; supportAdminName?: string; remember?: boolean },
+    meta: {
+      ip?: string;
+      userAgent?: string;
+      supportAdminName?: string;
+      remember?: boolean;
+      /** Visitante da demonstração: 2 horas, nunca lembrada, sem dia de trabalho. */
+      visitor?: boolean;
+    },
   ): Promise<{ token: string; expiresAt: Date }> {
     const token = randomBytes(32).toString('base64url');
     // Acesso de suporte dura no máximo 2 horas e nunca fica lembrado.
-    const remember = !!meta.remember && !meta.supportAdminName;
-    const hours = meta.supportAdminName
-      ? Math.min(2, this.env.SESSION_TTL_HOURS)
-      : remember
-        ? this.env.SESSION_REMEMBER_DAYS * 24
-        : this.env.SESSION_TTL_HOURS;
+    const remember = !!meta.remember && !meta.supportAdminName && !meta.visitor;
+    const hours = meta.visitor
+      ? Math.min(VISITOR_SESSION_HOURS, this.env.SESSION_TTL_HOURS)
+      : meta.supportAdminName
+        ? Math.min(2, this.env.SESSION_TTL_HOURS)
+        : remember
+          ? this.env.SESSION_REMEMBER_DAYS * 24
+          : this.env.SESSION_TTL_HOURS;
     const expiresAt = new Date(Date.now() + hours * 3600_000);
     await tx.insert(sessions).values({
       tenantId,
@@ -74,8 +84,9 @@ export class SessionService {
       userAgent: meta.userAgent?.slice(0, 300) ?? null,
       supportAdminName: meta.supportAdminName ?? null,
       remember,
+      visitor: !!meta.visitor,
     });
-    if (!meta.supportAdminName) await markWorkday(tx, tenantId, userId);
+    if (!meta.supportAdminName && !meta.visitor) await markWorkday(tx, tenantId, userId);
     return { token, expiresAt };
   }
 
@@ -104,6 +115,7 @@ export class SessionService {
           supportAdminName: sessions.supportAdminName,
           expiresAt: sessions.expiresAt,
           remember: sessions.remember,
+          visitor: sessions.visitor,
         })
         .from(sessions)
         .innerJoin(
@@ -141,7 +153,7 @@ export class SessionService {
       // Dia de trabalho da pessoa (diárias em Equipe › Pagamentos): só quando ela age (gravação
       // pela API). Tela aberta sozinha (tablet da cozinha, socket do tempo real, leitura que se
       // repete) contava todo dia, até folga. Acesso do suporte não conta. Uma vez por hora.
-      if (acted && !row.supportAdminName && workdayDue(tenantId, row.userId))
+      if (acted && !row.supportAdminName && !row.visitor && workdayDue(tenantId, row.userId))
         await markWorkday(tx, tenantId, row.userId);
       return {
         renewedUntil,
@@ -151,6 +163,7 @@ export class SessionService {
         role: row.role as Role,
         sessionId: row.sessionId,
         supportAdminName: row.supportAdminName,
+        visitor: row.visitor,
       };
     });
   }

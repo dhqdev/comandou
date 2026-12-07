@@ -472,14 +472,16 @@ exceções, só no site:
   a folha `.st-nav__sheet`. É o único lugar do site com fundo translúcido.
 - **Minimalista e com 3D (0.245, pedido do dono: "muito mais profissional, minimalista, com
   elementos 3D")**: muito espaço, linha fina no lugar de cartão (módulos numa grade de linhas
-  `st-mods`, passos com números ligados por uma linha, perguntas e preço com linha fina), título
+  `st-mods`, perguntas com linha fina), título
   grande e escuro com a segunda parte em cinza (`.st-h1__soft`, `--cm-gray-400`) e laranja só no
   botão principal e no passo 1. O 3D tem um lugar só: a **moldura das telas do sistema**, que
   chega deitada (`rotateX` pelo `--p`); o palco do topo com o celular saiu na 0.285.2.
-  Desde a 0.277 essa moldura tem o **sistema de exemplo para clicar** (`/experimente` num iframe
-  encolhido, `.st-tour__view`; sem troca automática de aba): o botão "Clique para mexer" cobre o
-  exemplo até o primeiro clique (a rolagem da página não fica presa nele) e, no celular, a foto da
-  tela com "Abrir e mexer no sistema" abre o exemplo em tela cheia. Nada de "Demonstração" no menu.
+  **A moldura com o sistema de exemplo (Tour, `/experimente` num iframe) saiu na 0.357** (pedido do
+  David: "o cliente vai entrar literalmente no Fumaça"): o botão **Ver o sistema** do menu
+  (`.st-nav__see`, secundário com o ícone `Monitor`, também na folha do celular e no rodapé) leva a
+  `demoSystemUrl` (`<fumaca>/visitar`), que entra na Fumaça de verdade como visitante. Dentro do
+  app, a faixa `.visitor-banner` (fundo `--cm-brand-50`, link "Criar o meu restaurante grátis")
+  avisa que é o sistema de exemplo. Não volte com prévia em iframe nem "Demonstração" no menu.
   O **Prato em 3D** saiu na 0.272 junto com o 3D dos itens do cardápio. Nada de three.js
   nem biblioteca nova para 3D.
 - **Topo no meio, barra de criar no centro (0.285.2, pedido do dono: "tirar completamente o
@@ -509,11 +511,11 @@ exceções, só no site:
   inteiro, borda com luz (a única exceção é a barra de criar do topo, 0.285.2), frase que acende
   palavra por palavra e faixa que passa sozinha.
 - **Efeitos da 0.348** (pedido do dono, React Bits, cada um num lugar só): **frase do topo grande e firme** (0.348.2, pedido do dono: "maior… muito apagado… criativo e minimalista"; o GradientText com brilho da 0.348.0 e a cor andando da 0.348.1 saíram: `HeroTitle` de `fx.tsx`, em duas linhas, `clamp(2.6rem, 10.5vw, 6.5rem)`, peso 700, `--cm-gray-900`; cada letra sobe de dentro de uma máscara (`st-ht-rise`, só transform, uma vez), "minutos." na cor da marca com um traço à mão que se desenha embaixo (`pathLength={1}` + `stroke-dashoffset`; **nunca** junte com `vector-effect: non-scaling-stroke`, o traço para no meio) e um pontinho "ao vivo" depois de "no ar" com o anel que cresce e some por `border-color`; texto para o leitor de tela em `.cm-sr-only`, o desenho `aria-hidden`; com "reduzir movimento", tudo parado já no fim), **JellyRadio** nos botões do menu de cima (`JellyRadio.tsx`, sem a biblioteca
-  `motion`: molas próprias com a mesma conta, só transform; Início, O sistema, Preço e Perguntas;
-  o escolhido acompanha a seção na tela e fica parado enquanto a rolagem do toque passa pelas
-  outras) e **PixelCard** no cartão do preço (`PixelCard.tsx`, pixels laranja num canvas, `fade`
-  para o preço ficar legível, `playKey` acende de novo quando a pessoa toca em Preço no menu pelo
-  evento `st:preco`). O topo agora é **só a frase e a barra de criar** (saíram a pílula, a palavra
+  `motion`: molas próprias com a mesma conta, só transform; Início, Recursos, Aplicativos, Preço e
+  Perguntas; o escolhido acompanha a seção na tela e fica parado enquanto a rolagem do toque passa
+  pelas outras; **Preço abre a página `/precos`** desde a 0.357, sem seção de preço na landing) e
+  **PixelCard** (`PixelCard.tsx`, pixels laranja num canvas, `fade` para o preço ficar legível),
+  que desde a 0.357 mora no cartão da página `/precos`. O topo agora é **só a frase e a barra de criar** (saíram a pílula, a palavra
   que rolava, a frase cinza e os três vistos); o `h1` continua com "Seu restaurante no ar…" (o e2e
   lê). Cores do canvas aceitam `var(--cm-*)` (lidas na hora); nunca escreva hex nesses usos.
 - **Sem fundo escuro no site**: o estúdio escuro do Prato em 3D saiu na 0.272; o site segue
@@ -542,11 +544,41 @@ exceções, só no site:
   uma regra em `landing.css`. Título de seção com `SectionHead` (título + uma frase opcional,
   `center` para centralizar), **sem número nem rótulo em cima** (eyebrow que a skill
   `impeccable` proíbe).
-- **Aplicativos**: a faixa "Recebe os pedidos de" logo abaixo do topo (nomes em texto, sem logo
-  de terceiros) e a seção `#aplicativos` com a fila no jeito da tela de Pedidos e o que dá para
-  fazer sem o portal. Listas em `DELIVERY_APPS`/`APP_FEATURES`/`APP_HUE` de `site-data.ts`.
-- **Fim e rodapé**: um painel claro com linha fina (panda, convite e botões) e o rodapé de
-  verdade (marca, colunas Produto e Ajuda, linha com o ano).
+- **Landing enxuta (0.357, pedido do David: "bem animado mas ao mesmo tempo minimalista")**: topo,
+  faixa dos aplicativos, Recursos (`#modulos`), Aplicativos (`#aplicativos`), Perguntas e rodapé.
+  **Saíram** (não volte): a prévia do sistema (Tour), "No ar em três passos", a seção de preço e o
+  painel final "Vamos colocar o seu no ar". **Testar grátis** (menu, folha) não abre janela: rola
+  ao topo e chama a barra (`askCompose()` → `data-call` no `.st-build`: a moldura dá um
+  chacoalhão `st-call`, o contorno e o halo acendem e o cursor vai para o campo). De fora do site
+  (página `/precos`) o link é `/#comecar` (`COMPOSE_HASH` de `site/host.ts`), que faz o mesmo ao
+  abrir. Barra vazia: Enter não manda nada e o botão fica `aria-disabled` (clicar só chama a
+  atenção).
+- **Recursos (`.st-mods`, 0.357):** quadros de linha fina em 3 colunas (2 até 1079px, 1 até
+  620px) com o ícone num círculo de 52px; **cada ícone tem o seu movimento** (`MOVES` do
+  `SiteApp.tsx` → `data-move`, keyframes `st-m-*` em `landing.css`: o PDV toca, a cozinha mexe a
+  panela, o caixa solta moedas, a impressora imprime, o entregador anda, o gráfico cresce…), que
+  roda no hover e, enquanto a grade está na tela, num quadro sorteado a cada 1,1 s (`data-play`,
+  `useWhileVisible`). Ícone novo ganha um movimento próprio (só transform), nunca o mesmo pulo
+  para todos.
+- **Aplicativos (0.357):** a faixa "Recebe os pedidos de" logo abaixo do topo continua com os
+  nomes em texto; na seção `#aplicativos` entram os **logos oficiais** (`AppLogo` de
+  `features/channels`, exceção só aqui) flutuando (`st-float`; 3×2 no celular) e o painel
+  "Pedidos" com a fila ao vivo: um pedido de exemplo (`APP_ORDERS` de `site-data.ts`, com o logo
+  do aplicativo) chega a cada 2,6 s no topo (`st-ticket-in`), os outros descem uma vaga (5 vagas
+  fixas movidas por `--j` + translateY) passando por Aceitar → Preparando → Pronto → Saiu, o logo
+  de quem mandou pula (`data-send`) e o sino balança. Embaixo, `APP_FEATURES` em 5 colunas de
+  linha fina.
+- **Rodapé**: o rodapé de verdade (marca, colunas Produto com Recursos, Aplicativos, Ver o
+  sistema e Preço (`/precos`) e Ajuda, linha com o ano).
+- **Página `/precos` (0.357, "deixe bem bonita essa aba"):** vitrine escura (`pricing.css`,
+  prefixo `pr-`), a única página escura do site. Menu em pílula como o do site (Recursos e
+  Aplicativos voltam para a landing, Preço aceso em branco, Ver o sistema, Testar grátis branco),
+  brilho laranja que respira atrás do título (`.pr-glow`, só transform), "Um preço só." com o
+  Shuffle e "Tudo dentro." na cor da marca, o cartão do PixelCard com o preço que rola (`RollIn`)
+  e a lista em duas colunas que entra item a item (`data-in` pelo `useSeen`, o visto pula com
+  mola), três "sem surpresa" com movimento próprio no ícone (infinito vira, carteira balança, visto
+  carimba) e as perguntas em linhas finas com o + que gira. Shuffle e número que rola têm o CSS em
+  `site/fx.css` para servir às duas páginas. Com "reduzir movimento", tudo parado.
 - **Impeccable** (`.claude/skills/impeccable`, Apache 2.0, de pbakaus/impeccable): no site vale o
   modo *Persuade* e o `reference/craft-floor.md` (contraste, espaçamento, nada de eyebrow, nada de
   cartões iguais como estrutura da página), sempre abaixo destas regras.
@@ -1007,7 +1039,7 @@ Pedido do David, uma lista de 8 ajustes (0.267) e a limpeza da 0.342 ("não util
   linha no celular. "Mudar valor" abre a janela só com mensalidade, dias de teste e frase. **Sem
   Destaques** (saíram na 0.342; grava `highlights: []` e a página de preços não os lê). Landing:
   a grade `st-mods` é a base (`MODULES` de `site-data.ts`) + `landingModules(off)` com o ícone em
-  `PART_ICONS` do `SiteApp.tsx`; o último cartão estica até o fim da linha (sem buraco cinza).
+  `PART_ICONS` do `SiteApp.tsx` (cada um com o seu movimento em `MOVES`, 0.357).
 
 ## Super Admin › Aplicativos de delivery
 

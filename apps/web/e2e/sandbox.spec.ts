@@ -4,7 +4,8 @@ import { openNewSale, sendSale } from './nav';
 /**
  * Sistema de exemplo do site (comandou.com/experimente): o app da equipe de verdade com os dados
  * da Fumaça Burger respondidos no navegador. Cada tela abre sem erro e sem chamada que o exemplo
- * não conhece, e a página inicial troca a tela pelas abas de cima.
+ * não conhece. (A prévia com abas na página inicial saiu na 0.357: o botão "Ver o sistema" do site
+ * entra na Fumaça de verdade como visitante; ver `apps/api/test/demo-visitor.e2e.test.ts`.)
  */
 const SCREENS: [string, RegExp][] = [
   // No celular o PDV é a tela Hoje (redesenho de 30/11).
@@ -58,29 +59,4 @@ test('exemplo do site: uma venda no PDV vai para a cozinha', async ({ page, base
   await sendSale(page);
   await expect(page.getByText(/Pedido #\d+ criado/)).toBeVisible();
   expect(await unknownCalls(page)).toEqual([]);
-});
-
-test('site: as abas trocam a tela do sistema de exemplo', async ({ page, baseURL }, info) => {
-  await page.goto(siteOrigin(baseURL!));
-  const tour = page.locator('.st-tour');
-  await tour.scrollIntoViewIfNeeded();
-  if (info.project.name === 'mobile') {
-    await tour.getByRole('tab', { name: 'Cozinha' }).click();
-    await tour.getByRole('button', { name: /Mexer no sistema de exemplo/ }).click();
-    const frame = page.frameLocator('.st-tour__sheet iframe');
-    await expect(frame.locator('main')).toContainText(/Iniciar preparo|Tudo pronto/, {
-      timeout: 15_000,
-    });
-    await page.getByRole('button', { name: 'Fechar' }).click();
-    await expect(page.locator('.st-tour__sheet')).not.toBeVisible();
-    return;
-  }
-  const frame = page.frameLocator('.st-tour__view iframe');
-  await expect(frame.locator('main')).toContainText(/Nova venda/, { timeout: 15_000 });
-  await tour.getByRole('button', { name: /Mexer no sistema de exemplo/ }).click();
-  await tour.getByRole('tab', { name: 'Cozinha' }).click();
-  await expect(frame.locator('main')).toContainText(/Iniciar preparo|Tudo pronto/);
-  // Trocar pelo menu de dentro acende a aba de fora.
-  await frame.getByRole('link', { name: 'Caixa' }).first().click();
-  await expect(tour.getByRole('tab', { name: 'Caixa' })).toHaveAttribute('aria-selected', 'true');
 });

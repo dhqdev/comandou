@@ -8,11 +8,16 @@ import { useEffect, useState } from 'react';
  */
 const KEY = 'cm:site-host';
 
+/** Endereço que abre o site já chamando a barra do topo ("Testar grátis" da página /precos). */
+export const COMPOSE_HASH = '#comecar';
+
 export interface SiteConfig {
   site: boolean;
   signup: boolean;
   trialDays: number;
   demoUrl: string | null;
+  /** Entrada do visitante no sistema da demonstração (`/visitar` da Fumaça). */
+  demoSystemUrl?: string | null;
   salesContact: string;
   /** Super Admin › Site › Site com IA ligado (com chave e dentro do limite). */
   ai?: boolean;
