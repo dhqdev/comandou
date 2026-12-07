@@ -940,12 +940,24 @@ html.sf-root {
 .pgrid--rail > .pcard {
   scroll-snap-align: start;
 }
+/* Tablet e notebook (0.356.2): a fileira mostra cartões inteiros (3 no tablet, 4 no notebook),
+   sem o último cortado na borda; o resto continua rolando de lado. */
 .sf[data-layout='tablet'] .pgrid.pgrid--rail,
 .sf[data-layout='desktop'] .pgrid.pgrid--rail {
-  grid-auto-columns: 196px;
+  --rail-n: 3;
+  --rail-gap: 14px;
+  grid-auto-columns: max(
+    170px,
+    calc((100% - (var(--rail-n) - 1) * var(--rail-gap)) / var(--rail-n))
+  );
+  column-gap: var(--rail-gap);
   margin-inline: 0;
   padding-inline: 0;
   scroll-padding-inline: 0;
+}
+.sf[data-layout='desktop'] .pgrid.pgrid--rail {
+  --rail-n: 4;
+  --rail-gap: 16px;
 }
 .pcard[data-soldout] .pcard__badge {
   background: var(--cm-text);
@@ -3260,6 +3272,7 @@ html.sf-root {
 .auth__perks li {
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: 6px;
   text-align: center;
   color: var(--cm-text-muted);

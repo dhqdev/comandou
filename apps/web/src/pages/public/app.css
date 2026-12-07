@@ -2529,3 +2529,12 @@ button.acct-tile {
 .sf:not([data-layout='phone']) .acct--guest .acct__aside .acct-tile:active {
   transform: none;
 }
+/* Número de novidades (Conversa) no fim da linha, antes da seta, e não entre o ícone e o nome
+   (0.356.2: o "1" empurrava o texto e a linha ficava torta). */
+.sf:not([data-layout='phone']) .acct--guest .acct__aside .acct-tile__top {
+  display: contents;
+}
+.sf:not([data-layout='phone']) .acct--guest .acct__aside .acct-tile__count {
+  order: 2;
+  margin-left: auto;
+}

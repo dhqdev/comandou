@@ -2110,10 +2110,55 @@
     border-radius: var(--cm-radius-lg);
     background: var(--cm-surface);
   }
+  /* Pé da 2ª página (0.356.2, pedido do David: "melhore a parte de baixo onde tem o valor"):
+     o valor à esquerda, com "Total" em cima dele e a entrega numa linha pequena, e o Enviar à
+     direita do tamanho da coluna de cima, os dois no meio da faixa. Aviso (mesa, endereço, erro)
+     numa linha própria em cima. Antes o "Total" ficava no alto, longe do valor e do botão. */
   .nsale[data-pages] .nsale__foot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'msg msg' 'sum btn';
+    gap: 10px var(--cm-space-4);
+    align-items: center;
     padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--cm-border);
     background: var(--cm-surface);
+  }
+  .nsale[data-pages] .nsale__foot > .cm-alert,
+  .nsale[data-pages] .nsale__foot > .nsale__need {
+    grid-area: msg;
+    margin: 0;
+  }
+  .nsale[data-pages] .nsale__foot > .totals {
+    grid-area: sum;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-content: center;
+    gap: 0 8px;
+    font-size: var(--cm-text-sm);
+  }
+  .nsale[data-pages] .nsale__foot > .totals dd {
+    text-align: left;
+  }
+  .nsale[data-pages] .nsale__foot > .totals .totals__grand {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .nsale[data-pages] .nsale__foot > .totals dt.totals__grand {
+    margin-top: 2px;
+    font-size: var(--cm-text-sm);
+    font-weight: 600;
+    color: var(--cm-text-muted) !important;
+  }
+  .nsale[data-pages] .nsale__foot > .totals dd.totals__grand {
+    font-size: 28px;
+    font-weight: 750;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .nsale[data-pages] .nsale__foot > .cm-btn {
+    grid-area: btn;
+    min-height: 56px;
   }
   /* Resumo dos itens na segunda página: para conferir antes de enviar (Alterar volta). */
   .nsale__sum-head {
@@ -2169,26 +2214,20 @@
     .nsale__group--sum {
       grid-column: 1;
     }
-    /* Total e Enviar lado a lado, o botão do tamanho da coluna da direita. */
-    .nsale__foot {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--cm-space-4);
-      align-items: center;
-    }
-    .nsale__foot > :not(.cm-btn) {
-      grid-column: 1;
-    }
-    .nsale__foot > .cm-btn {
-      grid-column: 2;
-      grid-row: 1 / span 3;
-    }
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .nsale[data-pages] {
     scroll-behavior: auto;
   }
+}
+
+.nsale__foot-n {
+  display: none;
+}
+.nsale[data-pages] .nsale__foot-n {
+  display: inline;
+  font-weight: 450;
 }
 
 /* =============================================================== Tablet deitado (0.334)

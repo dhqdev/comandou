@@ -1242,9 +1242,14 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 4px;
+    gap: 8px;
   }
+  /* Nome comprido encurta com "…" e não encosta no tempo (0.356.2). */
   .tbl3__n {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 22px;
     line-height: 28px;
     font-weight: 700;
@@ -1400,6 +1405,7 @@
 }
 .tabm-panel.cm-panel {
   min-height: 0;
+  container: tabmp / inline-size;
 }
 .tabm-panel .cm-panel__body {
   padding-top: 16px;
@@ -1439,8 +1445,30 @@
   padding: 0;
   border: 0;
 }
+.tabm-panel .cm-panel__foot .cm-modal__footer > .cm-btn {
+  min-width: 0;
+  white-space: nowrap;
+}
+.tabm-panel .cm-panel__foot .cm-modal__footer > .cm-btn:first-child:not(:last-child) {
+  flex: 0 0 auto;
+}
 .tabm-panel .cm-panel__foot .cm-modal__footer > .cm-btn:last-child {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+}
+/* Painel estreito (iPad, 0.356.2): "+ Pedido" curto e, mais estreito ainda, o Fechar conta sem o
+   valor (o "Falta receber" grande já mostra). Antes o verde passava da borda do painel. */
+@container tabmp (max-width: 520px) {
+  .tabm-panel .tabm-add-long {
+    display: none;
+  }
+  .tabm-panel .tabm-add-short {
+    display: inline;
+  }
+}
+@container tabmp (max-width: 420px) {
+  .tabm-panel .tabm-pay__amt {
+    display: none;
+  }
 }
 /* Painel só com mesa escolhida (0.321): sem mesa, o mapa usa a largura toda; ao tocar numa mesa
    o painel entra deslizando da direita. */

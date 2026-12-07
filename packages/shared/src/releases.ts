@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.356.2',
+    date: '2026-12-07',
+    title: 'Tablet e notebook mais alinhados',
+    summary:
+      'O rodapé da Nova venda no tablet mostra o total grande ao lado do botão, o Fechar conta do painel da mesa cabe sem estourar e o cardápio do cliente no notebook e no iPad deitado ficou alinhado.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Nova venda no tablet: o rodapé mostra "Total · N itens" com o valor grande à esquerda e o Enviar pedido do mesmo tamanho ao lado; avisos ficam numa linha acima.',
+      },
+      {
+        tag: 'correção',
+        text: 'Salão no tablet: o botão Fechar conta do painel da mesa não estoura mais; em painel estreito o valor sai do botão (continua no topo do painel).',
+      },
+      {
+        tag: 'correção',
+        text: 'Salão: nome de mesa comprido termina em "…" sem empurrar o tempo para fora do cartão.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cardápio do cliente no notebook e no iPad deitado: a tela de entrar alinha as vantagens e o contador da Conversa, e a fileira Mais pedidos mostra só cartões inteiros (3 no iPad em pé, 4 no notebook).',
+      },
+    ],
+  },
+  {
     version: '0.356.1',
     date: '2026-12-07',
     title: 'Criar o restaurante pelo celular sem tropeços',

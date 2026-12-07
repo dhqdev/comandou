@@ -923,7 +923,13 @@ export function NewSaleModal({
               <dd>{brl(fromCents(feeCents))}</dd>
             </>
           )}
-          <dt className="totals__grand">Total</dt>
+          <dt className="totals__grand">
+            Total
+            <span className="nsale__foot-n">
+              {' '}
+              · {itemCount} {itemCount === 1 ? 'item' : 'itens'}
+            </span>
+          </dt>
           <dd className="totals__grand">{brl(fromCents(Math.max(0, total)))}</dd>
         </dl>
         {error && <Alert tone="danger">{error}</Alert>}

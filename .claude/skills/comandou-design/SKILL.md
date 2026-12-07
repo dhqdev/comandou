@@ -45,6 +45,15 @@ Visual de **sistema de trabalho**: sóbrio, limpo e confortável para turnos lon
   fechado. Cartão da conversa no celular sem o recuo de 46px (`.stc .stc-card`, porque o
   `onboarding.css` carrega depois). O QR do WhatsApp fica na conversa logo depois do "Sim, quero
   conectar" (`waAfter`), não preso no fim. Conferir em 375×667 clicando em cada passo.
+- **Tablet e notebook alinhados (0.356.2, pedido do David com prints do iPad):** o painel da mesa
+  (`.tabm-panel`) é um contêiner (`tabmp`): o rodapé tem "+ Pedido" do tamanho do texto e o
+  Fechar conta com o resto, sem quebrar linha; abaixo de 520px o "+ Pedido" fica curto e abaixo
+  de 420px o valor sai do botão (`.tabm-pay__amt`). Nome da mesa no cartão termina em "…"
+  (`.tbl3__n`). Rodapé da Nova venda em páginas (`.nsale[data-pages] .nsale__foot`): grade com o
+  aviso na linha de cima (`msg`) e embaixo o total à esquerda ("Total · N itens" pequeno, valor de
+  28px) e o botão de 56px à direita, metade cada. Cardápio do cliente fora do celular: a fileira
+  `.pgrid--rail` mostra só cartões inteiros (`--rail-n`: 3 no tablet, 4 no desktop) e na entrada
+  de visitante o contador do quadrado vai para o fim da linha. Conferir em 1180×820 e 1000×800.
 - **Conversa de criar no site (`/criar`, 0.286):** a prévia ao lado é o cardápio real em 390px
   (encolhe com `transform: scale`, nunca muda a largura do iframe): mudou o cardápio do cliente,
   a prévia vem junto. Cartão direto na conversa (`.onb-thread`, grade de altura fixa no celular)

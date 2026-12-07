@@ -310,7 +310,7 @@ export function TabModal({
               disabled
               title="Falta a cozinha terminar. Marque os pedidos como prontos."
             >
-              Fechar conta{owes ? ` · ${brl(tab.balance)}` : ''}
+              Fechar conta{owes && <span className="tabm-pay__amt"> · {brl(tab.balance)}</span>}
             </Button>
           ) : (
             <Button
@@ -319,7 +319,7 @@ export function TabModal({
               icon={<CircleCheck size={18} />}
               onClick={() => setClosing(true)}
             >
-              Fechar conta{owes ? ` · ${brl(tab.balance)}` : ''}
+              Fechar conta{owes && <span className="tabm-pay__amt"> · {brl(tab.balance)}</span>}
             </Button>
           ))}
       </>
