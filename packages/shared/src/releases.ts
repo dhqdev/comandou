@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.347.0',
+    date: '2026-12-07',
+    title: 'Login novo na cor do restaurante',
+    summary:
+      'A tela de entrar ganhou cara de app: no computador, a logo e o nome do restaurante com os campos em linha à esquerda e um painel na cor da loja à direita. No cadastro do item, o Salvar aparece embaixo assim que algo muda, e no pedido da mesa o Entregue na mesa fica na mesma linha do Fechar conta.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Login no computador em duas partes: à esquerda a logo e o nome do restaurante, o título e os campos de e-mail e senha em linha com ícone; à direita um painel na cor da loja com a frase de cada área (garçom, cozinha, caixa…), o botão Instalar o app e um celular desenhado com a logo da loja. Vale também para o Super Admin.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Login no celular e no tablet com os mesmos campos em linha e o título à vista. No iPhone pequeno, o teclado do PIN continua cabendo sem rolar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cadastro do item: mexeu em algo, aparece uma barra presa embaixo com "Alterações não salvas" e o botão Salvar, sem precisar subir até o topo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Pedido com a conta à vista: Entregue na mesa e os outros passos do pedido ficam embaixo, na mesma linha e altura do Fechar e imprimir e do Fechar conta.',
+      },
+    ],
+  },
+  {
     version: '0.346.3',
     date: '2026-12-07',
     title: 'Sacola da Nova venda sem quebrar no iPhone',

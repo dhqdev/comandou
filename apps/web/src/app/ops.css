@@ -2988,6 +2988,28 @@ button.pay-part {
     align-self: end;
   }
 }
+/* Passos do pedido ao lado da conta (Entregue na mesa, Pronto…): embaixo, em fila, na mesma linha
+   e na mesma altura do Fechar e imprimir / Fechar conta (pedido do David, 0.347). */
+@container od (min-width: 900px) {
+  .od-foot[data-pay] .od-foot__order {
+    align-items: end;
+  }
+  .od-foot[data-pay] .od-foot__order > .od-bar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: flex-end;
+    align-self: end;
+    min-width: 0;
+  }
+  .od-foot[data-pay] .od-foot__order > .od-bar > .cm-btn,
+  .od-foot[data-pay] .od-foot__order > .od-bar > .cm-btn.od-bar__close {
+    flex: 0 0 auto;
+    height: 48px;
+    min-height: 48px;
+    max-height: none;
+  }
+}
 /* Com largura (tablet em pé para cima): a barra de ícones e, ao lado, os passos em pé, um
    embaixo do outro, para o rodapé ficar numa faixa só. */
 @container od (min-width: 520px) {

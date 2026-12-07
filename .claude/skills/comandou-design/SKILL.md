@@ -270,6 +270,13 @@ botão `ocard__open` cobre o cartão; o que se toca por cima leva `z-index: 1`. 
 coluna (`.board__col` é contêiner): até 270px sai o ícone do tipo e o valor de cada item. A
 escolha Compacto/Completo fica em `cm.pdv.density`.
 
+## Rodapé do pedido com a conta à vista
+
+`OrderDetailModal` com `inlinePay` (classes `od-foot*` em `app/ops.css`): a partir de 900px de
+moldura, os passos do pedido ao lado da barra de ícones (**Entregue na mesa**, Pronto, Despachar…)
+ficam **embaixo, em fila e com 48px**, na mesma linha do Fechar e imprimir / Fechar conta (0.347,
+pedido do David). Não volte a empilhá-los em pé no meio da faixa.
+
 ## Edição do item no garçom
 
 `waiter/ItemEditor.tsx` (regras puras em `waiter/item-editor.ts`, testadas; classes `wt-ie*` em
@@ -365,16 +372,35 @@ branco) e Clássico (preto, quadrado, sem desenho). Mudou o cartão? Confira que
   (muitos itens viram contagem; `pages/menu/menu-changes.ts`), "Não salvo: corrija" com o campo e
   "Não foi salvo" com Tentar de novo. Campo inválido não grava. Cadastro novo (criar) continua
   com botão.
+- **Cadastro longo com Salvar no topo** (modelo: item do cardápio, `pages/menu/ItemEditor.tsx`,
+  0.347, pedido do David: "o Salvar fica lá no topo sem conseguirmos ver"): mexeu em algo, aparece a
+  barra `mn-savebar` presa embaixo à direita ("Alterações não salvas", o primeiro erro e o Salvar),
+  que some ao salvar. "Mudou" = retrato do formulário diferente do carregado/salvo (`base` ×
+  `snapshot`); item novo sempre mostra. No celular (≤640px) ela não aparece: lá a trilha com o
+  Salvar já gruda no topo.
 
 ## Telas de entrada (AuthShell)
 
-Única exceção no sistema: atrás do login (restaurante, garçom, cozinha, entregas e Super Admin) roda
-o `LoginBackdrop` (`pages/auth/LoginBackdrop.tsx`): `Particles` do React Bits
-(`pages/reactbits/Particles.tsx`, passado do `ogl` para WebGL puro, sem dependência nova), poucos
-pontinhos na cor `--cm-brand-500` da loja e em `--cm-text-subtle`, com máscara que os afasta dos
-campos. O dono pediu **minimalista**: a aurora com grade e brilho (0.146) foi achada carregada e
-saiu na 0.152.3. Não volte a pôr degradê, grade, brilho, cartão ou vidro; quadro parado com
-"reduzir movimento"; sem WebGL, fundo liso.
+**0.347 (pedido do David, com o print de outro sistema só como ideia de layout; nada de marca, cor
+ou texto de lá):** no computador (`min-width: 1100px`, `pointer: fine`) a tela divide em duas.
+- **Esquerda:** a logo e o nome do restaurante lado a lado (`StoreLoginBrand`; no Super Admin o logo
+  do Comandou), o título visível (`.login__title`: "Entrar na sua conta", "Acesso do garçom"…) e os
+  campos **em linha com ícone**: `EmailLine`, `PasswordLine` e `LineField` de `AuthShell.tsx`, sem
+  caixa, só a linha embaixo que acende na cor da loja, com o rótulo escondido para o leitor de tela
+  (o e2e acha por `getByLabel('E-mail')`/`'Senha'`). "Esqueci minha senha" fica no meio, na cor da
+  loja, e o botão principal ocupa a largura.
+- **Direita:** o painel `login__aside` em `--cm-brand-600` (cor lisa, sem degradê) com os pontinhos
+  claros do `LoginBackdrop tone="panel"` e um cartão com a frase da área (`pitch` do `WHO` em
+  `LoginPage.tsx`; Super Admin "Painel do Comandou"), o "Instalar o app" quando o navegador deixa
+  (`canPromptInstall`) e o celular desenhado com a logo e o nome da loja, a busca, "Vendas de hoje"
+  em barrinhas, quatro atalhos e "Pedidos agora". O desenho só usa traços cinza: nada de número
+  inventado.
+- **Tablet e celular:** só a coluna dos campos (o painel some). No celular baixo (≤700px de altura)
+  a logo vai ao lado do nome e o título encosta, para o teclado do PIN caber sem rolar (o e2e
+  `staff-pin.spec.ts` confere no iPhone SE). Os tamanhos do PIN no tablet seguem como estão.
+
+Os pontinhos (`Particles` do React Bits em `pages/reactbits/Particles.tsx`, WebGL puro) só vivem no
+painel. Quadro parado com "reduzir movimento"; sem WebGL, fundo liso.
 
 ## Site público (comandou.com) e páginas do site
 

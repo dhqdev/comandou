@@ -17,6 +17,7 @@ import {
   WandSparkles,
   Mail,
   Wallet,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   createContext,
@@ -51,7 +52,7 @@ import '../app/ops.css';
 import './admin.css';
 import { isStandalone, promptInstall } from './pwa';
 import { ForgotLink, ForgotPassword } from '../pages/auth/ForgotPassword';
-import { AuthShell, deskFocus, PasswordField } from '../pages/auth/AuthShell';
+import { AuthShell, deskFocus, EmailLine, LineField, PasswordLine } from '../pages/auth/AuthShell';
 import { lazyPage, preloadPages } from '../lib/lazy-page';
 import { PageLoading } from '../app/PageLoading';
 
@@ -275,22 +276,23 @@ function PlatformLogin() {
     );
 
   return (
-    <AuthShell title="Super Admin" sub="Super Admin">
+    <AuthShell
+      title="Super Admin"
+      pitch={{
+        title: 'Painel do Comandou',
+        text: 'Restaurantes, assinaturas, suporte e servidores num lugar só.',
+      }}
+    >
       {changed && (
         <Alert tone="info">Senha trocada. Entre com a senha nova e o código do autenticador.</Alert>
       )}
       <form onSubmit={onSubmit} className="login__form" noValidate>
-        <TextField
-          label="E-mail"
-          type="email"
-          inputMode="email"
-          autoComplete="username"
-          autoCapitalize="none"
+        <EmailLine
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoFocus={desk && !email}
         />
-        <PasswordField
+        <PasswordLine
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -311,15 +313,17 @@ function PlatformLogin() {
           </p>
         ) : (
           <>
-            <TextField
-              label="Código do autenticador"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="000000"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            />
+            <LineField icon={<ShieldCheck size={20} />}>
+              <TextField
+                label="Código do autenticador"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="Código do autenticador"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              />
+            </LineField>
             <label className="login__check">
               <input
                 type="checkbox"

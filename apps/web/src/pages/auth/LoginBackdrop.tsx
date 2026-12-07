@@ -15,9 +15,9 @@ function readColor(probe: HTMLElement, cssVar: string): Rgb {
 /**
  * Fundo das telas de entrada, minimalista: poucos pontinhos flutuando devagar (Particles do React
  * Bits), metade na cor da marca da loja e metade no cinza do texto. Fica atrás de tudo, sem
- * receber clique nem foco.
+ * receber clique nem foco. No painel da cor da loja (`tone="panel"`), os pontinhos são claros.
  */
-export function LoginBackdrop() {
+export function LoginBackdrop({ tone = 'page' }: { tone?: 'page' | 'panel' }) {
   const probe = useRef<HTMLSpanElement>(null);
   const [colors, setColors] = useState<Rgb[] | null>(null);
 
@@ -25,7 +25,11 @@ export function LoginBackdrop() {
     const read = () => {
       const el = probe.current;
       if (!el) return;
-      const next = [readColor(el, '--cm-brand-500'), readColor(el, '--cm-text-subtle')];
+      // No painel da cor da loja (login no computador), os pontinhos são claros.
+      const next: Rgb[] =
+        tone === 'panel'
+          ? [[1, 1, 1], readColor(el, '--cm-brand-200')]
+          : [readColor(el, '--cm-brand-500'), readColor(el, '--cm-text-subtle')];
       // Mesma cor de antes: não recria os pontos (cada leitura sortearia outros lugares).
       setColors((prev) => (prev && prev.flat().join() === next.flat().join() ? prev : next));
     };
@@ -46,10 +50,10 @@ export function LoginBackdrop() {
       scheme?.removeEventListener?.('change', read);
       head.disconnect();
     };
-  }, []);
+  }, [tone]);
 
   return (
-    <div className="login__bg" aria-hidden>
+    <div className="login__bg" data-tone={tone} aria-hidden>
       <span ref={probe} className="login__bg-probe" />
       {colors && (
         <Particles

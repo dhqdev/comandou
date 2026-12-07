@@ -233,7 +233,47 @@ button.mn-stock:focus-visible {
   gap: var(--cm-space-3);
 }
 
+/* Cadastro do item: mexeu em algo, a barra com o Salvar fica presa embaixo da tela (o Salvar do
+   topo some ao rolar). Some de novo depois de salvar. */
+.mn-savebar {
+  position: sticky;
+  bottom: var(--cm-space-4);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-3);
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--cm-space-4) 0 0 auto;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-lg);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  animation: mn-savebar-in 240ms var(--cm-spring, var(--cm-ease)) both;
+}
+.mn-savebar__err {
+  color: var(--cm-danger);
+  font-weight: 500;
+}
+@keyframes mn-savebar-in {
+  from {
+    transform: translateY(16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-savebar {
+    animation: none;
+  }
+}
+
 @media (max-width: 640px) {
+  /* No celular a trilha com o Salvar já gruda no topo: a barra de baixo não aparece. */
+  .mn-savebar {
+    display: none;
+  }
   /* Cadastro do item/cardápio: a trilha com "Salvar" gruda no topo ao rolar o formulário. */
   .mn-crumbs {
     position: sticky;

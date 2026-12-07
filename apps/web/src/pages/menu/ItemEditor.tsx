@@ -201,11 +201,15 @@ export function ItemEditor({
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Retrato do que está salvo (carregou ou acabou de salvar), para saber se algo mudou. */
+  const [base, setBase] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(0);
 
   useEffect(() => {
     // Carga antiga (outro item aberto antes de terminar, ou o StrictMode montando duas vezes no
     // desenvolvimento) não pode chegar depois e apagar o que a pessoa já digitou.
     let live = true;
+    setBase(null);
     void (async () => {
       try {
         const [c, f, s, m, g, links, all] = await Promise.all([
@@ -262,6 +266,7 @@ export function ItemEditor({
           applyStock(st);
         }
         setError(null);
+        setLoaded((n) => n + 1);
       } catch (e) {
         if (live) setError((e as Error).message);
       }
@@ -406,6 +411,15 @@ export function ItemEditor({
   const firstErr = Object.entries(errs).find(([, v]) => v);
   const invalid = !form || !form.categoryId || !!firstErr;
 
+  // Algo mudou desde o que está salvo: aparece a barra de Salvar presa embaixo (pedido do David:
+  // o Salvar do topo some ao rolar o cadastro). Item novo conta como mudado.
+  const snapshot = form ? JSON.stringify([form, menuSel, groupIds, lines, stockQty]) : null;
+  useEffect(() => {
+    if (snapshot) setBase(snapshot);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
+  const dirty = canWrite && !!snapshot && base !== null && (isNew || snapshot !== base);
+
   async function save() {
     if (!form || invalid) return;
     setBusy(true);
@@ -483,6 +497,7 @@ export function ItemEditor({
       }
       setProduct(saved);
       setForm(formOf(saved));
+      setLoaded((n) => n + 1);
       toast(isNew ? 'Item criado' : 'Item salvo', 'success');
       onSaved?.();
       if (isNew && !embedded) navigate(`/cardapio/itens/${saved.id}`, { replace: true });
@@ -1260,6 +1275,21 @@ export function ItemEditor({
               </div>
             )}
           </Card>
+        )}
+        {dirty && (
+          <div className="mn-savebar" role="region" aria-label="Alterações do item">
+            <span>{isNew ? 'Item novo, ainda não salvo' : 'Alterações não salvas'}</span>
+            {firstErr && <span className="mn-savebar__err">{firstErr[1]}</span>}
+            {/* Nome próprio: o "Salvar" do topo continua sendo o único com esse nome. */}
+            <Button
+              loading={busy}
+              disabled={invalid}
+              onClick={save}
+              aria-label="Salvar alterações do item"
+            >
+              Salvar
+            </Button>
+          </div>
         )}
         <GroupEditor
           group={newGroup ? 'new' : null}

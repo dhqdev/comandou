@@ -1,10 +1,10 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Alert, Button, TextField } from '../../design-system';
+import { Alert, Button } from '../../design-system';
 import { useAuth } from '../../app/auth';
 import { loginAreaFor } from '../../app/role-home';
 import { api, ApiError } from '../../lib/api';
-import { AuthShell, deskFocus, PasswordField, StoreLoginBrand } from './AuthShell';
+import { AuthShell, deskFocus, EmailLine, PasswordLine, StoreLoginBrand } from './AuthShell';
 import { PinPad } from './PinPad';
 import { ForgotLink, ForgotPassword } from './ForgotPassword';
 import { isStandalone } from '../../platform/pwa';
@@ -50,23 +50,67 @@ function rememberedEmail() {
 }
 
 const WHO = {
-  waiter: { place: 'Salão', title: 'Acesso do garçom', cta: 'Entrar no salão', pin: 'waiter' },
+  waiter: {
+    place: 'Salão',
+    title: 'Acesso do garçom',
+    cta: 'Entrar no salão',
+    pin: 'waiter',
+    pitch: {
+      title: 'Mesas e pedidos na palma da mão',
+      text: 'Lance pedidos, acompanhe a cozinha e feche a conta sem sair do salão.',
+    },
+  },
   kitchen: {
     place: 'Cozinha',
     title: 'Acesso da cozinha',
     cta: 'Entrar na cozinha',
     pin: 'kitchen',
+    pitch: {
+      title: 'Cada pedido na hora certa',
+      text: 'A comanda aparece na tela assim que o pedido é lançado, com o tempo de cada um.',
+    },
   },
   driver: {
     place: 'Entregas',
     title: 'Acesso do entregador',
     cta: 'Entrar nas entregas',
     pin: 'driver',
+    pitch: {
+      title: 'Suas entregas em ordem',
+      text: 'Endereços, rotas e o que receber de cada pedido, direto no celular.',
+    },
   },
-  attendant: { place: 'Balcão', title: 'Acesso do PDV', cta: 'Entrar no PDV', pin: 'attendant' },
-  cashier: { place: 'Caixa', title: 'Acesso do caixa', cta: 'Entrar no caixa', pin: 'cashier' },
+  attendant: {
+    place: 'Balcão',
+    title: 'Acesso do PDV',
+    cta: 'Entrar no PDV',
+    pin: 'attendant',
+    pitch: {
+      title: 'Venda rápida no balcão',
+      text: 'Balcão, mesas, retirada e entregas num quadro só, ao vivo.',
+    },
+  },
+  cashier: {
+    place: 'Caixa',
+    title: 'Acesso do caixa',
+    cta: 'Entrar no caixa',
+    pin: 'cashier',
+    pitch: {
+      title: 'Caixa sempre conferido',
+      text: 'Abra, receba, faça sangria e feche o caixa com o resumo pronto.',
+    },
+  },
   // Contador: e-mail e senha (sem PIN), cai direto no Fiscal.
-  accountant: { place: 'Fiscal', title: 'Acesso do contador', cta: 'Entrar no fiscal', pin: null },
+  accountant: {
+    place: 'Fiscal',
+    title: 'Acesso do contador',
+    cta: 'Entrar no fiscal',
+    pin: null,
+    pitch: {
+      title: 'Notas fiscais em ordem',
+      text: 'Notas emitidas e recebidas e os XMLs prontos para a contabilidade.',
+    },
+  },
 } as const;
 
 /**
@@ -186,6 +230,7 @@ export function LoginPage() {
         brand={brand}
         title={who!.title}
         sub={who?.place}
+        pitch={who?.pitch}
         help={
           <button
             type="button"
@@ -255,8 +300,9 @@ export function LoginPage() {
   return (
     <AuthShell
       brand={brand}
-      title={who?.title ?? 'Entrar'}
+      title={who?.title ?? 'Entrar na sua conta'}
       sub={who?.place}
+      pitch={who?.pitch}
       help={
         pinApp ? (
           <button
@@ -286,18 +332,13 @@ export function LoginPage() {
         </Alert>
       )}
       <form onSubmit={onSubmit} className="login__form" noValidate>
-        <TextField
-          label="E-mail"
-          type="email"
-          inputMode="email"
-          autoComplete="username"
-          autoCapitalize="none"
+        <EmailLine
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoFocus={desk && !email}
           required
         />
-        <PasswordField
+        <PasswordLine
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

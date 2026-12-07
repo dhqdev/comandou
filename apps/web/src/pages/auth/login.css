@@ -1,20 +1,24 @@
 /*
- * Telas de entrada (AuthShell): minimalista, uma coluna só no meio da tela, a marca em cima
- * (logo da loja ou do Comandou) e os campos logo abaixo. Sem cartão, painel ou mascote.
+ * Telas de entrada (AuthShell). 0.347 (pedido do David): no computador a tela divide em duas,
+ * campos à esquerda e o painel na cor da loja à direita (login__aside); no tablet e no celular,
+ * só a coluna dos campos. Campos de e-mail, senha e código em linha com ícone (login-line).
  */
 .login {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--cm-surface);
+}
+.login__main {
+  position: relative;
   min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: calc(var(--cm-space-6) + env(safe-area-inset-top)) var(--cm-space-6)
     calc(var(--cm-space-10) + env(safe-area-inset-bottom));
-  background: var(--cm-surface);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
 }
 
-/* Fundo (LoginBackdrop): poucos pontinhos flutuando devagar, em volta dos campos. */
+/* Fundo (LoginBackdrop): poucos pontinhos flutuando devagar. */
 .login__bg {
   position: fixed;
   inset: 0;
@@ -91,6 +95,14 @@
   margin: var(--cm-space-1) 0 0;
   color: var(--cm-text-muted);
   font-size: var(--cm-text-sm);
+  text-align: center;
+}
+.login__title {
+  margin: var(--cm-space-6) 0 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xl);
+  font-weight: 500;
+  letter-spacing: -0.01em;
   text-align: center;
 }
 .login__body > .cm-alert {
@@ -184,7 +196,7 @@
   text-align: center;
 }
 .login__version {
-  position: fixed;
+  position: absolute;
   bottom: calc(var(--cm-space-4) + env(safe-area-inset-bottom));
   left: 0;
   right: 0;
@@ -196,7 +208,7 @@
 
 /* Celular: campos cheios, sem borda, que acendem no foco (padrão do PWA). */
 @media (max-width: 860px) {
-  .login {
+  .login__main {
     align-items: start;
   }
   .login__body {
@@ -244,9 +256,19 @@
   .login__body {
     padding-top: var(--cm-space-4);
   }
+  /* Logo ao lado do nome e título mais perto: o teclado do PIN cabe inteiro sem rolar. */
+  .login__brand .login__store {
+    display: flex;
+    align-items: center;
+    gap: var(--cm-space-3);
+  }
   .login__store-logo {
-    width: 60px;
-    height: 60px;
+    width: 44px;
+    height: 44px;
+  }
+  .login__title {
+    margin-top: var(--cm-space-3);
+    font-size: var(--cm-text-lg);
   }
   .login__form .cm-input,
   .login__form .cm-btn {
@@ -701,4 +723,352 @@
   color: var(--cm-brand-700) !important;
   font-size: var(--cm-text-md) !important;
   font-weight: 600 !important;
+}
+
+/* Campos em linha com ícone (LineField): sem caixa, só a linha embaixo, que acende na cor da loja
+   no foco. O rótulo fica para o leitor de tela; o que aparece é o texto de exemplo. */
+.login-line {
+  position: relative;
+}
+.login-line .cm-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.login-line__icon {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  z-index: 1;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  color: var(--cm-text-subtle);
+  pointer-events: none;
+  transition: color 160ms var(--cm-ease);
+}
+.login-line:focus-within .login-line__icon {
+  color: var(--cm-brand-600);
+}
+.login__form .login-line .cm-input {
+  min-height: 52px;
+  padding: 0 8px 0 38px;
+  border: 0;
+  border-bottom: 1.5px solid var(--cm-border-strong);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 16px;
+}
+.login__form .login-line .cm-input:focus {
+  border-bottom-color: var(--cm-brand-500);
+  box-shadow: 0 1px 0 var(--cm-brand-500);
+  background: transparent;
+  outline: none;
+}
+.login__form .login-line .login__password .cm-input {
+  padding-right: 48px;
+}
+.login-line .login__reveal {
+  top: 6px;
+  right: 0;
+}
+/* Esqueci minha senha no meio, na cor da loja (como o "Problemas com o login?"). */
+.login__form .forgot__link {
+  margin: 0;
+  text-align: center;
+}
+.login__form .forgot__link .login__link {
+  color: var(--cm-brand-700);
+  font-weight: 600;
+  text-decoration: none;
+}
+.login__form .forgot__link .login__link:hover {
+  text-decoration: underline;
+}
+
+/* Painel do lado: só no computador (mouse e tela larga). */
+.login__aside {
+  display: none;
+}
+@media (min-width: 1100px) and (min-height: 560px) and (pointer: fine) {
+  .login {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .login__body {
+    max-width: 420px;
+  }
+  .login__brand .login__store {
+    display: flex;
+    align-items: center;
+    gap: var(--cm-space-4);
+  }
+  .login__brand .login__store-logo {
+    width: 64px;
+    height: 64px;
+  }
+  .login__brand .login__store-name {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .login__title {
+    margin-top: 40px;
+    font-size: 28px;
+  }
+  .login__sub + .login__title {
+    margin-top: 28px;
+  }
+  .login__form {
+    gap: var(--cm-space-5);
+    margin-top: 36px;
+  }
+  .login__form .cm-btn {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .login__aside {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: 48px 40px 0;
+    overflow: hidden;
+    background: var(--cm-brand-600);
+  }
+  .login__aside .login__bg {
+    position: absolute;
+  }
+  .login__aside .login__particles {
+    opacity: 0.55;
+    mask-image: none;
+  }
+  .login-card {
+    width: min(520px, 100%);
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 36px 0;
+    border-radius: 28px 28px 0 0;
+    background: var(--cm-surface);
+    box-shadow: var(--cm-shadow-lg);
+    text-align: center;
+    animation: login-card-in 420ms var(--cm-spring-smooth, var(--cm-ease)) both;
+  }
+  .login-card__title {
+    margin: 0;
+    color: var(--cm-brand-600);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .login-card__text {
+    max-width: 400px;
+    margin: 12px 0 0;
+    color: var(--cm-text-muted);
+    font-size: var(--cm-text-md);
+    line-height: 1.5;
+  }
+  .login-card__install {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-top: 20px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: var(--cm-radius-full);
+    background: var(--cm-text);
+    color: var(--cm-surface);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 160ms var(--cm-spring-snappy, var(--cm-ease));
+  }
+  .login-card__install:active {
+    transform: scale(0.97);
+  }
+  .login-card__install:focus-visible {
+    outline: none;
+    box-shadow: var(--cm-focus);
+  }
+
+  /* Celular desenhado: logo e nome da loja, busca, vendas e os atalhos (sem números). */
+  .login-phone {
+    width: 292px;
+    height: min(540px, 58dvh);
+    margin-top: 32px;
+    padding: 10px 10px 0;
+    border-radius: 44px 44px 0 0;
+    background: #16181d;
+  }
+  .login-phone__screen {
+    height: 100%;
+    padding: 16px 14px 0;
+    overflow: hidden;
+    border-radius: 34px 34px 0 0;
+    background: var(--cm-bg);
+    text-align: left;
+  }
+  .login-phone__top {
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+  }
+  .login-phone__top .login__store {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .login-phone__top .login__store-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .login-phone__top .login__store-name {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .login-phone__search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    margin-top: 12px;
+    padding: 0 12px;
+    border: 1px solid var(--cm-border);
+    border-radius: var(--cm-radius-full);
+    background: var(--cm-surface);
+    color: var(--cm-text-subtle);
+    font-size: 12px;
+  }
+  .login-phone__card,
+  .login-phone__tile {
+    border: 1px solid var(--cm-border);
+    border-radius: 16px;
+    background: var(--cm-surface);
+  }
+  .login-phone__card {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 12px;
+  }
+  .login-phone__label {
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .login-phone__bone {
+    display: block;
+    width: 60%;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--cm-surface-sunken);
+  }
+  .login-phone__bone--big {
+    width: 45%;
+    height: 16px;
+    border-radius: 6px;
+  }
+  .login-phone__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 56px;
+  }
+  .login-phone__bars i {
+    flex: 1;
+    border-radius: 4px 4px 2px 2px;
+    background: color-mix(in oklab, var(--cm-brand-500) 30%, transparent);
+    transform-origin: bottom;
+    animation: login-bar 700ms var(--cm-spring-smooth, var(--cm-ease)) both;
+  }
+  .login-phone__bars i:nth-child(6) {
+    background: var(--cm-brand-500);
+  }
+  .login-phone__bars i:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .login-phone__bars i:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .login-phone__bars i:nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .login-phone__bars i:nth-child(5) {
+    animation-delay: 160ms;
+  }
+  .login-phone__bars i:nth-child(6) {
+    animation-delay: 200ms;
+  }
+  .login-phone__bars i:nth-child(7) {
+    animation-delay: 240ms;
+  }
+  .login-phone__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .login-phone__tile {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    padding: 10px 12px;
+    color: var(--cm-brand-600);
+  }
+  .login-phone__list {
+    margin-top: 8px;
+  }
+  .login-phone__row {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 10px;
+  }
+  .login-phone__row > i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cm-success);
+  }
+  .login-phone__row > i[data-tone='1'] {
+    background: var(--cm-warning);
+  }
+  .login-phone__row > i[data-tone='2'] {
+    background: var(--cm-brand-500);
+  }
+  .login-phone__bone--end {
+    width: 100%;
+  }
+  .login-phone__tile > span:first-of-type {
+    color: var(--cm-text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+@keyframes login-card-in {
+  from {
+    transform: translateY(40px);
+  }
+}
+@keyframes login-bar {
+  from {
+    transform: scaleY(0.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-card,
+  .login-phone__bars i {
+    animation: none;
+  }
 }
