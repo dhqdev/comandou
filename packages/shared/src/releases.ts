@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.346.2',
+    date: '2026-12-07',
+    title: 'Nova venda no celular com o teclado aberto',
+    summary:
+      'Na sacola da Nova venda pelo celular, o campo tocado (cliente, telefone, endereço, observação) sobe para o topo e fica à vista acima do teclado, com espaço para ver o que está sendo digitado.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Nova venda no celular: com o teclado aberto, a sacola ocupa só a parte visível, o topo fica compacto, o rodapé Total/Lançar sai até o teclado fechar e o campo tocado rola para o topo. A tela não fica mais em branco embaixo do Cliente.',
+      },
+      {
+        tag: 'correção',
+        text: 'Lista de clientes da sacola no celular abre dentro da sacola, logo abaixo do campo, em vez de ficar escondida atrás do teclado.',
+      },
+    ],
+  },
+  {
     version: '0.346.1',
     date: '2026-12-06',
     title: 'Esqueci minha senha do cliente só por e-mail',

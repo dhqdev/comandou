@@ -1474,6 +1474,38 @@
   }
   html.cm-kb-open .nsale__bag-sheet {
     max-height: calc(var(--cm-vvh, 100dvh) - 8px);
+    /* Digitando, a sacola usa a parte visível inteira: o campo sobe para o topo dela. */
+    height: calc(var(--cm-vvh, 100dvh) - 8px);
+  }
+  /* Teclado aberto: o topo encolhe e o Total + Lançar saem (voltam ao fechar o teclado), para
+     sobrar espaço ao campo e ao que se digita. */
+  html.cm-kb-open .nsale__bag-head {
+    padding: 8px 8px 6px 16px;
+  }
+  html.cm-kb-open .nsale__bag-grab {
+    display: none;
+  }
+  html.cm-kb-open .nsale__bag-titles h3 {
+    font-size: var(--cm-text-lg);
+  }
+  html.cm-kb-open .nsale__bag-x {
+    width: 40px;
+    height: 40px;
+  }
+  html.cm-kb-open .nsale__bag-body .nsale__foot {
+    display: none;
+  }
+  /* A lista de clientes fica no fluxo da sacola (embaixo do campo, rolando junto), não por cima:
+     solta por cima ela passava do fim da sacola e o iPhone a deixava em branco. */
+  .nsale__bag-body .cpick__pop {
+    position: static;
+    margin-top: 6px;
+    max-height: none;
+    box-shadow: none;
+  }
+  /* Folga embaixo para o campo conseguir subir até o topo mesmo perto do fim da sacola. */
+  html.cm-kb-open .nsale__bag-body {
+    padding-bottom: calc(var(--cm-vvh, 60dvh) * 0.6);
   }
   .nsale__bag-head {
     position: relative;

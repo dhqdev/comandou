@@ -239,6 +239,17 @@ Unitário e o "2 × R$ X" vai embaixo do total (`nsale__each`, só com quantidad
 480px cada item vira um bloco (nome e lixeira em cima, quantidade e total embaixo, botões de 40px).
 Cada célula tem a classe da coluna (`nsale__c-*`): nunca posicione por `nth-child`.
 
+**Sacola do celular com o teclado (0.346.2, pedido do David: "não tem espaço para ver o que está
+sendo digitado"):** com `html.cm-kb-open` a `.nsale__bag-sheet` tem a altura da parte visível
+(`--cm-vvh`), o topo fica compacto (sem a alça, título menor), o rodapé Total/Lançar
+(`.nsale__bag-body .nsale__foot`) some até o teclado fechar e o corpo ganha folga embaixo para o
+campo poder subir. Um efeito no `NewSaleModal` (`bagRef`) rola o campo tocado (cliente, telefone,
+endereço, observação) até o topo do `.nsale__bag-body` no `focusin` e quando o teclado muda de
+tamanho. A lista do `CustomerPicker` dentro da sacola (`.cpick__pop`) fica no fluxo, logo abaixo do
+campo (`position: static`), nunca flutuando atrás do teclado. Campo novo na sacola não precisa de
+nada: o efeito vale para todo `input`/`textarea` dentro do corpo. Para conferir, o e2e troca o
+`visualViewport.height` por `innerHeight - 300` com o campo focado (o `viewport.ts` lê dali).
+
 ## Quadro de pedidos do PDV: modo Completo
 
 `FullOrderCard` em `pages/pdv/PdvPage.tsx` (classes `ocard*` em `app/home.css`; 0.254.6, pedido do

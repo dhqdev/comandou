@@ -179,6 +179,36 @@ export function NewSaleModal({
   }, [open]);
   // Sacola arrastada para baixo (sheet-drag.ts) fecha como o X.
   const bagRef = useRef<HTMLDivElement>(null);
+  // Campo da sacola com o teclado aberto (cliente, observação, endereço): a sacola encolhe para
+  // a parte visível (viewport.ts) e o campo sobe para o topo dela, onde dá para ver o que se
+  // digita (e a lista de clientes cabe embaixo). O teclado sobe depois do foco, então confere de
+  // novo a cada mudança da área visível enquanto o campo tem o foco.
+  useEffect(() => {
+    const sheet = bagRef.current;
+    const vv = window.visualViewport;
+    if (!bag || !sheet || !vv) return;
+    const body = sheet.querySelector<HTMLElement>('.nsale__bag-body');
+    if (!body) return;
+    let raf = 0;
+    const reveal = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el || !body.contains(el) || !el.matches('input, textarea')) return;
+        if (!document.documentElement.classList.contains('cm-kb-open')) return;
+        const box = body.getBoundingClientRect();
+        const at = el.getBoundingClientRect();
+        body.scrollTop += at.top - box.top - 12;
+      });
+    };
+    const ctl = new AbortController();
+    body.addEventListener('focusin', () => window.setTimeout(reveal, 60), { signal: ctl.signal });
+    vv.addEventListener('resize', reveal, { signal: ctl.signal });
+    return () => {
+      ctl.abort();
+      cancelAnimationFrame(raf);
+    };
+  }, [bag]);
   useEffect(() => {
     const el = bagRef.current;
     if (!el) return;
