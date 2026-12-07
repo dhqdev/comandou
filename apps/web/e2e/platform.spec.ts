@@ -110,12 +110,16 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
   await page.getByRole('tab', { name: 'Cadastro' }).click();
   await expect(page.getByLabel('CPF ou CNPJ')).toHaveValue('12.345.678/0001-95');
   await expect(page.getByLabel('Cidade')).toHaveValue('Manaus');
-  await page.getByRole('tab', { name: 'Banco de dados' }).click();
+  // Servidor e backups (antes Banco de dados, 0.350): conferência do site, backups dele e o banco.
+  await page.getByRole('tab', { name: 'Servidor e backups' }).click();
+  await expect(page.getByText('Conferência do site')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Backup agora' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Testar backups' })).toBeVisible();
   await expect(page.locator('.adm-tag', { hasText: /^em uso$/ })).toBeVisible();
   await expect(page.getByText(`comandou_e2e_${tag}`.replace(/-/g, '_')).first()).toBeVisible();
   await expect(page.getByText(`restaurantes/e2e-${tag}/`).first()).toBeVisible();
 
-  // Consumo junto do Banco de dados (0.342).
+  // Consumo junto do Servidor e backups (0.342).
   await expect(page.getByText('Dados no banco')).toBeVisible();
   await expect(page.getByText('Tamanho dos dados por tabela (estimado)')).toBeVisible();
   await shot(page, info.project.name, 'admin-consumo');
