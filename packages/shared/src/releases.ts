@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.355.0',
+    date: '2026-12-07',
+    title: 'Cozinheiros animados no login e tema escuro sem defeito',
+    summary:
+      'No computador, o painel ao lado do login virou uma cozinha na cor do restaurante, com três cozinheiros que olham o que você digita, tampam os olhos na senha, espiam quando ela fica à mostra e ficam tristes se der erro. No tema escuro, os campos e o botão Entrar não ficam mais com cores trocadas.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Login no computador: no lugar do celular desenhado, a Bia, o Léo e o Seu Zé espiam por cima do balcão. Os olhos acompanham o cursor do e-mail, as mãos sobem para tampar os olhos na senha e no PIN, o Léo e o Seu Zé espiam quando a senha fica à mostra, todos ficam tristes no erro e o sino do balcão toca ao clicar em Entrar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Parados, os cozinheiros respiram, piscam, seguem o mouse e olham em volta; as luminárias balançam, a placa de neon pisca e a caneca solta vapor. Tudo na cor do restaurante (lenços, punhos, parede, balcão e neon) e quieto para quem pediu menos movimento.',
+      },
+      {
+        tag: 'correção',
+        text: 'Tema escuro do login: o e-mail e a senha preenchidos pelo navegador não ficam mais azuis, e o Entrar desligado fica cinza em vez de marrom.',
+      },
+    ],
+  },
+  {
     version: '0.354.0',
     date: '2026-12-07',
     title: 'Restaurantes na cor do sinal e avisos mais úteis no WhatsApp do admin',

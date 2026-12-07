@@ -391,18 +391,38 @@ ou texto de lá):** no computador (`min-width: 1100px`, `pointer: fine`) a tela 
   caixa, só a linha embaixo que acende na cor da loja, com o rótulo escondido para o leitor de tela
   (o e2e acha por `getByLabel('E-mail')`/`'Senha'`). "Esqueci minha senha" fica no meio, na cor da
   loja, e o botão principal ocupa a largura.
-- **Direita:** o painel `login__aside` em `--cm-brand-600` (cor lisa, sem degradê) com os pontinhos
-  claros do `LoginBackdrop tone="panel"` e um cartão com a frase da área (`pitch` do `WHO` em
-  `LoginPage.tsx`; Super Admin "Painel do Comandou"), o "Instalar o app" quando o navegador deixa
-  (`canPromptInstall`) e o celular desenhado com a logo e o nome da loja, a busca, "Vendas de hoje"
-  em barrinhas, quatro atalhos e "Pedidos agora". O desenho só usa traços cinza: nada de número
-  inventado.
+- **Direita (0.355, pedido do David: "deixe mais animado... pessoas de desenho animado"):** o
+  painel `login__aside` é a parede de uma cozinha na cor da loja (`--k-wall` = `--cm-brand-600`; no
+  escuro, misturada com `#1b2230`) com a frase da área em branco no alto (`.login-pitch`, `pitch` do
+  `WHO` em `LoginPage.tsx`; Super Admin "Painel do Comandou") e o "Instalar o app" branco quando o
+  navegador deixa. Embaixo, `LoginChefs.tsx` (+ `login-chefs.css`, prefixo `ck-`/`chef`): três
+  cozinheiros em SVG espiando por cima do balcão, **Bia** (cachos, sardas, presilha), **Léo** (no
+  meio, apoia o rosto na mão e dá uma piscadinha) e **Seu Zé** (touca alta, bigode e sobrancelhas
+  grisalhas), com azulejos, duas luminárias que balançam, placa de neon de touca, planta, caneca e
+  o sino do balcão. Lenço, punho, caneca, bolso e neon saem de `--k-brand` (`--cm-brand-500`), nunca
+  de cor fixa; pele, cabelo e o branco do dólmã são fixos. **Poses** pelo `data-mood` do `<svg>`
+  (`moodOf`): `watch` (campo de texto com foco: pupilas seguem o cursor do campo por `caretPoint`
+  + `gaze`, cabeça vira um pouco por `headTurn`, sobrancelhas sobem, boca em "o"), `hide` (senha
+  escondida ou PIN sendo digitado: as mãos sobem de trás do balcão e tampam os olhos), `peek`
+  (senha à mostra: Léo e Seu Zé abaixam uma mão e espiam), `oops` (quadro vermelho, PIN ou código
+  que balança: sobrancelhas tristes, cabeça balança, gota de suor, 1,8 s) e `idle` (seguem o
+  mouse; sem mouse, olham em volta). Entrar toca o sino (`data-ring`). Tudo vem de eventos da tela
+  inteira (foco, digitação, clique, envio e um `MutationObserver`): tela de entrada nova não avisa
+  nada. **Regras do desenho:** só `transform` e `opacity` (o teste lê os `@keyframes`); peça
+  animada nunca tem `transform` no atributo e no CSS ao mesmo tempo (o CSS apaga o do atributo: o
+  bigode subia para os olhos): ponha o atributo num `<g>` de fora e a classe animada num `<g>` de
+  dentro, com o centro do movimento no (0, 0) local. Braços desenhados na pose de tampar os olhos e
+  recortados pelo tampo (um `<svg overflow="hidden">` interno); parados, descem para trás do
+  balcão. Movimento reduzido: nada em laço e troca de pose sem viagem. Teste em
+  `LoginChefs.test.tsx`.
+- **Tema escuro do login (0.355):** o preenchimento automático do navegador não pinta mais o campo
+  de azul (`:-webkit-autofill` com a sombra interna na cor da tela e o texto do app) e o Entrar
+  desligado fica cinza (`--cm-surface-sunken`), nunca o laranja apagado (virava marrom).
 - **Tablet e celular:** só a coluna dos campos (o painel some). No celular baixo (≤700px de altura)
   a logo vai ao lado do nome e o título encosta, para o teclado do PIN caber sem rolar (o e2e
   `staff-pin.spec.ts` confere no iPhone SE). Os tamanhos do PIN no tablet seguem como estão.
 
-Os pontinhos (`Particles` do React Bits em `pages/reactbits/Particles.tsx`, WebGL puro) só vivem no
-painel. Quadro parado com "reduzir movimento"; sem WebGL, fundo liso.
+Os pontinhos do painel (`LoginBackdrop` e `Particles`) saíram na 0.355, com o celular desenhado.
 
 ## Site público (comandou.com) e páginas do site
 

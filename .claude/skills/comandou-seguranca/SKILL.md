@@ -171,7 +171,10 @@ cookie, CSRF, corpo gigante e Host estranho.
   existe.
 
 ### Front (XSS, ASVS V3)
-- React escapa: não use `dangerouslySetInnerHTML`. HTML de terceiros (e-mail) só em
+- React escapa: não use `dangerouslySetInnerHTML`.
+- Cozinheiros do login (`pages/auth/LoginChefs.tsx`, 0.355): leem o campo só para achar a posição do
+  cursor (a senha é medida como bolinhas), nunca guardam, registram nem mandam o que se digita.
+  Ideia nova que olhe o que a pessoa digita segue a mesma regra. HTML de terceiros (e-mail) só em
   `<iframe sandbox="">`.
 - Link vindo de dado: só `https?://` (`linkify`/`Linkified`), com `rel="noopener noreferrer"`.
 - CSP do Nginx em `infrastructure/nginx/security-headers*.conf`: host novo de script ou conexão
