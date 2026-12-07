@@ -43,10 +43,9 @@ import { contactHref, includedList, type PublicPlan } from '../pages/pricing/pri
 import { landingModules, modulesOffOf, type PlanModule } from '@comandou/shared';
 import { Builder } from './Builder';
 import { PrivacyPage } from './PrivacyPage';
-import { goTo, RollIn, SiteLink, useSitePath } from './fx';
+import { goTo, RollIn, SiteLink, TintLetters, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
 import { scrollToSection, useReadingBar, useScrollProgress, useSmoothScroll } from './motion';
-import GradientText from './GradientText';
 import JellyRadio from './JellyRadio';
 import PixelCard from './PixelCard';
 import { Shuffle } from './Shuffle';
@@ -779,19 +778,11 @@ function Landing() {
       </header>
 
       <main id="topo">
-        {/* Topo (0.348, pedido do dono): só a frase de efeito, com as cores andando dentro das
-            letras (GradientText do React Bits), e a barra de criar logo embaixo. */}
+        {/* Topo (0.348, pedido do dono): só a frase de efeito, com a cor andando devagar letra
+            por letra (0.348.1), e a barra de criar logo embaixo. */}
         <section className="st-hero">
           <h1 className="st-h1">
-            <GradientText
-              className="st-h1__fx"
-              colors={['var(--cm-brand-700)', 'var(--cm-brand-400)', 'var(--cm-brand-200)']}
-              animationSpeed={8}
-              variant="flow"
-              glow={0.4}
-            >
-              Seu restaurante no ar em minutos.
-            </GradientText>
+            <TintLetters text="Seu restaurante no ar em minutos." />
           </h1>
           <Builder config={config} />
         </section>

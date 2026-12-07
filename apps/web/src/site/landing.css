@@ -130,16 +130,28 @@ html.lenis {
   animation: st-rise 0.6s var(--cm-spring) 0.1s both;
 }
 /*
- * A frase de efeito do topo (0.348, pedido do dono, GradientText do React Bits): as cores da
- * marca andam dentro das letras, com um brilho leve em volta. Única frase do site com degradê;
- * não leve para outros títulos. Folga embaixo para o recorte do texto não comer a perna das letras.
+ * A frase do topo (0.348.1, pedido do dono): cada letra de uma cor só, passando devagar entre dois
+ * tons da marca (700 → 500 → 800, nunca preto nem o laranja claro) com um atraso pela posição
+ * (onda calma, 9 s para cada lado). Sem degradê nem brilho
+ * (a 0.348.0 tinha e ficou feio). Única frase do site com cor andando; não leve para outros títulos.
  */
-.st-h1__fx {
-  text-wrap: balance;
+.st-tint__word {
+  white-space: nowrap;
 }
-.st-h1__fx .gradient-text__content,
-.st-h1__fx .gradient-text__glow {
-  padding-bottom: 0.08em;
+.st-tint__ch {
+  color: var(--cm-brand-700);
+  animation: st-tint 9s ease-in-out calc(var(--i, 0) * -0.28s) infinite alternate;
+}
+@keyframes st-tint {
+  0% {
+    color: var(--cm-brand-700);
+  }
+  50% {
+    color: var(--cm-brand-500);
+  }
+  100% {
+    color: var(--cm-brand-800);
+  }
 }
 /*
  * A barra de criar, peça central do topo e a única do site com luz no contorno e halo (exceção
@@ -1337,6 +1349,7 @@ html.lenis {
 /* ---------------------------------------------------------------- reduzir movimento */
 @media (prefers-reduced-motion: reduce) {
   .st-h1,
+  .st-tint__ch,
   .st-hero .st-build,
   .st-build__beam,
   .st-build__halo::before,

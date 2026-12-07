@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.348.1',
+    date: '2026-12-07',
+    title: 'Frase do topo do site mais suave',
+    summary:
+      'A frase do topo do site perdeu o degradê e o brilho: cada letra tem uma cor só, que muda devagar entre tons da marca numa onda calma.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Site: "Seu restaurante no ar em minutos." com as letras em cor sólida, passando devagar entre os laranjas da marca, letra por letra. Sem o brilho em volta.',
+      },
+    ],
+  },
+  {
     version: '0.348.0',
     date: '2026-12-07',
     title: 'Site com efeitos novos e galhos no menu',

@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -129,5 +130,36 @@ export function SiteLink({
     >
       {children}
     </a>
+  );
+}
+
+/**
+ * Frase do topo com a cor andando letra por letra (0.348.1, pedido do dono: "vá mudando um pouco a
+ * cor em cada letra de uma maneira suave e lenta, nada muito agressivo"; trocou o degradê com
+ * brilho da 0.348.0). Cada letra é de uma cor só e passa devagar entre dois tons da marca, com um
+ * atraso pela posição: uma onda calma que atravessa a frase. Só `color`, sem brilho nem degradê.
+ * O texto de verdade fica no `cm-sr-only`; as palavras não quebram no meio. Com "reduzir
+ * movimento", fica parada.
+ */
+export function TintLetters({ text, className = '' }: { text: string; className?: string }) {
+  let n = 0;
+  return (
+    <span className={`st-tint ${className}`.trim()}>
+      <span className="cm-sr-only">{text}</span>
+      <span className="st-tint__vis" aria-hidden>
+        {text.split(' ').map((word, w) => (
+          <Fragment key={w}>
+            {w > 0 && ' '}
+            <span className="st-tint__word">
+              {[...word].map((ch, i) => (
+                <span key={i} className="st-tint__ch" style={{ '--i': n++ } as CSSProperties}>
+                  {ch}
+                </span>
+              ))}
+            </span>
+          </Fragment>
+        ))}
+      </span>
+    </span>
   );
 }
