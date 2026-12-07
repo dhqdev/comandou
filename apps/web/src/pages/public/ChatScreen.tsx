@@ -461,7 +461,7 @@ export function ChatScreen() {
           <>
             <strong>Olá{first ? `, ${first}` : ''}!</strong>
             {state.greeting ??
-              `Mande sua mensagem para ${r.name}. Pode enviar fotos, vídeos e emojis; a equipe responde aqui mesmo.`}
+              `Mande sua mensagem para ${r.name}. Pode enviar fotos, vídeos, arquivos e emojis; a equipe responde aqui mesmo.`}
           </>
         }
         onLoadMore={async () => {
@@ -487,6 +487,8 @@ export function ChatScreen() {
         onOpenOrder={openOrder}
         initialText={orderNumber ? 'Olá! Sobre o meu pedido: ' : ''}
         uploadPath="/store/chat/files"
+        allowFiles
+        documentPath="/store/chat/documents"
         send={(input) => api<ChatMessage>('/store/chat/messages', { method: 'POST', json: input })}
         onSent={(m) => {
           setState((s) => (s ? { ...s, messages: mergeMessages(s.messages, [m]) } : s));

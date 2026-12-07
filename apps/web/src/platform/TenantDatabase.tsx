@@ -487,7 +487,7 @@ export function DeleteTenantModal({
               <strong>Guardar um backup final antes</strong>
               <span className="adm-sub">
                 {backupReady
-                  ? 'Vai para Backups › Bases excluídas. Desmarcado, nada é guardado.'
+                  ? 'Fica na pasta final/ do restaurante no destino de backup. Desmarcado, nada é guardado.'
                   : 'O backup não está ligado em Backups, então nada será guardado.'}
               </span>
             </span>

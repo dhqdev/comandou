@@ -268,6 +268,8 @@ export class PlatformBackupService {
       error: string | null;
       trigger: string | null;
       final: boolean;
+      /** Por que foi feito, além do agendado/pedido (0.354): antes de atualizar, de trocar... */
+      reason: 'upgrade' | 'transfer' | 'migration' | null;
       destination: string;
       test: { status: string; at: string; error: string | null } | null;
     }>(
@@ -275,6 +277,9 @@ export class PlatformBackupService {
               b.size_bytes::text AS "sizeBytes", b.object_key AS "objectKey", b.error,
               b.details->>'trigger' AS trigger,
               coalesce((b.details->>'final')::boolean, false) AS final,
+              CASE WHEN b.details ? 'beforeUpgrade' THEN 'upgrade'
+                   WHEN b.details ? 'beforeTransfer' THEN 'transfer'
+                   WHEN b.details ? 'beforeMigration' THEN 'migration' END AS reason,
               coalesce(b.details->>'destination', 'b2') AS destination,
               (SELECT jsonb_build_object('status', r.status, 'at', coalesce(r.finished_at, r.started_at),
                                          'error', r.error)

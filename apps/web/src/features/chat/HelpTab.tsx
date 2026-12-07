@@ -141,6 +141,8 @@ export function HelpTab({
           );
         }}
         uploadPath="/help/chat/files"
+        allowFiles
+        documentPath="/help/chat/documents"
         send={async (input) =>
           helpToKit(
             await api<HelpMessage>('/help/chat/messages', {

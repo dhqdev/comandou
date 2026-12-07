@@ -20,7 +20,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: '0.352.1',
+    version: '0.356.1',
     date: '2026-12-07',
     title: 'Criar o restaurante pelo celular sem tropeços',
     summary:
@@ -45,6 +45,114 @@ export const RELEASES: readonly Release[] = [
       {
         tag: 'correção',
         text: 'O botão Continuar da escolha do que a loja vende ocupa a linha inteira no celular.',
+      },
+    ],
+  },
+  {
+    version: '0.356.0',
+    date: '2026-12-07',
+    title: 'Cozinheiros do login como desenho animado de verdade',
+    summary:
+      'Os três cozinheiros do login foram refeitos como bonecos de desenho animado: braços que saem dos ombros e dobram no cotovelo, pálpebras que fecham, boca que muda de forma, cabeça que estica e amassa e chapéu, cachos e bigode que balançam com mola. Tudo com contorno de desenho e na cor do restaurante.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Antes de cada gesto vem um preparo e depois sobra movimento, como no desenho: para tampar os olhos as mãos descem um pouquinho, sobem e balançam; cada cozinheiro começa um instante depois do outro.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Reagem a cada tecla: no e-mail acenam com a cabeça e mexem a boca acompanhando o cursor; na senha dão risadinha com as mãos nos olhos; com a senha à mostra o Léo e a Bia espiam entre os dedos e o Seu Zé abaixa uma mão.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'No erro levam um susto, balançam a cabeça e ficam tristes olhando para baixo; ao clicar em Entrar dão um pulinho sorrindo. Parados, respiram, piscam, olham em volta e um para o outro.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Mais leve: só o que muda é redesenhado e, com tudo calmo, metade dos quadros basta. Para quem pediu menos movimento, nada anda sozinho e a pose troca de uma vez.',
+      },
+    ],
+  },
+  {
+    version: '0.355.0',
+    date: '2026-12-07',
+    title: 'Cozinheiros animados no login e tema escuro sem defeito',
+    summary:
+      'No computador, o painel ao lado do login virou uma cozinha na cor do restaurante, com três cozinheiros que olham o que você digita, tampam os olhos na senha, espiam quando ela fica à mostra e ficam tristes se der erro. No tema escuro, os campos e o botão Entrar não ficam mais com cores trocadas.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Login no computador: no lugar do celular desenhado, a Bia, o Léo e o Seu Zé espiam por cima do balcão. Os olhos acompanham o cursor do e-mail, as mãos sobem para tampar os olhos na senha e no PIN, o Léo e o Seu Zé espiam quando a senha fica à mostra, todos ficam tristes no erro e o sino do balcão toca ao clicar em Entrar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Parados, os cozinheiros respiram, piscam, seguem o mouse e olham em volta; as luminárias balançam, a placa de neon pisca e a caneca solta vapor. Tudo na cor do restaurante (lenços, punhos, parede, balcão e neon) e quieto para quem pediu menos movimento.',
+      },
+      {
+        tag: 'correção',
+        text: 'Tema escuro do login: o e-mail e a senha preenchidos pelo navegador não ficam mais azuis, e o Entrar desligado fica cinza em vez de marrom.',
+      },
+    ],
+  },
+  {
+    version: '0.354.0',
+    date: '2026-12-07',
+    title: 'Restaurantes na cor do sinal e avisos mais úteis no WhatsApp do admin',
+    summary:
+      'No Super Admin, a lista de restaurantes perdeu os quadros de cima e cada linha fica verde, amarela ou vermelha pelo sinal do site. Os backups dizem por que existem (como o de antes de atualizar a versão) e o WhatsApp do admin passou a avisar site fora do ar, backup de restaurante, WhatsApp desconectado, Suporte e chamados.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Restaurantes: saíram os quadros Sites, Bancos, Servidores, Backups e Versões. A linha inteira fica verde quando o site e o banco respondem bem, amarela quando estão lentos ou pedem atenção e vermelha quando o site está fora do ar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Backups: cada backup do restaurante mostra o motivo (diário, pedido no painel, antes de atualizar a versão, antes de trocar de servidor, backup final ao excluir), com uma explicação de para que servem. Restaurar continua com a equipe técnica, pelo guia de backups.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Infraestrutura › Backups: saiu a parte Bases excluídas (o backup final continua guardado na pasta do restaurante) e o Histórico marca os backups feitos antes de atualizar, trocar de servidor ou migrar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'E-mail › Envios: saíram os números de enviados em 24 h, na fila e falharam; fica só a lista com reenviar e cancelar.',
+      },
+      {
+        tag: 'novo',
+        text: 'WhatsApp do admin: avisa quando o site de um restaurante fica fora do ar por 3 minutos, quando um servidor de banco extra não responde, quando o backup do banco próprio de um restaurante falha ou atrasa, quando o WhatsApp de um restaurante é desconectado, quando chega mensagem nova no Suporte e quando há chamado novo ou esperando aprovação. Cada aviso sai uma vez só.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O assistente de IA da equipe conhece os arquivos em todos os chats, vídeo e documentos no WhatsApp, a entrada do cliente com e-mail, o cadastro em etapas e o perfil Contador. Guias e README revisados.',
+      },
+    ],
+  },
+  {
+    version: '0.353.0',
+    date: '2026-12-07',
+    title: 'Cadastro do cliente em etapas e arquivos em todos os chats',
+    summary:
+      'O cliente se cadastra no cardápio em etapas curtas, com uma barra mostrando quanto falta, boas-vindas com o nome e os pontos, e volta para onde estava (sacola, reserva ou mesa). E dá para mandar qualquer arquivo (PDF, Word, Excel, ZIP...) no chat da equipe, na conversa com o cliente do cardápio e no Suporte.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Cadastro do cliente no cardápio: celular com o código do WhatsApp, nome, e-mail, aniversário e endereço (só com entrega), uma etapa por tela e a barra "Etapa 3 de 5" no topo. Só o celular e o nome são obrigatórios; o resto tem "Continuar sem..." e o "Depois" no topo.',
+      },
+      {
+        tag: 'novo',
+        text: 'Boas-vindas com o nome do cliente e, com a fidelidade ligada, a regra dos pontos e a primeira recompensa. No fim, um resumo do que foi salvo (com Alterar e Adicionar) e o botão leva de volta para a sacola, para a reserva ou para a mesa, de onde o cliente veio.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O e-mail entra no cadastro com o porquê: com ele o cliente também entra na conta e recupera a senha se trocar de celular. Etapas entram deslizando de lado, sem nada crescendo ou piscando na tela.',
+      },
+      {
+        tag: 'novo',
+        text: 'Qualquer arquivo nos chats: chat da equipe, conversa com o cliente do cardápio (os dois lados), Suporte do restaurante e Super Admin › Conversas. O arquivo vira um cartão com o nome, o tipo e o tamanho; PDF abre no leitor e os outros baixam com o nome. Até 16 MB.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Arquivos dos chats ficam em tabelas privadas presas à conversa (nunca na pasta pública das fotos): só quem participa baixa. O tipo sai do conteúdo, nunca do nome; um arquivo com nome .pdf que não é PDF não abre como PDF, HTML nunca abre como página, e todo arquivo baixa como anexo.',
       },
     ],
   },

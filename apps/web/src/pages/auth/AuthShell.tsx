@@ -1,19 +1,16 @@
+import { Download, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import {
-  ChefHat,
-  ClipboardList,
-  Download,
-  Eye,
-  EyeOff,
-  Lock,
-  Mail,
-  Search,
-  UtensilsCrossed,
-  Wallet,
-} from 'lucide-react';
-import { InputHTMLAttributes, KeyboardEvent, ReactNode, useEffect, useState } from 'react';
-import { BRAND_CACHED_EVENT, cachedBranding, Logo, TextField } from '../../design-system';
+  InputHTMLAttributes,
+  KeyboardEvent,
+  ReactNode,
+  RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { BRAND_CACHED_EVENT, cachedBranding, Logo, TextField, useMedia } from '../../design-system';
 import { canPromptInstall, isStandalone, promptInstall } from '../../platform/pwa';
-import { LoginBackdrop } from './LoginBackdrop';
+import { LoginChefs } from './LoginChefs';
 import './login.css';
 
 /** Frase do painel ao lado do login (computador). */
@@ -27,13 +24,17 @@ const DEFAULT_PITCH: LoginPitch = {
   text: 'Pedidos, salão, cozinha, caixa e entregas ao vivo, no computador, no tablet e no celular.',
 };
 
+/** Painel ao lado só no computador (mouse e tela larga): a mesma regra do login.css. */
+export const LOGIN_ASIDE_MQ = '(min-width: 1100px) and (min-height: 560px) and (pointer: fine)';
+
 /**
  * Moldura de todas as telas de entrada (restaurante, garçom, cozinha, entregas e Super Admin).
  * 0.347 (pedido do David, com o print de outro sistema só como ideia de layout): no computador a
  * tela divide em duas. À esquerda, a logo e o nome do restaurante, o título e os campos em linha
- * com ícone; à direita, um painel na cor da loja com os pontinhos claros (LoginBackdrop) e um
- * cartão com a frase da área, o botão de instalar o app (quando o navegador deixa) e o celular
- * desenhado com a logo e o nome da loja. No tablet e no celular fica só a coluna dos campos.
+ * com ícone; à direita, um painel na cor da loja com a frase da área e o botão de instalar o app
+ * (quando o navegador deixa). 0.355: no lugar do celular desenhado, os cozinheiros animados
+ * (`LoginChefs`), que olham o que se digita e tampam os olhos na senha. No tablet e no celular
+ * fica só a coluna dos campos.
  */
 export function AuthShell(props: {
   /** Marca no topo; sem ela, o logo do Comandou. */
@@ -48,12 +49,11 @@ export function AuthShell(props: {
   help?: ReactNode;
   /** Frase do painel ao lado (computador). */
   pitch?: LoginPitch;
-  /** Nome e logo que aparecem no celular desenhado do painel. */
-  mock?: ReactNode;
 }) {
   const sub = props.sub && props.sub !== props.title ? props.sub : null;
+  const root = useRef<HTMLDivElement>(null);
   return (
-    <div className="login">
+    <div className="login" ref={root}>
       <section className="login__main">
         <main className="login__body">
           <div className="login__brand">{props.brand ?? <Logo size={44} />}</div>
@@ -64,80 +64,45 @@ export function AuthShell(props: {
         </main>
         <span className="login__version">v{__APP_VERSION__}</span>
       </section>
-      <LoginAside pitch={props.pitch ?? DEFAULT_PITCH} mock={props.mock ?? props.brand} />
+      <LoginAside pitch={props.pitch ?? DEFAULT_PITCH} root={root} />
     </div>
   );
 }
 
-/** Painel do lado (só no computador): cor da loja, pontinhos e o cartão com o celular. */
-function LoginAside({ pitch, mock }: { pitch: LoginPitch; mock?: ReactNode }) {
+/** Painel do lado (só no computador): parede na cor da loja, a frase e os cozinheiros. */
+function LoginAside({
+  pitch,
+  root,
+}: {
+  pitch: LoginPitch;
+  root: RefObject<HTMLDivElement | null>;
+}) {
+  const wide = useMedia(LOGIN_ASIDE_MQ);
   const [install, setInstall] = useState(() => canPromptInstall() && !isStandalone());
   useEffect(() => {
+    if (!wide) return;
     // O aviso de "pode instalar" do navegador pode chegar depois da primeira tela.
     const t = window.setInterval(() => setInstall(canPromptInstall() && !isStandalone()), 1500);
     return () => window.clearInterval(t);
-  }, []);
+  }, [wide]);
+  if (!wide) return null;
   return (
     <aside className="login__aside">
-      <LoginBackdrop tone="panel" />
-      <div className="login-card">
-        <h2 className="login-card__title">{pitch.title}</h2>
-        <p className="login-card__text">{pitch.text}</p>
+      <div className="login-pitch">
+        <h2 className="login-pitch__title">{pitch.title}</h2>
+        <p className="login-pitch__text">{pitch.text}</p>
         {install && (
           <button
             type="button"
-            className="login-card__install"
+            className="login-pitch__install"
             onClick={() => void promptInstall().then((ok) => ok && setInstall(false))}
           >
             <Download size={18} aria-hidden />
             Instalar o app
           </button>
         )}
-        <div className="login-phone" aria-hidden>
-          <div className="login-phone__screen">
-            <div className="login-phone__top">{mock ?? <Logo size={22} />}</div>
-            <div className="login-phone__search">
-              <Search size={14} />
-              Pesquisar
-            </div>
-            <div className="login-phone__card">
-              <span className="login-phone__label">Vendas de hoje</span>
-              <span className="login-phone__bone login-phone__bone--big" />
-              <span className="login-phone__bars">
-                {[38, 62, 48, 80, 56, 92, 70].map((h, i) => (
-                  <i key={i} style={{ height: `${h}%` }} />
-                ))}
-              </span>
-            </div>
-            <div className="login-phone__grid">
-              {(
-                [
-                  [ClipboardList, 'Pedidos'],
-                  [UtensilsCrossed, 'Mesas'],
-                  [ChefHat, 'Cozinha'],
-                  [Wallet, 'Caixa'],
-                ] as const
-              ).map(([Icon, label]) => (
-                <div key={label} className="login-phone__tile">
-                  <Icon size={18} />
-                  <span>{label}</span>
-                  <span className="login-phone__bone" />
-                </div>
-              ))}
-            </div>
-            <div className="login-phone__card login-phone__list">
-              <span className="login-phone__label">Pedidos agora</span>
-              {[0, 1, 2].map((i) => (
-                <span key={i} className="login-phone__row">
-                  <i data-tone={i} />
-                  <span className="login-phone__bone" />
-                  <span className="login-phone__bone login-phone__bone--end" />
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
       </div>
+      <LoginChefs root={root} />
     </aside>
   );
 }

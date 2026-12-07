@@ -5,6 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ROLE_LABELS, roleHas, type Role } from '@comandou/shared';
+import type { ChatDocument } from '../common/chat-document';
 import { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
 import { DatabaseService, Tx } from '../database/database.service';
@@ -20,6 +21,8 @@ const ONLINE_MS = 5 * 60_000;
 const PAGE = 50;
 /** Por quanto tempo um aviso da equipe fica na lista (depois a limpeza periódica apaga). */
 const NOTICE_TTL = "interval '7 days'";
+/** Espaço dos documentos do chat da equipe por restaurante (os mais antigos saem primeiro). */
+export const TEAM_FILES_QUOTA = 512 * 1024 * 1024;
 
 export interface Person {
   id: string;
@@ -37,6 +40,11 @@ interface MessageRow {
   authorName: string | null;
   body: string;
   imageId: string | null;
+  fileId: string | null;
+  fileKind: 'document' | null;
+  fileName: string | null;
+  fileMime: string | null;
+  fileSize: number | null;
   replyTo: string | null;
   replyBody: string | null;
   replyAuthor: string | null;
@@ -51,12 +59,18 @@ const MSG_COLS = `m.id, m.conversation_id AS "conversationId", m.author_id AS "a
   au.name AS "authorName",
   CASE WHEN m.deleted_at IS NULL THEN m.body ELSE '' END AS body,
   CASE WHEN m.deleted_at IS NULL THEN m.image_id END AS "imageId",
+  CASE WHEN m.deleted_at IS NULL THEN m.file_id END AS "fileId",
+  CASE WHEN m.deleted_at IS NULL THEN m.file_kind END AS "fileKind",
+  cf.file_name AS "fileName", cf.content_type AS "fileMime", cf.size AS "fileSize",
   m.reply_to AS "replyTo",
-  CASE WHEN r.deleted_at IS NULL THEN left(r.body, 140) END AS "replyBody", ru.name AS "replyAuthor",
+  CASE WHEN r.deleted_at IS NULL THEN
+    CASE WHEN r.body = '' AND r.file_kind IS NOT NULL THEN 'Arquivo' ELSE left(r.body, 140) END
+  END AS "replyBody", ru.name AS "replyAuthor",
   m.reactions, m.system, m.created_at AS "createdAt", m.edited_at AS "editedAt",
   m.deleted_at AS "deletedAt"`;
 const MSG_FROM = `chat_messages m
   LEFT JOIN users au ON au.id = m.author_id
+  LEFT JOIN chat_files cf ON cf.id = m.file_id
   LEFT JOIN chat_messages r ON r.id = m.reply_to
   LEFT JOIN users ru ON ru.id = r.author_id`;
 
@@ -156,6 +170,7 @@ export class ChatService {
       peerSeen: Date | null;
       lastBody: string | null;
       lastImage: boolean | null;
+      lastFile: boolean | null;
       lastAuthorId: string | null;
       lastAuthor: string | null;
       lastSystem: boolean | null;
@@ -172,6 +187,7 @@ export class ChatService {
               (SELECT max(s.last_seen_at) FROM sessions s
                 WHERE s.user_id = peer.user_id AND s.revoked_at IS NULL) AS "peerSeen",
               lm.body AS "lastBody", lm.image_id IS NOT NULL AS "lastImage",
+              lm.file_kind IS NOT NULL AS "lastFile",
               lm.author_id AS "lastAuthorId", lu.name AS "lastAuthor", lm.system AS "lastSystem",
               lm.deleted_at IS NOT NULL AS "lastDeleted"
          FROM chat_members me
@@ -208,10 +224,12 @@ export class ChatService {
           }
         : null,
       last:
-        r.lastBody === null && !r.lastImage
+        r.lastBody === null && !r.lastImage && !r.lastFile
           ? null
           : {
-              body: r.lastDeleted ? 'Mensagem apagada' : r.lastBody || (r.lastImage ? 'Foto' : ''),
+              body: r.lastDeleted
+                ? 'Mensagem apagada'
+                : r.lastBody || (r.lastImage ? 'Foto' : r.lastFile ? 'Arquivo' : ''),
               authorId: r.lastAuthorId,
               authorName: r.lastAuthor,
               system: !!r.lastSystem,
@@ -553,15 +571,34 @@ export class ChatService {
   async send(
     ctx: Ctx,
     id: string,
-    input: { body: string; imageId?: string | null; replyTo?: string | null; mentions?: string[] },
+    input: {
+      body: string;
+      imageId?: string | null;
+      fileId?: string | null;
+      replyTo?: string | null;
+      mentions?: string[];
+    },
   ) {
     const body = input.body.trim();
-    if (!body && !input.imageId) throw new UnprocessableEntityException('Mensagem vazia');
+    if (!body && !input.imageId && !input.fileId)
+      throw new UnprocessableEntityException('Mensagem vazia');
     const res = await this.db.withTenant(ctx, async (tx) => {
       await this.memberOf(tx, id, ctx.userId!);
       if (input.imageId) {
         const img = await one(tx, `SELECT 1 FROM media WHERE id = $1`, [input.imageId]);
         if (!img) throw new UnprocessableEntityException('Foto não encontrada');
+      }
+      if (input.fileId) {
+        // Documento: só o que subiu nesta conversa, por quem manda, e uma vez só.
+        const f = await one<{ conversationId: string; by: string; used: boolean }>(
+          tx,
+          `SELECT conversation_id AS "conversationId", uploaded_by AS by,
+                  EXISTS (SELECT 1 FROM chat_messages m WHERE m.file_id = f.id) AS used
+             FROM chat_files f WHERE id = $1`,
+          [input.fileId],
+        );
+        if (!f || f.conversationId !== id || f.by !== ctx.userId || f.used)
+          throw new UnprocessableEntityException('Arquivo não encontrado; envie de novo');
       }
       if (input.replyTo) {
         const r = await one(
@@ -573,9 +610,19 @@ export class ChatService {
       }
       const m = await one<{ id: string }>(
         tx,
-        `INSERT INTO chat_messages (tenant_id, conversation_id, author_id, body, image_id, reply_to)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-        [ctx.tenantId, id, ctx.userId, body, input.imageId ?? null, input.replyTo ?? null],
+        `INSERT INTO chat_messages
+           (tenant_id, conversation_id, author_id, body, image_id, reply_to, file_id, file_kind)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+        [
+          ctx.tenantId,
+          id,
+          ctx.userId,
+          body,
+          input.imageId ?? null,
+          input.replyTo ?? null,
+          input.fileId ?? null,
+          input.fileId ? 'document' : null,
+        ],
       );
       await q(tx, `UPDATE chat_conversations SET last_message_at = now() WHERE id = $1`, [id]);
       await q(
@@ -597,7 +644,7 @@ export class ChatService {
               conv.kind === 'direct'
                 ? `${ctx.user.name} mencionou você`
                 : `${ctx.user.name} mencionou você em "${conv.name}"`,
-            body: body.slice(0, 300) || 'Foto',
+            body: body.slice(0, 300) || (input.fileId ? 'Arquivo' : 'Foto'),
             conversationId: id,
           });
       }
@@ -615,6 +662,58 @@ export class ChatService {
     if (res.mentioned.length)
       this.realtime.publishToUsers(ctx.tenantId, res.mentioned, { type: 'chat.notice' });
     return res.message;
+  }
+
+  /**
+   * Documento do chat da equipe (0.353): fica na tabela própria `chat_files`, presa à conversa,
+   * nunca na `media` (pública). Só quem participa sobe e baixa. Arquivo que não virou mensagem em
+   * um dia sai; passou do espaço do restaurante, os mais antigos saem (a mensagem mostra "arquivo
+   * apagado").
+   */
+  async uploadDocument(ctx: Ctx, conversationId: string, doc: ChatDocument) {
+    return this.db.withTenant(ctx, async (tx) => {
+      await this.memberOf(tx, conversationId, ctx.userId!);
+      // Um envio de cada vez por restaurante: a conta do limite não erra com dois juntos.
+      await q(tx, `SELECT pg_advisory_xact_lock(hashtext('chat_files:' || $1::text))`, [
+        ctx.tenantId,
+      ]);
+      await q(
+        tx,
+        `DELETE FROM chat_files f WHERE f.created_at < now() - interval '1 day'
+            AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.file_id = f.id)`,
+      );
+      await q(
+        tx,
+        `DELETE FROM chat_files WHERE id IN (
+           SELECT id FROM (
+             SELECT id, sum(size) OVER (ORDER BY created_at DESC, id) AS acc FROM chat_files
+           ) s WHERE s.acc > $1)`,
+        [TEAM_FILES_QUOTA - doc.bytes.length],
+      );
+      const r = await one<{ id: string }>(
+        tx,
+        `INSERT INTO chat_files
+           (tenant_id, conversation_id, content_type, file_name, bytes, size, uploaded_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        [ctx.tenantId, conversationId, doc.mime, doc.name, doc.bytes, doc.bytes.length, ctx.userId],
+      );
+      return { id: r!.id, kind: 'document' as const, name: doc.name, size: doc.bytes.length };
+    });
+  }
+
+  /** Baixa o documento: só quem participa da conversa em que ele foi enviado. */
+  async document(ctx: Ctx, fileId: string) {
+    return this.db.withTenant(ctx, async (tx) => {
+      const f = await one<{ conversationId: string; mime: string; name: string; bytes: Buffer }>(
+        tx,
+        `SELECT conversation_id AS "conversationId", content_type AS mime, file_name AS name, bytes
+           FROM chat_files WHERE id = $1`,
+        [fileId],
+      );
+      if (!f) throw new NotFoundException('Arquivo não encontrado');
+      await this.memberOf(tx, f.conversationId, ctx.userId!);
+      return f;
+    });
   }
 
   private async ownMessage(tx: Tx, ctx: Ctx, messageId: string) {
@@ -657,6 +756,12 @@ export class ChatService {
       if (m.authorId !== ctx.userId && m.member.role !== 'admin')
         throw new ForbiddenException('Só quem escreveu (ou o administrador) pode apagar');
       await q(tx, `UPDATE chat_messages SET deleted_at = now() WHERE id = $1`, [messageId]);
+      // Mensagem apagada leva o documento junto (ninguém mais baixa).
+      await q(
+        tx,
+        `DELETE FROM chat_files WHERE id = (SELECT file_id FROM chat_messages WHERE id = $1)`,
+        [messageId],
+      );
       return {
         conversationId: m.conversationId,
         members: await this.memberIds(tx, m.conversationId),
@@ -1063,6 +1168,18 @@ function view(r: MessageRow) {
     authorName: r.authorName,
     body: r.body,
     imageId: r.imageId,
+    file:
+      r.fileId && r.fileKind
+        ? {
+            id: r.fileId,
+            kind: r.fileKind,
+            url: `/api/v1/chat/files/${r.fileId}`,
+            name: r.fileName,
+            mime: r.fileMime,
+            size: r.fileSize ?? 0,
+          }
+        : null,
+    fileGone: !r.fileId && r.fileKind ? r.fileKind : null,
     reply: r.replyTo ? { id: r.replyTo, body: r.replyBody, authorName: r.replyAuthor } : null,
     reactions: r.reactions ?? {},
     system: r.system,

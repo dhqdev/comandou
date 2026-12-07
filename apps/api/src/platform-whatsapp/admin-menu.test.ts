@@ -12,6 +12,7 @@ import {
   optionOf,
   phoneKey,
   pickList,
+  plainLine,
 } from './admin-menu';
 
 describe('menu do admin pelo WhatsApp (partes puras)', () => {
@@ -74,5 +75,10 @@ describe('menu do admin pelo WhatsApp (partes puras)', () => {
     const long = clip('x'.repeat(5000));
     expect(long.length).toBeLessThanOrEqual(3900);
     expect(long).toContain('lista cortada');
+  });
+
+  it('texto do restaurante no aviso: uma linha, sem formatação, cortado (0.354)', () => {
+    expect(plainLine('*Oi*\n\n_preciso_ de ~ajuda~ `já`', 100)).toBe('Oi preciso de ajuda já');
+    expect(plainLine('a'.repeat(30), 10)).toBe(`${'a'.repeat(9)}…`);
   });
 });

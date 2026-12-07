@@ -252,6 +252,89 @@ describe('Conversa do cliente com a loja', () => {
     }
   });
 
+  it('documento (0.353): qualquer arquivo, tipo pelo conteúdo, sempre como download', async () => {
+    const DOC = 'application/vnd.comandou.file';
+    const PDF = Buffer.from('%PDF-1.7\n1 0 obj<<>>endobj\n%%EOF');
+    const HTML = Buffer.from('<html><script>alert(1)</script></html>');
+    // Sem a conversa (cookie) não sobe; tipo de envio errado e vazio são recusados.
+    await c.upload('/store/chat/documents?name=a.pdf', DOC, PDF).expect(404);
+    await c.upload('/store/chat/documents?name=a.pdf', 'application/pdf', PDF, guest).expect(422);
+    await c.upload('/store/chat/documents', DOC, Buffer.alloc(0), guest).expect(422);
+    // O tipo do documento não vale nas rotas de foto.
+    await c.upload('/store/chat/files', DOC, PDF, guest).expect(415);
+
+    const pdf = await c
+      .upload(
+        `/store/chat/documents?name=${encodeURIComponent('Nota fiscal.pdf')}`,
+        DOC,
+        PDF,
+        guest,
+      )
+      .expect(201);
+    expect(pdf.body.kind).toBe('document');
+    const sent = await c
+      .post('/store/chat/messages', { body: 'segue a nota', fileId: pdf.body.id }, guest)
+      .expect(201);
+    expect(sent.body.file).toMatchObject({
+      kind: 'document',
+      name: 'Nota fiscal.pdf',
+      mime: 'application/pdf',
+    });
+    const got = await c.get(`/store/chat/files/${pdf.body.id}`, guest).expect(200);
+    expect(got.headers['content-type']).toMatch(/^application\/pdf/);
+    expect(got.headers['content-disposition']).toMatch(/^inline; filename="Nota fiscal.pdf"/);
+    expect(got.headers['x-content-type-options']).toBe('nosniff');
+    await c.get(`/store/chat/files/${pdf.body.id}`).expect(404);
+
+    // HTML com nome de página nunca abre como página: vai como arquivo para baixar.
+    const html = await c
+      .upload('/store/chat/documents?name=../../pagina.html', DOC, HTML, guest)
+      .expect(201);
+    await c.post('/store/chat/messages', { fileId: html.body.id }, guest).expect(201);
+    const h = await admin.get(`/support/chats/files/${html.body.id}`).expect(200);
+    expect(h.headers['content-type']).toMatch(/^application\/octet-stream/);
+    expect(h.headers['content-disposition']).toMatch(/^attachment; filename="pagina.html"/);
+    expect(h.headers['content-security-policy']).toContain("default-src 'none'");
+    await admin.get(`/support/chats/files/${html.body.id}`, 'adminB').expect(404);
+
+    // A equipe manda planilha pela conversa; garçom sem a permissão e outro restaurante não.
+    const xlsx = Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), Buffer.alloc(200, 1)]);
+    const up = http
+      .post(`/api/v1/support/chats/${chatId}/documents?name=Card%C3%A1pio.xlsx`)
+      .set('Host', HOST_A)
+      .set(CSRF)
+      .set('Content-Type', DOC);
+    const staffDoc = await up.set('Cookie', staff.adminA).send(xlsx).expect(201);
+    await http
+      .post(`/api/v1/support/chats/${chatId}/documents?name=a.xlsx`)
+      .set('Host', HOST_A)
+      .set(CSRF)
+      .set('Content-Type', DOC)
+      .set('Cookie', staff.waiterA)
+      .send(xlsx)
+      .expect(403);
+    await http
+      .post(`/api/v1/support/chats/${chatId}/documents?name=a.xlsx`)
+      .set('Host', HOST_B)
+      .set(CSRF)
+      .set('Content-Type', DOC)
+      .set('Cookie', staff.adminB)
+      .send(xlsx)
+      .expect(404);
+    const reply = await admin
+      .send('post', `/support/chats/${chatId}/messages`, { body: '', fileId: staffDoc.body.id })
+      .expect(201);
+    expect(reply.body.file).toMatchObject({
+      kind: 'document',
+      name: 'Cardápio.xlsx',
+      mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const dl = await c.get(`/store/chat/files/${staffDoc.body.id}`, guest).expect(200);
+    expect(dl.headers['content-disposition']).toContain("filename*=UTF-8''Card%C3%A1pio.xlsx");
+    const list = await admin.get('/support/chats').expect(200);
+    expect(list.body[0].lastPreview).toBe('📄 Arquivo');
+  });
+
   it('a loja pode desligar a conversa', async () => {
     await admin.send('patch', '/store/settings', { chatEnabled: false }).expect(200);
     const st = await c.get('/store/chat', guest).expect(200);

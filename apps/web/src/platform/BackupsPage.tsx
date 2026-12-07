@@ -5,7 +5,7 @@ import { dateTime } from '../features/ui/format';
 import { SelectField } from '../features/ui/forms';
 import { api } from '../lib/api';
 import { useLoad } from './OverviewPages';
-import type { BackupFolders, BackupRun, BackupSettings, DbJob } from './types';
+import type { BackupFolders, BackupRun, BackupSettings } from './types';
 import { Link } from 'react-router';
 import { KeyInUse } from './credentials/KeyInUse';
 import { ago, bytes, Dot, Level, PageHead, Section } from './ui';
@@ -86,7 +86,6 @@ export function BackupsPage() {
       <StatusSection s={s} runs={runs.data} onChange={() => (settings.reload(), runs.reload())} />
       <FoldersSection local={s.destination === 'local'} />
       <SettingsSection s={s} onSaved={(n) => settings.setData(n)} />
-      <DeletedSection />
       <HistorySection runs={runs.data} error={runs.error} />
     </>
   );
@@ -349,6 +348,14 @@ function HistorySection({ runs, error }: { runs: BackupRun[] | null; error: stri
           <div className="adm-rows">
             {runs.map((r) => {
               const trigger = TRIGGER[String(r.details?.trigger ?? '')];
+              const d = r.details ?? {};
+              const why = d.beforeUpgrade
+                ? 'antes de atualizar'
+                : d.beforeTransfer
+                  ? 'antes de trocar de servidor'
+                  : d.beforeMigration
+                    ? 'antes de migrar'
+                    : null;
               return (
                 <div key={r.id} className="adm-row">
                   <Dot level={r.status === 'ok' ? 'ok' : r.status === 'failed' ? 'bad' : 'info'} />
@@ -357,7 +364,7 @@ function HistorySection({ runs, error }: { runs: BackupRun[] | null; error: stri
                       {r.kind === 'backup' ? 'Backup' : 'Teste de restauração'}{' '}
                       {r.tenantName ?? (r.tenantId ? 'restaurante excluído' : 'banco central')}{' '}
                       {r.details?.final ? <Badge>final</Badge> : null}
-                      {trigger && <Badge>{trigger}</Badge>}
+                      {why ? <Badge>{why}</Badge> : trigger && <Badge>{trigger}</Badge>}
                     </span>
                     <span className="adm-row__meta">
                       {r.error ?? r.objectKey ?? (r.status === 'running' ? 'rodando…' : '—')}
@@ -446,46 +453,6 @@ function FoldersSection({ local }: { local: boolean }) {
           próprio.
         </p>
       )}
-    </Section>
-  );
-}
-
-/** Restaurantes excluídos e onde ficou o backup final de cada um. */
-function DeletedSection() {
-  const { data } = useLoad<DbJob[]>('/platform/database-jobs?limit=200');
-  const deleted = data?.filter((j) => j.kind === 'delete' && j.status === 'done') ?? [];
-  if (!deleted.length) return null;
-  return (
-    <Section title="Bases excluídas" sub={`${deleted.length}`}>
-      <div className="adm-panel">
-        <div className="adm-rows">
-          {deleted.map((j) => (
-            <div key={j.id} className="adm-row">
-              <Dot level="off" />
-              <span className="adm-row__main">
-                <span className="adm-row__title">
-                  {j.tenantName} ({j.tenantSlug})
-                </span>
-                <span className="adm-row__meta">
-                  {j.result.finalBackupKey ? (
-                    <>
-                      backup final: <code>{j.result.finalBackupKey}</code>
-                    </>
-                  ) : (
-                    'sem backup final (a base nunca ficou pronta)'
-                  )}
-                  {j.reason ? ` · motivo: ${j.reason}` : ''}
-                </span>
-              </span>
-              <span className="adm-row__side">
-                {dateTime(j.finishedAt ?? j.createdAt)}
-                <br />
-                {j.result.finalBackupSize ? bytes(j.result.finalBackupSize) : ''}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
     </Section>
   );
 }

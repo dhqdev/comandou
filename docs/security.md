@@ -17,6 +17,7 @@ houve teste de invasão por terceiros; recomendamos um antes de abrir para muito
 | Funcionário mudar o cadastro do restaurante ou a conta de outro | Conta › Dados do restaurante só para o administrador (papel `owner`), gravado pelo papel da plataforma só no restaurante da sessão, sem as observações internas; Meus dados só pela função `app_update_own_account` (a própria conta), e-mail novo pede a senha atual | `account.e2e.test.ts` |
 | Foto do perfil da equipe vista por outra pessoa ou arquivo disfarçado de foto | `member_photos` (0130) com RLS do restaurante e filtro por `user_id` da sessão: `GET/PUT/DELETE /account/photo` só da própria pessoa, sem rota para ler a foto de outro; tipo pela assinatura (`sniff`), até 1 MB, `nosniff` e cache `private`; troca e remoção no histórico (`user.photo_updated`/`user.photo_removed`); acesso de suporte não troca | `account.e2e.test.ts`, `security-sweep.e2e.test.ts` |
 | Arquivo disfarçado ou nome perigoso nas conversas do WhatsApp | tipo pelo conteúdo (`classifyInboxFile`: `ftyp`, `sniff`, `%PDF-`), vídeo falso não é guardado, nome por `safeFileName` e `attachmentHeader`, documento sempre como anexo com `nosniff` (nunca HTML/SVG na página), até 16 MB, tipo `application/vnd.comandou.file` só no caminho de upload da caixa (415 nos outros); o gateway confere `ftyp`, nome e tipo de novo (0.351) | `wa-inbox-rules.test.ts`, `wa-inbox.e2e.test.ts`, `gateway.test.ts` |
+| Arquivo nos outros chats (equipe, cliente do cardápio, Suporte) | mesmas regras da caixa do WhatsApp por `checkDocument`/`documentDisposition` (`common/chat-document.ts`); arquivo em tabela privada presa à conversa (`chat_files`, `store_chat_files`, `platform_support_files`), nunca na `media` pública; chat da equipe só para quem participa (404 aos outros), só quem subiu manda e o arquivo vale uma mensagem; tipo `application/vnd.comandou.file` só nos caminhos de `DOCUMENT_UPLOAD_PATH`; PDF só pela assinatura (nome `.pdf` sem `%PDF-` vira `application/octet-stream`) (0.353) | `chat-document.test.ts`, `store-chat.e2e.test.ts`, `support-desk.e2e.test.ts`, `chat.e2e.test.ts` |
 | Força bruta no login | limite por IP (compartilhado entre réplicas via Redis) e **bloqueio temporário por conta** (10 senhas erradas em 15 min, vale para qualquer IP); mesma resposta para conta inexistente | `security.e2e.test.ts`, `platform.e2e.test.ts` |
 | Robôs, varreduras e IPs de ataque | CrowdSec opcional no Traefik: lê o log de acesso, bloqueia por 4 h quem varre falhas ou força o login (mais de 15 erros seguidos), recebe a lista da comunidade; webhook do Asaas, status e métricas nunca são bloqueados; CrowdSec fora do ar não derruba os sites ([crowdsec.md](crowdsec.md)) | `internal.controller.test.ts` |
 | Painel da plataforma | só em `admin.<base>`, senha + TOTP com código de uso único, papel próprio no banco, auditoria | `platform.e2e.test.ts` |
@@ -207,6 +208,26 @@ tela, `friendlyText` esconde texto técnico em avisos e quadros. O login do clie
 da conta (único por restaurante, sem diferença de maiúsculas), com o mesmo bloqueio por tentativas
 erradas contado por e-mail e a mesma resposta para conta inexistente. Prova:
 `friendly-errors.test.ts`, `customer-reset-email.e2e.test.ts`, `friendly-error.test.ts`.
+
+## Revisão de 2026-12-07 (0.353, arquivos nos outros chats)
+
+Chat da equipe, conversa com o cliente do cardápio e Suporte (restaurante ↔ Super Admin) passaram a
+aceitar qualquer documento, com as regras da 0.351 num lugar só (`common/chat-document.ts`):
+`checkDocument` confere o tipo de envio, o tamanho (16 MB) e tira o tipo do conteúdo por
+`classifyInboxFile`; `documentDisposition` monta o anexo. Cada chat tem a sua rota de upload
+(`/chat/conversations/:id/documents`, `/store/chat/documents`, `/support/chats/:id/documents`,
+`/help/chat/documents`, `/platform/support/:tenantId/documents`), e o tipo cru só é lido nelas
+(`DOCUMENT_UPLOAD_PATH` no `bootstrap.ts`; 415 nos outros caminhos). Documento nunca vai para a
+tabela pública `media`: o chat da equipe ganhou `chat_files` (RLS por restaurante, FK para a
+conversa, conferência de participante no download e no upload, só quem subiu usa o arquivo e só
+numa mensagem, apagar a mensagem apaga o arquivo, limite de 512 MB por restaurante com os mais
+antigos saindo e a mensagem mostrando "arquivo apagado"); a conversa do cardápio e o Suporte
+usam as tabelas privadas que já tinham, agora com `file_name`. A rota pública `POST
+/store/chat/documents` exige o cookie da conversa e tem limite de 10 por minuto. Achado na
+revisão: um arquivo com nome `.pdf` sem a assinatura `%PDF-` ganhava o tipo PDF pela extensão (e
+PDF sai sem CSP para abrir no leitor); agora PDF só pela assinatura, também na caixa do WhatsApp.
+O nome do arquivo entra no exportar da LGPD da conversa. Prova: `chat-document.test.ts`,
+`store-chat.e2e.test.ts`, `support-desk.e2e.test.ts`, `chat.e2e.test.ts` e a varredura.
 
 ## Riscos que continuam
 

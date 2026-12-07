@@ -4445,11 +4445,8 @@ button.adm-mod:focus-visible {
   }
 }
 
-/* Restaurantes no jeito de infraestrutura (0.350, TenantsList.tsx): números no topo, filtros
-   com contador e uma linha por restaurante com site, ações, ambiente, servidor e backup. */
-.adm-infra__tiles {
-  margin-bottom: 14px;
-}
+/* Restaurantes no jeito de infraestrutura (0.350, TenantsList.tsx): filtros com contador e uma
+   linha por restaurante com site, ações, ambiente, servidor e backup (sem números no topo, 0.354). */
 .adm-infra__bar {
   display: flex;
   flex-wrap: wrap;
@@ -4514,9 +4511,24 @@ button.adm-mod:focus-visible {
 .adm-infra__row.is-link:hover {
   background: var(--a-panel-2);
 }
-/* Linha com problema ganha um fundo leve inteiro (nunca faixa na borda). */
-.adm-infra__row[data-state='offline'] {
-  background: color-mix(in oklab, var(--a-bad) 6%, transparent);
+/* Sinal do site na linha inteira (0.354): fundo leve, nunca faixa na borda. */
+.adm-infra__row[data-signal='good'] {
+  background: color-mix(in oklab, var(--a-ok) 10%, transparent);
+}
+.adm-infra__row[data-signal='fair'] {
+  background: color-mix(in oklab, var(--a-warn) 12%, transparent);
+}
+.adm-infra__row[data-signal='down'] {
+  background: color-mix(in oklab, var(--a-bad) 12%, transparent);
+}
+.adm-infra__row.is-link[data-signal='good']:hover {
+  background: color-mix(in oklab, var(--a-ok) 16%, transparent);
+}
+.adm-infra__row.is-link[data-signal='fair']:hover {
+  background: color-mix(in oklab, var(--a-warn) 18%, transparent);
+}
+.adm-infra__row.is-link[data-signal='down']:hover {
+  background: color-mix(in oklab, var(--a-bad) 18%, transparent);
 }
 .adm-infra__head {
   padding-top: 10px;

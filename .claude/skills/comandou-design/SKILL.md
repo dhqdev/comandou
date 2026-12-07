@@ -26,7 +26,7 @@ Visual de **sistema de trabalho**: sóbrio, limpo e confortável para turnos lon
 - **Sem selecionar a tela ao arrastar o mouse** (pedido do David, 0.251): `#root` tem `user-select: none` em `base.css` (e sem o menu de copiar ao segurar o dedo no iPhone, `-webkit-touch-callout: none`; foto não arrasta). Volta a selecionar só onde faz sentido copiar: campos, `contenteditable`, `pre`/`code`, `dd`, o texto dos balões de conversa (`.scx-text`, `.tc-ai__text`, recado e comentário do Mural) e qualquer coisa com `.cm-selectable` ou `data-selectable`. Texto novo que a pessoa vai querer copiar (código, chave Pix, link, número de pedido grande): ponha `.cm-selectable` nele.
 - **Mensagem enviada sem pulo** (0.251): os balões entram só com `transform` (`scx-in`/`scx-send`, sem opacity), o botão Enviar é o `SendButton` (`store-chat/ChatKit.tsx`: fica laranja no voo do aviãozinho, não ganha o foco no toque) e a conversa desliza o que já estava na tela com `glide` (`features/chat/glide.ts`, FLIP com `translate3d`) em vez de dar o salto. A foto enviada segue mostrando a prévia local (não recarrega da rede) e o nome de quem mandou não muda depois de salvar (senão o agrupamento dos balões trocava). Pontinhos de "digitando" e cursor só com `transform`/fundo.
 - **Erro nunca técnico (0.352, pedido do David):** texto de erro passa por `friendlyText`/`friendlyError` (`lib/friendly-error.ts`); o `toast(..., 'danger')`, o `Alert tone="danger"` e o `errorMessage` da API já fazem isso sozinhos. Tela que quebra mostra o `.cm-crash` (panda `wow`, título curto, "Tentar de novo" + "Recarregar o app"); nunca mostre `e.stack`, nome de exceção ou inglês. **Rodinha no cursor:** `html[data-busy]` (`lib/busy-cursor.ts`): gravação, leitura logo depois de clique/tecla e tela baixando; carregamento novo fora do `api()` usa `trackBusy(promessa)`. Polling de fundo não usa.
-- **Arquivo na conversa (0.351):** documento é o cartão `.scx-doc` do `ChatKit` (ícone pelo tipo, nome numa linha, "Excel · 18 KB", baixar à direita; fundo `currentColor` 8%, sem cor própria) e, sem legenda, a hora vai embaixo do cartão (nunca a pílula escura por cima, que fica só na foto/vídeo). Anexo antes de enviar: ícone + nome + tipo/tamanho (`.scx-attach__doc`). Foto e vídeo em tela cheia com o botão de baixar (`.scx-viewer__save`) ao lado do fechar. Ligue com `allowFiles` no `ChatPane`.
+- **Arquivo na conversa (0.351):** documento é o cartão `.scx-doc` do `ChatKit` (ícone pelo tipo, nome numa linha, "Excel · 18 KB", baixar à direita; fundo `currentColor` 8%, sem cor própria) e, sem legenda, a hora vai embaixo do cartão (nunca a pílula escura por cima, que fica só na foto/vídeo). Anexo antes de enviar: ícone + nome + tipo/tamanho (`.scx-attach__doc`). Foto e vídeo em tela cheia com o botão de baixar (`.scx-viewer__save`) ao lado do fechar. Ligue com `allowFiles` no `ChatPane` (e `documentPath` quando o documento sobe por outra rota, 0.353: cardápio, Clientes, Suporte e Super Admin › Conversas). Chat da equipe (0.353): clipe no campo (foto JPEG/PNG/WebP/GIF segue reduzida; o resto vai como documento), `DocCard` exportado do `ChatKit` no balão e "Arquivo apagado para liberar espaço" (`.scx-gone`) quando o limite tira o arquivo.
 - **Cardápio do cliente sem piscar ao voltar (0.254):** nada em laço anima `opacity` no cardápio (`pages/public/*.css` e `store-chat.css`): anel que cresce e some usa `border-color`/`background-color` até `transparent` + `transform` (`acct-pulse`, `sf-here-wave`, `tw-ring`), carimbo e folha do calendário encolhem até `scale(0)` (`art-stamp`, `art-rsv-*`); o teste `pages/public/motion.test.tsx` falha se voltar. Foto que já apareceu na visita volta na hora (`Photo` de `ui.tsx` guarda as já vistas e marca `data-instant`, sem o fade). Cartões e banners do início só entram com fade na primeira vez (`:root[data-sf-seen]`, posto pelo `useFirstViewOnly` da `HomeScreen`): voltar do item, buscar e filtrar não refazem a entrada. Animação que liga por atributo que já vem ligado (ex.: coração favoritado) só roda no toque (`data-pop` do `HeartButton`), nunca ao montar a lista. Sacola: a foto vira bolinha e voa em arco até a sacola à vista (`pages/public/fly-to-cart.ts`, 0.254.4: camadas `.fly` X / `.fly__y` arco / `.fly__lift` pegar / `.fly__disc` recorte e encolher, cada uma anima uma coisa; tempo, arco e tamanhos puros em `flightPlan`, testados; foto fora da tela sai do botão tocado; no máximo 4 no ar) e a sacola (`[data-cart-target][data-bump]`) recebe com `sf-land` (amassa e volta), o anel `sf-land-ring` (border-color até transparent) e o número com `sf-count`; `onLand` vem um pouco antes do fim do voo para casar e o total dá o pulinho `sf-tick` (inline-block + `sum-tick`). O ícone e o total são irmãos remontados pelo `bump`: cada um com a sua chave (`bag-${bump}` e `sum-${bump}`). Com a mesma `key={bump}` nos dois, o React deixava sacolas velhas na tela e a pílula mostrava "1 2 2" com dois itens (0.254.1).
 - **Carregamento é esqueleto** (pedido do David, 0.206): conteúdo que está chegando usa `Skeleton` (`design-system/skeleton.tsx`) no formato do que vem: `list` (padrão), `table`, `cards`, `grid` (produtos), `form`, `detail` (janela/gaveta), `board` (cozinha, chamados), `chat`, `page` e `qr`; formato próprio se monta com `Bone` (ex.: `MenuSkeleton` do cardápio). App inteiro abrindo: `AppSkeleton` (igual ao `#cm-boot` do `index.html`; mudou um, mude o outro). `Spinner` fica só para ação em andamento (entrar, salvar, enviar, buscar, abrir um link) e dentro de botão. Nunca "Carregando…" solto nem ícone girando no lugar de uma lista.
 - **Celular e PWA:** um campo por linha, alvo de toque 44px, folha que sobe de baixo (padrão Planejai: alça, rodapé fixo, botão principal ocupa o espaço que sobra). Com janela ou folha aberta (`dialog` modal) a página de trás não rola: `html:has(dialog[open]:modal)` em `base.css` e `installModalScrollLock` (`design-system/modal-scroll-lock.ts`) barram o arrasto que não tem o que rolar dentro da janela (pedido do David, 0.229). Folha nova feita sem `<dialog>` precisa do mesmo cuidado.
@@ -36,7 +36,7 @@ Visual de **sistema de trabalho**: sóbrio, limpo e confortável para turnos lon
 - **Comunidade do cardápio (0.301, cardápio social fase 2, pedido do David: "bastante animação entre as transações", "rápido, abrir as fotos rápido"):** `pages/public/community.css` (prefixo `cy-`). Post no feed = cabeçalho (avatar desenhado, nome, selo `BadgeCheck` "Pediu aqui" na cor da loja, "★ 5,0 · pediu no delivery · 2 h", "Destaque da casa" quando a loja fixou), foto em quadro de 16 px (proporção da foto presa entre 4:5 e 16:10), item marcado numa pílula branca em cima da foto, botões curtir/comentar/enviar/salvar (contador some no zero), legenda em 3 linhas e "Mais gostou / Menos gostou" com polegar verde/âmbar. Feed: uma coluna no celular (abas Para você/Seguindo embaixo do título), duas colunas no tablet, coluna de 600 + "Em alta"/"Quem mais posta" no notebook. Categorias viram bolinhas de 68 px com anel na cor da loja (primeira é "Seu post"); no celular o "+" do topo sai (a bolinha publica) e fica só o coração dos avisos. **Exceção ao "troca de tela não anima" do cardápio, só nas telas da comunidade:** `motion.ts` usa a View Transitions do navegador (foto da tela, não a tela; o defeito do iPhone da 0.230.1 era a `.screen` animando de verdade): `push` entra da direita e a de trás recua 24%, `back` o contrário, `up` sobe de baixo (post e publicar), `zoom` faz a bolinha crescer até o Assistir; a foto do cartão e a do post aberto têm o mesmo `view-transition-name` (`mediaName`); abas de baixo, barra do tablet e menu lateral ficam paradas (`sf-nav`, `sf-appbar`, `sf-side`). Só transform, ≤300 ms, desligado com "reduzir movimento", sem `startViewTransition` e no navegador de teste. Abrir o item a partir da comunidade usa o `navigate` de sempre (o item tem a foto que cresce própria, `morph.ts`). Curtir: coração pula (`cy-heart-pop`) e solta 6 bolinhas; toque duplo mostra o coração grande que cresce e encolhe até sumir (sem opacidade). **Assistir** (tela cheia preta): rolagem com encaixe nativa (para cima = próximo item, para o lado = fotos da casa e dos clientes, vídeo de cliente primeiro), barrinhas no topo, ações na lateral, Adicionar na cor da loja; a **sombra escura em degradê em cima e embaixo da foto é a única exceção ao "sem gradiente" aqui** (funcional, para o texto ler sobre a foto); no notebook a foto fica em pé (9:16) no meio e as informações ao lado, setas e teclado. Foto rápida: miniatura `?w=640` na hora e a original por cima só onde é grande (`MediaView full`); vídeo baixa só quando entra na tela (≥60%), toca mudo e para fora dela. Painel (Loja online › Comunidade, `cya-`): pílulas Posts/Ajustes/Números, linha por post com a miniatura, pílulas de estado (denúncia vermelha suave, escondido âmbar, destaque na cor da loja), Destacar/Esconder `ghost`, interruptores `os-toggle--lead` (salvam na hora) e marcações em pílulas com X.
 - **Topo do cardápio no celular (0.264.1, pedido do David; 0.265.2):** a primeira linha é só o **"Olá, nome"** (ou "Olá!"), em 22px, com o sino dos avisos à direita quando há aviso (linha de 44px com ou sem o sino); os pontos ficam na linha de baixo, de ponta a ponta (`.hm-hello` em grade, `.hm-hello__text` com `display: contents`), e o topo tem 18px em cima e 16px entre as partes. **Selo "Loja aberta" / "Loja fechada" no canto de cima, à direita, sem tempo de entrega** (0.270, pedido do David; celular, tablet e notebook): `OpenBadge` em `HomeScreen.tsx` (`.hm-open`, pílula de 32px no celular e 36px no resto, à esquerda do sino e da conta), verde com o pontinho e uma onda lenta (`hm-open-wave`, parada com movimento reduzido) quando aberta, cinza e parado quando fechada; vem de `menu.store.isOpen`, que o servidor já calcula com o horário e a pausa. Nunca volte a pôr o tempo ("35–50 min") no topo, nem a faixa larga `.hm-status` (saiu na 0.270): loja fechada também avisa na linha de baixo do cartão da loja (`.hm-store__closed`, lua + "Fechada. Abre…", em âmbar, no lugar do endereço), em todos os tamanhos; na mesa pausada, "Mesa X · chame o garçom". O tempo de entrega fica nas informações da loja e na sacola. No tablet e no notebook o cartão da loja ocupa a linha inteira embaixo do "Olá". **Sem busca nem filtro no celular**: a `.searchbar[data-bare]` fica só para as categorias em texto que grudam no topo (`cchips`) e a tela usa sempre `NO_FILTERS`; o esqueleto do `index.html` esconde a busca no celular. **Exceção pedida ao "sem gradiente":** o cartão da loja (`.hm-store`) tem o contorno fino (1px, sem sombra) em `conic-gradient` na cor da loja que gira devagar (`@property --hm-spin`, parado com movimento reduzido). Não leve esse efeito para outros cartões. Na faixa sem busca, a pílula das categorias presas (`.cchips__pill`) desce junto com a folga de cima (`top: 12px`); mudou a folga, mude a pílula. As pontas da faixa somem num degradê (`mask-image`). As fotos dos grupos (`.ctiles__track`) têm 6px de folga em cima e embaixo para o anel da categoria marcada não ser cortado. A prévia da Loja online (`?previa=1`) põe `data-previa` no `<html>` (em `main.tsx`) e some com a barra de rolagem (`base.css`).
 
-- **`/criar` no celular (0.352.1, pedido do David: "já abre com o modal aberto, quebra ao subir,
+- **`/criar` no celular (0.356.1, pedido do David: "já abre com o modal aberto, quebra ao subir,
   não consigo clicar"):** nenhum campo da conversa ganha `autoFocus` em tela de toque
   (`autoFocus={!touchScreen()}`); o `viewport.ts` só prevê o teclado com toque/clique de verdade
   no último 1 s (`TOUCH_MS`), senão o foco sozinho encolhia a conversa e deixava um vão cinza. Rolar
@@ -400,18 +400,55 @@ ou texto de lá):** no computador (`min-width: 1100px`, `pointer: fine`) a tela 
   caixa, só a linha embaixo que acende na cor da loja, com o rótulo escondido para o leitor de tela
   (o e2e acha por `getByLabel('E-mail')`/`'Senha'`). "Esqueci minha senha" fica no meio, na cor da
   loja, e o botão principal ocupa a largura.
-- **Direita:** o painel `login__aside` em `--cm-brand-600` (cor lisa, sem degradê) com os pontinhos
-  claros do `LoginBackdrop tone="panel"` e um cartão com a frase da área (`pitch` do `WHO` em
-  `LoginPage.tsx`; Super Admin "Painel do Comandou"), o "Instalar o app" quando o navegador deixa
-  (`canPromptInstall`) e o celular desenhado com a logo e o nome da loja, a busca, "Vendas de hoje"
-  em barrinhas, quatro atalhos e "Pedidos agora". O desenho só usa traços cinza: nada de número
-  inventado.
+- **Direita (0.355, pedido do David: "deixe mais animado... pessoas de desenho animado"):** o
+  painel `login__aside` é a parede de uma cozinha na cor da loja (`--k-wall` = `--cm-brand-600`; no
+  escuro, misturada com `#1b2230`) com a frase da área em branco no alto (`.login-pitch`, `pitch` do
+  `WHO` em `LoginPage.tsx`; Super Admin "Painel do Comandou") e o "Instalar o app" branco quando o
+  navegador deixa. Embaixo, `LoginChefs.tsx` (+ `login-chefs.css`, prefixo `ck-`/`chef`): três
+  cozinheiros em SVG espiando por cima do balcão, **Bia** (cachos, sardas, presilha), **Léo** (no
+  meio, apoia o rosto na mão e dá uma piscadinha) e **Seu Zé** (touca alta, bigode e sobrancelhas
+  grisalhas), com azulejos, duas luminárias que balançam, placa de neon de touca, planta, caneca e
+  o sino do balcão. Lenço, punho, caneca, bolso e neon saem de `--k-brand` (`--cm-brand-500`), nunca
+  de cor fixa; pele, cabelo e o branco do dólmã são fixos. **Desenho animado de verdade (0.356,
+  pedido do David: "não que você construa os componentes ou jogue as coisas por cima"):** cada
+  cozinheiro é um boneco com esqueleto, movido por física e não por CSS. Três arquivos:
+  `chef-rig.ts` (puro, testado: `Spring` com sobra, braço de dois ossos `reach` do ombro ao punho
+  com o cotovelo dobrando para o lado pedido, formas que mudam `mouthShape`/`lidPath`/`browPath`,
+  poses `poseFor` e o `ChefSim`, que anda o tempo de um cozinheiro), `chef-engine.ts` (eventos da
+  tela → `ChefSim` → atributos do SVG a cada `requestAnimationFrame`, escrevendo só o que mudou e a
+  30 quadros com tudo calmo) e `LoginChefs.tsx` (só o desenho, cada peça com `data-part`). Contorno
+  de desenho em tudo (`.ck-o`, `--ck-ink`, tinta escura puxada para a cor da loja); braço = traço
+  escuro largo + manga branca por cima (`ck-arm-ink`/`ck-arm`), punho na cor da loja, mão com o
+  punho em (0, 0) e quatro dedos que abrem (`data-f`, `FINGERS`). **Princípios usados (não tire):**
+  preparo antes do gesto (as mãos descem antes de subir para os olhos), sobra de movimento (molas
+  com pouco amortecimento), estica e amassa na cabeça em volta do pescoço (`headTransform`),
+  movimento secundário (chapéu, cachos e bigode atrasam pela velocidade da cabeça), ação
+  sobreposta (`delay` de cada um: Léo, Bia, Seu Zé) e a virada desenhada (olhos, nariz e boca
+  deslizam 9, cabelo 5, chapéu 4, orelhas ao contrário). **Poses** (`moodOf`, também no
+  `data-mood` do `<svg>`): `watch` (campo de texto: pupilas e rosto seguem o cursor do campo,
+  "opa!" com estica e piscada ao entrar, e a cada tecla acenam e mexem a boca), `hide` (senha ou
+  PIN: tampam os olhos como o macaquinho, cotovelos para fora, risadinha e mãos tremendo a cada
+  tecla), `peek` (senha à mostra: Léo e Bia abrem os dedos e espiam com um olho, Seu Zé abaixa uma
+  mão), `oops` (susto com pulo, olhos arregalados, cabeça que balança "não", gota de suor e depois
+  tristes olhando para baixo) e `idle` (respiram, piscam, olham em volta e um para o outro, seguem
+  o mouse; Léo apoia o rosto na mão, Bia inclina a cabeça, Seu Zé mexe o bigode). Entrar toca o
+  sino (`data-ring`) e eles dão um pulinho sorrindo. Tudo vem de eventos da tela inteira (foco,
+  digitação, clique, envio e um `MutationObserver`): tela de entrada nova não avisa nada. Ordem
+  das camadas: cada cozinheiro (corpo, cabeça, braços) e depois o balcão por cima de todos (as mãos
+  "apoiam" atrás do tampo; o Léo é desenhado por último, na frente). O cenário (luminárias, neon,
+  vapor, planta, sino) segue em CSS, só `transform` e `opacity` (o teste lê os `@keyframes`), com o
+  `transform` do atributo num `<g>` de fora e a classe animada num `<g>` de dentro. **Movimento
+  reduzido:** sem laço nenhum (nem respirar nem piscar); cada evento desenha a pose nova de uma vez.
+  Testes em `LoginChefs.test.tsx` (mola, braço, boca, mãos que sobem com preparo e voltam,
+  movimento reduzido e a tela).
+- **Tema escuro do login (0.355):** o preenchimento automático do navegador não pinta mais o campo
+  de azul (`:-webkit-autofill` com a sombra interna na cor da tela e o texto do app) e o Entrar
+  desligado fica cinza (`--cm-surface-sunken`), nunca o laranja apagado (virava marrom).
 - **Tablet e celular:** só a coluna dos campos (o painel some). No celular baixo (≤700px de altura)
   a logo vai ao lado do nome e o título encosta, para o teclado do PIN caber sem rolar (o e2e
   `staff-pin.spec.ts` confere no iPhone SE). Os tamanhos do PIN no tablet seguem como estão.
 
-Os pontinhos (`Particles` do React Bits em `pages/reactbits/Particles.tsx`, WebGL puro) só vivem no
-painel. Quadro parado com "reduzir movimento"; sem WebGL, fundo liso.
+Os pontinhos do painel (`LoginBackdrop` e `Particles`) saíram na 0.355, com o celular desenhado.
 
 ## Site público (comandou.com) e páginas do site
 
@@ -770,7 +807,8 @@ Agenda (título que abre a folha com busca, calendário e resumo).
 `apps/web/src/platform/mail/` (`mail.css` só com tokens): três abas, **Resend** (formulário
 `cm-form` com a chave, o remetente e o e-mail de teste), **Modelos** (`Templates.tsx`: lista
 `mail-tpl__list` à esquerda e a prévia num `iframe` com Computador/Celular; no celular a lista
-vira fileira rolável) e **Envios** (tabela `cm-table` com reenviar e cancelar).
+vira fileira rolável) e **Envios** (tabela `cm-table` com reenviar e cancelar; sem os três
+números de Enviados em 24 h / Na fila / Falharam desde a 0.354, pedido do David).
 
 ## Esqueci minha senha (telas de entrada)
 
@@ -900,14 +938,19 @@ Pedido do David, uma lista de 8 ajustes (0.267) e a limpeza da 0.342 ("não util
   e backups (antes Banco de dados; com o **Consumo** embaixo, `ConsumptionPanel`), Operação e Equipe; sem Consumo nem
   Histórico, e a Operação sem a atividade da equipe.
 - **Lista de restaurantes como infraestrutura (0.350, prints do David de outro painel só como
-  ideia):** `TenantsList.tsx` + classes `adm-infra*` e `adm-chip*` em `admin.css`. Faixa de
-  quadros (`Tile`: Sites, Bancos, Servidores, Backups, Versões; número grande, cor só quando há
-  problema), busca "Pesquisar" e **pílulas de filtro com contador** (`.adm-chip`, ativa em
+  ideia):** `TenantsList.tsx` + classes `adm-infra*` e `adm-chip*` em `admin.css`. **Sem a faixa de
+  quadros** (Sites, Bancos, Servidores, Backups, Versões saíram na 0.354, pedido do David: não
+  volte com `Tile` em cima da lista), busca "Pesquisar" e **pílulas de filtro com contador** (`.adm-chip`, ativa em
   `--a-accent`; nunca cartão colorido). Tabela em grade (`.adm-infra__row`, `role="row"`):
   Situação (`Tag` + "200 · 85 ms" em mono), Restaurante (ícone, nome, endereço mono, plano),
   Ações (Atualizar a versão e abrir), Ambiente (banco mono + versão, "Versão nova disponível"),
   Servidor (nome + bolinha da conferência) e Último backup (`Tag` + idade · tamanho + teste).
-  Linha com problema ganha **fundo leve inteiro** pelo `data-state` (nunca faixa na esquerda).
+  **Linha inteira na cor do sinal (0.354, pedido do David):** `data-signal` vem de `signalOf`
+  (`TenantsList.tsx`, testado em `TenantsList.test.ts`): `good` (no ar, site até `SLOW_SITE_MS`
+  1500 ms e banco até `SLOW_DB_MS` 300 ms) = fundo `--a-ok` 10%, `fair` (lento ou `attention`) =
+  `--a-warn` 12%, `down` (fora do ar) = `--a-bad` 12%, sempre `color-mix(in oklab, …)` com o hover
+  um pouco mais forte; suspenso e em criação ficam sem cor. Fundo leve inteiro, nunca faixa na
+  esquerda.
   Sem dado, a célula fica vazia ou com "—" sozinho; nada de traço solto embaixo de uma `Tag`.
   Até 1100px a linha vira cartão em duas colunas (site em cima, ações à direita); até 560px uma
   coluna. **Aba Servidor e backups** (`TenantInfra.tsx`, antes "Banco de dados"): `adm-panel` da
@@ -916,6 +959,10 @@ Pedido do David, uma lista de 8 ajustes (0.267) e a limpeza da 0.342 ("não util
   cabeçalho em `.adm-infra__tools` (à direita, descem juntos no celular; o cabeçalho leva
   `adm-infra__panelhead`). Botão sem efeito (sem destino de backup) fica desligado; erro esconde o
   esqueleto. O `DatabasePanel` (mover, trocar de servidor) segue embaixo.
+  Backups com o **motivo** escrito (`backupReason`: "antes de atualizar a versão", "antes de trocar
+  de servidor", "backup final (ao excluir)"…) e um parágrafo curto de "Para que servem" (restaurar é
+  com a equipe técnica). Infraestrutura › Backups sem a seção Bases excluídas (0.354); no Histórico,
+  o backup de antes de atualizar ganha o `Badge` "antes de atualizar" no lugar de quem disparou.
 - **Detalhe do restaurante** sem a aba Cozinha (`TenantKitchen.tsx` saiu; `?aba=cozinha` cai na
   Visão geral).
 - **Visão geral** (`TenantOverview.tsx`, `adm-ov*`): uma faixa de números com linha fina
@@ -1424,7 +1471,7 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
 
 - O cardápio rede social é o único modelo: sem `socialHome` nos ajustes da loja nem `enabled` na comunidade (migração 0144). `socialHomeOn(menu)` = `!menu.table`; a mesa (QR) continua no cardápio direto.
 - Comunidade no admin (`CommunityPanel › SettingsTab`): `.cya-hero` com resumo em chips e ajustes em `.cya-tile[data-on]` (ícone, texto e chave), agrupados em Cards.
-- Cadastro do cliente: a conta nasce com celular e nome (código ou senha) e vai para `/pedir/conta/completar` (`SignupSteps.tsx`, `signup-steps.css`). Abas `.su-tabs` (bolinhas com ícone, linha `.su-tabs__bar` que enche, visto nas feitas), etapa entra deslizando pelo lado (`data-dir`), campos `.su-field` com ícone colorido, CPF grande `.su-big` conferido na hora, endereço com `AddressFields` + `AddressPin`, e o Pronto com confete e resumo (`.su-sum`, "Adicionar" no que faltou). Toda etapa opcional tem "Agora não"; "Depois" sai. Faltando CPF ou endereço, o perfil mostra `.me-complete` (anel de progresso).
+- Cadastro do cliente (0.353, pedido do David: "etapas curtas e claras"): a conta nasce com celular (código do WhatsApp) e nome e vai para `/pedir/conta/completar` (`SignupSteps.tsx`, `signup-steps.css`): E-mail → Aniversário → Endereço (só com entrega e fora da mesa) → Pronto, começando no primeiro que falta. Barra única `SignupProgress` (`SignupProgress.tsx`: "Etapa 3 de 5" + nome da etapa, segmentos `.su-progress__bar` cheios na cor da loja, o atual pela metade; a mesma barra aparece no "Como podemos te chamar?" do login). E-mail com o porquê (`.su-why`: entra na conta e recupera a senha). Boas-vindas "Bem-vindo, {nome}!" com `WelcomePoints` (`.su-loy`: regra dos pontos e a primeira recompensa, só com fidelidade). Etapa opcional: o botão principal vira "Continuar sem…" quando vazio, "Pular" só aparece com algo escrito, e "Depois" no topo sai. Pronto: confete, resumo `.su-sum` (Alterar/Adicionar) e o botão volta para onde o cliente estava (sacola com `checkout`, reserva, mesa ou a tela anterior). **Nada cresce nem esmaece ao entrar** (pedido do David): etapas entram só deslizando (`su-in`, `translateX`), sem `scale`/`opacity`; o confete sai e encolhe só com transform (o teste `SignupProgress.test.tsx` lê o CSS). Conferido em 375, 414 e tablet. Faltando e-mail, aniversário ou endereço, o perfil mostra `.me-complete` (anel de progresso). CPF fica em Meus dados e na sacola, fora do cadastro.
 - Conta do PDV (`CloseBill`): taxa de serviço, frete e desconto usam o mesmo `UnitSwitch` (R$/%); trocar a unidade converte o valor. Sem valor no pedido, a mesa recebe a taxa de `/salon/settings` e a entrega a taxa de `/store/settings` (`useBillDefaults`). CPF na nota é `.cb-doc` que abre e fecha (`grid-template-rows` 0fr→1fr, `inert` fechado).
 - Prévia do site (`sandbox/store-preview.tsx`) abre em `/pedir/cardapio`: `/pedir` agora é o feed, e a prévia precisa mostrar os itens criados na conversa (0.313.1).
 - E-mail do sistema só pela fila própria (`MailService.enqueue/send`, Super Admin › E-mail). Não existe mais webhook de e-mail (n8n): as colunas saíram na migração 0145 (0.313.2).

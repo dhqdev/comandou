@@ -77,7 +77,9 @@ Loja online › Comunidade (o que aparece, quem posta, moderação, denúncias e
 comunidade ligada, o Início do cardápio é o feed (os posts dos clientes e os da própria loja, que
 publica pelo painel), o Cardápio pergunta se é Delivery, Retirar ou Na mesa e confirma o local, e a
 aba da conta vira o perfil do cliente com o menu lateral. Com o WhatsApp do restaurante conectado, o
-cliente entra só com o celular e o código que chega pelo WhatsApp.
+cliente entra só com o celular e o código que chega pelo WhatsApp; sem ele, com o celular ou o
+e-mail e a senha. A conta nova se faz em etapas curtas (celular, nome, e-mail, aniversário e
+endereço), com uma barra mostrando quanto falta, e o cliente volta para onde estava.
 
 | Loja no computador | Tema escuro |
 | --- | --- |
@@ -121,20 +123,20 @@ tablet, em pé ou deitado, a tela se ajusta sozinha.
 
 Onde o dono da plataforma cria restaurantes (cada um com banco próprio), acompanha uso, planos,
 cobrança, contratos, servidor e backups. Entrada com senha e código do aplicativo autenticador.
-O menu fica em grupos (Clientes, Vendas, Financeiro, Sistema); o que aconteceu com cada
-restaurante (plano, suspensão, acesso de suporte, contrato) fica na aba **Histórico** dele, e as
-entradas no painel ficam em Conta › Registro do painel.
+O menu fica em grupos (Clientes, Vendas, Financeiro, Sistema) e as entradas no painel ficam em
+Conta › Registro do painel.
 
 **Valor único com partes por assinatura.** Em **Preço**, o valor da mensalidade e um quadrado para
 cada parte do sistema (reservas, fidelidade, aplicativos de delivery, nota fiscal…): a parte
 desligada some do app e a API recusa, e a página de preços do site se atualiza junto.
 
-**Status de verdade.** A tela inicial começa por **Pede atenção** (tudo o que precisa de você,
-do mais grave ao menos, cada linha levando à tela que resolve), depois o **Negócio** (receita por
-mês, recebido e vencido, testes grátis acabando, clientes novos e cancelados, pedidos do mês e
-atendimento; a demonstração não conta) e os **restaurantes no ar** (site, banco, WhatsApp e backup
-de cada um). Servidor e saúde dos serviços ficam em Infraestrutura (o que der problema sobe para
-o Pede atenção).
+**Restaurantes de olho no sinal.** O painel abre na lista de restaurantes: cada linha mostra se o
+site está no ar e em quanto tempo responde, o banco, o servidor, a versão, o WhatsApp e o último
+backup, e a linha inteira fica **verde** (tudo bem), **amarela** (lenta ou pedindo atenção) ou
+**vermelha** (fora do ar). No restaurante, a aba **Servidor e backups** confere o site na hora, faz
+backup e teste só dele e diz por que cada backup existe (diário, pedido no painel, antes de
+atualizar a versão, antes de trocar de servidor). Servidor e saúde dos serviços ficam em
+Infraestrutura.
 
 **Credenciais num lugar só.** A aba **Credenciais** junta todas as chaves, tokens e senhas que o
 Comandou usa (Focus NFe, OpenRouter, Resend, Asaas, PagBank, Backblaze B2, GitHub, os aplicativos
@@ -148,8 +150,10 @@ chave salva no fornecedor e mostra a que foi recusada. Lista completa em
 um menu de opções ao escrever para o WhatsApp do painel: resumo do sistema, escolher um restaurante
 (visão geral, movimento, varredura completa, equipe, histórico, banco e backup, limpar cache),
 saúde do servidor, backups, bancos e servidores, restaurantes novos e cobrança. Os mesmos números
-recebem avisos automáticos (backup que falhou, serviço fora do ar, banco que não ficou pronto,
-restaurante novo, assinatura em atraso) e o resumo do dia. Guia em [docs/whatsapp.md](docs/whatsapp.md).
+recebem avisos automáticos (site de um restaurante fora do ar, backup que falhou ou atrasou,
+serviço ou servidor de banco fora do ar, banco que não ficou pronto, WhatsApp de um restaurante
+desconectado, mensagem nova no Suporte, chamado novo ou esperando aprovação, restaurante novo,
+assinatura em atraso) e o resumo do dia. Guia em [docs/whatsapp.md](docs/whatsapp.md).
 
 **E-mail próprio, sem n8n.** Todo e-mail do sistema (boas-vindas do teste, login e senha do
 restaurante criado no painel, código de nova senha, avisos de fim do teste e de mensalidade,
@@ -174,9 +178,10 @@ copiar da notificação). Passo a passo em [docs/email.md](docs/email.md).
 | **Caixa** | Abertura por terminal, pagamentos com troco, estornos, sangria e suprimento, fechamento conferido que vai sozinho para o financeiro (taxa da maquininha e dia em que cai na conta) |
 | **Cardápio online** | Loja própria com capa, banners e destaques, contas de cliente com endereços e favoritos, acompanhamento do pedido, aceite manual ou automático; pelo QR Code da mesa (ou pelo "Está no restaurante?", que lê o QR dentro do app) vira o cardápio da mesa, só para pedir e acompanhar (sem conversa, entrega ou reserva; entrar na conta é opcional e guarda os pedidos no histórico); depois que a conta da mesa é paga, o celular não mostra mais o que foi pedido; cada item pode ter foto melhorada pela IA (retoque leve ou fundo limpo) ou criada pela IA no clique da imagem; app do cliente com os pontos e o nível no topo, aviso de loja aberta ou fechada, opções do item com foto e contador, cupons (porcentagem, valor ou entrega grátis), PIN de 6 números para usar pontos e cupons no balcão, níveis, Indique um amigo e a Conta em quadrados (notificações, pagamento, endereços, a loja, ajuda e sobre), tudo ajustado em Loja online › Cupons, Fidelidade e App do cliente |
 | **Entregas** | Áreas desenhadas no mapa (bairro ou raio) com taxa e pedido mínimo, painel do entregador com login ou link, rastreio para o cliente e a aba Acerto com tudo o que se acerta com os entregadores: quanto falta pagar a cada um (Pagar com recibo e lançamento no Financeiro), o calendário de ganhos do mês (cada entregador numa cor, total por dia e detalhe que explica cada valor), o dinheiro recebido na porta e os pagamentos feitos |
-| **Retaguarda** | Equipe em cartões com o ícone da função de cada pessoa (link de acesso para copiar e mandar, o botão Abrir que leva o administrador direto à tela dela e o botão Pagamentos: como cada um ganha, quanto tem a receber e quanto já recebeu, com o pagamento lançado sempre no Financeiro; o garçom vê o próprio Perfil no app), estoque com ficha técnica e custo médio (a lista de itens do cardápio mostra quanto ainda tem de cada item, editável ali mesmo; em zero o item sai do cardápio sozinho, e o complemento com ficha que acabou aparece sem estoque no PDV, no garçom e no cardápio; mudou o preço de um insumo, o custo de todo preparo e item do cardápio que o usa é recalculado sozinho, com histórico e impacto na margem), relatórios com exportação para Excel |
+| **Retaguarda** | Equipe em cartões com o ícone da função de cada pessoa (o Contador entra só no Fiscal, para ver e baixar as notas; link de acesso para copiar e mandar, o botão Abrir que leva o administrador direto à tela dela e o botão Pagamentos: como cada um ganha, quanto tem a receber e quanto já recebeu, com o pagamento lançado sempre no Financeiro; o garçom vê o próprio Perfil no app), estoque com ficha técnica e custo médio (a lista de itens do cardápio mostra quanto ainda tem de cada item, editável ali mesmo; em zero o item sai do cardápio sozinho, e o complemento com ficha que acabou aparece sem estoque no PDV, no garçom e no cardápio; mudou o preço de um insumo, o custo de todo preparo e item do cardápio que o usa é recalculado sozinho, com histórico e impacto na margem), relatórios com exportação para Excel |
 | **Financeiro** | Visão geral com gráficos (saldo acumulado com previsão do fim do mês, despesas por grupo, formas de pagamento, dias da semana) e leituras automáticas do mês, contas a pagar e receber com plano de contas, fechamentos de caixa por dia, taxas e prazos das maquininhas, conciliação bancária pelo extrato OFX (os repasses casam sozinhos), DRE gerencial com CMV e indicadores (CMV, pessoal, ocupação, margem, ponto de equilíbrio), fluxo de caixa |
 | **Agenda pessoal** | Agenda de cada pessoa da equipe no jeito do Google Agenda (dia, semana, mês e lista), tags próprias, arrastar para remarcar e lembrete pelo WhatsApp na hora escolhida. Vender fiado (PDV ou pedido) cria a cobrança na agenda com a tag Fiado e o WhatsApp do restaurante cobra o cliente no dia e hora combinados |
+| **Conversas** | Botão Chat no topo com as conversas da equipe, Pessoas, Mural e Avisos, a conversa com os clientes do cardápio online e o Suporte com o Comandou; a caixa do WhatsApp da loja dentro do sistema (áudio, foto, vídeo, reações, respostas prontas, o pedido do cliente no topo); em todas vai foto e qualquer arquivo (PDF, Word, Excel, ZIP), até 16 MB, que abre ou baixa com o nome |
 | **Impressão** | App Comandou Impressão (Windows x64/ARM, Mac Intel/Apple Silicon e Linux x64/ARM) para impressoras térmicas por rede/Wi-Fi (acha sozinho pela porta 9100 e Bonjour, e segue a impressora se o IP mudar), USB (instala sozinho a que está sem driver), serial e Bluetooth (pareado ou BLE sem parear), e impressora comum (jato de tinta/laser) em folha; procura todas sozinho ao abrir, usa a cor, o tema e o ícone do restaurante, mostra a situação de cada impressora e tem modelos de comanda editáveis no estilo cupom (logo, negrito e letra grande na térmica) num editor visual (tocar na parte do papel e mudar tamanho, negrito, maiúsculas, alinhamento e o lugar da logo, QR Code com link e quatro estilos prontos) ou em código, com prévia em tempo real, e uma conversa com a IA no canto da tela (escolhe o papel e pede; skills testadas na bobina, mudança piscando na prévia, folha embaixo no celular) que monta o papel pelo restaurante; no sistema, a tela Impressão diz se está imprimindo e por que a fila espera, mostra o que está parado na fila do Windows do computador e tem validade, para a impressora não despejar comandas velhas quando volta |
 | **Atendimento com IA** | IA que responde os clientes no WhatsApp com o cardápio liberado pelo gerente, faz e cancela reservas de mesa (grava só depois do SIM do cliente), manda o cardápio que o restaurante sobe (PDF ou fotos) e o calendário de reservas em PDF, lembra das conversas antigas e se protege de golpe, assunto indevido e tentativas de tirá-la do papel; para a equipe, o assistente do botão IA responde com os números do restaurante na hora (vendas, estoque, reservas, entregas, conforme a permissão de quem pergunta) e manda o link que leva à tela com o campo piscando; Conta › Uso de IA mostra quanto o restaurante usou e em que partes; modelos baratos por padrão (DeepSeek na conversa, com reserva automática de outro provedor) |
 | **Aplicativos de delivery** | Pedidos do iFood, 99Food, Keeta, Rappi, aiqfome e de qualquer aplicativo Open Delivery chegam sozinhos e seguem o ciclo inteiro (aceitar, cozinha, pronto, saiu, entregue, cancelar com motivo) sem abrir o gestor de cada um; pago no app fora da gaveta, repasse na conciliação, nota com intermediador, aba **Aplicativos** em Pedidos e o relatório **Vendas por aplicativo**. iFood também com loja aberta/pausa, entregador, cardápio, repasse e avaliações. Guia em [docs/delivery-apps.md](docs/delivery-apps.md) |

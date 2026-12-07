@@ -6,6 +6,7 @@ import { PlatformDatabasesService } from '../platform/platform-databases.service
 import { PlatformDbServersService } from '../platform/platform-db-servers.service';
 import { PlatformService } from '../platform/platform.service';
 import { PlatformVersionsService } from '../platform/platform-versions.service';
+import { PlatformSitesService, SitesReport } from '../platform/platform-sites.service';
 import { GatewayClient } from '../messaging/gateway.client';
 import { PLATFORM_WA_ID } from '../messaging/whatsapp-inbound.service';
 import {
@@ -21,6 +22,7 @@ import {
   SUB_STATUS,
   TENANT_STATUS,
   when,
+  plainLine,
 } from './admin-menu';
 
 /** "visto há 5 min" ou, se nunca apareceu, "nunca se conectou". */
@@ -36,6 +38,11 @@ export interface Issue extends Finding {
 const DAY = 86_400_000;
 /** Backup do banco central com mais de 26 h: passou do horário de ontem. */
 const BACKUP_LATE_MS = 26 * 3600_000;
+/**
+ * Site fora do ar só vira aviso depois de seguir fora por esse tempo (uma conferência que falha
+ * por um soluço da rede não acorda ninguém). A varredura roda a cada 2 minutos.
+ */
+export const SITE_DOWN_CONFIRM_MS = 3 * 60_000;
 /** Restaurante no ar sem pedido há tantos dias merece uma olhada. */
 const IDLE_DAYS = 7;
 /** Computador de impressão que não aparece há tanto tempo está desligado. */
@@ -75,7 +82,11 @@ export class PlatformWaChecks {
     private readonly dbServers: PlatformDbServersService,
     private readonly versions: PlatformVersionsService,
     private readonly gateway: GatewayClient,
+    private readonly sites: PlatformSitesService,
   ) {}
+
+  /** Desde quando cada site (ou servidor de banco) aparece fora do ar nesta réplica. */
+  private readonly downSince = new Map<string, number>();
 
   /* ------------------------------------------------------------------ busca */
 
@@ -531,8 +542,131 @@ export class PlatformWaChecks {
           false,
         );
     }
+    await this.siteIssues(add);
+    await this.supportIssues(add);
     if (!out.length) add('ok', 'ok', 'Nenhum problema encontrado', false);
     return out;
+  }
+
+  /**
+   * Cada restaurante como na tela Restaurantes (0.354): site fora do ar, servidor de banco fora,
+   * backup do banco próprio falhando ou atrasado e WhatsApp do restaurante desconectado.
+   */
+  private async siteIssues(
+    add: (key: string, level: Level, text: string, alert?: boolean) => void,
+  ) {
+    let report: SitesReport;
+    try {
+      report = await this.sites.report();
+    } catch {
+      return;
+    }
+    const now = Date.now();
+    const confirmed = (key: string, down: boolean) => {
+      if (!down) {
+        this.downSince.delete(key);
+        return false;
+      }
+      const since = this.downSince.get(key) ?? now;
+      this.downSince.set(key, since);
+      return now - since >= SITE_DOWN_CONFIRM_MS;
+    };
+    const serversDown = new Set<string>();
+    for (const s of report.sites) {
+      if (s.status !== 'provisioned') continue;
+      if (confirmed(`site:${s.id}`, s.state === 'offline'))
+        add(
+          `site:down:${s.id}`,
+          'bad',
+          `${s.name} (${s.slug}) fora do ar: ${s.issues[0] ?? 'o site não responde'}`,
+        );
+      const host = s.database.serverHost;
+      if (host && s.database.serverOk === false) serversDown.add(host);
+      if (s.database.kind === 'dedicated') {
+        const b = s.backup;
+        if (b.lastStatus === 'failed' && b.lastAt)
+          add(
+            `tbackup:failed:${s.id}:${b.lastAt}`,
+            'warn',
+            `${s.name}: backup do banco falhou (${when(b.lastAt)})${b.lastError ? `: ${b.lastError.slice(0, 100)}` : ''}`,
+            true,
+          );
+        else if (!b.lastOkAt || now - new Date(b.lastOkAt).getTime() > BACKUP_LATE_MS)
+          add(
+            `tbackup:late:${s.id}:${b.lastOkAt ?? 'nunca'}`,
+            'warn',
+            `${s.name}: sem backup bom há mais de 26 h (último: ${b.lastOkAt ? when(b.lastOkAt) : 'nunca'})`,
+            true,
+          );
+      }
+      if (s.whatsapp?.status === 'logged_out')
+        add(
+          `wa:out:${s.id}`,
+          'warn',
+          `${s.name}: o WhatsApp do restaurante saiu (precisa ler o QR Code de novo)`,
+          true,
+        );
+    }
+    for (const host of serversDown)
+      if (confirmed(`db:${host}`, true))
+        add(`dbserver:down:${host}`, 'bad', `Servidor de banco ${host} não responde`);
+  }
+
+  /**
+   * O que espera a gente: mensagem nova no Suporte, chamado novo de restaurante e chamado
+   * esperando a sua aprovação (0.354). Cada um avisa uma vez (a chave muda quando você lê).
+   */
+  private async supportIssues(
+    add: (key: string, level: Level, text: string, alert?: boolean) => void,
+  ) {
+    const [chats, fresh, approval] = await Promise.all([
+      this.db.query<{ tenantId: string; name: string; preview: string | null; readAt: Date }>(
+        `SELECT c.tenant_id AS "tenantId", t.name, c.last_preview AS preview,
+                c.admin_read_at AS "readAt"
+           FROM platform_support_chats c JOIN tenants t ON t.id = c.tenant_id
+          WHERE c.last_sender = 'tenant' AND c.last_message_at > c.admin_read_at
+            AND c.last_message_at > now() - interval '2 days'
+          ORDER BY c.last_message_at DESC LIMIT 10`,
+      ),
+      this.db.query<{ id: string; number: number; title: string; urgency: string; name: string }>(
+        `SELECT k.id::text, k.number, k.title, k.urgency, t.name
+           FROM platform_tickets k JOIN tenants t ON t.id = k.tenant_id
+          WHERE k.source = 'client' AND k.created_at > now() - interval '1 day'
+          ORDER BY k.created_at DESC LIMIT 10`,
+      ),
+      this.db.query<{ id: string; number: number; title: string; name: string }>(
+        `SELECT k.id::text, k.number, k.title, t.name
+           FROM platform_tickets k JOIN tenants t ON t.id = k.tenant_id
+          WHERE k.state = 'approval' ORDER BY k.updated_at DESC LIMIT 10`,
+      ),
+    ]);
+    for (const c of chats)
+      add(
+        `support:${c.tenantId}:${new Date(c.readAt).toISOString()}`,
+        'info',
+        `💬 ${c.name} escreveu no Suporte${c.preview ? `: "${plainLine(c.preview, 100)}"` : ''}`,
+        true,
+      );
+    const URG: Record<string, string> = {
+      critical: 'urgência crítica',
+      high: 'urgência alta',
+      medium: 'urgência média',
+      low: 'urgência baixa',
+    };
+    for (const k of fresh)
+      add(
+        `ticket:new:${k.id}`,
+        k.urgency === 'critical' || k.urgency === 'high' ? 'warn' : 'info',
+        `🎫 Chamado novo #CH-${String(k.number).padStart(4, '0')} de ${k.name}: ${plainLine(k.title, 80)} (${URG[k.urgency] ?? k.urgency})`,
+        true,
+      );
+    for (const k of approval)
+      add(
+        `ticket:approval:${k.id}`,
+        'warn',
+        `Chamado #CH-${String(k.number).padStart(4, '0')} (${k.name}) espera a sua aprovação: ${plainLine(k.title, 80)}`,
+        true,
+      );
   }
 
   async issuesText(): Promise<string> {

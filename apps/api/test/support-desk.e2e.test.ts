@@ -216,6 +216,68 @@ describe('Conversa do restaurante com a Comandou', () => {
     expect(r.body.ticket.code).toMatch(/^#CH-/);
   });
 
+  it('documento (0.353): os dois lados mandam qualquer arquivo, baixado como anexo', async () => {
+    const DOC = 'application/vnd.comandou.file';
+    const PDF = Buffer.from('%PDF-1.4\n%%EOF');
+    const ZIP = Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), Buffer.alloc(100, 2)]);
+    const up = (host: string, cookie: string, url: string, body: Buffer, type = DOC) =>
+      http
+        .post(`/api/v1${url}`)
+        .set('Host', host)
+        .set(CSRF)
+        .set('Cookie', cookie)
+        .set('Content-Type', type)
+        .send(body);
+    await up(HOST_A, waiterA, '/help/chat/documents?name=a.pdf', PDF).expect(403);
+    await up(HOST_A, ownerA, '/help/chat/files', PDF).expect(415);
+    const mine = await up(HOST_A, ownerA, '/help/chat/documents?name=Relat%C3%B3rio.pdf', PDF);
+    expect(mine.status).toBe(201);
+    expect(mine.body.kind).toBe('document');
+    const m = await tpost(HOST_A, ownerA, '/help/chat/messages', { fileId: mine.body.id }).expect(
+      201,
+    );
+    expect(m.body.file).toMatchObject({ kind: 'document', name: 'Relatório.pdf' });
+    const got = await tget(HOST_A, ownerA, `/help/chat/files/${mine.body.id}`).expect(200);
+    expect(got.headers['content-disposition']).toMatch(/^inline; /);
+    await tget(HOST_B, ownerB, `/help/chat/files/${mine.body.id}`).expect(404);
+    const p = await pget(`/files/${mine.body.id}`).expect(200);
+    expect(p.headers['content-type']).toMatch(/^application\/pdf/);
+    expect(
+      (await pget('')).body.find((c: { tenantId: string }) => c.tenantId === fx.tenantA),
+    ).toMatchObject({ lastPreview: 'Arquivo' });
+
+    // O painel manda um ZIP; o restaurante baixa como anexo, com o nome.
+    const sent = await up(
+      ADMIN_HOST,
+      admin,
+      `/platform/support/${fx.tenantA}/documents?name=logs.zip`,
+      ZIP,
+    );
+    expect(sent.status).toBe(201);
+    const r = await ppost(`/${fx.tenantA}/messages`, { fileId: sent.body.id }).expect(201);
+    expect(r.body.file).toMatchObject({
+      kind: 'document',
+      name: 'logs.zip',
+      mime: 'application/zip',
+    });
+    const z = await tget(HOST_A, ownerA, `/help/chat/files/${sent.body.id}`).expect(200);
+    expect(z.headers['content-disposition']).toMatch(/^attachment; filename="logs.zip"/);
+    // Sem o login do painel, o mesmo caminho não sobe nada.
+    await http
+      .post(`/api/v1/platform/support/${fx.tenantA}/documents?name=x.zip`)
+      .set('Host', ADMIN_HOST)
+      .set(CSRF)
+      .set('Content-Type', DOC)
+      .send(ZIP)
+      .expect(401);
+    await up(
+      ADMIN_HOST,
+      admin,
+      '/platform/support/00000000-0000-4000-8000-000000000000/documents',
+      ZIP,
+    ).expect(404);
+  });
+
   it('sem login do painel não entra; restaurante inexistente dá 404', async () => {
     await http.get('/api/v1/platform/support').set('Host', ADMIN_HOST).expect(401);
     await ppost('/00000000-0000-4000-8000-000000000000/messages', { body: 'x' }).expect(404);

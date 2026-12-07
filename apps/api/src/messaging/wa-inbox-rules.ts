@@ -116,7 +116,13 @@ export function classifyInboxFile(
   if (s?.startsWith('audio/')) return { kind: 'audio', mime: s, name };
   if (s?.startsWith('image/')) return { kind: 'image', mime: s, name };
   const ext = /\.([a-z0-9]{1,8})$/i.exec(name ?? '')?.[1]?.toLowerCase() ?? '';
-  const mime = at(0, '%PDF-') ? 'application/pdf' : (DOC_MIME[ext] ?? 'application/octet-stream');
+  // PDF só pela assinatura (0.353): o PDF abre no leitor do navegador, então um arquivo qualquer
+  // com nome .pdf não ganha esse tipo.
+  const mime = at(0, '%PDF-')
+    ? 'application/pdf'
+    : ext === 'pdf'
+      ? 'application/octet-stream'
+      : (DOC_MIME[ext] ?? 'application/octet-stream');
   return {
     kind: 'document',
     mime,

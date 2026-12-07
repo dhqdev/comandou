@@ -12,7 +12,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import type { Customer } from '../store/customers.service';
 
 export type Sender = 'customer' | 'staff' | 'system';
-export type FileKind = 'image' | 'video';
+export type FileKind = 'image' | 'video' | 'document';
 
 /** Espaço total das fotos e vídeos das conversas de um restaurante. */
 export const CHAT_FILES_QUOTA = 512 * 1024 * 1024;
@@ -45,6 +45,9 @@ export interface ChatFile {
   width: number | null;
   height: number | null;
   size: number;
+  /** Nome e tipo do documento (0.353). */
+  name?: string | null;
+  mime?: string | null;
 }
 
 export interface ChatMessage {
@@ -83,6 +86,8 @@ interface MessageRow {
   fileId: string | null;
   fileKind: FileKind | null;
   fileSize: number | null;
+  fileName: string | null;
+  fileMime: string | null;
   width: number | null;
   height: number | null;
   orderNumber: number | null;
@@ -93,6 +98,7 @@ interface MessageRow {
 
 const MSG_SELECT = `SELECT m.id, m.sender, split_part(u.name, ' ', 1) AS "authorName", m.body,
     m.file_id AS "fileId", m.file_kind AS "fileKind", f.size AS "fileSize", f.width, f.height,
+    f.file_name AS "fileName", f.content_type AS "fileMime",
     m.order_number AS "orderNumber", m.order_id AS "orderId", m.created_at AS "createdAt",
     m.deleted_at AS "deletedAt"
   FROM store_chat_messages m
@@ -112,8 +118,21 @@ function preview(body: string, kind: FileKind | null, orderNumber: number | null
   if (t) return t.slice(0, 140);
   if (kind === 'image') return '📷 Foto';
   if (kind === 'video') return '🎬 Vídeo';
+  if (kind === 'document') return '📄 Arquivo';
   if (orderNumber) return `Pedido #${orderNumber}`;
   return '';
+}
+
+/**
+ * Arquivo que sobe na conversa: foto/vídeo (sem nome) ou documento (com o nome já limpo por
+ * `checkDocument`, 0.353).
+ */
+export interface ChatUpload {
+  mime: string;
+  bytes: Buffer;
+  width?: number;
+  height?: number;
+  name?: string;
 }
 
 export interface ChatIdentity {
@@ -186,6 +205,7 @@ export class StoreChatService {
               width: r.width,
               height: r.height,
               size: r.fileSize ?? 0,
+              ...(r.fileKind === 'document' ? { name: r.fileName, mime: r.fileMime } : {}),
             }
           : null,
       fileGone: !deleted && !r.fileId && r.fileKind ? r.fileKind : null,
@@ -310,9 +330,13 @@ export class StoreChatService {
     tenantId: string,
     chatId: string,
     by: 'customer' | 'staff',
-    file: { mime: string; bytes: Buffer; width?: number; height?: number },
+    file: ChatUpload,
   ) {
-    const kind: FileKind = file.mime.startsWith('video/') ? 'video' : 'image';
+    const kind: FileKind = file.name
+      ? 'document'
+      : file.mime.startsWith('video/')
+        ? 'video'
+        : 'image';
     // Um envio de cada vez por restaurante: a conta do limite abaixo não erra com dois juntos.
     await q(tx, `SELECT pg_advisory_xact_lock(hashtext('store_chat_files:' || $1::text))`, [
       tenantId,
@@ -374,8 +398,9 @@ export class StoreChatService {
     const r = await one<{ id: string }>(
       tx,
       `INSERT INTO store_chat_files
-         (tenant_id, chat_id, kind, content_type, bytes, size, width, height, uploaded_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+         (tenant_id, chat_id, kind, content_type, bytes, size, width, height, uploaded_by,
+          file_name)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
       [
         tenantId,
         chatId,
@@ -386,15 +411,22 @@ export class StoreChatService {
         file.width ?? null,
         file.height ?? null,
         by,
+        file.name ?? null,
       ],
     );
     return { id: r!.id, kind };
   }
 
   private async readFile(tx: Tx, id: string) {
-    return one<{ chatId: string; contentType: string; bytes: Buffer }>(
+    return one<{
+      chatId: string;
+      kind: FileKind;
+      contentType: string;
+      name: string | null;
+      bytes: Buffer;
+    }>(
       tx,
-      `SELECT chat_id AS "chatId", content_type AS "contentType", bytes
+      `SELECT chat_id AS "chatId", kind, content_type AS "contentType", file_name AS name, bytes
          FROM store_chat_files WHERE id = $1`,
       [id],
     );
@@ -572,11 +604,7 @@ export class StoreChatService {
     return out.message;
   }
 
-  async customerUpload(
-    tenantId: string,
-    who: ChatIdentity,
-    file: { mime: string; bytes: Buffer; width?: number; height?: number },
-  ) {
+  async customerUpload(tenantId: string, who: ChatIdentity, file: ChatUpload) {
     // Com conta, a foto pode ser a primeira coisa enviada: abre a conversa antes.
     if (who.customer) await this.start(tenantId, who);
     return this.db.withTenant({ tenantId }, async (tx) => {
@@ -738,12 +766,7 @@ export class StoreChatService {
     return message;
   }
 
-  async staffUpload(
-    tenantId: string,
-    userId: string,
-    chatId: string,
-    file: { mime: string; bytes: Buffer; width?: number; height?: number },
-  ) {
+  async staffUpload(tenantId: string, userId: string, chatId: string, file: ChatUpload) {
     return this.db.withTenant({ tenantId, userId }, async (tx) => {
       await this.summary(tx, chatId);
       return this.saveFile(tx, tenantId, chatId, 'staff', file);

@@ -254,3 +254,15 @@ export const CONFIRM: Record<PendingAction, string> = {
 export function clip(text: string, max = 3900): string {
   return text.length <= max ? text : `${text.slice(0, max - 40).trimEnd()}\n\n_(lista cortada)_`;
 }
+
+/**
+ * Texto escrito pelo restaurante (Suporte, título do chamado) dentro do aviso: uma linha só, sem as
+ * marcas de formatação do WhatsApp (* _ ~ `), cortado no tamanho. É dado, nunca formatação nossa.
+ */
+export function plainLine(text: string, max: number) {
+  const t = text
+    .replace(/[*_~`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}

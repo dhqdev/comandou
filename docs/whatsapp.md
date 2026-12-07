@@ -220,6 +220,15 @@ menu** (`ai_agent_settings.menu_mode`, padrão ligado; migração 0132).
   página. Documento sem legenda chega com o nome no texto (a IA e a lista leem), e a conversa não
   repete o nome embaixo do cartão.
 
+### Os mesmos arquivos nos outros chats (0.353)
+
+As regras acima valem também no chat da equipe, na conversa com o cliente do cardápio e no
+Suporte, por `common/chat-document.ts` (`checkDocument`, `documentDisposition`,
+`DOCUMENT_UPLOAD_PATH`). Na tela, o mesmo `ChatPane` com `allowFiles` e `documentPath` (a rota de
+documento de cada chat; foto e vídeo seguem pelo `uploadPath`), e o chat da equipe usa o `DocCard`
+no balão e o clipe no campo (`uploadChatDocument` de `features/chat/chat-api.ts`). Rota nova de
+documento entra em `DOCUMENT_UPLOAD_PATH` e, se for pública, na lista da varredura de segurança.
+
 ### Reações, onda do áudio, ficha do cliente e microfone (0.305)
 
 - **Reações**: o gateway repassa `reactionMessage` como `kind: 'reaction'` com o id da mensagem em
@@ -439,6 +448,19 @@ resposta automática. A conversa do menu não fica como "não lida".
   Textos e formatos puros em `admin-menu.ts` (teste `admin-menu.test.ts`).
 - **Avisos automáticos** (`PlatformWaAlerts`, a cada `PLATFORM_WA_ALERTS_SECONDS`, padrão 120; 0
   desliga): os itens com `alert` da varredura geral (`PlatformWaChecks.issues`) e restaurante novo.
+  Desde a 0.354 a varredura também olha cada restaurante (`PlatformSitesService.report`, o mesmo da
+  lista Restaurantes) e o atendimento:
+
+  | Chave | Quando avisa |
+  | --- | --- |
+  | `site:down:<id>` | site do restaurante fora do ar há 3 minutos seguidos (`SITE_DOWN_CONFIRM_MS`; uma queda curta não avisa) |
+  | `dbserver:down:<host>` | servidor de banco extra sem responder |
+  | `tbackup:failed:<id>:<quando>` / `tbackup:late:<id>:<último bom>` | backup do banco próprio de um restaurante falhou ou passou de 26 h |
+  | `wa:out:<id>` | o WhatsApp do restaurante foi desconectado no celular (`logged_out`) |
+  | `support:<restaurante>:<lida em>` | mensagem nova do restaurante no Suporte, com o começo do texto |
+  | `ticket:new:<id>` / `ticket:approval:<id>` | chamado novo do restaurante (com a urgência) e chamado esperando aprovação |
+
+  Os de atendimento (`tenant:new`, `support`, `ticket:new`) saem sem o ícone de alerta na frente.
   Cada aviso é reservado em `platform_wa_alerts` pela chave antes de sair (uma vez só, em qualquer
   réplica); problema que some por 6 h é esquecido e, se voltar, avisa de novo. Com o WhatsApp do
   painel desconectado nada é reservado (sai quando voltar). Problema novo na varredura: um `add`

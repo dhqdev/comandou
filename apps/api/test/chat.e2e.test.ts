@@ -465,6 +465,85 @@ describe('Chat da equipe', () => {
     await send('adminB', 'post', `/chat/conversations/${c.id}/join`).expect(404);
   });
 
+  it('documento (0.353): só quem participa da conversa sobe e baixa', async () => {
+    const DOC = 'application/vnd.comandou.file';
+    const PDF = Buffer.from('%PDF-1.5\n%%EOF');
+    const up = (w: Who, conv: string, name: string, body: Buffer, type = DOC) =>
+      http
+        .post(`/api/v1/chat/conversations/${conv}/documents?name=${encodeURIComponent(name)}`)
+        .set('Host', hostOf(w))
+        .set('Cookie', cookies[w])
+        .set(CSRF)
+        .set('Content-Type', type)
+        .send(body);
+    // Tipo de envio errado, vazio, rota de foto e conversa de que a pessoa não participa.
+    await up('adminA', dm, 'a.pdf', PDF, 'application/pdf').expect(422);
+    await up('adminA', dm, 'a.pdf', Buffer.alloc(0)).expect(422);
+    await http
+      .post('/api/v1/chat/media')
+      .set('Host', HOST_A)
+      .set('Cookie', cookies.adminA)
+      .set(CSRF)
+      .set('Content-Type', DOC)
+      .send(PDF)
+      .expect(415);
+    await up('waiterA', group, 'a.pdf', PDF).expect(404);
+    await up('adminB', dm, 'a.pdf', PDF).expect(404);
+
+    const f = (await up('adminA', dm, 'Escala de dezembro.pdf', PDF).expect(201)).body;
+    expect(f).toMatchObject({ kind: 'document', name: 'Escala de dezembro.pdf' });
+    // Só quem subiu manda; o mesmo arquivo não vai em duas mensagens.
+    await send('waiterA', 'post', `/chat/conversations/${dm}/messages`, {
+      body: '',
+      fileId: f.id,
+    }).expect(422);
+    const m = (
+      await send('adminA', 'post', `/chat/conversations/${dm}/messages`, {
+        body: '',
+        fileId: f.id,
+      }).expect(201)
+    ).body;
+    expect(m.file).toMatchObject({
+      kind: 'document',
+      name: 'Escala de dezembro.pdf',
+      mime: 'application/pdf',
+      url: `/api/v1/chat/files/${f.id}`,
+    });
+    await send('adminA', 'post', `/chat/conversations/${dm}/messages`, {
+      body: '',
+      fileId: f.id,
+    }).expect(422);
+    const r = await get('waiterA', `/chat/files/${f.id}`).expect(200);
+    expect(r.headers['content-type']).toMatch(/^application\/pdf/);
+    expect(r.headers['content-disposition']).toMatch(/^inline; filename="Escala de dezembro.pdf"/);
+    expect(r.headers['cache-control']).toContain('private');
+    await get('adminB', `/chat/files/${f.id}`).expect(404);
+    const list = (await get('waiterA', '/chat/conversations').expect(200)).body;
+    expect(list.find((c: { id: string }) => c.id === dm).last.body).toBe('Arquivo');
+    // Resposta a um arquivo mostra "Arquivo" na citação.
+    const rep = (
+      await send('waiterA', 'post', `/chat/conversations/${dm}/messages`, {
+        body: 'Vi!',
+        replyTo: m.id,
+      }).expect(201)
+    ).body;
+    expect(rep.reply.body).toBe('Arquivo');
+
+    // Grupo de que o garçom saiu: o arquivo de lá não abre para ele.
+    const g = (await up('adminA', group, 'planilha.xlsx', Buffer.from('PK\x03\x04xx')).expect(201))
+      .body;
+    await send('adminA', 'post', `/chat/conversations/${group}/messages`, {
+      body: 'custos',
+      fileId: g.id,
+    }).expect(201);
+    await get('adminA', `/chat/files/${g.id}`).expect(200);
+    await get('waiterA', `/chat/files/${g.id}`).expect(404);
+
+    // Apagar a mensagem apaga o arquivo.
+    await send('adminA', 'delete', `/chat/messages/${m.id}`).expect(200);
+    await get('waiterA', `/chat/files/${f.id}`).expect(404);
+  });
+
   it('busca só nas conversas da pessoa', async () => {
     const r = (await get('adminA', '/chat/search?q=conta').expect(200)).body;
     expect(r.map((m: { body: string }) => m.body)).toContain('Mesa 4 pediu a conta');

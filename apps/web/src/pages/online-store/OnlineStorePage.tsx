@@ -290,7 +290,7 @@ function AppearanceTab({
           />
           <Toggle
             label="Conversa com a loja"
-            hint="O cliente fala com vocês pelo cardápio (texto, emojis, fotos e vídeos) e a equipe responde pelo PDV, sem precisar do WhatsApp."
+            hint="O cliente fala com vocês pelo cardápio (texto, emojis, fotos, vídeos e arquivos) e a equipe responde pelo PDV, sem precisar do WhatsApp."
             checked={s.chatEnabled}
             disabled={!canManage || busy}
             onChange={(v) => save({ chatEnabled: v })}

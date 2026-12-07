@@ -17,7 +17,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 
 export type SupportSide = 'tenant' | 'admin';
 export type SupportSender = SupportSide | 'system';
-type FileKind = 'image' | 'video';
+type FileKind = 'image' | 'video' | 'document';
 
 /** Espaço das fotos e vídeos da conversa de um restaurante (os mais antigos saem primeiro). */
 export const SUPPORT_FILES_QUOTA = 256 * 1024 * 1024;
@@ -35,6 +35,9 @@ export interface SupportMessage {
     width: number | null;
     height: number | null;
     size: number;
+    /** Nome e tipo do documento (0.353). */
+    name?: string | null;
+    mime?: string | null;
   } | null;
   fileGone: FileKind | null;
   /** Chamado de que a mensagem fala (cartão clicável na conversa). */
@@ -56,6 +59,8 @@ interface MessageRow {
   fileId: string | null;
   fileKind: FileKind | null;
   fileSize: number | null;
+  fileName: string | null;
+  fileMime: string | null;
   width: number | null;
   height: number | null;
   ticketId: string | null;
@@ -74,6 +79,7 @@ interface ChatRow {
 
 const MSG_SELECT = `SELECT m.id, m.sender, m.author_name AS "authorName", m.body,
     m.file_id AS "fileId", m.file_kind AS "fileKind", f.size AS "fileSize", f.width, f.height,
+    f.file_name AS "fileName", f.content_type AS "fileMime",
     tk.id AS "ticketId", tk.number AS "ticketNumber", tk.title AS "ticketTitle",
     tk.stage AS "ticketStage", tk.state AS "ticketState",
     m.created_at AS "createdAt"
@@ -91,6 +97,7 @@ function preview(body: string, kind: FileKind | null) {
   if (t) return t.slice(0, 140);
   if (kind === 'image') return 'Foto';
   if (kind === 'video') return 'Vídeo';
+  if (kind === 'document') return 'Arquivo';
   return '';
 }
 
@@ -130,6 +137,7 @@ export class SupportDeskService {
               width: r.width,
               height: r.height,
               size: r.fileSize ?? 0,
+              ...(r.fileKind === 'document' ? { name: r.fileName, mime: r.fileMime } : {}),
             }
           : null,
       fileGone: !r.fileId && r.fileKind ? r.fileKind : null,
@@ -298,10 +306,15 @@ export class SupportDeskService {
   async upload(
     side: SupportSide,
     tenantId: string,
-    file: { mime: string; bytes: Buffer; width?: number; height?: number },
+    file: { mime: string; bytes: Buffer; width?: number; height?: number; name?: string },
   ) {
     this.need();
-    const kind: FileKind = file.mime.startsWith('video/') ? 'video' : 'image';
+    // Documento chega com o nome já limpo (`checkDocument`, 0.353); foto e vídeo sem.
+    const kind: FileKind = file.name
+      ? 'document'
+      : file.mime.startsWith('video/')
+        ? 'video'
+        : 'image';
     return this.pdb.tx(async (c) => {
       await this.ensureChat(c, tenantId);
       // Trava a conversa: dois envios ao mesmo tempo não passam juntos do limite.
@@ -333,8 +346,8 @@ export class SupportDeskService {
       const r = (
         await c.query<{ id: string }>(
           `INSERT INTO platform_support_files
-             (tenant_id, kind, content_type, bytes, size, width, height, uploaded_by)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+             (tenant_id, kind, content_type, bytes, size, width, height, uploaded_by, file_name)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
           [
             tenantId,
             kind,
@@ -344,6 +357,7 @@ export class SupportDeskService {
             file.width ?? null,
             file.height ?? null,
             side,
+            file.name ?? null,
           ],
         )
       ).rows[0]!;
@@ -354,8 +368,14 @@ export class SupportDeskService {
   /** Arquivo da conversa. O restaurante só abre os da conversa dele. */
   async file(tenantId: string | null, id: string) {
     this.need();
-    const [f] = await this.pdb.query<{ contentType: string; bytes: Buffer }>(
-      `SELECT content_type AS "contentType", bytes FROM platform_support_files
+    const [f] = await this.pdb.query<{
+      contentType: string;
+      kind: FileKind;
+      name: string | null;
+      bytes: Buffer;
+    }>(
+      `SELECT content_type AS "contentType", kind, file_name AS name, bytes
+         FROM platform_support_files
         WHERE id = $1 AND ($2::uuid IS NULL OR tenant_id = $2)`,
       [id, tenantId],
     );

@@ -258,6 +258,42 @@ describe('Menu do Super Admin pelo WhatsApp', () => {
     expect(await alerts.sweep()).toEqual({ alerts: 0, summary: false });
   });
 
+  it('avisa mensagem nova no Suporte e chamado novo do restaurante, uma vez cada (0.354)', async () => {
+    const alerts = app.get(PlatformWaAlerts);
+    await ownerQuery(
+      `INSERT INTO platform_support_chats (tenant_id, last_message_at, last_preview, last_sender)
+       VALUES ($1, now(), 'A impressora parou', 'tenant')
+       ON CONFLICT (tenant_id) DO UPDATE SET last_message_at = now(),
+         last_preview = 'A impressora parou', last_sender = 'tenant'`,
+      [fx.tenantA],
+    );
+    await ownerQuery(
+      `INSERT INTO platform_tickets (tenant_id, title, urgency, source)
+       VALUES ($1, 'Nota fiscal não sai', 'high', 'client')`,
+      [fx.tenantA],
+    );
+    const before = sent.length;
+    expect((await alerts.sweep()).alerts).toBeGreaterThanOrEqual(2);
+    const text = sent
+      .slice(before)
+      .map((x) => x.text)
+      .join('\n');
+    expect(text).toContain('escreveu no Suporte: "A impressora parou"');
+    expect(text).toMatch(/Chamado novo #CH-\d{4} de .*: Nota fiscal não sai \(urgência alta\)/);
+    expect((await alerts.sweep()).alerts).toBe(0);
+    // Lido no painel: a próxima mensagem avisa de novo.
+    await ownerQuery(
+      `UPDATE platform_support_chats SET admin_read_at = now() WHERE tenant_id = $1`,
+      [fx.tenantA],
+    );
+    await ownerQuery(
+      `UPDATE platform_support_chats SET last_message_at = now() + interval '1 second'
+        WHERE tenant_id = $1`,
+      [fx.tenantA],
+    );
+    expect((await alerts.sweep()).alerts).toBe(1);
+  });
+
   it('resumo do dia na hora marcada, uma vez por dia', async () => {
     const alerts = app.get(PlatformWaAlerts);
     await ownerQuery(

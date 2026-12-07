@@ -95,6 +95,7 @@ import { PlatformCacheService } from './platform-cache.service';
     PlatformDatabasesService,
     PlatformDbServersService,
     PlatformVersionsService,
+    PlatformSitesService,
   ],
 })
 export class PlatformModule {}

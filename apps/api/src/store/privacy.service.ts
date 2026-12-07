@@ -173,8 +173,10 @@ export class PrivacyService {
           : [],
         q(
           tx,
-          `SELECT m.sender AS quem, m.body AS texto, m.file_kind AS arquivo, m.created_at AS em
+          `SELECT m.sender AS quem, m.body AS texto, m.file_kind AS arquivo,
+                  f.file_name AS nome_do_arquivo, m.created_at AS em
              FROM store_chat_messages m JOIN store_chats c ON c.id = m.chat_id
+             LEFT JOIN store_chat_files f ON f.id = m.file_id
             WHERE (($1::uuid IS NOT NULL AND c.customer_id = $1) OR app_phone_key(c.phone) = ${key})
               AND m.deleted_at IS NULL
             ORDER BY m.created_at LIMIT 5000`,

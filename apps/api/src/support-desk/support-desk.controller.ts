@@ -26,7 +26,8 @@ import {
 } from '../common/decorators';
 import { ZodPipe } from '../common/zod.pipe';
 import { PlatformHostGuard, PlatformSessionGuard } from '../platform/platform-auth';
-import { checkFile, sendFile } from '../store-chat/store-chat.controller';
+import { checkDocument } from '../common/chat-document';
+import { checkFile, DocName, sendFile } from '../store-chat/store-chat.controller';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
 import { SupportDeskService } from './support-desk.service';
 
@@ -86,6 +87,18 @@ export class HelpChatController {
     @CurrentTenant() t: ResolvedTenant,
   ) {
     return this.svc.upload('tenant', t.id, { ...checkFile(body, type), width, height });
+  }
+
+  /** Documento qualquer (PDF, Word, Excel, ZIP...) até 16 MB, 0.353. */
+  @Throttle({ default: { ttl: 60_000, limit: 15 } })
+  @Post('documents')
+  document(
+    @Body() body: unknown,
+    @Headers('content-type') type: string | undefined,
+    @Query('name', new ZodPipe(DocName)) name: string | undefined,
+    @CurrentTenant() t: ResolvedTenant,
+  ) {
+    return this.svc.upload('tenant', t.id, checkDocument(body, type, name));
   }
 
   @Throttle({ default: { ttl: 60_000, limit: 300 } })
@@ -172,6 +185,18 @@ export class PlatformSupportController {
   ) {
     await this.svc.assertTenant(tenantId);
     return this.svc.upload('admin', tenantId, { ...checkFile(body, type), width, height });
+  }
+
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  @Post(':tenantId/documents')
+  async document(
+    @Param('tenantId', new ParseUUIDPipe()) tenantId: string,
+    @Body() body: unknown,
+    @Headers('content-type') type: string | undefined,
+    @Query('name', new ZodPipe(DocName)) name: string | undefined,
+  ) {
+    await this.svc.assertTenant(tenantId);
+    return this.svc.upload('admin', tenantId, checkDocument(body, type, name));
   }
 
   @Post(':tenantId/read')

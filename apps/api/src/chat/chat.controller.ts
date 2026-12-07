@@ -22,6 +22,7 @@ import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../co
 import { one } from '../common/sql';
 import { uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
+import { checkDocument, documentDisposition } from '../common/chat-document';
 import { DatabaseService } from '../database/database.service';
 import { mediaUrl } from '../store/store.service';
 import {
@@ -63,6 +64,7 @@ const Members = z.object({ userIds: z.array(uuid).min(1).max(200) });
 const NewMessage = z.object({
   body: z.string().max(4000).default(''),
   imageId: uuid.nullable().optional(),
+  fileId: uuid.nullable().optional(),
   replyTo: uuid.nullable().optional(),
   mentions: z.array(uuid).max(50).optional(),
 });
@@ -77,6 +79,7 @@ const Pin = z.object({ pinned: z.boolean() });
 const ReadNotices = z.object({ ids: z.array(uuid).max(200).optional() });
 const Before = z.string().datetime({ offset: true }).optional();
 const Search = z.string().trim().min(2).max(80);
+const DocName = z.string().max(200).optional();
 const Ask = z.object({
   content: z.string().trim().min(1).max(2000),
   screen: z
@@ -311,6 +314,41 @@ export class ChatController {
       ))!;
     });
     return { id: row.id, url: mediaUrl(row.id) };
+  }
+
+  /**
+   * Documento no chat da equipe (0.353): qualquer arquivo até 16 MB, na tabela própria da conversa
+   * (nunca na `media` pública). Quem não participa da conversa recebe 404.
+   */
+  @Post('conversations/:id/documents')
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  uploadDocument(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+    @Headers('content-type') type: string | undefined,
+    @Query('name', new ZodPipe(DocName)) name: string | undefined,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.chat.uploadDocument(ctxOf(t, u), id, checkDocument(body, type, name));
+  }
+
+  /** Baixa o documento (anexo com o nome; o PDF abre no leitor do navegador). */
+  @Get('files/:id')
+  @Throttle({ default: { ttl: 60_000, limit: 300 } })
+  async document(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Res() res: Response,
+  ) {
+    const f = await this.chat.document(ctxOf(t, u), id);
+    res.setHeader('Content-Type', f.mime);
+    res.setHeader('Content-Disposition', documentDisposition(f.mime, f.name));
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Length', String(f.bytes.length));
+    res.end(f.bytes);
   }
 
   // ---------- mural ----------

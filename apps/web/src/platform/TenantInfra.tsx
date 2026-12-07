@@ -23,6 +23,27 @@ export function TenantInfraPanel({ tenantId }: { tenantId: string }) {
   );
 }
 
+/**
+ * Por que o backup existe (0.354, pedido do David: "cria um backup ao atualizar e não sei onde
+ * ver"): o backup de segurança de antes de atualizar, trocar de servidor ou migrar aparece com o
+ * nome do que estava para acontecer, e não como "pedido no painel".
+ */
+export function backupReason(r: {
+  final?: boolean;
+  reason?: string | null;
+  trigger?: string | null;
+}): string {
+  if (r.final) return 'backup final (ao excluir)';
+  if (r.reason === 'upgrade') return 'antes de atualizar a versão';
+  if (r.reason === 'transfer') return 'antes de trocar de servidor';
+  if (r.reason === 'migration') return 'antes de migrar o cliente';
+  if (r.trigger === 'painel') return 'pedido no painel';
+  if (r.trigger === 'agendado') return 'diário';
+  if (r.trigger === 'deploy') return 'antes da atualização do sistema';
+  if (r.trigger === 'manual') return 'linha de comando';
+  return r.trigger ?? '';
+}
+
 const WA: Record<string, string> = {
   connected: 'conectado',
   qr: 'esperando o QR Code',
@@ -215,6 +236,13 @@ function BackupsPanel({ tenantId }: { tenantId: string }) {
                     ? 'Destino: pasta do servidor.'
                     : 'Destino: Backblaze.'}
             </p>
+            <p className="adm-row__meta adm-infra__note">
+              Para que servem: são a cópia do banco para voltar o restaurante a um ponto anterior se
+              algo der errado. Antes de atualizar a versão, trocar de servidor ou excluir, o sistema
+              faz um backup de segurança, marcado abaixo. Cada um fica cifrado no destino e o teste
+              de restauração confere que abre inteiro. Voltar um backup é feito pela equipe técnica
+              (guia "Restaurar de verdade" em docs/backups.md): o painel só mostra e testa.
+            </p>
             {data.runs.length === 0 ? (
               <div className="adm-empty">Nenhum backup ainda</div>
             ) : (
@@ -234,15 +262,7 @@ function BackupsPanel({ tenantId }: { tenantId: string }) {
                       <tr key={r.id}>
                         <td>
                           {dateTime(r.finishedAt ?? r.startedAt)}
-                          <span className="adm-row__meta">
-                            {r.final
-                              ? 'backup final'
-                              : r.trigger === 'painel'
-                                ? 'pedido no painel'
-                                : r.trigger === 'agendado'
-                                  ? 'diário'
-                                  : (r.trigger ?? '')}
-                          </span>
+                          <span className="adm-row__meta">{backupReason(r)}</span>
                         </td>
                         <td>{ago(r.finishedAt ?? r.startedAt).replace(/^há /, '')}</td>
                         <td>{r.sizeBytes ? bytes(r.sizeBytes) : '—'}</td>

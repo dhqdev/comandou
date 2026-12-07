@@ -124,6 +124,7 @@ const PUBLIC_TENANT_ROUTES = [
   'GET /api/v1/store/cep/:cep',
   'GET /api/v1/store/chat',
   'POST /api/v1/store/chat/files',
+  'POST /api/v1/store/chat/documents',
   'GET /api/v1/store/chat/files/:id',
   'GET /api/v1/store/chat/messages',
   'POST /api/v1/store/chat/messages',

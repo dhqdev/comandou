@@ -43,6 +43,15 @@ que vale para o seu CNPJ.
 de serviço (os 10% do garçom) entra na própria NFC-e como "outras despesas", e é assim que o
 Comandou faz.
 
+## Acesso do contador (0.346)
+
+Em Equipe dá para criar a pessoa com o perfil **Contador** (`accountant`, só `fiscal:read`). Ela
+entra com e-mail e senha pelo link de Equipe › Copiar link (abre em `/fiscal`) e só vê o Fiscal:
+notas emitidas e recebidas, inutilizações e **Exportar XMLs** (um .zip por período, com as
+canceladas numa pasta separada). Não emite, não cancela, não mexe na configuração e não vê pedidos,
+caixa, clientes nem o financeiro. Rota nova de leitura do fiscal aceita `fiscal:read`; a que emite,
+cancela ou configura, nunca.
+
 ## O que NÃO vai para o governo
 
 Estes papéis são só do restaurante e o cliente. Eles precisam ter escrito **"não é documento

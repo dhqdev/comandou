@@ -18,36 +18,6 @@
     calc(var(--cm-space-10) + env(safe-area-inset-bottom));
 }
 
-/* Fundo (LoginBackdrop): poucos pontinhos flutuando devagar. */
-.login__bg {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-.login__bg-probe {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-.login__particles {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.8;
-  /* Menos pontos atrás dos campos, para o texto continuar limpo. */
-  mask-image: radial-gradient(closest-side, transparent 30%, #000 85%);
-  animation: login-fade 1.6s var(--cm-ease) both;
-}
-@keyframes login-fade {
-  from {
-    opacity: 0;
-  }
-}
-
 .login__body {
   width: 100%;
   max-width: 360px;
@@ -276,8 +246,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .login__body,
-  .login__particles {
+  .login__body {
     animation: none;
   }
 }
@@ -831,51 +800,44 @@
     font-size: 16px;
   }
   .login__aside {
+    /* Cor da loja: a parede é o tom do botão; no escuro, misturada com o fundo do app. */
+    --k-brand: var(--cm-brand-500);
+    --k-wall: var(--cm-brand-600);
     position: relative;
     isolation: isolate;
-    display: grid;
-    place-items: center;
-    min-height: 100dvh;
-    padding: 48px 40px 0;
-    overflow: hidden;
-    background: var(--cm-brand-600);
-  }
-  .login__aside .login__bg {
-    position: absolute;
-  }
-  .login__aside .login__particles {
-    opacity: 0.55;
-    mask-image: none;
-  }
-  .login-card {
-    width: min(520px, 100%);
-    align-self: end;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 40px 36px 0;
-    border-radius: 28px 28px 0 0;
-    background: var(--cm-surface);
-    box-shadow: var(--cm-shadow-lg);
-    text-align: center;
-    animation: login-card-in 420ms var(--cm-spring-smooth, var(--cm-ease)) both;
+    min-height: 100dvh;
+    padding-top: clamp(32px, 7dvh, 72px);
+    overflow: hidden;
+    background: var(--k-wall);
   }
-  .login-card__title {
+  .login-pitch {
+    position: relative;
+    z-index: 1;
+    max-width: 460px;
+    padding: 0 32px;
+    color: #fff;
+    text-align: center;
+    animation: cm-enter var(--cm-dur-slow) var(--cm-ease) both;
+  }
+  .login-pitch__title {
     margin: 0;
-    color: var(--cm-brand-600);
     font-size: 30px;
     font-weight: 700;
     letter-spacing: -0.025em;
     line-height: 1.15;
+    text-wrap: balance;
   }
-  .login-card__text {
-    max-width: 400px;
+  .login-pitch__text {
     margin: 12px 0 0;
-    color: var(--cm-text-muted);
+    color: rgb(255 255 255 / 0.86);
     font-size: var(--cm-text-md);
     line-height: 1.5;
+    text-wrap: pretty;
   }
-  .login-card__install {
+  .login-pitch__install {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -884,191 +846,63 @@
     padding: 0 20px;
     border: 0;
     border-radius: var(--cm-radius-full);
-    background: var(--cm-text);
-    color: var(--cm-surface);
+    background: #fff;
+    color: color-mix(in oklab, var(--k-brand) 80%, black);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
     transition: transform 160ms var(--cm-spring-snappy, var(--cm-ease));
   }
-  .login-card__install:active {
+  .login-pitch__install:active {
     transform: scale(0.97);
   }
-  .login-card__install:focus-visible {
-    outline: none;
-    box-shadow: var(--cm-focus);
+  .login-pitch__install:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
   }
-
-  /* Celular desenhado: logo e nome da loja, busca, vendas e os atalhos (sem números). */
-  .login-phone {
-    width: 292px;
-    height: min(540px, 58dvh);
-    margin-top: 32px;
-    padding: 10px 10px 0;
-    border-radius: 44px 44px 0 0;
-    background: #16181d;
-  }
-  .login-phone__screen {
-    height: 100%;
-    padding: 16px 14px 0;
-    overflow: hidden;
-    border-radius: 34px 34px 0 0;
-    background: var(--cm-bg);
-    text-align: left;
-  }
-  .login-phone__top {
-    display: flex;
-    align-items: center;
-    min-height: 30px;
-  }
-  .login-phone__top .login__store {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .login-phone__top .login__store-logo {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    font-size: 14px;
-  }
-  .login-phone__top .login__store-name {
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-  .login-phone__search {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    height: 34px;
-    margin-top: 12px;
-    padding: 0 12px;
-    border: 1px solid var(--cm-border);
-    border-radius: var(--cm-radius-full);
-    background: var(--cm-surface);
-    color: var(--cm-text-subtle);
-    font-size: 12px;
-  }
-  .login-phone__card,
-  .login-phone__tile {
-    border: 1px solid var(--cm-border);
-    border-radius: 16px;
-    background: var(--cm-surface);
-  }
-  .login-phone__card {
-    display: grid;
-    gap: 8px;
-    margin-top: 10px;
-    padding: 12px;
-  }
-  .login-phone__label {
-    font-size: 12px;
-    font-weight: 600;
-  }
-  .login-phone__bone {
-    display: block;
-    width: 60%;
-    height: 8px;
-    border-radius: 4px;
-    background: var(--cm-surface-sunken);
-  }
-  .login-phone__bone--big {
-    width: 45%;
-    height: 16px;
-    border-radius: 6px;
-  }
-  .login-phone__bars {
-    display: flex;
-    align-items: flex-end;
-    gap: 6px;
-    height: 56px;
-  }
-  .login-phone__bars i {
-    flex: 1;
-    border-radius: 4px 4px 2px 2px;
-    background: color-mix(in oklab, var(--cm-brand-500) 30%, transparent);
-    transform-origin: bottom;
-    animation: login-bar 700ms var(--cm-spring-smooth, var(--cm-ease)) both;
-  }
-  .login-phone__bars i:nth-child(6) {
-    background: var(--cm-brand-500);
-  }
-  .login-phone__bars i:nth-child(2) {
-    animation-delay: 40ms;
-  }
-  .login-phone__bars i:nth-child(3) {
-    animation-delay: 80ms;
-  }
-  .login-phone__bars i:nth-child(4) {
-    animation-delay: 120ms;
-  }
-  .login-phone__bars i:nth-child(5) {
-    animation-delay: 160ms;
-  }
-  .login-phone__bars i:nth-child(6) {
-    animation-delay: 200ms;
-  }
-  .login-phone__bars i:nth-child(7) {
-    animation-delay: 240ms;
-  }
-  .login-phone__grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .login-phone__tile {
-    display: grid;
-    justify-items: start;
-    gap: 6px;
-    padding: 10px 12px;
-    color: var(--cm-brand-600);
-  }
-  .login-phone__list {
-    margin-top: 8px;
-  }
-  .login-phone__row {
-    display: grid;
-    grid-template-columns: 8px minmax(0, 1fr) 36px;
-    align-items: center;
-    gap: 10px;
-  }
-  .login-phone__row > i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--cm-success);
-  }
-  .login-phone__row > i[data-tone='1'] {
-    background: var(--cm-warning);
-  }
-  .login-phone__row > i[data-tone='2'] {
-    background: var(--cm-brand-500);
-  }
-  .login-phone__bone--end {
+  /* A cena encosta embaixo e cresce até onde a frase deixa. */
+  .login__aside .ck {
     width: 100%;
-  }
-  .login-phone__tile > span:first-of-type {
-    color: var(--cm-text);
-    font-size: 12px;
-    font-weight: 600;
+    height: min(calc(100dvh - 190px), 760px);
+    margin-top: auto;
   }
 }
-@keyframes login-card-in {
-  from {
-    transform: translateY(40px);
+:root[data-theme='dark'] .login__aside {
+  --k-wall: color-mix(in oklab, var(--cm-brand-600) 60%, #1b2230);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .login__aside {
+    --k-wall: color-mix(in oklab, var(--cm-brand-600) 60%, #1b2230);
   }
 }
-@keyframes login-bar {
-  from {
-    transform: scaleY(0.2);
+
+/*
+ * Tema escuro (0.355): o preenchimento automático do navegador pintava o e-mail e a senha de azul
+ * (o código ficava sem cor, e a linha parecia quebrada). O fundo volta a ser o da tela e o texto o
+ * do app; o Entrar desligado fica cinza (o laranja apagado virava marrom no escuro).
+ */
+.login .cm-input:-webkit-autofill,
+.login .cm-input:-webkit-autofill:hover,
+.login .cm-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--cm-text);
+  caret-color: var(--cm-text);
+  box-shadow: 0 0 0 1000px var(--cm-surface) inset;
+  transition: background-color 600000s 0s;
+}
+.login__form .login-line .cm-input:-webkit-autofill:focus {
+  box-shadow:
+    0 0 0 1000px var(--cm-surface) inset,
+    0 1px 0 var(--cm-brand-500);
+}
+@media (max-width: 860px) {
+  .login .cm-input:-webkit-autofill:not(.login-line *),
+  .login .cm-input:-webkit-autofill:hover:not(.login-line *) {
+    box-shadow: 0 0 0 1000px var(--cm-surface-sunken) inset;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .login-card,
-  .login-phone__bars i {
-    animation: none;
-  }
+.login__form .cm-btn--primary:disabled {
+  opacity: 1;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-subtle);
+  box-shadow: inset 0 0 0 1px var(--cm-border);
 }
