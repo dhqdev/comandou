@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.351.0',
+    date: '2026-12-07',
+    title: 'Vídeo e qualquer arquivo nas conversas do WhatsApp',
+    summary:
+      'Na caixa de conversas do WhatsApp chegam e saem vídeos e documentos de qualquer tipo (PDF, Word, Excel, planilha, ZIP...), com prévia: a foto e o vídeo abrem em tela cheia e o documento vira um cartão com o nome, o tipo e o tamanho.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'WhatsApp › Conversas: o vídeo e o documento que o cliente manda chegam com o arquivo (antes aparecia só "Vídeo" ou "Documento"). O vídeo toca na conversa e o documento mostra nome, tipo e tamanho; PDF abre numa aba nova e os outros baixam com o nome certo.',
+      },
+      {
+        tag: 'novo',
+        text: 'A equipe também manda: o clipe da conversa ganhou "Documento ou arquivo" (qualquer tipo, até 16 MB) e o vídeo da galeria vai como vídeo do WhatsApp. O anexo aparece com o ícone, o nome e o tamanho antes de enviar, com espaço para a legenda.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Foto e vídeo abertos em tela cheia têm o botão de baixar. Documento sem legenda não repete o nome embaixo do cartão.',
+      },
+      {
+        tag: 'segurança',
+        text: 'O tipo do arquivo é lido pelo conteúdo, não pelo nome: vídeo falso não vira vídeo e foto mandada como documento continua documento. O nome do arquivo é limpo (sem pastas nem caracteres estranhos) e documento sempre baixa como anexo, nunca abre como página do sistema; o envio de arquivo só é aceito no caminho de upload das conversas.',
+      },
+    ],
+  },
+  {
     version: '0.350.2',
     date: '2026-12-07',
     title: 'Criar o restaurante com qualquer arquivo, com prévia',

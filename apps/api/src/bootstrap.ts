@@ -11,6 +11,7 @@ import { apiHeaders } from './common/api-headers';
 import { requestContext } from './common/request-context';
 import { Env } from './config/env';
 import { CHUNK_LIMIT } from './migration/protocol';
+import { INBOX_FILE_TYPE } from './messaging/wa-inbox-rules';
 
 /** Mensagem do WhatsApp com áudio ou foto, vinda do gateway (ver apps/whatsapp-gateway/forwarder). */
 export const WA_MEDIA_JSON = 'application/vnd.comandou.wa+json';
@@ -45,12 +46,21 @@ export async function createApp(
       res.status(415).json({ statusCode: 415, message: 'Tipo de conteúdo não aceito' });
       return;
     }
+    // Documento qualquer da caixa do WhatsApp (0.351): tipo próprio, só na rota de envio dela.
+    if (
+      (req.headers['content-type'] ?? '').startsWith(INBOX_FILE_TYPE) &&
+      !req.path.endsWith('/messaging/inbox/uploads')
+    ) {
+      res.status(415).json({ statusCode: 415, message: 'Tipo de conteúdo não aceito' });
+      return;
+    }
     next();
   });
   app.useBodyParser('json', { limit: '256kb' });
-  // Mensagem recebida no WhatsApp com áudio ou foto (o gateway manda o arquivo junto, até 8 MB em
-  // base64). Tipo próprio do gateway: nenhuma outra rota aceita, e a interna confere o token.
-  app.useBodyParser('json', { limit: '12mb', type: WA_MEDIA_JSON });
+  // Mensagem recebida no WhatsApp com arquivo (áudio, foto, vídeo ou documento; o gateway manda o
+  // arquivo junto, até 16 MB em base64, 0.351). Tipo próprio do gateway: nenhuma outra rota
+  // aceita, e a interna confere o token.
+  app.useBodyParser('json', { limit: '23mb', type: WA_MEDIA_JSON });
   // Fotos (POST /media): o corpo é a própria imagem, já reduzida pelo navegador.
   app.useBodyParser('raw', { type: ['image/webp', 'image/jpeg', 'image/png'], limit: '3mb' });
   // PDF: comprovante do Pix e importação do cardápio (cada rota limita a 3 MB) e o cardápio que
@@ -61,6 +71,8 @@ export async function createApp(
     type: ['video/mp4', 'video/webm', 'video/quicktime'],
     limit: '20mb',
   });
+  // Qualquer documento da caixa de conversas do WhatsApp (até 16 MB; só nessa rota, acima).
+  app.useBodyParser('raw', { type: INBOX_FILE_TYPE, limit: '16mb' });
   // Áudio gravado na caixa de conversas do WhatsApp (até 16 MB; a rota confere a assinatura).
   app.useBodyParser('raw', {
     type: ['audio/ogg', 'audio/webm', 'audio/mp4', 'audio/mpeg'],

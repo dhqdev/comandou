@@ -31,7 +31,7 @@ class FakeSocket implements SocketLike {
   presences: string[] = [];
   reads: unknown[] = [];
   reacts: unknown[] = [];
-  docs: { jid: string; fileName: string; caption?: string; size: number }[] = [];
+  docs: { jid: string; fileName: string; caption?: string; size: number; mimetype?: string }[] = [];
   audios: { jid: string; mimetype: string; ptt: boolean; size: number }[] = [];
   ws = { isOpen: true, on: () => undefined };
   /** Falha o próximo envio como se o socket tivesse morrido por baixo. */
@@ -62,8 +62,9 @@ class FakeSocket implements SocketLike {
     c:
       | { text: string }
       | { react: unknown }
-      | { document: Buffer; fileName: string; caption?: string }
+      | { document: Buffer; fileName: string; mimetype?: string; caption?: string }
       | { image: Buffer; caption?: string }
+      | { video: Buffer; mimetype: string; caption?: string }
       | { audio: Buffer; mimetype: string; ptt: boolean; seconds?: number },
   ) {
     if (this.failNext) {
@@ -76,8 +77,18 @@ class FakeSocket implements SocketLike {
       return new Promise<never>(() => undefined);
     }
     if ('document' in c) {
-      this.docs.push({ jid, fileName: c.fileName, caption: c.caption, size: c.document.length });
+      this.docs.push({
+        jid,
+        fileName: c.fileName,
+        caption: c.caption,
+        size: c.document.length,
+        ...(c.mimetype ? { mimetype: c.mimetype } : {}),
+      });
       return { key: { id: `DOC${this.docs.length}` } };
+    }
+    if ('video' in c) {
+      this.docs.push({ jid, fileName: 'video', caption: c.caption, size: c.video.length });
+      return { key: { id: `VID${this.docs.length}` } };
     }
     if ('image' in c) {
       this.docs.push({ jid, fileName: 'imagem', caption: c.caption, size: c.image.length });
@@ -1244,6 +1255,97 @@ describe('mídia da caixa de conversas (áudio e foto)', () => {
     expect(inbound[2]).toMatchObject({ kind: 'image', text: 'foto' });
     expect(inbound[2]!.media).toBeUndefined();
     expect(inbound[3]!.media).toBeUndefined();
+    await mgr.logout(t);
+  });
+
+  it('baixa vídeo e documento com o nome e repassa junto (0.351)', async () => {
+    const { t, sock } = await connected();
+    inbound.length = 0;
+    const jid = '5511987654321@s.whatsapp.net';
+    sock.emitUpsert([
+      {
+        key: { remoteJid: jid, id: 'VID' },
+        message: { videoMessage: { mimetype: 'video/mp4', caption: 'olha', fileLength: 20 } },
+      },
+      {
+        key: { remoteJid: jid, id: 'DOC' },
+        message: {
+          documentWithCaptionMessage: {
+            message: {
+              documentMessage: {
+                mimetype: 'application/vnd.ms-excel',
+                fileName: 'precos.xls',
+                caption: 'tabela',
+                fileLength: 9,
+              },
+            },
+          },
+        },
+      },
+    ]);
+    for (let i = 0; i < 50 && inbound.length < 2; i++) await wait(10);
+    expect(inbound[0]).toMatchObject({ kind: 'video', text: 'olha' });
+    expect(inbound[0]!.media).toEqual({
+      mimetype: 'video/mp4',
+      data: Buffer.from('bytes-VID').toString('base64'),
+    });
+    expect(inbound[1]).toMatchObject({ kind: 'document' });
+    expect(inbound[1]!.media).toEqual({
+      mimetype: 'application/vnd.ms-excel',
+      data: Buffer.from('bytes-DOC').toString('base64'),
+      fileName: 'precos.xls',
+    });
+    await mgr.logout(t);
+  });
+
+  it('manda vídeo (MP4/MOV) e qualquer documento com o nome (0.351)', async () => {
+    const { t, sock } = await connected();
+    const mp4 = Buffer.concat([
+      Buffer.from([0, 0, 0, 24]),
+      Buffer.from('ftypisom'),
+      Buffer.alloc(30),
+    ]);
+    let r = await call(`/v1/sessions/${t}/media`, {
+      to: '5511987654321',
+      kind: 'video',
+      data: mp4.toString('base64'),
+      caption: 'o lanche',
+    });
+    expect(r.status).toBe(200);
+    expect(sock.docs.at(-1)).toMatchObject({ fileName: 'video', caption: 'o lanche', size: 42 });
+    // Vídeo que não é MP4/MOV de verdade é recusado.
+    r = await call(`/v1/sessions/${t}/media`, {
+      to: '5511987654321',
+      kind: 'video',
+      data: Buffer.from('nada de video').toString('base64'),
+    });
+    expect(r.status).toBe(422);
+    const docx = Buffer.from('PK\x03\x04 conteudo');
+    r = await call(`/v1/sessions/${t}/media`, {
+      to: '5511987654321',
+      kind: 'document',
+      data: docx.toString('base64'),
+      fileName: 'Cardápio de verão.docx',
+      mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+    expect(r.status).toBe(200);
+    expect(sock.docs.at(-1)).toMatchObject({
+      fileName: 'Cardápio de verão.docx',
+      mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+    // Nome com pasta ou tipo estranho: recusado.
+    for (const bad of [
+      { fileName: '../../etc/passwd', mimetype: 'text/plain' },
+      { fileName: 'a.txt', mimetype: 'text/plain; charset=utf-8' },
+    ]) {
+      r = await call(`/v1/sessions/${t}/media`, {
+        to: '5511987654321',
+        kind: 'document',
+        data: docx.toString('base64'),
+        ...bad,
+      });
+      expect(r.status).toBe(422);
+    }
     await mgr.logout(t);
   });
 

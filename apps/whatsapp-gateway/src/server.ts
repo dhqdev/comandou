@@ -24,6 +24,9 @@ const PHONE = /^[0-9]{10,15}$/;
 const MSG_ID = /^[A-Za-z0-9_-]{1,128}$/;
 /** Nome do arquivo enviado: letras, números, espaço, ponto, traço e sublinhado; .pdf, .jpg ou .png. */
 const FILE_NAME = /^[\p{L}\p{N} ._-]{1,80}\.(pdf|jpe?g|png)$/iu;
+/** Documento qualquer da caixa de conversas (0.351): nome sem pasta nem controle, tipo simples. */
+const DOC_NAME = /^[^\\/\u0000-\u001f\u007f]{1,120}$/u;
+const DOC_MIME = /^[a-z]+\/[a-z0-9.+-]{1,100}$/;
 /** Corpo JSON comum (texto, presença) e o do PDF (base64 deixa ~4/3 maior). */
 const BODY_MAX = 16_384;
 const DOC_BODY_MAX = Math.ceil((MAX_DOCUMENT_BYTES * 4) / 3) + 8_192;
@@ -142,6 +145,41 @@ export function createGatewayServer(
         const dest = targetOf(body);
         const caption = typeof body?.caption === 'string' ? body.caption : '';
         const data = Buffer.from(typeof body?.data === 'string' ? body.data : '', 'base64');
+        // Vídeo e documento (0.351): o vídeo é conferido pela assinatura do MP4/MOV; o documento
+        // vai com o nome e o tipo que a API decidiu (lista fixa lá), sempre como arquivo.
+        if (body?.kind === 'video' || body?.kind === 'document') {
+          if (!data.length || data.length > MAX_MEDIA_BYTES || caption.length > 1000)
+            throw new BadRequest('arquivo inválido (até 16 MB)');
+          if (body.kind === 'video') {
+            if (data.subarray(4, 8).toString('latin1') !== 'ftyp')
+              throw new BadRequest('vídeo inválido (MP4 ou MOV)');
+            return send(
+              res,
+              200,
+              await sessions.sendMedia(tenantId, dest, {
+                kind: 'video',
+                data,
+                mimetype: 'video/mp4',
+                caption: caption.trim() || undefined,
+              }),
+            );
+          }
+          const fileName = typeof body.fileName === 'string' ? body.fileName.trim() : '';
+          const mimetype = typeof body.mimetype === 'string' ? body.mimetype : '';
+          if (!DOC_NAME.test(fileName) || !DOC_MIME.test(mimetype))
+            throw new BadRequest('nome ou tipo do arquivo inválidos');
+          return send(
+            res,
+            200,
+            await sessions.sendMedia(tenantId, dest, {
+              kind: 'document',
+              data,
+              mimetype,
+              fileName,
+              caption: caption.trim() || undefined,
+            }),
+          );
+        }
         // O tipo sai do conteúdo de verdade, nunca do que veio no pedido.
         const t = mediaType(data);
         if (!data.length || data.length > MAX_MEDIA_BYTES || !t || caption.length > 1000)

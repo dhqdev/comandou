@@ -57,43 +57,66 @@ export interface InboundMessage {
    * guarda na conversa (caixa de entrada do sistema), a IA não responde.
    */
   fromMe?: boolean;
-  /** Áudio, foto ou figurinha: o arquivo vai junto (base64), até MAX_INBOUND_MEDIA_BYTES. */
-  media?: { mimetype: string; data: string; seconds?: number; ptt?: boolean };
+  /**
+   * Áudio, foto, figurinha, vídeo ou documento: o arquivo vai junto (base64), até
+   * MAX_INBOUND_MEDIA_BYTES; documento com o nome (0.351).
+   */
+  media?: { mimetype: string; data: string; seconds?: number; ptt?: boolean; fileName?: string };
   /** Reação (kind 'reaction'): id da mensagem que recebeu o emoji (`text`; vazio = tirou). */
   reactTo?: string;
 }
 
-/** Mídia que o gateway baixa e repassa (áudio, foto, figurinha). Vídeo e documento ficam de fora. */
-export const MAX_INBOUND_MEDIA_BYTES = 8 * 1024 * 1024;
+/** Maior arquivo que o gateway baixa e repassa (áudio, foto, figurinha, vídeo, documento). */
+export const MAX_INBOUND_MEDIA_BYTES = 16 * 1024 * 1024;
 
 /** Campo da mensagem do Baileys que tem a mídia que repassamos. */
-export type MediaField = 'audioMessage' | 'imageMessage' | 'stickerMessage';
+export type MediaField =
+  'audioMessage' | 'imageMessage' | 'stickerMessage' | 'videoMessage' | 'documentMessage';
+
+const MEDIA_FIELDS: readonly MediaField[] = [
+  'audioMessage',
+  'imageMessage',
+  'stickerMessage',
+  'videoMessage',
+  'documentMessage',
+];
+
+const DEFAULT_MIME: Record<MediaField, string> = {
+  audioMessage: 'audio/ogg',
+  imageMessage: 'image/jpeg',
+  stickerMessage: 'image/webp',
+  videoMessage: 'video/mp4',
+  documentMessage: 'application/octet-stream',
+};
 
 /** Qual mídia baixar desta mensagem (null = nenhuma), com o tamanho e a duração que ela diz ter. */
-export function mediaOf(
-  raw: WAMessageLike,
-): { field: MediaField; bytes: number; seconds?: number; ptt?: boolean; mimetype: string } | null {
+export function mediaOf(raw: WAMessageLike): {
+  field: MediaField;
+  bytes: number;
+  seconds?: number;
+  ptt?: boolean;
+  mimetype: string;
+  fileName?: string;
+} | null {
   const c = unwrap(raw.message);
   if (!c) return null;
-  for (const field of ['audioMessage', 'imageMessage', 'stickerMessage'] as const) {
+  for (const field of MEDIA_FIELDS) {
     const m = c[field];
     if (!m || typeof m !== 'object') continue;
     const len = Number((m as { fileLength?: unknown }).fileLength ?? 0) || 0;
     const secs = Number((m as { seconds?: unknown }).seconds ?? 0) || 0;
+    const fileName = str((m as { fileName?: unknown }).fileName).slice(0, 255);
+    const mime = str((m as { mimetype?: unknown }).mimetype)
+      .split(';')[0]!
+      .trim()
+      .toLowerCase();
     return {
       field,
       bytes: len,
       ...(secs ? { seconds: secs } : {}),
       ...((m as { ptt?: unknown }).ptt ? { ptt: true } : {}),
-      mimetype:
-        str((m as { mimetype?: unknown }).mimetype)
-          .split(';')[0]!
-          .trim() ||
-        (field === 'audioMessage'
-          ? 'audio/ogg'
-          : field === 'stickerMessage'
-            ? 'image/webp'
-            : 'image/jpeg'),
+      ...(fileName ? { fileName } : {}),
+      mimetype: /^[a-z]+\/[a-z0-9.+-]{1,100}$/.test(mime) ? mime : DEFAULT_MIME[field],
     };
   }
   return null;

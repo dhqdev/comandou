@@ -23,6 +23,7 @@ import { videoRange } from '../store/video-range';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
 import { MAX_INBOX_UPLOAD, WaInboxService } from './wa-inbox.service';
 import { normalizePhone } from './messaging.service';
+import { attachmentHeader, INBOX_FILE_TYPE } from './wa-inbox-rules';
 
 const ChatsQuery = z.object({
   q: z.string().trim().max(60).optional(),
@@ -44,7 +45,11 @@ const Start = z.object({
 const Ai = z.object({ paused: z.boolean() });
 const ContactsQuery = z.object({ q: z.string().trim().max(60).optional() });
 const Typing = z.object({ kind: z.enum(['typing', 'recording']).default('typing') });
-const UploadQuery = z.object({ seconds: z.coerce.number().min(0).max(3600).optional() });
+const UploadQuery = z.object({
+  seconds: z.coerce.number().min(0).max(3600).optional(),
+  /** Nome do arquivo (documento e vídeo, 0.351). */
+  name: z.string().trim().max(255).optional(),
+});
 const Quick = z.object({
   replies: z
     .array(
@@ -65,6 +70,10 @@ const UPLOAD_TYPES = new Set([
   'image/jpeg',
   'image/png',
   'image/webp',
+  'video/mp4',
+  'video/quicktime',
+  'video/webm',
+  INBOX_FILE_TYPE,
 ]);
 
 /**
@@ -235,10 +244,15 @@ export class WaInboxController {
   ) {
     const mime = (type ?? '').split(';')[0]!.trim().toLowerCase();
     if (!UPLOAD_TYPES.has(mime) || !Buffer.isBuffer(body) || !body.length)
-      throw new UnprocessableEntityException('Envie um áudio ou uma foto');
+      throw new UnprocessableEntityException('Envie um arquivo');
     if (body.length > MAX_INBOX_UPLOAD)
       throw new UnprocessableEntityException('Arquivo maior que 16 MB');
-    return this.inbox.upload(ctxOf(t, u), body, f.seconds);
+    return this.inbox.upload(ctxOf(t, u), body, {
+      seconds: f.seconds,
+      name: f.name,
+      mime,
+      document: mime === INBOX_FILE_TYPE,
+    });
   }
 
   @Post('inbox/chats/:id/typing')
@@ -266,7 +280,7 @@ export class WaInboxController {
     return this.inbox.setAi(ctxOf(t, u, req), id, b.paused);
   }
 
-  /** Áudio ou foto de uma mensagem. Com Range (o Safari só toca áudio assim). */
+  /** Arquivo de uma mensagem. Com Range (o Safari só toca áudio e vídeo assim). */
   @Get('inbox/media/:id')
   async file(
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -282,7 +296,12 @@ export class WaInboxController {
     res.setHeader('Cache-Control', 'private, max-age=86400');
     res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Disposition', 'inline');
+    // Foto, áudio e vídeo abrem na tela; documento sempre baixa (o PDF abre no leitor), 0.351.
+    const plays = /^(image\/(jpeg|png|webp|gif)|audio\/|video\/)/.test(f.mime);
+    res.setHeader(
+      'Content-Disposition',
+      plays ? 'inline' : attachmentHeader(f.name, f.mime === 'application/pdf'),
+    );
     const range = videoRange(req.headers.range, total, total);
     if (range === 'bad') {
       res.status(416).setHeader('Content-Range', `bytes */${total}`);

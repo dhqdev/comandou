@@ -168,7 +168,15 @@ export class GatewayClient {
   async sendMedia(
     tenantId: string,
     to: string,
-    media: { data: Uint8Array; seconds?: number; caption?: string },
+    media: {
+      data: Uint8Array;
+      /** 0.351: vídeo e documento também (o gateway confere o conteúdo de novo). */
+      kind?: 'audio' | 'image' | 'video' | 'document';
+      mimetype?: string;
+      fileName?: string;
+      seconds?: number;
+      caption?: string;
+    },
   ): Promise<SendResult> {
     const r = await this.call<{ id?: string | null; jid?: string }>(
       tenantId,
@@ -177,6 +185,10 @@ export class GatewayClient {
       {
         ...dest(to),
         data: Buffer.from(media.data).toString('base64'),
+        ...(media.kind === 'video' || media.kind === 'document' ? { kind: media.kind } : {}),
+        ...(media.kind === 'document'
+          ? { mimetype: media.mimetype, fileName: media.fileName ?? 'arquivo' }
+          : {}),
         ...(media.seconds ? { seconds: Math.round(media.seconds) } : {}),
         ...(media.caption ? { caption: media.caption } : {}),
       },

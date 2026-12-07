@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attachmentHeader,
   chatKeyOf,
+  classifyInboxFile,
   cleanShortcut,
   clock,
   phoneOfJid,
   previewOf,
+  safeFileName,
   sniffInboxMedia,
   takeoverUntil,
 } from './wa-inbox-rules';
@@ -54,5 +57,70 @@ describe('regras da caixa de conversas do WhatsApp', () => {
     expect(cleanShortcut('/Pix Já')).toBe('pix-ja');
     expect(cleanShortcut('  Horário ')).toBe('horario');
     expect(cleanShortcut('///')).toBeNull();
+  });
+});
+
+describe('arquivos da caixa do WhatsApp (0.351)', () => {
+  const mp4 = (brand: string) =>
+    new Uint8Array(
+      Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from(`ftyp${brand}`), Buffer.alloc(8)]),
+    );
+
+  it('separa vídeo de áudio no MP4 e WebM', () => {
+    expect(classifyInboxFile(mp4('isom'))).toMatchObject({ kind: 'video', mime: 'video/mp4' });
+    expect(classifyInboxFile(mp4('qt  '))).toMatchObject({
+      kind: 'video',
+      mime: 'video/quicktime',
+    });
+    expect(classifyInboxFile(mp4('M4A '))).toMatchObject({ kind: 'audio', mime: 'audio/mp4' });
+    expect(classifyInboxFile(mp4('isom'), { kind: 'audio' })).toMatchObject({ kind: 'audio' });
+    const webm = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2]);
+    expect(classifyInboxFile(webm)).toMatchObject({ kind: 'audio', mime: 'audio/webm' });
+    expect(classifyInboxFile(webm, { mime: 'video/webm' })).toMatchObject({ kind: 'video' });
+  });
+
+  it('documento tem o tipo de uma lista fixa pelo nome; o resto baixa como arquivo', () => {
+    const zip = new Uint8Array(Buffer.from('PK\x03\x04resto'));
+    expect(classifyInboxFile(zip, { name: 'cardápio.docx', kind: 'document' })).toEqual({
+      kind: 'document',
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      name: 'cardápio.docx',
+    });
+    const html = new Uint8Array(Buffer.from('<html><script>alert(1)</script>'));
+    expect(classifyInboxFile(html, { name: 'x.html', mime: 'text/html' })).toMatchObject({
+      kind: 'document',
+      mime: 'application/octet-stream',
+    });
+    expect(
+      classifyInboxFile(new Uint8Array(Buffer.from('<svg/>')), { name: 'a.svg' }),
+    ).toMatchObject({
+      mime: 'application/octet-stream',
+    });
+    expect(classifyInboxFile(new Uint8Array(Buffer.from('%PDF-1.7')))).toMatchObject({
+      kind: 'document',
+      mime: 'application/pdf',
+      name: 'documento.pdf',
+    });
+    // Foto mandada como documento continua foto pelo conteúdo (a caixa decide o resto).
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
+    expect(classifyInboxFile(jpg, { kind: 'document', name: 'f.jpg' })).toMatchObject({
+      kind: 'document',
+    });
+    expect(classifyInboxFile(jpg)).toMatchObject({ kind: 'image', mime: 'image/jpeg' });
+    expect(classifyInboxFile(new Uint8Array())).toBeNull();
+  });
+
+  it('nome seguro para mostrar e baixar', () => {
+    expect(safeFileName('../../etc/passwd')).toBe('passwd');
+    expect(safeFileName('C:\\fotos\\a<b>.png')).toBe('ab.png');
+    expect(safeFileName('  .oculto  ')).toBe('oculto');
+    expect(safeFileName('\u0000')).toBeNull();
+    const long = `${'a'.repeat(200)}.xlsx`;
+    expect(safeFileName(long)).toHaveLength(120);
+    expect(safeFileName(long)!.endsWith('.xlsx')).toBe(true);
+    expect(attachmentHeader('Cardápio "novo".pdf')).toBe(
+      `attachment; filename="Card_pio novo.pdf"; filename*=UTF-8''${encodeURIComponent('Cardápio novo.pdf')}`,
+    );
+    expect(attachmentHeader(null, true)).toMatch(/^inline; filename="arquivo"/);
   });
 });

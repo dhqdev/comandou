@@ -31,11 +31,14 @@ type MessageContent =
   | { react: { text: string; key: WAKey } }
   | { document: Buffer; mimetype: string; fileName: string; caption?: string }
   | { image: Buffer; mimetype: string; caption?: string }
+  | { video: Buffer; mimetype: string; caption?: string }
   | { audio: Buffer; mimetype: string; ptt: boolean; seconds?: number };
 
-/** Áudio ou foto que a equipe manda pela caixa de conversas do sistema. */
+/** Áudio, foto, vídeo ou documento que a equipe manda pela caixa de conversas do sistema. */
 export type OutgoingMedia =
   | { kind: 'audio'; data: Buffer; mimetype: string; seconds?: number }
+  | { kind: 'video'; data: Buffer; mimetype: 'video/mp4'; caption?: string }
+  | { kind: 'document'; data: Buffer; mimetype: string; fileName: string; caption?: string }
   | {
       kind: 'image';
       data: Buffer;
@@ -43,7 +46,7 @@ export type OutgoingMedia =
       caption?: string;
     };
 
-/** Maior áudio ou foto que a equipe manda pela caixa de conversas. */
+/** Maior arquivo que a equipe manda pela caixa de conversas. */
 export const MAX_MEDIA_BYTES = 16 * 1024 * 1024;
 
 /** Maior arquivo que a API pode mandar pelo WhatsApp (cardápio do restaurante, calendário). */
@@ -629,7 +632,8 @@ export class SessionManager {
         try {
           const data = await withTimeout(
             this.opts.downloadMedia!(raw),
-            20_000,
+            // Vídeo e documento de até 16 MB (0.351) demoram mais que a foto.
+            media.bytes > 4 * 1024 * 1024 ? 60_000 : 20_000,
             () => new Error('demorou para baixar'),
           );
           if (data.length && data.length <= MAX_INBOUND_MEDIA_BYTES)
@@ -638,6 +642,7 @@ export class SessionManager {
               data: data.toString('base64'),
               ...(media.seconds ? { seconds: media.seconds } : {}),
               ...(media.ptt ? { ptt: true } : {}),
+              ...(media.fileName ? { fileName: media.fileName } : {}),
             };
         } catch (e) {
           this.log(`restaurante ${tenantId}: mídia recebida não baixou (${(e as Error).message})`);
@@ -1132,11 +1137,24 @@ export class SessionManager {
               ptt: media.mimetype.startsWith('audio/ogg'),
               ...(media.seconds ? { seconds: media.seconds } : {}),
             }
-          : {
-              image: media.data,
-              mimetype: media.mimetype,
-              ...(media.caption ? { caption: media.caption } : {}),
-            };
+          : media.kind === 'video'
+            ? {
+                video: media.data,
+                mimetype: media.mimetype,
+                ...(media.caption ? { caption: media.caption } : {}),
+              }
+            : media.kind === 'document'
+              ? {
+                  document: media.data,
+                  mimetype: media.mimetype,
+                  fileName: media.fileName,
+                  ...(media.caption ? { caption: media.caption } : {}),
+                }
+              : {
+                  image: media.data,
+                  mimetype: media.mimetype,
+                  ...(media.caption ? { caption: media.caption } : {}),
+                };
       const r = await withTimeout(
         sock.sendMessage(jid, content),
         this.t.sendTimeoutMs,

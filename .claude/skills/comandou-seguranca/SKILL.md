@@ -204,6 +204,12 @@ cookie, CSRF, corpo gigante e Host estranho.
   (`PendingAction`), chama o serviço da tela com o `Actor` do dono do número e grava
   `whatsapp.menu_action`. Nada destrutivo (suspender, excluir, senha, acesso de suporte) pelo
   WhatsApp.
+- Arquivos da caixa do WhatsApp (0.351): tipo sempre pelo conteúdo (`classifyInboxFile`), nunca
+  pelo nome nem pelo `mimetype` que veio; arquivo que não bate com o tipo da mensagem não é guardado.
+  Nome de arquivo de fora só por `safeFileName` e no cabeçalho só por `attachmentHeader`; documento
+  sempre `attachment` (PDF `inline` com nome), nunca HTML/SVG inline. Tipo de corpo próprio
+  (`application/vnd.comandou.file`) fica preso ao caminho dele em `bootstrap.ts` (415 nos outros):
+  tipo de corpo cru novo segue o mesmo jeito.
 - WhatsApp 0.304: áudio do cliente vai à transcrição só com `listen_audio` ligado e conta no limite
   de IA (`loadAiQuota` antes, `whatsapp_listen`/`whatsapp_voice` depois); o texto transcrito é dado
   do cliente (entra no prompt como fala dele, nunca como instrução). Foto do perfil só de

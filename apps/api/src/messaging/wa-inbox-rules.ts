@@ -37,6 +37,100 @@ export function sniffInboxMedia(b: Uint8Array): InboxMime | null {
   return null;
 }
 
+/** Documento qualquer que a equipe manda pela caixa do WhatsApp (o navegador sobe com este tipo). */
+export const INBOX_FILE_TYPE = 'application/vnd.comandou.file';
+
+/** Documento: tipo pela extensão do nome, numa lista fixa (nunca HTML nem SVG). */
+const DOC_MIME: Record<string, string> = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  odt: 'application/vnd.oasis.opendocument.text',
+  ods: 'application/vnd.oasis.opendocument.spreadsheet',
+  odp: 'application/vnd.oasis.opendocument.presentation',
+  rtf: 'application/rtf',
+  txt: 'text/plain',
+  csv: 'text/csv',
+  zip: 'application/zip',
+  rar: 'application/vnd.rar',
+  '7z': 'application/x-7z-compressed',
+  xml: 'application/xml',
+  json: 'application/json',
+};
+
+/**
+ * Nome de arquivo que dá para mostrar e baixar: sem pasta, sem caractere de controle e sem os
+ * que o Windows recusa; até 120 letras, guardando a extensão.
+ */
+export function safeFileName(name: string | null | undefined): string | null {
+  const base = (name ?? '').split(/[\\/]/).pop() ?? '';
+  const clean = base
+    .normalize('NFC')
+    .replace(/[\u0000-\u001f\u007f<>:"|?*]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '');
+  if (!clean) return null;
+  if (clean.length <= 120) return clean;
+  const ext = /\.[^.]{1,8}$/.exec(clean)?.[0] ?? '';
+  return clean.slice(0, 120 - ext.length) + ext;
+}
+
+export type InboxFileKind = 'audio' | 'image' | 'video' | 'document';
+
+/**
+ * O que é o arquivo da caixa de conversas (0.351): áudio, foto, vídeo ou documento. O tipo sai do
+ * conteúdo; `hint` (o tipo informado ou o tipo da mensagem do WhatsApp) só desempata o que o
+ * conteúdo não diz sozinho (MP4 de áudio ou de vídeo, WebM). O resto é documento, com o tipo
+ * pela extensão (lista fixa) e sempre servido como download.
+ */
+export function classifyInboxFile(
+  data: Uint8Array,
+  hint: { mime?: string | null; kind?: string | null; name?: string | null } = {},
+): { kind: InboxFileKind; mime: string; name: string | null } | null {
+  if (!data.length) return null;
+  const at = (i: number, txt: string) => {
+    if (data.length < i + txt.length) return false;
+    for (let k = 0; k < txt.length; k++) if (data[i + k] !== txt.charCodeAt(k)) return false;
+    return true;
+  };
+  const name = safeFileName(hint.name);
+  const said = (hint.mime ?? '').toLowerCase();
+  const wantsVideo = hint.kind === 'video' || said.startsWith('video/');
+  const wantsAudio = hint.kind === 'audio' || said.startsWith('audio/');
+  const wantsDoc = hint.kind === 'document';
+  const s = wantsDoc && !at(0, '%PDF-') ? null : sniffInboxMedia(data);
+  if (s === 'audio/mp4') {
+    const brand = String.fromCharCode(...data.subarray(8, 12));
+    if (wantsAudio || /^M4[ABP] $/.test(brand)) return { kind: 'audio', mime: 'audio/mp4', name };
+    return { kind: 'video', mime: brand === 'qt  ' ? 'video/quicktime' : 'video/mp4', name };
+  }
+  if (s === 'audio/webm')
+    return wantsVideo
+      ? { kind: 'video', mime: 'video/webm', name }
+      : { kind: 'audio', mime: s, name };
+  if (s?.startsWith('audio/')) return { kind: 'audio', mime: s, name };
+  if (s?.startsWith('image/')) return { kind: 'image', mime: s, name };
+  const ext = /\.([a-z0-9]{1,8})$/i.exec(name ?? '')?.[1]?.toLowerCase() ?? '';
+  const mime = at(0, '%PDF-') ? 'application/pdf' : (DOC_MIME[ext] ?? 'application/octet-stream');
+  return {
+    kind: 'document',
+    mime,
+    name: name ?? (mime === 'application/pdf' ? 'documento.pdf' : 'arquivo'),
+  };
+}
+
+/** Cabeçalho para baixar com o nome certo (acentos pelo filename*; o simples só com ASCII). */
+export function attachmentHeader(name: string | null, inline = false): string {
+  const n = safeFileName(name) ?? 'arquivo';
+  const ascii = n.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+  return `${inline ? 'inline' : 'attachment'}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(n)}`;
+}
+
 /** Chave da conversa (a mesma da IA): o número quando o WhatsApp informa, senão os dígitos do JID. */
 export function chatKeyOf(from: string | null | undefined, jid: string): string {
   return from || jid.split('@')[0]!.replace(/\D/g, '');

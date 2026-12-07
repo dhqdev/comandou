@@ -16,6 +16,7 @@ houve teste de invasão por terceiros; recomendamos um antes de abrir para muito
 | Página externa feita para travar a API (ReDoS) | leitura do HTML limitada a 2 MB e por varredura linear, sem regex que volta atrás; só hosts reais do Google Maps | `store-import.test.ts` (entradas hostis) |
 | Funcionário mudar o cadastro do restaurante ou a conta de outro | Conta › Dados do restaurante só para o administrador (papel `owner`), gravado pelo papel da plataforma só no restaurante da sessão, sem as observações internas; Meus dados só pela função `app_update_own_account` (a própria conta), e-mail novo pede a senha atual | `account.e2e.test.ts` |
 | Foto do perfil da equipe vista por outra pessoa ou arquivo disfarçado de foto | `member_photos` (0130) com RLS do restaurante e filtro por `user_id` da sessão: `GET/PUT/DELETE /account/photo` só da própria pessoa, sem rota para ler a foto de outro; tipo pela assinatura (`sniff`), até 1 MB, `nosniff` e cache `private`; troca e remoção no histórico (`user.photo_updated`/`user.photo_removed`); acesso de suporte não troca | `account.e2e.test.ts`, `security-sweep.e2e.test.ts` |
+| Arquivo disfarçado ou nome perigoso nas conversas do WhatsApp | tipo pelo conteúdo (`classifyInboxFile`: `ftyp`, `sniff`, `%PDF-`), vídeo falso não é guardado, nome por `safeFileName` e `attachmentHeader`, documento sempre como anexo com `nosniff` (nunca HTML/SVG na página), até 16 MB, tipo `application/vnd.comandou.file` só no caminho de upload da caixa (415 nos outros); o gateway confere `ftyp`, nome e tipo de novo (0.351) | `wa-inbox-rules.test.ts`, `wa-inbox.e2e.test.ts`, `gateway.test.ts` |
 | Força bruta no login | limite por IP (compartilhado entre réplicas via Redis) e **bloqueio temporário por conta** (10 senhas erradas em 15 min, vale para qualquer IP); mesma resposta para conta inexistente | `security.e2e.test.ts`, `platform.e2e.test.ts` |
 | Robôs, varreduras e IPs de ataque | CrowdSec opcional no Traefik: lê o log de acesso, bloqueia por 4 h quem varre falhas ou força o login (mais de 15 erros seguidos), recebe a lista da comunidade; webhook do Asaas, status e métricas nunca são bloqueados; CrowdSec fora do ar não derruba os sites ([crowdsec.md](crowdsec.md)) | `internal.controller.test.ts` |
 | Painel da plataforma | só em `admin.<base>`, senha + TOTP com código de uso único, papel próprio no banco, auditoria | `platform.e2e.test.ts` |
@@ -184,6 +185,19 @@ grava uma linha em `tenant_backup_requests` (papel da plataforma com SELECT/INSE
 `tenant.restore_test_requested` no histórico. Quem roda é o serviço de backup, com a trava de
 sempre (`withJobLock`). Nada destrutivo: "Restaurar" um backup pelo painel não foi feito. Prova:
 `platform.e2e.test.ts` (Status dos sites e Backup no Backblaze B2) e `backup.int.test.ts`.
+
+## Revisão de 2026-12-07 (0.351, arquivos nas conversas do WhatsApp)
+
+A caixa do WhatsApp passou a guardar e mandar vídeo e qualquer documento. O tipo vem sempre do
+conteúdo (`classifyInboxFile`: assinatura `ftyp`, `sniff`, `%PDF-`); a extensão só escolhe o tipo
+de um documento que não é imagem nem vídeo, e o que não bate com o tipo da mensagem é descartado.
+O nome passa por `safeFileName` (sem pasta, caracteres de controle, `<>:"|?*` nem ponto no começo,
+até 120) e sai no `Content-Disposition` pelo `attachmentHeader` (ASCII + `filename*` UTF-8).
+Documento sempre como anexo (PDF inline com o nome), com `nosniff`; HTML e SVG nunca inline. O tipo
+próprio do upload (`application/vnd.comandou.file`, até 16 MB) só é lido no caminho
+`/messaging/inbox/uploads` (415 nos outros, provado no e2e contra `/store/chat/files`). O gateway
+confere de novo: vídeo com `ftyp`, nome e tipo do documento por expressão fixa. Prova:
+`wa-inbox-rules.test.ts`, `wa-inbox.e2e.test.ts` e `gateway.test.ts`.
 
 ## Riscos que continuam
 

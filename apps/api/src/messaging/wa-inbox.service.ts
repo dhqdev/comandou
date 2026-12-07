@@ -20,6 +20,7 @@ import {
   DEFAULT_QUICK_REPLIES,
   phoneOfJid,
   previewOf,
+  classifyInboxFile,
   sniffInboxMedia,
   takeoverUntil,
 } from './wa-inbox-rules';
@@ -90,7 +91,14 @@ export interface InboxMessage {
   error: string | null;
   createdAt: string;
   staffName: string | null;
-  media: { url: string; mime: string; seconds: number | null } | null;
+  media: {
+    url: string;
+    mime: string;
+    seconds: number | null;
+    /** Nome do arquivo (documento e vídeo, 0.351). */
+    name: string | null;
+    bytes: number;
+  } | null;
   /** O que foi falado no áudio (a IA ouviu o cliente, ou o texto da resposta em áudio da IA). */
   transcript: string | null;
   /** Reações do WhatsApp na mensagem: a do cliente e a da loja (pelo celular). */
@@ -118,7 +126,7 @@ export interface OutRecord {
 
 const PAGE_CHATS = 40;
 const PAGE_MESSAGES = 60;
-/** Áudio ou foto que a equipe manda pela caixa. */
+/** Áudio, foto, vídeo ou documento que a equipe manda pela caixa (e o maior que guarda). */
 export const MAX_INBOX_UPLOAD = 16 * 1024 * 1024;
 
 export const mediaPath = (id: string) => `/api/v1/messaging/inbox/media/${id}`;
@@ -142,19 +150,39 @@ const CHAT_FROM = `wa_chats c
 const MSG_COLS = `m.id, m.direction, m.author, m.kind, m.body, m.status, m.error, m.transcript,
   m.reactions,
   m.created_at AS "createdAt", u.name AS "staffName",
-  m.media_id AS "mediaId", md.mime, md.seconds`;
+  m.media_id AS "mediaId", md.mime, md.seconds, md.file_name AS "fileName", md.bytes`;
 
 type MsgRow = Omit<InboxMessage, 'media'> & {
   mediaId: string | null;
   mime: string | null;
   seconds: number | null;
+  fileName: string | null;
+  bytes: number | null;
 };
 
+/** O arquivo combina com o tipo da mensagem do WhatsApp? Documento aceita qualquer arquivo. */
+function fitsKind(kind: string, file: 'audio' | 'image' | 'video' | 'document'): boolean {
+  if (kind === 'document') return true;
+  if (kind === 'sticker') return file === 'image';
+  return kind === file;
+}
+
+/** Tipo de mensagem do WhatsApp pelo arquivo guardado (documento tem sempre o nome). */
+function mediaKind(mime: string, name: string | null): 'audio' | 'image' | 'video' | 'document' {
+  if (mime.startsWith('audio/')) return 'audio';
+  if (mime.startsWith('video/')) return 'video';
+  if (/^image\/(jpeg|png|webp)$/.test(mime) && !name) return 'image';
+  return 'document';
+}
+
 const present = (r: MsgRow): InboxMessage => {
-  const { mediaId, mime, seconds, ...rest } = r;
+  const { mediaId, mime, seconds, fileName, bytes, ...rest } = r;
   return {
     ...rest,
-    media: mediaId && mime ? { url: mediaPath(mediaId), mime, seconds } : null,
+    media:
+      mediaId && mime
+        ? { url: mediaPath(mediaId), mime, seconds, name: fileName, bytes: bytes ?? 0 }
+        : null,
   };
 };
 
@@ -190,7 +218,13 @@ export class WaInboxService implements OnModuleInit {
     if (m.kind === 'reaction') return this.recordReaction(m, key);
     const author: WaAuthor = m.fromMe ? 'phone' : 'customer';
     const data = m.media ? Buffer.from(m.media.data, 'base64') : null;
-    const mime = data ? sniffInboxMedia(data) : null;
+    // Vídeo e documento também chegam com o arquivo (0.351); o tipo sai do conteúdo.
+    const got = data
+      ? classifyInboxFile(data, { mime: m.media?.mimetype, kind: m.kind, name: m.media?.fileName })
+      : null;
+    // Foto, figurinha, áudio e vídeo só ficam se o conteúdo for mesmo isso (um "SVG" com cara de
+    // foto não vira arquivo); qualquer coisa só vale quando veio como documento.
+    const file = got && fitsKind(m.kind, got.kind) ? got : null;
     const r = await this.db.withTenant({ tenantId: m.tenantId }, async (tx) => {
       const chat = await this.upsertChat(tx, m.tenantId, {
         key,
@@ -200,7 +234,9 @@ export class WaInboxService implements OnModuleInit {
         moveJid: !m.fromMe,
       });
       const mediaId =
-        data && mime ? await this.saveMedia(tx, m.tenantId, data, mime, m.media?.seconds) : null;
+        data && file
+          ? await this.saveMedia(tx, m.tenantId, data, file.mime, m.media?.seconds, file.name)
+          : null;
       const msg = await this.insertMessage(tx, m.tenantId, chat, {
         direction: m.fromMe ? 'out' : 'in',
         author,
@@ -322,11 +358,13 @@ export class WaInboxService implements OnModuleInit {
     data: Buffer,
     mime: string,
     seconds?: number | null,
+    name?: string | null,
   ) {
     if (!data.length || data.length > MAX_INBOX_UPLOAD) return null;
     const r = await one<{ id: string }>(
       tx,
-      `INSERT INTO wa_media (tenant_id, mime, bytes, seconds, data) VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO wa_media (tenant_id, mime, bytes, seconds, data, file_name)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING id`,
       [
         tenantId,
@@ -334,6 +372,7 @@ export class WaInboxService implements OnModuleInit {
         data.length,
         seconds != null ? Math.min(3600, Math.max(0, Math.round(seconds))) : null,
         data,
+        name ?? null,
       ],
     );
     return r!.id;
@@ -621,12 +660,14 @@ export class WaInboxService implements OnModuleInit {
     return { ok: true };
   }
 
-  /** Arquivo de uma mensagem (áudio, foto), para tocar ou mostrar na tela. */
+  /** Arquivo de uma mensagem (áudio, foto, vídeo, documento), para tocar, mostrar ou baixar. */
   async media(ctx: Ctx, id: string) {
     const r = await this.db.withTenant(ctx, (tx) =>
-      one<{ mime: string; data: Buffer }>(tx, `SELECT mime, data FROM wa_media WHERE id = $1`, [
-        id,
-      ]),
+      one<{ mime: string; data: Buffer; name: string | null }>(
+        tx,
+        `SELECT mime, data, file_name AS name FROM wa_media WHERE id = $1`,
+        [id],
+      ),
     );
     if (!r) throw new NotFoundException('Arquivo não encontrado');
     return r;
@@ -652,15 +693,30 @@ export class WaInboxService implements OnModuleInit {
   }
 
   /**
-   * Áudio gravado na caixa ou foto: sobe antes (com a barra de progresso da tela) e vai junto da
-   * mensagem. O tipo sai do conteúdo. Arquivo que ficou sem mensagem some depois de um dia.
+   * Arquivo que a equipe manda pela caixa (áudio gravado, foto, vídeo ou qualquer documento,
+   * 0.351): sobe antes (com a barra de progresso da tela) e vai junto da mensagem. O tipo sai do
+   * conteúdo; o informado só desempata. Arquivo que ficou sem mensagem some depois de um dia.
    */
-  async upload(ctx: Ctx, data: Buffer, seconds?: number) {
-    const mime = sniffInboxMedia(data);
-    if (!mime || mime === 'image/gif')
-      throw new UnprocessableEntityException('Envie um áudio ou uma foto (JPEG, PNG ou WebP)');
+  async upload(
+    ctx: Ctx,
+    data: Buffer,
+    o: { seconds?: number; mime?: string; name?: string; document?: boolean } = {},
+  ) {
     if (data.length > MAX_INBOX_UPLOAD)
       throw new UnprocessableEntityException('Arquivo maior que 16 MB');
+    let file = classifyInboxFile(data, {
+      mime: o.mime,
+      name: o.name,
+      kind: o.document ? 'document' : null,
+    });
+    if (!file) throw new UnprocessableEntityException('Arquivo vazio');
+    // Veio dizendo que é áudio, foto ou vídeo: tem que ser mesmo (documento sobe com o tipo dele).
+    if (!o.document && file.kind === 'document')
+      throw new UnprocessableEntityException('O arquivo não é o que diz ser: envie de novo');
+    // GIF e foto que veio como arquivo vão como documento (o WhatsApp só manda foto JPEG/PNG/WebP).
+    if (file.kind === 'image' && (file.mime === 'image/gif' || o.document))
+      file = { kind: 'document', mime: file.mime, name: file.name ?? 'imagem' };
+    const f = file;
     const id = await this.db.withTenant(ctx, async (tx) => {
       await q(
         tx,
@@ -672,11 +728,12 @@ export class WaInboxService implements OnModuleInit {
         tx,
         ctx.tenantId,
         data,
-        mime,
-        mime.startsWith('audio/') ? seconds : null,
+        f.mime,
+        f.kind === 'audio' ? o.seconds : null,
+        f.kind === 'document' || f.kind === 'video' ? f.name : null,
       );
     });
-    return { id: id!, kind: mime.startsWith('audio/') ? ('audio' as const) : ('image' as const) };
+    return { id: id!, kind: f.kind };
   }
 
   /**
@@ -692,9 +749,15 @@ export class WaInboxService implements OnModuleInit {
     const text = input.text?.trim() ?? '';
     const media = input.mediaId
       ? await this.db.withTenant(ctx, (tx) =>
-          one<{ mime: string; data: Buffer; seconds: number | null; used: boolean }>(
+          one<{
+            mime: string;
+            data: Buffer;
+            seconds: number | null;
+            name: string | null;
+            used: boolean;
+          }>(
             tx,
-            `SELECT mime, data, seconds,
+            `SELECT mime, data, seconds, file_name AS name,
                     EXISTS (SELECT 1 FROM wa_messages m WHERE m.media_id = md.id) AS used
                FROM wa_media md WHERE id = $1`,
             [input.mediaId],
@@ -704,12 +767,16 @@ export class WaInboxService implements OnModuleInit {
     if (input.mediaId && (!media || media.used))
       throw new UnprocessableEntityException('Arquivo não encontrado: envie de novo');
     if (!media && !text) throw new UnprocessableEntityException('Escreva uma mensagem');
-    const audio = !!media?.mime.startsWith('audio/');
+    const kind = media ? mediaKind(media.mime, media.name) : null;
+    const audio = kind === 'audio';
     let r: Awaited<ReturnType<GatewayClient['send']>>;
     try {
       r = media
         ? await this.gateway.sendMedia(ctx.tenantId, c.jid, {
             data: media.data,
+            kind: kind!,
+            mimetype: media.mime,
+            fileName: media.name ?? undefined,
             seconds: audio ? (media.seconds ?? input.seconds) : undefined,
             caption: audio ? undefined : text || undefined,
           })
@@ -724,7 +791,7 @@ export class WaInboxService implements OnModuleInit {
       to: c.jid,
       key: c.key,
       author: 'staff',
-      kind: media ? (audio ? 'audio' : 'image') : 'text',
+      kind: kind ?? 'text',
       body: audio ? '' : text,
       waId: r.ok ? (r.messageId ?? null) : null,
       ok: r.ok,

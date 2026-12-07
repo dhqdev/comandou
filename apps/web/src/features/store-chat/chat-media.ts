@@ -1,22 +1,32 @@
 import { ApiError } from '../../lib/api';
+import { openImage } from '../../lib/media';
 
 /** Tipos e tamanhos aceitos na conversa (a API confere de novo). */
 export const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 export const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+/** Documento qualquer (caixa do WhatsApp, 0.351): o mesmo teto do WhatsApp da loja. */
+export const MAX_DOCUMENT_BYTES = 16 * 1024 * 1024;
+/** Tipo com que o documento sobe (a API só aceita na rota da caixa do WhatsApp). */
+export const DOCUMENT_UPLOAD_TYPE = 'application/vnd.comandou.file';
 const MAX_INPUT_IMAGE = 30 * 1024 * 1024;
 const MAX_SIDE = 1600;
 
 export type Sender = 'customer' | 'staff' | 'system';
 
+export type ChatFileKind = 'image' | 'video' | 'audio' | 'document';
+
 export interface ChatFile {
   id: string;
-  kind: 'image' | 'video' | 'audio';
+  kind: ChatFileKind;
   url: string;
   width: number | null;
   height: number | null;
   size: number;
   /** Duração do áudio (caixa de conversas do WhatsApp). */
   seconds?: number | null;
+  /** Nome e tipo do documento (caixa do WhatsApp, 0.351). */
+  name?: string | null;
+  mime?: string | null;
 }
 
 export interface ChatTicket {
@@ -34,7 +44,7 @@ export interface ChatMessage {
   authorName: string | null;
   body: string;
   file: ChatFile | null;
-  fileGone: 'image' | 'video' | 'audio' | null;
+  fileGone: ChatFileKind | null;
   orderNumber: number | null;
   orderId: string | null;
   /** Chamado de que a mensagem fala (só na conversa com a Comandou). */
@@ -45,6 +55,8 @@ export interface ChatMessage {
   localUrl?: string;
   /** Duração da nota de voz que ainda está indo. */
   localSeconds?: number;
+  /** Nome do documento que ainda está indo. */
+  localName?: string;
   /**
    * Caixa do WhatsApp: quem mandou do lado da loja muda a cor do balão (a IA, um aviso
    * automático, alguém pelo celular da loja), com o rótulo `tag` em cima.
@@ -61,7 +73,7 @@ export interface ChatMessage {
 
 /** Arquivo pronto para subir: a foto já reduzida (WebP) ou o vídeo como veio. */
 export interface Prepared {
-  kind: 'image' | 'video' | 'audio';
+  kind: ChatFileKind;
   blob: Blob;
   previewUrl: string;
   width?: number;
@@ -91,26 +103,55 @@ function videoType(file: File): string | null {
  */
 export async function prepareFile(
   file: File,
-  /** WhatsApp: a foto vai em JPEG (o formato que todo celular abre como foto). */
-  opts: { imageType?: 'image/webp' | 'image/jpeg' } = {},
+  opts: {
+    /** WhatsApp: a foto vai em JPEG (o formato que todo celular abre como foto). */
+    imageType?: 'image/webp' | 'image/jpeg';
+    /** Qualquer outro arquivo vai como documento, como veio (caixa do WhatsApp, 0.351). */
+    documents?: boolean;
+    /** Teto do vídeo (o WhatsApp da loja manda até 16 MB). */
+    maxVideoBytes?: number;
+  } = {},
 ): Promise<Prepared> {
+  const mb = (n: number) => (n / 1024 / 1024).toFixed(0);
+  const asDocument = (): Prepared => {
+    if (!file.size) throw new Error('Arquivo vazio');
+    if (file.size > MAX_DOCUMENT_BYTES)
+      throw new Error(`Arquivo de ${mb(file.size)} MB: o máximo é ${mb(MAX_DOCUMENT_BYTES)} MB.`);
+    return {
+      kind: 'document',
+      blob: file,
+      previewUrl: URL.createObjectURL(file),
+      name: file.name || 'arquivo',
+    };
+  };
   const vt = file.type.startsWith('video/') || !file.type ? videoType(file) : null;
+  const maxVideo = opts.maxVideoBytes ?? MAX_VIDEO_BYTES;
   if (vt) {
-    if (file.size > MAX_VIDEO_BYTES)
+    if (file.size > maxVideo) {
+      if (opts.documents && file.size <= MAX_DOCUMENT_BYTES) return asDocument();
       throw new Error(
-        `Vídeo de ${(file.size / 1024 / 1024).toFixed(0)} MB: o máximo é 20 MB (uns 30 segundos). Grave um mais curto.`,
+        `Vídeo de ${mb(file.size)} MB: o máximo é ${mb(maxVideo)} MB. Grave um mais curto.`,
       );
+    }
     const blob = file.type === vt ? file : new Blob([file], { type: vt });
     return { kind: 'video', blob, previewUrl: URL.createObjectURL(blob), name: file.name };
   }
-  if (file.type.startsWith('video/'))
-    throw new Error('Formato de vídeo não aceito. Use MP4 ou MOV (o do celular).');
-  if (!file.type.startsWith('image/')) throw new Error('Escolha uma foto ou um vídeo');
-  if (file.size > MAX_INPUT_IMAGE) throw new Error('Foto muito grande (máximo 30 MB)');
-  let bitmap: ImageBitmap;
+  if (!file.type.startsWith('image/') || /svg/.test(file.type)) {
+    if (opts.documents) return asDocument();
+    if (file.type.startsWith('video/'))
+      throw new Error('Formato de vídeo não aceito. Use MP4 ou MOV (o do celular).');
+    throw new Error('Escolha uma foto ou um vídeo');
+  }
+  if (file.size > MAX_INPUT_IMAGE) {
+    if (opts.documents) return asDocument();
+    throw new Error('Foto muito grande (máximo 30 MB)');
+  }
+  let bitmap: Awaited<ReturnType<typeof openImage>>;
   try {
-    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    bitmap = await openImage(file);
   } catch {
+    // Foto que o navegador não abre (HEIC no computador, por exemplo) segue como arquivo.
+    if (opts.documents) return asDocument();
     throw new Error('Não foi possível ler esta foto. Tente JPG, PNG ou WebP.');
   }
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
@@ -122,7 +163,7 @@ export async function prepareFile(
   const g = canvas.getContext('2d');
   if (!g) throw new Error('Seu navegador não conseguiu preparar a foto');
   g.imageSmoothingQuality = 'high';
-  g.drawImage(bitmap, 0, 0, w, h);
+  g.drawImage(bitmap.source, 0, 0, w, h);
   bitmap.close();
   let blob = opts.imageType === 'image/jpeg' ? null : await toBlob(canvas, 'image/webp', 0.84);
   if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', 0.86);
@@ -142,18 +183,24 @@ export function uploadFile(
   path: string,
   p: Prepared,
   onProgress?: (fraction: number) => void,
-): Promise<{ id: string; kind: 'image' | 'video' | 'audio' }> {
+): Promise<{ id: string; kind: ChatFileKind }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    const qs =
-      p.width && p.height
-        ? `?w=${p.width}&h=${p.height}`
-        : p.seconds
-          ? `?seconds=${Math.round(p.seconds)}`
-          : '';
+    const q = new URLSearchParams();
+    if (p.width && p.height) {
+      q.set('w', String(p.width));
+      q.set('h', String(p.height));
+    } else if (p.seconds) q.set('seconds', String(Math.round(p.seconds)));
+    // Documento e vídeo levam o nome (a caixa do WhatsApp mostra e manda com ele).
+    if (p.kind === 'document' || (p.kind === 'video' && path.includes('/inbox/')))
+      q.set('name', p.name.slice(0, 200));
+    const qs = q.size ? `?${q.toString()}` : '';
     xhr.open('POST', `/api/v1${path}${qs}`);
     xhr.withCredentials = true;
-    xhr.setRequestHeader('Content-Type', p.blob.type);
+    xhr.setRequestHeader(
+      'Content-Type',
+      p.kind === 'document' ? DOCUMENT_UPLOAD_TYPE : p.blob.type,
+    );
     xhr.setRequestHeader('X-Comandou-Request', '1');
     xhr.setRequestHeader('Accept', 'application/json');
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
@@ -180,14 +227,48 @@ export function uploadFile(
   });
 }
 
-/** Arquivos colados ou arrastados: só fotos e vídeos. */
-export function mediaFiles(list: FileList | DataTransferItemList | null | undefined): File[] {
+/** Arquivos colados ou arrastados: fotos e vídeos (ou qualquer um, com `any`). */
+export function mediaFiles(
+  list: FileList | DataTransferItemList | null | undefined,
+  any = false,
+): File[] {
   if (!list) return [];
   const out: File[] = [];
   for (const it of Array.from(list as ArrayLike<File | DataTransferItem>)) {
     const f = it instanceof File ? it : it.kind === 'file' ? it.getAsFile() : null;
-    if (f && (f.type.startsWith('image/') || f.type.startsWith('video/') || videoType(f)))
+    if (f && (any || f.type.startsWith('image/') || f.type.startsWith('video/') || videoType(f)))
       out.push(f);
   }
   return out;
+}
+
+/** "1,2 MB", "340 KB". */
+export function fileSize(n: number): string {
+  return n < 1024 * 1024
+    ? `${Math.max(1, Math.round(n / 1024))} KB`
+    : `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+}
+
+/** Tipo do documento para mostrar: "PDF", "Word", "Excel"... pela extensão do nome. */
+export function docLabel(name: string | null | undefined): string {
+  const ext = /\.([a-z0-9]{1,8})$/i.exec(name ?? '')?.[1]?.toLowerCase() ?? '';
+  const by: Record<string, string> = {
+    pdf: 'PDF',
+    doc: 'Word',
+    docx: 'Word',
+    odt: 'Documento',
+    rtf: 'Documento',
+    txt: 'Texto',
+    xls: 'Excel',
+    xlsx: 'Excel',
+    ods: 'Planilha',
+    csv: 'Planilha',
+    ppt: 'PowerPoint',
+    pptx: 'PowerPoint',
+    odp: 'Apresentação',
+    zip: 'ZIP',
+    rar: 'RAR',
+    '7z': '7z',
+  };
+  return by[ext] ?? (ext ? ext.toUpperCase() : 'Arquivo');
 }

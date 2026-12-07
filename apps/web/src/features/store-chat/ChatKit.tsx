@@ -3,6 +3,10 @@ import {
   ArrowDown,
   Camera,
   Copy,
+  Download,
+  FileArchive,
+  FileSpreadsheet,
+  FileText,
   Mic,
   Pencil,
   Trash2,
@@ -48,6 +52,9 @@ import { WaText } from '../chat/wa-text';
 import {
   ChatMessage,
   ChatTicket,
+  docLabel,
+  fileSize,
+  MAX_DOCUMENT_BYTES,
   mediaFiles,
   Prepared,
   prepareFile,
@@ -139,6 +146,16 @@ export function MediaViewer({
       <button type="button" className="scx-viewer__close" aria-label="Fechar" onClick={onClose}>
         <X size={22} />
       </button>
+      <a
+        className="scx-viewer__save"
+        href={item.url}
+        download={item.kind === 'image' ? 'foto' : 'video'}
+        aria-label={item.kind === 'image' ? 'Baixar a foto' : 'Baixar o vídeo'}
+        title="Baixar"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Download size={20} />
+      </a>
       {item.kind === 'image' ? (
         <img src={item.url} alt="" onClick={(e) => e.stopPropagation()} />
       ) : (
@@ -164,11 +181,25 @@ function Media({
   if (m.fileGone && !m.localUrl && m.fileGone !== 'audio')
     return (
       <span className="scx-gone">
-        <ImageOff size={16} /> {m.fileGone === 'video' ? 'Vídeo' : 'Foto'} apagada para liberar
-        espaço
+        <ImageOff size={16} />{' '}
+        {m.fileGone === 'video'
+          ? 'Vídeo apagado'
+          : m.fileGone === 'document'
+            ? 'Arquivo apagado'
+            : 'Foto apagada'}{' '}
+        para liberar espaço
       </span>
     );
   if (!url || !kind) return null;
+  if (kind === 'document')
+    return (
+      <DocCard
+        url={url}
+        name={m.file?.name ?? m.localName ?? 'arquivo'}
+        size={m.file?.size ?? 0}
+        mine={m.sender !== 'customer'}
+      />
+    );
   if (kind === 'audio')
     return (
       <AudioNote
@@ -209,6 +240,52 @@ function Media({
         <Play size={26} fill="currentColor" />
       </button>
     </div>
+  );
+}
+
+/**
+ * Documento na conversa (0.351): ícone pelo tipo, nome, tipo e tamanho. Tocar abre o PDF no
+ * leitor do navegador; os outros baixam com o nome.
+ */
+function DocCard({
+  url,
+  name,
+  size,
+  mine,
+}: {
+  url: string;
+  name: string;
+  size: number;
+  mine: boolean;
+}) {
+  const label = docLabel(name);
+  const Icon =
+    label === 'Excel' || label === 'Planilha'
+      ? FileSpreadsheet
+      : label === 'ZIP' || label === 'RAR' || label === '7z'
+        ? FileArchive
+        : FileText;
+  const pdf = label === 'PDF';
+  return (
+    <a
+      className="scx-doc"
+      data-mine={mine || undefined}
+      href={url}
+      {...(pdf ? { target: '_blank', rel: 'noopener noreferrer' } : { download: name })}
+      title={pdf ? `Abrir ${name}` : `Baixar ${name}`}
+    >
+      <span className="scx-doc__ic" data-kind={label}>
+        <Icon size={22} aria-hidden />
+      </span>
+      <span className="scx-doc__text">
+        <span className="scx-doc__name">{name}</span>
+        <span className="scx-doc__meta">
+          {label}
+          {size ? ` · ${fileSize(size)}` : ''}
+        </span>
+      </span>
+      <Download size={18} className="scx-doc__get" aria-hidden />
+    </a>
   );
 }
 
@@ -558,7 +635,14 @@ function Thread({
               >
                 <div
                   className="scx-bubble"
-                  data-media={visual && !m.body ? 'solo' : visual ? 'caption' : undefined}
+                  data-media={
+                    // Documento sem legenda: a hora vai embaixo do cartão (por cima tampava o baixar).
+                    visual && !m.body && (m.file?.kind ?? m.fileGone) !== 'document'
+                      ? 'solo'
+                      : visual
+                        ? 'caption'
+                        : undefined
+                  }
                   data-audio={(hasMedia && !visual) || undefined}
                   data-focus={focus?.key === key || undefined}
                   {...pressProps(key, m)}
@@ -1052,6 +1136,10 @@ export interface ChatPaneProps extends Omit<ThreadProps, 'onRetry'> {
   allowVideo?: boolean;
   /** Formato da foto reduzida (o WhatsApp abre JPEG em qualquer celular). */
   imageType?: 'image/webp' | 'image/jpeg';
+  /** Qualquer arquivo como documento (caixa do WhatsApp, 0.351). */
+  allowFiles?: boolean;
+  /** Teto do vídeo (WhatsApp da loja: 16 MB). */
+  maxVideoBytes?: number;
   /** Pedido que vai junto da próxima mensagem. */
   orderNumber?: number | null;
   onClearOrder?(): void;
@@ -1097,6 +1185,8 @@ export function ChatPane(props: ChatPaneProps) {
     voice = false,
     allowVideo = true,
     imageType,
+    allowFiles = false,
+    maxVideoBytes,
     orderNumber,
     onClearOrder,
     onOpenOrder,
@@ -1157,6 +1247,7 @@ export function ChatPane(props: ChatPaneProps) {
   const gallery = useRef<HTMLInputElement>(null);
   const photo = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLInputElement>(null);
+  const docs = useRef<HTMLInputElement>(null);
   const lastTyping = useRef(0);
 
   // Texto pronto (ex.: "Sobre o meu pedido") só entra com o campo vazio: nunca apaga o que a
@@ -1207,7 +1298,11 @@ export function ChatPane(props: ChatPaneProps) {
       setPanel(null);
       setPreparing(true);
       try {
-        const prepared = await prepareFile(f, { imageType });
+        const prepared = await prepareFile(f, {
+          imageType,
+          documents: allowFiles,
+          maxVideoBytes,
+        });
         if (prepared.kind === 'video' && !allowVideo) {
           URL.revokeObjectURL(prepared.previewUrl);
           throw new Error('Aqui vai só foto (vídeo não sai pelo WhatsApp da loja)');
@@ -1219,7 +1314,7 @@ export function ChatPane(props: ChatPaneProps) {
         setPreparing(false);
       }
     },
-    [onError, imageType, allowVideo],
+    [onError, imageType, allowVideo, allowFiles, maxVideoBytes],
   );
 
   async function deliver(id: string, inputData: SendInput, prepared?: Prepared) {
@@ -1285,6 +1380,7 @@ export function ChatPane(props: ChatPaneProps) {
         fileGone: prepared ? prepared.kind : null,
         localUrl: prepared?.previewUrl,
         localSeconds: prepared?.seconds,
+        localName: prepared?.kind === 'document' ? prepared.name : undefined,
         orderNumber: inputData.orderNumber ?? null,
         orderId: null,
         ticket: note ? null : ticket,
@@ -1434,7 +1530,7 @@ export function ChatPane(props: ChatPaneProps) {
   }
 
   function onPaste(e: ClipboardEvent) {
-    const files = mediaFiles(e.clipboardData?.items);
+    const files = mediaFiles(e.clipboardData?.items, allowFiles);
     if (files.length) {
       e.preventDefault();
       void pick(files[0]);
@@ -1444,7 +1540,7 @@ export function ChatPane(props: ChatPaneProps) {
     e.preventDefault();
     setDrag(false);
     if (disabled) return;
-    void pick(mediaFiles(e.dataTransfer?.files)[0]);
+    void pick(mediaFiles(e.dataTransfer?.files, allowFiles)[0]);
   }
 
   const shown: ChatMessage[] = [
@@ -1509,12 +1605,23 @@ export function ChatPane(props: ChatPaneProps) {
                   <div className="scx-attach__file">
                     {file.kind === 'image' ? (
                       <img src={file.previewUrl} alt="Prévia" />
+                    ) : file.kind === 'document' ? (
+                      <span className="scx-attach__doc" aria-hidden>
+                        <FileText size={22} />
+                      </span>
                     ) : (
                       <video src={file.previewUrl} muted playsInline preload="metadata" />
                     )}
                     <span>
-                      {file.kind === 'image' ? 'Foto' : 'Vídeo'} ·{' '}
-                      {(file.blob.size / 1024 / 1024).toFixed(1).replace('.', ',')} MB
+                      {file.kind === 'document' ? (
+                        <b className="scx-attach__name">{file.name}</b>
+                      ) : null}
+                      {file.kind === 'image'
+                        ? 'Foto'
+                        : file.kind === 'document'
+                          ? docLabel(file.name)
+                          : 'Vídeo'}{' '}
+                      · {fileSize(file.blob.size)}
                       <small>Escreva uma legenda, se quiser</small>
                     </span>
                     <button type="button" aria-label="Tirar arquivo" onClick={() => setFile(null)}>
@@ -1631,10 +1738,16 @@ export function ChatPane(props: ChatPaneProps) {
                     type="button"
                     className="scx-icon"
                     data-on={panel === 'attach' || undefined}
-                    aria-label={allowVideo ? 'Enviar foto ou vídeo' : 'Enviar foto'}
+                    aria-label={
+                      allowFiles
+                        ? 'Enviar foto, vídeo ou arquivo'
+                        : allowVideo
+                          ? 'Enviar foto ou vídeo'
+                          : 'Enviar foto'
+                    }
                     aria-haspopup="menu"
                     aria-expanded={panel === 'attach'}
-                    title={allowVideo ? 'Foto ou vídeo' : 'Foto'}
+                    title={allowFiles ? 'Anexar' : allowVideo ? 'Foto ou vídeo' : 'Foto'}
                     onClick={() => setPanel((p) => (p === 'attach' ? null : 'attach'))}
                   >
                     <Paperclip size={20} />
@@ -1651,6 +1764,11 @@ export function ChatPane(props: ChatPaneProps) {
                       {allowVideo && (
                         <button type="button" role="menuitem" onClick={() => choose(video)}>
                           <Video size={18} /> Gravar vídeo
+                        </button>
+                      )}
+                      {allowFiles && (
+                        <button type="button" role="menuitem" onClick={() => choose(docs)}>
+                          <FileText size={18} /> Documento ou arquivo
                         </button>
                       )}
                       {(quick.length > 0 || onEditQuickReplies) && (
@@ -1764,6 +1882,20 @@ export function ChatPane(props: ChatPaneProps) {
               onChange={(e) => {
                 void pick(e.target.files?.[0]);
                 e.target.value = '';
+              }}
+            />
+            <input
+              ref={docs}
+              type="file"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f && f.size > MAX_DOCUMENT_BYTES) {
+                  onError?.(`Arquivo de ${fileSize(f.size)}: o máximo é 16 MB.`);
+                  return;
+                }
+                void pick(f);
               }}
             />
             <input

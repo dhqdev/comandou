@@ -35,16 +35,17 @@ export const InboundBody = z.object({
   fromMe: z.boolean().optional(),
   /** Reação (kind 'reaction'): id da mensagem que recebeu o emoji; `text` vazio = tirou. */
   reactTo: z.string().min(1).max(128).optional(),
-  /** Áudio, foto ou figurinha (até 8 MB, em base64). */
+  /** Áudio, foto, figurinha, vídeo ou documento (até 16 MB, em base64; 0.351). */
   media: z
     .object({
-      mimetype: z.string().regex(/^(audio|image)\/[a-z0-9.+-]{1,40}$/),
+      mimetype: z.string().regex(/^[a-z]+\/[a-z0-9.+-]{1,100}$/),
       data: z
         .string()
-        .max(Math.ceil((8 * 1024 * 1024 * 4) / 3) + 4)
+        .max(Math.ceil((16 * 1024 * 1024 * 4) / 3) + 4)
         .regex(/^[A-Za-z0-9+/]*={0,2}$/),
       seconds: z.number().int().min(0).max(3600).optional(),
       ptt: z.boolean().optional(),
+      fileName: z.string().max(255).optional(),
     })
     .optional(),
 });

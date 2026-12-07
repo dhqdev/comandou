@@ -29,8 +29,8 @@ export interface WhatsAppInbound {
   timestamp: Date;
   /** Mandada pelo celular da própria loja (não pelo cliente): só a caixa de conversas grava. */
   fromMe?: boolean;
-  /** Áudio, foto ou figurinha que veio junto (base64). */
-  media?: { mimetype: string; data: string; seconds?: number; ptt?: boolean };
+  /** Áudio, foto, figurinha, vídeo ou documento que veio junto (base64; nome no documento). */
+  media?: { mimetype: string; data: string; seconds?: number; ptt?: boolean; fileName?: string };
   /** Reação (kind 'reaction'): id da mensagem que recebeu o emoji (`text`; vazio = tirou). */
   reactTo?: string;
 }

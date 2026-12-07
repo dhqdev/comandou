@@ -23,6 +23,7 @@ import {
   mergeMessages,
   type QuickReply,
 } from '../../features/store-chat/ChatKit';
+import type { ChatFileKind } from '../../features/store-chat/chat-media';
 import { SlideTabs } from '../../features/ui/SlideTabs';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
@@ -70,7 +71,7 @@ interface InboxChat {
   hasAvatar?: boolean | null;
   avatarAt?: string | null;
 }
-interface InboxMessage {
+export interface InboxMessage {
   id: string;
   direction: 'in' | 'out';
   author: Author;
@@ -80,7 +81,13 @@ interface InboxMessage {
   error: string | null;
   createdAt: string;
   staffName: string | null;
-  media: { url: string; mime: string; seconds: number | null } | null;
+  media: {
+    url: string;
+    mime: string;
+    seconds: number | null;
+    name?: string | null;
+    bytes?: number;
+  } | null;
   transcript?: string | null;
   /** Reações do WhatsApp: a do cliente e a da loja (pelo celular). */
   reactions?: { customer?: string; store?: string } | null;
@@ -127,13 +134,26 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 /** Mensagem da API no formato do kit de conversa (balões, cores e rótulos). */
+/** Como mostrar o arquivo da mensagem: foto, vídeo e áudio tocam; o resto é documento (0.351). */
+export function mediaKind(mime: string, name?: string | null): ChatFileKind {
+  if (mime.startsWith('audio/')) return 'audio';
+  if (mime.startsWith('video/')) return 'video';
+  if (/^image\/(jpeg|png|webp|gif)$/.test(mime) && !name) return 'image';
+  return 'document';
+}
+
 export function toChat(m: InboxMessage, agentName: string | null): ChatMessage {
   const media = m.media;
   const label = KIND_LABEL[m.kind];
   // Sem o arquivo (vídeo, documento, foto que não baixou, cartão do cardápio da IA): o tipo
-  // aparece escrito, com a legenda embaixo.
+  // aparece escrito, com a legenda embaixo. Documento sem legenda chega com o nome do arquivo no texto (a IA e a lista leem): no cartão
+  // o nome já aparece, então não repete embaixo.
   const body =
-    !media && m.kind !== 'text' && label ? `${label}${m.body ? `\n${m.body}` : ''}` : m.body;
+    !media && m.kind !== 'text' && label
+      ? `${label}${m.body ? `\n${m.body}` : ''}`
+      : media?.name && m.body?.trim() === media.name
+        ? ''
+        : m.body;
   const ai = agentName?.trim() || 'Assistente';
   return {
     id: m.id,
@@ -152,12 +172,14 @@ export function toChat(m: InboxMessage, agentName: string | null): ChatMessage {
     file: media
       ? {
           id: m.id,
-          kind: media.mime.startsWith('audio/') ? 'audio' : 'image',
+          kind: mediaKind(media.mime, media.name),
           url: media.url,
           width: null,
           height: null,
-          size: 0,
+          size: media.bytes ?? 0,
           seconds: media.seconds,
+          name: media.name ?? null,
+          mime: media.mime,
         }
       : null,
     fileGone: null,
@@ -492,7 +514,9 @@ function Conversation({
         autoFocus
         voice
         whatsappFormat
-        allowVideo={false}
+        allowVideo
+        allowFiles
+        maxVideoBytes={16 * 1024 * 1024}
         imageType="image/jpeg"
         quickReplies={quick}
         onEditQuickReplies={onEditQuick}

@@ -199,6 +199,27 @@ menu** (`ai_agent_settings.menu_mode`, padrão ligado; migração 0132).
 - **Sem rolagem de fora**: a aba Conversas usa o mesmo encaixe do PDV
   (`.cm-frame__content:has(> .wa-shell[data-tab='conversas'])`); o E2E confere que o painel não rola.
 
+### Vídeo e qualquer documento na caixa de conversas (0.351)
+
+- **Chegando:** o gateway baixa também `videoMessage` e `documentMessage` (até 16 MB; acima de 4 MB
+  o download espera até 60 s) e manda o `fileName` junto (`inbound.ts`, `mediaOf`). A API classifica
+  pelo conteúdo em `classifyInboxFile` (`messaging/wa-inbox-rules.ts`): MP4/MOV com assinatura
+  `ftyp` vira vídeo (marca `M4A` vira áudio), imagem pelo `sniff`, o resto é documento (`%PDF-` vira
+  PDF; os outros pelo tipo da extensão em `DOC_MIME`, senão `application/octet-stream`). Arquivo
+  que não bate com o tipo da mensagem (vídeo falso) não é guardado. Nome limpo por `safeFileName`,
+  gravado em `wa_media.file_name` (migração 0159, que também libera `video/`, `application/` e
+  `text/` no `wa_media`).
+- **Saindo:** `POST /messaging/inbox/uploads` aceita vídeo (`video/mp4`, `quicktime`, `webm`) e
+  qualquer documento com o tipo `application/vnd.comandou.file` (`INBOX_FILE_TYPE`, só aceito nesse
+  caminho; em qualquer outro dá 415) e `?name=`. A API manda ao gateway `kind: 'video'` (o gateway
+  confere a assinatura `ftyp`) ou `kind: 'document'` com `mimetype` e `fileName` conferidos.
+- **Na tela** (`ChatPane` com `allowFiles`, `maxVideoBytes`): menu do clipe com "Documento ou
+  arquivo", cartão `DocCard` (ícone pelo tipo, nome, "Excel · 18 KB"; PDF abre em aba nova, o resto
+  baixa com o nome), visualizador de foto e vídeo com o botão de baixar. Rota do arquivo: foto,
+  áudio e vídeo `inline`; documento `attachment` (PDF `inline` com o nome), nunca HTML ou SVG na
+  página. Documento sem legenda chega com o nome no texto (a IA e a lista leem), e a conversa não
+  repete o nome embaixo do cartão.
+
 ### Reações, onda do áudio, ficha do cliente e microfone (0.305)
 
 - **Reações**: o gateway repassa `reactionMessage` como `kind: 'reaction'` com o id da mensagem em

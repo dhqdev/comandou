@@ -367,6 +367,120 @@ describe('caixa de conversas do WhatsApp', () => {
       .expect(422);
   });
 
+  it('vídeo e qualquer documento: chegam com o arquivo e a equipe manda (0.351)', async () => {
+    const MP4 = Buffer.concat([
+      Buffer.from([0, 0, 0, 24]),
+      Buffer.from('ftypisom'),
+      Buffer.alloc(40, 2),
+    ]);
+    const DOCX = Buffer.concat([Buffer.from('PK\x03\x04'), Buffer.alloc(40, 3)]);
+    await inbound(
+      msg('VD1', {
+        kind: 'video',
+        text: 'o lanche',
+        media: { mimetype: 'video/mp4', data: MP4.toString('base64') },
+      }),
+    ).expect(202);
+    await inbound(
+      msg('DC1', {
+        kind: 'document',
+        text: 'Pedido da festa.xlsx',
+        media: {
+          mimetype: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          data: DOCX.toString('base64'),
+          fileName: 'Pedido da festa.xlsx',
+        },
+      }),
+    ).expect(202);
+    // "Vídeo" que não é vídeo não vira arquivo.
+    await inbound(
+      msg('VD2', {
+        kind: 'video',
+        text: '',
+        media: { mimetype: 'video/mp4', data: Buffer.from('<html>').toString('base64') },
+      }),
+    ).expect(202);
+    await app.get(WhatsAppInboundService).idle();
+    const ms = await messagesOf(chatId);
+    const vd = ms.find((m) => m.body === 'o lanche')!;
+    expect(vd).toMatchObject({ kind: 'video', media: { mime: 'video/mp4', bytes: MP4.length } });
+    const dc = ms.find((m) => m.body === 'Pedido da festa.xlsx')!;
+    expect(dc).toMatchObject({
+      kind: 'document',
+      media: {
+        mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        name: 'Pedido da festa.xlsx',
+      },
+    });
+    expect(ms.filter((m) => m.kind === 'video' && !m.media)).toHaveLength(1);
+    // O vídeo toca (inline, por pedaço); o documento sempre baixa com o nome.
+    const v = await get('adminA', vd.media!.url.replace('/api/v1', ''))
+      .set('Range', 'bytes=0-7')
+      .buffer(true)
+      .expect(206);
+    expect(v.headers['content-type']).toBe('video/mp4');
+    expect(v.headers['content-disposition']).toBe('inline');
+    const d = await get('adminA', dc.media!.url.replace('/api/v1', '')).buffer(true).expect(200);
+    expect(d.headers['content-disposition']).toMatch(
+      /^attachment; filename="Pedido da festa.xlsx"/,
+    );
+    expect(d.headers['x-content-type-options']).toBe('nosniff');
+
+    // A equipe manda um documento qualquer (Word) e um vídeo (o gateway falso numera pela lista,
+    // então ela não é zerada aqui: o id repetido seria a mesma mensagem).
+    const up = (
+      await http
+        .post(`/api/v1/messaging/inbox/uploads?name=${encodeURIComponent('Cardápio.docx')}`)
+        .set('Host', HOST_A)
+        .set('Cookie', cookies.adminA)
+        .set(CSRF)
+        .set('Content-Type', 'application/vnd.comandou.file')
+        .send(DOCX)
+        .expect(201)
+    ).body as { id: string; kind: string };
+    expect(up.kind).toBe('document');
+    const sentDoc = (
+      await post('adminA', `/messaging/inbox/chats/${chatId}/messages`, {
+        mediaId: up.id,
+        text: 'segue',
+      }).expect(201)
+    ).body as Msg;
+    expect(sentDoc).toMatchObject({ kind: 'document', media: { name: 'Cardápio.docx' } });
+    expect(gw.at(-1)).toMatchObject({
+      action: 'media',
+      body: {
+        kind: 'document',
+        fileName: 'Cardápio.docx',
+        mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        caption: 'segue',
+      },
+    });
+    const upV = (
+      await http
+        .post('/api/v1/messaging/inbox/uploads?name=lanche.mp4')
+        .set('Host', HOST_A)
+        .set('Cookie', cookies.adminA)
+        .set(CSRF)
+        .set('Content-Type', 'video/mp4')
+        .send(MP4)
+        .expect(201)
+    ).body as { id: string; kind: string };
+    expect(upV.kind).toBe('video');
+    await post('adminA', `/messaging/inbox/chats/${chatId}/messages`, { mediaId: upV.id }).expect(
+      201,
+    );
+    expect(gw.at(-1)).toMatchObject({ action: 'media', body: { kind: 'video' } });
+    // O tipo próprio de documento só vale nessa rota.
+    await http
+      .post('/api/v1/store/chat/files')
+      .set('Host', HOST_A)
+      .set('Cookie', cookies.adminA)
+      .set(CSRF)
+      .set('Content-Type', 'application/vnd.comandou.file')
+      .send(DOCX)
+      .expect(415);
+  });
+
   it('a IA e os avisos automáticos aparecem na conversa com o autor certo', async () => {
     await app.get(WaInboxService).recordOut(fx.tenantA, {
       to: LID,
