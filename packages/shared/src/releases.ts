@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.348.2',
+    date: '2026-12-07',
+    title: 'Frase do topo do site maior e mais forte',
+    summary:
+      'A frase do topo do site ficou grande, escura e firme: as letras sobem uma a uma, "minutos." aparece na cor da marca com um traço à mão por baixo e um pontinho "ao vivo" pulsa depois de "no ar".',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Site: "Seu restaurante no ar em minutos." bem maior, em duas linhas e em cor escura, no lugar da cor andando, que ficava apagada.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Site: as letras sobem uma a uma ao abrir, um traço se desenha embaixo de "minutos." e um pontinho laranja pulsa depois de "no ar". Com "reduzir movimento", a frase já aparece pronta.',
+      },
+    ],
+  },
+  {
     version: '0.348.1',
     date: '2026-12-07',
     title: 'Frase do topo do site mais suave',

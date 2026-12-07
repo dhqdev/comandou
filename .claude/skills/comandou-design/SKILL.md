@@ -451,10 +451,7 @@ exceções, só no site:
   Descrever. Continuam fora: faíscas no clique, botão que segue o mouse, holofote no cartão
   inteiro, borda com luz (a única exceção é a barra de criar do topo, 0.285.2), frase que acende
   palavra por palavra e faixa que passa sozinha.
-- **Efeitos da 0.348** (pedido do dono, React Bits, cada um num lugar só): **frase do topo com a cor andando letra por letra** (0.348.1: o GradientText com brilho da 0.348.0
-  ficou feio e saiu; `TintLetters` de `fx.tsx`, cada letra numa cor só passando devagar entre
-  `--cm-brand-700`, `-500` e `-800`, 9 s para cada lado, atraso pela posição; sem degradê, sem
-  brilho, nada de laranja claro nem preto; é a **única frase do site com cor andando**), **JellyRadio** nos botões do menu de cima (`JellyRadio.tsx`, sem a biblioteca
+- **Efeitos da 0.348** (pedido do dono, React Bits, cada um num lugar só): **frase do topo grande e firme** (0.348.2, pedido do dono: "maior… muito apagado… criativo e minimalista"; o GradientText com brilho da 0.348.0 e a cor andando da 0.348.1 saíram: `HeroTitle` de `fx.tsx`, em duas linhas, `clamp(2.6rem, 10.5vw, 6.5rem)`, peso 700, `--cm-gray-900`; cada letra sobe de dentro de uma máscara (`st-ht-rise`, só transform, uma vez), "minutos." na cor da marca com um traço à mão que se desenha embaixo (`pathLength={1}` + `stroke-dashoffset`; **nunca** junte com `vector-effect: non-scaling-stroke`, o traço para no meio) e um pontinho "ao vivo" depois de "no ar" com o anel que cresce e some por `border-color`; texto para o leitor de tela em `.cm-sr-only`, o desenho `aria-hidden`; com "reduzir movimento", tudo parado já no fim), **JellyRadio** nos botões do menu de cima (`JellyRadio.tsx`, sem a biblioteca
   `motion`: molas próprias com a mesma conta, só transform; Início, O sistema, Preço e Perguntas;
   o escolhido acompanha a seção na tela e fica parado enquanto a rolagem do toque passa pelas
   outras) e **PixelCard** no cartão do preço (`PixelCard.tsx`, pixels laranja num canvas, `fade`

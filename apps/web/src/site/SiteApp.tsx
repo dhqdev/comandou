@@ -43,7 +43,7 @@ import { contactHref, includedList, type PublicPlan } from '../pages/pricing/pri
 import { landingModules, modulesOffOf, type PlanModule } from '@comandou/shared';
 import { Builder } from './Builder';
 import { PrivacyPage } from './PrivacyPage';
-import { goTo, RollIn, SiteLink, TintLetters, useSitePath } from './fx';
+import { goTo, HeroTitle, RollIn, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
 import { scrollToSection, useReadingBar, useScrollProgress, useSmoothScroll } from './motion';
 import JellyRadio from './JellyRadio';
@@ -778,11 +778,11 @@ function Landing() {
       </header>
 
       <main id="topo">
-        {/* Topo (0.348, pedido do dono): só a frase de efeito, com a cor andando devagar letra
-            por letra (0.348.1), e a barra de criar logo embaixo. */}
+        {/* Topo (0.348, pedido do dono): só a frase de efeito (HeroTitle, 0.348.2: grande, letras
+            que sobem, "minutos." com o traço e o ponto ao vivo) e a barra de criar embaixo. */}
         <section className="st-hero">
-          <h1 className="st-h1">
-            <TintLetters text="Seu restaurante no ar em minutos." />
+          <h1 className="st-h1 st-h1--hero">
+            <HeroTitle />
           </h1>
           <Builder config={config} />
         </section>

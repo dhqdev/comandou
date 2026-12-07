@@ -134,32 +134,54 @@ export function SiteLink({
 }
 
 /**
- * Frase do topo com a cor andando letra por letra (0.348.1, pedido do dono: "vá mudando um pouco a
- * cor em cada letra de uma maneira suave e lenta, nada muito agressivo"; trocou o degradê com
- * brilho da 0.348.0). Cada letra é de uma cor só e passa devagar entre dois tons da marca, com um
- * atraso pela posição: uma onda calma que atravessa a frase. Só `color`, sem brilho nem degradê.
- * O texto de verdade fica no `cm-sr-only`; as palavras não quebram no meio. Com "reduzir
- * movimento", fica parada.
+ * Frase do topo (0.348.2, pedido do dono: "maior, com um efeito diferente, criativo e
+ * minimalista"; trocou a cor andando da 0.348.1, que ficou apagada). Grande e escura; ao abrir, as
+ * letras sobem uma a uma de dentro da linha (cada palavra recorta as suas), "minutos." fica na cor
+ * da marca com um traço que se desenha embaixo, e um ponto "ao vivo" pulsa depois de "no ar".
+ * Só transform e o traço do SVG; o ponto pulsa com transform e cor da borda. O texto de verdade
+ * fica no `cm-sr-only`; com "reduzir movimento", tudo já aparece no lugar.
  */
-export function TintLetters({ text, className = '' }: { text: string; className?: string }) {
+const HERO_LINES: { w: string; mark?: boolean; live?: boolean }[][] = [
+  [{ w: 'Seu' }, { w: 'restaurante' }],
+  [{ w: 'no' }, { w: 'ar', live: true }, { w: 'em' }, { w: 'minutos.', mark: true }],
+];
+
+export function HeroTitle() {
   let n = 0;
   return (
-    <span className={`st-tint ${className}`.trim()}>
-      <span className="cm-sr-only">{text}</span>
-      <span className="st-tint__vis" aria-hidden>
-        {text.split(' ').map((word, w) => (
-          <Fragment key={w}>
-            {w > 0 && ' '}
-            <span className="st-tint__word">
-              {[...word].map((ch, i) => (
-                <span key={i} className="st-tint__ch" style={{ '--i': n++ } as CSSProperties}>
-                  {ch}
+    <>
+      <span className="cm-sr-only">Seu restaurante no ar em minutos.</span>
+      <span className="st-ht" aria-hidden>
+        {HERO_LINES.map((line, l) => (
+          <span key={l} className="st-ht__line">
+            {line.map((word, w) => (
+              <Fragment key={w}>
+                {w > 0 && ' '}
+                <span className={`st-ht__word${word.mark ? ' st-ht__mark' : ''}`}>
+                  <span className="st-ht__clip">
+                    {[...word.w].map((ch, i) => (
+                      <span key={i} className="st-ht__ch" style={{ '--i': n++ } as CSSProperties}>
+                        {ch}
+                      </span>
+                    ))}
+                  </span>
+                  {word.live && <i className="st-ht__live" />}
+                  {word.mark && (
+                    <svg
+                      className="st-ht__swash"
+                      viewBox="0 0 200 14"
+                      preserveAspectRatio="none"
+                      focusable="false"
+                    >
+                      <path d="M3 10 C 52 3, 120 2, 197 7" pathLength={1} />
+                    </svg>
+                  )}
                 </span>
-              ))}
-            </span>
-          </Fragment>
+              </Fragment>
+            ))}
+          </span>
         ))}
       </span>
-    </span>
+    </>
   );
 }

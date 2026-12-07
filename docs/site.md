@@ -25,9 +25,10 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
 - **Topo** (no meio desde a 0.285.2, pedido do dono: "tirar completamente o celular... deixar no
   centro a barra de envio... efeitos bem bonitos"): título, frase e a **barra de criar**
   centralizados, sem o celular ao lado. Desde a 0.348 (pedido do dono) o topo é **só a frase de
-  efeito e a barra**: "Seu restaurante no ar em minutos." com a cor andando devagar letra por
-  letra entre tons da marca (`TintLetters` de `fx.tsx`, 0.348.1, sem degradê nem brilho; o e2e lê
-  o `h1`). A
+  efeito e a barra**: "Seu restaurante no ar em minutos." grande, em duas linhas e escuro
+  (`HeroTitle` de `fx.tsx`, 0.348.2): as letras sobem uma a uma, "minutos." fica na cor da marca
+  com um traço à mão que se desenha embaixo e um pontinho "ao vivo" pulsa depois de "no ar"; o e2e
+  lê o `h1`). A
   barra (`Builder.tsx`, estilos no topo de `landing.css`) é a peça central e a única do site com
   luz no contorno e halo: uma luz laranja dá a volta no contorno (ângulo `--st-beam` registrado com `@property`,
   numa camada só dela), um halo laranja respira embaixo, o panda (`LivePanda`) espia por trás da

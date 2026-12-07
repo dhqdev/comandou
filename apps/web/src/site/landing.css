@@ -130,27 +130,117 @@ html.lenis {
   animation: st-rise 0.6s var(--cm-spring) 0.1s both;
 }
 /*
- * A frase do topo (0.348.1, pedido do dono): cada letra de uma cor só, passando devagar entre dois
- * tons da marca (700 → 500 → 800, nunca preto nem o laranja claro) com um atraso pela posição
- * (onda calma, 9 s para cada lado). Sem degradê nem brilho
- * (a 0.348.0 tinha e ficou feio). Única frase do site com cor andando; não leve para outros títulos.
+ * A frase do topo (0.348.2, pedido do dono: "maior... muito apagado... criativo e minimalista"):
+ * grande e escura, as letras sobem uma a uma de dentro da palavra ao abrir, "minutos." na cor da
+ * marca com um traço à mão que se desenha embaixo e um ponto "ao vivo" depois de "no ar". Tudo
+ * acontece uma vez, no começo; depois só o ponto pulsa (transform e cor da borda).
  */
-.st-tint__word {
+.st-h1.st-h1--hero {
+  max-width: none;
+  font-size: clamp(2.6rem, 10.5vw, 6.5rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+  color: var(--cm-gray-900);
+  animation: none;
+}
+.st-ht__line {
+  display: block;
   white-space: nowrap;
 }
-.st-tint__ch {
-  color: var(--cm-brand-700);
-  animation: st-tint 9s ease-in-out calc(var(--i, 0) * -0.28s) infinite alternate;
+.st-ht__word {
+  position: relative;
+  display: inline-block;
 }
-@keyframes st-tint {
+/* A janela de cada palavra: a letra nasce embaixo dela e sobe. Folga para a perna das letras. */
+.st-ht__clip {
+  display: inline-block;
+  overflow: hidden;
+  padding: 0 0.03em 0.14em;
+  margin: 0 -0.03em -0.14em;
+  vertical-align: bottom;
+}
+.st-ht__ch {
+  display: inline-block;
+  animation: st-ht-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 32ms + 120ms) both;
+}
+@keyframes st-ht-rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+.st-ht__mark {
+  color: var(--cm-brand-600);
+}
+.st-ht__swash {
+  position: absolute;
+  left: 0.02em;
+  bottom: -0.1em;
+  width: calc(100% - 0.3em);
+  height: 0.16em;
+  overflow: visible;
+}
+.st-ht__swash path {
+  fill: none;
+  stroke: var(--cm-brand-500);
+  stroke-linecap: round;
+  /* Em unidades do desenho (sem non-scaling-stroke: com ele o tracejado de pathLength=1 parava
+     no meio da palavra). */
+  stroke-width: 4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: st-ht-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 1.15s forwards;
+}
+@keyframes st-ht-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* "no ar" como no rádio: o ponto vermelho do ao vivo, com um anel que cresce e some na borda. */
+.st-ht__live {
+  position: relative;
+  display: inline-block;
+  width: 0.13em;
+  height: 0.13em;
+  margin: 0 0 0.62em 0.06em;
+  border-radius: 50%;
+  background: var(--cm-brand-500);
+  vertical-align: bottom;
+  transform: scale(0);
+  animation: st-ht-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.9s forwards;
+}
+.st-ht__live::after {
+  content: '';
+  position: absolute;
+  inset: -0.07em;
+  border: 2px solid var(--cm-brand-500);
+  border-radius: 50%;
+  animation: st-ht-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1.4s infinite;
+  transform: scale(0.6);
+  border-color: transparent;
+}
+@keyframes st-ht-pop {
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes st-ht-ring {
   0% {
-    color: var(--cm-brand-700);
+    transform: scale(0.6);
+    border-color: var(--cm-brand-500);
   }
-  50% {
-    color: var(--cm-brand-500);
-  }
+  70%,
   100% {
-    color: var(--cm-brand-800);
+    transform: scale(2.2);
+    border-color: transparent;
+  }
+}
+@media (max-width: 620px) {
+  .st-h1.st-h1--hero {
+    font-size: clamp(2.4rem, 11.5vw, 3.4rem);
   }
 }
 /*
@@ -1349,7 +1439,10 @@ html.lenis {
 /* ---------------------------------------------------------------- reduzir movimento */
 @media (prefers-reduced-motion: reduce) {
   .st-h1,
-  .st-tint__ch,
+  .st-ht__ch,
+  .st-ht__swash path,
+  .st-ht__live,
+  .st-ht__live::after,
   .st-hero .st-build,
   .st-build__beam,
   .st-build__halo::before,
@@ -1359,6 +1452,12 @@ html.lenis {
   .st-live-dot i,
   .st-tour__view img {
     animation: none;
+  }
+  .st-ht__swash path {
+    stroke-dashoffset: 0;
+  }
+  .st-ht__live {
+    transform: none;
   }
   .st-hero .st-build,
   .st-build__halo,
