@@ -216,7 +216,7 @@ O **desenho** de todo e-mail sai de `apps/api/src/mail/templates/`: `shell(...)`
 em `samples.ts` (vira prévia na aba Super Admin › E-mail › Modelos). Nunca monte HTML de e-mail
 solto no módulo. Desde a 0.267 o e-mail é minimalista, sem capa nem panda (só o ícone de 24 px
 `icons/icon-192.png`, embutido no envio por `mail/inline-images.ts`; as capas antigas de
-`node tools/email-pandas/render.mjs` seguem no site para e-mails já entregues); endereços com `siteUrlOf`/`tenantUrlOf` (`templates/urls.ts`).
+`node tools/email-pandas/render.mjs` seguem no site para e-mails já entregues). E-mail em nome do restaurante (`brand` com `logo`): a logo dele grande e centralizada, 80 px, com o nome embaixo (0.350.1; PNG de até 192 px por `logoAttachment`, embutido como `cid:logo@restaurante`); nunca volte para o ícone pequeno ao lado do nome. Endereços com `siteUrlOf`/`tenantUrlOf` (`templates/urls.ts`).
 Código de verificação: no começo do assunto e no preheader (copiável da notificação).
 Avisos de teste grátis e cobrança: `billing/lifecycle-mail.service.ts` (uma vez só por
 `platform_lifecycle_mails`). Esqueci minha senha: `auth/password-reset.service.ts` (equipe), `CustomersService.requestReset` (cliente do cardápio: código só no e-mail da conta, nunca pelo WhatsApp, 0.346.1) e

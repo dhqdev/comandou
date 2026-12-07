@@ -49,6 +49,9 @@ describe('e-mails do Comandou', () => {
       assets: ASSETS,
     });
     expect(com.html).toContain('src="cid:logo@restaurante"');
+    // Logo grande e centralizada em cima do nome (0.350.1), não o ícone de 32 px ao lado.
+    expect(com.html).toMatch(/src="cid:logo@restaurante" width="80" height="80"/);
+    expect(com.html).not.toMatch(/cid:logo@restaurante" width="32"/);
     // Sem logo, só o nome (nunca o ícone do Comandou no lugar da marca do restaurante).
     const sem = customerResetEmail({
       restaurant: 'Fumaça',

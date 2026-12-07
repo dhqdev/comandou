@@ -12,8 +12,8 @@ describe('logo do restaurante no e-mail', () => {
     expect(a?.contentType).toBe('image/png');
     expect(a?.contentId).toBe(STORE_LOGO_CID);
     expect(a!.data.subarray(0, 4).equals(PNG)).toBe(true);
-    // Lado maior até 96 px (largura e altura no cabeçalho IHDR).
-    expect(Math.max(a!.data.readUInt32BE(16), a!.data.readUInt32BE(20))).toBeLessThanOrEqual(96);
+    // Lado maior até 192 px (largura e altura no cabeçalho IHDR): aparece com 80 px, nítido.
+    expect(Math.max(a!.data.readUInt32BE(16), a!.data.readUInt32BE(20))).toBeLessThanOrEqual(192);
   });
 
   it('sem logo ou com arquivo quebrado, o e-mail sai só com o nome', async () => {

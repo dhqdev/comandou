@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.350.1',
+    date: '2026-12-07',
+    title: 'Logo do restaurante em destaque no e-mail',
+    summary:
+      'Nos e-mails que saem em nome do restaurante (como o código de nova senha do cardápio), a logo da loja aparece grande e centralizada no topo, com o nome embaixo.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'E-mail do cliente: a logo do restaurante saiu do ícone pequeno ao lado do nome e virou o destaque do topo (80 px, centralizada), em qualidade boa para tela de celular. Sem logo, o e-mail continua só com o nome.',
+      },
+      {
+        tag: 'correção',
+        text: 'Teste do Super Admin no navegador: a aba do restaurante agora se chama Servidor e backups.',
+      },
+    ],
+  },
+  {
     version: '0.350.0',
     date: '2026-12-07',
     title: 'Restaurantes do Super Admin com servidor, site e backups',

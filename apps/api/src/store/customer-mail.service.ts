@@ -23,13 +23,13 @@ export interface CustomerEmail {
 
 /**
  * A logo da loja (Loja online › Aparência; sem logo, o ícone da aba) como anexo embutido do
- * e-mail: PNG de até 96 px, que todo leitor de e-mail abre (o WebP do sistema não abre no
+ * e-mail: PNG de até 192 px (aparece com 80 px no topo, nítido em tela de celular), que todo leitor de e-mail abre (o WebP do sistema não abre no
  * Outlook). Embutida, aparece sem o cliente liberar imagens de fora.
  */
 export async function logoAttachment(
   m: { type: string; bytes: Buffer } | null | undefined,
 ): Promise<OutgoingAttachment | null> {
-  const png = await logoPng(m, 96);
+  const png = await logoPng(m, 192);
   if (!png) return null;
   return {
     filename: png.type === 'image/png' ? 'logo.png' : 'logo.jpg',

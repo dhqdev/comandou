@@ -131,17 +131,25 @@ ${DARK_RULES('[data-ogsc] ')}
 export function shell(s: Shell): string {
   const assets = s.assets.replace(/\/+$/, '');
   const site = assets.replace(/^https?:\/\//, '');
-  // Marca em cima do cartão, pequena: o ícone e o nome do Comandou, ou só o nome do restaurante
-  // no e-mail que sai com o nome dele. Sem capa nem panda (0.267.0).
-  const top = s.brand
-    ? `${
-        s.brand.logo
-          ? `<td style="padding-right:10px;" valign="middle"><img src="${esc(s.brand.logo)}" width="32" height="32" alt="" style="display:block;border:0;border-radius:8px;width:32px;height:32px;object-fit:cover;"></td>
-        `
-          : ''
-      }<td class="em-ink" valign="middle" style="${f(700, 16, 22)}color:${C.ink};letter-spacing:-0.2px;">${esc(s.brand.name)}</td>`
-    : `<td style="padding-right:9px;" valign="middle"><img src="${esc(assets)}/icons/icon-192.png" width="24" height="24" alt="" style="display:block;border:0;border-radius:6px;width:24px;height:24px;"></td>
-        <td class="em-ink" valign="middle" style="${f(700, 16, 22)}color:${C.ink};letter-spacing:-0.3px;">comandou</td>`;
+  // Marca em cima do cartão. Comandou: o ícone pequeno e o nome. Restaurante com logo (0.350.1,
+  // pedido do David: "o e-mail ainda está chegando sem a foto"): a logo grande e centralizada,
+  // 80 px (o PNG embutido tem até 192 px, nítido no celular), com o nome embaixo. Restaurante sem
+  // logo: só o nome. Sem capa nem panda (0.267.0).
+  const header = s.brand?.logo
+    ? `<tr><td class="em-out" align="center" style="padding:0 6px 22px;text-align:center;">
+  <img src="${esc(s.brand.logo)}" width="80" height="80" alt="${esc(s.brand.name)}" style="display:block;margin:0 auto;border:0;border-radius:18px;width:80px;height:80px;object-fit:cover;">
+  <div class="em-ink" style="margin:12px 0 0;${f(700, 17, 23)}color:${C.ink};letter-spacing:-0.2px;">${esc(s.brand.name)}</div>
+</td></tr>`
+    : `<tr><td class="em-out" style="padding:0 6px 20px;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+    ${
+      s.brand
+        ? `<td class="em-ink" valign="middle" style="${f(700, 16, 22)}color:${C.ink};letter-spacing:-0.2px;">${esc(s.brand.name)}</td>`
+        : `<td style="padding-right:9px;" valign="middle"><img src="${esc(assets)}/icons/icon-192.png" width="24" height="24" alt="" style="display:block;border:0;border-radius:6px;width:24px;height:24px;"></td>
+        <td class="em-ink" valign="middle" style="${f(700, 16, 22)}color:${C.ink};letter-spacing:-0.3px;">comandou</td>`
+    }
+  </tr></table>
+</td></tr>`;
 
   // Assinatura: uma linha, sem caixa nem ícone (a marca já está em cima).
   const signoff = `<div class="em-faint" style="margin:30px 0 0;${f(400, 14, 21)}color:${C.faint};">${
@@ -172,11 +180,7 @@ export function shell(s: Shell): string {
 <!--[if mso]><table role="presentation" width="540" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px;">
 
-<tr><td class="em-out" style="padding:0 6px 20px;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-    ${top}
-  </tr></table>
-</td></tr>
+${header}
 
 <tr><td>
 <table role="presentation" class="em-card" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.card}" style="background:${C.card};border:1px solid ${C.line};border-radius:16px;">
