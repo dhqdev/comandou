@@ -138,9 +138,13 @@ export class PlatformDatabasesService {
   async create(
     b: NewTenantInput,
     a: Actor,
-    /** Cadastro pelo site: link de uso único que abre o restaurante novo já logado. */
-    extra: { entryTokenHash?: string } = {},
+    /**
+     * Cadastro pelo site: link de uso único que abre o restaurante novo já logado e o id já
+     * reservado na conversa (o WhatsApp conectou nele antes de o restaurante existir, 0.349).
+     */
+    extra: { entryTokenHash?: string; id?: string } = {},
   ): Promise<string> {
+    const { id: reservedId, ...payloadExtra } = extra;
     // Endereço antigo de outro restaurante também conta (ele ainda leva para lá).
     const exists = await this.db.query(
       `SELECT 1 FROM tenants WHERE slug = $1 UNION ALL SELECT 1 FROM tenant_slug_aliases WHERE slug = $1`,
@@ -161,9 +165,10 @@ export class PlatformDatabasesService {
     const serverId = await this.defaultServer();
     return this.db.tx(async (c) => {
       const { rows } = await c.query<{ id: string }>(
-        `INSERT INTO tenants (slug, name, status, timezone) VALUES ($1, $2, 'provisioning', $3)
+        `INSERT INTO tenants (id, slug, name, status, timezone)
+         VALUES (COALESCE($4::uuid, gen_random_uuid()), $1, $2, 'provisioning', $3)
          RETURNING id`,
-        [b.slug, b.name, b.timezone ?? 'America/Sao_Paulo'],
+        [b.slug, b.name, b.timezone ?? 'America/Sao_Paulo', reservedId ?? null],
       );
       const id = rows[0].id;
       if (b.profile) await saveProfile(c, id, b.profile);
@@ -185,7 +190,7 @@ export class PlatformDatabasesService {
             passwordHash,
             // WhatsApp da loja online já preenchido com o telefone do cadastro.
             storeWhatsapp: b.profile?.phone ?? undefined,
-            ...extra,
+            ...payloadExtra,
           },
           a.admin.id,
         ],

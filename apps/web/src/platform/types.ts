@@ -199,6 +199,8 @@ export interface TenantDetail {
     trialEndsAt: string | null;
     currentPeriodEnd: string | null;
     notes: string | null;
+    /** Mensalidade só deste restaurante (0.349); null = preço do plano. */
+    priceOverride?: string | null;
   } | null;
   profile: TenantProfile;
   usage: {

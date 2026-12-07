@@ -42,6 +42,18 @@ aplica sozinho.
 Ao ligar a cobrança no painel, toda assinatura **nova** nasce automática. As que já existiam
 continuam manuais até alguém ligar na aba Assinatura do restaurante.
 
+## Mensalidade própria do restaurante (0.349)
+
+Pedido do David: "mudar o preço que será cobrado mensalmente de cada cliente dentro de cada
+cliente; se eu não alterar mantém o padrão de 400". Coluna `subscriptions.price_override`
+(migração 0157, vazia = a do plano). Super Admin › Restaurante › Assinatura › **Mensalidade**:
+Mudar, Salvar ou **Usar o padrão** (`PUT /platform/billing/tenants/:id/price`,
+`BillingService.setPrice`, histórico `platform.subscription_price_changed`). Vale a partir da
+próxima mensalidade (fatura já gerada não muda). Todo lugar que lê o preço usa
+`COALESCE(s.price_override, p.price_monthly)`: cobrança, `PlanService.current`, MRR do painel e
+do menu do WhatsApp, avisos por e-mail e contrato. Leitura nova do preço da assinatura usa a mesma
+conta.
+
 ## Forma de pagamento (tela Assinatura)
 
 - **Pix** (padrão) ou **boleto**: a fatura sai sozinha antes do fim, o Asaas manda por e-mail e o

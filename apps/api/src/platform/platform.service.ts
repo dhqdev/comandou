@@ -71,7 +71,7 @@ const PLAN_COLS = `id, code, name, price_monthly AS "priceMonthly", max_users AS
 
 const SUB_COLS = `s.id, s.status, s.plan_id AS "planId", s.started_at AS "startedAt",
   s.trial_ends_at AS "trialEndsAt", s.current_period_end AS "currentPeriodEnd",
-  s.cancelled_at AS "cancelledAt", s.notes`;
+  s.cancelled_at AS "cancelledAt", s.notes, s.price_override::text AS "priceOverride"`;
 
 /**
  * Regras do painel Super Admin. Tudo pelo pool da plataforma (papel comandou_platform) e com
@@ -332,7 +332,8 @@ export class PlatformService {
       cancelledLast30: number;
     }>(
       `WITH live AS (
-         SELECT s.status, s.trial_ends_at, s.blocked_at, p.price_monthly, NOT ${NOT_DEMO} AS demo
+         SELECT s.status, s.trial_ends_at, s.blocked_at,
+                COALESCE(s.price_override, p.price_monthly) AS price_monthly, NOT ${NOT_DEMO} AS demo
            FROM subscriptions s JOIN plans p ON p.id = s.plan_id JOIN tenants t ON t.id = s.tenant_id
           WHERE s.status <> 'cancelled' AND t.status NOT IN ('migrated', 'deleting'))
        SELECT count(*) FILTER (WHERE NOT demo AND status IN ('active', 'past_due') AND price_monthly > 0)::int AS paying,

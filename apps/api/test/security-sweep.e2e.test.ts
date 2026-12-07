@@ -242,6 +242,10 @@ const OPEN_WITHOUT_TENANT = [
   'POST /api/v1/public/site/trials/:token/contract', // só com o token da criação, 2 h, 6 por 10 min
   'GET /api/v1/public/site/trials/:token/whatsapp', // QR da criação: só com o token da criação, 2 h
   'POST /api/v1/public/site/trials/:token/whatsapp', // liga o WhatsApp: token da criação, 6 por 10 min
+  'POST /api/v1/public/site/trials/:token/cancel', // exclui o restaurante: token da criação, 2 h
+  'POST /api/v1/public/site/whatsapp', // QR na conversa (0.349): reserva o id, 3 por IP em 3 h
+  'GET /api/v1/public/site/whatsapp/:token', // situação do QR reservado: só com o token dele
+  'POST /api/v1/public/site/cancel', // apaga só os rascunhos sem dono dos tokens que a tela tem
 ];
 
 /** Escrita sem o cabeçalho anti-CSRF: só quem chama de fora com token ou assinatura. */

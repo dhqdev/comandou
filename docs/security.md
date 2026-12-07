@@ -159,6 +159,19 @@ avisos de pedido; e a sala das corridas passou a ser só do entregador. Na tela,
 acesso de cozinha, PDV e caixa diziam "e-mail e senha", mas esses papéis entram pelo PIN desde a
 0.326.
 
+## Revisão de 2026-12-07 (0.349, WhatsApp e Cancelar na criação)
+
+Quatro rotas públicas novas em `public/site`, todas no endereço do site, com CSRF e limite por IP.
+`POST whatsapp` (8 a cada 10 min) cria a reserva de id com no máximo 3 abertas por IP em 3
+horas; o token é `randomBytes(32)` e só o SHA-256 fica no banco. `GET whatsapp/:token` (40/min)
+só lê a situação da própria reserva. `POST cancel` (10 a cada 10 min) só apaga rascunhos cujo
+token de rascunho a pessoa tem (hash) e que ainda não viraram restaurante. `POST
+trials/:token/cancel` (30 a cada 10 min) só vale com o token da criação, nas primeiras 2 horas,
+e usa o mesmo excluir do Super Admin (fila `tenant_db_jobs`, auditado) sem backup, a pedido do
+dono. Reserva usada não serve para outro restaurante (`restaurant_id` gravado no uso). A
+mensalidade própria (`price_override`) só o papel da plataforma grava (GRANT só na coluna),
+auditada. Prova: `site-cancel.e2e.test.ts` e a varredura.
+
 ## Riscos que continuam
 
 - **Bloqueio por conta pode ser usado para incomodar**: quem sabe o e-mail de alguém consegue

@@ -473,6 +473,7 @@ exceções, só no site:
   está no `CHAT` de `viewport.ts`). Campo com letra menor que 16px no toque faz o iPhone dar zoom
   e a caixa sair pelos lados: em `.stc` todo campo é 16px no `pointer: coarse`. O campo da
   conversa não abre o teclado sozinho no toque (cobria as primeiras mensagens).
+- **Cancelar na criação (0.349):** botão `ghost` pequeno no topo da conversa (`.stc-cancel`), só depois de começar; a janela de confirmar tem "Continuar criando" (secundário) e "Apagar tudo"/"Excluir tudo" (`danger`). O QR do WhatsApp entra como cartão na própria conversa (`.stc-wacard`), não no fim.
 - **Lanchonete de demonstração** (`/demo`, `DemoStore.tsx`, `demo.css` com prefixo `dm-`): o
   cardápio no jeito do cardápio de verdade e, ao lado (no celular, aba Cozinha), o painel da
   cozinha. Pedido da pessoa com contorno laranja e anel que pisca só a opacidade; nada de escala

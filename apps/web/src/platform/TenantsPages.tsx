@@ -548,13 +548,15 @@ export function TenantDetailPage() {
                     <dd>
                       <strong>
                         {single
-                          ? `${single.name} · ${brl(single.priceMonthly)}/mês`
+                          ? `${single.name} · ${brl(s?.priceOverride ?? single.priceMonthly)}/mês`
                           : 'Valor único'}
                       </strong>
                       <span className="adm-subs__note">
                         {current && single && current.id !== single.id
                           ? `Hoje no plano antigo ${current.name}: ao salvar, passa para o valor único.`
-                          : 'O Comandou tem um valor só: o plano é sempre este.'}
+                          : s?.priceOverride && single
+                            ? `Mensalidade só deste restaurante (o padrão é ${brl(single.priceMonthly)}). Muda em Cobrança, logo abaixo.`
+                            : 'O Comandou tem um valor só. A mensalidade deste restaurante muda em Cobrança, logo abaixo.'}
                       </span>
                     </dd>
                   </div>

@@ -229,6 +229,13 @@ cookie, CSRF, corpo gigante e Host estranho.
 - Contrato da criação (`POST /public/site/trials/:token/contract`): só com o token da criação nas
   primeiras 2 horas, 6 por 10 min; cada chamada troca o link (o anterior para de valer), e a
   criação é travada por `pg_advisory_lock` (duas abas não geram dois contratos).
+- WhatsApp e Cancelar na criação (0.349): `POST /public/site/whatsapp` reserva o id do restaurante
+  (`site_wa_reservations`, até 3 por IP em 3 horas, token `randomBytes(32)` só em hash; sobra de 3
+  horas desligada pela varredura) e a reserva só vale uma vez (`restaurant_id`). `POST cancel` só
+  apaga rascunho cujo token a pessoa tem e que não virou restaurante; `POST trials/:token/cancel`
+  só com o token da criação nas primeiras 2 horas, pelo mesmo `PlatformDatabasesService.remove`
+  do painel (sem backup, a pedido do dono). Tabela do painel que guarda id de restaurante sem ser
+  dado dele: coluna com outro nome (`restaurant_id`), senão entra no `tenantTables`/purge.
 - Pedido pelo WhatsApp (menu): o telefone é sempre o da conversa (cadastro, endereços salvos e
   pedidos de outro número nunca aparecem); o pedido passa pelo `StoreService.placeOrder` com
   `whatsapp: true` (sem Pix com comprovante nem cartão pelo app) e o ritmo do menu é 25/min e

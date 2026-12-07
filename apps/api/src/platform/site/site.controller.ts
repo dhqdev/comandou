@@ -29,11 +29,13 @@ import { ZodPipe } from '../../common/zod.pipe';
 import { PlatformHostGuard, PlatformSessionGuard } from '../platform-auth';
 import type { Actor } from '../platform.service';
 import {
+  CancelDraftBody,
   ComposeBody,
   PreviewBody,
   SiteSettingsBody,
   TestEmailBody,
   TrialBody,
+  WaEarlyBody,
 } from './site.schemas';
 import { SiteService } from './site.service';
 import {
@@ -351,6 +353,47 @@ export class PublicSiteController {
     if (!/^[A-Za-z0-9_-]{43}$/.test(token))
       throw new UnprocessableEntityException('Token inválido');
     return this.svc.whatsapp(token, true);
+  }
+
+  /**
+   * WhatsApp na hora, ainda na conversa da criação (0.349): sem token cria a reserva do id do
+   * restaurante e liga a conexão (o QR vem em seguida); com token, liga de novo.
+   */
+  @Post('whatsapp')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 600_000, limit: 8 } })
+  whatsappEarly(
+    @Body(new ZodPipe(WaEarlyBody)) b: z.infer<typeof WaEarlyBody>,
+    @Req() req: Request,
+  ) {
+    return this.svc.whatsappEarly(b.token ?? null, true, clientIp(req) || undefined);
+  }
+
+  /** Situação e QR do WhatsApp reservado na conversa (só com o token dele). */
+  @Get('whatsapp/:token')
+  @Throttle({ default: { ttl: 60_000, limit: 40 } })
+  whatsappEarlyState(@Param('token') token: string) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token))
+      throw new UnprocessableEntityException('Token inválido');
+    return this.svc.whatsappEarly(token, false, undefined);
+  }
+
+  /** Cancelar antes do cadastro (0.349): apaga os rascunhos e desliga o WhatsApp reservado. */
+  @Post('cancel')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 600_000, limit: 10 } })
+  cancelDraft(@Body(new ZodPipe(CancelDraftBody)) b: z.infer<typeof CancelDraftBody>) {
+    return this.svc.cancelDraft(b);
+  }
+
+  /** Cancelar depois do cadastro (0.349): exclui o restaurante inteiro, sem backup. */
+  @Post('trials/:token/cancel')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 600_000, limit: 30 } })
+  cancelTrial(@Param('token') token: string, @Req() req: Request) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token))
+      throw new UnprocessableEntityException('Token inválido');
+    return this.svc.cancelTrial(token, clientIp(req) || undefined);
   }
 
   /**

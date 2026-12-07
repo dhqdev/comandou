@@ -17,6 +17,9 @@ interface View {
     blockReason: 'payment' | 'contract' | null;
     blockedAt: string | null;
     priceMonthly: string;
+    /** Preço do plano (o padrão) e se este restaurante tem mensalidade própria (0.349). */
+    planPrice?: string;
+    customPrice?: boolean;
     scheduledPlan?: { name: string; priceMonthly: string; startsAt: string | null } | null;
   } | null;
   payment?: {
@@ -53,6 +56,8 @@ export function TenantBillingPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
   const [form, setForm] = useState({ description: '', amount: '', dueDate: '' });
+  // Mensalidade própria (0.349): null = fechado; texto = editando.
+  const [price, setPrice] = useState<string | null>(null);
   const v = data.data;
   if (data.error) return <Alert tone="danger">{data.error}</Alert>;
   if (v === null && !data.error) return <Skeleton variant="detail" />;
@@ -91,6 +96,19 @@ export function TenantBillingPanel({
       setManual(false);
       setForm({ description: '', amount: '', dueDate: '' });
     }
+  }
+
+  async function savePrice(e: FormEvent) {
+    e.preventDefault();
+    const value = parseBrlInput(price ?? '');
+    if (value === null) return toast('Valor inválido. Exemplo: 350,00', 'danger');
+    if (
+      await act('price', `/platform/billing/tenants/${tenantId}/price`, 'Mensalidade salva', {
+        method: 'PUT',
+        json: { price: value },
+      })
+    )
+      setPrice(null);
   }
 
   const actions = s && (
@@ -155,6 +173,71 @@ export function TenantBillingPanel({
                   </Tag>
                   {s.billingMode === 'asaas' && !v.billing.enabled && (
                     <span className="adm-subs__note">cobrança desligada em Cobrança</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Mensalidade</dt>
+                <dd>
+                  {price === null ? (
+                    <>
+                      <span className="adm-subs__price">
+                        <strong>{brl(s.priceMonthly)}</strong> por mês
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setPrice(brl(s.priceMonthly).replace(/^R\$\s*/, ''))}
+                        >
+                          Mudar
+                        </Button>
+                      </span>
+                      <span className="adm-subs__note">
+                        {s.customPrice
+                          ? `Valor só deste restaurante (o padrão do plano é ${brl(s.planPrice ?? '0')})`
+                          : 'Padrão do plano'}
+                      </span>
+                    </>
+                  ) : (
+                    <form className="adm-subs__price-form" onSubmit={savePrice}>
+                      <TextField
+                        label="Valor por mês (R$)"
+                        inputMode="decimal"
+                        value={price}
+                        autoFocus
+                        onChange={(e) => setPrice(e.target.value)}
+                      />
+                      <div className="adm-subs__price-actions">
+                        <Button size="sm" type="submit" loading={busy === 'price'}>
+                          Salvar
+                        </Button>
+                        {s.customPrice && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={busy === 'price'}
+                            onClick={async () => {
+                              if (
+                                await act(
+                                  'price',
+                                  `/platform/billing/tenants/${tenantId}/price`,
+                                  'Voltou ao padrão do plano',
+                                  { method: 'PUT', json: { price: null } },
+                                )
+                              )
+                                setPrice(null);
+                            }}
+                          >
+                            Usar o padrão ({brl(s.planPrice ?? '0')})
+                          </Button>
+                        )}
+                        <Button size="sm" variant="ghost" onClick={() => setPrice(null)}>
+                          Cancelar
+                        </Button>
+                      </div>
+                      <span className="adm-subs__note">
+                        Vale a partir da próxima mensalidade. A que já foi gerada não muda.
+                      </span>
+                    </form>
                   )}
                 </dd>
               </div>

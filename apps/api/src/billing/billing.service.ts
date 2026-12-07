@@ -113,6 +113,9 @@ interface SubRow {
   scheduled_at: Date | null;
   scheduled_plan_name: string | null;
   scheduled_price: string | null;
+  /** Preço do plano (o padrão) e a mensalidade própria do restaurante (0.349; null = padrão). */
+  plan_price: string;
+  price_override: string | null;
 }
 
 export type PayMethod = 'pix' | 'boleto' | 'card';
@@ -182,9 +185,10 @@ interface InvoiceRow {
 
 const SUB_SQL = `SELECT s.id, s.tenant_id, s.plan_id, s.status, s.trial_ends_at, s.current_period_end,
          s.billing_mode, s.blocked_at, s.block_reason, p.name AS plan_name,
-         p.price_monthly::text AS price_monthly, t.status AS tenant_status,
+         COALESCE(s.price_override, p.price_monthly)::text AS price_monthly, t.status AS tenant_status,
          s.pay_method, s.scheduled_plan_id, s.scheduled_at, sp.name AS scheduled_plan_name,
-         sp.price_monthly::text AS scheduled_price
+         COALESCE(s.price_override, sp.price_monthly)::text AS scheduled_price,
+         p.price_monthly::text AS plan_price, s.price_override::text AS price_override
     FROM subscriptions s JOIN plans p ON p.id = s.plan_id JOIN tenants t ON t.id = s.tenant_id
     LEFT JOIN plans sp ON sp.id = s.scheduled_plan_id
    WHERE s.status <> 'cancelled'`;
@@ -1364,6 +1368,34 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
     return this.view(tenantId, true);
   }
 
+  /**
+   * Mensalidade própria do restaurante (0.349, pedido do David): `null` volta ao preço do plano
+   * (o padrão). Vale para as próximas mensalidades; fatura já gerada não muda (cancele e gere de
+   * novo se precisar).
+   */
+  async setPrice(tenantId: string, price: string | null, a: Actor) {
+    await this.db.tx(async (c) => {
+      const { rows } = await c.query<{ id: string; before: string | null }>(
+        `SELECT id, price_override::text AS before FROM subscriptions
+          WHERE tenant_id = $1 AND status <> 'cancelled' FOR UPDATE`,
+        [tenantId],
+      );
+      const cur = rows[0];
+      if (!cur) throw new NotFoundException('Restaurante sem assinatura');
+      await c.query(`UPDATE subscriptions SET price_override = $2 WHERE id = $1`, [cur.id, price]);
+      await platformAudit(c, {
+        adminId: a.admin.id,
+        action: 'platform.subscription_price_changed',
+        entity: 'subscription',
+        entityId: cur.id,
+        tenantId,
+        data: { from: cur.before, to: price },
+        ip: a.ip,
+      });
+    });
+    return this.view(tenantId, true);
+  }
+
   /** Gera agora a mensalidade do próximo período (sem esperar o ciclo). */
   async chargeNow(tenantId: string, a: Actor) {
     const s = await this.settingsRow();
@@ -1800,6 +1832,8 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
             planId: sub.plan_id,
             planName: sub.plan_name,
             priceMonthly: sub.price_monthly,
+            planPrice: sub.plan_price,
+            customPrice: sub.price_override !== null,
             status: sub.status,
             billingMode: sub.billing_mode,
             startedAt: sub.started_at,

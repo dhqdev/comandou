@@ -1,15 +1,32 @@
 import { Check, MessageCircle, RefreshCw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Spinner } from '../../design-system';
 import { trialWhatsapp, type WaState } from './create-api';
 
 /**
- * WhatsApp por QR Code no fim da criação (0.326, pedido do David: "quando ele pede o WhatsApp
- * coloque o QR Code logo em seguida para conectar o WhatsApp já, caso ele queira"). O número só
- * conecta num restaurante que já existe: assim que ele fica pronto, o QR aparece aqui (sozinho, se
- * a pessoa pediu na conversa; ou no toque) e a tela acompanha até conectar.
+ * WhatsApp por QR Code na criação (0.326, pedido do David: "quando ele pede o WhatsApp coloque o
+ * QR Code logo em seguida para conectar o WhatsApp já, caso ele queira"). Desde a 0.349 o QR
+ * aparece na hora, ainda na conversa (`load` com a reserva do id do restaurante, `earlyWhatsapp`);
+ * no fim, o mesmo cartão lê pelo token da criação (`token`) e já mostra "conectado". A tela
+ * acompanha até conectar.
  */
-export function WhatsQr({ token, auto }: { token: string; auto: boolean }) {
+export function WhatsQr({
+  token,
+  load,
+  auto,
+  onConnected,
+}: {
+  /** Restaurante já criado: lê pelo token da criação. */
+  token?: string;
+  /** Ainda na conversa: liga (`start`) ou lê a reserva. */
+  load?: (start: boolean) => Promise<WaState>;
+  auto: boolean;
+  onConnected?: (phone: string | null) => void;
+}) {
+  const loader = useRef(load);
+  loader.current = load;
+  const done = useRef(onConnected);
+  done.current = onConnected;
   const [round, setRound] = useState(auto ? 1 : 0);
   const [s, setS] = useState<WaState | null>(null);
   const [img, setImg] = useState<string | null>(null);
@@ -25,10 +42,11 @@ export function WhatsQr({ token, auto }: { token: string; auto: boolean }) {
     setS(null);
     const tick = async (start: boolean) => {
       try {
-        const r = await trialWhatsapp(token, start);
+        const r = loader.current ? await loader.current(start) : await trialWhatsapp(token!, start);
         if (!alive) return;
         fails = 0;
         setS(r);
+        if (r.status === 'connected') done.current?.(r.phone);
         if (r.status === 'connected' || r.status === 'logged_out') return;
       } catch (e) {
         if (!alive) return;

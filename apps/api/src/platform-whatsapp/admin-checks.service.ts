@@ -106,7 +106,7 @@ export class PlatformWaChecks {
 
   private async money() {
     const [r] = await this.db.query<{ mrr: string; active: number; trial: number; late: number }>(
-      `SELECT coalesce(sum(p.price_monthly) FILTER (WHERE s.status = 'active'), 0)::text AS mrr,
+      `SELECT coalesce(sum(COALESCE(s.price_override, p.price_monthly)) FILTER (WHERE s.status = 'active'), 0)::text AS mrr,
               count(*) FILTER (WHERE s.status = 'active')::int AS active,
               count(*) FILTER (WHERE s.status = 'trialing')::int AS trial,
               count(*) FILTER (WHERE s.status = 'past_due')::int AS late
@@ -370,7 +370,8 @@ export class PlatformWaChecks {
         price: string;
         since: Date | null;
       }>(
-        `SELECT t.name, t.slug, p.name AS plan, p.price_monthly::text AS price,
+        `SELECT t.name, t.slug, p.name AS plan,
+                COALESCE(s.price_override, p.price_monthly)::text AS price,
                 s.current_period_end AS since
            FROM subscriptions s JOIN tenants t ON t.id = s.tenant_id JOIN plans p ON p.id = s.plan_id
           WHERE s.status = 'past_due' ORDER BY s.current_period_end NULLS LAST LIMIT 15`,

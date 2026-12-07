@@ -43,6 +43,9 @@ const MONTH_START_SQL = `date_trunc('month', now() AT TIME ZONE 'America/Sao_Pau
 const MAIL_OFF = 'Envio de e-mail não configurado (Super Admin › E-mail)';
 /** O link que abre o restaurante novo já logado vale este tempo depois do cadastro. */
 const ENTRY_MINUTES = 60;
+/** WhatsApp conectado na conversa da criação (0.349): prazo da reserva e reservas por IP. */
+const WA_RESERVE_HOURS = 3;
+const WA_RESERVE_PER_IP = 3;
 
 /** Ações automáticas (sem Super Admin logado): a auditoria fica sem administrador. */
 const SYSTEM: Actor = { admin: { id: null } as unknown as PlatformAdmin };
@@ -260,6 +263,8 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
     }
 
     const slug = await this.freeSlug(b.restaurant);
+    // WhatsApp conectado na conversa (0.349): o restaurante nasce com o id em que ele conectou.
+    const reservedId = b.whatsapp ? await this.claimWhatsapp(b.whatsapp) : null;
     const password = trialPassword();
     const statusToken = randomBytes(32).toString('base64url');
     const entryToken = randomBytes(32).toString('base64url');
@@ -287,14 +292,35 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
     };
 
     let tenantId: string;
+    // O cadastro falhou antes de o restaurante existir: a reserva volta a valer.
+    const unclaim = () =>
+      reservedId
+        ? this.db
+            .query(`UPDATE site_wa_reservations SET restaurant_id = NULL WHERE id = $1`, [
+              reservedId,
+            ])
+            .catch(() => undefined)
+        : undefined;
     if (this.env.TENANT_DATABASE_MODE === 'dedicated') {
-      tenantId = await this.databases.create(input, SYSTEM, {
-        entryTokenHash: entryHash.toString('hex'),
-      });
+      try {
+        tenantId = await this.databases.create(input, SYSTEM, {
+          entryTokenHash: entryHash.toString('hex'),
+          ...(reservedId ? { id: reservedId } : {}),
+        });
+      } catch (e) {
+        await unclaim();
+        throw e;
+      }
     } else {
       try {
-        tenantId = (await provisionTenant(this.env.PLATFORM_DATABASE_URL!, input)).tenantId;
+        tenantId = (
+          await provisionTenant(this.env.PLATFORM_DATABASE_URL!, {
+            ...input,
+            ...(reservedId ? { id: reservedId } : {}),
+          })
+        ).tenantId;
       } catch (e) {
+        await unclaim();
         this.logger.warn(`cadastro pelo site falhou: ${(e as Error).message}`);
         throw new UnprocessableEntityException('Não deu para criar o restaurante agora');
       }
@@ -451,6 +477,174 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
       qr: s.status === 'qr' ? (s.qr ?? null) : null,
       phone: s.status === 'connected' ? (s.phone ?? null) : null,
     };
+  }
+
+  // ------------------------------------------------------------------ WhatsApp na conversa (0.349)
+
+  /**
+   * WhatsApp por QR Code na hora em que a pessoa pede, ainda na conversa (0.349, pedido do David:
+   * "no momento que eu falei que quero conectar o WhatsApp ele não gerou o QR Code"). O QR só
+   * existe para um restaurante, e o restaurante só nasce no fim: a conversa reserva o id do
+   * restaurante que vai nascer e o WhatsApp conecta nele. Sem `token`, cria a reserva (até 3 por
+   * IP a cada 3 horas) e devolve o token dela (só o hash fica no banco); com o token, liga de novo
+   * (`start`) ou só lê a situação. Só a situação, o QR e o número saem.
+   */
+  async whatsappEarly(token: string | null, start: boolean, ip: string | undefined) {
+    if (!this.db.enabled || !this.gateway.configured)
+      throw new ServiceUnavailableException('O WhatsApp não está disponível agora');
+    let id: string;
+    let fresh: string | null = null;
+    if (token) {
+      const [r] = await this.db.query<{ id: string }>(
+        `SELECT id FROM site_wa_reservations
+          WHERE token_hash = $1 AND released_at IS NULL
+            AND created_at > now() - make_interval(hours => $2)`,
+        [hashToken(token), WA_RESERVE_HOURS],
+      );
+      if (!r) throw new NotFoundException('Esse QR Code venceu. Comece de novo.');
+      id = r.id;
+    } else {
+      if (!start) throw new NotFoundException('Esse QR Code venceu. Comece de novo.');
+      const [n] = await this.db.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM site_wa_reservations
+          WHERE ip IS NOT DISTINCT FROM $1 AND created_at > now() - make_interval(hours => $2)`,
+        [ip ?? null, WA_RESERVE_HOURS],
+      );
+      if ((n?.n ?? 0) >= WA_RESERVE_PER_IP)
+        throw new HttpException(
+          'Muitas tentativas de conectar o WhatsApp agora. Conecte depois de criar o restaurante.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      fresh = randomBytes(32).toString('base64url');
+      const [r] = await this.db.query<{ id: string }>(
+        `INSERT INTO site_wa_reservations (token_hash, ip) VALUES ($1, $2) RETURNING id`,
+        [hashToken(fresh), ip ?? null],
+      );
+      id = r!.id;
+    }
+    const s = await (start ? this.gateway.start(id) : this.gateway.session(id)).catch(
+      (e: Error) => {
+        throw new ConflictException(e.message || 'O WhatsApp não respondeu agora');
+      },
+    );
+    return {
+      ...(fresh ? { token: fresh } : {}),
+      status: s.status,
+      qr: s.status === 'qr' ? (s.qr ?? null) : null,
+      phone: s.status === 'connected' ? (s.phone ?? null) : null,
+    };
+  }
+
+  /** No cadastro: a reserva vira o id do restaurante (uma vez só; vencida ou solta, nada). */
+  private async claimWhatsapp(token: string): Promise<string | null> {
+    const [r] = await this.db.query<{ id: string }>(
+      `UPDATE site_wa_reservations SET restaurant_id = id
+        WHERE token_hash = $1 AND restaurant_id IS NULL AND released_at IS NULL
+          AND created_at > now() - make_interval(hours => $2)
+          AND NOT EXISTS (SELECT 1 FROM tenants t WHERE t.id = site_wa_reservations.id)
+        RETURNING id`,
+      [hashToken(token), WA_RESERVE_HOURS],
+    );
+    return r?.id ?? null;
+  }
+
+  /** Desliga o WhatsApp de uma reserva (cancelada ou vencida) e marca como solta. */
+  private async releaseWhatsapp(id: string) {
+    await this.gateway.logout(id).catch(() => undefined);
+    await this.db.query(
+      `UPDATE site_wa_reservations SET released_at = now() WHERE id = $1 AND released_at IS NULL`,
+      [id],
+    );
+  }
+
+  /** Reservas que não viraram restaurante no prazo: o WhatsApp delas é desligado. */
+  async sweepWhatsapp(): Promise<number> {
+    const due = await this.db.query<{ id: string }>(
+      `SELECT r.id FROM site_wa_reservations r
+        WHERE r.released_at IS NULL AND r.created_at < now() - make_interval(hours => $1)
+          AND NOT EXISTS (SELECT 1 FROM tenants t WHERE t.id = r.id)
+        LIMIT 50`,
+      [WA_RESERVE_HOURS],
+    );
+    for (const d of due) await this.releaseWhatsapp(d.id);
+    return due.length;
+  }
+
+  // ------------------------------------------------------------------ cancelar (0.349)
+
+  /**
+   * Cancelar a criação antes do cadastro (0.349, pedido do David: "um botão de cancelar, que vai
+   * dar rollback e excluir tudo, sem backup sem nada"): apaga os rascunhos da IA que a conversa
+   * tem (o texto, o cardápio, o logo e as fotos, em cascata) e desliga o WhatsApp reservado. Só
+   * com os tokens que a própria tela guardou; rascunho que já virou restaurante não é tocado.
+   */
+  async cancelDraft(b: { claims: string[]; whatsapp?: string }) {
+    if (!this.db.enabled) throw new NotFoundException();
+    let drafts = 0;
+    if (b.claims.length) {
+      const removed = await this.db.query(
+        `DELETE FROM site_ai_generations
+          WHERE claim_hash = ANY($1::bytea[]) AND tenant_id IS NULL RETURNING id`,
+        [b.claims.map(hashToken)],
+      );
+      drafts = removed.length;
+    }
+    let whatsapp = false;
+    if (b.whatsapp) {
+      const [r] = await this.db.query<{ id: string }>(
+        `SELECT id FROM site_wa_reservations
+          WHERE token_hash = $1 AND released_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM tenants t WHERE t.id = site_wa_reservations.id)`,
+        [hashToken(b.whatsapp)],
+      );
+      if (r) {
+        await this.releaseWhatsapp(r.id);
+        whatsapp = true;
+      }
+    }
+    return { drafts, whatsapp };
+  }
+
+  /**
+   * Cancelar depois do cadastro (o restaurante está nascendo ou já nasceu): exclui o restaurante
+   * inteiro pelo mesmo caminho do Super Admin, sem backup final, e desliga o WhatsApp. Só com o
+   * token da criação (o da tela) nas primeiras 2 horas. Enquanto o banco ainda está sendo criado,
+   * responde 409 `creating` e a tela tenta de novo em seguida.
+   */
+  async cancelTrial(token: string, ip: string | undefined) {
+    if (!this.db.enabled) throw new NotFoundException();
+    const [r] = await this.db.query<{ tenant_id: string; status: string }>(
+      `SELECT s.tenant_id, t.status
+         FROM trial_signups s JOIN tenants t ON t.id = s.tenant_id
+        WHERE s.status_hash = $1 AND s.created_at > now() - interval '2 hours'`,
+      [hashToken(token)],
+    );
+    if (!r) throw new NotFoundException('Cadastro não encontrado');
+    if (r.status === 'deleting') return { state: 'deleting' as const };
+    if (!['provisioned', 'failed'].includes(r.status))
+      throw new ConflictException({
+        message: 'O restaurante ainda está nascendo',
+        code: 'creating',
+      });
+    await this.gateway.logout(r.tenant_id).catch(() => undefined);
+    await this.db
+      .query(`UPDATE site_wa_reservations SET released_at = now() WHERE id = $1`, [r.tenant_id])
+      .catch(() => undefined);
+    try {
+      await this.databases.remove(
+        r.tenant_id,
+        { backup: false, reason: 'Cancelado pela pessoa na criação pelo site' },
+        { ...SYSTEM, ip },
+      );
+    } catch (e) {
+      if (e instanceof ConflictException)
+        throw new ConflictException({
+          message: 'O restaurante ainda está nascendo',
+          code: 'creating',
+        });
+      throw e;
+    }
+    return { state: 'deleting' as const };
   }
 
   /**
@@ -668,6 +862,9 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
     try {
       const n = await this.expireTrials();
       if (n) this.logger.log(`${n} teste(s) do site vencido(s): restaurante(s) suspenso(s)`);
+      const w = await this.sweepWhatsapp();
+      if (w)
+        this.logger.log(`${w} WhatsApp(s) reservado(s) na criação e não usado(s): desligado(s)`);
     } catch (e) {
       this.logger.warn(`conferência dos testes do site falhou: ${(e as Error).message}`);
     }

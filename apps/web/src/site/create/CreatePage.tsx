@@ -29,6 +29,7 @@ import {
   Button,
   LivePanda,
   Mascot,
+  Modal,
   Spinner,
   TextField,
   type PandaMood,
@@ -39,7 +40,9 @@ import { loadSiteConfig, type SiteConfig } from '../host';
 import { parseItems, slugPreview } from '../site-data';
 import { BuildScene, useBuildBeat } from './BuildScene';
 import {
+  cancelCreation,
   composeFile,
+  earlyWhatsapp,
   enhancePhoto,
   FILE_ACCEPT,
   findCep,
@@ -334,8 +337,20 @@ export function CreatePage() {
     >(),
   );
   const shotsRun = useRef<Promise<unknown>>(Promise.resolve());
-  // WhatsApp por QR Code logo que o restaurante ficar pronto (0.326).
+  // WhatsApp por QR Code (0.326): desde a 0.349 o QR aparece na hora, ainda na conversa, numa
+  // reserva do id do restaurante que vai nascer (`waToken`, vai junto no cadastro).
   const [waWant, setWaWant] = useState(false);
+  const waToken = useRef<string | null>(null);
+  const [waPhone, setWaPhone] = useState<string | null>(null);
+  const loadEarlyWa = useCallback(async (start: boolean) => {
+    const r = await earlyWhatsapp(waToken.current, start || !waToken.current);
+    if (r.token) waToken.current = r.token;
+    return r;
+  }, []);
+  // Cancelar a criação (0.349): apaga tudo, sem cópia.
+  const [cancelAsk, setCancelAsk] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   // Humor do panda do topo por um instante (comemora cada confirmação).
   const [cheer, setCheer] = useState<PandaMood | null>(null);
   const [eta, setEta] = useState<[number, number] | null>(null);
@@ -753,15 +768,18 @@ export function CreatePage() {
     say(
       [
         'Quer receber os pedidos e as conversas desse WhatsApp direto no Comandou?',
-        'Assim que o restaurante ficar pronto, o QR Code aparece aqui: é só escanear com o celular.',
+        'Se quiser, o QR Code aparece aqui na hora: é só escanear com o celular do restaurante.',
       ],
       'waqr',
     );
-  const askAddress = () =>
+  const askAddress = (lead: string[] = []) =>
     say(
-      address
-        ? [`A loja fica em "${address}"?`, 'Se não for, me diga o CEP que eu acho a rua.']
-        : ['E o endereço da loja? Me diga o CEP que eu acho a rua e mostro no mapa.'],
+      [
+        ...lead,
+        ...(address
+          ? [`A loja fica em "${address}"?`, 'Se não for, me diga o CEP que eu acho a rua.']
+          : ['E o endereço da loja? Me diga o CEP que eu acho a rua e mostro no mapa.']),
+      ],
       'address',
     );
   const askEta = (lead: string[] = []) =>
@@ -839,7 +857,20 @@ export function CreatePage() {
   const waQrDone = (want: boolean) => {
     setWaWant(want);
     push('me', want ? 'Sim, quero conectar' : 'Agora não');
-    askAddress();
+    // Voltou e desistiu: o WhatsApp reservado é desligado (o restaurante nasce sem ele).
+    if (!want && waToken.current) {
+      const token = waToken.current;
+      waToken.current = null;
+      setWaPhone(null);
+      void cancelCreation({ claims: [], whatsapp: token, trial: null }).catch(() => undefined);
+    }
+    askAddress(
+      want
+        ? [
+            'O QR Code está logo abaixo. Escaneie quando puder: enquanto isso, sigo com as perguntas.',
+          ]
+        : [],
+    );
   };
   const addressDone = (v: string | null) => {
     touched.current.address = true;
@@ -1138,6 +1169,7 @@ export function CreatePage() {
       const doc = owner.document.replace(/\D/g, '');
       const phone = whats.replace(/\D/g, '');
       const c = await post<Created>('trials', {
+        ...(waWant && waToken.current ? { whatsapp: waToken.current } : {}),
         restaurant: (name.trim() || 'Meu restaurante').slice(0, 80),
         name: owner.name.trim(),
         email: owner.email.trim(),
@@ -1277,6 +1309,34 @@ export function CreatePage() {
       alive = false;
     };
   }, [created, state, reachable]);
+
+  /**
+   * Cancelar (0.349, pedido do David: "vai dar rollback e excluir tudo, sem backup sem nada"):
+   * antes do cadastro apaga os rascunhos e o WhatsApp reservado; depois, exclui o restaurante
+   * inteiro. Volta para o início do site.
+   */
+  const cancelAll = async () => {
+    if (cancelling) return;
+    setCancelling(true);
+    setCancelError(null);
+    for (const t of timers.current) window.clearTimeout(t);
+    try {
+      await cancelCreation({
+        claims: [...new Set([result?.claim, draftClaim.current].filter((c): c is string => !!c))],
+        whatsapp: waToken.current,
+        trial: created?.token ?? null,
+      });
+      try {
+        sessionStorage.removeItem(STORE_KEY);
+      } catch {
+        /* segue */
+      }
+      window.location.assign('/');
+    } catch (e) {
+      setCancelError((e as Error).message);
+      setCancelling(false);
+    }
+  };
 
   const enter = () => {
     if (!created) return;
@@ -1727,6 +1787,17 @@ export function CreatePage() {
             <b>{slug}</b>.{base}
           </span>
         )}
+        {(log.length > 2 || created) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="stc-cancel"
+            icon={<X size={15} aria-hidden />}
+            onClick={() => setCancelAsk(true)}
+          >
+            Cancelar
+          </Button>
+        )}
         <div className="onb-progress" aria-hidden>
           <i style={{ width: `${Math.round((progress / (ORDER.length - 1)) * 100)}%` }} />
         </div>
@@ -1757,6 +1828,13 @@ export function CreatePage() {
                 </p>
               </div>
             ))}
+
+            {/* WhatsApp na hora (0.349): o QR fica na conversa até conectar ou o restaurante nascer. */}
+            {waWant && !created && (
+              <div className="stc-card stc-wacard">
+                <WhatsQr load={loadEarlyWa} auto onConnected={setWaPhone} />
+              </div>
+            )}
 
             {/* Cartões que ficam na conversa enquanto o passo está aberto. */}
             {at === 'menu' && cats.length > 0 && (
@@ -2279,6 +2357,41 @@ export function CreatePage() {
           {reply && <footer className="onb-reply stc-reply">{reply}</footer>}
         </main>
       </div>
+      <Modal
+        open={cancelAsk}
+        onClose={() => !cancelling && setCancelAsk(false)}
+        title={created ? 'Excluir o restaurante?' : 'Cancelar a criação?'}
+        footer={
+          <>
+            <Button variant="ghost" disabled={cancelling} onClick={() => setCancelAsk(false)}>
+              Continuar criando
+            </Button>
+            <Button variant="danger" loading={cancelling} onClick={() => void cancelAll()}>
+              {created ? 'Excluir tudo' : 'Apagar tudo'}
+            </Button>
+          </>
+        }
+      >
+        <p className="stc-cancel__text">
+          {created
+            ? `O restaurante ${created.slug} é excluído inteiro na hora: cardápio, login e tudo o que foi combinado aqui. Não fica cópia nem backup.`
+            : 'Tudo o que você mandou e combinou nesta conversa é apagado na hora: textos, cardápio, fotos e logo. Não fica cópia.'}
+          {waWant && (waPhone || waToken.current)
+            ? ' O WhatsApp conectado também é desligado.'
+            : ''}
+        </p>
+        {cancelling && created && (
+          <p className="stc-cancel__hint" aria-live="polite">
+            Apagando… se o restaurante ainda estiver nascendo, espero ele terminar e apago em
+            seguida.
+          </p>
+        )}
+        {cancelError && (
+          <p className="stc-error" role="alert">
+            {cancelError}
+          </p>
+        )}
+      </Modal>
     </div>
   );
 }

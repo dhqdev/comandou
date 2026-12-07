@@ -87,7 +87,8 @@ export class PlanService {
       one<Row>(
         q,
         `SELECT s.id AS sub_id, s.status, s.started_at, s.trial_ends_at, s.current_period_end,
-              p.id AS plan_id, p.code, p.name, p.price_monthly, p.max_users, p.max_products,
+              p.id AS plan_id, p.code, p.name,
+              COALESCE(s.price_override, p.price_monthly) AS price_monthly, p.max_users, p.max_products,
               p.max_orders_month, p.feature_fiscal, p.feature_whatsapp, p.feature_custom_domain,
               p.modules_off
          FROM subscriptions s JOIN plans p ON p.id = s.plan_id

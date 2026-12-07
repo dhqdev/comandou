@@ -151,6 +151,11 @@ export const TrialBody = z.object({
     .string()
     .regex(/^[A-Za-z0-9_-]{16,64}$/)
     .optional(),
+  /** WhatsApp conectado na conversa (0.349): o restaurante nasce com o id da reserva. */
+  whatsapp: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
+    .optional(),
   /** CNPJ ou CPF do restaurante (vai para o cadastro e para o contrato). */
   document: z
     .string()
@@ -204,5 +209,25 @@ export const ComposeBody = z.object({
   session: z
     .string()
     .regex(/^[A-Za-z0-9_-]{16,64}$/)
+    .optional(),
+});
+
+/** Token do WhatsApp conectado na conversa da criação (0.349). */
+export const WaEarlyBody = z.object({
+  token: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
+    .optional(),
+});
+
+/** Cancelar a criação antes do cadastro (0.349): os rascunhos e o WhatsApp que a tela guardou. */
+export const CancelDraftBody = z.object({
+  claims: z
+    .array(z.string().regex(/^[A-Za-z0-9_-]{32}$/))
+    .max(4)
+    .default([]),
+  whatsapp: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
     .optional(),
 });

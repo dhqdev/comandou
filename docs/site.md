@@ -260,6 +260,30 @@ mais bonito com IA e trocar depois nas configurações.
   foto, cena): o `ResizeObserver` olha cada balão. Cartão direto na conversa nunca leva
   `overflow: hidden`/`clip` (na grade de altura fixa ele vira linha de altura 0 e cobre o fim).
 
+### QR do WhatsApp na hora e Cancelar (0.349)
+
+Pedido do David: "no momento que eu falei que quero conectar o WhatsApp ele não gerou pra mim o QR
+code" e "coloque um botão de cancelar, que vai dar rollback e excluir tudo. sem backup sem nada".
+
+- **QR na hora:** a sessão do WhatsApp no gateway tem o id do restaurante, que só existia no fim.
+  Agora o "quero conectar" reserva o id (`site_wa_reservations`, migração 0156) por
+  `POST /public/site/whatsapp` (`SiteService.whatsappEarly`): devolve um token de 43 caracteres
+  (só o hash fica no banco) e o QR, que a página acompanha por `GET /public/site/whatsapp/:token`
+  (`WhatsQr` com `load`, cartão `.stc-wacard` na conversa). O `POST /public/site/trials` leva
+  `whatsapp: <token>` e o restaurante nasce **com o id reservado** (`claimWhatsapp`;
+  `databases.create(..., { id })` no modo dedicado, `provisionTenant({ id })` no compartilhado).
+  Até 3 reservas por IP a cada 3 horas; reserva não usada em 3 horas é desligada no gateway pela
+  varredura (`sweepWhatsapp`). A coluna é `restaurant_id`, não `tenant_id`, para a tabela não entrar
+  na lista de dados do restaurante.
+- **Cancelar** (botão no topo da conversa, `.stc-cancel`, com a janela "Apagar tudo"):
+  antes de criar, `POST /public/site/cancel` (`cancelDraft`) apaga os rascunhos da IA dos tokens
+  que a página tem (`claim_hash`, só os sem restaurante; as fotos vão em cascata) e desliga a
+  reserva do WhatsApp. Depois de criar, `POST /public/site/trials/:token/cancel` (`cancelTrial`,
+  só com o token da criação nas primeiras 2 horas) desliga o WhatsApp e chama
+  `PlatformDatabasesService.remove` com `backup: false`: o mesmo excluir do Super Admin, sem a
+  cópia final. Ainda criando, responde 409 `creating` e a página tenta de novo a cada 3 s. No fim,
+  apaga o que estava guardado no navegador e volta para o início do site.
+
 ## Página do restaurante (`<endereço>/site`, refeita na 0.284)
 
 Pedido do David: "quando criar o site dele é pra ficar um site mais profissional e bonito… mais

@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.349.0',
+    date: '2026-12-07',
+    title: 'Cancelar na criação, QR do WhatsApp na hora e mensalidade por restaurante',
+    summary:
+      'Na criação pelo site, o botão Cancelar apaga tudo (sem backup) e o QR Code do WhatsApp aparece na hora em que a pessoa diz que quer conectar. No Super Admin, cada restaurante pode ter a sua mensalidade; sem mudar, vale a do plano.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Criação pelo site: botão Cancelar no topo da conversa. Antes de criar, apaga o rascunho, as fotos e desliga o WhatsApp; depois de criar, exclui o restaurante inteiro, sem backup.',
+      },
+      {
+        tag: 'correção',
+        text: 'Criação pelo site: ao dizer que quer conectar o WhatsApp, o QR Code aparece logo abaixo, ainda na conversa. O restaurante nasce já com o WhatsApp que foi lido.',
+      },
+      {
+        tag: 'novo',
+        text: 'Super Admin › Restaurante › Assinatura: "Mensalidade" com Mudar e "Usar o padrão". Vale a partir da próxima cobrança; MRR, avisos e contrato passam a usar o valor do restaurante.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Rotas novas da criação com limite por IP e token longo guardado em hash: até 3 QR Codes por IP a cada 3 horas, reserva não usada é desligada sozinha, e o cancelar depois de criar só vale com o token da criação nas primeiras 2 horas.',
+      },
+    ],
+  },
+  {
     version: '0.348.2',
     date: '2026-12-07',
     title: 'Frase do topo do site maior e mais forte',

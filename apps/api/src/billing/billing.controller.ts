@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { spDate } from '@comandou/shared';
+import { isMoneyString, spDate } from '@comandou/shared';
 import { z } from 'zod';
 import {
   AllowWhenBlocked,
@@ -43,6 +43,15 @@ const origin = (req: Request) => `${req.protocol}://${req.get('host')}`;
 const Mode = z.object({ mode: z.enum(['manual', 'asaas']) });
 const Upgrade = z.object({ planId: z.string().uuid() });
 const PayMethodBody = z.object({ method: z.enum(['pix', 'boleto', 'card']) });
+/** Mensalidade própria do restaurante (null = preço do plano). */
+const PriceBody = z.object({
+  price: z
+    .string()
+    .trim()
+    .refine(isMoneyString, 'valor com até 2 casas, ex.: "350.00"')
+    .refine((v) => !v.startsWith('-') && Number(v) <= 100_000, 'valor fora do limite')
+    .nullable(),
+});
 
 /** Ações que mexem em dinheiro ou no plano: só o administrador (dono) do restaurante. */
 function ownerOnly(u: AuthenticatedUser) {
@@ -116,6 +125,16 @@ export class BillingAdminController {
     @Req() req: Request,
   ) {
     return this.svc.setMode(id, b.mode, actor(req));
+  }
+
+  /** Mensalidade própria do restaurante (0.349): `null` volta ao preço do plano. */
+  @Put('tenants/:id/price')
+  price(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(PriceBody)) b: z.infer<typeof PriceBody>,
+    @Req() req: Request,
+  ) {
+    return this.svc.setPrice(id, b.price, actor(req));
   }
 
   @Post('tenants/:id/charge')

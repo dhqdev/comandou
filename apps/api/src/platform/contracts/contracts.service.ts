@@ -561,7 +561,7 @@ export class ContractsService {
     }>(
       `SELECT t.name, t.slug, pf.legal_name, pf.document, pf.contact_name, pf.billing_email,
               pf.city, pf.state, s.status AS sub_status, pl.name AS plan_name,
-              pl.price_monthly::text AS price_monthly, pl.max_users, pl.max_products,
+              COALESCE(s.price_override, pl.price_monthly)::text AS price_monthly, pl.max_users, pl.max_products,
               pl.max_orders_month, pl.feature_fiscal, pl.feature_whatsapp,
               pl.feature_custom_domain, pl.trial_days
          FROM tenants t

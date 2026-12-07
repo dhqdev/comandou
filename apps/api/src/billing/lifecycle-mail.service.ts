@@ -137,7 +137,8 @@ export class LifecycleMailService implements OnApplicationBootstrap, OnModuleDes
     >(
       `SELECT t.id AS tenant_id, t.slug, t.name,
               COALESCE(s.trial_ends_at, ts.trial_ends_at) AS ends,
-              s.current_period_end IS NOT NULL AS paid, p.price_monthly::text AS price
+              s.current_period_end IS NOT NULL AS paid,
+              COALESCE(s.price_override, p.price_monthly)::text AS price
          FROM tenants t
          LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.status <> 'cancelled'
          LEFT JOIN plans p ON p.id = s.plan_id

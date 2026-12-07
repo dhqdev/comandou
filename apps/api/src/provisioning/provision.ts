@@ -11,6 +11,8 @@ export interface ProvisionInput {
   adminPassword: string;
   /** Plano da assinatura inicial. Sem ele, usa o plano padrão (se houver). */
   planCode?: string;
+  /** Id já reservado (criação pelo site com o WhatsApp conectado antes, 0.349). */
+  id?: string;
 }
 
 export interface ProvisionResult {
@@ -78,8 +80,9 @@ export async function provisionTenant(
       );
     } else {
       const r = await c.query<{ id: string }>(
-        `INSERT INTO tenants (slug, name, status) VALUES ($1, $2, 'provisioning') RETURNING id`,
-        [input.slug, input.name],
+        `INSERT INTO tenants (id, slug, name, status)
+         VALUES (COALESCE($3::uuid, gen_random_uuid()), $1, $2, 'provisioning') RETURNING id`,
+        [input.slug, input.name, input.id ?? null],
       );
       tenantId = r.rows[0].id;
     }

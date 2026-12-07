@@ -56,6 +56,28 @@
 .stc-addr b {
   color: var(--cm-text);
 }
+/* Cancelar a criação (0.349): fica à direita do endereço, discreto. */
+.stc-cancel {
+  flex: none;
+  margin-left: auto;
+}
+.stc-addr + .stc-cancel {
+  margin-left: 0;
+}
+.stc-cancel__text {
+  margin: 0;
+  color: var(--cm-text-muted);
+  line-height: 1.5;
+}
+.stc-cancel__hint {
+  margin: 12px 0 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+/* QR do WhatsApp na conversa (0.349): o mesmo cartão do fim, dentro da conversa. */
+.stc-wacard .stc-wa {
+  margin: 0;
+}
 
 .stc-body {
   display: grid;

@@ -417,6 +417,47 @@ export async function trialWhatsapp(token: string, start = false): Promise<WaSta
   );
 }
 
+/**
+ * WhatsApp na hora, ainda na conversa (0.349): sem `token` reserva o id do restaurante que vai
+ * nascer e liga a conexão (volta o token da reserva); com o token, liga de novo ou só lê.
+ */
+export async function earlyWhatsapp(
+  token: string | null,
+  start: boolean,
+): Promise<WaState & { token?: string }> {
+  if (!start && token)
+    return answer(await fetch(`/api/v1/public/site/whatsapp/${token}`, { headers: RAW_HEADERS }));
+  return post('whatsapp', token ? { token } : {});
+}
+
+/**
+ * Cancelar a criação (0.349): antes do cadastro apaga os rascunhos e o WhatsApp reservado; depois,
+ * exclui o restaurante inteiro (sem backup). Enquanto ele ainda está nascendo, a API responde 409
+ * e aqui tenta de novo a cada 3 s (até 3 minutos).
+ */
+export async function cancelCreation(o: {
+  claims: string[];
+  whatsapp: string | null;
+  trial: string | null;
+}): Promise<void> {
+  if (!o.trial) {
+    await post('cancel', { claims: o.claims, ...(o.whatsapp ? { whatsapp: o.whatsapp } : {}) });
+    return;
+  }
+  for (let i = 0; ; i++) {
+    const r = await fetch(`/api/v1/public/site/trials/${o.trial}/cancel`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: '{}',
+    });
+    if (r.status !== 409 || i >= 60) {
+      await answer(r);
+      return;
+    }
+    await new Promise((ok) => setTimeout(ok, 3000));
+  }
+}
+
 export interface CepAddress {
   cep: string;
   street: string;

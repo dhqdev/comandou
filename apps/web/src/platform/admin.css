@@ -3452,6 +3452,22 @@ button.adm-card:hover {
 .adm-subs__facts dd strong {
   font-weight: 600;
 }
+/* Mensalidade própria do restaurante (0.349). */
+.adm-subs__price {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.adm-subs__price-form {
+  display: grid;
+  gap: 10px;
+  width: min(420px, 100%);
+}
+.adm-subs__price-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .adm-subs__fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
