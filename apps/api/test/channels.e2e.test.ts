@@ -277,11 +277,16 @@ describe('Canais: pedido chegando', () => {
     const [o] = await appOrders(fx.tenantA, 'P0');
     await send('post', 'adminA', `/orders/${o!.id}/status`, { to: 'new' }).expect(201);
     await waitFor(() => fake.actions.some((a) => a.orderId === 'P0' && a.action === 'confirm'));
-    const [row] = await ownerQuery<{ status: string }>(
-      `SELECT status FROM integration_outbox WHERE order_id = $1 AND action = 'confirm'`,
-      [o!.id],
-    );
-    expect(row!.status).toBe('sent');
+    // O aplicativo recebe antes de o servidor gravar "enviado": espera a gravação.
+    const status = async () =>
+      (
+        await ownerQuery<{ status: string }>(
+          `SELECT status FROM integration_outbox WHERE order_id = $1 AND action = 'confirm'`,
+          [o!.id],
+        )
+      )[0]?.status;
+    await waitFor(async () => (await status()) !== 'sending');
+    expect(await status()).toBe('sent');
     // O aplicativo confirma: a ação fica "confirmada" e não é mandada de novo.
     fake.push({ id: 'e1', kind: 'order.confirmed', storeId: STORE_A, orderId: 'P0' });
     await cycle();
