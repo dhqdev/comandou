@@ -132,3 +132,19 @@ export function useSmoothScroll() {
     };
   }, []);
 }
+
+/**
+ * Rola até uma seção do site (`#preco`) pelo mesmo caminho dos links do menu: com o Lenis ligado,
+ * pela rolagem suave dele (mesma folga do menu); sem ele, pela do navegador.
+ */
+export function scrollToSection(hash: string) {
+  const el = document.querySelector<HTMLElement>(hash);
+  if (!el && hash !== '#topo') return;
+  if (lenis) {
+    lenis.scrollTo(hash === '#topo' ? 0 : el!, { offset: hash === '#topo' ? 0 : 72 });
+    return;
+  }
+  const behavior = calmMotion() ? 'auto' : 'smooth';
+  if (hash === '#topo') window.scrollTo({ top: 0, behavior });
+  else el!.scrollIntoView({ behavior, block: 'start' });
+}

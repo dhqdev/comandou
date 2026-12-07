@@ -120,98 +120,27 @@ html.lenis {
     min-height: min(820px, calc(100svh - 76px));
   }
 }
-/*
- * Topo mais limpo (0.286, pedido do David: "deixe o topo da landing page mais bonita e
- * minimalista"): uma pílula discreta, o título com a palavra que rola (RollWords, sem as letras
- * embaralhadas), uma frase curta em cinza e os fatos numa linha só, sem ícones.
- */
-.st-hero__pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 28px;
-  padding: 5px 12px 5px 10px;
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-full);
-  background: var(--cm-surface);
-  color: var(--cm-text-muted);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  animation: st-rise 0.6s var(--cm-spring) 0.1s both;
-}
-/* Bolinha da marca no lugar do ícone (0.288.2): mais calmo. */
-.st-hero__pill i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--cm-brand-500);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cm-brand-500) 16%, transparent);
-}
 .st-h1 {
+  max-width: 15ch;
   font-size: clamp(2.05rem, 7.6vw, 4.5rem);
   font-weight: 650;
   line-height: 1.04;
   letter-spacing: -0.045em;
   text-wrap: balance;
-}
-/* A palavra que troca: a nova sobe por baixo e a antiga sai por cima, recortadas pela linha. */
-.st-roll {
-  display: inline-grid;
-  overflow: hidden;
-  padding: 0 0.04em 0.1em;
-  margin-bottom: -0.1em;
-  vertical-align: bottom;
-}
-.st-roll__w {
-  grid-area: 1 / 1;
-  white-space: nowrap;
+  animation: st-rise 0.6s var(--cm-spring) 0.1s both;
 }
 /*
- * As duas andam juntas, com a mesma curva (0.288.2): antes a que saía começava devagar e ficava
- * quase meio segundo em cima da que entrava, as duas palavras embaralhadas na mesma linha.
+ * A frase de efeito do topo (0.348, pedido do dono, GradientText do React Bits): as cores da
+ * marca andam dentro das letras, com um brilho leve em volta. Única frase do site com degradê;
+ * não leve para outros títulos. Folga embaixo para o recorte do texto não comer a perna das letras.
  */
-.st-roll__w--in:not([data-first]) {
-  animation: st-roll-in 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.st-roll__w--out {
-  animation: st-roll-out 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes st-roll-in {
-  from {
-    transform: translateY(105%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes st-roll-out {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-110%);
-  }
-}
-.st-h1__vis,
-.st-h1__row {
-  display: block;
-}
-.st-h1__swap {
-  white-space: nowrap;
-}
-.st-h1__soft {
-  color: var(--cm-gray-400);
-}
-.st-lead {
-  max-width: 470px;
-  margin-top: 20px !important;
-  font-size: clamp(1rem, 1.4vw, 1.125rem);
-  line-height: 1.55;
-  color: var(--cm-text-muted);
+.st-h1__fx {
   text-wrap: balance;
-  animation: st-rise 0.6s var(--cm-spring) 0.35s both;
 }
-
+.st-h1__fx .gradient-text__content,
+.st-h1__fx .gradient-text__glow {
+  padding-bottom: 0.08em;
+}
 /*
  * A barra de criar, peça central do topo e a única do site com luz no contorno e halo (exceção
  * pedida pelo dono na 0.285.2; não leve para outros cartões). Camadas, de trás para a frente: o halo laranja
@@ -426,27 +355,6 @@ html.lenis {
   animation-play-state: paused;
 }
 
-.st-hero__facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 22px;
-  margin: 26px 0 0;
-  padding: 0 4px;
-  list-style: none;
-  font-size: var(--cm-text-sm);
-  color: var(--cm-text-muted);
-  animation: st-fade 0.6s var(--cm-ease) 0.7s both;
-}
-.st-hero__facts li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.st-hero__facts svg {
-  color: var(--cm-text-subtle);
-}
-
 @media (max-width: 620px) {
   .st-hero .st-build {
     margin-top: 44px;
@@ -478,18 +386,8 @@ html.lenis {
     width: 52px;
     height: 52px;
   }
-  .st-hero__pill {
-    margin-bottom: 22px;
-  }
   .st-h1 {
     font-size: clamp(2rem, 9.4vw, 2.6rem);
-  }
-  .st-lead {
-    max-width: 340px;
-  }
-  .st-hero__facts {
-    gap: 8px 16px;
-    font-size: 0.8125rem;
   }
 }
 
@@ -1234,6 +1132,26 @@ html.lenis {
   opacity: 1;
   transform: none;
 }
+/*
+ * O cartão do preço é o PixelCard do React Bits (0.348, pedido do dono): os pixels laranja acendem
+ * por trás, mais fortes nas bordas (`fade`) para o preço ficar legível. Aqui ele volta a ter o
+ * jeito do cartão do site (sem a sombra, o fundo e o tamanho fixo do original), e a lista deixa os
+ * pixels passarem por baixo do fundo cinza.
+ */
+.st-price.pixel-card {
+  width: auto;
+  height: auto;
+  place-items: stretch;
+  background: var(--cm-surface);
+  box-shadow: none;
+  user-select: text;
+}
+.st-price.pixel-card::after {
+  content: none;
+}
+.st-price.pixel-card .st-price__list {
+  background: color-mix(in oklab, var(--cm-surface-muted) 72%, transparent);
+}
 @media (max-width: 860px) {
   .st-price {
     grid-template-columns: 1fr;
@@ -1418,12 +1336,8 @@ html.lenis {
 
 /* ---------------------------------------------------------------- reduzir movimento */
 @media (prefers-reduced-motion: reduce) {
-  .st-lead,
-  .st-hero__pill,
-  .st-roll__w--in,
-  .st-roll__w--out,
+  .st-h1,
   .st-hero .st-build,
-  .st-hero__facts,
   .st-build__beam,
   .st-build__halo::before,
   .st-hero .st-build__go::after,

@@ -1279,7 +1279,9 @@ export function ItemEditor({
         {dirty && (
           <div className="mn-savebar" role="region" aria-label="Alterações do item">
             <span>{isNew ? 'Item novo, ainda não salvo' : 'Alterações não salvas'}</span>
-            {firstErr && <span className="mn-savebar__err">{firstErr[1]}</span>}
+            {/* Só o aviso geral: o motivo já está embaixo do campo (repetir aqui duplicava o
+                texto na tela, e o e2e que lê o erro do campo achava dois). */}
+            {firstErr && <span className="mn-savebar__err">Confira os campos em vermelho</span>}
             {/* Nome próprio: o "Salvar" do topo continua sendo o único com esse nome. */}
             <Button
               loading={busy}

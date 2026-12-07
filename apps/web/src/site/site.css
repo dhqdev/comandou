@@ -92,22 +92,14 @@ html:has(.st) {
   flex: 1;
   justify-content: center;
 }
-.st-nav__links a {
-  position: relative;
-  padding: 8px 14px;
-  border-radius: 999px;
-  color: var(--cm-text-muted);
-  font-size: var(--cm-text-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  text-decoration: none;
-  transition:
-    color 160ms ease,
-    background-color 160ms ease;
-}
-.st-nav__links a:hover {
-  color: var(--cm-text);
-  background: var(--cm-surface-sunken);
+/*
+ * Botões das seções com o JellyRadio do React Bits (0.348, pedido do dono): o escolhido incha e
+ * os vizinhos abrem espaço; acompanha a rolagem. A margem negativa devolve a folga que o
+ * componente reserva para o inchaço, e o menu não fica mais alto.
+ */
+.st-nav__jelly {
+  margin-block: calc(-1 * var(--jr-pad-y));
+  --jr-font: var(--cm-text-sm) !important;
 }
 .st-nav__end {
   display: flex;
@@ -1249,6 +1241,13 @@ html:has(.st) {
 }
 
 /* ---------------------------------------------------------------- número que rola */
+.st-roll {
+  display: inline-grid;
+  overflow: hidden;
+  padding: 0 0.04em 0.1em;
+  margin-bottom: -0.1em;
+  vertical-align: bottom;
+}
 .st-roll__vis {
   display: inline-flex;
   align-items: flex-end;

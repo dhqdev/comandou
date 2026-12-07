@@ -759,11 +759,44 @@
     min-height: 0;
     overflow: hidden;
   }
+  /*
+   * Galhos (0.348, pedido do dono, BranchedMenu do React Bits): o tronco sai do ícone do grupo, cada
+   * subitem tem um galho com curva e o aberto ganha o traço na cor da marca que corre do topo até
+   * ele (rail-branches.tsx). Linha em cor sólida (mistura com o fundo do menu), não a transparente
+   * de `--cm-border-strong`: onde o galho encontra o tronco, a linha não escurece.
+   */
   .cm-rail__sub {
+    --rail-line: color-mix(in oklab, var(--cm-sidebar-text) 30%, var(--cm-sidebar-bg));
+    position: relative;
     display: grid;
     gap: 1px;
     margin: 2px 0 6px 21px;
-    border-left: 1px solid var(--cm-border-strong);
+  }
+  .cm-rail__branches {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .cm-rail__branch,
+  .cm-rail__reach {
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .cm-rail__branch {
+    stroke: var(--rail-line);
+  }
+  .cm-rail__reach {
+    stroke: var(--cm-brand-500);
+    transition: stroke-dashoffset 400ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cm-rail__reach {
+      transition: none;
+    }
   }
   .cm-rail__subitem {
     position: relative;
@@ -771,8 +804,8 @@
     align-items: center;
     gap: 8px;
     min-height: 36px;
-    margin-left: 6px;
-    padding: 0 8px 0 18px;
+    margin-left: 18px;
+    padding: 0 8px 0 7px;
     border-radius: var(--cm-radius-sm);
     color: var(--cm-sidebar-text);
     font-size: var(--cm-text-md);
@@ -794,21 +827,11 @@
     background: color-mix(in oklab, var(--cm-text) 4%, transparent);
     color: var(--cm-sidebar-text-strong);
   }
-  /* Ativo: texto forte e um traço laranja sobre o fio. */
+  /* Ativo: texto forte; o traço laranja é o galho desenhado até ele. */
   .cm-rail__subitem.is-active {
     overflow: visible;
     color: var(--cm-sidebar-text-strong);
     font-weight: 600;
-  }
-  .cm-rail__subitem.is-active::before {
-    content: '';
-    position: absolute;
-    top: 8px;
-    bottom: 8px;
-    left: -8px;
-    width: 3px;
-    border-radius: 2px;
-    background: var(--cm-brand-500);
   }
   /* Conta no pé: avatar, nome e papel. */
   .cm-frame .cm-rail__item:has(.cm-rail__profile) {

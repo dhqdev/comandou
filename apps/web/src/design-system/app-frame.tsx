@@ -26,6 +26,7 @@ import { useGlider } from './glider';
 import { useScreenStack } from './screen-stack';
 import { canAnimate, useLiquidDialog } from './liquid';
 import { fitRail, trailFit } from './rail-fit';
+import { RailSub } from './rail-branches';
 import { inViewTransition } from './transition';
 import './app-frame.css';
 import { haptic } from '../lib/haptics';
@@ -604,7 +605,11 @@ export function AppFrame({
           </button>
           <div className="cm-rail__subwrap" data-show={show || undefined} inert={!show}>
             <div className="cm-rail__subclip">
-              <div className="cm-rail__sub" role="group" aria-label={it.label}>
+              <RailSub
+                label={it.label}
+                show={show}
+                active={children.findIndex((c) => linkOn(pathname, c))}
+              >
                 {children.map((c) => (
                   <NavLink
                     key={c.to}
@@ -616,7 +621,7 @@ export function AppFrame({
                     {c.badge}
                   </NavLink>
                 ))}
-              </div>
+              </RailSub>
             </div>
           </div>
         </div>

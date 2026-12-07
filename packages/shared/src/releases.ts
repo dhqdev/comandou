@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.348.0',
+    date: '2026-12-07',
+    title: 'Site com efeitos novos e galhos no menu',
+    summary:
+      'O topo do site virou uma frase só, com as cores da marca andando dentro das letras, em cima da barra de criar. O menu do site ganhou botões que incham ao escolher, o cartão do preço acende em pixels e, no sistema, os grupos abertos do menu lateral mostram galhos até a tela aberta.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Site: o topo mostra só "Seu restaurante no ar em minutos.", com as cores da marca correndo dentro das letras e um brilho leve, e logo embaixo a barra de criar o restaurante.',
+      },
+      {
+        tag: 'novo',
+        text: 'Site: os botões de cima (Início, O sistema, Preço e Perguntas) incham ao escolher, os vizinhos abrem espaço, e o escolhido acompanha a parte do site que está na tela.',
+      },
+      {
+        tag: 'novo',
+        text: 'Site: o cartão do preço acende em pixels laranja ao aparecer, segue o mouse e acende de novo quando você toca em Preço no menu.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Menu lateral do sistema: o grupo aberto mostra um tronco com galhos até cada tela, e o caminho até a tela aberta se desenha na cor do restaurante.',
+      },
+      {
+        tag: 'correção',
+        text: 'Cadastro do item: a barra de Salvar avisa "Confira os campos em vermelho" em vez de repetir o motivo que já aparece embaixo do campo.',
+      },
+    ],
+  },
+  {
     version: '0.347.0',
     date: '2026-12-07',
     title: 'Login novo na cor do restaurante',

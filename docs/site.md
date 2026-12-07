@@ -24,9 +24,9 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
 
 - **Topo** (no meio desde a 0.285.2, pedido do dono: "tirar completamente o celular... deixar no
   centro a barra de envio... efeitos bem bonitos"): título, frase e a **barra de criar**
-  centralizados, sem o celular ao lado. O título troca a primeira linha ("Seu restaurante", "Sua
-  lanchonete", "Sua pizzaria"…, `HERO_WORDS`) com o Shuffle; o texto de verdade fica num
-  `cm-sr-only` (leitor de tela, busca e o teste e2e leem "Seu restaurante no ar em minutos."). A
+  centralizados, sem o celular ao lado. Desde a 0.348 (pedido do dono) o topo é **só a frase de
+  efeito e a barra**: "Seu restaurante no ar em minutos." com o `GradientText` do React Bits
+  (`GradientText.tsx`, cores da marca andando dentro das letras, brilho leve; o e2e lê o `h1`). A
   barra (`Builder.tsx`, estilos no topo de `landing.css`) é a peça central e a única do site com
   luz no contorno e halo: uma luz laranja dá a volta no contorno (ângulo `--st-beam` registrado com `@property`,
   numa camada só dela), um halo laranja respira embaixo, o panda (`LivePanda`) espia por trás da
@@ -38,7 +38,12 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
 - **Seções, em ordem**: a faixa "Recebe os pedidos de" (nomes com Shuffle), **O sistema** (o
   sistema de exemplo numa moldura que se endireita com a rolagem), **Módulos** (grade de linhas
   finas; uma luz fraca segue o mouse e acende só as linhas por perto), **Aplicativos**, **três passos**,
-  **preço** (o valor rola até o certo ao aparecer), **perguntas** e o fim.
+  **preço** (o valor rola até o certo ao aparecer; o cartão é o `PixelCard` do React Bits desde a
+  0.348: pixels laranja que acendem ao aparecer, seguem o mouse e acendem de novo quando a pessoa
+  toca em Preço no menu), **perguntas** e o fim.
+- **Menu de cima** (0.348): os botões Início, O sistema, Preço e Perguntas são o `JellyRadio` do
+  React Bits (`JellyRadio.tsx`, sem a biblioteca `motion`): o escolhido incha, os vizinhos abrem
+  espaço e ele acompanha a seção na tela; tocar rola até ela (`scrollToSection` de `motion.ts`).
 - **Prato em 3D**: saiu na 0.272 junto com o 3D dos itens do cardápio (`Dish3D.tsx`,
   `depth-photo.ts` e `public/site/3d` estão no git na 0.271.1).
 - **Movimento**: Lenis no computador (no toque, a rolagem do aparelho), Shuffle nos títulos (toca

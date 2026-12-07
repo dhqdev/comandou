@@ -107,16 +107,6 @@ export const MODULES: Module[] = [
   },
 ];
 
-/** O que troca no título do topo ("Seu restaurante no ar em minutos."), com o Shuffle. */
-export const HERO_WORDS = [
-  'Seu restaurante',
-  'Sua lanchonete',
-  'Sua pizzaria',
-  'Sua hamburgueria',
-  'Seu bar',
-  'Sua cafeteria',
-];
-
 export const SITE_FAQ: { q: string; a: string }[] = [
   {
     q: 'O que acontece depois dos dias de teste?',

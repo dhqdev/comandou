@@ -45,15 +45,16 @@ import { Builder } from './Builder';
 import { PrivacyPage } from './PrivacyPage';
 import { goTo, RollIn, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
-import { useReadingBar, useScrollProgress, useSmoothScroll } from './motion';
-import { RollWords } from './RollWords';
+import { scrollToSection, useReadingBar, useScrollProgress, useSmoothScroll } from './motion';
+import GradientText from './GradientText';
+import JellyRadio from './JellyRadio';
+import PixelCard from './PixelCard';
 import { Shuffle } from './Shuffle';
 import {
   APP_FEATURES,
   APP_HUE,
   APP_ORDERS,
   DELIVERY_APPS,
-  HERO_WORDS,
   MODULES,
   SITE_FAQ,
   STEPS,
@@ -576,6 +577,76 @@ const NAV: [string, string][] = [
   ['#perguntas', 'Perguntas'],
 ];
 
+/** Aviso de "a pessoa pediu o preço pelo menu" para o cartão do preço acender. */
+const PRICE_EVENT = 'st:preco';
+const askPrice = () => window.dispatchEvent(new Event(PRICE_EVENT));
+
+/** Botões do menu de cima (0.348, pedido do dono): o JellyRadio do React Bits, com "Início". */
+const NAV_JELLY: { value: string; label: string }[] = [
+  { value: '#topo', label: 'Início' },
+  ...NAV.map(([value, label]) => ({ value, label })),
+];
+
+/**
+ * O botão escolhido acompanha a seção na tela (a última cujo topo passou de 40% da altura). Depois
+ * de um toque, a rolagem suave passa por outras seções: o menu fica no escolhido até ela parar.
+ */
+function NavJelly() {
+  const [at, setAt] = useState('#topo');
+  const hold = useRef(0);
+  useEffect(() => {
+    let idle = 0;
+    const read = () => {
+      const line = window.innerHeight * 0.4;
+      let cur = '#topo';
+      for (const [hash] of NAV) {
+        const el = document.querySelector(hash);
+        if (el && el.getBoundingClientRect().top <= line) cur = hash;
+      }
+      return cur;
+    };
+    const on = () => {
+      window.clearTimeout(idle);
+      if (Date.now() < hold.current) {
+        idle = window.setTimeout(() => {
+          hold.current = 0;
+          setAt(read());
+        }, 160);
+        return;
+      }
+      setAt(read());
+    };
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => {
+      window.clearTimeout(idle);
+      window.removeEventListener('scroll', on);
+    };
+  }, []);
+  return (
+    <JellyRadio
+      className="st-nav__jelly"
+      items={NAV_JELLY}
+      value={at}
+      animateOutside
+      ariaLabel="Ir para a seção"
+      chipColor="transparent"
+      activeColor="var(--cm-gray-900)"
+      textColor="var(--cm-text-muted)"
+      activeTextColor="var(--cm-on-brand)"
+      gap={4}
+      swell={0.14}
+      barge={4}
+      onChange={(hash) => {
+        hold.current = Date.now() + 1500;
+        setAt(hash);
+        scrollToSection(hash);
+        if (hash === '#preco') askPrice();
+      }}
+    />
+  );
+}
+
 function NavLink({ href, label, onPick }: { href: string; label: string; onPick?: () => void }) {
   return href.startsWith('/') ? (
     <SiteLink to={href} onClick={onPick}>
@@ -593,6 +664,20 @@ function Landing() {
   const [plan, setPlan] = useState<PublicPlan | null>(null);
   const [enter, setEnter] = useState(false);
   const [menu, setMenu] = useState(false);
+  // Tocou em "Preço" no menu: o cartão do preço acende quando a rolagem chega lá.
+  const [priceKey, setPriceKey] = useState(0);
+  useEffect(() => {
+    let t = 0;
+    const on = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => setPriceKey((k) => k + 1), 650);
+    };
+    window.addEventListener(PRICE_EVENT, on);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener(PRICE_EVENT, on);
+    };
+  }, []);
   // Menu solto: depois de rolar um pouco, fica mais compacto e com sombra.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -645,9 +730,7 @@ function Landing() {
             <span>Comandou</span>
           </a>
           <nav className="st-nav__links" aria-label="Seções">
-            {NAV.map(([href, label]) => (
-              <NavLink key={href} href={href} label={label} />
-            ))}
+            <NavJelly />
           </nav>
           <div className="st-nav__end">
             <Button variant="ghost" className="st-nav__enter" onClick={() => setEnter(true)}>
@@ -670,7 +753,15 @@ function Landing() {
         </div>
         <nav id="st-menu" className="st-nav__sheet" aria-label="Menu" hidden={!menu}>
           {NAV.map(([href, label]) => (
-            <NavLink key={href} href={href} label={label} onPick={() => setMenu(false)} />
+            <NavLink
+              key={href}
+              href={href}
+              label={label}
+              onPick={() => {
+                setMenu(false);
+                if (href === '#preco') askPrice();
+              }}
+            />
           ))}
           <button
             type="button"
@@ -688,44 +779,21 @@ function Landing() {
       </header>
 
       <main id="topo">
-        {/* Topo centralizado (0.285.2, pedido do dono): sem o celular ao lado, a barra de criar
-            é a peça do meio da tela. */}
+        {/* Topo (0.348, pedido do dono): só a frase de efeito, com as cores andando dentro das
+            letras (GradientText do React Bits), e a barra de criar logo embaixo. */}
         <section className="st-hero">
-          <p className="st-hero__pill">
-            <i aria-hidden />
-            {config?.ai ? 'A IA monta a sua loja com você' : 'Cardápio, PDV e cozinha num lugar só'}
-          </p>
           <h1 className="st-h1">
-            <span className="cm-sr-only">Seu restaurante no ar em minutos.</span>
-            <span className="st-h1__vis" aria-hidden>
-              <span className="st-h1__row st-h1__swap">
-                <RollWords words={HERO_WORDS} />
-              </span>
-              <span className="st-h1__row">
-                no ar <span className="st-h1__soft">em minutos.</span>
-              </span>
-            </span>
+            <GradientText
+              className="st-h1__fx"
+              colors={['var(--cm-brand-700)', 'var(--cm-brand-400)', 'var(--cm-brand-200)']}
+              animationSpeed={8}
+              variant="flow"
+              glow={0.4}
+            >
+              Seu restaurante no ar em minutos.
+            </GradientText>
           </h1>
-          <p className="st-lead">
-            {config?.ai
-              ? 'Mande o link, a foto do cardápio ou o logo. A IA monta o cardápio, o PDV e a cozinha.'
-              : 'Cardápio online, PDV, cozinha e caixa num sistema só.'}
-          </p>
           <Builder config={config} />
-          <ul className="st-hero__facts">
-            <li>
-              <Check size={14} aria-hidden />
-              {free}, sem cartão
-            </li>
-            <li>
-              <Check size={14} aria-hidden />
-              Sem limite de pedidos
-            </li>
-            <li>
-              <Check size={14} aria-hidden />
-              Funciona sem internet
-            </li>
-          </ul>
         </section>
 
         <section
@@ -781,7 +849,25 @@ function Landing() {
         </section>
 
         <section className="st-sec" id="preco">
-          <div className="st-price st-reveal">
+          {/* Pixels do React Bits (0.348, pedido do dono): acendem ao chegar, seguem o mouse e
+              acendem de novo quando a pessoa toca em "Preço" no menu (`playKey`). */}
+          <PixelCard
+            className="st-price st-reveal"
+            theme="light"
+            colors={['var(--cm-brand-300)', 'var(--cm-brand-500)', 'var(--cm-brand-200)']}
+            glowColor="var(--cm-brand-400)"
+            gap={6}
+            pixelSize={2}
+            speed={35}
+            revealDuration={700}
+            spotlight={0.5}
+            glow={0.5}
+            opacity={0.55}
+            fade={0.75}
+            radius={28}
+            noFocus
+            playKey={priceKey}
+          >
             <div className="st-price__main">
               <h2>
                 <Shuffle text="Um preço só. Tudo dentro." />
@@ -825,7 +911,7 @@ function Landing() {
                 </li>
               ))}
             </ul>
-          </div>
+          </PixelCard>
         </section>
 
         <section className="st-sec" id="perguntas">
