@@ -1,0 +1,147 @@
+/* Prévia dos anexos da criação (0.350.2): miniatura no campo e na mensagem, janela para ver. */
+.fpv-att {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 240px;
+  padding: 4px;
+  border: 1px solid var(--cm-border);
+  border-radius: 12px;
+  background: var(--cm-surface);
+  font-size: var(--cm-text-sm);
+  animation: st-up 0.22s var(--cm-spring) both;
+}
+.fpv-att__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 6px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: zoom-in;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.fpv-att__open:active {
+  transform: scale(0.97);
+}
+.fpv-att__pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+}
+.fpv-att__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fpv-att__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.fpv-att__name {
+  overflow: hidden;
+  color: var(--cm-text);
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fpv-att__kind {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+}
+.fpv-att[data-state='failed'] {
+  border-color: color-mix(in oklab, var(--cm-danger) 45%, var(--cm-border));
+}
+.fpv-att[data-state='failed'] .fpv-att__kind {
+  color: var(--cm-danger);
+}
+.fpv-att__x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  cursor: pointer;
+}
+.fpv-att__x:hover {
+  color: var(--cm-text);
+}
+/* No campo da conversa: dois por linha no celular. */
+.stc-compose__files .fpv-att {
+  max-width: min(240px, calc(50% - 3px));
+}
+/* Na mensagem enviada (balão escuro): anexos claros em cima do texto. */
+.stc-msg-files .fpv-att {
+  max-width: 210px;
+  border-color: transparent;
+  animation: none;
+}
+
+.fpv-body {
+  display: grid;
+  gap: 12px;
+}
+.fpv-meta,
+.fpv-hint {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.fpv-photo {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: var(--cm-surface-sunken);
+  object-fit: contain;
+}
+.fpv-pages {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.fpv-pages img {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  border: 1px solid var(--cm-border);
+  border-radius: 8px;
+  background: #fff;
+}
+.fpv-text {
+  max-height: 60vh;
+  margin: 0;
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--cm-border);
+  border-radius: 10px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+  font: 13px/1.5 var(--cm-font-mono, ui-monospace, monospace);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.fpv-empty {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--cm-text-muted);
+  text-align: center;
+}

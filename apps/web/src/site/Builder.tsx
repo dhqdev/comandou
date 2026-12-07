@@ -1,17 +1,8 @@
-import {
-  ArrowRight,
-  FileText,
-  Globe,
-  Instagram,
-  Link2,
-  MapPin,
-  Paperclip,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { ArrowRight, Globe, Instagram, Link2, MapPin, Paperclip, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
 import { Button, LivePanda, type PandaMood } from '../design-system';
-import { FILE_ACCEPT, isPdf, linksOf, MAX_FILES, shortLink } from './create/create-api';
+import { FILE_ACCEPT, linksOf, MAX_FILES, shortLink } from './create/create-api';
+import { AttachmentThumb, FilePreviewModal } from './create/FilePreview';
 import { handOff } from './create/handoff';
 import { goTo } from './fx';
 import type { SiteConfig } from './host';
@@ -112,6 +103,7 @@ const linkIcon = (u: string) =>
 export function Builder({ config }: { config: SiteConfig | null }) {
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  const [seeing, setSeeing] = useState<File | null>(null);
   const [drag, setDrag] = useState(false);
   const [mood, setMood] = useState<PandaMood>('idle');
   const root = useRef<HTMLDivElement>(null);
@@ -133,7 +125,8 @@ export function Builder({ config }: { config: SiteConfig | null }) {
   useEffect(() => () => window.clearTimeout(calm.current), []);
 
   const addFiles = (list: FileList | File[]) => {
-    const picked = Array.from(list).filter((f) => isPdf(f) || f.type.startsWith('image/'));
+    // Qualquer arquivo (0.350.2): foto, PDF, Word, Excel, texto… a leitura decide no envio.
+    const picked = Array.from(list).filter((f) => f.size > 0);
     if (!picked.length) return;
     setFiles((cur) => [...cur, ...picked].slice(0, MAX_FILES));
     react('happy');
@@ -217,20 +210,12 @@ export function Builder({ config }: { config: SiteConfig | null }) {
                   );
                 })}
                 {files.map((f, i) => (
-                  <span key={`${f.name}-${i}`} className="st-att" title={f.name}>
-                    <span className="st-att__pdf">
-                      <FileText size={18} aria-hidden />
-                    </span>
-                    <span className="st-att__label">{isPdf(f) ? 'PDF' : 'Foto'}</span>
-                    <button
-                      type="button"
-                      className="st-att__x"
-                      aria-label={`Tirar ${f.name}`}
-                      onClick={() => setFiles((cur) => cur.filter((_, k) => k !== i))}
-                    >
-                      <X size={12} aria-hidden />
-                    </button>
-                  </span>
+                  <AttachmentThumb
+                    key={`${f.name}-${i}`}
+                    file={f}
+                    onOpen={() => setSeeing(f)}
+                    onRemove={() => setFiles((cur) => cur.filter((_, k) => k !== i))}
+                  />
                 ))}
               </div>
             )}
@@ -249,8 +234,8 @@ export function Builder({ config }: { config: SiteConfig | null }) {
               <button
                 type="button"
                 className="st-compose__attach"
-                aria-label="Anexar foto ou PDF"
-                title="Anexar foto ou PDF (logo, cardápio, fachada, cartão do CNPJ)"
+                aria-label="Anexar arquivo"
+                title="Anexar arquivo: foto, PDF, Word, Excel ou texto (logo, cardápio, fachada, cartão do CNPJ)"
                 disabled={!!closed || files.length >= MAX_FILES || !config?.ai}
                 onClick={() => picker.current?.click()}
               >
@@ -258,7 +243,7 @@ export function Builder({ config }: { config: SiteConfig | null }) {
               </button>
               <span className="st-compose__hint">
                 {config?.ai
-                  ? 'Texto, links, fotos e PDF. Tudo junto ou aos poucos.'
+                  ? 'Texto, links, fotos, PDF e outros arquivos. Tudo junto ou aos poucos.'
                   : 'Cole o link do site ou escreva os itens com o preço.'}
               </span>
               <Button type="submit" size="lg" className="st-build__go st-press" disabled={!!closed}>
@@ -270,8 +255,9 @@ export function Builder({ config }: { config: SiteConfig | null }) {
                 )}
               </Button>
             </div>
-            {drag && <div className="st-compose__drop">Solte aqui as fotos ou o PDF</div>}
+            {drag && <div className="st-compose__drop">Solte aqui os arquivos</div>}
           </form>
+          <FilePreviewModal file={seeing} onClose={() => setSeeing(null)} />
           {closed && (
             <div className="st-build__under">
               <span>O cadastro pelo site está fechado no momento. Fale com a gente.</span>

@@ -1,4 +1,5 @@
 import { shrinkImage } from '../../lib/media';
+import { decodeText, detectKind, type FileKind, officeText, plainText } from './any-file';
 
 /**
  * Chamadas e formatos da criação do restaurante pelo site (campo único na página inicial e a
@@ -123,29 +124,56 @@ export function siteSession(): string {
 /** Foto ou PDF até 3 MB (o limite da API). Logo em PNG pequeno vai como está (transparência). */
 export const FILE_MAX = 3 * 1024 * 1024;
 export const MAX_FILES = 8;
-export const FILE_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,.pdf';
+/** Qualquer arquivo (0.350.2): o navegador descobre o que é e manda do jeito que a IA lê. */
+export const FILE_ACCEPT: string | undefined = undefined;
 export const isPdf = (f: File) =>
   f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+/** Páginas de PDF grande que viram foto (as primeiras; o cardápio costuma estar nelas). */
+const PDF_PAGES = 4;
+/** Texto de documento: até 3 partes do tamanho que a API aceita por vez. */
+const TEXT_PART = 5800;
+
+/** Foto pronta para a API: PNG pequeno de verdade vai como está; o resto, reduzido. */
+export async function imageBody(file: Blob): Promise<{ body: Blob; type: string }> {
+  const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const realPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+  if (realPng && file.size <= 500 * 1024) return { body: file, type: 'image/png' };
+  const f = file instanceof File ? file : new File([file], 'foto', { type: file.type });
+  let img = await shrinkImage(f, 2000);
+  if (img.blob.size > FILE_MAX) img = await shrinkImage(f);
+  return { body: img.blob, type: img.blob.type };
+}
+
+/** PDF pequeno vai como está; foto (qualquer formato que o navegador abre) vai reduzida. */
 export async function fileBody(file: File): Promise<{ body: Blob; type: string }> {
   if (isPdf(file)) {
     if (file.size > FILE_MAX)
       throw new Error('O PDF tem mais de 3 MB. Mande as páginas como fotos ou um PDF menor.');
     return { body: file, type: 'application/pdf' };
   }
-  if (file.type === 'image/png' && file.size <= 500 * 1024)
-    return { body: file, type: 'image/png' };
-  let img = await shrinkImage(file, 2000);
-  if (img.blob.size > FILE_MAX) img = await shrinkImage(file);
-  return { body: img.blob, type: img.blob.type };
+  return imageBody(file);
 }
 
-/** Manda um arquivo do campo único (foto ou PDF) e devolve o rascunho somado. */
-export async function composeFile(
-  file: File,
+/** Texto de dentro de um documento (Word, Excel, PowerPoint, LibreOffice, texto, CSV, HTML). */
+export async function fileText(file: File, kind: FileKind): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (kind === 'office') {
+    try {
+      return await officeText(bytes);
+    } catch {
+      throw new Error(`Não consegui abrir "${file.name}". Salve como PDF e mande de novo.`);
+    }
+  }
+  return plainText(file.name, decodeText(bytes));
+}
+
+const sendRaw = async (
+  body: Blob,
+  type: string,
+  name: string,
   o: { session: string; claim?: string },
-): Promise<Composed> {
-  const { body, type } = await fileBody(file);
-  const q = new URLSearchParams({ sessao: o.session, nome: file.name.slice(0, 100) });
+) => {
+  const q = new URLSearchParams({ sessao: o.session, nome: name.slice(0, 100) });
   if (o.claim) q.set('rascunho', o.claim);
   return answer<Composed>(
     await fetch(`/api/v1/public/site/compose/file?${q}`, {
@@ -154,6 +182,58 @@ export async function composeFile(
       body,
     }),
   );
+};
+
+/**
+ * Manda um arquivo do campo único e devolve o rascunho somado. Qualquer tipo (0.350.2): foto vai
+ * reduzida, PDF como está (grande, as primeiras páginas como foto), documento e planilha viram o
+ * texto de dentro. Tipo que não dá para ler explica o que mandar.
+ */
+export async function composeFile(
+  file: File,
+  o: { session: string; claim?: string },
+): Promise<Composed> {
+  const kind = await detectKind(file);
+  if (kind === 'office' || kind === 'text') {
+    const text = (await fileText(file, kind)).trim();
+    if (text.length < 2) throw new Error(`Não achei texto em "${file.name}".`);
+    let claim = o.claim;
+    let last: Composed | null = null;
+    for (let at = 0; at < text.length && at < TEXT_PART * 3; at += TEXT_PART) {
+      last = await post<Composed>('compose', {
+        text: `Arquivo "${file.name.slice(0, 80)}"${at ? ' (continuação)' : ''}:\n${text.slice(at, at + TEXT_PART)}`,
+        session: o.session,
+        ...(claim ? { claim } : {}),
+      });
+      claim = last.claim;
+    }
+    return last!;
+  }
+  if (kind === 'pdf') {
+    if (file.size <= FILE_MAX) return sendRaw(file, 'application/pdf', file.name, o);
+    let claim = o.claim;
+    let last: Composed | null = null;
+    for (const [n, page] of (await pdfPages(file, PDF_PAGES)).entries()) {
+      last = await sendRaw(page, 'image/jpeg', `${file.name} (página ${n + 1})`, {
+        ...o,
+        ...(claim ? { claim } : {}),
+      });
+      claim = last.claim;
+    }
+    if (!last) throw new Error(`O PDF "${file.name}" não tem páginas.`);
+    return last;
+  }
+  // Foto ou tipo desconhecido: tenta abrir como imagem.
+  try {
+    const { body, type } = await imageBody(file);
+    return sendRaw(body, type, file.name, o);
+  } catch (e) {
+    if (kind === 'image') throw e;
+    const ext = /\.([a-z0-9]{1,6})$/i.exec(file.name)?.[1]?.toUpperCase();
+    throw new Error(
+      `Não sei ler ${ext ? `arquivo ${ext}` : 'este arquivo'} ("${file.name.slice(0, 40)}"). Mande foto, PDF, Word, Excel ou texto.`,
+    );
+  }
 }
 
 /** Links escritos no campo (para mostrar o que a IA vai abrir). */
@@ -272,7 +352,7 @@ const asDataUrl = (blob: Blob) =>
  * combinado do cadastro (`foto:<id>`), com o token do rascunho (novo, se ainda não havia).
  */
 export async function itemPhoto(file: File): Promise<{ url: string; blob: Blob }> {
-  if (!file.type.startsWith('image/')) throw new Error('Mande uma foto (JPG, PNG ou WebP)');
+  if (file.type && !file.type.startsWith('image/')) throw new Error('Mande uma foto');
   const { blob } = await shrinkImage(file, 720);
   return { url: await asDataUrl(blob), blob };
 }
@@ -362,10 +442,11 @@ export async function enhancePhoto(
 }
 
 /**
- * A primeira página de um PDF (logo ou cardápio) como imagem JPEG de até 1600 px, para a IA achar
- * o logo nela (0.326). O leitor de PDF só carrega quando alguém manda um PDF.
+ * Páginas de um PDF como imagens JPEG de até 1600 px: a primeira para a IA achar o logo (0.326) e
+ * as primeiras de um PDF grande demais para ir inteiro (0.350.2). O leitor de PDF só carrega
+ * quando alguém manda um PDF.
  */
-export async function pdfPage(file: Blob, maxSide = 1600): Promise<Blob> {
+export async function pdfPages(file: Blob, count: number, maxSide = 1600): Promise<Blob[]> {
   const [pdfjs, worker] = await Promise.all([
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
@@ -374,26 +455,42 @@ export async function pdfPage(file: Blob, maxSide = 1600): Promise<Blob> {
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
   const doc = await task.promise;
   try {
-    const page = await doc.getPage(1);
-    const v1 = page.getViewport({ scale: 1 });
-    const scale = Math.min(4, maxSide / Math.max(v1.width, v1.height));
-    const vp = page.getViewport({ scale });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(vp.width);
-    canvas.height = Math.round(vp.height);
-    const g = canvas.getContext('2d');
-    if (!g) throw new Error('Não consegui abrir o PDF');
-    g.fillStyle = '#fff';
-    g.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvas, canvasContext: g, viewport: vp }).promise;
-    for (const quality of [0.88, 0.75, 0.6]) {
-      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality));
-      if (blob && blob.size <= FILE_MAX) return blob;
+    const out: Blob[] = [];
+    for (let n = 1; n <= Math.min(count, doc.numPages); n++) {
+      const page = await doc.getPage(n);
+      const v1 = page.getViewport({ scale: 1 });
+      const scale = Math.min(4, maxSide / Math.max(v1.width, v1.height));
+      const vp = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(vp.width);
+      canvas.height = Math.round(vp.height);
+      const g = canvas.getContext('2d');
+      if (!g) throw new Error('Não consegui abrir o PDF');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvas, canvasContext: g, viewport: vp }).promise;
+      let done: Blob | null = null;
+      for (const quality of [0.88, 0.75, 0.6]) {
+        const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality));
+        if (blob && blob.size <= FILE_MAX) {
+          done = blob;
+          break;
+        }
+      }
+      if (!done) throw new Error('A página do PDF ficou grande demais');
+      out.push(done);
     }
-    throw new Error('A página do PDF ficou grande demais');
+    return out;
   } finally {
     void task.destroy();
   }
+}
+
+/** A primeira página de um PDF como imagem (logo, prévia do anexo). */
+export async function pdfPage(file: Blob, maxSide = 1600): Promise<Blob> {
+  const [first] = await pdfPages(file, 1, maxSide);
+  if (!first) throw new Error('O PDF não tem páginas');
+  return first;
 }
 
 /** Página do cardápio (foto ou PDF) pronta para a IA achar o logo: imagem de até 1600 px. */

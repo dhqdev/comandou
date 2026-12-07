@@ -23,6 +23,46 @@ export const mediaUrl = (id: string | null | undefined, w?: MediaWidth) =>
 const demoPhoto = (key: string, w?: MediaWidth) =>
   /^[a-z0-9-]{1,60}$/.test(key) ? `/site/food/${key}${w === 320 ? '-sm' : ''}.webp` : null;
 
+/**
+ * Abre a imagem para desenhar. O leitor rápido (`createImageBitmap`) às vezes recusa imagem muito
+ * grande (cardápio exportado em alta resolução) ou formato que só a tag <img> abre (SVG, alguns
+ * PNG/GIF); aí tenta sem opções e, por fim, pela <img>, que reduz na hora de desenhar.
+ */
+export async function openImage(
+  file: Blob,
+): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
+  for (const opts of [{ imageOrientation: 'from-image' } as ImageBitmapOptions, undefined]) {
+    try {
+      const b = await createImageBitmap(file, opts);
+      return { source: b, width: b.width, height: b.height, close: () => b.close() };
+    } catch {
+      /* tenta o próximo jeito */
+    }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    await img.decode();
+    let w = img.naturalWidth;
+    let h = img.naturalHeight;
+    // SVG sem tamanho: desenha num quadrado bom para a IA ler.
+    if (!w || !h) [w, h] = [1600, 1600];
+    return {
+      source: img,
+      width: w,
+      height: h,
+      close: () => URL.revokeObjectURL(url),
+    };
+  } catch {
+    URL.revokeObjectURL(url);
+    throw new Error(
+      'Não consegui abrir esta imagem neste navegador. Se for foto do iPhone (HEIC), mande um print da tela ou exporte como JPG.',
+    );
+  }
+}
+
 const MAX_SIDE = 1600;
 const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 
@@ -41,14 +81,10 @@ export async function shrinkImage(
   /** Lado maior em px. A leitura do cardápio pede mais para a letra miúda continuar legível. */
   maxSide = MAX_SIDE,
 ): Promise<{ blob: Blob; width: number; height: number }> {
-  if (!file.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem');
+  // Tipo vazio acontece (HEIC no Windows, arquivo sem extensão): tenta abrir assim mesmo.
+  if (file.type && !file.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem');
   if (file.size > MAX_INPUT_BYTES) throw new Error('Imagem muito grande (máximo 25 MB)');
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  } catch {
-    throw new Error('Não foi possível ler esta imagem. Tente uma foto JPG, PNG ou WebP.');
-  }
+  const bitmap = await openImage(file);
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const w = Math.max(1, Math.round(bitmap.width * scale));
   const h = Math.max(1, Math.round(bitmap.height * scale));
@@ -58,7 +94,7 @@ export async function shrinkImage(
   const g = canvas.getContext('2d');
   if (!g) throw new Error('Seu navegador não conseguiu processar a imagem');
   g.imageSmoothingQuality = 'high';
-  g.drawImage(bitmap, 0, 0, w, h);
+  g.drawImage(bitmap.source, 0, 0, w, h);
   bitmap.close();
   let blob = await toBlob(canvas, 'image/webp', 0.85);
   if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', 0.86);

@@ -4,7 +4,6 @@ import {
   Check,
   Copy,
   FileSignature,
-  FileText,
   ImageUp,
   MapPin,
   Paperclip,
@@ -71,6 +70,8 @@ import {
   type Created,
   type Spot,
 } from './create-api';
+import { fileLabel } from './any-file';
+import { AttachmentThumb, FilePreviewModal } from './FilePreview';
 import { takeHandoff } from './handoff';
 import {
   countItems,
@@ -159,11 +160,24 @@ function kindOf(cats: EditCat[]): string | null {
   return names.length ? names.join(', ') : null;
 }
 
+/** O que aparece enquanto o arquivo é lido, pelo tipo que ele parece ser. */
+function readingLabel(f: File) {
+  const k = fileLabel(f);
+  return k === 'PDF'
+    ? 'Lendo o PDF página por página'
+    : k === 'Foto'
+      ? 'Lendo a foto'
+      : k === 'Planilha'
+        ? 'Lendo a planilha'
+        : 'Lendo o documento';
+}
+
 interface Msg {
   id: number;
   from: 'bot' | 'me';
   text: string;
-  files?: string[];
+  /** Os próprios arquivos (prévia na mensagem, 0.350.2). */
+  files?: File[];
 }
 interface Mark {
   step: Step;
@@ -370,6 +384,7 @@ export function CreatePage() {
   // Campo de mandar coisas (texto e arquivos).
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  const [seeing, setSeeing] = useState<File | null>(null);
   const [firstText, setFirstText] = useState('');
   const [answer, setAnswer] = useState('');
   const [tried, setTried] = useState(false);
@@ -399,7 +414,7 @@ export function CreatePage() {
   const photoQueue = useRef<Promise<unknown>>(Promise.resolve());
   const claimNow = () => result?.claim ?? draftClaim.current;
 
-  const push = useCallback((from: Msg['from'], t: string, f?: string[]) => {
+  const push = useCallback((from: Msg['from'], t: string, f?: File[]) => {
     logLen.current++;
     setLog((cur) => [...cur, { id: ++seq.current, from, text: t, ...(f ? { files: f } : {}) }]);
     // Cada resposta da pessoa: o panda do topo comemora por um instante.
@@ -586,11 +601,7 @@ export function CreatePage() {
     // Primeiro os arquivos: o texto costuma falar deles ("o nome está no PDF").
     for (const [n, f] of list.entries()) {
       setReading(
-        list.length > 1
-          ? `Lendo os arquivos (${n + 1} de ${list.length})`
-          : isPdf(f)
-            ? 'Lendo o PDF página por página'
-            : 'Lendo a foto',
+        list.length > 1 ? `Lendo os arquivos (${n + 1} de ${list.length})` : readingLabel(f),
       );
       if (menuFiles.current.length < 4) menuFiles.current.push(f);
       try {
@@ -626,9 +637,11 @@ export function CreatePage() {
 
   /** Primeira mensagem (ou "mandar mais"): lê e segue para o próximo passo que falta. */
   const sendParts = async (t: string, list: File[], back: Step | null) => {
-    push('me', t.trim() || (list.length === 1 ? 'Mandei um arquivo' : 'Mandei os arquivos'), [
-      ...list.map((f) => f.name),
-    ]);
+    push(
+      'me',
+      t.trim() || (list.length === 1 ? 'Mandei um arquivo' : 'Mandei os arquivos'),
+      list.length ? [...list] : undefined,
+    );
     if (!firstText && t.trim()) setFirstText(t.trim());
     setText('');
     setFiles([]);
@@ -691,7 +704,7 @@ export function CreatePage() {
       [
         ...hello,
         config.ai
-          ? 'Me manda o que você tiver: o link do site, Instagram ou Google Maps, a foto ou o PDF do cardápio, o logo e o CNPJ. Pode ser tudo junto.'
+          ? 'Me manda o que você tiver: o link do site, Instagram ou Google Maps, o cardápio (foto, PDF, Word, Excel ou texto), o logo e o CNPJ. Pode ser tudo junto.'
           : 'Para começar: como o seu restaurante se chama?',
       ],
       config.ai ? 'intro' : 'name',
@@ -1394,25 +1407,20 @@ export function CreatePage() {
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
-        const list = [...e.dataTransfer.files].filter(
-          (f) => isPdf(f) || f.type.startsWith('image/'),
-        );
+        // Qualquer arquivo (0.350.2): a leitura decide pelo conteúdo no envio.
+        const list = [...e.dataTransfer.files].filter((f) => f.size > 0);
         if (list.length) setFiles((cur) => [...cur, ...list].slice(0, MAX_FILES));
       }}
     >
       {files.length > 0 && (
         <div className="stc-compose__files">
           {files.map((f, i) => (
-            <span key={`${f.name}-${i}`} className="stc-file">
-              <FileText size={14} aria-hidden /> {f.name.slice(0, 28)}
-              <button
-                type="button"
-                aria-label={`Tirar ${f.name}`}
-                onClick={() => setFiles((cur) => cur.filter((_, k) => k !== i))}
-              >
-                <X size={12} aria-hidden />
-              </button>
-            </span>
+            <AttachmentThumb
+              key={`${f.name}-${i}`}
+              file={f}
+              onOpen={() => setSeeing(f)}
+              onRemove={() => setFiles((cur) => cur.filter((_, k) => k !== i))}
+            />
           ))}
         </div>
       )}
@@ -1458,7 +1466,7 @@ export function CreatePage() {
             onClick={() => picker.current?.click()}
             disabled={files.length >= MAX_FILES}
           >
-            <Paperclip size={17} aria-hidden /> Foto ou PDF
+            <Paperclip size={17} aria-hidden /> Anexar
           </button>
         )}
         {linksOf(text).map((l) => (
@@ -1518,7 +1526,7 @@ export function CreatePage() {
   let reply: ReactNode = null;
   if (at === 'intro')
     reply = composer(
-      'Cole o link, escreva o cardápio ou anexe a foto ou o PDF…',
+      'Cole o link, escreva o cardápio ou anexe um arquivo…',
       () => void sendParts(text, files, null),
       <button
         type="button"
@@ -1818,10 +1826,12 @@ export function CreatePage() {
                   {m.text}
                   {m.files?.length ? (
                     <span className="stc-msg-files">
-                      {m.files.map((f) => (
-                        <span key={f}>
-                          <FileText size={13} aria-hidden /> {f.slice(0, 32)}
-                        </span>
+                      {m.files.map((f, k) => (
+                        <AttachmentThumb
+                          key={`${f.name}-${k}`}
+                          file={f}
+                          onOpen={() => setSeeing(f)}
+                        />
                       ))}
                     </span>
                   ) : null}
@@ -2392,6 +2402,7 @@ export function CreatePage() {
           </p>
         )}
       </Modal>
+      <FilePreviewModal file={seeing} onClose={() => setSeeing(null)} />
     </div>
   );
 }

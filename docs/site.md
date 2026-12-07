@@ -15,7 +15,7 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
 | Arquivo | O que é |
 | --- | --- |
 | `SiteApp.tsx` | Rota do site (`/` e `/demo`, sem o roteador do app: `useSitePath` e `SiteLink` de `fx.tsx`) e as seções do topo ao rodapé. |
-| `Builder.tsx` + `create/CreatePage.tsx` | A barra de criar no meio do topo (texto, links, fotos e PDF, com a luz no contorno, o halo e o panda espiando) e a conversa de criar em `/criar` (0.282), com o cardápio de verdade ao lado. |
+| `Builder.tsx` + `create/CreatePage.tsx` | A barra de criar no meio do topo (texto, links e qualquer arquivo com prévia, com a luz no contorno, o halo e o panda espiando) e a conversa de criar em `/criar` (0.282), com o cardápio de verdade ao lado. |
 | `Shuffle.tsx` | Shuffle do React Bits (MIT + Commons Clause, créditos no arquivo), passado do GSAP para Web Animations. |
 | `DemoStore.tsx` + `demo-data.ts` + `demo.css` | A lanchonete de demonstração (`/demo`), num arquivo à parte que só baixa quando alguém abre. |
 | `../sandbox/` + `../lib/sandbox.ts` | O sistema de exemplo (`/experimente`, seção abaixo): o app da equipe com um servidor de mentira no navegador. |
@@ -122,6 +122,28 @@ que faltava, itens novos, sugestão sai quando chega cardápio de verdade) com o
 conferidos) e a razão social em `draft.legal`. A loja aparece na prévia da conversa de criar; o
 estoque sugerido vem do `/public/site/stock` de sempre. Sem IA, o texto segue o caminho antigo (link do site/Maps ou itens
 escritos). Gasto por etapa: `conversa` e `anexo` em `CREATION_STEPS`.
+
+**Qualquer arquivo e prévia (0.350.2,** pedido do David: "precisa aceitar todo tipo de arquivo no
+prompt" e "uma parte para o cliente ver a prévia"). O campo da página inicial e a conversa `/criar`
+aceitam qualquer arquivo; quem decide o caminho é `composeFile` (`create/create-api.ts`) pelo tipo
+lido do conteúdo (`detectKind` de `create/any-file.ts`: assinatura primeiro, depois o nome):
+
+- **documento** (docx, xlsx, pptx, odt/ods/odp: zip lido com `DecompressionStream`, `officeText`) e
+  **texto** (txt, csv, html, rtf, md: `decodeText` UTF-8 ou Windows-1252 + `plainText`) → o texto vai
+  pelo `compose` em até 3 partes de 5.800 letras, com o nome do arquivo na frente. O servidor não
+  mudou: continua só imagem, PDF e texto;
+- **PDF** até 3 MB vai como está; maior vai como as 4 primeiras páginas em JPEG (`pdfPages`);
+- **foto** em qualquer formato que o navegador abra (`openImage` de `lib/media.ts`: bitmap com a
+  orientação da foto, bitmap simples e `<img>` como reserva) é reduzida (`imageBody`); HEIC que o
+  navegador não abre pede outro formato;
+- desconhecido tenta como foto e, se não der, diz o tipo e o que mandar.
+
+A prévia é `create/FilePreview.tsx` (+ `file-preview.css`, prefixo `fpv-`): `AttachmentThumb`
+(miniatura da foto, 1ª página do PDF ou ícone, com o tipo; tocar abre) e `FilePreviewModal` (foto
+grande, até 3 páginas do PDF ou o texto que a IA vai ler). Tudo no aparelho, sem subir nada só
+para mostrar; o resultado fica num `WeakMap` por arquivo. Na conversa, a mensagem enviada guarda os
+próprios arquivos (`Msg.files: File[]`) e mostra a mesma miniatura. Testes em
+`create/any-file.test.ts` (docx e xlsx montados no teste) e `Builder.test.tsx`.
 
 ### Contrato na criação
 

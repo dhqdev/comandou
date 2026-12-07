@@ -473,6 +473,7 @@ exceções, só no site:
   está no `CHAT` de `viewport.ts`). Campo com letra menor que 16px no toque faz o iPhone dar zoom
   e a caixa sair pelos lados: em `.stc` todo campo é 16px no `pointer: coarse`. O campo da
   conversa não abre o teclado sozinho no toque (cobria as primeiras mensagens).
+- **Prévia de anexo (0.350.2):** arquivo anexado aparece como miniatura (`AttachmentThumb`, `.fpv-att`: quadradinho de 38px com a foto, a 1ª página do PDF ou o ícone cinza do documento, nome e "Tipo · EXT" embaixo, X redondo para tirar); tocar abre o `FilePreviewModal` (`Modal size="lg"`: foto inteira até 70vh, páginas do PDF até 560px no meio, texto do documento num bloco `pre` com fundo `--cm-surface-sunken`). Nunca volte à pílula só com o nome. Anexo novo em outra tela usa as mesmas peças.
 - **Cancelar na criação (0.349):** botão `ghost` pequeno no topo da conversa (`.stc-cancel`), só depois de começar; a janela de confirmar tem "Continuar criando" (secundário) e "Apagar tudo"/"Excluir tudo" (`danger`). O QR do WhatsApp entra como cartão na própria conversa (`.stc-wacard`), não no fim.
 - **Lanchonete de demonstração** (`/demo`, `DemoStore.tsx`, `demo.css` com prefixo `dm-`): o
   cardápio no jeito do cardápio de verdade e, ao lado (no celular, aba Cozinha), o painel da

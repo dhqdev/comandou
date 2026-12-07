@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.350.2',
+    date: '2026-12-07',
+    title: 'Criar o restaurante com qualquer arquivo, com prévia',
+    summary:
+      'Na criação pelo site dá para mandar qualquer arquivo do cardápio (foto, PDF, Word, Excel, texto) e ver a prévia do que foi anexado antes e depois de enviar.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Campo de criar (página inicial e conversa /criar): aceita qualquer tipo de arquivo. Word, Excel, PowerPoint, LibreOffice, texto, CSV, HTML e RTF são lidos no próprio aparelho e vão como texto para a IA; PDF grande vai pelas primeiras páginas em imagem; fotos de qualquer formato que o navegador abra são reduzidas antes de subir.',
+      },
+      {
+        tag: 'novo',
+        text: 'Prévia dos anexos: cada arquivo mostra a miniatura (a foto, a primeira página do PDF ou o ícone do documento) com o tipo. Tocar abre a janela com a foto grande, as páginas do PDF ou o texto que a IA vai ler. A prévia também fica na mensagem enviada da conversa.',
+      },
+      {
+        tag: 'correção',
+        text: 'Foto que dava "Não foi possível ler esta imagem" (foto muito grande, girada ou de formato pouco comum) agora abre por outro caminho do navegador antes de desistir.',
+      },
+    ],
+  },
+  {
     version: '0.350.1',
     date: '2026-12-07',
     title: 'Logo do restaurante em destaque no e-mail',

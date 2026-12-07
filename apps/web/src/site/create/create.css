@@ -126,15 +126,6 @@
   gap: 6px;
   margin-top: 6px;
 }
-.stc-msg-files span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: var(--cm-radius-full);
-  background: rgb(255 255 255 / 0.2);
-  font-size: var(--cm-text-xs);
-}
 .stc-reading {
   display: inline-flex;
   align-items: center;
@@ -210,26 +201,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-.stc-file {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 4px 4px 10px;
-  border-radius: var(--cm-radius-full);
-  background: color-mix(in oklab, var(--cm-brand-500) 12%, var(--cm-surface));
-  font-size: var(--cm-text-xs);
-}
-.stc-file button {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
 }
 .stc-link {
   padding: 3px 8px;

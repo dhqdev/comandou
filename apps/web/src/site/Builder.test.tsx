@@ -81,7 +81,13 @@ describe('Barra de criar do topo do site', () => {
     fireEvent.change(input, {
       target: { files: [new File(['x'], 'cardapio.png', { type: 'image/png' })] },
     });
-    expect(screen.getByText('Foto')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver cardapio.png' })).toBeInTheDocument();
+    expect(screen.getByText('Foto · PNG')).toBeInTheDocument();
+    // Qualquer arquivo entra (0.350.2): Word vira "Documento", com a prévia ao tocar.
+    fireEvent.change(input, {
+      target: { files: [new File(['x'], 'cardapio.docx', { type: '' })] },
+    });
+    expect(screen.getByText('Documento · DOCX')).toBeInTheDocument();
     expect(container.querySelector('.st-build')).toHaveAttribute('data-ready');
     expect(panda()).toHaveAttribute('data-mood', 'happy');
     unmount();

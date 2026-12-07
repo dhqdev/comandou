@@ -1354,65 +1354,6 @@ html:has(.st) {
   text-overflow: ellipsis;
   animation: st-up 0.22s var(--cm-spring) both;
 }
-.st-att {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 4px 10px 4px 4px;
-  border: 1px solid var(--cm-border);
-  border-radius: 12px;
-  background: var(--cm-surface);
-  font-size: var(--cm-text-sm);
-  animation: st-up 0.22s var(--cm-spring) both;
-}
-.st-att img,
-.st-att__pdf {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  object-fit: cover;
-  background: var(--cm-surface-sunken);
-}
-.st-att__pdf {
-  display: grid;
-  place-items: center;
-  color: var(--cm-text-muted);
-}
-.st-att__label {
-  color: var(--cm-text);
-  font-weight: 550;
-}
-.st-att[data-state='failed'] {
-  border-color: color-mix(in oklab, var(--cm-danger) 45%, var(--cm-border));
-}
-.st-att[data-state='failed'] .st-att__label {
-  color: var(--cm-danger);
-}
-.st-att[data-state='reading'] img {
-  filter: saturate(0.4);
-}
-.st-att__ok {
-  color: var(--cm-success);
-}
-.st-att__x {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--cm-surface-sunken);
-  color: var(--cm-text-muted);
-  cursor: pointer;
-}
-.st-att__x:hover {
-  color: var(--cm-text);
-}
-.st-att__spin {
-  display: inline-flex;
-}
 .st-compose__bar {
   display: flex;
   align-items: center;
@@ -1508,7 +1449,6 @@ html:has(.st) {
 }
 @media (prefers-reduced-motion: reduce) {
   .st-chip,
-  .st-att,
   .st-compose__attach {
     animation: none;
     transition: none;
