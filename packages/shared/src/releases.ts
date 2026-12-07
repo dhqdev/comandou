@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.356.0',
+    date: '2026-12-07',
+    title: 'Cozinheiros do login como desenho animado de verdade',
+    summary:
+      'Os três cozinheiros do login foram refeitos como bonecos de desenho animado: braços que saem dos ombros e dobram no cotovelo, pálpebras que fecham, boca que muda de forma, cabeça que estica e amassa e chapéu, cachos e bigode que balançam com mola. Tudo com contorno de desenho e na cor do restaurante.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Antes de cada gesto vem um preparo e depois sobra movimento, como no desenho: para tampar os olhos as mãos descem um pouquinho, sobem e balançam; cada cozinheiro começa um instante depois do outro.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Reagem a cada tecla: no e-mail acenam com a cabeça e mexem a boca acompanhando o cursor; na senha dão risadinha com as mãos nos olhos; com a senha à mostra o Léo e a Bia espiam entre os dedos e o Seu Zé abaixa uma mão.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'No erro levam um susto, balançam a cabeça e ficam tristes olhando para baixo; ao clicar em Entrar dão um pulinho sorrindo. Parados, respiram, piscam, olham em volta e um para o outro.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Mais leve: só o que muda é redesenhado e, com tudo calmo, metade dos quadros basta. Para quem pediu menos movimento, nada anda sozinho e a pose troca de uma vez.',
+      },
+    ],
+  },
+  {
     version: '0.355.0',
     date: '2026-12-07',
     title: 'Cozinheiros animados no login e tema escuro sem defeito',

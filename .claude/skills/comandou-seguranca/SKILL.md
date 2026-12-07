@@ -172,7 +172,7 @@ cookie, CSRF, corpo gigante e Host estranho.
 
 ### Front (XSS, ASVS V3)
 - React escapa: não use `dangerouslySetInnerHTML`.
-- Cozinheiros do login (`pages/auth/LoginChefs.tsx`, 0.355): leem o campo só para achar a posição do
+- Cozinheiros do login (`pages/auth/LoginChefs.tsx` e o motor `chef-engine.ts`, 0.355/0.356): leem o campo só para achar a posição do
   cursor (a senha é medida como bolinhas), nunca guardam, registram nem mandam o que se digita.
   Ideia nova que olhe o que a pessoa digita segue a mesma regra. HTML de terceiros (e-mail) só em
   `<iframe sandbox="">`.

@@ -1,12 +1,37 @@
 /*
- * Cozinheiros do login (LoginChefs.tsx, 0.355). Tudo sai da cor da loja (--k-brand e --k-wall,
- * definidas no .login__aside de login.css); as poses mudam pelo data-mood do <svg> (idle, watch,
- * hide, peek, oops). Só transform e opacity; nada em laço com movimento reduzido.
+ * Cozinheiros do login (LoginChefs.tsx; 0.355, desenho animado de verdade na 0.356). Tudo sai da
+ * cor da loja (--k-brand e --k-wall, definidas no .login__aside de login.css). Os cozinheiros são
+ * movidos pelo chef-engine.ts (atributos do SVG a cada quadro); aqui ficam as cores, o contorno de
+ * desenho e os laços do cenário (luminária, neon, vapor, planta, sino), só com transform e opacity
+ * e parados com movimento reduzido.
  */
 .ck {
-  --ck-move: 380ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ck-ink: color-mix(in oklab, var(--k-brand) 14%, #2a1813);
   display: block;
   overflow: visible;
+}
+
+/* Contorno de desenho: o mesmo traço escuro em tudo, mais fino nos detalhes. */
+.ck-o,
+.ck-o-thin,
+.ck-o-hand {
+  stroke: var(--ck-ink);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ck-o-thin {
+  stroke-width: 2.4;
+}
+.ck-o-hand {
+  stroke-width: 3;
+}
+.ck-crease {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.55;
 }
 
 /* ------------------------------------------------------------------ cenário */
@@ -37,6 +62,11 @@
   fill: #fff;
   opacity: 0.7;
 }
+.ck-top-line {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 3.5;
+}
 .ck-front {
   fill: color-mix(in oklab, var(--k-brand) 70%, #2b1b15);
 }
@@ -62,12 +92,6 @@
 }
 .ck-shade {
   fill: color-mix(in oklab, var(--k-brand) 22%, #23252d);
-}
-.ck-shade-rim {
-  fill: none;
-  stroke: color-mix(in oklab, var(--k-brand) 30%, #3a3d48);
-  stroke-width: 4;
-  stroke-linecap: round;
 }
 .ck-bulb {
   fill: #fff6dc;
@@ -120,12 +144,8 @@
 }
 .ck-mug-handle {
   fill: none;
-  stroke: color-mix(in oklab, var(--k-brand) 82%, #2b1b15);
-  stroke-width: 6;
-}
-.ck-mug-rim {
-  stroke: color-mix(in oklab, var(--k-brand) 10%, #ddd6d0);
-  stroke-width: 2;
+  stroke: var(--ck-ink);
+  stroke-width: 7;
 }
 .ck-steam path {
   fill: none;
@@ -169,20 +189,17 @@
 }
 
 /* ------------------------------------------------------------------ cozinheiros */
-.chef--bia,
-.chef-arms--bia {
+.chef--bia {
   --skin: #f8d0b3;
   --skin-2: #ebae8a;
   --hair: #6a3926;
 }
-.chef--leo,
-.chef-arms--leo {
+.chef--leo {
   --skin: #e9b68c;
   --skin-2: #d1946a;
   --hair: #3b2620;
 }
-.chef--ze,
-.chef-arms--ze {
+.chef--ze {
   --skin: #b97d55;
   --skin-2: #9a613d;
   --hair: #5b4a44;
@@ -215,18 +232,6 @@
 .ck-soft {
   opacity: 0.45;
 }
-.ck-finger {
-  stroke: var(--skin-2);
-  stroke-width: 1.6;
-}
-.ck-knuckle,
-.ck-wrinkle,
-.ck-chin {
-  fill: none;
-  stroke: var(--skin-2);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
 .ck-hair {
   fill: var(--hair);
 }
@@ -235,7 +240,7 @@
 }
 .ck-hair-line {
   fill: none;
-  stroke: color-mix(in oklab, var(--hair) 60%, black);
+  stroke: color-mix(in oklab, var(--hair) 55%, black);
   stroke-width: 2.5;
   stroke-linecap: round;
 }
@@ -252,8 +257,15 @@
   fill: #fff;
   opacity: 0.55;
 }
+
+/* Olhos: branco, pupila, pálpebras na cor da pele e o contorno por cima. */
 .ck-eye {
   fill: #fff;
+}
+.ck-eye-line {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 3;
 }
 .ck-pupil {
   fill: #2b1d18;
@@ -261,12 +273,21 @@
 .ck-glint {
   fill: #fff;
 }
+.ck-lid {
+  fill: var(--skin);
+}
+.ck-lash {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
 .ck-nose {
   fill: var(--skin-2);
 }
 .ck-blush {
   fill: #ff7a7a;
-  opacity: 0.32;
+  opacity: 0.34;
 }
 .ck-freckles {
   fill: none;
@@ -274,23 +295,23 @@
   stroke-width: 3;
   stroke-linecap: round;
 }
-.ck-lash {
-  fill: none;
-  stroke: #2b1d18;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-}
+
+/* Boca: uma forma só que o motor redesenha; língua e dentes recortados por ela. */
 .ck-mouth {
   fill: #6e2420;
+}
+.ck-mouth-line {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 2.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 .ck-tongue {
   fill: #ef7f72;
 }
-.ck-lip {
-  fill: none;
-  stroke: #6e2420;
-  stroke-width: 4.5;
-  stroke-linecap: round;
+.ck-teeth {
+  fill: #fff;
 }
 .ck-stache {
   fill: #b9b0ab;
@@ -298,7 +319,7 @@
 .chef__brow {
   fill: none;
   stroke: var(--hair);
-  stroke-width: 6;
+  stroke-width: 6.5;
   stroke-linecap: round;
 }
 .chef--ze .chef__brow {
@@ -307,200 +328,35 @@
 }
 .ck-sweat {
   fill: #bfe3ff;
-  opacity: 0;
-  transform: translateY(-6px);
-  transition:
-    opacity 200ms ease,
-    transform 300ms ease;
 }
 
-/* Respirar, piscar, chapéu, cachos e bigode: cada um no seu ritmo. */
-.chef__bob,
-.chef__bobarms {
-  animation: ck-breathe 3.6s ease-in-out infinite;
+/* Braços: o traço escuro por baixo e a manga por cima fazem o contorno do braço inteiro. */
+.ck-arm-ink,
+.ck-arm,
+.ck-cuff-ink,
+.ck-cuff {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.chef--bia .chef__bob,
-.chef-arms--bia .chef__bobarms {
-  animation-duration: 3.1s;
+.ck-arm-ink {
+  stroke: var(--ck-ink);
+  stroke-width: 35;
 }
-.chef--ze .chef__bob,
-.chef-arms--ze .chef__bobarms {
-  animation-duration: 4.2s;
+.ck-arm {
+  stroke: #fffdfb;
+  stroke-width: 28;
 }
-.chef__blink {
-  animation: ck-blink 4.6s infinite;
+.ck-cuff-ink {
+  stroke: var(--ck-ink);
+  stroke-width: 39;
 }
-.chef--bia .chef__blink {
-  animation-duration: 3.8s;
-  animation-delay: -1.2s;
-}
-.chef--ze .chef__blink {
-  animation-duration: 5.4s;
-  animation-delay: -2.5s;
-}
-.chef__blink--wink {
-  animation: ck-wink 9s infinite;
-}
-.chef__hat {
-  animation: ck-hat 5.5s ease-in-out infinite alternate;
-}
-.chef--ze .chef__hat {
-  animation-duration: 6.5s;
-  animation-direction: alternate-reverse;
-}
-.chef__curls {
-  animation: ck-curls 3.1s ease-in-out infinite;
-}
-.chef__stache {
-  animation: ck-stache 6s ease-in-out infinite;
+.ck-cuff {
+  stroke: var(--k-brand);
+  stroke-width: 32;
 }
 
-/* O olhar: pupilas e cabeça seguem o ponto (o JS escreve o transform). */
-.chef__pupil {
-  transition: transform 140ms ease-out;
-}
-.chef__turn {
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Bocas: uma por vez, crescendo do centro. */
-.chef__mouth {
-  opacity: 0;
-  transform: scale(0.4);
-  transition:
-    opacity 140ms ease,
-    transform 220ms cubic-bezier(0.34, 1.5, 0.64, 1);
-}
-.ck[data-mood='idle'] .m-smile,
-.ck[data-mood='watch'] .chef--leo .m-smile,
-.ck[data-mood='watch'] .chef--bia .m-o,
-.ck[data-mood='watch'] .chef--ze .m-o,
-.ck[data-mood='hide'] .m-grin,
-.ck[data-mood='peek'] .m-grin,
-.ck[data-mood='peek'] .chef--leo .m-smile,
-.ck[data-mood='peek'] .chef--ze .m-o,
-.ck[data-mood='oops'] .m-sad {
-  opacity: 1;
-  transform: none;
-}
-.ck[data-mood='peek'] .chef--leo .m-grin,
-.ck[data-mood='peek'] .chef--ze .m-grin {
-  opacity: 0;
-  transform: scale(0.4);
-}
-
-/* Sobrancelhas: sobem olhando, caem tristes no erro. */
-.chef__brow {
-  transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1);
-}
-.ck[data-mood='watch'] .chef__brow,
-.ck[data-mood='peek'] .chef__brow {
-  transform: translateY(-5px);
-}
-.ck[data-mood='peek'] .chef--leo .chef__brow--r {
-  transform: translateY(-8px) rotate(-8deg);
-}
-.ck[data-mood='oops'] .chef__brow--l {
-  transform: translateY(1px) rotate(-16deg);
-}
-.ck[data-mood='oops'] .chef__brow--r {
-  transform: translateY(1px) rotate(16deg);
-}
-.ck[data-mood='oops'] .chef__shake {
-  animation: ck-no 620ms ease-in-out;
-}
-.ck[data-mood='oops'] .ck-sweat {
-  opacity: 1;
-  transform: none;
-}
-
-/* ------------------------------------------------------------------ braços
-   Desenhados tampando os olhos; parados, ficam atrás do balcão. */
-.chef__arm {
-  transition: transform var(--ck-move);
-}
-.chef__arm--l {
-  transform: translate(-34px, 300px) rotate(-18deg);
-}
-.chef__arm--r {
-  transform: translate(34px, 300px) rotate(18deg);
-}
-.chef-arms--ze .chef__arm {
-  transition-delay: 60ms;
-}
-.chef-arms--bia .chef__arm {
-  transition-delay: 25ms;
-}
-/* Léo apoia o rosto na mão quando está parado. */
-.chef-arms--leo .chef__arm--l {
-  transform: translate(-30px, 58px) rotate(22deg);
-}
-.ck[data-mood='hide'] .chef__arm,
-.ck[data-mood='peek'] .chef__arm {
-  transform: none;
-}
-/* Senha à mostra: o Léo e o Seu Zé abaixam uma das mãos e espiam. */
-.ck[data-mood='peek'] .chef-arms--leo .chef__arm--r {
-  transform: translate(12px, 50px) rotate(-12deg);
-}
-.ck[data-mood='peek'] .chef-arms--ze .chef__arm--l {
-  transform: translate(-12px, 50px) rotate(12deg);
-}
-
-/* ------------------------------------------------------------------ animações */
-@keyframes ck-breathe {
-  50% {
-    transform: translateY(-3px);
-  }
-}
-@keyframes ck-blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.08);
-  }
-}
-@keyframes ck-wink {
-  0%,
-  60%,
-  70%,
-  100% {
-    transform: scaleY(1);
-  }
-  62%,
-  67% {
-    transform: scaleY(0.08);
-  }
-}
-@keyframes ck-hat {
-  from {
-    transform: rotate(-1.4deg);
-  }
-  to {
-    transform: rotate(1.4deg);
-  }
-}
-@keyframes ck-curls {
-  50% {
-    transform: translateY(2px) scaleY(1.02);
-  }
-}
-@keyframes ck-stache {
-  0%,
-  84%,
-  100% {
-    transform: none;
-  }
-  88% {
-    transform: scaleX(1.08) translateY(-1px);
-  }
-  92% {
-    transform: scaleX(0.96);
-  }
-}
+/* ------------------------------------------------------------------ laços do cenário */
 @keyframes ck-swing {
   from {
     transform: rotate(-0.7deg);
@@ -572,19 +428,8 @@
     transform: scale(1.25);
   }
 }
-@keyframes ck-no {
-  20% {
-    transform: translateX(-6px) rotate(-3deg);
-  }
-  45% {
-    transform: translateX(6px) rotate(3deg);
-  }
-  70% {
-    transform: translateX(-3px) rotate(-1deg);
-  }
-}
 
-/* Movimento reduzido: sem nada em laço; as poses trocam sem viagem. */
+/* Movimento reduzido: o cenário fica parado (o motor também não anda sozinho). */
 @media (prefers-reduced-motion: reduce) {
   .ck *,
   .ck {

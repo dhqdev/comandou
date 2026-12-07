@@ -400,21 +400,38 @@ ou texto de lá):** no computador (`min-width: 1100px`, `pointer: fine`) a tela 
   meio, apoia o rosto na mão e dá uma piscadinha) e **Seu Zé** (touca alta, bigode e sobrancelhas
   grisalhas), com azulejos, duas luminárias que balançam, placa de neon de touca, planta, caneca e
   o sino do balcão. Lenço, punho, caneca, bolso e neon saem de `--k-brand` (`--cm-brand-500`), nunca
-  de cor fixa; pele, cabelo e o branco do dólmã são fixos. **Poses** pelo `data-mood` do `<svg>`
-  (`moodOf`): `watch` (campo de texto com foco: pupilas seguem o cursor do campo por `caretPoint`
-  + `gaze`, cabeça vira um pouco por `headTurn`, sobrancelhas sobem, boca em "o"), `hide` (senha
-  escondida ou PIN sendo digitado: as mãos sobem de trás do balcão e tampam os olhos), `peek`
-  (senha à mostra: Léo e Seu Zé abaixam uma mão e espiam), `oops` (quadro vermelho, PIN ou código
-  que balança: sobrancelhas tristes, cabeça balança, gota de suor, 1,8 s) e `idle` (seguem o
-  mouse; sem mouse, olham em volta). Entrar toca o sino (`data-ring`). Tudo vem de eventos da tela
-  inteira (foco, digitação, clique, envio e um `MutationObserver`): tela de entrada nova não avisa
-  nada. **Regras do desenho:** só `transform` e `opacity` (o teste lê os `@keyframes`); peça
-  animada nunca tem `transform` no atributo e no CSS ao mesmo tempo (o CSS apaga o do atributo: o
-  bigode subia para os olhos): ponha o atributo num `<g>` de fora e a classe animada num `<g>` de
-  dentro, com o centro do movimento no (0, 0) local. Braços desenhados na pose de tampar os olhos e
-  recortados pelo tampo (um `<svg overflow="hidden">` interno); parados, descem para trás do
-  balcão. Movimento reduzido: nada em laço e troca de pose sem viagem. Teste em
-  `LoginChefs.test.tsx`.
+  de cor fixa; pele, cabelo e o branco do dólmã são fixos. **Desenho animado de verdade (0.356,
+  pedido do David: "não que você construa os componentes ou jogue as coisas por cima"):** cada
+  cozinheiro é um boneco com esqueleto, movido por física e não por CSS. Três arquivos:
+  `chef-rig.ts` (puro, testado: `Spring` com sobra, braço de dois ossos `reach` do ombro ao punho
+  com o cotovelo dobrando para o lado pedido, formas que mudam `mouthShape`/`lidPath`/`browPath`,
+  poses `poseFor` e o `ChefSim`, que anda o tempo de um cozinheiro), `chef-engine.ts` (eventos da
+  tela → `ChefSim` → atributos do SVG a cada `requestAnimationFrame`, escrevendo só o que mudou e a
+  30 quadros com tudo calmo) e `LoginChefs.tsx` (só o desenho, cada peça com `data-part`). Contorno
+  de desenho em tudo (`.ck-o`, `--ck-ink`, tinta escura puxada para a cor da loja); braço = traço
+  escuro largo + manga branca por cima (`ck-arm-ink`/`ck-arm`), punho na cor da loja, mão com o
+  punho em (0, 0) e quatro dedos que abrem (`data-f`, `FINGERS`). **Princípios usados (não tire):**
+  preparo antes do gesto (as mãos descem antes de subir para os olhos), sobra de movimento (molas
+  com pouco amortecimento), estica e amassa na cabeça em volta do pescoço (`headTransform`),
+  movimento secundário (chapéu, cachos e bigode atrasam pela velocidade da cabeça), ação
+  sobreposta (`delay` de cada um: Léo, Bia, Seu Zé) e a virada desenhada (olhos, nariz e boca
+  deslizam 9, cabelo 5, chapéu 4, orelhas ao contrário). **Poses** (`moodOf`, também no
+  `data-mood` do `<svg>`): `watch` (campo de texto: pupilas e rosto seguem o cursor do campo,
+  "opa!" com estica e piscada ao entrar, e a cada tecla acenam e mexem a boca), `hide` (senha ou
+  PIN: tampam os olhos como o macaquinho, cotovelos para fora, risadinha e mãos tremendo a cada
+  tecla), `peek` (senha à mostra: Léo e Bia abrem os dedos e espiam com um olho, Seu Zé abaixa uma
+  mão), `oops` (susto com pulo, olhos arregalados, cabeça que balança "não", gota de suor e depois
+  tristes olhando para baixo) e `idle` (respiram, piscam, olham em volta e um para o outro, seguem
+  o mouse; Léo apoia o rosto na mão, Bia inclina a cabeça, Seu Zé mexe o bigode). Entrar toca o
+  sino (`data-ring`) e eles dão um pulinho sorrindo. Tudo vem de eventos da tela inteira (foco,
+  digitação, clique, envio e um `MutationObserver`): tela de entrada nova não avisa nada. Ordem
+  das camadas: cada cozinheiro (corpo, cabeça, braços) e depois o balcão por cima de todos (as mãos
+  "apoiam" atrás do tampo; o Léo é desenhado por último, na frente). O cenário (luminárias, neon,
+  vapor, planta, sino) segue em CSS, só `transform` e `opacity` (o teste lê os `@keyframes`), com o
+  `transform` do atributo num `<g>` de fora e a classe animada num `<g>` de dentro. **Movimento
+  reduzido:** sem laço nenhum (nem respirar nem piscar); cada evento desenha a pose nova de uma vez.
+  Testes em `LoginChefs.test.tsx` (mola, braço, boca, mãos que sobem com preparo e voltam,
+  movimento reduzido e a tela).
 - **Tema escuro do login (0.355):** o preenchimento automático do navegador não pinta mais o campo
   de azul (`:-webkit-autofill` com a sombra interna na cor da tela e o texto do app) e o Entrar
   desligado fica cinza (`--cm-surface-sunken`), nunca o laranja apagado (virava marrom).
