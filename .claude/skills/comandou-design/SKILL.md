@@ -761,7 +761,8 @@ Agenda (título que abre a folha com busca, calendário e resumo).
 `apps/web/src/platform/mail/` (`mail.css` só com tokens): três abas, **Resend** (formulário
 `cm-form` com a chave, o remetente e o e-mail de teste), **Modelos** (`Templates.tsx`: lista
 `mail-tpl__list` à esquerda e a prévia num `iframe` com Computador/Celular; no celular a lista
-vira fileira rolável) e **Envios** (tabela `cm-table` com reenviar e cancelar).
+vira fileira rolável) e **Envios** (tabela `cm-table` com reenviar e cancelar; sem os três
+números de Enviados em 24 h / Na fila / Falharam desde a 0.354, pedido do David).
 
 ## Esqueci minha senha (telas de entrada)
 
@@ -891,14 +892,19 @@ Pedido do David, uma lista de 8 ajustes (0.267) e a limpeza da 0.342 ("não util
   e backups (antes Banco de dados; com o **Consumo** embaixo, `ConsumptionPanel`), Operação e Equipe; sem Consumo nem
   Histórico, e a Operação sem a atividade da equipe.
 - **Lista de restaurantes como infraestrutura (0.350, prints do David de outro painel só como
-  ideia):** `TenantsList.tsx` + classes `adm-infra*` e `adm-chip*` em `admin.css`. Faixa de
-  quadros (`Tile`: Sites, Bancos, Servidores, Backups, Versões; número grande, cor só quando há
-  problema), busca "Pesquisar" e **pílulas de filtro com contador** (`.adm-chip`, ativa em
+  ideia):** `TenantsList.tsx` + classes `adm-infra*` e `adm-chip*` em `admin.css`. **Sem a faixa de
+  quadros** (Sites, Bancos, Servidores, Backups, Versões saíram na 0.354, pedido do David: não
+  volte com `Tile` em cima da lista), busca "Pesquisar" e **pílulas de filtro com contador** (`.adm-chip`, ativa em
   `--a-accent`; nunca cartão colorido). Tabela em grade (`.adm-infra__row`, `role="row"`):
   Situação (`Tag` + "200 · 85 ms" em mono), Restaurante (ícone, nome, endereço mono, plano),
   Ações (Atualizar a versão e abrir), Ambiente (banco mono + versão, "Versão nova disponível"),
   Servidor (nome + bolinha da conferência) e Último backup (`Tag` + idade · tamanho + teste).
-  Linha com problema ganha **fundo leve inteiro** pelo `data-state` (nunca faixa na esquerda).
+  **Linha inteira na cor do sinal (0.354, pedido do David):** `data-signal` vem de `signalOf`
+  (`TenantsList.tsx`, testado em `TenantsList.test.ts`): `good` (no ar, site até `SLOW_SITE_MS`
+  1500 ms e banco até `SLOW_DB_MS` 300 ms) = fundo `--a-ok` 10%, `fair` (lento ou `attention`) =
+  `--a-warn` 12%, `down` (fora do ar) = `--a-bad` 12%, sempre `color-mix(in oklab, …)` com o hover
+  um pouco mais forte; suspenso e em criação ficam sem cor. Fundo leve inteiro, nunca faixa na
+  esquerda.
   Sem dado, a célula fica vazia ou com "—" sozinho; nada de traço solto embaixo de uma `Tag`.
   Até 1100px a linha vira cartão em duas colunas (site em cima, ações à direita); até 560px uma
   coluna. **Aba Servidor e backups** (`TenantInfra.tsx`, antes "Banco de dados"): `adm-panel` da
@@ -907,6 +913,10 @@ Pedido do David, uma lista de 8 ajustes (0.267) e a limpeza da 0.342 ("não util
   cabeçalho em `.adm-infra__tools` (à direita, descem juntos no celular; o cabeçalho leva
   `adm-infra__panelhead`). Botão sem efeito (sem destino de backup) fica desligado; erro esconde o
   esqueleto. O `DatabasePanel` (mover, trocar de servidor) segue embaixo.
+  Backups com o **motivo** escrito (`backupReason`: "antes de atualizar a versão", "antes de trocar
+  de servidor", "backup final (ao excluir)"…) e um parágrafo curto de "Para que servem" (restaurar é
+  com a equipe técnica). Infraestrutura › Backups sem a seção Bases excluídas (0.354); no Histórico,
+  o backup de antes de atualizar ganha o `Badge` "antes de atualizar" no lugar de quem disparou.
 - **Detalhe do restaurante** sem a aba Cozinha (`TenantKitchen.tsx` saiu; `?aba=cozinha` cai na
   Visão geral).
 - **Visão geral** (`TenantOverview.tsx`, `adm-ov*`): uma faixa de números com linha fina

@@ -1502,7 +1502,21 @@ describe('Backup no Backblaze B2 (painel)', () => {
         sizeBytes: '4096',
         trigger: 'agendado',
         final: false,
+        reason: null,
         test: { status: 'ok' },
+      });
+      // Backup de segurança de antes de atualizar aparece com o motivo (0.354).
+      const [up] = await ownerQuery<{ id: string }>(
+        `INSERT INTO backup_runs (kind, status, started_at, finished_at, object_key, size_bytes, details)
+         VALUES ('backup', 'ok', now() - interval '1 hour', now() - interval '1 hour',
+                 'plataforma/teste-0350-up.dump.enc', 2048,
+                 '{"trigger":"painel","beforeUpgrade":true,"destination":"b2"}')
+         RETURNING id::text AS id`,
+      );
+      const after = (await pget(`/tenants/${fx.tenantA}/backups`).expect(200)).body;
+      expect(after.runs.find((r: { id: string }) => r.id === up!.id)).toMatchObject({
+        trigger: 'painel',
+        reason: 'upgrade',
       });
 
       for (let i = 0; i < 2; i++)
@@ -1537,9 +1551,7 @@ describe('Backup no Backblaze B2 (painel)', () => {
       await pget(`/tenants/${randomUUID()}/backups`).expect(404);
     } finally {
       await ownerQuery(`DELETE FROM tenant_backup_requests`);
-      await ownerQuery(
-        `DELETE FROM backup_runs WHERE object_key = 'plataforma/teste-0350.dump.enc'`,
-      );
+      await ownerQuery(`DELETE FROM backup_runs WHERE object_key LIKE 'plataforma/teste-0350%'`);
     }
   });
 

@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.354.0',
+    date: '2026-12-07',
+    title: 'Restaurantes na cor do sinal e avisos mais úteis no WhatsApp do admin',
+    summary:
+      'No Super Admin, a lista de restaurantes perdeu os quadros de cima e cada linha fica verde, amarela ou vermelha pelo sinal do site. Os backups dizem por que existem (como o de antes de atualizar a versão) e o WhatsApp do admin passou a avisar site fora do ar, backup de restaurante, WhatsApp desconectado, Suporte e chamados.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Restaurantes: saíram os quadros Sites, Bancos, Servidores, Backups e Versões. A linha inteira fica verde quando o site e o banco respondem bem, amarela quando estão lentos ou pedem atenção e vermelha quando o site está fora do ar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Backups: cada backup do restaurante mostra o motivo (diário, pedido no painel, antes de atualizar a versão, antes de trocar de servidor, backup final ao excluir), com uma explicação de para que servem. Restaurar continua com a equipe técnica, pelo guia de backups.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Infraestrutura › Backups: saiu a parte Bases excluídas (o backup final continua guardado na pasta do restaurante) e o Histórico marca os backups feitos antes de atualizar, trocar de servidor ou migrar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'E-mail › Envios: saíram os números de enviados em 24 h, na fila e falharam; fica só a lista com reenviar e cancelar.',
+      },
+      {
+        tag: 'novo',
+        text: 'WhatsApp do admin: avisa quando o site de um restaurante fica fora do ar por 3 minutos, quando um servidor de banco extra não responde, quando o backup do banco próprio de um restaurante falha ou atrasa, quando o WhatsApp de um restaurante é desconectado, quando chega mensagem nova no Suporte e quando há chamado novo ou esperando aprovação. Cada aviso sai uma vez só.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O assistente de IA da equipe conhece os arquivos em todos os chats, vídeo e documentos no WhatsApp, a entrada do cliente com e-mail, o cadastro em etapas e o perfil Contador. Guias e README revisados.',
+      },
+    ],
+  },
+  {
     version: '0.353.0',
     date: '2026-12-07',
     title: 'Cadastro do cliente em etapas e arquivos em todos os chats',

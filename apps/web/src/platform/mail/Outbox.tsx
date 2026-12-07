@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, Card, EmptyState, useToast, Skeleton } from '../../design-system';
 import { api } from '../../lib/api';
 import { useLoad } from '../OverviewPages';
-import { ago, Section, Tag, Tile, type Level } from '../ui';
+import { ago, Section, Tag, type Level } from '../ui';
 import { KIND_LABEL, OutboxRow } from './types';
 
 const STATUS: Record<OutboxRow['status'], [string, Level]> = {
@@ -49,17 +49,6 @@ export function OutboxTab() {
   };
   return (
     <>
-      {data.data && (
-        <div className="adm-tiles">
-          <Tile label="Enviados em 24 h" value={data.data.sentDay} />
-          <Tile label="Na fila" value={data.data.queued} level={data.data.queued ? 'warn' : 'ok'} />
-          <Tile
-            label="Falharam (7 dias)"
-            value={data.data.failed}
-            level={data.data.failed ? 'bad' : 'ok'}
-          />
-        </div>
-      )}
       <Section
         title="Envios"
         sub="Boas-vindas, códigos de senha e contratos"

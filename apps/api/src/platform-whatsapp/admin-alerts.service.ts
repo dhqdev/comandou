@@ -150,7 +150,10 @@ export class PlatformWaAlerts implements OnApplicationBootstrap, OnModuleDestroy
     const text = [
       `🔔 *Aviso do Comandou*`,
       '',
-      ...news.map((i) => (i.key.startsWith('tenant:new:') ? i.text : `${ICON[i.level]} ${i.text}`)),
+      // Novidade com emoji próprio (restaurante novo, Suporte, chamado) vai sem a bolinha.
+      ...news.map((i) =>
+        /^(tenant:new|support|ticket:new):/.test(i.key) ? i.text : `${ICON[i.level]} ${i.text}`,
+      ),
       '',
       '_Responda *menu* para ver as opções._',
     ].join('\n');

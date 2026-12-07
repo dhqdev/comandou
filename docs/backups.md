@@ -54,7 +54,8 @@ comandou/
 ```
 
 A retenção vale por pasta (sempre guarda os 3 últimos de cada uma) e nunca apaga `final/`. O
-painel → Backups mostra as pastas, o tamanho de cada uma e as bases excluídas.
+painel → Backups mostra as pastas e o tamanho de cada uma. A lista "Bases excluídas" saiu na
+0.354: o backup final de quem foi excluído continua na pasta `final/` do restaurante no destino.
 
 Botões **Fazer backup agora** e **Testar restauração** pedem ao serviço, que começa em até 15 s.
 
@@ -97,6 +98,18 @@ antes de rodar (falha não vira repetição a cada 15 s; fica em `backup_runs`).
 acha o último backup bom, não final, desse banco no destino em uso, e `runRestoreTest` restaura só
 esse arquivo. A lista da aba (`GET /platform/tenants/:id/backups`) mostra os 15 últimos com o teste
 de cada arquivo (restore_test com o mesmo `object_key`).
+
+**Por que cada backup existe (0.354).** Toda atualização de versão de um restaurante faz um
+backup antes (`trigger` 'painel' + `details.beforeUpgrade`); trocar de servidor e migrar o cliente
+também (`beforeTransfer`, `beforeMigration`). A lista da aba (`PlatformBackupService.tenantBackups`)
+devolve `reason` ('upgrade' | 'transfer' | 'migration' | null) e a tela escreve o motivo
+(`backupReason` de `TenantInfra.tsx`: "antes de atualizar a versão", "antes de trocar de servidor",
+"antes de migrar o cliente", "backup final (ao excluir)", "pedido no painel", "diário"); o Histórico
+de Infraestrutura › Backups mostra o mesmo selo. Esses backups servem para voltar atrás se uma
+atualização ou troca der errado. **Restaurar não é pelo painel:** quem restaura é a equipe técnica,
+pelo passo a passo de "Restaurar de verdade" abaixo; o painel só mostra e testa. Restaurar pelo
+painel, se for feito, pede o `confirmCode`, suspende o restaurante e restaura num banco novo
+(skill `comandou-seguranca`).
 
 Cada execução vira uma linha em `backup_runs` (uma por banco) (painel → Backups → Histórico, com quem disparou).
 O painel alerta quando o último backup bom tem mais de 26 h ou o último teste mais de 8 dias.

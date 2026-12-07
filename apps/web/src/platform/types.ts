@@ -747,6 +747,7 @@ export interface TenantBackups {
     error: string | null;
     trigger: string | null;
     final: boolean;
+    reason: 'upgrade' | 'transfer' | 'migration' | null;
     destination: string;
     test: { status: 'running' | 'ok' | 'failed'; at: string; error: string | null } | null;
   }[];

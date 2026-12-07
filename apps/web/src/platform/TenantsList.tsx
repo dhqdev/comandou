@@ -7,12 +7,12 @@ import { api } from '../lib/api';
 import { useAutoReload, useLoad } from './OverviewPages';
 import { baseDomain, TENANT_STATUS, useOpenTenant } from './TenantsPages';
 import type { SitesReport, SiteStatus, TenantRow } from './types';
-import { ago, bytes, Dot, Level, Monogram, PageHead, Tag, Tile } from './ui';
+import { ago, bytes, Dot, Level, Monogram, PageHead, Tag } from './ui';
 
 /**
  * Super Admin › Restaurantes no jeito de uma tela de infraestrutura (0.350, pedido do David com
  * prints de outro painel: "cada restaurante é de um jeito diferente e pode ser em um servidor
- * diferente"). Números no topo, filtros com contador e uma linha por restaurante com a
+ * diferente"). Filtros com contador e uma linha por restaurante com a
  * conferência do site (HTTP e tempo), o que fazer (atualizar, abrir), o ambiente (banco e
  * versão), o servidor e o último backup com o teste.
  *
@@ -31,6 +31,22 @@ const STATE: Record<SiteStatus['state'], [string, Level]> = {
 };
 
 const BACKUP_LATE_H = 26;
+
+/** Site mais lento que isso (ou banco) deixa a linha amarela. */
+export const SLOW_SITE_MS = 1500;
+export const SLOW_DB_MS = 300;
+
+/**
+ * Cor da linha inteira (pedido do David, 0.354): verde com o site respondendo bem, amarelo lento
+ * ou pedindo atenção, vermelho fora do ar. Suspenso e em cadastro ficam sem cor.
+ */
+export function signalOf(s: SiteStatus | null): 'good' | 'fair' | 'down' | null {
+  if (!s) return null;
+  if (s.state === 'offline') return 'down';
+  if (s.state !== 'online' && s.state !== 'attention') return null;
+  const slow = (s.web?.ms ?? 0) > SLOW_SITE_MS || (s.database.check?.ms ?? 0) > SLOW_DB_MS;
+  return s.state === 'attention' || slow ? 'fair' : 'good';
+}
 
 /** Backup que pede atenção: nenhum bom, atrasado, o último falhou ou o teste falhou. */
 export function backupLevel(b: SiteStatus['backup']): { level: Level; label: string } {
@@ -82,19 +98,6 @@ export function TenantsPage() {
     return s.version.behind;
   });
 
-  // Números do topo, só de quem já foi conferido.
-  const live = checked.filter((r) => r.s!.status === 'provisioned');
-  const dedicated = checked.filter((r) => r.s!.database.kind === 'dedicated').length;
-  const servers = new Map<string, boolean | null>();
-  for (const { s } of checked) {
-    const key = s!.database.serverHost ?? 'principal';
-    const ok = s!.database.serverHost ? s!.database.serverOk : true;
-    servers.set(key, servers.get(key) === false ? false : ok);
-  }
-  const serversDown = [...servers.values()].filter((v) => v === false).length;
-  const backupsOk = live.filter((r) => backupLevel(r.s!.backup).level === 'ok').length;
-  const untested = live.filter((r) => !r.s!.backup.testedAt).length;
-
   const pill = (k: Filter, label: string) => (
     <button
       key={k}
@@ -137,38 +140,6 @@ export function TenantsPage() {
         }
       />
       <div className="adm-section">
-        <div className="adm-grid adm-infra__tiles">
-          <Tile
-            label="Sites"
-            value={sites.data ? `${live.length - count.offline} no ar` : '…'}
-            level={count.offline ? 'bad' : sites.data ? 'ok' : undefined}
-            sub={`${count.offline} fora do ar · ${count.attention} pedem atenção`}
-          />
-          <Tile
-            label="Bancos"
-            value={sites.data ? `${dedicated} próprios` : '…'}
-            sub={`${checked.length - dedicated} no banco central`}
-          />
-          <Tile
-            label="Servidores"
-            value={sites.data ? `${servers.size - serversDown} no ar` : '…'}
-            level={serversDown ? 'bad' : sites.data ? 'ok' : undefined}
-            sub={`${serversDown} fora do ar`}
-          />
-          <Tile
-            label="Backups"
-            value={sites.data ? `${backupsOk} ok` : '…'}
-            level={count.backup ? 'warn' : sites.data ? 'ok' : undefined}
-            sub={`${count.backup} com atenção · ${untested} sem teste`}
-          />
-          <Tile
-            label="Versões"
-            value={sites.data ? (count.version ? `${count.version} atrás` : 'em dia') : '…'}
-            level={count.version ? 'info' : undefined}
-            sub={`versão do sistema: ${sites.data?.sites[0]?.version.main?.replace(/^v/, '') ?? '—'}`}
-          />
-        </div>
-
         <div className="adm-infra__bar">
           <input
             className="cm-input"
@@ -260,7 +231,13 @@ function Row({
   const bk = s ? backupLevel(s.backup) : null;
   const web = s?.web;
   return (
-    <div className="adm-infra__row is-link" role="row" data-state={s?.state} onClick={onClick}>
+    <div
+      className="adm-infra__row is-link"
+      role="row"
+      data-state={s?.state}
+      data-signal={signalOf(s) ?? undefined}
+      onClick={onClick}
+    >
       <span className="adm-infra__cell" role="cell">
         {checking && !s ? (
           <span className="adm-infra__wait">Conferindo…</span>

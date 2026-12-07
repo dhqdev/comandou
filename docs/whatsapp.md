@@ -448,6 +448,19 @@ resposta automática. A conversa do menu não fica como "não lida".
   Textos e formatos puros em `admin-menu.ts` (teste `admin-menu.test.ts`).
 - **Avisos automáticos** (`PlatformWaAlerts`, a cada `PLATFORM_WA_ALERTS_SECONDS`, padrão 120; 0
   desliga): os itens com `alert` da varredura geral (`PlatformWaChecks.issues`) e restaurante novo.
+  Desde a 0.354 a varredura também olha cada restaurante (`PlatformSitesService.report`, o mesmo da
+  lista Restaurantes) e o atendimento:
+
+  | Chave | Quando avisa |
+  | --- | --- |
+  | `site:down:<id>` | site do restaurante fora do ar há 3 minutos seguidos (`SITE_DOWN_CONFIRM_MS`; uma queda curta não avisa) |
+  | `dbserver:down:<host>` | servidor de banco extra sem responder |
+  | `tbackup:failed:<id>:<quando>` / `tbackup:late:<id>:<último bom>` | backup do banco próprio de um restaurante falhou ou passou de 26 h |
+  | `wa:out:<id>` | o WhatsApp do restaurante foi desconectado no celular (`logged_out`) |
+  | `support:<restaurante>:<lida em>` | mensagem nova do restaurante no Suporte, com o começo do texto |
+  | `ticket:new:<id>` / `ticket:approval:<id>` | chamado novo do restaurante (com a urgência) e chamado esperando aprovação |
+
+  Os de atendimento (`tenant:new`, `support`, `ticket:new`) saem sem o ícone de alerta na frente.
   Cada aviso é reservado em `platform_wa_alerts` pela chave antes de sair (uma vez só, em qualquer
   réplica); problema que some por 6 h é esquecido e, se voltar, avisa de novo. Com o WhatsApp do
   painel desconectado nada é reservado (sai quando voltar). Problema novo na varredura: um `add`

@@ -209,7 +209,9 @@ cookie, CSRF, corpo gigante e Host estranho.
   número cadastrado de Super Admin ativo (`operatorFor`); opção nova que muda algo pede SIM
   (`PendingAction`), chama o serviço da tela com o `Actor` do dono do número e grava
   `whatsapp.menu_action`. Nada destrutivo (suspender, excluir, senha, acesso de suporte) pelo
-  WhatsApp.
+  WhatsApp. Avisos (0.354) com texto escrito pelo restaurante (Suporte, título do chamado) passam por
+  `plainLine` (`admin-menu.ts`: uma linha, sem marcas de formatação, cortado) e só vão aos números
+  de `platform_wa_operators`; nunca mande telefone, e-mail ou CPF de cliente num aviso.
 - Arquivos da caixa do WhatsApp (0.351): tipo sempre pelo conteúdo (`classifyInboxFile`), nunca
   pelo nome nem pelo `mimetype` que veio; arquivo que não bate com o tipo da mensagem não é guardado.
   Nome de arquivo de fora só por `safeFileName` e no cabeçalho só por `attachmentHeader`; documento
