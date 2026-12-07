@@ -1554,6 +1554,9 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* O Total/Lançar fica preso embaixo da sacola: o campo que ganha o foco (dia e hora do fiado,
+       observações) para acima dele, nunca escondido atrás. */
+    scroll-padding-bottom: 160px;
   }
   .nsale__bag-body .nsale__items {
     border: 0;

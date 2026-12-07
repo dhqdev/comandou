@@ -247,7 +247,13 @@ campo poder subir. Um efeito no `NewSaleModal` (`bagRef`) rola o campo tocado (c
 endereço, observação) até o topo do `.nsale__bag-body` no `focusin` e quando o teclado muda de
 tamanho. A lista do `CustomerPicker` dentro da sacola (`.cpick__pop`) fica no fluxo, logo abaixo do
 campo (`position: static`), nunca flutuando atrás do teclado. Campo novo na sacola não precisa de
-nada: o efeito vale para todo `input`/`textarea` dentro do corpo. Para conferir, o e2e troca o
+nada: o efeito vale para todo `input`/`textarea` dentro do corpo e sobe junto o `.cm-field` (o nome
+do campo fica à vista). O corpo tem `scroll-padding-bottom` para o campo do fim parar acima do
+Total/Lançar preso. **0.346.3:** o `dialog.nsale` tem `data-fixed-inside`, e o `repaintDialogs` do
+`viewport.ts` redesenha essas janelas com `will-change: opacity`. Com `transform`, a janela virava a
+referência da Sacola (position: fixed) no quadro do redesenho, a Sacola subia para fora da tela e o
+iPhone guardava esse quadro (sacola cortada, espaço em branco embaixo do Cliente). Janela nova com
+peça `position: fixed` dentro leva `data-fixed-inside`. Para conferir, o e2e troca o
 `visualViewport.height` por `innerHeight - 300` com o campo focado (o `viewport.ts` lê dali).
 
 ## Quadro de pedidos do PDV: modo Completo

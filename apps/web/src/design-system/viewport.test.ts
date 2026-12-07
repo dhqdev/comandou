@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { trackViewport as track } from './viewport';
+import { repaintDialogs, trackViewport as track } from './viewport';
 
 let stops: Array<() => void> = [];
 const trackViewport = () => stops.push(track());
@@ -212,5 +212,19 @@ describe('trackViewport', () => {
     expect(css('--cm-vvh')).toBe('480px');
     expect(css('--cm-kb')).toBe('0px');
     expect(localStorage.getItem('cm-kb-h')).toBe('320');
+  });
+
+  it('redesenho da janela com peças presas dentro (Sacola da Nova venda) não usa transform', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((fn) => frames.push(fn));
+    document.body.innerHTML =
+      '<dialog open class="comum"></dialog><dialog open class="nsale" data-fixed-inside></dialog>';
+    repaintDialogs();
+    const will = (s: string) => document.querySelector<HTMLElement>(s)!.style.willChange;
+    expect(will('.comum')).toBe('transform');
+    expect(will('.nsale')).toBe('opacity');
+    frames.forEach((fn) => fn(0));
+    expect(will('.comum')).toBe('');
+    expect(will('.nsale')).toBe('');
   });
 });

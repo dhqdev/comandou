@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.346.3',
+    date: '2026-12-07',
+    title: 'Sacola da Nova venda sem quebrar no iPhone',
+    summary:
+      'Todos os campos da Nova venda no celular foram conferidos com o teclado aberto: busca, cliente, telefone, endereço, taxa, fiado e observações. A sacola não pula mais para fora do lugar quando o teclado abre, e o nome do campo sobe junto com ele.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Nova venda no iPhone: ao abrir o teclado, a sacola podia ficar cortada com um espaço em branco embaixo do Cliente. O redesenho da janela não tira mais a sacola do lugar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Sacola com o teclado aberto: o campo tocado sobe com o nome dele (CEP, Observações do pedido…) e os campos do fim, como o dia e a hora do fiado, param acima do Total, nunca atrás dele.',
+      },
+    ],
+  },
+  {
     version: '0.346.2',
     date: '2026-12-07',
     title: 'Nova venda no celular com o teclado aberto',

@@ -197,7 +197,9 @@ export function NewSaleModal({
         if (!el || !body.contains(el) || !el.matches('input, textarea')) return;
         if (!document.documentElement.classList.contains('cm-kb-open')) return;
         const box = body.getBoundingClientRect();
-        const at = el.getBoundingClientRect();
+        // Sobe junto o nome do campo (CEP, Observações do pedido…), não só a caixa.
+        const field = el.closest<HTMLElement>('.cm-field');
+        const at = (field && body.contains(field) ? field : el).getBoundingClientRect();
         body.scrollTop += at.top - box.top - 12;
       });
     };
@@ -1002,6 +1004,8 @@ export function NewSaleModal({
     <dialog
       ref={ref}
       className="nsale"
+      // A barra "Ver sacola" e a Sacola são peças presas à tela dentro da janela (viewport.ts).
+      data-fixed-inside=""
       aria-labelledby={titleId}
       data-pages={pages || undefined}
       data-page={pages ? page : undefined}

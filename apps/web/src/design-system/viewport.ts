@@ -88,11 +88,20 @@ export function overscrolled() {
   return y < 0 || (end > 0 && y >= end - 1);
 }
 
-/** Força o redesenho das janelas abertas (o iPhone às vezes não as pinta de novo sozinho). */
-function repaintDialogs() {
+/**
+ * Força o redesenho das janelas abertas (o iPhone às vezes não as pinta de novo sozinho).
+ *
+ * `will-change: transform` faz a janela virar a referência das peças presas à tela
+ * (position: fixed) de dentro dela. Na Nova venda do celular a Sacola é uma delas: no quadro do
+ * redesenho ela era medida a partir da janela, subia para fora da tela e o iPhone às vezes
+ * guardava esse quadro, com a Sacola cortada e o espaço em branco embaixo do Cliente (0.346.3).
+ * Janela marcada com `data-fixed-inside` é redesenhada pela opacidade, que não muda a referência.
+ */
+export function repaintDialogs() {
   if (typeof requestAnimationFrame !== 'function') return;
   for (const d of document.querySelectorAll<HTMLElement>('dialog[open]')) {
-    d.style.setProperty('will-change', 'transform');
+    const prop = d.hasAttribute('data-fixed-inside') ? 'opacity' : 'transform';
+    d.style.setProperty('will-change', prop);
     requestAnimationFrame(() => d.style.removeProperty('will-change'));
   }
 }
