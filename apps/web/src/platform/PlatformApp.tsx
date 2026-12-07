@@ -61,7 +61,7 @@ import { PageLoading } from '../app/PageLoading';
  * primeira). Antes o painel inteiro vinha junto e a primeira tela demorava a aparecer.
  */
 const TenantsPage = lazyPage(
-  () => import('./TenantsPages'),
+  () => import('./TenantsList'),
   (m) => m.TenantsPage,
 );
 const TenantDetailPage = lazyPage(

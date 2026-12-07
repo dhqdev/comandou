@@ -172,6 +172,19 @@ dono. Reserva usada não serve para outro restaurante (`restaurant_id` gravado n
 mensalidade própria (`price_override`) só o papel da plataforma grava (GRANT só na coluna),
 auditada. Prova: `site-cancel.e2e.test.ts` e a varredura.
 
+## Revisão de 2026-12-07 (0.350, Restaurantes com servidor e backups)
+
+Três rotas novas do painel, todas atrás do `PlatformHostGuard` + `PlatformSessionGuard` (404 no
+endereço do restaurante, 401 sem a sessão do Super Admin) e com `ParseUUIDPipe`: `GET
+sites/:id` (conferência de um restaurante só, pelo mesmo `probeSite` de fora), `GET
+tenants/:id/backups` (lista sem segredo: chave do arquivo, tamanho, situação e teste) e `POST
+tenants/:id/backups/run` (202, `@Throttle` 10/min, corpo pelo `BackupRunRequest`). O pedido só
+grava uma linha em `tenant_backup_requests` (papel da plataforma com SELECT/INSERT/DELETE, RLS
+`platform_all`), recusa sem destino configurado (422) e grava `tenant.backup_requested` /
+`tenant.restore_test_requested` no histórico. Quem roda é o serviço de backup, com a trava de
+sempre (`withJobLock`). Nada destrutivo: "Restaurar" um backup pelo painel não foi feito. Prova:
+`platform.e2e.test.ts` (Status dos sites e Backup no Backblaze B2) e `backup.int.test.ts`.
+
 ## Riscos que continuam
 
 - **Bloqueio por conta pode ser usado para incomodar**: quem sabe o e-mail de alguém consegue

@@ -16,13 +16,12 @@ import {
   Pause,
   Pencil,
   Play,
-  Plus,
   RefreshCcw,
   Trash2,
 } from 'lucide-react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Alert, Button, Modal, TextField, useToast, Select, Skeleton } from '../design-system';
+import { Alert, Button, Modal, TextField, useToast, Skeleton } from '../design-system';
 import { dateTime } from '../features/ui/format';
 import { SelectField } from '../features/ui/forms';
 import { api } from '../lib/api';
@@ -33,9 +32,10 @@ import { ConsumptionPanel, OperationPanel } from './TenantInsights';
 import { TenantBillingPanel } from './TenantBilling';
 import { isOnline, ROLE, TenantOverview } from './TenantOverview';
 import { DatabasePanel, DatabaseProgress, DeleteTenantModal, dbBusy } from './TenantDatabase';
+import { TenantInfraPanel } from './TenantInfra';
 import { ProfilePanel, slugify, TIMEZONES } from './NewTenant';
 import { ContractsPanel } from './TenantContracts';
-import type { Plan, SupportLink, TeamMember, TenantDetail, TenantRow } from './types';
+import type { Plan, SupportLink, TeamMember, TenantDetail } from './types';
 import { ago, Dot, Level, Monogram, MoreMenu, PageHead, Tabs, Tag } from './ui';
 
 export const TENANT_STATUS: Record<string, [string, Level]> = {
@@ -114,143 +114,7 @@ function StatusTag({ status }: { status: string }) {
   return <Tag level={level}>{label}</Tag>;
 }
 
-export function TenantsPage() {
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const q = new URLSearchParams({ ...(search ? { search } : {}), ...(status ? { status } : {}) });
-  const { data, error, reload } = useLoad<TenantRow[]>(`/platform/tenants?${q}`);
-  useAutoReload(reload);
-  const { open, busy, sheet } = useOpenTenant();
-  const navigate = useNavigate();
-  return (
-    <>
-      <PageHead
-        page
-        title="Restaurantes"
-        sub={
-          data ? (
-            <span>{data.length === 1 ? '1 cliente' : `${data.length} clientes`}</span>
-          ) : undefined
-        }
-        actions={
-          <button
-            className="adm-action adm-action--primary"
-            onClick={() => navigate('/restaurantes/novo')}
-          >
-            <Plus size={15} /> Novo
-          </button>
-        }
-      />
-      <div className="adm-section">
-        <div className="adm-search">
-          <input
-            className="cm-input"
-            placeholder="Pesquisar"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Buscar restaurante por nome ou endereço"
-          />
-          <Select
-            className="cm-input"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            aria-label="Situação"
-          >
-            <option value="">Todas as situações</option>
-            {Object.entries(TENANT_STATUS).map(([k, [l]]) => (
-              <option key={k} value={k}>
-                {l}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {error && <Alert tone="danger">{error}</Alert>}
-        <div className="adm-panel">
-          {!data ? (
-            <div className="adm-panel__body">
-              <Skeleton variant="table" />
-            </div>
-          ) : data.length === 0 ? (
-            <div className="adm-empty">Nenhum restaurante encontrado</div>
-          ) : (
-            <div>
-              <div className="adm-tlist__row adm-tlist__head" aria-hidden>
-                <span />
-                <span>Restaurante</span>
-                <span>Plano</span>
-                <span>Situação</span>
-                <span className="adm-tlist__cell--num">Pedidos no mês</span>
-                <span />
-              </div>
-              {data.map((t) => {
-                const subLabel =
-                  t.subscriptionStatus && t.subscriptionStatus !== 'active'
-                    ? (SUBSCRIPTION_LABELS[
-                        t.subscriptionStatus as keyof typeof SUBSCRIPTION_LABELS
-                      ] ?? t.subscriptionStatus)
-                    : null;
-                return (
-                  <div
-                    key={t.id}
-                    className="adm-tlist__row is-link"
-                    onClick={() => navigate(`/restaurantes/${t.id}`)}
-                  >
-                    <Monogram name={t.name} src={t.iconUrl} />
-                    <span className="adm-tlist__cell">
-                      <Link
-                        to={`/restaurantes/${t.id}`}
-                        className="adm-row__title"
-                        style={{ color: 'var(--a-text)', textDecoration: 'none' }}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {t.name}
-                      </Link>
-                      <span className="adm-row__meta">
-                        {t.slug}.{baseDomain()}
-                        {t.city ? ` · ${t.city}${t.state ? `/${t.state}` : ''}` : ''}
-                      </span>
-                    </span>
-                    <span className="adm-tlist__cell adm-tlist__plan">
-                      <span>{t.planName ?? 'Sem plano'}</span>
-                      {subLabel && <span className="adm-row__meta">{subLabel}</span>}
-                    </span>
-                    <span className="adm-tlist__cell adm-tlist__status">
-                      <StatusTag status={t.status} />
-                    </span>
-                    <span className="adm-tlist__cell adm-tlist__cell--num">
-                      <span style={{ color: 'var(--a-text)' }}>{t.ordersMonth}</span>
-                      <span className="adm-row__meta">
-                        {t.lastOrderAt ? ago(t.lastOrderAt) : 'sem pedidos'}
-                      </span>
-                    </span>
-                    <span className="adm-tlist__open">
-                      {t.status === 'provisioned' && (
-                        <button
-                          type="button"
-                          className="adm-icon-btn"
-                          title="Abrir o sistema do restaurante"
-                          aria-label={`Abrir ${t.name}`}
-                          aria-busy={busy === t.id}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void open(t.id);
-                          }}
-                        >
-                          <ExternalLink size={16} />
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-      {sheet}
-    </>
-  );
-}
+/* A lista de restaurantes mora em TenantsList.tsx desde a 0.350 (jeito de infraestrutura). */
 
 // O dia é o de Brasília: o fim do período é gravado como 23:59:59 (-03:00), que em UTC já é o dia
 // seguinte. Cortar o texto ISO mostrava um dia a mais no campo (e a cada "Salvar" a data andava).
@@ -519,7 +383,7 @@ export function TenantDetailPage() {
             ['subscription', 'Assinatura'],
             ['profile', 'Cadastro'],
             ['contract', 'Contrato'],
-            ['database', 'Banco de dados'],
+            ['database', 'Servidor e backups'],
             ['operation', 'Operação'],
             ...(t.fromSite ? [['creation', 'Criação'] as [DetailTab, string]] : []),
             ['team', `Equipe (${team.data?.length ?? '…'})`],
@@ -616,6 +480,7 @@ export function TenantDetailPage() {
         {/* O Consumo mora dentro do Banco de dados (0.342, pedido do David). */}
         {tab === 'database' && (
           <div className="adm-stack">
+            {t.status !== 'deleting' && <TenantInfraPanel tenantId={t.id} />}
             <DatabasePanel t={t} onChanged={setData} />
             {t.status !== 'deleting' && <ConsumptionPanel id={t.id} />}
           </div>

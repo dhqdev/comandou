@@ -95,6 +95,10 @@ cookie, CSRF, corpo gigante e Host estranho.
   "rota do painel sem sessão" da varredura (`channels/oauth`).
 - Aviso para TODAS as conexões do restaurante (sala `tenantAllRoom`, que inclui o cliente do
   cardápio) só sem dado da operação, como o `cache.clear`; evento com dado vai em `tenantRoom`.
+- Painel: pedido ao serviço de backup (`POST /platform/tenants/:id/backups/run`, 0.350) só grava
+  o pedido (um por restaurante e tipo), com `@Throttle` e auditoria; quem roda é o serviço, com a
+  trava `withJobLock`. "Restaurar" um backup em cima do banco do restaurante não existe no painel:
+  se for criado, pede o `confirmCode`, suspende o restaurante antes e restaura num banco novo.
 - Painel: ação que não volta (excluir, produção, assinar) pede `PlatformAuthService.confirmCode`
   (código do autenticador, mesmo em navegador confiável) e grava a tentativa negada na auditoria.
 

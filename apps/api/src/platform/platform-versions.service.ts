@@ -67,6 +67,11 @@ export class PlatformVersionsService implements OnApplicationBootstrap, OnModule
     return this.env.COMANDOU_VERSION ?? null;
   }
 
+  /** Dá para manter um restaurante numa versão própria (versão principal conhecida + agente). */
+  get separable(): boolean {
+    return !!this.main && this.agent.enabled;
+  }
+
   onApplicationBootstrap() {
     const s = this.env.TENANT_UPDATE_INTERVAL_SECONDS;
     if (!s || !this.db.pool) return;

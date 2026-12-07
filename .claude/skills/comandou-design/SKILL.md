@@ -884,9 +884,26 @@ Pedido do David, uma lista de 8 ajustes (0.267) e a limpeza da 0.342 ("não util
   quebram em linhas tortas.
 - **Sem tela Status** (0.342): o painel abre em Restaurantes (`/` e endereço desconhecido
   redirecionam). `status-alerts.ts` e `SitesStatus.tsx` saíram; o `GET /platform/overview` da API
-  ficou (os testes usam). Abas do restaurante: Visão geral, Assinatura, Cadastro, Contrato, Banco
-  de dados (com o **Consumo** embaixo, `ConsumptionPanel`), Operação e Equipe; sem Consumo nem
+  ficou (os testes usam). Abas do restaurante: Visão geral, Assinatura, Cadastro, Contrato, Servidor
+  e backups (antes Banco de dados; com o **Consumo** embaixo, `ConsumptionPanel`), Operação e Equipe; sem Consumo nem
   Histórico, e a Operação sem a atividade da equipe.
+- **Lista de restaurantes como infraestrutura (0.350, prints do David de outro painel só como
+  ideia):** `TenantsList.tsx` + classes `adm-infra*` e `adm-chip*` em `admin.css`. Faixa de
+  quadros (`Tile`: Sites, Bancos, Servidores, Backups, Versões; número grande, cor só quando há
+  problema), busca "Pesquisar" e **pílulas de filtro com contador** (`.adm-chip`, ativa em
+  `--a-accent`; nunca cartão colorido). Tabela em grade (`.adm-infra__row`, `role="row"`):
+  Situação (`Tag` + "200 · 85 ms" em mono), Restaurante (ícone, nome, endereço mono, plano),
+  Ações (Atualizar a versão e abrir), Ambiente (banco mono + versão, "Versão nova disponível"),
+  Servidor (nome + bolinha da conferência) e Último backup (`Tag` + idade · tamanho + teste).
+  Linha com problema ganha **fundo leve inteiro** pelo `data-state` (nunca faixa na esquerda).
+  Sem dado, a célula fica vazia ou com "—" sozinho; nada de traço solto embaixo de uma `Tag`.
+  Até 1100px a linha vira cartão em duas colunas (site em cima, ações à direita); até 560px uma
+  coluna. **Aba Servidor e backups** (`TenantInfra.tsx`, antes "Banco de dados"): `adm-panel` da
+  Conferência do site (`dl.adm-infra__facts`, rótulo e valor; "Conferir agora") e dos Backups
+  (tabela `cm-table adm-infra__table` com rolagem própria em `.adm-infra__tablewrap`), botões no
+  cabeçalho em `.adm-infra__tools` (à direita, descem juntos no celular; o cabeçalho leva
+  `adm-infra__panelhead`). Botão sem efeito (sem destino de backup) fica desligado; erro esconde o
+  esqueleto. O `DatabasePanel` (mover, trocar de servidor) segue embaixo.
 - **Detalhe do restaurante** sem a aba Cozinha (`TenantKitchen.tsx` saiu; `?aba=cozinha` cai na
   Visão geral).
 - **Visão geral** (`TenantOverview.tsx`, `adm-ov*`): uma faixa de números com linha fina

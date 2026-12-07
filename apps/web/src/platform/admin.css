@@ -4444,3 +4444,222 @@ button.adm-mod:focus-visible {
     transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
   }
 }
+
+/* Restaurantes no jeito de infraestrutura (0.350, TenantsList.tsx): números no topo, filtros
+   com contador e uma linha por restaurante com site, ações, ambiente, servidor e backup. */
+.adm-infra__tiles {
+  margin-bottom: 14px;
+}
+.adm-infra__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.adm-infra__bar > .cm-input {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.adm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--a-line);
+  border-radius: 999px;
+  background: var(--a-panel);
+  color: var(--a-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background var(--cm-dur-fast) var(--cm-ease),
+    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.adm-chip:active {
+  transform: scale(0.97);
+}
+.adm-chip[aria-pressed='true'] {
+  background: var(--a-accent);
+  border-color: var(--a-accent);
+  color: var(--a-accent-ink);
+}
+.adm-chip__n {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.adm-infra__row {
+  display: grid;
+  grid-template-columns:
+    minmax(120px, 0.8fr) minmax(200px, 1.6fr) 120px minmax(170px, 1.2fr)
+    minmax(160px, 1.1fr) minmax(130px, 0.9fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--a-line);
+}
+.adm-infra__row:first-child {
+  border-top: 0;
+}
+.adm-infra__row.is-link {
+  cursor: pointer;
+}
+.adm-infra__row.is-link:hover {
+  background: var(--a-panel-2);
+}
+/* Linha com problema ganha um fundo leve inteiro (nunca faixa na borda). */
+.adm-infra__row[data-state='offline'] {
+  background: color-mix(in oklab, var(--a-bad) 6%, transparent);
+}
+.adm-infra__head {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  font-size: 12px;
+  color: var(--a-subtle);
+  background: var(--a-panel-2);
+}
+.adm-infra__cell {
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--a-muted);
+}
+.adm-infra__cell > * {
+  max-width: 100%;
+}
+.adm-infra__site {
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.adm-infra__name {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.adm-infra__name .adm-row__title {
+  color: var(--a-text);
+  text-decoration: none;
+}
+.adm-infra__mono {
+  font-family: var(--a-mono);
+  font-size: 12px;
+}
+.adm-infra__strong {
+  color: var(--a-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm-infra__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Botões no cabeçalho dos painéis da aba Servidor e backups: à direita, descem juntos no celular. */
+.adm-infra__panelhead {
+  flex-wrap: wrap;
+}
+.adm-infra__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.adm-infra__dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--a-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm-infra__wait {
+  color: var(--a-subtle);
+}
+@media (max-width: 1100px) {
+  .adm-infra__head {
+    display: none;
+  }
+  .adm-infra__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 16px;
+  }
+  .adm-infra__site {
+    grid-column: 1 / -1;
+    order: -2;
+  }
+  .adm-infra__actions {
+    order: -1;
+    justify-self: end;
+  }
+}
+@media (max-width: 560px) {
+  .adm-infra__row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 14px;
+  }
+  .adm-infra__actions {
+    justify-self: start;
+  }
+}
+.adm-infra__facts {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.adm-infra__facts dt {
+  color: var(--a-subtle);
+}
+.adm-infra__facts dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--a-text);
+  min-width: 0;
+}
+.adm-infra__facts dd > .adm-row__meta {
+  flex-basis: 100%;
+}
+/* Domínio próprio: dt+dd dentro de um div para o map; o div some na grade. */
+.adm-infra__pair {
+  display: contents;
+}
+.adm-infra__note {
+  white-space: normal;
+  margin: 0 0 12px;
+}
+.adm-infra__tablewrap {
+  overflow-x: auto;
+}
+.adm-infra__table td {
+  vertical-align: top;
+}
+.adm-infra__table td .adm-row__meta {
+  display: block;
+  white-space: normal;
+}
+@media (max-width: 560px) {
+  .adm-infra__facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px 0;
+  }
+  .adm-infra__facts dd {
+    margin-bottom: 8px;
+  }
+}

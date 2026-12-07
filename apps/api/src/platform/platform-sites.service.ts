@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ENV, Env } from '../config/env';
 import { TenantDatabaseUnavailable } from '../database/tenant-database';
 import { GatewayClient, GatewaySession } from '../messaging/gateway.client';
 import { PlatformDb } from './platform-db.service';
 import { PlatformService } from './platform.service';
+import { PlatformVersionsService } from './platform-versions.service';
 
 /** Resultado de um teste (site, domínio próprio ou banco). */
 export interface SiteCheck {
@@ -34,10 +35,27 @@ export interface SiteStatus {
     name: string | null;
     status: string | null;
     server: string | null;
+    /** Endereço do servidor do banco (null = o principal, o mesmo do Super Admin). */
+    serverHost: string | null;
+    /** Última conferência do servidor pelo serviço de backup (null = sem conferência). */
+    serverOk: boolean | null;
     check: SiteCheck | null;
   };
+  /** Versão em que o restaurante roda e se dá para atualizar só ele (banco próprio + agente). */
+  version: { current: string | null; main: string | null; behind: boolean; upgradable: boolean };
   whatsapp: { status: GatewaySession['status'] | 'unknown'; phone: string | null } | null;
-  backup: { lastOkAt: string | null; lastStatus: string | null; lastAt: string | null };
+  backup: {
+    lastOkAt: string | null;
+    lastStatus: string | null;
+    lastAt: string | null;
+    lastError: string | null;
+    sizeBytes: number | null;
+    /** Último teste de restauração do banco dele (ok/failed) e quando. */
+    testStatus: string | null;
+    testedAt: string | null;
+  };
+  iconUrl: string | null;
+  createdAt: string | null;
   lastOrderAt: string | null;
   ordersMonth: number;
 }
@@ -47,6 +65,16 @@ export interface SitesReport {
   baseDomain: string;
   whatsappGateway: 'ok' | 'error' | 'disabled';
   sites: SiteStatus[];
+}
+
+interface BackupRow {
+  lastOkAt: Date | null;
+  lastStatus: string | null;
+  lastAt: Date | null;
+  lastError: string | null;
+  sizeBytes: number | null;
+  testStatus: string | null;
+  testedAt: Date | null;
 }
 
 interface TenantListRow {
@@ -60,6 +88,8 @@ interface TenantListRow {
   lastOrderAt: Date | null;
   dbName: string | null;
   dbStatus: string | null;
+  iconUrl: string | null;
+  createdAt: Date | null;
 }
 
 const WEB_TIMEOUT_MS = 6000;
@@ -133,7 +163,16 @@ export class PlatformSitesService {
     private readonly db: PlatformDb,
     private readonly platform: PlatformService,
     private readonly gateway: GatewayClient,
+    private readonly versions: PlatformVersionsService,
   ) {}
+
+  /** Um restaurante só, sem cache (detalhe do restaurante e "Conferir agora"). */
+  async one(tenantId: string): Promise<SiteStatus> {
+    const r = await this.build(tenantId);
+    const s = r.sites[0];
+    if (!s) throw new NotFoundException('Restaurante não encontrado');
+    return s;
+  }
 
   async report(fresh = false): Promise<SitesReport> {
     const age = this.cache ? Date.now() - this.cache.at : Infinity;
@@ -219,45 +258,71 @@ export class PlatformSitesService {
     }
   }
 
-  private async build(): Promise<SitesReport> {
+  private async build(only?: string): Promise<SitesReport> {
     const base = this.env.COMANDOU_BASE_DOMAIN;
     const [tenants, domains, backups, central, gateway] = await Promise.all([
       // Quem foi para outra instalação não roda mais aqui (aparece em Infraestrutura → Migrações).
       (this.platform.listTenants({}) as unknown as Promise<TenantListRow[]>).then((l) =>
-        l.filter((t) => t.status !== 'migrated'),
+        l.filter((t) => t.status !== 'migrated' && (!only || t.id === only)),
       ),
       this.db.query<{ tenantId: string; hostname: string; verified: boolean }>(
         `SELECT tenant_id AS "tenantId", hostname::text AS hostname, verified_at IS NOT NULL AS verified
            FROM tenant_domains WHERE removed_at IS NULL ORDER BY created_at`,
       ),
-      this.db.query<{ tenantId: string; lastOkAt: Date | null; lastStatus: string; lastAt: Date }>(
-        `SELECT DISTINCT ON (tenant_id) tenant_id AS "tenantId", status AS "lastStatus",
-                started_at AS "lastAt",
+      this.db.query<BackupRow & { tenantId: string }>(
+        `SELECT DISTINCT ON (r.tenant_id) r.tenant_id AS "tenantId", r.status AS "lastStatus",
+                r.started_at AS "lastAt", r.error AS "lastError",
                 (SELECT max(finished_at) FROM backup_runs o
-                  WHERE o.tenant_id = r.tenant_id AND o.kind = 'backup' AND o.status = 'ok') AS "lastOkAt"
-           FROM backup_runs r WHERE kind = 'backup' AND tenant_id IS NOT NULL
-          ORDER BY tenant_id, started_at DESC`,
+                  WHERE o.tenant_id = r.tenant_id AND o.kind = 'backup' AND o.status = 'ok') AS "lastOkAt",
+                (SELECT o.size_bytes FROM backup_runs o
+                  WHERE o.tenant_id = r.tenant_id AND o.kind = 'backup' AND o.status = 'ok'
+                  ORDER BY o.finished_at DESC LIMIT 1)::float8 AS "sizeBytes",
+                t.status AS "testStatus", coalesce(t.finished_at, t.started_at) AS "testedAt"
+           FROM backup_runs r
+           LEFT JOIN LATERAL (SELECT status, started_at, finished_at FROM backup_runs x
+                               WHERE x.tenant_id = r.tenant_id AND x.kind = 'restore_test'
+                               ORDER BY x.started_at DESC LIMIT 1) t ON true
+          WHERE r.kind = 'backup' AND r.tenant_id IS NOT NULL
+          ORDER BY r.tenant_id, r.started_at DESC`,
       ),
       // Restaurante no banco central: o backup dele é o do banco central.
-      this.db.query<{ lastOkAt: Date | null; lastStatus: string | null; lastAt: Date | null }>(
+      this.db.query<BackupRow>(
         `SELECT (SELECT max(finished_at) FROM backup_runs
                   WHERE tenant_id IS NULL AND kind = 'backup' AND status = 'ok') AS "lastOkAt",
-                r.status AS "lastStatus", r.started_at AS "lastAt"
+                (SELECT size_bytes FROM backup_runs
+                  WHERE tenant_id IS NULL AND kind = 'backup' AND status = 'ok'
+                  ORDER BY finished_at DESC LIMIT 1)::float8 AS "sizeBytes",
+                r.status AS "lastStatus", r.started_at AS "lastAt", r.error AS "lastError",
+                t.status AS "testStatus", coalesce(t.finished_at, t.started_at) AS "testedAt"
            FROM (SELECT 1) one
-           LEFT JOIN LATERAL (SELECT status, started_at FROM backup_runs
+           LEFT JOIN LATERAL (SELECT status, started_at, error FROM backup_runs
                                WHERE tenant_id IS NULL AND kind = 'backup'
-                               ORDER BY started_at DESC LIMIT 1) r ON true`,
+                               ORDER BY started_at DESC LIMIT 1) r ON true
+           LEFT JOIN LATERAL (SELECT status, started_at, finished_at FROM backup_runs
+                               WHERE tenant_id IS NULL AND kind = 'restore_test'
+                               ORDER BY started_at DESC LIMIT 1) t ON true`,
       ),
       this.gatewayHealth(),
     ]);
     const servers = new Map(
       (
-        await this.db.query<{ tenantId: string; server: string | null }>(
-          `SELECT d.tenant_id AS "tenantId", s.name AS server
-             FROM tenant_databases d LEFT JOIN platform_db_servers s ON s.id = d.server_id`,
+        await this.db.query<{
+          tenantId: string;
+          server: string | null;
+          host: string | null;
+          ok: boolean | null;
+          version: string | null;
+        }>(
+          `SELECT t.id AS "tenantId", s.name AS server, s.host,
+                  CASE WHEN s.check_result ? 'ok' THEN (s.check_result->>'ok')::boolean END AS ok,
+                  t.app_version AS version
+             FROM tenants t
+             LEFT JOIN tenant_databases d ON d.tenant_id = t.id
+             LEFT JOIN platform_db_servers s ON s.id = d.server_id`,
         )
-      ).map((r) => [r.tenantId, r.server]),
+      ).map((r) => [r.tenantId, r]),
     );
+    const main = this.versions.main;
     const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : null);
 
     const sites = await mapLimit(tenants, PARALLEL, async (t): Promise<SiteStatus> => {
@@ -276,7 +341,14 @@ export class PlatformSitesService {
         lastOkAt: iso(b?.lastOkAt),
         lastStatus: b?.lastStatus ?? null,
         lastAt: iso(b?.lastAt),
+        lastError: b?.lastStatus === 'failed' ? (b.lastError ?? null) : null,
+        sizeBytes: b?.sizeBytes ?? null,
+        testStatus: b?.testStatus ?? null,
+        testedAt: iso(b?.testedAt),
       };
+      const srv = servers.get(t.id);
+      const current = (dedicated ? srv?.version : null) ?? main;
+      const behind = !!main && !!current && current !== main;
 
       const issues: string[] = [];
       let state: SiteState;
@@ -316,9 +388,19 @@ export class PlatformSitesService {
           kind: dedicated ? 'dedicated' : 'shared',
           name: t.dbName,
           status: t.dbStatus,
-          server: dedicated ? (servers.get(t.id) ?? 'Principal') : 'Central',
+          server: dedicated ? (srv?.server ?? 'Principal') : 'Central',
+          serverHost: dedicated ? (srv?.host ?? null) : null,
+          serverOk: dedicated && srv?.host ? (srv.ok ?? null) : null,
           check: dbCheck,
         },
+        version: {
+          current,
+          main,
+          behind,
+          upgradable: behind && t.dbStatus === 'ready' && this.versions.separable,
+        },
+        iconUrl: t.iconUrl ?? null,
+        createdAt: iso(t.createdAt),
         whatsapp: wa,
         backup,
         lastOrderAt: iso(t.lastOrderAt),

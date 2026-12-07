@@ -287,6 +287,35 @@ export async function runBackup(ctx: JobContext): Promise<{
   return { key: first.key, size: first.size, databases };
 }
 
+/**
+ * Backup de UM restaurante, pedido pelo Super Admin › Restaurante (0.350). Restaurante com banco
+ * próprio: só o banco dele, na pasta dele. No banco central: o backup do banco central (é onde
+ * os dados dele estão). Sem retenção aqui: a do backup diário já cuida da pasta.
+ */
+export async function runTenantBackup(ctx: JobContext, tenantId: string) {
+  const targets = await backupTargets(ctx);
+  const t = targets.find((x) => x.tenantId === tenantId) ?? targets[0]!;
+  return backupDatabase(ctx, t, backupKey(ctx.prefix, t, new Date()));
+}
+
+/** Último backup bom de um restaurante (ou do banco central, se ele mora lá), para testar. */
+export async function lastGoodKey(
+  ctx: Pick<JobContext, 'pool' | 'store'>,
+  tenantId: string,
+): Promise<string | null> {
+  const { rows } = await ctx.pool.query<{ object_key: string }>(
+    `SELECT b.object_key FROM backup_runs b
+      WHERE b.kind = 'backup' AND b.status = 'ok' AND b.object_key LIKE '%.dump.enc'
+        AND coalesce(b.details->>'destination', 'b2') = $2
+        AND NOT coalesce((b.details->>'final')::boolean, false)
+        AND b.tenant_id IS NOT DISTINCT FROM (
+          SELECT d.tenant_id FROM tenant_databases d WHERE d.tenant_id = $1 AND d.status = 'ready')
+      ORDER BY b.finished_at DESC LIMIT 1`,
+    [tenantId, ctx.store.kind],
+  );
+  return rows[0]?.object_key ?? null;
+}
+
 /** Pasta de cada backup para a retenção: o endereço do restaurante ou "plataforma". */
 export function retentionGroup(prefix: string, key: string): string {
   const base = `${prefix}/restaurantes/`;

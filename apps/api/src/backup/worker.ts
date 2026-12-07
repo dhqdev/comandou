@@ -9,7 +9,7 @@ import {
   requeueJob,
   runDbJob,
 } from './db-jobs';
-import { JobContext, runBackup, runRestoreTest } from './jobs';
+import { JobContext, lastGoodKey, runBackup, runRestoreTest, runTenantBackup } from './jobs';
 import {
   BackupEnv,
   backupDestination,
@@ -217,6 +217,7 @@ async function localInfo(pool: Pool, env: BackupEnv) {
 
 async function tick(pool: Pool, env: BackupEnv) {
   const s = await loadSettings(pool);
+  await tenantRequests(pool, env, s);
   const due = dueJobs(s, new Date(), !!env.localDir);
   if (!due.backup && !due.restore) return;
   await withJobLock(pool, async () => {
@@ -243,6 +244,36 @@ async function tick(pool: Pool, env: BackupEnv) {
       const trigger = due.restoreScheduled ? 'agendado' : 'painel';
       const ctx = await contextOrFail(pool, env, s, 'restore_test', trigger);
       if (ctx) await runRestoreTest(ctx).catch(() => undefined);
+    }
+  });
+}
+
+/**
+ * Pedidos de um restaurante só (Super Admin › Restaurante › Backup agora / Testar backups, 0.350):
+ * um por vez, apagado ao pegar (falha não vira repetição); o resultado vai para backup_runs.
+ */
+async function tenantRequests(pool: Pool, env: BackupEnv, s: BackupSettingsRow) {
+  const { rowCount } = await pool.query('SELECT 1 FROM tenant_backup_requests LIMIT 1');
+  if (!rowCount) return;
+  await withJobLock(pool, async () => {
+    for (let i = 0; i < 20; i++) {
+      const { rows } = await pool.query<{ restaurant_id: string; kind: 'backup' | 'restore_test' }>(
+        `DELETE FROM tenant_backup_requests WHERE id = (
+           SELECT id FROM tenant_backup_requests ORDER BY requested_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+         RETURNING restaurant_id, kind`,
+      );
+      const r = rows[0];
+      if (!r) return;
+      const ctx = await contextOrFail(pool, env, s, r.kind, 'painel');
+      if (!ctx) return;
+      if (r.kind === 'backup') {
+        await runTenantBackup(ctx, r.restaurant_id).catch(() => undefined); // erro em backup_runs
+        usageCache = null;
+      } else {
+        const key = await lastGoodKey(ctx, r.restaurant_id);
+        if (key) await runRestoreTest({ ...ctx, key }).catch(() => undefined);
+        else log('restauração: nenhum backup bom deste restaurante para testar');
+      }
     }
   });
 }

@@ -89,6 +89,15 @@ roda uma vez no console do contêiner do banco:
 psql -U postgres -c "ALTER ROLE comandou_owner CREATEDB" -c "GRANT pg_signal_backend TO comandou_owner"
 ```
 
+**Só um restaurante (0.350):** Super Admin › Restaurante › Servidor e backups tem "Backup agora"
+e "Testar backups" só dele (`POST /platform/tenants/:id/backups/run`). O pedido vai para
+`tenant_backup_requests` (um por restaurante e tipo; migração 0158) e o serviço o apaga ao pegar,
+antes de rodar (falha não vira repetição a cada 15 s; fica em `backup_runs`). Backup:
+`runTenantBackup` faz só o banco próprio dele (ou o central, se ele mora lá). Teste: `lastGoodKey`
+acha o último backup bom, não final, desse banco no destino em uso, e `runRestoreTest` restaura só
+esse arquivo. A lista da aba (`GET /platform/tenants/:id/backups`) mostra os 15 últimos com o teste
+de cada arquivo (restore_test com o mesmo `object_key`).
+
 Cada execução vira uma linha em `backup_runs` (uma por banco) (painel → Backups → Histórico, com quem disparou).
 O painel alerta quando o último backup bom tem mais de 26 h ou o último teste mais de 8 dias.
 

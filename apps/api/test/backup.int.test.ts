@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -6,7 +6,14 @@ import { join } from 'node:path';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decryptFile } from '../src/backup/backup-crypto';
-import { applyRetention, JobContext, runBackup, runRestoreTest } from '../src/backup/jobs';
+import {
+  applyRetention,
+  JobContext,
+  lastGoodKey,
+  runBackup,
+  runRestoreTest,
+  runTenantBackup,
+} from '../src/backup/jobs';
 import { S3Client } from '../src/backup/s3-client';
 import { LocalStore } from '../src/backup/store';
 import { withJobLock } from '../src/backup/runtime';
@@ -118,6 +125,15 @@ describe.skipIf(!PG_BIN)('serviço de backup (banco real, bucket falso)', () => 
     expect(run.error).not.toContain(OWNER_URL);
   });
 
+  it('backup só de um restaurante (0.350): no banco central, é o backup do banco central', async () => {
+    // Restaurante sem banco próprio pronto: o arquivo é o do banco central, e é ele que se testa.
+    const tenant = randomUUID();
+    const { key } = await runTenantBackup(ctx, tenant);
+    expect(key).toMatch(/^comandou\/plataforma\//);
+    expect(s3.objects.has(key)).toBe(true);
+    expect(await lastGoodKey(ctx, tenant)).toBe(key);
+  });
+
   it('um trabalho por vez no servidor', async () => {
     const inner = await withJobLock(pool, () => withJobLock(pool, async () => 'rodou'));
     expect(inner).toBe('busy');
@@ -163,7 +179,12 @@ describe.skipIf(!PG_BIN)('backup no próprio servidor (sem Backblaze)', () => {
     const body = await readFile(join(dir, key));
     expect(body.length).toBe(size);
     expect(body.subarray(0, 6).toString()).toBe('CMBK1\n');
-    const [run] = (await pool.query(`SELECT * FROM backup_runs WHERE object_key = $1`, [key])).rows;
+    // O mesmo nome pode existir no bucket (backup do mesmo segundo): vale o mais novo.
+    const [run] = (
+      await pool.query(`SELECT * FROM backup_runs WHERE object_key = $1 ORDER BY id DESC LIMIT 1`, [
+        key,
+      ])
+    ).rows;
     expect(run).toMatchObject({ status: 'ok' });
     expect(run.details.destination).toBe('local');
     if (!ROOT) {

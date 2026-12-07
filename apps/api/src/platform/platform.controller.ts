@@ -381,6 +381,12 @@ export class PlatformController {
     return this.sites.report(fresh === '1');
   }
 
+  /** Conferência de um restaurante só (detalhe do restaurante). */
+  @Get('sites/:id')
+  siteStatusOne(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.sites.one(id);
+  }
+
   @Get('overview')
   overview() {
     return this.svc.overview();
@@ -698,6 +704,24 @@ export class PlatformController {
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   testBackup(@Body(new ZodPipe(BackupSettingsBody)) b: z.infer<typeof BackupSettingsBody>) {
     return this.backup.test(b);
+  }
+
+  /** Backups de um restaurante, com o teste de cada arquivo (0.350). */
+  @Get('tenants/:id/backups')
+  tenantBackups(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.backup.tenantBackups(id);
+  }
+
+  /** "Backup agora" ou "Testar backups" só deste restaurante. */
+  @Post('tenants/:id/backups/run')
+  @HttpCode(202)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  runTenantBackup(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(BackupRunRequest)) b: z.infer<typeof BackupRunRequest>,
+    @Req() req: Request,
+  ) {
+    return this.backup.requestTenant(id, b.kind, actor(req));
   }
 
   /** Pede ao serviço de backup um backup ou teste de restauração agora. */

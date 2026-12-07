@@ -707,15 +707,50 @@ export interface SiteStatus {
     name: string | null;
     status: string | null;
     server: string | null;
+    /** Endereço do servidor do banco (null = o principal). */
+    serverHost: string | null;
+    serverOk: boolean | null;
     check: SiteCheck | null;
   };
+  version: { current: string | null; main: string | null; behind: boolean; upgradable: boolean };
   whatsapp: {
     status: 'disconnected' | 'connecting' | 'qr' | 'connected' | 'logged_out' | 'unknown';
     phone: string | null;
   } | null;
-  backup: { lastOkAt: string | null; lastStatus: string | null; lastAt: string | null };
+  backup: {
+    lastOkAt: string | null;
+    lastStatus: string | null;
+    lastAt: string | null;
+    lastError: string | null;
+    sizeBytes: number | null;
+    testStatus: string | null;
+    testedAt: string | null;
+  };
+  iconUrl: string | null;
+  createdAt: string | null;
   lastOrderAt: string | null;
   ordersMonth: number;
+}
+
+/** Backups de um restaurante (Servidor e backups, 0.350). */
+export interface TenantBackups {
+  dedicated: boolean;
+  destination: 'b2' | 'local' | null;
+  worker: { alive: boolean; lastSeenAt: string | null };
+  runs: {
+    id: string;
+    status: 'running' | 'ok' | 'failed';
+    startedAt: string;
+    finishedAt: string | null;
+    sizeBytes: string | null;
+    objectKey: string | null;
+    error: string | null;
+    trigger: string | null;
+    final: boolean;
+    destination: string;
+    test: { status: 'running' | 'ok' | 'failed'; at: string; error: string | null } | null;
+  }[];
+  pending: { backup: string | null; restoreTest: string | null };
 }
 export interface SitesReport {
   checkedAt: string;

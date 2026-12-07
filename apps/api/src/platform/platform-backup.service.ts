@@ -1,4 +1,9 @@
-import { Inject, Injectable, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { open, seal } from '../common/secret-box';
 import { ENV, Env } from '../config/env';
@@ -237,5 +242,91 @@ export class PlatformBackupService {
       });
     });
     return this.settings();
+  }
+
+  /**
+   * Backups de um restaurante (Super Admin › Restaurante › Servidor e backups, 0.350): os
+   * arquivos do banco dele (ou do banco central, se mora lá), cada um com o último teste de
+   * restauração daquele arquivo, e os pedidos esperando o serviço de backup.
+   */
+  async tenantBackups(tenantId: string) {
+    const [t] = await this.db.query<{ dedicated: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM tenant_databases d WHERE d.tenant_id = t.id AND d.status = 'ready')
+              AS dedicated
+         FROM tenants t WHERE t.id = $1`,
+      [tenantId],
+    );
+    if (!t) throw new NotFoundException('Restaurante não encontrado');
+    const owner = t.dedicated ? tenantId : null;
+    const runs = await this.db.query<{
+      id: string;
+      status: 'running' | 'ok' | 'failed';
+      startedAt: Date;
+      finishedAt: Date | null;
+      sizeBytes: string | null;
+      objectKey: string | null;
+      error: string | null;
+      trigger: string | null;
+      final: boolean;
+      destination: string;
+      test: { status: string; at: string; error: string | null } | null;
+    }>(
+      `SELECT b.id::text, b.status, b.started_at AS "startedAt", b.finished_at AS "finishedAt",
+              b.size_bytes::text AS "sizeBytes", b.object_key AS "objectKey", b.error,
+              b.details->>'trigger' AS trigger,
+              coalesce((b.details->>'final')::boolean, false) AS final,
+              coalesce(b.details->>'destination', 'b2') AS destination,
+              (SELECT jsonb_build_object('status', r.status, 'at', coalesce(r.finished_at, r.started_at),
+                                         'error', r.error)
+                 FROM backup_runs r
+                WHERE r.kind = 'restore_test' AND b.object_key IS NOT NULL AND r.object_key = b.object_key
+                ORDER BY r.started_at DESC LIMIT 1) AS test
+         FROM backup_runs b
+        WHERE b.kind = 'backup' AND b.tenant_id IS NOT DISTINCT FROM $1::uuid
+        ORDER BY b.started_at DESC LIMIT 15`,
+      [owner],
+    );
+    const pending = await this.db.query<{ kind: string; requestedAt: Date }>(
+      `SELECT kind, requested_at AS "requestedAt" FROM tenant_backup_requests WHERE restaurant_id = $1`,
+      [tenantId],
+    );
+    const r = await this.row();
+    const view = this.view(r);
+    return {
+      dedicated: t.dedicated,
+      destination: view.destination,
+      worker: view.worker,
+      runs,
+      pending: {
+        backup: pending.find((p) => p.kind === 'backup')?.requestedAt ?? null,
+        restoreTest: pending.find((p) => p.kind === 'restore_test')?.requestedAt ?? null,
+      },
+    };
+  }
+
+  /** "Backup agora" ou "Testar backups" só deste restaurante (o serviço de backup pega a seguir). */
+  async requestTenant(tenantId: string, kind: 'backup' | 'restore_test', a: Actor) {
+    const r = await this.row();
+    if (!this.destination(r))
+      throw new UnprocessableEntityException(
+        'Sem destino para o backup: configure o Backblaze em Infraestrutura › Backups',
+      );
+    await this.db.tx(async (c) => {
+      const { rowCount } = await c.query(`SELECT 1 FROM tenants WHERE id = $1`, [tenantId]);
+      if (!rowCount) throw new NotFoundException('Restaurante não encontrado');
+      await c.query(
+        `INSERT INTO tenant_backup_requests (restaurant_id, kind, requested_by) VALUES ($1, $2, $3)
+         ON CONFLICT (restaurant_id, kind) DO NOTHING`,
+        [tenantId, kind, a.admin.id],
+      );
+      await platformAudit(c, {
+        adminId: a.admin.id,
+        tenantId,
+        action: kind === 'backup' ? 'tenant.backup_requested' : 'tenant.restore_test_requested',
+        entity: 'backup',
+        ip: a.ip,
+      });
+    });
+    return this.tenantBackups(tenantId);
   }
 }

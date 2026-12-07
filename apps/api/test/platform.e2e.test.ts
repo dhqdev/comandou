@@ -961,6 +961,38 @@ describe('Status dos sites', () => {
     await pget('/sites').expect(200);
     expect(probed.length).toBe(before);
   });
+
+  it('um restaurante só (aba Servidor e backups): site, banco, servidor e versão; sem destino, nada de backup', async () => {
+    await http.get(`/api/v1/platform/sites/${fx.tenantA}`).set('Host', HOST_A).expect(404);
+    await http.get(`/api/v1/platform/sites/${fx.tenantA}`).set('Host', ADMIN_HOST).expect(401);
+    await pget('/sites/nao-e-uuid').expect(400);
+    const one = (await pget(`/sites/${fx.tenantA}`).expect(200)).body;
+    expect(one).toMatchObject({
+      id: fx.tenantA,
+      host: HOST_A,
+      web: { ok: true },
+      database: { check: { ok: true }, server: expect.any(String) },
+      version: { behind: false, upgradable: false },
+      backup: expect.objectContaining({ testStatus: null }),
+    });
+    expect(one).not.toHaveProperty('sites');
+
+    // Antes de configurar o Backblaze: lista vazia e o pedido é recusado com o motivo.
+    await http
+      .get(`/api/v1/platform/tenants/${fx.tenantA}/backups`)
+      .set('Host', HOST_A)
+      .expect(404);
+    const b = (await pget(`/tenants/${fx.tenantA}/backups`).expect(200)).body;
+    expect(b).toMatchObject({
+      dedicated: false,
+      destination: null,
+      pending: { backup: null, restoreTest: null },
+    });
+    const no = await psend('post', `/tenants/${fx.tenantA}/backups/run`, { kind: 'backup' }).expect(
+      422,
+    );
+    expect(no.body.message).toMatch(/Sem destino/);
+  });
 });
 
 describe('Controle do restaurante e acesso de suporte', () => {
@@ -1446,6 +1478,69 @@ describe('Backup no Backblaze B2 (painel)', () => {
     await psend('post', '/backups/run', { kind: 'apagar' }).expect(400);
     await ownerQuery(`UPDATE platform_backup_settings SET worker_seen_at = now()`);
     expect((await pget('/backups/settings').expect(200)).body.worker.alive).toBe(true);
+  });
+
+  it('backup e teste só de um restaurante: pedido único por tipo, auditado, e o teste aparece no arquivo', async () => {
+    // Restaurante no banco central: os backups dele são os do banco central.
+    const [run] = await ownerQuery<{ id: string }>(
+      `INSERT INTO backup_runs (kind, status, started_at, finished_at, object_key, size_bytes, details)
+       VALUES ('backup', 'ok', now() - interval '2 hours', now() - interval '2 hours',
+               'plataforma/teste-0350.dump.enc', 4096, '{"trigger":"agendado","destination":"b2"}')
+       RETURNING id::text AS id`,
+    );
+    await ownerQuery(
+      `INSERT INTO backup_runs (kind, status, started_at, finished_at, object_key)
+       VALUES ('restore_test', 'ok', now() - interval '1 hour', now() - interval '1 hour',
+               'plataforma/teste-0350.dump.enc')`,
+    );
+    try {
+      const before = (await pget(`/tenants/${fx.tenantA}/backups`).expect(200)).body;
+      expect(before.destination).toBe('b2');
+      const mine = before.runs.find((r: { id: string }) => r.id === run!.id);
+      expect(mine).toMatchObject({
+        status: 'ok',
+        sizeBytes: '4096',
+        trigger: 'agendado',
+        final: false,
+        test: { status: 'ok' },
+      });
+
+      for (let i = 0; i < 2; i++)
+        await psend('post', `/tenants/${fx.tenantA}/backups/run`, { kind: 'backup' }).expect(202);
+      const r = await psend('post', `/tenants/${fx.tenantA}/backups/run`, {
+        kind: 'restore_test',
+      }).expect(202);
+      expect(r.body.pending.backup).toBeTruthy();
+      expect(r.body.pending.restoreTest).toBeTruthy();
+      const reqs = await ownerQuery<{ kind: string }>(
+        `SELECT kind FROM tenant_backup_requests WHERE restaurant_id = $1 ORDER BY kind`,
+        [fx.tenantA],
+      );
+      expect(reqs.map((x) => x.kind)).toEqual(['backup', 'restore_test']);
+      // O outro restaurante não ganhou pedido nenhum.
+      expect((await pget(`/tenants/${fx.tenantB}/backups`).expect(200)).body.pending).toEqual({
+        backup: null,
+        restoreTest: null,
+      });
+      const audit = await ownerQuery<{ action: string }>(
+        `SELECT action FROM platform_audit_log WHERE tenant_id = $1
+            AND action IN ('tenant.backup_requested', 'tenant.restore_test_requested')`,
+        [fx.tenantA],
+      );
+      expect(audit.map((a) => a.action).sort()).toEqual([
+        'tenant.backup_requested',
+        'tenant.backup_requested',
+        'tenant.restore_test_requested',
+      ]);
+      await psend('post', `/tenants/${fx.tenantA}/backups/run`, { kind: 'apagar' }).expect(400);
+      await psend('post', `/tenants/${randomUUID()}/backups/run`, { kind: 'backup' }).expect(404);
+      await pget(`/tenants/${randomUUID()}/backups`).expect(404);
+    } finally {
+      await ownerQuery(`DELETE FROM tenant_backup_requests`);
+      await ownerQuery(
+        `DELETE FROM backup_runs WHERE object_key = 'plataforma/teste-0350.dump.enc'`,
+      );
+    }
   });
 
   it('papel do painel não marca o serviço como vivo nem muda o agendamento', async () => {

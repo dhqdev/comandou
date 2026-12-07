@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.350.0',
+    date: '2026-12-07',
+    title: 'Restaurantes do Super Admin com servidor, site e backups',
+    summary:
+      'A lista de restaurantes do Super Admin agora mostra de cada um se o site está no ar, em quanto tempo responde, o banco, o servidor, a versão e o último backup. No restaurante, a aba Servidor e backups confere o site na hora e faz backup e teste só dele.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Super Admin › Restaurantes: quadros de Sites, Bancos, Servidores, Backups e Versões, filtros (Fora do ar, Pede atenção, Backup com atenção, Com versão nova, Suspensos) e uma linha por restaurante com a situação do site (código e tempo de resposta), Atualizar e abrir, o banco e a versão, o servidor e o último backup com o teste. Cada restaurante pode estar num servidor diferente e mostra o dele.',
+      },
+      {
+        tag: 'novo',
+        text: 'Restaurante › Servidor e backups: conferência do site de fora (site, domínios próprios, banco, servidor, versão e WhatsApp, com "Conferir agora") e a lista de backups dele com data, idade, tamanho, situação e o teste de restauração de cada arquivo.',
+      },
+      {
+        tag: 'novo',
+        text: '"Backup agora" e "Testar backups" só do restaurante: o pedido fica na fila do serviço de backup (um por tipo), entra no histórico do restaurante e o teste restaura o último backup bom dele num banco temporário. Restaurante no banco central usa o backup do banco central.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Rotas novas só no endereço do painel e com a sessão do Super Admin (testes de 404 no endereço do restaurante e 401 sem sessão); pedido sem destino de backup configurado é recusado com o motivo.',
+      },
+    ],
+  },
+  {
     version: '0.349.1',
     date: '2026-12-07',
     title: 'Esqueci minha senha do cardápio pelo e-mail',
