@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { freshReload } from './fresh-reload';
+import { Mascot } from '../design-system/mascot';
 
 /** Última vez (ms) que esta aba recarregou sozinha por causa de um arquivo de tela que não veio. */
 const AUTO_RELOAD_KEY = 'cm.chunkReloadAt';
@@ -77,34 +78,33 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-/** Aviso de erro com as duas saídas: tentar de novo ou recarregar o app. */
+/**
+ * Aviso de erro com as duas saídas: tentar de novo ou recarregar o app. Desenho calmo (o panda
+ * surpreso, frase curta, o que fazer), nunca a mensagem técnica: o detalhe fica no console.
+ */
 export function ErrorFallback({ error, retry }: ErrorFallbackProps) {
   const chunk = isChunkLoadError(error);
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   return (
-    <div
-      role="alert"
-      style={{
-        display: 'grid',
-        placeItems: 'center',
-        gap: 12,
-        padding: '32px 16px',
-        textAlign: 'center',
-        minHeight: 200,
-      }}
-    >
-      <div style={{ maxWidth: 380, display: 'grid', gap: 8 }}>
-        <p style={{ margin: 0, fontWeight: 700, fontSize: 17 }}>
-          {chunk ? 'Não deu para abrir esta tela' : 'Algo deu errado nesta tela'}
-        </p>
-        <p style={{ margin: 0, opacity: 0.75 }}>
-          {chunk
-            ? 'A conexão falhou ou saiu uma versão nova do sistema. Recarregue para continuar.'
-            : 'O que já foi confirmado continua salvo. Tente de novo ou recarregue o app.'}
-        </p>
-      </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+    <div role="alert" className="cm-crash">
+      <Mascot size={72} mood="wow" />
+      <p className="cm-crash__title">
+        {offline
+          ? 'Você está sem internet'
+          : chunk
+            ? 'Não deu para abrir esta tela'
+            : 'Ops! Esta tela tropeçou'}
+      </p>
+      <p className="cm-crash__text">
+        {offline
+          ? 'Assim que a conexão voltar, toque em Tentar de novo. Nada do que foi confirmado se perdeu.'
+          : chunk
+            ? 'Saiu uma versão nova do sistema ou a conexão falhou no meio. Recarregue para continuar de onde parou.'
+            : 'Já anotamos o problema. O que foi confirmado continua salvo: tente de novo ou recarregue o app.'}
+      </p>
+      <div className="cm-crash__actions">
         {!chunk && (
-          <button type="button" className="cm-btn" onClick={retry}>
+          <button type="button" className="cm-btn cm-btn--secondary" onClick={retry}>
             Tentar de novo
           </button>
         )}

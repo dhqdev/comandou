@@ -95,6 +95,34 @@ describe('trackViewport', () => {
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
   });
 
+  it('rolando com a barra do Safari animando, o menu de baixo não pula (0.352)', () => {
+    vi.useFakeTimers();
+    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(844);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+    vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(3000);
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ bottom: 844 } as DOMRect);
+    const vv = fakeViewport(844, 0);
+    trackViewport();
+    expect(css('--cm-fixgap')).toBe('0px');
+    // No meio da animação da barra a medida dá 40px e no quadro seguinte volta a 0.
+    rect.mockReturnValue({ bottom: 804 } as DOMRect);
+    vv.fire();
+    expect(css('--cm-fixgap')).toBe('0px');
+    rect.mockReturnValue({ bottom: 844 } as DOMRect);
+    vv.fire();
+    vi.advanceTimersByTime(400);
+    expect(css('--cm-fixgap')).toBe('0px');
+    // Folga de verdade (defeito do iOS 26): vale depois que a rolagem para.
+    rect.mockReturnValue({ bottom: 644 } as DOMRect);
+    vv.fire();
+    expect(css('--cm-fixgap')).toBe('0px');
+    vi.advanceTimersByTime(400);
+    expect(css('--cm-fixgap')).toBe('200px');
+    vi.useRealTimers();
+  });
+
   it('com as peças fixas no fim da tela, a folga é 0', () => {
     vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(844);
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);

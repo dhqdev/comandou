@@ -33,6 +33,7 @@ describe('errorMessage', () => {
       ),
     ).toBe('Dados inválidos');
     expect(errorMessage({ message: 'PIN incorreto' }, 401)).toBe('PIN incorreto');
-    expect(errorMessage(undefined, 502)).toBe('Erro 502');
+    expect(errorMessage(undefined, 502)).toMatch(/atualizando/);
+    expect(errorMessage({ message: 'Internal Server Error' }, 500)).toMatch(/nosso lado/);
   });
 });

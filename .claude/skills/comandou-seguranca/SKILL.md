@@ -164,6 +164,12 @@ cookie, CSRF, corpo gigante e Host estranho.
 - Segredo nunca na resposta, no log (pino já mascara cookie e Authorization) nem na auditoria;
   guarde cifrado (`seal`/`open`, AES-256-GCM, com contexto) e mostre só `last4`.
 
+- Mensagem padrão do Nest/biblioteca (inglês, "Cannot GET /rota", nome de exceção) é trocada
+  no `HttpExceptionFilter` por `friendlyHttpMessage` (0.352): nunca dependa do texto padrão.
+- Login do cliente do cardápio aceita celular ou e-mail no campo `phone` (0.352): o bloqueio por
+  tentativas conta por `phone` ou `email` no `audit_log`; a resposta de erro não diz se a conta
+  existe.
+
 ### Front (XSS, ASVS V3)
 - React escapa: não use `dangerouslySetInnerHTML`. HTML de terceiros (e-mail) só em
   `<iframe sandbox="">`.

@@ -432,7 +432,11 @@ function PasswordForms() {
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({
       ...f,
-      [k]: k === 'phone' ? maskPhone(e.target.value) : e.target.value,
+      // Para entrar vale o celular ou o e-mail (0.352): com letra ou @, não vira máscara.
+      [k]:
+        k === 'phone' && !(mode === 'login' && /[@a-z]/i.test(e.target.value))
+          ? maskPhone(e.target.value)
+          : e.target.value,
     }));
   const codeStep = mode === 'signup' && code !== null && code.phone === form.phone;
 
@@ -534,14 +538,26 @@ function PasswordForms() {
               />
             </Field>
           )}
-          <Field label="Celular (WhatsApp)">
+          <Field
+            label={mode === 'login' ? 'Celular ou e-mail' : 'Celular (WhatsApp)'}
+            hint={mode === 'login' ? 'Use o celular ou o e-mail da sua conta.' : undefined}
+          >
             <span className="auth__input">
-              <Smartphone size={18} aria-hidden />
+              {mode === 'login' && /[@a-z]/i.test(form.phone) ? (
+                <Mail size={18} aria-hidden />
+              ) : (
+                <Smartphone size={18} aria-hidden />
+              )}
               <input
-                autoComplete="tel"
-                inputMode="tel"
+                autoComplete={mode === 'login' ? 'username' : 'tel'}
+                inputMode={mode === 'login' ? 'email' : 'tel'}
+                autoCapitalize="none"
+                spellCheck={false}
                 required
-                placeholder="(11) 98888-7777"
+                maxLength={254}
+                placeholder={
+                  mode === 'login' ? '(11) 98888-7777 ou voce@email.com' : '(11) 98888-7777'
+                }
                 value={form.phone}
                 onChange={set('phone')}
               />

@@ -176,6 +176,16 @@ describe('Esqueci minha senha por e-mail', () => {
     await viaEmail('/store/account/login', { phone: '11955554444', password: 'pelomail77' }).expect(
       200,
     );
+    // Entrar com o e-mail no lugar do celular (0.352), sem diferença de maiúsculas.
+    await viaEmail('/store/account/login', {
+      phone: ' Rita@Cliente.test ',
+      password: 'pelomail77',
+    }).expect(200);
+    const wrong = await viaEmail('/store/account/login', {
+      phone: 'rita@cliente.test',
+      password: 'errada123',
+    }).expect(401);
+    expect(wrong.body.message).toBe('E-mail ou senha inválidos');
     // E-mail sem conta: mesma resposta, nada enviado. Sem e-mail nem celular: recusado.
     const n = mail!.sent.length;
     expect(

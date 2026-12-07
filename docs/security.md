@@ -199,6 +199,15 @@ próprio do upload (`application/vnd.comandou.file`, até 16 MB) só é lido no 
 confere de novo: vídeo com `ftyp`, nome e tipo do documento por expressão fixa. Prova:
 `wa-inbox-rules.test.ts`, `wa-inbox.e2e.test.ts` e `gateway.test.ts`.
 
+## Revisão de 2026-12-07 (0.352, erros claros e login por e-mail)
+
+O filtro de erros da API troca mensagens padrão (inglês, caminho da rota, nome de exceção) por
+frases por situação (`friendlyHttpMessage`), sem mudar os códigos; erro 500 segue sem detalhe. Na
+tela, `friendlyText` esconde texto técnico em avisos e quadros. O login do cliente aceita o e-mail
+da conta (único por restaurante, sem diferença de maiúsculas), com o mesmo bloqueio por tentativas
+erradas contado por e-mail e a mesma resposta para conta inexistente. Prova:
+`friendly-errors.test.ts`, `customer-reset-email.e2e.test.ts`, `friendly-error.test.ts`.
+
 ## Riscos que continuam
 
 - **Bloqueio por conta pode ser usado para incomodar**: quem sabe o e-mail de alguém consegue

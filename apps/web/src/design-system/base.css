@@ -467,3 +467,53 @@ html.cm-pos .cm-help {
     transform: rotate(360deg);
   }
 }
+
+/* Rodinha no cursor enquanto carrega o que a pessoa pediu (lib/busy-cursor.ts, 0.352). A seta
+   continua: dá para seguir clicando. Só no mouse (no toque não existe cursor). */
+@media (hover: hover) and (pointer: fine) {
+  html[data-busy],
+  html[data-busy] * {
+    cursor: progress !important;
+  }
+}
+
+/* Tela que tropeçou (lib/error-boundary.tsx, 0.352): panda, frase curta e as duas saídas. */
+.cm-crash {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-height: 260px;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--cm-text);
+  animation: cm-crash-in var(--cm-spring-dur, 0.25s) var(--cm-spring, ease-out) both;
+}
+.cm-crash__title {
+  margin: 6px 0 0;
+  font-size: 19px;
+  font-weight: 650;
+}
+.cm-crash__text {
+  max-width: 380px;
+  margin: 0;
+  color: var(--cm-text-muted);
+  line-height: 1.5;
+}
+.cm-crash__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+@keyframes cm-crash-in {
+  from {
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-crash {
+    animation: none;
+  }
+}

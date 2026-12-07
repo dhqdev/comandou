@@ -40,6 +40,9 @@
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
 
 /** Foco num campo que abre teclado (pinça de zoom sem campo focado não conta como teclado). */
+/** Tempo sem mudar a medida para a folga do menu de baixo valer (rolagem parada). */
+const GAP_SETTLE_MS = 180;
+
 function typing() {
   const el = document.activeElement;
   if (!el || !el.matches(EDITABLE)) return false;
@@ -143,6 +146,9 @@ export function trackViewport(): () => void {
     } else if (layout > full) full = layout;
     return full - layout > LAYOUT_KB && typing() ? full : layout;
   };
+  // Folga do menu de baixo em uso e o timer que confirma a nova (depois que a rolagem para).
+  let gapNow = 0;
+  let gapTimer = 0;
   let lastVvh = 0;
   const apply = (vvh: number, top: number, kb: number, open: boolean) => {
     const h = Math.round(vvh);
@@ -178,7 +184,7 @@ export function trackViewport(): () => void {
     } else if (predicted && typing() && performance.now() < predictUntil) {
       // O teclado ainda está subindo: segura a previsão até o tamanho de verdade chegar.
       apply(base - predicted, 0, predicted, true);
-      root.style.setProperty('--cm-fixgap', '0px');
+      setGap(0);
       return;
     } else {
       predicted = 0;
@@ -191,9 +197,34 @@ export function trackViewport(): () => void {
     // sair. Na ponta, a folga fica como estava.
     if (!open && overscrolled()) return;
     // Com o teclado aberto quem manda é o --cm-kb; a folga só vale com ele fechado.
-    const gap = open ? 0 : Math.round(window.innerHeight - probe.getBoundingClientRect().bottom);
-    const fix = gap > 2 && gap < window.innerHeight / 2 ? gap : 0;
-    root.style.setProperty('--cm-fixgap', `${fix}px`);
+    if (open) {
+      window.clearTimeout(gapTimer);
+      if (gapNow) setGap(0);
+      return;
+    }
+    const fix = measureGap();
+    if (fix === gapNow) {
+      window.clearTimeout(gapTimer);
+      return;
+    }
+    // Rolando, a barra do Safari encolhe e cresce animando, e a medida no meio dela dá uma
+    // folga que some no quadro seguinte: o menu de baixo descia e voltava a cada quadro
+    // ("pisca subindo e descendo", 0.352). A folga só muda quando a medida se repete depois que
+    // a rolagem parou; o defeito do iOS 26 é estável e continua sendo corrigido.
+    window.clearTimeout(gapTimer);
+    gapTimer = window.setTimeout(() => {
+      if (overscrolled() || wasOpen) return;
+      const again = measureGap();
+      if (again === fix) setGap(fix);
+    }, GAP_SETTLE_MS);
+  };
+  const measureGap = () => {
+    const gap = Math.round(window.innerHeight - probe.getBoundingClientRect().bottom);
+    return gap > 2 && gap < window.innerHeight / 2 ? gap : 0;
+  };
+  const setGap = (v: number) => {
+    gapNow = v;
+    root.style.setProperty('--cm-fixgap', `${v}px`);
   };
   /**
    * Teclado acabou de fechar. O iPhone ainda mexe nas medidas por um instante (a folga do iOS 26
@@ -245,12 +276,17 @@ export function trackViewport(): () => void {
     on,
   );
   document.addEventListener('focusout', () => setTimeout(schedule, 50), on);
+  root.style.setProperty('--cm-fixgap', '0px');
   update();
+  // Primeira medida vale na hora (a página acabou de abrir, nada está rolando).
+  window.clearTimeout(gapTimer);
+  if (!overscrolled()) setGap(measureGap());
   /** Para de acompanhar (testes). */
   return () => {
     stop.abort();
     window.clearTimeout(predictTimer);
     window.clearTimeout(settleTimer);
+    window.clearTimeout(gapTimer);
     cancelAnimationFrame(raf);
     probe.remove();
   };

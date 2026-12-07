@@ -1,4 +1,5 @@
 import { lazy, useState, type ComponentType } from 'react';
+import { trackBusy } from './busy-cursor';
 
 /**
  * Tela carregada só quando é aberta (arquivo separado no build). Cada perfil baixa o que usa: o
@@ -26,7 +27,8 @@ export function lazyPage<M, P extends object = object>(
         throw err;
       },
     ));
-  const Lazy = lazy(() => preload().then(() => ({ default: Comp! })));
+  // Tela ainda não baixada na hora de abrir: a pessoa espera (rodinha no cursor).
+  const Lazy = lazy(() => trackBusy(preload()).then(() => ({ default: Comp! })));
   function Page(props: P) {
     // Escolhido uma vez por tela aberta: trocar de componente no meio apagaria o estado dela.
     const [C] = useState<ComponentType<P>>(() => Comp ?? Lazy);

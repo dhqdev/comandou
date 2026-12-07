@@ -18,6 +18,8 @@ import {
   saveRead,
 } from './offline';
 import { takeBootFetch } from './menu-boot';
+import { beginBusy, userAsked } from './busy-cursor';
+import { friendlyText, messageForStatus, NETWORK_ERROR } from './friendly-error';
 
 /**
  * Cliente HTTP da API. A API é servida no MESMO domínio do restaurante sob /api
@@ -103,7 +105,7 @@ export async function api<T>(
       offline && !reading
         ? needsInternet(method, path, json === undefined ? rest.body : undefined, json)
         : null;
-    throw new ApiError(0, why ? `Sem conexão. ${why}` : 'Sem conexão com o servidor');
+    throw new ApiError(0, why ? `Sem conexão. ${why}` : NETWORK_ERROR);
   };
 
   // Registro que só existe neste aparelho: o servidor ainda não o conhece.
@@ -153,17 +155,24 @@ export async function api<T>(
     if (quick) return quick.body as T;
   }
 
+  // Rodinha no cursor: gravação sempre; leitura só quando a pessoa acabou de pedir.
+  const endBusy = !reading || userAsked() ? beginBusy() : null;
   let res: Response;
   try {
     res = await request;
   } catch {
+    endBusy?.();
     // Cancelada pela própria tela (trocou de página) não é falta de conexão.
     if (offline && !rest.signal?.aborted) markServerDown();
     return whenOffline();
   }
   if (offline && res.status < 502) markServerUp();
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204) {
+    endBusy?.();
+    return undefined as T;
+  }
   const body = await res.json().catch(() => undefined);
+  endBusy?.();
   if (!res.ok) {
     // Servidor fora do ar (gateway) também conta como sem conexão para a fila.
     if (offline && (res.status === 502 || res.status === 503 || res.status === 504)) {
@@ -196,7 +205,9 @@ export function errorMessage(body: unknown, status: number): string {
   const reasons = Array.isArray(b?.issues) ? [...new Set(b.issues.map((i) => i?.message))] : [];
   const issue = reasons.length === 1 ? reasons[0] : null;
   if (b?.message === 'Dados inválidos' && typeof issue === 'string' && issue) return issue;
-  return typeof b?.message === 'string' ? b.message : `Erro ${status}`;
+  // Sem mensagem (servidor fora, página de erro do proxy) ou mensagem técnica: frase clara.
+  const text = typeof b?.message === 'string' ? b.message.trim() : '';
+  return text && friendlyText(text) === text ? text : messageForStatus(status);
 }
 
 /** Tempo de espera de uma leitura com o modo offline ligado antes de usar o que está guardado. */

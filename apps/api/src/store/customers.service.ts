@@ -453,15 +453,18 @@ export class CustomersService {
     input: { phone: string; password: string },
     meta: { ip?: string; userAgent?: string },
   ) {
-    const phone = normalizePhone(input.phone);
-    // Bloqueio por telefone antes de conferir a senha (vale exista a conta ou não).
+    // Celular ou e-mail (0.352): com @ procura pelo e-mail da conta (único por restaurante).
+    const byEmail = input.phone.includes('@');
+    const key = byEmail ? input.phone.trim().toLowerCase() : normalizePhone(input.phone);
+    const field = byEmail ? 'email' : 'phone';
+    // Bloqueio por telefone/e-mail antes de conferir a senha (vale exista a conta ou não).
     const failures = await this.db.withTenant({ tenantId }, async (tx) => {
       const r = await one<{ n: number }>(
         tx,
         `SELECT count(*)::int AS n FROM audit_log
-          WHERE tenant_id = $1 AND action = 'customer.login_failed' AND data->>'phone' = $2
+          WHERE tenant_id = $1 AND action = 'customer.login_failed' AND data->>$4 = $2
             AND created_at > now() - make_interval(mins => $3)`,
-        [tenantId, phone, this.env.AUTH_ACCOUNT_LOCK_MINUTES],
+        [tenantId, key, this.env.AUTH_ACCOUNT_LOCK_MINUTES, field],
       );
       return r?.n ?? 0;
     });
@@ -470,8 +473,11 @@ export class CustomersService {
     const row = await this.db.withTenant({ tenantId }, (tx) =>
       one<{ id: string; password_hash: string; blocked: boolean }>(
         tx,
-        `SELECT id, password_hash, blocked_at IS NOT NULL AS blocked FROM customers WHERE phone = $1`,
-        [phone],
+        byEmail
+          ? `SELECT id, password_hash, blocked_at IS NOT NULL AS blocked FROM customers
+              WHERE lower(email) = $1`
+          : `SELECT id, password_hash, blocked_at IS NOT NULL AS blocked FROM customers WHERE phone = $1`,
+        [key],
       ),
     );
     const valid = await verifyPassword(input.password, row?.password_hash ?? DUMMY_HASH);
@@ -481,11 +487,13 @@ export class CustomersService {
           tenantId,
           action: 'customer.login_failed',
           entity: 'customer',
-          data: { phone },
+          data: { [field]: key },
           ip: meta.ip,
         }),
       );
-      throw new UnauthorizedException('Telefone ou senha inválidos');
+      throw new UnauthorizedException(
+        byEmail ? 'E-mail ou senha inválidos' : 'Celular ou senha inválidos',
+      );
     }
     if (row.blocked)
       throw new ForbiddenException('Esta conta está bloqueada. Fale com o restaurante.');

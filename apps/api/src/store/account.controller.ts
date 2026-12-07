@@ -99,7 +99,11 @@ const birthday = z
   .refine((b) => isValidBirthday(b), 'Data de aniversário inválida')
   .nullable();
 
-const Login = z.object({ phone: z.string().trim().max(25), password: z.string().min(1).max(200) });
+/** Entrar com o celular ou com o e-mail da conta (0.352): o campo `phone` aceita os dois. */
+const Login = z.object({
+  phone: z.string().trim().min(1).max(254),
+  password: z.string().min(1).max(200),
+});
 /** Entrar com o código do WhatsApp (0.306); o nome só na primeira vez (cria a conta). */
 const CodeLogin = z.object({
   phone: z.string().trim().max(25),

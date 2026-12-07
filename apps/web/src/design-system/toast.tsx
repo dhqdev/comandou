@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { currentFixPlan, FixSteps, type FixPlan } from './fix-guide';
+import { friendlyText } from '../lib/friendly-error';
 
 type Tone = 'neutral' | 'success' | 'danger';
 interface Toast {
@@ -97,7 +98,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }
   }, [toasts, host]);
   const push = useCallback(
-    (message: string, tone: Tone = 'neutral') => {
+    (raw: string, tone: Tone = 'neutral') => {
+      // Erro técnico (do navegador, de biblioteca) vira uma frase clara antes de aparecer.
+      const message = tone === 'danger' ? friendlyText(raw) : raw;
       const id = Date.now() + Math.random();
       const quiet = tone !== 'danger';
       const plan = tone === 'danger' ? currentFixPlan(message) : null;

@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { X } from 'lucide-react';
 import { sizedMedia } from '../lib/media-size';
+import { friendlyText } from '../lib/friendly-error';
 import { type MascotMood } from './mascot';
 import { StoreMark } from './store-mark';
 import { DateInput, DateTimeInput } from './date-picker';
@@ -182,6 +183,8 @@ export function Alert({
   tone?: 'info' | 'warning' | 'danger';
   children: ReactNode;
 }) {
+  // Texto técnico num quadro de erro (tela que mostra `e.message` direto) vira frase clara.
+  if (tone === 'danger' && typeof children === 'string') children = friendlyText(children);
   // Erro conhecido (caixa fechado, comanda fechada…): além do erro, o que fazer e onde.
   const plan = useFixPlan(tone !== 'info' && typeof children === 'string' ? children : null);
   if (plan)

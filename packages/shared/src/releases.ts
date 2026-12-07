@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.352.0',
+    date: '2026-12-07',
+    title: 'Erros claros, rodinha no cursor e entrar com e-mail no cardápio',
+    summary:
+      'Nenhum erro técnico aparece mais na tela: tudo vira uma frase clara do que aconteceu e do que fazer. O cursor mostra a rodinha enquanto carrega, o menu de baixo do cardápio não pisca mais ao rolar e o cliente entra com o celular ou com o e-mail.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Erros em todo o sistema: mensagem técnica (em inglês, "Failed to fetch", "Erro 502", erro de programação) vira uma frase em português com o que fazer, nos avisos, nos quadros de erro e no que a API responde. Tela que tropeça mostra o panda com "Tentar de novo" e "Recarregar o app", sem detalhe técnico.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cursor com a rodinha de carregando enquanto o sistema busca o que você pediu, salva ou abre uma tela. Atualizações automáticas de fundo não mexem no cursor, e resposta rápida não pisca.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cardápio: o cliente entra com o celular ou com o e-mail da conta, no mesmo campo.',
+      },
+      {
+        tag: 'correção',
+        text: 'Cardápio no celular: o menu de baixo não pisca mais subindo e descendo enquanto a página rola (a barra do navegador animando mudava a medida a cada quadro).',
+      },
+      {
+        tag: 'segurança',
+        text: 'Entrar pelo e-mail tem o mesmo bloqueio por tentativas erradas do celular, contado por e-mail. A resposta de senha errada não diz se a conta existe.',
+      },
+    ],
+  },
+  {
     version: '0.351.0',
     date: '2026-12-07',
     title: 'Vídeo e qualquer arquivo nas conversas do WhatsApp',

@@ -26,7 +26,8 @@ describe('ErrorBoundary', () => {
       </div>,
     );
     expect(screen.getByText('menu')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('Algo deu errado');
+    expect(screen.getByRole('alert').textContent).toContain('Esta tela tropeçou');
+    expect(screen.getByRole('alert').textContent).not.toContain('quebrou');
     explode = false;
     fireEvent.click(screen.getByText('Tentar de novo'));
     expect(screen.getByText('tela ok')).toBeTruthy();
