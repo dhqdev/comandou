@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  Fragment,
   lazy,
   Suspense,
   useCallback,
@@ -225,6 +226,10 @@ interface Owner {
   company: string;
 }
 
+/** Celular e tablet: a conversa fica presa à tela (create.css, até 960px). */
+const narrow = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 960px)').matches;
+
 /** Tela de toque: o teclado não abre sozinho ao entrar (cobria as primeiras mensagens). */
 const touchScreen = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
@@ -354,6 +359,9 @@ export function CreatePage() {
   // WhatsApp por QR Code (0.326): desde a 0.349 o QR aparece na hora, ainda na conversa, numa
   // reserva do id do restaurante que vai nascer (`waToken`, vai junto no cadastro).
   const [waWant, setWaWant] = useState(false);
+  // Mensagem depois da qual o QR do WhatsApp fica na conversa (0.352.1): no fim da conversa ele
+  // empurrava as perguntas seguintes para cima, fora da vista.
+  const [waAfter, setWaAfter] = useState<number | null>(null);
   const waToken = useRef<string | null>(null);
   const [waPhone, setWaPhone] = useState<string | null>(null);
   const loadEarlyWa = useCallback(async (start: boolean) => {
@@ -456,8 +464,17 @@ export function CreatePage() {
     window.scrollTo(0, 0);
     // Celular: a conversa fica presa à tela (create.css) e a página de trás não rola.
     document.documentElement.classList.add('stc-open');
+    // A página de trás nunca fica rolada sem o teclado: rolada, a conversa presa à tela saía do
+    // lugar e o toque caía fora dos botões (iPhone, 0.352.1).
+    const root = document.documentElement;
+    const pin = () => {
+      if (window.scrollY !== 0 && !root.classList.contains('cm-kb-open') && narrow())
+        window.scrollTo(0, 0);
+    };
+    window.addEventListener('scroll', pin, { passive: true });
     const pending = timers.current;
     return () => {
+      window.removeEventListener('scroll', pin);
       document.documentElement.classList.remove('stc-open');
       pending.forEach((t) => window.clearTimeout(t));
     };
@@ -492,9 +509,15 @@ export function CreatePage() {
     };
   }, []);
 
-  // Acompanha o fim da conversa.
+  // Acompanha o fim da conversa. No celular quem rola é a conversa (create.css): rola só ela.
+  // O scrollIntoView rolava a página inteira no iPhone e a conversa presa à tela subia junto,
+  // com os botões fora do lugar do toque ("quebra ao subir, não consigo clicar", 0.352.1).
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end', behavior: reduced() ? 'auto' : 'smooth' });
+    const el = thread.current;
+    const behavior = reduced() ? 'auto' : 'smooth';
+    if (el && el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY !== 'visible')
+      el.scrollTo({ top: el.scrollHeight, behavior });
+    else end.current?.scrollIntoView({ block: 'end', behavior });
   }, [log.length, typing, step, reading, polish?.state, spot]);
 
   // Sair da página no meio perde a conversa: o navegador pergunta antes.
@@ -870,6 +893,7 @@ export function CreatePage() {
   const waQrDone = (want: boolean) => {
     setWaWant(want);
     push('me', want ? 'Sim, quero conectar' : 'Agora não');
+    setWaAfter(want ? seq.current : null);
     // Voltou e desistiu: o WhatsApp reservado é desligado (o restaurante nasce sem ele).
     if (!want && waToken.current) {
       const token = waToken.current;
@@ -880,7 +904,7 @@ export function CreatePage() {
     askAddress(
       want
         ? [
-            'O QR Code está logo abaixo. Escaneie quando puder: enquanto isso, sigo com as perguntas.',
+            'O QR Code está logo acima. Escaneie quando puder: enquanto isso, sigo com as perguntas.',
           ]
         : [],
     );
@@ -1500,7 +1524,7 @@ export function CreatePage() {
       }}
     >
       <input
-        autoFocus
+        autoFocus={!touchScreen()}
         type={o.tel ? 'tel' : 'text'}
         inputMode={o.tel ? 'tel' : o.mode}
         aria-label={placeholder}
@@ -1522,6 +1546,14 @@ export function CreatePage() {
       </button>
     </form>
   );
+
+  // WhatsApp na hora (0.349): o QR fica na conversa até conectar ou o restaurante nascer.
+  const waCard =
+    waWant && !created ? (
+      <div className="stc-card stc-wacard">
+        <WhatsQr load={loadEarlyWa} auto onConnected={setWaPhone} />
+      </div>
+    ) : null;
 
   let reply: ReactNode = null;
   if (at === 'intro')
@@ -1567,7 +1599,7 @@ export function CreatePage() {
           }}
         >
           <input
-            autoFocus
+            autoFocus={!touchScreen()}
             aria-label="Nome do restaurante"
             placeholder={name ? 'Ou escreva outro nome' : 'Nome do restaurante'}
             value={answer}
@@ -1682,7 +1714,7 @@ export function CreatePage() {
           }}
         >
           <input
-            autoFocus
+            autoFocus={!touchScreen()}
             inputMode="numeric"
             autoComplete="postal-code"
             aria-label="CEP da loja"
@@ -1815,36 +1847,35 @@ export function CreatePage() {
         <main className="stc-chat">
           <div ref={thread} className="onb-thread stc-thread" aria-live="polite">
             {log.map((m, i) => (
-              <div key={m.id} className={`onb-msg onb-msg--${m.from}`}>
-                {m.from === 'bot' &&
-                  (log[i - 1]?.from === 'bot' ? (
-                    <span className="onb-msg__gap" />
-                  ) : (
-                    <Mascot size={36} badge className="onb-msg__avatar" />
-                  ))}
-                <p>
-                  {m.text}
-                  {m.files?.length ? (
-                    <span className="stc-msg-files">
-                      {m.files.map((f, k) => (
-                        <AttachmentThumb
-                          key={`${f.name}-${k}`}
-                          file={f}
-                          onOpen={() => setSeeing(f)}
-                        />
-                      ))}
-                    </span>
-                  ) : null}
-                </p>
-              </div>
+              <Fragment key={m.id}>
+                <div className={`onb-msg onb-msg--${m.from}`}>
+                  {m.from === 'bot' &&
+                    (log[i - 1]?.from === 'bot' ? (
+                      <span className="onb-msg__gap" />
+                    ) : (
+                      <Mascot size={36} badge className="onb-msg__avatar" />
+                    ))}
+                  <p>
+                    {m.text}
+                    {m.files?.length ? (
+                      <span className="stc-msg-files">
+                        {m.files.map((f, k) => (
+                          <AttachmentThumb
+                            key={`${f.name}-${k}`}
+                            file={f}
+                            onOpen={() => setSeeing(f)}
+                          />
+                        ))}
+                      </span>
+                    ) : null}
+                  </p>
+                </div>
+                {m.id === waAfter && waCard}
+              </Fragment>
             ))}
 
-            {/* WhatsApp na hora (0.349): o QR fica na conversa até conectar ou o restaurante nascer. */}
-            {waWant && !created && (
-              <div className="stc-card stc-wacard">
-                <WhatsQr load={loadEarlyWa} auto onConnected={setWaPhone} />
-              </div>
-            )}
+            {/* Sem a mensagem de origem (voltou na conversa): o QR fica no fim. */}
+            {!log.some((m) => m.id === waAfter) && waCard}
 
             {/* Cartões que ficam na conversa enquanto o passo está aberto. */}
             {at === 'menu' && cats.length > 0 && (
@@ -2132,7 +2163,7 @@ export function CreatePage() {
                   label="Seu nome"
                   name="name"
                   autoComplete="name"
-                  autoFocus
+                  autoFocus={!touchScreen()}
                   maxLength={120}
                   value={owner.name}
                   error={show('name')}

@@ -581,7 +581,9 @@
   .stc-brand small {
     display: none;
   }
-  .stc-card {
+  /* .stc na frente: o .onb-card (margem do avatar) vem de outro arquivo e, carregado depois,
+     ganhava; no iPhone o formulário e o cartão do logo ficavam recuados (0.352.1). */
+  .stc .stc-card {
     margin-left: 0;
   }
   .stc-item {
@@ -2073,5 +2075,13 @@ label.stc-item__photo[data-sending]::after {
   /* Celular: o botão das fotos fica embaixo do texto, alinhado com ele. */
   .stc-shots > .cm-btn {
     margin-left: 50px;
+  }
+}
+
+/* Respostas com escolhas (como vende) no celular: as opções em cima e o Continuar na largura
+   toda embaixo, no lugar do botão espremido ao lado da última opção (0.352.1). */
+@media (max-width: 560px) {
+  .stc-reply .onb-choices:has(.onb-chip) > .cm-btn {
+    flex: 1 1 100%;
   }
 }

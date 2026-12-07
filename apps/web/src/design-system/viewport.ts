@@ -42,6 +42,8 @@ const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditabl
 /** Foco num campo que abre teclado (pinça de zoom sem campo focado não conta como teclado). */
 /** Tempo sem mudar a medida para a folga do menu de baixo valer (rolagem parada). */
 const GAP_SETTLE_MS = 180;
+/** Foco até este tempo depois de um toque veio do toque (o teclado vai abrir). */
+const TOUCH_MS = 1000;
 
 function typing() {
   const el = document.activeElement;
@@ -148,6 +150,8 @@ export function trackViewport(): () => void {
   };
   // Folga do menu de baixo em uso e o timer que confirma a nova (depois que a rolagem para).
   let gapNow = 0;
+  // Último toque na tela (a previsão do teclado só vale para o foco que veio de um toque).
+  let lastTouch = -Infinity;
   let gapTimer = 0;
   let lastVvh = 0;
   const apply = (vvh: number, top: number, kb: number, open: boolean) => {
@@ -247,6 +251,9 @@ export function trackViewport(): () => void {
   const predict = (e: Event) => {
     const el = e.target as Element | null;
     if (!el?.closest?.(CHAT) || !typing() || !phone()) return;
+    // Foco sem toque (autofocus, foco por código): o iPhone não abre o teclado, e a previsão
+    // deixava a conversa encolhida com um vazio embaixo (0.352.1). Só prevê depois de um toque.
+    if (performance.now() - lastTouch > TOUCH_MS) return;
     if (root.classList.contains('cm-kb-open')) return;
     const layout = root.clientHeight || window.innerHeight;
     const base = baseHeight(layout);
@@ -261,6 +268,19 @@ export function trackViewport(): () => void {
   // O tamanho e o deslize da área visível valem na hora, sem esperar o próximo quadro: cada
   // quadro de atraso mostrava a conversa fora do lugar enquanto o teclado subia.
   const on = { signal: stop.signal };
+  const touched = () => {
+    lastTouch = performance.now();
+  };
+  document.addEventListener('pointerdown', touched, {
+    capture: true,
+    passive: true,
+    signal: stop.signal,
+  });
+  document.addEventListener('touchstart', touched, {
+    capture: true,
+    passive: true,
+    signal: stop.signal,
+  });
   vv.addEventListener('resize', update, on);
   vv.addEventListener('scroll', update, on);
   // O defeito do iOS 26 aparece ao rolar a página, sem mudar o tamanho da área visível.

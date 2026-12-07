@@ -123,6 +123,20 @@ describe('trackViewport', () => {
     vi.useRealTimers();
   });
 
+  it('foco sem toque (autofocus) não encolhe a conversa: o iPhone não abre o teclado (0.352.1)', () => {
+    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(1000);
+    phone();
+    fakeViewport(1000, 0);
+    trackViewport();
+    const panel = document.createElement('div');
+    panel.className = 'stc';
+    const input = document.createElement('input');
+    panel.append(input);
+    document.body.append(panel);
+    input.focus();
+    expect(root.classList.contains('cm-kb-open')).toBe(false);
+  });
+
   it('com as peças fixas no fim da tela, a folga é 0', () => {
     vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(844);
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
@@ -144,6 +158,7 @@ describe('trackViewport', () => {
     const input = document.createElement('textarea');
     panel.append(input);
     document.body.append(panel);
+    input.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     input.focus();
     // Primeira vez: 45% da tela para o teclado, sem esperar o iPhone.
     expect(root.classList.contains('cm-kb-open')).toBe(true);
@@ -166,6 +181,7 @@ describe('trackViewport', () => {
     trackViewport();
     const plain = document.createElement('input');
     document.body.append(plain);
+    plain.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     plain.focus();
     expect(root.classList.contains('cm-kb-open')).toBe(false);
     plain.blur();
@@ -174,6 +190,7 @@ describe('trackViewport', () => {
     const input = document.createElement('input');
     chat.append(input);
     document.body.append(chat);
+    input.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     input.focus();
     expect(css('--cm-kb')).toBe('330px');
   });
@@ -188,6 +205,7 @@ describe('trackViewport', () => {
     const input = document.createElement('input');
     panel.append(input);
     document.body.append(panel);
+    input.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     input.focus();
     expect(root.classList.contains('cm-kb-open')).toBe(false);
   });
@@ -205,6 +223,7 @@ describe('trackViewport', () => {
       const input = document.createElement('textarea');
       chat.append(input);
       document.body.append(chat);
+      input.dispatchEvent(new Event('pointerdown', { bubbles: true }));
       input.focus();
       expect(css('--cm-vvh')).toBe('670px');
       // A primeira abertura do teclado no iPhone passa de um segundo.
@@ -231,6 +250,7 @@ describe('trackViewport', () => {
     const input = document.createElement('textarea');
     chat.append(input);
     document.body.append(chat);
+    input.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     input.focus();
     // O layout encolheu junto com a área visível (interactive-widget=resizes-content).
     height.mockReturnValue(480);

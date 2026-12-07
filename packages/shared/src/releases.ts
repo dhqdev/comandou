@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.352.1',
+    date: '2026-12-07',
+    title: 'Criar o restaurante pelo celular sem tropeços',
+    summary:
+      'A conversa que cria o restaurante pelo site foi revista no celular: a tela não abre mais com espaço vazio, não pula ao rolar, os botões respondem no primeiro toque e os cartões ficam alinhados.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'No celular a conversa não abre mais com um vão cinza embaixo do campo: o teclado só é previsto quando a pessoa toca no campo, e o campo não ganha o foco sozinho.',
+      },
+      {
+        tag: 'correção',
+        text: 'A tela não sobe mais junto com a conversa no iPhone (o que deixava os botões fora do lugar do toque).',
+      },
+      {
+        tag: 'correção',
+        text: 'Cartões do logo, do cadastro do dono e do mapa ocupam a largura toda no celular, sem o recuo à esquerda.',
+      },
+      {
+        tag: 'correção',
+        text: 'O QR Code do WhatsApp fica no ponto da conversa em que foi pedido, e as perguntas seguintes aparecem embaixo dele.',
+      },
+      {
+        tag: 'correção',
+        text: 'O botão Continuar da escolha do que a loja vende ocupa a linha inteira no celular.',
+      },
+    ],
+  },
+  {
     version: '0.352.0',
     date: '2026-12-07',
     title: 'Erros claros, rodinha no cursor e entrar com e-mail no cardápio',
