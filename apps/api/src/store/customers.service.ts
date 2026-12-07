@@ -840,16 +840,22 @@ export class CustomersService {
 
   /**
    * Esqueci minha senha: o código vai só para o e-mail da conta (envio do Comandou), nunca pelo
-   * WhatsApp (pedido do David, 0.346.1). Manda um código, nunca uma senha nova: quem digita o
+   * WhatsApp (pedido do David, 0.346.1). Desde a 0.350 a pessoa digita o e-mail da conta (o
+   * celular segue aceito para telas antigas). Manda um código, nunca uma senha nova: quem digita o
    * celular de outra pessoa não troca a senha dela. A resposta é a mesma exista a conta ou não, e
    * tenha ela e-mail ou não (ninguém descobre quem tem conta): `email` quando o envio do Comandou
    * está pronto, senão `restaurant` (a equipe gera o código na ficha do cliente).
    */
-  async requestReset(tenantId: string, tenantName: string, phoneRaw: string, ip?: string) {
-    const phone = normalizePhone(phoneRaw);
+  async requestReset(
+    tenantId: string,
+    tenantName: string,
+    who: { email?: string; phone?: string },
+    ip?: string,
+  ) {
+    const phone = who.email ? '' : normalizePhone(who.phone ?? '');
     if (!(await this.mail.ready())) return { channel: 'restaurant' as const };
     const r = await this.db.withTenant({ tenantId }, async (tx) => {
-      if (!phoneOk(phone)) return null;
+      if (!who.email && !phoneOk(phone)) return null;
       const c = await one<{
         id: string;
         name: string;
@@ -861,8 +867,8 @@ export class CustomersService {
         `SELECT c.id, c.name, c.email::text AS email, c.blocked_at IS NOT NULL AS blocked,
                 (SELECT count(*)::int FROM customer_password_resets r
                   WHERE r.customer_id = c.id AND r.created_at > now() - interval '1 hour') AS recent
-           FROM customers c WHERE c.phone = $1`,
-        [phone],
+           FROM customers c WHERE ${who.email ? 'lower(c.email) = lower($1)' : 'c.phone = $1'}`,
+        [who.email ?? phone],
       );
       // Sem conta, bloqueada ou sem e-mail: não há para onde mandar (a resposta não muda).
       if (!c || c.blocked || !c.email) return null;
@@ -896,10 +902,10 @@ export class CustomersService {
   /** Confere o código, troca a senha, encerra as outras sessões e abre uma nova neste aparelho. */
   async resetPassword(
     tenantId: string,
-    input: { phone: string; code: string; password: string },
+    input: { email?: string; phone?: string; code: string; password: string },
     meta: { ip?: string; userAgent?: string },
   ) {
-    const phone = normalizePhone(input.phone);
+    const phone = input.email ? '' : normalizePhone(input.phone ?? '');
     const code = input.code.replace(/\D/g, '');
     const invalid = () => new UnauthorizedException('Código inválido ou vencido. Peça um novo.');
     const found = await this.db.withTenant({ tenantId }, async (tx) => {
@@ -913,9 +919,10 @@ export class CustomersService {
         tx,
         `SELECT r.id, r.customer_id, r.code_hash, r.attempts, r.channel
            FROM customer_password_resets r JOIN customers c ON c.id = r.customer_id
-          WHERE c.phone = $1 AND c.blocked_at IS NULL AND r.used_at IS NULL AND r.expires_at > now()
+          WHERE ${input.email ? 'lower(c.email) = lower($1)' : 'c.phone = $1'}
+            AND c.blocked_at IS NULL AND r.used_at IS NULL AND r.expires_at > now()
           ORDER BY r.created_at DESC LIMIT 1 FOR UPDATE OF r`,
-        [phone],
+        [input.email ?? phone],
       );
       if (!r || r.attempts >= RESET_MAX_ATTEMPTS) return null;
       if (code.length !== 6 || !resetHash(r.customer_id, code).equals(r.code_hash)) {

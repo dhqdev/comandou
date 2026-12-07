@@ -620,7 +620,7 @@ function PasswordForms() {
           )}
           {mode === 'login' && (
             <p className="auth__forgot">
-              <Link to="/pedir/conta/esqueci-senha" state={{ phone: form.phone, back: after.back }}>
+              <Link to="/pedir/conta/esqueci-senha" state={{ back: after.back }}>
                 Esqueci minha senha
               </Link>
             </p>
@@ -1511,38 +1511,44 @@ export function PrivacyScreen() {
   );
 }
 
-/** Esqueci minha senha: código só pelo e-mail da conta (nunca pelo WhatsApp, 0.346.1) e nova senha. */
+/**
+ * Esqueci minha senha (0.350, pedido do David: "tem que ser pelo e-mail"): a pessoa digita o
+ * e-mail da conta e o código de 6 números chega nele. Nada pelo WhatsApp nesta tela. Sem o envio
+ * de e-mail do Comandou pronto, manda falar com o restaurante (a equipe gera o código na ficha).
+ */
 export function ForgotPasswordScreen() {
   const { menu, setAccount } = useStore();
   const navigate = useNavigate();
   const toast = useToast();
-  const prefill = (useLocation().state as { phone?: string } | null)?.phone ?? '';
   const after = useAfterLogin();
-  const [step, setStep] = useState<'phone' | 'code'>('phone');
-  const [form, setForm] = useState({ phone: prefill, code: '', password: '' });
+  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [form, setForm] = useState({ email: '', code: '', password: '' });
   const [viaStore, setViaStore] = useState(false);
   const { busy, error, run } = useAsync();
-  const wa = menu.restaurant.whatsapp?.replace(/\D/g, '');
+  const phone = menu.restaurant.whatsapp ?? null;
 
   async function ask(e: FormEvent) {
     e.preventDefault();
     const r = await run(() =>
       api<{ channel: 'email' | 'restaurant' }>('/store/account/password/forgot', {
         method: 'POST',
-        json: { phone: form.phone },
+        json: { email: form.email.trim() },
       }),
     );
     if (!r) return;
     setViaStore(r.channel === 'restaurant');
     if (r.channel === 'email') {
       setStep('code');
-      toast('Código enviado para o e-mail da sua conta', 'success');
+      toast('Se o e-mail tiver conta, o código já chegou nele', 'success');
     }
   }
   async function reset(e: FormEvent) {
     e.preventDefault();
     const acc = await run(() =>
-      api<AccountState>('/store/account/password/reset', { method: 'POST', json: form }),
+      api<AccountState>('/store/account/password/reset', {
+        method: 'POST',
+        json: { ...form, email: form.email.trim() },
+      }),
     );
     if (!acc) return;
     setAccount(acc);
@@ -1550,113 +1556,83 @@ export function ForgotPasswordScreen() {
     after.done(() => navigate('/pedir/conta', { replace: true }));
   }
 
+  const emailField = (
+    <Field label="E-mail da conta">
+      <input
+        type="email"
+        autoComplete="email"
+        inputMode="email"
+        required
+        placeholder="voce@email.com"
+        value={form.email}
+        onChange={(e) => setForm({ ...form, email: e.target.value })}
+      />
+    </Field>
+  );
+
   return (
     <div className="sf-wrap sf-page">
       <ScreenHeader title="Esqueci minha senha" back="/pedir/conta" />
-      {viaStore ? (
+      {viaStore && step === 'email' ? (
         <div className="auth__form">
           <p>
-            {menu.restaurant.name} ainda não manda o código automático. Fale com o restaurante e
-            peça o código para criar uma nova senha.
+            {menu.restaurant.name} ainda não manda o código por e-mail. Fale com o restaurante
+            {phone ? ` (${phone})` : ''} e peça o código para criar uma nova senha.
           </p>
-          {wa && (
-            <a
-              className="cta"
-              href={`https://wa.me/${wa.length <= 11 ? `55${wa}` : wa}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Chamar no WhatsApp
-            </a>
-          )}
           <button type="button" className="cta cta--ghost" onClick={() => setStep('code')}>
             Já tenho o código
           </button>
         </div>
-      ) : null}
-      {!viaStore || step === 'code' ? (
-        step === 'phone' ? (
-          <form className="auth__form" onSubmit={ask}>
-            <p className="form-hint">
-              Informe o celular da sua conta. Enviamos um código de 6 dígitos para o e-mail
-              cadastrado nela.
-            </p>
-            <Field label="Celular da conta">
-              <input
-                autoComplete="tel"
-                inputMode="tel"
-                required
-                placeholder="(11) 98888-7777"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value) })}
-              />
-            </Field>
-            {error && <p className="form-error">{error}</p>}
-            <button className="cta" disabled={busy}>
-              {busy ? 'Enviando…' : 'Enviar código'}
-            </button>
-          </form>
-        ) : (
-          <form className="auth__form" onSubmit={reset}>
-            <p className="form-hint">
-              {!viaStore
-                ? 'Enviamos o código para o e-mail cadastrado na conta (olhe também o spam). '
-                : ''}
-              Digite o código recebido e escolha a nova senha. O código vale por 15 minutos.
-            </p>
-            {!viaStore && wa && (
-              <p className="form-hint">
-                Não chegou? A conta pode estar sem e-mail.{' '}
-                <a
-                  href={`https://wa.me/${wa.length <= 11 ? `55${wa}` : wa}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Fale com o restaurante
-                </a>{' '}
-                e peça o código.
-              </p>
-            )}
-            {viaStore && (
-              <Field label="Celular da conta">
-                <input
-                  inputMode="tel"
-                  required
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value) })}
-                />
-              </Field>
-            )}
-            <Field label="Código de 6 dígitos">
-              <input
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-                maxLength={6}
-                value={form.code}
-                onChange={(e) => setForm({ ...form, code: e.target.value.replace(/\D/g, '') })}
-              />
-            </Field>
-            <Field label="Nova senha" hint="Pelo menos 8 caracteres, sem senha óbvia.">
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-              />
-            </Field>
-            {error && <p className="form-error">{error}</p>}
-            <button className="cta" disabled={busy || form.code.length !== 6}>
-              {busy ? 'Salvando…' : 'Trocar senha'}
-            </button>
-            <button type="button" className="cta cta--ghost" onClick={() => setStep('phone')}>
-              Pedir outro código
-            </button>
-          </form>
-        )
-      ) : null}
+      ) : step === 'email' ? (
+        <form className="auth__form" onSubmit={ask}>
+          <p className="form-hint">
+            Informe o e-mail da sua conta. Enviamos para ele um código de 6 números para criar a
+            senha nova.
+          </p>
+          {emailField}
+          {error && <p className="form-error">{error}</p>}
+          <button className="cta" disabled={busy}>
+            {busy ? 'Enviando…' : 'Enviar código'}
+          </button>
+        </form>
+      ) : (
+        <form className="auth__form" onSubmit={reset}>
+          <p className="form-hint">
+            {viaStore
+              ? 'Digite o código que o restaurante passou e escolha a nova senha.'
+              : `Enviamos o código para ${form.email.trim()} (olhe também o spam). Digite o código e escolha a nova senha.`}{' '}
+            O código vale por 15 minutos.
+          </p>
+          {viaStore && emailField}
+          <Field label="Código de 6 números">
+            <input
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              maxLength={6}
+              value={form.code}
+              onChange={(e) => setForm({ ...form, code: e.target.value.replace(/\D/g, '') })}
+            />
+          </Field>
+          <Field label="Nova senha" hint="Pelo menos 8 caracteres, sem senha óbvia.">
+            <input
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
+          </Field>
+          {error && <p className="form-error">{error}</p>}
+          <button className="cta" disabled={busy || form.code.length !== 6}>
+            {busy ? 'Salvando…' : 'Trocar senha'}
+          </button>
+          <button type="button" className="cta cta--ghost" onClick={() => setStep('email')}>
+            Pedir outro código
+          </button>
+        </form>
+      )}
     </div>
   );
 }

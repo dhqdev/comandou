@@ -381,16 +381,16 @@ Sem envio configurado o cadastro funciona igual; o login aparece só na tela.
 
 ## Esqueci minha senha do cliente por e-mail
 
-No cardápio online, o "Esqueci minha senha" manda um código de 6 dígitos (vale 15 minutos, uma
-vez só) pelo WhatsApp da loja e, se a conta do cliente tiver e-mail, também por e-mail. Assim
-funciona mesmo na loja sem WhatsApp conectado. Sai um código, não uma senha nova: quem digita o
-celular de outra pessoa não consegue trocar a senha dela.
+No cardápio online, o "Esqueci minha senha" pede o **e-mail da conta** e manda para ele um
+código de 6 números (vale 15 minutos, uma vez só). Nunca pelo WhatsApp (0.346.1; desde a 0.349.1
+a pessoa digita o e-mail, não o celular). Sai um código, não uma senha nova, e a resposta é a
+mesma exista a conta ou não.
 
 O e-mail sai pelo envio do Comandou (Super Admin › E-mail) com o **nome do restaurante** como
 remetente e o endereço padrão do Comandou. O código vai cifrado na fila e é apagado ao sair.
 **Enviar código de teste**, em Super Admin › Criações › Cadastro pelo site, mostra o e-mail como o cliente recebe.
 
-Sem envio configurado, o código continua só pelo WhatsApp da loja (ou a equipe gera em Clientes).
+Sem envio configurado, a tela manda falar com o restaurante: a equipe gera o código na ficha do cliente (Clientes).
 
 ## Site com IA
 

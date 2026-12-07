@@ -151,14 +151,27 @@ function sendPhoto(res: Response, f: { type: string; bytes: Buffer }) {
 }
 /** `current` ficou opcional e é ignorado: o cliente já entrou, só escolhe a nova. */
 const Password = z.object({ current: z.string().max(200).optional(), next: password });
-const Forgot = z.object({ phone: z.string().trim().max(25) });
+/** Código de entrar ou de criar a conta: vai para o WhatsApp do próprio número. */
+const PhoneOnly = z.object({ phone: z.string().trim().max(25) });
+// Esqueci a senha pelo e-mail da conta (0.350, pedido do David). O celular segue aceito para
+// telas antigas abertas no aparelho do cliente.
+const Forgot = z
+  .object({
+    email: z.string().trim().toLowerCase().email().max(254).optional(),
+    phone: z.string().trim().max(25).optional(),
+  })
+  .refine((v) => !!v.email || !!v.phone, { message: 'Informe o e-mail da conta' });
 const Reset = z
   .object({
-    phone: z.string().trim().max(25),
+    email: z.string().trim().toLowerCase().email().max(254).optional(),
+    phone: z.string().trim().max(25).optional(),
     code: z.string().trim().max(12),
     password,
   })
-  .superRefine(notPersonal((v) => ({ password: v.password, personal: [v.phone] })));
+  .refine((v) => !!v.email || !!v.phone, { message: 'Informe o e-mail da conta' })
+  .superRefine(
+    notPersonal((v) => ({ password: v.password, personal: [v.phone ?? '', v.email ?? ''] })),
+  );
 const Address = z.object({
   label: optText(30),
   street: text(120),
@@ -269,7 +282,7 @@ export class AccountController {
   @Post('code')
   @HttpCode(200)
   loginCode(
-    @Body(new ZodPipe(Forgot)) b: z.infer<typeof Forgot>,
+    @Body(new ZodPipe(PhoneOnly)) b: z.infer<typeof PhoneOnly>,
     @CurrentTenant() t: ResolvedTenant,
     @Req() req: Request,
   ) {
@@ -301,7 +314,7 @@ export class AccountController {
   @Post('signup/code')
   @HttpCode(200)
   signupCode(
-    @Body(new ZodPipe(Forgot)) b: z.infer<typeof Forgot>,
+    @Body(new ZodPipe(PhoneOnly)) b: z.infer<typeof PhoneOnly>,
     @CurrentTenant() t: ResolvedTenant,
     @Req() req: Request,
   ) {
@@ -448,7 +461,7 @@ export class AccountController {
     @CurrentTenant() t: ResolvedTenant,
     @Req() req: Request,
   ) {
-    return this.customers.requestReset(t.id, t.name, b.phone, req.ip);
+    return this.customers.requestReset(t.id, t.name, b, req.ip);
   }
 
   /** Nova senha com o código recebido. Já entra na conta neste aparelho. */

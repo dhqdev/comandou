@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.349.1',
+    date: '2026-12-07',
+    title: 'Esqueci minha senha do cardápio pelo e-mail',
+    summary:
+      'No cardápio, o "Esqueci minha senha" agora pede o e-mail da conta e manda o código para ele. A tela não fala mais em WhatsApp.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Cardápio › Esqueci minha senha: o cliente digita o e-mail da conta (não mais o celular) e o código de 6 números chega nesse e-mail. Sem o e-mail do Comandou configurado, a tela manda falar com o restaurante, sem botão de WhatsApp.',
+      },
+      {
+        tag: 'correção',
+        text: 'Testes: o cancelar da criação deixava um trabalho de excluir na fila e o teste de versão por restaurante contava um a mais.',
+      },
+    ],
+  },
+  {
     version: '0.349.0',
     date: '2026-12-07',
     title: 'Cancelar na criação, QR do WhatsApp na hora e mensalidade por restaurante',

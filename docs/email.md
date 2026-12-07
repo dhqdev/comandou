@@ -50,8 +50,9 @@ números → senha nova (`apps/web/src/pages/auth/ForgotPassword.tsx`; abre dire
 - Sem o Resend configurado, o pedido responde que é preciso falar com o administrador (equipe) ou
   usar o `platform-admin-cli` no servidor (Super Admin).
 - **Cliente do cardápio** (`CustomersService.requestReset`, `POST /store/account/password/forgot`):
-  digita o celular da conta e o código vai **só para o e-mail cadastrado nela**, nunca pelo
-  WhatsApp da loja (0.346.1). A resposta é a mesma com ou sem conta e com ou sem e-mail
+  digita o **e-mail da conta** (desde a 0.349.1; antes era o celular, que a API ainda aceita) e
+  o código vai **só para esse e-mail**, nunca pelo WhatsApp da loja (0.346.1). A tela não
+  oferece WhatsApp nenhum. A resposta é a mesma com ou sem conta e com ou sem e-mail
   (`{ channel: 'email' }`); sem o Resend, `restaurant` (a equipe gera o código na ficha do cliente).
 
 ## Avisos automáticos de teste grátis e cobrança

@@ -34,6 +34,8 @@ beforeAll(async () => {
       AUTH_LOGIN_RATE_LIMIT: '1000',
       PLATFORM_DATABASE_URL: PLATFORM_URL,
       INTEGRATIONS_KEY: KEY,
+      // O último teste vem de outro IP (X-Forwarded-For): o limite por minuto é por IP.
+      TRUST_PROXY: 'true',
     }),
     { logger: false },
   );
@@ -139,5 +141,51 @@ describe('Esqueci minha senha por e-mail', () => {
         channel: 'email',
       });
     expect(mail!.sent.length).toBe(before);
+  });
+
+  it('pelo e-mail da conta (0.350): pede e troca a senha digitando o e-mail', async () => {
+    // Outro aparelho (IP): os testes acima já gastaram o limite por minuto do "esqueci".
+    const viaEmail = (path: string, body: object) =>
+      post(path, body).set('X-Forwarded-For', '203.0.113.50');
+    await viaEmail('/store/account/signup', {
+      name: 'Rita Souza',
+      phone: '11955554444',
+      email: 'rita@cliente.test',
+      password: 'segredo1',
+    }).expect(201);
+    const before = mail!.sent.length;
+    const r = await viaEmail('/store/account/password/forgot', {
+      email: 'RITA@cliente.test',
+    }).expect(200);
+    expect(r.body).toEqual({ channel: 'email' });
+    expect(mail!.sent.length).toBe(before + 1);
+    const m = mail!.sent.at(-1)!.body;
+    expect(m.to).toEqual(['rita@cliente.test']);
+    const code = /(\d{6}) é o seu código/.exec(m.subject)![1]!;
+    // Código errado conta tentativa; o certo troca a senha e já entra.
+    await viaEmail('/store/account/password/reset', {
+      email: 'rita@cliente.test',
+      code: code === '000000' ? '111111' : '000000',
+      password: 'pelomail77',
+    }).expect(401);
+    await viaEmail('/store/account/password/reset', {
+      email: 'rita@cliente.test',
+      code,
+      password: 'pelomail77',
+    }).expect(200);
+    await viaEmail('/store/account/login', { phone: '11955554444', password: 'pelomail77' }).expect(
+      200,
+    );
+    // E-mail sem conta: mesma resposta, nada enviado. Sem e-mail nem celular: recusado.
+    const n = mail!.sent.length;
+    expect(
+      (
+        await viaEmail('/store/account/password/forgot', { email: 'ninguem@cliente.test' }).expect(
+          200,
+        )
+      ).body,
+    ).toEqual({ channel: 'email' });
+    expect(mail!.sent.length).toBe(n);
+    await viaEmail('/store/account/password/forgot', {}).expect(400);
   });
 });

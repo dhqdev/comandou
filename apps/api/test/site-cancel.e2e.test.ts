@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap';
 import { BillingService } from '../src/billing/billing.service';
 import { PLATFORM_URL, testEnv } from './env';
-import { ownerQuery } from './fixtures';
+import { ownerQuery, runQueuedDbJobs } from './fixtures';
 import { fakeMail } from './mail-fake';
 
 /**
@@ -182,6 +182,9 @@ describe('WhatsApp na hora, na conversa da criação', () => {
     // Cancelar de novo não quebra; token de outra criação não acha nada.
     await post(`trials/${r.body.token}/cancel`, {}).expect(200);
     await post(`trials/${'y'.repeat(43)}/cancel`, {}).expect(404);
+    // O serviço de backup faz a exclusão (sem a cópia final) e não sobra nada na fila.
+    expect(await runQueuedDbJobs()).toEqual(['done']);
+    expect(await ownerQuery(`SELECT 1 FROM tenants WHERE id = $1`, [reserved])).toHaveLength(0);
   });
 
   it('reserva usada não serve para um segundo restaurante', async () => {
