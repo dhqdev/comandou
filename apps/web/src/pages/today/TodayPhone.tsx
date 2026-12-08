@@ -20,6 +20,7 @@ import { useAuth, useCan, useModuleOn } from '../../app/auth';
 import { Button, NeedsYou, RowChip, Sheet, type NeedItem } from '../../design-system';
 import { useMedia } from '../../design-system/devices';
 import { NewsBell } from '../../features/shell/NewsBell';
+import { SeasonGreeting } from '../../features/seasons/season';
 import {
   ageText,
   ageTone,
@@ -381,6 +382,7 @@ export function TodayPhone({
         </header>
         <div className="today__cols">
           <div className="today__left">
+            <SeasonGreeting garland compact={portrait} />
             <NeedsYou items={needs} limit={portrait ? 3 : undefined} />
             {salesBlock}
           </div>
@@ -470,6 +472,9 @@ export function TodayPhone({
           <NewsBell />
         </span>
       </header>
+
+      {/* Época do ano (liberada no Super Admin): varal, desenho e quantos dias faltam. */}
+      <SeasonGreeting garland />
 
       {(store || (canCash && cash)) && (
         <div className="today__status">

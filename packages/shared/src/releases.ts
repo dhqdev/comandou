@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.368.0',
+    date: '2026-12-08',
+    title: 'Enfeites de época do ano',
+    summary:
+      'O sistema e o cardápio ganham enfeites discretos nas principais datas do ano (Carnaval, Páscoa, Dia das Mães, Dia dos Namorados, Festa Junina, Dia dos Pais, Dia das Crianças, Black Friday, Natal e Ano Novo). Cada época aparece sozinha 30 dias antes e sai no dia seguinte, e só nos restaurantes em que o Comandou liberar.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'No celular e no tablet, a tela Hoje mostra uma saudação da época com a contagem ("Faltam 16 dias para o Natal"), uma dica de venda e uma guirlanda no topo.',
+      },
+      {
+        tag: 'novo',
+        text: 'No notebook, o PDV mostra a época como uma pílula na barra de cima, e o logo do restaurante no menu ganha um enfeite pequeno (gorro de Natal, chapéu de palha, orelhas de coelho…).',
+      },
+      {
+        tag: 'novo',
+        text: 'O cardápio do cliente ganha o enfeite no topo do início e uma chuva curta da época (neve, confete, corações) uma vez por dia, que some em 7 segundos.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Quando duas datas se encontram (Natal e Ano Novo, Dia dos Namorados e Festa Junina), aparece só a mais próxima; a seguinte fica escrita embaixo da saudação.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Com "reduzir movimento" ligado no aparelho, os enfeites ficam parados e a chuva não aparece.',
+      },
+    ],
+  },
+  {
     version: '0.367.0',
     date: '2026-12-08',
     title: 'Site novo, mais bonito',
