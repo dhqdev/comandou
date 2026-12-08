@@ -155,12 +155,15 @@ export async function lerXml(
   tx: Tx,
   documentId: string,
   kind: TipoXml = 'proc',
+  /** Só o desta chave (a nota pode ter tido outra chave antes: contingência com outro número). */
+  accessKey?: string | null,
 ): Promise<string | null> {
   const r = await one<{ xml_gz: Buffer; sha256: Buffer }>(
     tx,
     `SELECT xml_gz, sha256 FROM fiscal_xml WHERE document_id = $1 AND kind = $2
+        AND ($3::text IS NULL OR access_key = $3)
       ORDER BY created_at DESC LIMIT 1`,
-    [documentId, kind],
+    [documentId, kind, accessKey ?? null],
   );
   return r ? abrir(r) : null;
 }

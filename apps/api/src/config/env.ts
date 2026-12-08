@@ -87,6 +87,19 @@ const schema = z.object({
     z.string().min(8).optional(),
   ),
   /**
+   * SEFAZ simulada (tools/focus-simulada, rotas /sefaz/...): o emissor fiscal próprio manda tudo
+   * para ela em vez dos endereços dos estados, e o QR Code aponta para a consulta dela. Só para
+   * desenvolvimento e testes: com NODE_ENV=production a API nem sobe.
+   */
+  SEFAZ_SIMULADA_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
+  /**
+   * Arquivo PEM com a cadeia da ICP-Brasil, que várias SEFAZ usam no certificado do servidor e
+   * não vem no Node. Somada às autoridades de sempre (a verificação nunca é desligada).
+   */
+  SEFAZ_CA_FILE: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+  /** Tempo máximo de uma chamada à SEFAZ, em ms (ela responde em 1 a 3 s). */
+  SEFAZ_TIMEOUT_MS: z.coerce.number().int().min(200).max(60_000).default(20_000),
+  /**
    * PagBank (pagamento pelo app). Credenciais ficam no painel Super Admin, cifradas no banco;
    * aqui só os endereços (os testes apontam para um PagBank falso).
    */
@@ -347,6 +360,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Configuração inválida: ${issues}`);
   }
+  if (parsed.data.NODE_ENV === 'production' && parsed.data.SEFAZ_SIMULADA_URL)
+    throw new Error(
+      'Configuração inválida: SEFAZ_SIMULADA_URL é só para testes e não vale em produção',
+    );
   return parsed.data;
 }
 

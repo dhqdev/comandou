@@ -35,4 +35,15 @@ describe('env', () => {
       /WHATSAPP_GATEWAY_TOKEN/,
     );
   });
+  it('SEFAZ simulada: aceita em desenvolvimento e teste, recusa em produção', () => {
+    const base = {
+      DATABASE_URL: 'postgres://u:p@h/db',
+      SEFAZ_SIMULADA_URL: 'http://localhost:4010',
+    };
+    expect(loadEnv(base).SEFAZ_SIMULADA_URL).toBe('http://localhost:4010');
+    expect(loadEnv({ ...base, NODE_ENV: 'test' }).SEFAZ_SIMULADA_URL).toBe('http://localhost:4010');
+    expect(() => loadEnv({ ...base, NODE_ENV: 'production' })).toThrow(/SEFAZ_SIMULADA_URL/);
+    expect(loadEnv({ ...base, SEFAZ_SIMULADA_URL: '' }).SEFAZ_SIMULADA_URL).toBeUndefined();
+    expect(loadEnv(base).SEFAZ_TIMEOUT_MS).toBe(20_000);
+  });
 });

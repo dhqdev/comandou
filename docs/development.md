@@ -36,7 +36,9 @@ OpenAPI (somente fora de produção): `http://demo.comandou.localhost:5173/api/d
 
 Para testar a NFC-e sem CNPJ nem certificado, suba a Focus NFe simulada
 (`docker compose --profile fiscal up -d`, ou `node tools/focus-simulada/server.mjs`) e aponte
-`FOCUS_NFE_URL_HOMOLOGACAO` para ela. Guia: [tools/focus-simulada/README.md](../tools/focus-simulada/README.md).
+`FOCUS_NFE_URL_HOMOLOGACAO` para ela. O emissor fiscal do próprio Comandou (direto na SEFAZ)
+usa o mesmo servidor como SEFAZ simulada: `SEFAZ_SIMULADA_URL=http://localhost:4010` (a API
+recusa essa variável em produção). Guia: [tools/focus-simulada/README.md](../tools/focus-simulada/README.md).
 
 ## Testes
 

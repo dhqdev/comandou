@@ -7,6 +7,8 @@ export interface CepAddress {
   district: string;
   city: string;
   state: string;
+  /** Código IBGE do município (só a ViaCEP e o OpenCEP mandam). */
+  ibge?: string;
 }
 
 const CACHE_MAX = 2_000;
@@ -33,6 +35,7 @@ export function fromViaCep(r: Record<string, unknown>): CepAddress | null {
     state: String(r.uf ?? '')
       .trim()
       .toUpperCase(),
+    ...(/^\d{7}$/.test(String(r.ibge ?? '')) ? { ibge: String(r.ibge) } : {}),
   };
 }
 
@@ -164,6 +167,33 @@ export class CepService {
     if (r.status === 404 || r.status === 400) return null;
     if (r.status !== 200) throw new Unavailable(`HTTP ${r.status}`);
     return fromViaCep(r.body as Record<string, unknown>);
+  }
+
+  /**
+   * Código IBGE do município do CEP (vai no endereço da nota fiscal), ou null se não deu para
+   * saber agora. Só a ViaCEP e o OpenCEP mandam o código.
+   */
+  async ibgeOf(raw: string): Promise<string | null> {
+    const cep = cepDigits(raw);
+    if (cep.length !== 8) return null;
+    const key = `ibge:${cep}`;
+    const c = this.hit<string>(key);
+    if (c) return c.value;
+    for (const [name, fn] of [
+      ['ViaCEP', (x: string) => this.viaCep(x)],
+      ['OpenCEP', (x: string) => this.openCep(x)],
+    ] as const) {
+      try {
+        const a = await fn(cep);
+        if (a?.ibge) {
+          this.keep(key, a.ibge, CACHE_TTL_MS);
+          return a.ibge;
+        }
+      } catch (e) {
+        this.log.warn(`${name} falhou no código IBGE do CEP (${(e as Error).message})`);
+      }
+    }
+    return null;
   }
 
   /** Endereço do CEP, ou null se nenhum serviço conhece o CEP. */

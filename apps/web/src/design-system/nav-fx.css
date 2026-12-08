@@ -1,46 +1,396 @@
-/* ---------------------------------------------------------------- ícone que se desenha no menu
- * nav-fx.ts põe `data-fx` no item quando o mouse entra (notebook) ou no toque (tablet e celular)
- * e marca cada traço do ícone com `pathLength="1"`. Aqui o ícone não sai do lugar: some e é
- * redesenhado traço por traço, como uma caneta passando (stroke-dashoffset de 1 até 0), um traço
- * logo depois do outro. Com "reduzir movimento" nada roda. */
+/* ---------------------------------------------------------------- ícone que se mexe no menu
+ * nav-fx.ts põe `data-fx` no item quando o mouse entra (notebook, só com o menu recolhido) ou no
+ * toque (tablet e celular). 0.370.1, pedido do David: cada ícone com a sua animação, e nenhum
+ * começa apagado (o ícone fica inteiro o tempo todo). Só transform e opacidade, até ~600 ms.
+ *   PDV (loja): o toldo balança.            Hoje (casa): dá um pulinho e assenta.
+ *   Salão (grade): as mesas pulsam uma a uma. Reservas e Agenda (calendário): a folha vira.
+ *   Cozinha (chapéu): estufa.                Caixa (carteira): chacoalha as moedas.
+ *   Entregas (caminhão): arranca e volta, rodas quicando.
+ *   Cardápio (livro): abre e fecha.          Estoque (caixas): as caixas caem empilhando.
+ *   Gestão (maleta): é erguida.              Sistema (controles): os botões deslizam.
+ *   Vender (+): gira um quarto de volta.     Menu (traços): os traços respiram.
+ * Os outros (Pedidos, Fiscal e qualquer ícone novo): uma caneta na cor da marca passa por cima
+ * dos traços (`.cm-fx-ink`, cópia de cada traço com `pathLength="1"` feita no nav-fx.ts).
+ * Com "reduzir movimento" nada roda. */
+.cm-fx-ink {
+  display: none;
+}
 @media (prefers-reduced-motion: no-preference) {
-  [data-fx]
-    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-trail__sell)
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg,
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
     > svg
-    > :is(path, line, polyline, polygon, circle, ellipse, rect)[pathLength] {
+    > * {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* caneta (padrão) */
+  .cm-fx-ink {
+    display: inline;
+    fill: none;
+    stroke: var(--cm-brand-500);
     stroke-dasharray: 1;
-    animation: cm-fx-draw 420ms cubic-bezier(0.45, 0, 0.2, 1) both;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .is-active .cm-fx-ink {
+    stroke: var(--cm-brand-400);
   }
   [data-fx]
-    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-trail__sell)
-    > svg
-    > :nth-child(2) {
-    animation-delay: 50ms;
+    svg:not(
+      .lucide-store,
+      .lucide-house,
+      .lucide-layout-grid,
+      .lucide-calendar-check,
+      .lucide-calendar-days,
+      .lucide-chef-hat,
+      .lucide-wallet,
+      .lucide-truck,
+      .lucide-book-open,
+      .lucide-boxes,
+      .lucide-briefcase,
+      .lucide-sliders-horizontal,
+      .lucide-plus,
+      .cm-ic-menu
+    )
+    > .cm-fx-ink {
+    animation: cm-fx-ink 480ms cubic-bezier(0.33, 0, 0.2, 1) both;
   }
-  [data-fx]
-    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-trail__sell)
-    > svg
-    > :nth-child(3) {
-    animation-delay: 100ms;
-  }
-  [data-fx]
-    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-trail__sell)
-    > svg
-    > :nth-child(4) {
-    animation-delay: 140ms;
-  }
-  [data-fx]
-    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-trail__sell)
-    > svg
-    > :nth-child(n + 5) {
-    animation-delay: 170ms;
-  }
-  @keyframes cm-fx-draw {
+  @keyframes cm-fx-ink {
     0% {
       stroke-dashoffset: 1;
+      opacity: 1;
+    }
+    62% {
+      stroke-dashoffset: 0;
+      opacity: 1;
     }
     100% {
       stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+
+  /* PDV: o toldo balança, preso no alto */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-store {
+    transform-origin: 50% 8%;
+    animation: cm-fx-sway 560ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  @keyframes cm-fx-sway {
+    25% {
+      transform: rotate(-10deg);
+    }
+    55% {
+      transform: rotate(7deg);
+    }
+    80% {
+      transform: rotate(-3deg);
+    }
+  }
+
+  /* Hoje: pulinho e assenta */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-house {
+    transform-origin: 50% 100%;
+    animation: cm-fx-hop 520ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  @keyframes cm-fx-hop {
+    35% {
+      transform: translateY(-4px) scale(1.05);
+    }
+    65% {
+      transform: translateY(0) scale(1.1, 0.88);
+    }
+    85% {
+      transform: scale(0.97, 1.03);
+    }
+  }
+
+  /* Salão: as mesas pulsam uma depois da outra */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-layout-grid
+    > :not(.cm-fx-ink) {
+    animation: cm-fx-pop 400ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-layout-grid
+    > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-layout-grid
+    > :nth-child(3) {
+    animation-delay: 150ms;
+  }
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-layout-grid
+    > :nth-child(4) {
+    animation-delay: 100ms;
+  }
+  @keyframes cm-fx-pop {
+    40% {
+      transform: scale(0.6);
+    }
+    75% {
+      transform: scale(1.12);
+    }
+  }
+
+  /* Reservas e Agenda: a folha do calendário vira para cima e volta */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg:is(.lucide-calendar-check, .lucide-calendar-days) {
+    transform-origin: 50% 0%;
+    animation: cm-fx-flip 520ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  @keyframes cm-fx-flip {
+    35% {
+      transform: scaleY(0.62);
+    }
+    70% {
+      transform: scaleY(1.08);
+    }
+  }
+
+  /* Cozinha: o chapéu estufa */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-chef-hat {
+    transform-origin: 50% 100%;
+    animation: cm-fx-puff 540ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  @keyframes cm-fx-puff {
+    30% {
+      transform: scale(1.2, 1.24);
+    }
+    60% {
+      transform: scale(0.94);
+    }
+    82% {
+      transform: scale(1.04);
+    }
+  }
+
+  /* Caixa: a carteira chacoalha */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-wallet {
+    animation: cm-fx-jingle 500ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  @keyframes cm-fx-jingle {
+    15% {
+      transform: translateX(-2.5px) rotate(-6deg);
+    }
+    35% {
+      transform: translateX(2.5px) rotate(6deg);
+    }
+    55% {
+      transform: translateX(-1.5px) rotate(-3deg);
+    }
+    75% {
+      transform: translateX(1px) rotate(2deg);
+    }
+  }
+
+  /* Entregas: o caminhão arranca e volta, com as rodas quicando */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-truck {
+    animation: cm-fx-drive 560ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-truck
+    > circle:not(.cm-fx-ink) {
+    animation: cm-fx-wheel 280ms ease-in-out 2;
+  }
+  @keyframes cm-fx-drive {
+    35% {
+      transform: translateX(4px);
+    }
+    70% {
+      transform: translateX(-2px);
+    }
+  }
+  @keyframes cm-fx-wheel {
+    50% {
+      transform: translateY(-1.5px);
+    }
+  }
+
+  /* Cardápio: o livro fecha um pouco e abre de novo */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-book-open {
+    animation: cm-fx-book 520ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  @keyframes cm-fx-book {
+    40% {
+      transform: scaleX(0.5);
+    }
+    75% {
+      transform: scaleX(1.08);
+    }
+  }
+
+  /* Estoque: as caixas caem e empilham, de baixo para cima */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-boxes
+    > :not(.cm-fx-ink) {
+    animation: cm-fx-drop 420ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-boxes
+    > :nth-child(n + 5) {
+    animation-delay: 60ms;
+  }
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-boxes
+    > :nth-child(n + 9) {
+    animation-delay: 120ms;
+  }
+  @keyframes cm-fx-drop {
+    35% {
+      transform: translateY(-4px);
+    }
+    70% {
+      transform: translateY(1px);
+    }
+  }
+
+  /* Gestão: a maleta é erguida e volta */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-briefcase {
+    transform-origin: 50% 20%;
+    animation: cm-fx-lift 520ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  @keyframes cm-fx-lift {
+    35% {
+      transform: translateY(-3px) rotate(-8deg);
+    }
+    70% {
+      transform: translateY(0.5px) rotate(3deg);
+    }
+  }
+
+  /* Sistema: os três botões dos controles deslizam */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-sliders-horizontal
+    > :nth-child(7):not(.cm-fx-ink) {
+    animation: cm-fx-slide-l 520ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-sliders-horizontal
+    > :nth-child(8):not(.cm-fx-ink) {
+    animation: cm-fx-slide-r 520ms cubic-bezier(0.3, 0, 0.3, 1) 40ms;
+  }
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-sliders-horizontal
+    > :nth-child(9):not(.cm-fx-ink) {
+    animation: cm-fx-slide-l 520ms cubic-bezier(0.3, 0, 0.3, 1) 80ms;
+  }
+  @keyframes cm-fx-slide-l {
+    45% {
+      transform: translateX(-5px);
+    }
+  }
+  @keyframes cm-fx-slide-r {
+    45% {
+      transform: translateX(5px);
+    }
+  }
+
+  /* Vender: o + gira um quarto de volta (fica igual no fim) */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.lucide-plus {
+    animation: cm-fx-spin 460ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  @keyframes cm-fx-spin {
+    50% {
+      transform: rotate(60deg) scale(1.15);
+    }
+    100% {
+      transform: rotate(90deg);
+    }
+  }
+
+  /* Menu: os traços respiram */
+  :is(
+      [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-tabbar__sell-btn),
+      .cm-trail__sell[data-fx]
+    )
+    > svg.cm-ic-menu {
+    animation: cm-fx-breathe 480ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  @keyframes cm-fx-breathe {
+    40% {
+      transform: scale(0.7, 1.1);
+    }
+    75% {
+      transform: scale(1.08, 0.96);
     }
   }
 }

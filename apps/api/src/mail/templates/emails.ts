@@ -564,6 +564,94 @@ export function paymentReceivedEmail(
   return { subject, html, text };
 }
 
+// ------------------------------------------------------------------ nota fiscal do emissor próprio
+
+/** Total da nota em reais ("12.50" → "R$ 12,50"). */
+function reais(total: string): string {
+  const n = Number(total);
+  return Number.isFinite(n)
+    ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n)
+    : total;
+}
+
+/** Chave de acesso em grupos de 4, como sai no cupom. */
+function keyGroups(key: string): string {
+  return key.replace(/(.{4})(?=.)/g, '$1 ');
+}
+
+export interface OwnNoteEmailInput {
+  /** Nome do restaurante (vai no remetente e no topo). */
+  store: string;
+  /** "NFC-e 15" ou "NF-e 7". */
+  label: string;
+  total: string;
+  /** 44 caracteres, sem o "NFe" do começo. */
+  accessKey: string;
+  /** Página de consulta da SEFAZ do estado (pode faltar na NF-e). */
+  consultUrl: string | null;
+  cancelled: boolean;
+  /** Logo da loja: `cid:` no envio, link na prévia. */
+  logo?: string | null;
+  assets: string;
+}
+
+/**
+ * Nota fiscal enviada pelo emissor do Comandou (a Focus manda o e-mail dela sozinha). O XML com o
+ * protocolo vai anexado; o corpo só tem número, valor, chave e o link de consulta da SEFAZ.
+ */
+export function ownNoteEmail(i: OwnNoteEmailInput): Mail {
+  const subject = i.cancelled
+    ? `${i.label} de ${i.store} foi cancelada`
+    : `Sua nota fiscal de ${i.store} (${i.label})`;
+  const heading = i.cancelled ? 'A nota fiscal foi cancelada' : 'Sua nota fiscal chegou';
+  const html = shell({
+    title: subject,
+    preheader: i.cancelled
+      ? `A ${i.label} de ${reais(i.total)} foi cancelada na SEFAZ.`
+      : `${i.label} de ${reais(i.total)}. O arquivo XML está anexado.`,
+    assets: i.assets,
+    brand: { name: i.store, logo: i.logo ?? null },
+    topic: 'Nota fiscal',
+    heading,
+    body: [
+      p(
+        i.cancelled
+          ? `${strong(i.store)} cancelou esta nota na SEFAZ. O arquivo anexado traz o cancelamento.`
+          : `Obrigado pela compra em ${strong(i.store)}. O arquivo XML da nota está anexado: guarde-o, ele é a sua via oficial.`,
+      ),
+      rows([
+        { label: 'Nota', value: esc(i.label) },
+        { label: 'Valor', value: esc(reais(i.total)) },
+        ...(i.accessKey
+          ? [{ label: 'Chave de acesso', value: esc(keyGroups(i.accessKey)), mono: true }]
+          : []),
+      ]),
+      ...(i.consultUrl
+        ? [
+            p('Para conferir no site da SEFAZ, abra a consulta e digite a chave de acesso.', {
+              small: true,
+            }),
+            button('Consultar na SEFAZ', i.consultUrl),
+            fallbackLink(i.consultUrl),
+          ]
+        : []),
+    ],
+  });
+  const text = plain([
+    heading,
+    '',
+    `Nota: ${i.label}`,
+    `Valor: ${reais(i.total)}`,
+    i.accessKey ? `Chave de acesso: ${keyGroups(i.accessKey)}` : null,
+    '',
+    i.cancelled
+      ? 'O arquivo anexado traz o cancelamento.'
+      : 'O arquivo XML da nota está anexado: guarde-o, ele é a sua via oficial.',
+    i.consultUrl ? `Consulta na SEFAZ: ${i.consultUrl}` : null,
+  ]);
+  return { subject, html, text };
+}
+
 // ------------------------------------------------------------------ contrato e teste
 
 /** E-mail dos contratos (enviar para assinar, assinatura recebida, via final). */

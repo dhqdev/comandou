@@ -20,6 +20,64 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.371.0',
+    date: '2026-12-08',
+    title: 'Emissor fiscal do Comandou emitindo contra a SEFAZ simulada',
+    summary:
+      'O emissor próprio de NFC-e e NF-e agora está ligado ao caixa, à fila, ao cupom, ao e-mail, ao cancelamento, à inutilização e à contingência, e foi testado do começo ao fim contra uma SEFAZ simulada, sem CNPJ. Quem emite pela Focus NFe segue igual: só o Super Admin troca o restaurante de emissor.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Cada nota guarda por onde saiu (Focus ou Comandou). Restaurante no emissor do Comandou emite na série 2, com o XML e o protocolo guardados por 5 anos.',
+      },
+      {
+        tag: 'novo',
+        text: 'Nota do emissor do Comandou: cupom com o QR Code da SEFAZ, XML para baixar, e-mail para o cliente com o XML anexado e a logo da loja, cancelamento e carta de correção direto na SEFAZ.',
+      },
+      {
+        tag: 'novo',
+        text: 'SEFAZ que não responde: o emissor consulta a nota antes de mandar de novo, para nunca sair a mesma venda duas vezes. SEFAZ parada ou fora do ar: a NFC-e sai em contingência com o mesmo número e é transmitida quando a SEFAZ volta.',
+      },
+      {
+        tag: 'novo',
+        text: 'Inutilização da série 2 direto na SEFAZ. Nos estados que não usam mais a inutilização (Acre, Bahia e São Paulo), a tela explica que o número pulado fica só registrado.',
+      },
+      {
+        tag: 'novo',
+        text: 'SEFAZ simulada no mesmo serviço da Focus simulada, para testar tudo sem CNPJ (só em desenvolvimento e nos testes; o servidor de produção não sobe apontado para ela).',
+      },
+      {
+        tag: 'segurança',
+        text: 'Certificado digital, senha e CSC ficam cifrados e só são abertos na memória na hora de assinar. O emissor de cada restaurante só muda pelo Super Admin: o sistema do restaurante é barrado pelo banco.',
+      },
+    ],
+  },
+  {
+    version: '0.370.1',
+    date: '2026-12-08',
+    title: 'Ícones do menu com animação própria e menu mais leve',
+    summary:
+      'Cada ícone do menu ganhou a sua animação, que começa na hora, sem o ícone sumir antes. Abrir e fechar o menu lateral do computador ficou leve, e os ícones ficam quietos com o menu aberto ou com uma janela na frente.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cada ícone do menu, do trilho do tablet e das abas do celular tem uma animação diferente: a loja balança o toldo, o caminhão arranca, o calendário vira a folha, o chapéu de cozinheiro estufa, as caixas do estoque caem empilhando e assim por diante.',
+      },
+      {
+        tag: 'correção',
+        text: 'O ícone não começa mais apagado para depois aparecer: a animação começa direto, com o ícone inteiro.',
+      },
+      {
+        tag: 'correção',
+        text: 'Abrir e fechar o menu lateral no computador não trava mais: a tela ao lado se ajeita uma vez só, em vez de ser refeita a cada quadro da animação.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Com o menu lateral aberto, com uma janela na frente ou com o submenu ao lado aberto, os ícones não se mexem.',
+      },
+    ],
+  },
+  {
     version: '0.370.0',
     date: '2026-12-08',
     title: 'Núcleo do emissor fiscal próprio',

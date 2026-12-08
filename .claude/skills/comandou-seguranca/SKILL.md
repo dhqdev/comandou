@@ -195,6 +195,19 @@ cookie, CSRF, corpo gigante e Host estranho.
   tentativas conta por `phone` ou `email` no `audit_log`; a resposta de erro não diz se a conta
   existe.
 
+### Emissor fiscal próprio (0.370/0.371)
+- Certificado A1, senha e CSC só pelo formulário, cifrados com `INTEGRATIONS_KEY` (`seal`, contextos
+  de `fiscal/emissor/segredos.ts`, com o restaurante) e abertos só na memória ao assinar
+  (`EmissorProprioService.abrir`). Nunca em log, resposta, auditoria, e-mail ou prompt de IA; a
+  tela só recebe `own_cert_set`/validade/titular. O papel do painel lê só as colunas `*_set`.
+- O provedor (`provider_nfce`/`provider_nfe`) só o Super Admin troca: o gatilho
+  `tenant_fiscal_provider_guard` barra o `comandou_app`; a nota grava o `provider` na criação
+  (sem GRANT de UPDATE).
+- Transporte com TLS mútuo e `rejectUnauthorized` sempre ligado; `http://` só com
+  `SEFAZ_SIMULADA_URL`, que a configuração recusa em produção.
+- XML da nota (`GET fiscal/documents/:id/xml`): `fiscal:read`, `attachment`, só nota do emissor
+  próprio do restaurante da sessão (RLS).
+
 ### Front (XSS, ASVS V3)
 - React escapa: não use `dangerouslySetInnerHTML`.
 - Cozinheiros do login (`pages/auth/LoginChefs.tsx` e o motor `chef-engine.ts`, 0.355/0.356): leem o campo só para achar a posição do

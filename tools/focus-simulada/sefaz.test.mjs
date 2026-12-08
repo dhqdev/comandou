@@ -1,0 +1,199 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { keyDigit } from './sim.mjs';
+import { operationOf, SefazSim } from './sefaz.mjs';
+
+const chave = ({ numero = 1, tpEmis = '1', modelo = '65', cnpj = '12345678000195' } = {}) => {
+  const base = `352612${cnpj}${modelo}002${String(numero).padStart(9, '0')}${tpEmis}12345678`;
+  return base + keyDigit(base);
+};
+const env = (op, inner) =>
+  `<soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"><soap12:Body><nfeDadosMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/${op}">${inner}</nfeDadosMsg></soap12:Body></soap12:Envelope>`;
+const SIG =
+  '<Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo/><SignatureValue>abc=</SignatureValue></Signature>';
+const nota = (k, { vNF = '30.00', tpAmb = '2', sig = SIG } = {}) =>
+  env(
+    'NFeAutorizacao4',
+    `<enviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><idLote>1</idLote><indSinc>1</indSinc><NFe><infNFe Id="NFe${k}" versao="4.00"><ide><tpAmb>${tpAmb}</tpAmb></ide><total><ICMSTot><vNF>${vNF}</vNF></ICMSTot></total></infNFe>${sig.replace('<SignedInfo/>', '<SignedInfo/><DigestValue>ZGln</DigestValue>')}</NFe></enviNFe>`,
+  );
+const autorizar = (s, k, o) => s.handle({ operation: 'NFeAutorizacao4', body: nota(k, o) });
+const cStatProt = (r) => /<protNFe[\s\S]*?<cStat>(\d+)<\/cStat>/.exec(r.body)?.[1];
+const cStatLote = (r) =>
+  /<retEnviNFe[^>]*><tpAmb>\d<\/tpAmb><verAplic>[^<]*<\/verAplic><cStat>(\d+)/.exec(r.body)?.[1];
+const consultar = (s, k) =>
+  s.handle({
+    operation: 'NFeConsultaProtocolo4',
+    body: env(
+      'NFeConsultaProtocolo4',
+      `<consSitNFe versao="4.00"><tpAmb>2</tpAmb><xServ>CONSULTAR</xServ><chNFe>${k}</chNFe></consSitNFe>`,
+    ),
+  });
+
+test('autoriza com protocolo e o digVal da assinatura; repetir a chave é duplicidade (204)', () => {
+  const s = new SefazSim();
+  const k = chave();
+  const r = autorizar(s, k);
+  assert.equal(r.status, 200);
+  assert.equal(cStatLote(r), '104');
+  assert.equal(cStatProt(r), '100');
+  assert.match(r.body, /<digVal>ZGln<\/digVal>/);
+  assert.match(r.body, /<nProt>135\d{12}<\/nProt>/);
+  assert.equal(cStatProt(autorizar(s, k)), '204');
+  // Mesmo número com outra chave: 539.
+  const outra = chave().slice(0, 35) + '87654321';
+  assert.equal(cStatProt(autorizar(s, outra.slice(0, 43) + keyDigit(outra.slice(0, 43)))), '539');
+});
+
+test('confere assinatura, dígito da chave e ambiente', () => {
+  const s = new SefazSim();
+  assert.equal(cStatLote(autorizar(s, chave(), { sig: '' })), '225');
+  const ruim = chave().slice(0, 43) + ((Number(chave()[43]) + 1) % 10);
+  assert.equal(cStatLote(autorizar(s, ruim)), '225');
+  assert.equal(cStatLote(autorizar(s, chave({ numero: 2 }), { tpAmb: '1' })), '252');
+  // CNPJ com letras na chave.
+  assert.equal(cStatProt(autorizar(s, chave({ numero: 3, cnpj: '12ABC34501DE35' }))), '100');
+});
+
+test('centavos: ,91 recusa (778), ,93 parada (108) até a SEFAZ voltar, ,94 cai duas vezes', () => {
+  const s = new SefazSim();
+  assert.equal(cStatProt(autorizar(s, chave({ numero: 1 }), { vNF: '10.91' })), '778');
+  assert.equal(cStatProt(autorizar(s, chave({ numero: 1 }), { vNF: '10.00' })), '100');
+  assert.equal(cStatLote(autorizar(s, chave({ numero: 2 }), { vNF: '10.93' })), '108');
+  const off = chave({ numero: 2, tpEmis: '9' });
+  assert.equal(cStatLote(autorizar(s, off, { vNF: '10.93' })), '108');
+  s.settle();
+  assert.equal(cStatProt(autorizar(s, off, { vNF: '10.93' })), '100');
+  const k = chave({ numero: 3 });
+  assert.equal(autorizar(s, k, { vNF: '10.94' }).status, 503);
+  assert.equal(autorizar(s, k, { vNF: '10.94' }).status, 503);
+  assert.equal(cStatProt(autorizar(s, k, { vNF: '10.94' })), '100');
+});
+
+test(',92 autoriza sem responder; a consulta pela chave acha a nota', () => {
+  const s = new SefazSim();
+  const k = chave({ numero: 9 });
+  const r = autorizar(s, k, { vNF: '10.92' });
+  assert.equal(r.hang, true);
+  const c = consultar(s, k);
+  assert.match(
+    c.body,
+    /<retConsSitNFe[^>]*><tpAmb>2<\/tpAmb><verAplic>[^<]*<\/verAplic><cStat>100<\/cStat>/,
+  );
+  assert.match(c.body, /<protNFe/);
+  assert.match(consultar(s, chave({ numero: 10 })).body, /<cStat>217<\/cStat>/);
+});
+
+test('modos: consumo indevido (656), fora do ar (503), desativado (404)', () => {
+  const s = new SefazSim();
+  s.setMode('consumo');
+  assert.equal(cStatLote(autorizar(s, chave())), '656');
+  s.setMode('fora');
+  assert.equal(autorizar(s, chave()).status, 503);
+  s.setMode('desativado');
+  assert.equal(autorizar(s, chave()).status, 404);
+});
+
+test('cancelamento (135), recusa fora do prazo (501) e nota cancelada na consulta (101)', () => {
+  const s = new SefazSim();
+  const k = chave();
+  autorizar(s, k);
+  const ev = (tp) =>
+    s.handle({
+      operation: 'NFeRecepcaoEvento4',
+      body: env(
+        'NFeRecepcaoEvento4',
+        `<envEvento versao="1.00"><idLote>1</idLote><evento versao="1.00"><infEvento Id="ID${tp}${k}01"><tpAmb>2</tpAmb><chNFe>${k}</chNFe><tpEvento>${tp}</tpEvento><nSeqEvento>1</nSeqEvento></infEvento>${SIG}</evento></envEvento>`,
+      ),
+    });
+  s.cancelRefuse = true;
+  assert.match(ev('110111').body, /<cStat>501<\/cStat>/);
+  s.cancelRefuse = false;
+  const r = ev('110111');
+  assert.match(r.body, /<cStat>128<\/cStat>/);
+  assert.match(r.body, /<retEvento[\s\S]*<cStat>135<\/cStat>/);
+  assert.match(consultar(s, k).body, /<cStat>101<\/cStat>[\s\S]*<procEventoNFe/);
+  assert.match(ev('110111').body, /<cStat>218<\/cStat>/);
+  // Carta de correção só para NF-e.
+  assert.match(ev('110110').body, /<cStat>(218|489)<\/cStat>/);
+});
+
+test('inutilização homologada (102) e situação do serviço', () => {
+  const s = new SefazSim();
+  const r = s.handle({
+    operation: 'NFeInutilizacao4',
+    body: env(
+      'NFeInutilizacao4',
+      `<inutNFe versao="4.00"><infInut Id="x"><tpAmb>2</tpAmb><cUF>31</cUF><ano>26</ano><CNPJ>12345678000195</CNPJ><mod>65</mod><serie>2</serie><nNFIni>5</nNFIni><nNFFin>6</nNFFin></infInut>${SIG}</inutNFe>`,
+    ),
+  });
+  assert.match(r.body, /<cStat>102<\/cStat>/);
+  assert.equal(s.voided.length, 1);
+  const st = () =>
+    s.handle({
+      operation: 'NFeStatusServico4',
+      body: env(
+        'NFeStatusServico4',
+        '<consStatServ versao="4.00"><tpAmb>2</tpAmb><cUF>35</cUF><xServ>STATUS</xServ></consStatServ>',
+      ),
+    });
+  assert.match(st().body, /<cStat>107<\/cStat>/);
+  s.setMode('contingencia');
+  assert.match(st().body, /<cStat>108<\/cStat>/);
+});
+
+test('operação pelo caminho ou pela ação do SOAP', () => {
+  assert.equal(operationOf('/sefaz/NFeAutorizacao4'), 'NFeAutorizacao4');
+  assert.equal(operationOf('/sefaz/SP/NFeConsultaProtocolo4'), 'NFeConsultaProtocolo4');
+  assert.equal(
+    operationOf(
+      '/sefaz',
+      'application/soap+xml; charset=utf-8; action="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4/nfeRecepcaoEvento"',
+    ),
+    'NFeRecepcaoEvento4',
+  );
+  assert.equal(operationOf('/v2/nfce'), '');
+});
+
+test('servidor: /sefaz/<serviço> responde SOAP, o painel mostra a nota e a consulta do QR Code acha', async () => {
+  const { createSimServer } = await import('./server.mjs');
+  const { FocusSim } = await import('./sim.mjs');
+  const sefaz = new SefazSim();
+  const server = createSimServer(new FocusSim(), { sefaz, hangMs: 50 });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const k = chave({ numero: 7 });
+    const r = await fetch(`${base}/sefaz/SP/NFeAutorizacao4`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/soap+xml; charset=utf-8' },
+      body: nota(k),
+    });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type'), /soap\+xml/);
+    assert.match(await r.text(), /<cStat>100<\/cStat>/);
+    const st = await (await fetch(`${base}/_sim/sefaz/estado`)).json();
+    assert.equal(st.notes[0].chave, k);
+    assert.match(
+      await (await fetch(`${base}/sefaz/consulta?p=${k}|3|2`)).text(),
+      /Autorizado o uso/,
+    );
+    assert.match(await (await fetch(`${base}/`)).text(), /SEFAZ simulada \(emissor próprio\)/);
+    // "Demorar" (,92): a conexão fica aberta até cair.
+    const hang = await fetch(`${base}/sefaz/NFeAutorizacao4`, {
+      method: 'POST',
+      body: nota(chave({ numero: 8 }), { vNF: '10.92' }),
+    }).catch((e) => e);
+    assert.ok(hang instanceof Error);
+    assert.equal(sefaz.notes.get(chave({ numero: 8 })).cStat, '100');
+    const modo = await fetch(`${base}/_sim/sefaz/modo`, {
+      method: 'POST',
+      body: 'mode=fora',
+      redirect: 'manual',
+    });
+    assert.equal(modo.status, 303);
+    assert.equal(sefaz.mode, 'fora');
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+});
