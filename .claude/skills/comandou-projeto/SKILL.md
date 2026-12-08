@@ -225,6 +225,14 @@ inclui o `sale_reversal` (a tela mostra "+" e o total desconta). Teste: `test/st
 - Demonstração: `seed.ts` lança os caixas (`postCashSession`) e cria o extrato de exemplo; mudou a
   regra, rode `COMANDOU_DEMO=reset` e confira a aba Conciliação.
 
+## Arrastar e soltar arquivo
+
+Toda área que aceita arquivo arrastado usa `useFileDrag(ref, ligado, aoSoltar)` (ou
+`watchFileDrag(window, …)` para a página inteira) de `apps/web/src/lib/file-drag.ts` (0.364.1).
+Nunca volte a apagar o aviso só no `dragleave` com `currentTarget === target`: ele ficava preso
+nas Conversas. A peça conta entradas e saídas, apaga no `drop`/`dragend` da janela inteira, ao
+sair pela borda e sozinha sem `dragover` por `DRAG_IDLE_MS`. Teste em `file-drag.test.ts`.
+
 ## Imprimir um pedaço da tela
 
 Para imprimir algo de dentro de um `Modal` (recibo, comprovante), use `printDocument` de

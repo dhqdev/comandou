@@ -31,7 +31,6 @@ import {
 import {
   ClipboardEvent,
   CSSProperties,
-  DragEvent,
   Fragment,
   KeyboardEvent,
   MouseEvent as ReactMouseEvent,
@@ -66,6 +65,7 @@ import { EMOJI_GROUPS, emojiCount, recentEmojis, rememberEmoji } from './emoji';
 import { canRecord, Recording, startRecording } from './voice-note';
 import './store-chat.css';
 import { haptic } from '../../lib/haptics';
+import { useFileDrag } from '../../lib/file-drag';
 
 /* ------------------------------------------------------------------ util */
 
@@ -1228,7 +1228,10 @@ export function ChatPane(props: ChatPaneProps) {
   >([]);
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [panel, setPanel] = useState<null | 'emoji' | 'attach' | 'quick' | 'ticket'>(null);
-  const [drag, setDrag] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useFileDrag(box, !disabled, (e) => {
+    void pick(mediaFiles(e.dataTransfer?.files, allowFiles)[0]);
+  });
   // Mensagem enviada: a chave da tela continua a de quando ela estava indo (`local-N`), então o
   // balão fica no lugar quando o servidor responde (sem piscar nem repetir o efeito de envio).
   const sentKeys = useRef(new Map<string, string>());
@@ -1541,12 +1544,6 @@ export function ChatPane(props: ChatPaneProps) {
       void pick(files[0]);
     }
   }
-  function onDrop(e: DragEvent) {
-    e.preventDefault();
-    setDrag(false);
-    if (disabled) return;
-    void pick(mediaFiles(e.dataTransfer?.files, allowFiles)[0]);
-  }
 
   const shown: ChatMessage[] = [
     ...thread.messages.map((m) => {
@@ -1561,19 +1558,7 @@ export function ChatPane(props: ChatPaneProps) {
   const quickList = slash !== null ? slashMatches : quick;
 
   return (
-    <div
-      className="scx"
-      data-drag={drag || undefined}
-      onDragOver={(e) => {
-        if (disabled || !Array.from(e.dataTransfer.types).includes('Files')) return;
-        e.preventDefault();
-        setDrag(true);
-      }}
-      onDragLeave={(e) => {
-        if (e.currentTarget === e.target) setDrag(false);
-      }}
-      onDrop={onDrop}
-    >
+    <div ref={box} className="scx" data-drag={drag || undefined}>
       <Thread
         {...thread}
         messages={shown}
@@ -1596,7 +1581,15 @@ export function ChatPane(props: ChatPaneProps) {
           />
         </div>
       )}
-      {drag && <div className="scx-drop">Solte a foto ou o vídeo para enviar</div>}
+      {drag && (
+        <div className="scx-drop">
+          {allowFiles
+            ? 'Solte o arquivo para enviar'
+            : allowVideo
+              ? 'Solte a foto ou o vídeo para enviar'
+              : 'Solte a foto para enviar'}
+        </div>
+      )}
 
       <div className="scx-compose" ref={compose}>
         {disabled && disabledHint ? (

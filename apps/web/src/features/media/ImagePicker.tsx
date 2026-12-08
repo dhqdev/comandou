@@ -1,6 +1,7 @@
 import { ImagePlus, Loader2, RotateCw, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Bone, Button, Modal, useToast } from '../../design-system';
+import { useFileDrag } from '../../lib/file-drag';
 import { mediaUrl, uploadImage } from '../../lib/media';
 import { photoCreate, useCatalogAi } from './item-ai';
 import './image-picker.css';
@@ -152,7 +153,8 @@ export function ImagePicker({
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [over, setOver] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const over = useFileDrag(btn, !disabled && !busy, (e) => void pick(e.dataTransfer?.files[0]));
   const [source, setSource] = useState(false);
   const status = useCatalogAi(!!ai && !disabled);
   const withAi = !!ai && !!status?.photo;
@@ -189,22 +191,13 @@ export function ImagePicker({
       <button
         type="button"
         className="imgpick__btn"
+        ref={btn}
         data-over={over || undefined}
         style={{ aspectRatio: ratio }}
         disabled={disabled || busy}
         title={src ? `Trocar ${label.toLowerCase()}` : `Enviar ${label.toLowerCase()}`}
         aria-label={src ? `Trocar ${label.toLowerCase()}` : `Enviar ${label.toLowerCase()}`}
         onClick={() => (withAi ? setSource(true) : input.current?.click())}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setOver(false);
-          void pick(e.dataTransfer.files[0]);
-        }}
       >
         {src ? <img src={src} alt="" loading="lazy" /> : <ImagePlus size={18} />}
         {busy && (

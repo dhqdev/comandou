@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.364.1',
+    date: '2026-12-08',
+    title: 'Aviso de soltar arquivo não fica mais preso',
+    summary:
+      'Ao arrastar um arquivo para uma conversa, o aviso "Solte para enviar" com a borda tracejada às vezes ficava preso na tela e travava a conversa. Agora ele some sempre: ao soltar, ao soltar fora, ao desistir ou ao sair da janela.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Conversas do Super Admin, Suporte, chat do cardápio e caixa do WhatsApp: o aviso de soltar arquivo some sempre, mesmo soltando fora da conversa ou desistindo do arrasto.',
+      },
+      {
+        tag: 'correção',
+        text: 'O mesmo cuidado na barra de criar do site, nos primeiros passos com IA e no quadro da foto do item, que podia ficar aceso depois de soltar fora.',
+      },
+    ],
+  },
+  {
     version: '0.364.0',
     date: '2026-12-08',
     title: 'Barra de criar sem brilho em volta e arquivo solto em qualquer lugar',

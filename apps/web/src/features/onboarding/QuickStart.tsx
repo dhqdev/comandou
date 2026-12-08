@@ -45,6 +45,7 @@ import {
   type StoreDraft,
 } from './quick-start';
 import './quick-start.css';
+import { hasFiles, watchFileDrag } from '../../lib/file-drag';
 
 /**
  * Primeiros passos pelo cardápio: a pessoa joga o cardápio (fotos, PDF ou link) e a IA lê tudo
@@ -352,21 +353,23 @@ export function QuickStart({
     if (!dropping) return;
     const isField = (t: EventTarget | null) =>
       t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA)$/.test(t.tagName));
-    const onOver = (e: DragEvent) => {
-      if (!e.dataTransfer?.types.includes('Files')) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'copy';
-      setOver(true);
-    };
-    const onLeave = (e: DragEvent) => !e.relatedTarget && setOver(false);
+    // Arquivo: o aviso acende e apaga pelo `watchFileDrag` (nunca fica preso na tela).
+    const stopFiles = watchFileDrag(window, {
+      onChange: setOver,
+      onDrop: (e) =>
+        take.current(
+          [...(e.dataTransfer?.files ?? [])],
+          e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text') || '',
+        ),
+    });
+    // Link arrastado de outra aba (sem arquivo) também serve, fora dos campos de texto.
     const onDrop = (e: DragEvent) => {
-      setOver(false);
-      const files = [...(e.dataTransfer?.files ?? [])];
+      if (hasFiles(e)) return;
       const text =
         e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text') || '';
-      if (!files.length && (isField(e.target) || !looksLikeLink(text))) return;
+      if (isField(e.target) || !looksLikeLink(text)) return;
       e.preventDefault();
-      take.current(files, text);
+      take.current([], text);
     };
     const onPaste = (e: ClipboardEvent) => {
       if (isField(e.target)) return;
@@ -376,14 +379,11 @@ export function QuickStart({
       e.preventDefault();
       take.current(files, text);
     };
-    window.addEventListener('dragover', onOver);
-    window.addEventListener('dragleave', onLeave);
     window.addEventListener('drop', onDrop);
     window.addEventListener('paste', onPaste);
     return () => {
+      stopFiles();
       setOver(false);
-      window.removeEventListener('dragover', onOver);
-      window.removeEventListener('dragleave', onLeave);
       window.removeEventListener('drop', onDrop);
       window.removeEventListener('paste', onPaste);
     };

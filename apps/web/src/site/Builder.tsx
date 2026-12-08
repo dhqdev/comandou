@@ -8,6 +8,7 @@ import { handOff } from './create/handoff';
 import { goTo } from './fx';
 import { COMPOSE_HASH, type SiteConfig } from './host';
 import { calmMotion } from './motion';
+import { watchFileDrag } from '../lib/file-drag';
 
 /**
  * Barra de criar do topo do site (0.282): a pessoa escreve, cola links e anexa fotos e PDF do
@@ -142,9 +143,8 @@ function useLightFollow(ref: RefObject<HTMLElement | null>) {
 }
 
 /**
- * Arrastar arquivo para dentro da aba: a página inteira vira lugar de soltar (`on` liga). Conta
- * entradas e saídas (cada filho dispara as suas) para saber quando o arquivo saiu da janela; só
- * reage a arquivo (texto ou link arrastado de dentro da página segue normal).
+ * Arrastar arquivo para dentro da aba: a página inteira vira lugar de soltar (`on` liga). O
+ * aviso acende e apaga pelo `watchFileDrag` (nunca fica preso); só reage a arquivo.
  */
 export function usePageDrop(
   on: boolean,
@@ -155,48 +155,12 @@ export function usePageDrop(
   got.current = onFiles;
   useEffect(() => {
     if (!on) return;
-    let depth = 0;
-    const isFile = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
-    const enter = (e: DragEvent) => {
-      if (!isFile(e)) return;
-      e.preventDefault();
-      depth += 1;
-      setDrag(true);
-    };
-    const over = (e: DragEvent) => {
-      if (!isFile(e)) return;
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-    };
-    const leave = (e: DragEvent) => {
-      if (!isFile(e)) return;
-      depth = Math.max(0, depth - 1);
-      if (!depth) setDrag(false);
-    };
-    const drop = (e: DragEvent) => {
-      if (!isFile(e)) return;
-      e.preventDefault();
-      depth = 0;
-      setDrag(false);
-      if (e.dataTransfer?.files.length) got.current(e.dataTransfer.files);
-    };
-    const end = () => {
-      depth = 0;
-      setDrag(false);
-    };
-    window.addEventListener('dragenter', enter);
-    window.addEventListener('dragover', over);
-    window.addEventListener('dragleave', leave);
-    window.addEventListener('drop', drop);
-    window.addEventListener('dragend', end);
-    return () => {
-      window.removeEventListener('dragenter', enter);
-      window.removeEventListener('dragover', over);
-      window.removeEventListener('dragleave', leave);
-      window.removeEventListener('drop', drop);
-      window.removeEventListener('dragend', end);
-      setDrag(false);
-    };
+    return watchFileDrag(window, {
+      onChange: setDrag,
+      onDrop: (e) => {
+        if (e.dataTransfer?.files.length) got.current(e.dataTransfer.files);
+      },
+    });
   }, [on, setDrag]);
 }
 
