@@ -419,11 +419,11 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
     };
   }
 
-  /** Endereço livre a partir do nome do restaurante (fumaca-burger, fumaca-burger-2...). */
+  /** Endereço livre a partir do nome do restaurante, sem hífen (fumacaburger, fumacaburger2...). */
   private async freeSlug(name: string): Promise<string> {
     const base = trialSlug(name);
     for (let i = 0; i < 40; i++) {
-      const slug = i === 0 ? base : i < 8 ? `${base}-${i + 1}` : `${base}-${randomInt(1000, 9999)}`;
+      const slug = i === 0 ? base : i < 8 ? `${base}${i + 1}` : `${base}${randomInt(1000, 9999)}`;
       if (!validateTenantSlug(slug).ok) continue;
       const taken = await this.db.query(
         `SELECT 1 FROM tenants WHERE slug = $1

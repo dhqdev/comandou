@@ -7,13 +7,16 @@ import { welcomeEmail } from './welcome-email';
 
 describe('teste criado pelo site', () => {
   it('monta o endereço a partir do nome do restaurante', () => {
-    expect(trialSlug('Fumaça Burger & Co.')).toBe('fumaca-burger-co');
-    expect(trialSlug('  Pizzaria do Zé  ')).toBe('pizzaria-do-ze');
-    expect(trialSlug('Zé')).toBe('restaurante-ze');
+    expect(trialSlug('Fumaça Burger & Co.')).toBe('fumacaburgerco');
+    expect(trialSlug('  Pizzaria do Zé  ')).toBe('pizzariadoze');
+    expect(trialSlug('Zé')).toBe('restauranteze');
     // Reservado (admin) e nomes só com símbolos nunca viram um endereço inválido.
-    expect(trialSlug('Admin')).toBe('meu-admin');
-    expect(trialSlug('!!!')).toMatch(/^[a-z0-9-]{3,40}$/);
+    expect(trialSlug('Admin')).toBe('meuadmin');
+    expect(trialSlug('!!!')).toMatch(/^[a-z0-9]{3,40}$/);
     expect(trialSlug('x'.repeat(90)).length).toBeLessThanOrEqual(40);
+    // Sem hífen nenhum (pedido do David): "Dogueria do Chris" vira dogueriadochris.
+    expect(trialSlug('Dogueria do Chris')).toBe('dogueriadochris');
+    expect(trialSlug('Bar - Pão & Cia')).not.toContain('-');
   });
 
   it('reconhece links do Google Maps e tira o nome do lugar', () => {

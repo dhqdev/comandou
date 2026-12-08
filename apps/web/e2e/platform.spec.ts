@@ -71,7 +71,9 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
   await expect(wizard.getByText('Informe o nome')).toBeVisible();
   await wizard.getByLabel('Nome do restaurante').fill(`Cantina ${tag}`);
   // O endereço sai do nome sozinho; dá para trocar.
-  await expect(wizard.getByLabel('Endereço')).toHaveValue(`cantina-${tag}`);
+  await expect(wizard.getByLabel('Endereço')).toHaveValue(
+    `cantina${tag.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+  );
   await wizard.getByLabel('Endereço').fill('admin');
   await expect(wizard.getByText('identificador reservado')).toBeVisible();
   await wizard.getByLabel('Endereço').fill(`e2e-${tag}`);

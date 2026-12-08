@@ -59,7 +59,7 @@ test('site: descreve os itens e cria o restaurante de teste', async ({ page, bas
   await page.getByRole('button', { name: 'Criar meu restaurante' }).click();
 
   await expect(page.getByText(/está no ar!/)).toBeVisible({ timeout: 25_000 });
-  await expect(page.locator('.st-cred')).toContainText('pastelaria-e2e');
+  await expect(page.locator('.st-cred')).toContainText('pastelariae2e');
   await expect(page.locator('.st-cred')).toContainText(`e2e-${id}@site.test`);
   await expect(page.locator('.st-cred__pass')).toHaveText(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-site-pronto.png` });

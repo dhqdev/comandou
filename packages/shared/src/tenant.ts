@@ -46,6 +46,24 @@ export function validateTenantSlug(slug: string): { ok: true } | { ok: false; re
   return { ok: true };
 }
 
+/**
+ * Endereço do restaurante criado pelo site, a partir do nome, sem hífen (pedido do David,
+ * 08/12/2026): "Dogueria do Chris" -> "dogueriadochris". Fica em 30 letras para sobrar espaço ao
+ * número que a API acrescenta quando o endereço já existe (dogueriadochris2). Nome vazio -> ''.
+ */
+export function trialSlugOf(name: string): string {
+  let s = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 30);
+  if (!s) return '';
+  if (s.length < 3) s = `restaurante${s}`;
+  if (!validateTenantSlug(s).ok) s = `meu${s}`.slice(0, 34);
+  return s;
+}
+
 export const TENANT_STATUSES = [
   'requested',
   'provisioning',

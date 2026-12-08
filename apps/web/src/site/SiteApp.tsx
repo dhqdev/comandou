@@ -165,7 +165,7 @@ function EnterModal({ open, onClose }: { open: boolean; onClose: () => void }) {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="seu-restaurante"
+            placeholder="seurestaurante"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
           />

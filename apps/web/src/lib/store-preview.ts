@@ -1,3 +1,4 @@
+import { trialSlugOf } from '@comandou/shared';
 import type { PublicMenu } from '../pages/public/store';
 
 /**
@@ -41,14 +42,7 @@ export interface StorePreviewData {
   categories: { name: string; items: StorePreviewItem[] }[];
 }
 
-const slugOf = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40) || 'seu-restaurante';
+const slugOf = (s: string) => trialSlugOf(s) || 'seurestaurante';
 
 /**
  * O cardápio público (o mesmo formato que a API devolve em GET /store) a partir da conversa.

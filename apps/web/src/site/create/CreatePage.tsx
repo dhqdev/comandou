@@ -2211,7 +2211,7 @@ export function CreatePage() {
                   onChange={(e) => setOwner({ ...owner, company: e.target.value })}
                 />
                 <p className="stc-owner__addr">
-                  Seu endereço: <b>{slug || 'seu-restaurante'}</b>.{base}
+                  Seu endereço: <b>{slug || 'seurestaurante'}</b>.{base}
                 </p>
                 <Button type="submit" size="lg" block loading={busy}>
                   Criar meu restaurante

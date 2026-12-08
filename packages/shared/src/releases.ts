@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.359.5',
+    date: '2026-12-08',
+    title: 'Endereço do restaurante novo sem hífen',
+    summary:
+      'Restaurante criado pelo site ou pelo Super Admin ganha o endereço com o nome todo junto, sem hífen: Dogueria do Chris vira dogueriadochris.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Criar pelo site: o endereço sai do nome sem hífen (dogueriadochris), e quando já existe vem com um número no fim (dogueriadochris2). Restaurantes que já existem mantêm o endereço de hoje.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Super Admin › Novo restaurante: o endereço sugerido a partir do nome também vem sem hífen (ainda dá para trocar à mão).',
+      },
+    ],
+  },
+  {
     version: '0.359.4',
     date: '2026-12-08',
     title: 'Rolar com o mouse em cima dos produtos ao editar o pedido',

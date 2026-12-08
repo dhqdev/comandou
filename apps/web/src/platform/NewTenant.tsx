@@ -50,16 +50,14 @@ const UF_TIMEZONE: Record<string, string> = {
   AC: 'America/Rio_Branco',
 };
 
-/** "Cantina da Praça" → "cantina-da-praca". */
+/** "Cantina da Praça" → "cantinadapraca" (sem hífen, pedido do David; dá para trocar à mão). */
 export function slugify(name: string) {
   return name
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
-    .replace(/-+$/, '');
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 40);
 }
 
 /** Senha forte e fácil de ditar (sem 0/O, 1/l/I). */

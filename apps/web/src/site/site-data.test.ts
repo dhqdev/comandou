@@ -52,10 +52,10 @@ describe('site público', () => {
   });
 
   it('prévia do endereço segue a regra da API (trialSlug)', () => {
-    expect(slugPreview('Fumaça Burger & Co.')).toBe('fumaca-burger-co');
-    expect(slugPreview('  Pastelaria   da Vila! ')).toBe('pastelaria-da-vila');
-    expect(slugPreview('Zé')).toBe('restaurante-ze');
-    expect(slugPreview('Admin')).toBe('meu-admin');
+    expect(slugPreview('Fumaça Burger & Co.')).toBe('fumacaburgerco');
+    expect(slugPreview('  Pastelaria   da Vila! ')).toBe('pastelariadavila');
+    expect(slugPreview('Zé')).toBe('restauranteze');
+    expect(slugPreview('Admin')).toBe('meuadmin');
     expect(slugPreview('   ')).toBe('');
   });
 

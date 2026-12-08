@@ -1,4 +1,4 @@
-import { validateTenantSlug } from '@comandou/shared';
+import { trialSlugOf } from '@comandou/shared';
 
 /** Textos do site público (comandou.com). Tudo aqui descreve o que o sistema já faz hoje. */
 
@@ -206,16 +206,5 @@ export function looksLikeUrl(v: string): boolean {
  * acrescenta um número e a tela final mostra o certo.
  */
 export function slugPreview(name: string): string {
-  let s = name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 30)
-    .replace(/-+$/, '');
-  if (!s) return '';
-  if (s.length < 3) s = `restaurante-${s}`.replace(/-+$/, '');
-  if (!validateTenantSlug(s).ok) s = `meu-${s}`.slice(0, 34).replace(/-+$/, '');
-  return s;
+  return trialSlugOf(name);
 }

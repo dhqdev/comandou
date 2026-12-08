@@ -111,7 +111,7 @@ describe('Teste criado pelo site', () => {
       source: { kind: 'text', value: 'Lasanha 42\nNhoque 38\nRefrigerante 7' },
     }).expect(201);
     created = r.body;
-    expect(created.slug).toMatch(/^cantina-site/);
+    expect(created.slug).toMatch(/^cantinasite[a-z0-9]*$/);
     expect(created.url).toBe(`http://${created.slug}.comandou.test`);
     expect(created.password).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
     expect(created.trialDays).toBe(5);
