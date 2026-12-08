@@ -58,7 +58,7 @@ export const RELEASES: readonly Release[] = [
     date: '2026-12-08',
     title: 'Restaurante só com o cardápio, sem a página do site',
     summary:
-      'A criação do restaurante não monta mais a página do site dele: fica só o cardápio online. O endereço /site, de quem já tinha a página, agora abre o cardápio.',
+      'A criação do restaurante não monta mais a página do site dele: fica só o cardápio online. Quem já tinha a página e abrir o link antigo dela cai no cardápio.',
     notes: [
       {
         tag: 'melhoria',
@@ -70,7 +70,7 @@ export const RELEASES: readonly Release[] = [
       },
       {
         tag: 'melhoria',
-        text: 'Quem abrir um link antigo terminado em /site cai direto no cardápio.',
+        text: 'Quem abrir um link antigo da página do restaurante cai direto no cardápio.',
       },
     ],
   },
