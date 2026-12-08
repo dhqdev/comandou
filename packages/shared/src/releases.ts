@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.360.0',
+    date: '2026-12-08',
+    title: 'Cardápio importado já vem com famílias, complementos e nota fiscal',
+    summary:
+      'Ao mandar o cardápio (foto, PDF, link ou texto) na criação do restaurante ou em Cardápio, o sistema monta também as famílias dos itens, os grupos de complementos e os dados fiscais. E o botão Organizar o cardápio faz o mesmo com os itens que já estão cadastrados.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Famílias criadas sozinhas pelo tipo de cada item (Lanches, Hot dogs, Pizzas, Bebidas, Sobremesas…), para os relatórios mostrarem quanto cada uma vendeu.',
+      },
+      {
+        tag: 'novo',
+        text: 'Grupos de complementos: as categorias Adicionais e Bordas do cardápio viram complemento dos lanches (ou das pizzas) com o preço do acréscimo, e os ingredientes que se repetem nas descrições viram o grupo Retirar ingredientes (Sem maionese, Sem milho…).',
+      },
+      {
+        tag: 'novo',
+        text: 'Dados da nota fiscal em cada item: NCM pelo tipo (lanche, pizza, porção, sorvete, refrigerante, água, cerveja…), unidade e origem; refrigerante, água e cerveja já entram no padrão com substituição tributária e o CEST. Os padrões fiscais sugeridos para o regime são criados se ainda não houver nenhum. Confira com a contabilidade em Fiscal.',
+      },
+      {
+        tag: 'novo',
+        text: 'Botão Organizar o cardápio em Cardápio › Famílias e em Grupos de complementos: monta tudo isso com os itens já cadastrados, sem mexer no que já foi preenchido.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'A leitura com IA copia a lista de ingredientes inteira e separa adicionais e bordas cobrados à parte numa categoria própria.',
+      },
+    ],
+  },
+  {
     version: '0.359.6',
     date: '2026-12-08',
     title: 'Cancelar pedido num painel pequeno no rodapé',

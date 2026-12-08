@@ -67,6 +67,7 @@ Regras do cardápio:
 - Item sem descrição: escreva uma descrição curta (até 70 caracteres) só com o que o nome deixa claro. Não invente ingrediente improvável.
 - Categorias do próprio cardápio; sem elas, agrupe pelo tipo (Lanches, Pizzas, Porções, Bebidas, Sobremesas...).
 - Nomes com a primeira letra maiúscula, sem tudo em maiúsculas.
+- Descrição com os ingredientes no cardápio: copie a lista inteira como está, separada por vírgulas. Adicionais, bordas e extras cobrados à parte entram numa categoria "Adicionais" (bordas: "Bordas"), com o preço do acréscimo.
 - A fonte não mostra cardápio nenhum (só nome e endereço, por exemplo): sugira de 6 a 10 itens típicos para esse tipo de lugar, em 2 a 4 categorias, todos com "price": null, e responda "suggested": true.`;
 
 /** Texto que vai para o modelo quando só se sabe o nome (e o endereço) do lugar. */

@@ -226,6 +226,16 @@ opção de modificar"; "tira essas animações do lado".
   e aplicam sozinhos, sem perguntar (`applySetup` em `OnboardingChat.tsx`: `readSiteSetup` →
   `storeDraft` → `applyAll` → entrega/retirada e tempo), com o andamento na tela. Falhou: volta
   para a conferência de sempre.
+- **Cardápio inteiro, não só os itens (0.360)**: o `saveDrafts` (`features/menu-import/menu-import.ts`)
+  passa os itens por `planMenuStructure` (`packages/shared/src/menu-structure.ts`, regras puras
+  sem IA, testadas com o cardápio da Dogueria em `menu-structure.test.ts`) e grava junto, por
+  `features/menu-import/menu-structure.ts`: a família de cada item, os grupos de complementos
+  (categorias Adicionais/Bordas viram opções, não itens; ingredientes que se repetem em metade dos
+  itens da categoria viram "Retirar ingredientes · <categoria>") e o fiscal (NCM, unidade, origem;
+  refrigerante, água e cerveja com CEST e o padrão de ICMS-ST, criando os padrões sugeridos se não
+  houver nenhum). Para o que já está cadastrado: botão **Organizar o cardápio** (`OrganizeMenu.tsx`,
+  em Famílias e Grupos de complementos), que não sobrescreve família nem NCM já preenchidos.
+  Família, palavra ou NCM novo: mude a regra no shared e o teste.
 - A página inicial não tem mais os cartões de pedidos e vendas flutuando nem o giro do celular
   e, desde a 0.285.2, nem o celular: a barra de criar fica no meio do topo.
 

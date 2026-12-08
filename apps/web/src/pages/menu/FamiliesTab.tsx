@@ -13,6 +13,7 @@ import {
   useToast,
   HelpScope,
 } from '../../design-system';
+import { OrganizeMenuButton } from '../../features/menu-import/OrganizeMenu';
 import { useCan } from '../../app/auth';
 import { PhoneList, PhoneSide, rowClick, usePhone } from '../../features/list-view';
 import { CheckField } from '../../features/ui/forms';
@@ -55,9 +56,14 @@ export function FamiliesTab() {
       bodyless
       actions={
         canWrite && (
-          <Button icon={<Plus size={16} />} onClick={() => setEditing('new')}>
-            Nova família
-          </Button>
+          <>
+            {!!families?.length && (
+              <OrganizeMenuButton variant="ghost" onDone={() => void load()} />
+            )}
+            <Button icon={<Plus size={16} />} onClick={() => setEditing('new')}>
+              Nova família
+            </Button>
+          </>
         )
       }
     >
@@ -77,6 +83,7 @@ export function FamiliesTab() {
           icon={<FolderTree size={20} />}
           title="Nenhuma família ainda"
           description="Ex.: Lanches, Bebidas, Sobremesas, Sabores de pizza. Os relatórios mostram quanto cada família vendeu."
+          action={canWrite && <OrganizeMenuButton onDone={() => void load()} />}
         />
       ) : phone ? (
         <PhoneList rows={families} label="Famílias">

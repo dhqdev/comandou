@@ -100,6 +100,8 @@ Regras:
 - Item com tamanhos ou variações de preço (P, M, G; 300 ml, 500 ml): crie um item para cada, com o tamanho no nome ("Pizza Calabresa G").
 - Use as categorias do próprio cardápio (Lanches, Pizzas, Bebidas...). Se não houver, agrupe pelo tipo do item.
 - Nomes com a primeira letra maiúscula, sem tudo em maiúsculas.
+- Adicionais, bordas e extras cobrados à parte (ex.: "Bacon + R$ 4,00", "Borda de catupiry R$ 8,00") entram como itens numa categoria "Adicionais" (bordas: "Bordas"), com o preço do acréscimo. O sistema transforma essa categoria em complemento dos lanches.
+- Descrição de lanche ou prato com os ingredientes: copie a lista inteira como está, separada por vírgulas (o sistema monta o "Retirar ingredientes" com ela).
 - Foto de um único prato, sem texto: devolva um item com o nome mais provável do prato, uma descrição curta do que aparece e "price": null, na categoria que fizer sentido.
 - Se não houver comida, bebida nem cardápio na imagem, devolva {"categories":[]}.`;
 

@@ -1,6 +1,14 @@
 import { planModuleOn } from '../../lib/plan-modules';
 import { api, ApiError, type Category, type Product } from '../../lib/api';
 import { shrinkImage, uploadImage } from '../../lib/media';
+import {
+  createGroups,
+  ensureFamilies,
+  fiscalFields,
+  fiscalRules,
+  planFor,
+  type StructureSummary,
+} from './menu-structure';
 
 /** Importar o cardápio com IA: status, leitura do arquivo e gravação dos itens conferidos. */
 
@@ -306,6 +314,8 @@ export interface SaveResult {
   stopped: string | null;
   /** Linhas que entraram no cardápio, para sair da conferência. */
   savedKeys: string[];
+  /** O que foi montado além dos itens: famílias, complementos e dados fiscais (0.360). */
+  structure: StructureSummary;
 }
 
 /** Erros que se repetiriam em todos os itens seguintes: para de tentar. */
@@ -322,9 +332,32 @@ export async function saveDrafts(
   onProgress?: (done: number, total: number) => void,
   supplies: SupplyDraft[] = [],
 ): Promise<SaveResult> {
-  const ready = readyDrafts(list);
+  const all = readyDrafts(list);
+  // Famílias, complementos e fiscal (0.360): os itens de Adicionais/Bordas viram opções.
+  const plan = planFor(
+    all.map((d) => ({
+      key: d.key,
+      category: d.category,
+      name: d.name.trim(),
+      description: d.description,
+      price: draftPrice(d.price),
+    })),
+  );
+  const asOption = new Set(plan.asOptions);
+  // Sem grupo para os adicionais (nenhum lanche para receber), eles entram como itens.
+  const groupedOptions = plan.groups.some((g) => g.kind === 'additional' && g.keys.length);
+  const ready = groupedOptions ? all.filter((d) => !asOption.has(d.key)) : all;
   const existing = await api<Category[]>('/categories');
   const supplyIds = await saveSupplies(supplies, ready);
+  const fam = { n: 0 };
+  const grp = { n: 0 };
+  const familyIds = await ensureFamilies(
+    ready.map((d) => plan.families[d.key]).filter((f): f is string => !!f),
+    fam,
+  );
+  const rules = await fiscalRules();
+  const productOf = new Map<string, string>();
+  let fiscal = 0;
   const byName = new Map(existing.map((c) => [nameKey(c.name), c.id]));
   let imageId: string | null = null;
   if (photo && ready.length === 1) {
@@ -363,6 +396,8 @@ export async function saveDrafts(
         categoryId = c.id;
         byName.set(nameKey(catName), c.id);
       }
+      const famName = plan.families[d.key];
+      const familyId = famName ? familyIds.get(nameKey(famName)) : undefined;
       const at = inCat.get(categoryId) ?? 0;
       inCat.set(categoryId, at + 1);
       const product = await api<Pick<Product, 'id'>>('/products', {
@@ -374,9 +409,13 @@ export async function saveDrafts(
           description: d.description.trim() || undefined,
           price: draftPrice(d.price),
           ...(itemImage ? { imageId: itemImage } : {}),
+          ...(familyId ? { familyId } : {}),
+          ...fiscalFields(plan.fiscal[d.key], rules),
         },
       });
       savedKeys.push(d.key);
+      if (product?.id) productOf.set(d.key, product.id);
+      if (plan.fiscal[d.key]) fiscal++;
       // Estoque sugerido na criação pelo site: um extra; se falhar, o item já entrou.
       const qty = draftStock(d.stock);
       if (qty && product?.id && planModuleOn('stock')) {
@@ -407,5 +446,22 @@ export async function saveDrafts(
     }
     onProgress?.(savedKeys.length + failed.length, ready.length);
   }
-  return { created: savedKeys.length, failed, stopped, savedKeys };
+  let options = 0;
+  if (!stopped) {
+    await createGroups(plan.groups, productOf, grp);
+    // As linhas dos adicionais saem da conferência: viraram opção do grupo.
+    if (groupedOptions)
+      for (const d of all)
+        if (asOption.has(d.key)) {
+          savedKeys.push(d.key);
+          options++;
+        }
+  }
+  return {
+    created: savedKeys.length - options,
+    failed,
+    stopped,
+    savedKeys,
+    structure: { families: fam.n, groups: grp.n, fiscal, options },
+  };
 }

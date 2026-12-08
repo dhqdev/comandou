@@ -1,6 +1,7 @@
 import { Camera, FileText, ImageOff, Images, RotateCcw, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Alert, Button, Skeleton, Spinner } from '../../design-system';
+import { summaryText } from './menu-structure';
 import {
   analyzeMenuFile,
   draftPrice,
@@ -239,6 +240,9 @@ export function MenuImport({
               ? `${stage.created} ${stage.created === 1 ? 'item entrou' : 'itens entraram'} no cardápio, no PDV e na loja online.`
               : 'Nenhum item foi salvo.'}
           </Alert>
+          {summaryText(stage.structure) && (
+            <Alert tone="info">{summaryText(stage.structure)}</Alert>
+          )}
           {stage.stopped && <Alert tone="danger">Parei antes do fim: {stage.stopped}</Alert>}
           {stage.failed.length > 0 && (
             <ul className="mi-failed">

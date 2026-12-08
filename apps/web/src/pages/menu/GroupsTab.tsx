@@ -15,6 +15,7 @@ import {
   HelpScope,
   HelpTip,
 } from '../../design-system';
+import { OrganizeMenuButton } from '../../features/menu-import/OrganizeMenu';
 import { useCan } from '../../app/auth';
 import { ImagePicker } from '../../features/media/ImagePicker';
 import { PhoneList, PhoneSide, rowClick, usePhone } from '../../features/list-view';
@@ -59,9 +60,12 @@ export function GroupsTab() {
       bodyless
       actions={
         canWrite && (
-          <Button icon={<Plus size={16} />} onClick={() => setEditing('new')}>
-            Novo grupo
-          </Button>
+          <>
+            {!!groups?.length && <OrganizeMenuButton variant="ghost" onDone={() => void load()} />}
+            <Button icon={<Plus size={16} />} onClick={() => setEditing('new')}>
+              Novo grupo
+            </Button>
+          </>
         )
       }
     >
@@ -75,6 +79,7 @@ export function GroupsTab() {
           icon={<Layers size={20} />}
           title="Nenhum grupo ainda"
           description="Ex.: Tamanho (P/M/G), Adicionais (bacon, ovo), Sabores da pizza ou Retirar ingrediente."
+          action={canWrite && <OrganizeMenuButton onDone={() => void load()} />}
         />
       ) : phone ? (
         <PhoneList rows={groups} label="Grupos de opções">
