@@ -22,6 +22,21 @@ Para isso o restaurante precisa de três coisas, todas pedidas na tela Fiscal > 
 **certificado digital A1** (arquivo .pfx), o **CSC** (um código que o restaurante gera no site da
 SEFAZ, usado no QR Code da NFC-e) e a **inscrição estadual**.
 
+## Testar sem CNPJ: a Focus simulada (0.359)
+
+A SEFAZ só aceita nota de um CNPJ de verdade com certificado digital, até no ambiente de teste.
+Para ver o fluxo inteiro antes disso, o Comandou tem uma **Focus NFe simulada**
+(`tools/focus-simulada`, só para desenvolvimento): ela responde como a Focus, autoriza, recusa,
+entra em contingência e cancela, com um painel em `http://localhost:4010` para escolher o que
+acontece. Liga com `docker compose --profile fiscal up -d` e
+`FOCUS_NFE_URL_HOMOLOGACAO=http://focus-simulada:4010`; no restaurante, conta própria, qualquer
+CNPJ de 14 números e qualquer token. Passo a passo em
+[tools/focus-simulada/README.md](../tools/focus-simulada/README.md).
+
+Corrigido junto (migração 0163): no modo "conta própria", ativar a emissão só com o token de
+homologação (o campo da tela) dava "Algum valor está fora do permitido", porque a regra do banco
+ainda pedia o token antigo, de um campo só.
+
 ## O que vai para o governo
 
 | Documento | Para que serve | No Comandou |

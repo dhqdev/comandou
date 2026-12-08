@@ -32,6 +32,12 @@ pnpm dev:web   # http://demo.comandou.localhost:5173 (proxy /api → :3000 prese
 
 OpenAPI (somente fora de produção): `http://demo.comandou.localhost:5173/api/docs`.
 
+## Nota fiscal sem CNPJ
+
+Para testar a NFC-e sem CNPJ nem certificado, suba a Focus NFe simulada
+(`docker compose --profile fiscal up -d`, ou `node tools/focus-simulada/server.mjs`) e aponte
+`FOCUS_NFE_URL_HOMOLOGACAO` para ela. Guia: [tools/focus-simulada/README.md](../tools/focus-simulada/README.md).
+
 ## Testes
 
 ```bash

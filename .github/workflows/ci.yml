@@ -104,6 +104,8 @@ jobs:
           mapfile -t files < <(find tools/print-agent -name '*.test.mjs' -not -path '*/node_modules/*' | sort)
           [ "${#files[@]}" -gt 0 ] || { echo "nenhum teste do agente de impressão encontrado"; exit 1; }
           node --test "${files[@]}"
+      - name: Testes da Focus NFe simulada
+        run: node --test tools/focus-simulada/*.test.mjs
       - name: Build de produção
         run: pnpm build
       - name: Auditoria de dependências (alta/crítica)

@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.359.0',
+    date: '2026-12-08',
+    title: 'Focus NFe simulada para testar a nota fiscal sem CNPJ',
+    summary:
+      'Uma Focus NFe de mentira para ver a nota fiscal funcionando de ponta a ponta no ambiente de desenvolvimento, sem CNPJ, sem certificado e sem SEFAZ. E o modo conta própria da Focus voltou a ativar só com o token de homologação.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Desenvolvimento: Focus NFe simulada (tools/focus-simulada). Responde como a Focus: autoriza a NFC-e com chave, protocolo e QR Code, recusa, demora, entra em contingência, cancela, inutiliza e emite NF-e. Painel em localhost:4010 para escolher o que acontece e ver tudo o que o Comandou pediu.',
+      },
+      {
+        tag: 'novo',
+        text: 'Atalho pelos centavos do total da venda: ,91 recusa, ,92 demora, ,93 contingência, ,94 a Focus cai duas vezes e ,95 recusa pelo CPF.',
+      },
+      {
+        tag: 'correção',
+        text: 'Fiscal › Configuração, conta própria na Focus: ativar a emissão só com o token de homologação dava "Algum valor está fora do permitido". Agora qualquer token do modo próprio vale.',
+      },
+    ],
+  },
+  {
     version: '0.358.2',
     date: '2026-12-08',
     title: 'Restaurantes do Super Admin arrumado para o notebook',
