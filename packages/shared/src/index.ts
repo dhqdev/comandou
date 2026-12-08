@@ -46,3 +46,4 @@ export * from './print-layout';
 export * from './ogg-opus';
 export * from './quick-reply';
 export * from './privacy-policy';
+export * from './menu-structure';

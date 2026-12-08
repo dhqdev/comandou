@@ -515,7 +515,9 @@ const ITEM_RULES = `Sobre os itens:
 - "price" é o preço em reais com ponto e duas casas, sem "R$" (ex.: "24.90"). Sem preço visível: null.
 - Item com tamanhos ou variações de preço (P, M, G; 300 ml, 500 ml): crie um item para cada, com o tamanho no nome ("Pizza Calabresa G").
 - Use as categorias do próprio cardápio (Lanches, Pizzas, Bebidas...). Se não houver, agrupe pelo tipo do item.
-- Nomes com a primeira letra maiúscula, sem tudo em maiúsculas.`;
+- Nomes com a primeira letra maiúscula, sem tudo em maiúsculas.
+- Adicionais, bordas e extras cobrados à parte (ex.: "Bacon + R$ 4,00", "Borda de catupiry R$ 8,00") entram como itens numa categoria "Adicionais" (bordas: "Bordas"), com o preço do acréscimo. O sistema transforma essa categoria em complemento dos lanches.
+- Descrição de lanche ou prato com os ingredientes: copie a lista inteira como está, separada por vírgulas (o sistema monta o "Retirar ingredientes" com ela).`;
 
 /** Prompt da leitura de um link (página do cardápio digital, site da loja). */
 export const LINK_PROMPT = `Você monta o cadastro de um restaurante brasileiro a partir da página do cardápio dele (texto, dados e imagens da página). As imagens aparecem no texto como [img N], perto do item ou da parte da página a que pertencem.

@@ -1,3 +1,4 @@
+import { structureParts } from '../menu-import/menu-structure';
 import {
   ArrowLeft,
   Camera,
@@ -729,6 +730,7 @@ export function QuickStart({
       r.saved.identity && 'logo e cores',
       r.saved.whatsapp && 'WhatsApp',
       r.saved.address && 'endereço',
+      ...structureParts(r.structure),
     ].filter(Boolean) as string[];
     return (
       <div className="qs">

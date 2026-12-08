@@ -1,3 +1,4 @@
+import { structureParts } from '../menu-import/menu-structure';
 import { ArrowLeft, ArrowUp, Check, Clock, FileText, Globe, MapPin } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -351,6 +352,7 @@ export function OnboardingChat({
         r.saved.identity && 'logo e cores',
         r.saved.whatsapp && 'WhatsApp',
         r.saved.address && 'endereço',
+        ...structureParts(r.structure),
         tables && (tables === 1 ? '1 mesa no salão' : `${tables} mesas no salão`),
       ].filter(Boolean) as string[];
       push(
@@ -545,6 +547,7 @@ export function OnboardingChat({
       r.saved.identity && 'logo e cores',
       r.saved.address && 'endereço',
       r.saved.location && 'ponto no mapa',
+      ...structureParts(r.structure),
     ].filter(Boolean) as string[];
     push('me', got.length ? `Aplicado: ${got.join(', ')}` : 'Cardápio conferido');
     const lead = [
