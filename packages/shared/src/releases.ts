@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.370.0',
+    date: '2026-12-08',
+    title: 'Núcleo do emissor fiscal próprio',
+    summary:
+      'O Comandou ganhou o núcleo do próprio emissor de NFC-e e NF-e: monta o XML 4.00, assina com o certificado A1, lê as respostas da SEFAZ, numera as notas e guarda o XML por 5 anos. Ninguém muda de provedor nesta versão: quem emite pela Focus NFe segue igual.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'XML da NFC-e e da NF-e com ICMS, PIS, COFINS, IPI e IBS/CBS, conferido contra o XSD oficial e com a assinatura conferida por uma ferramenta independente nos testes.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cancelamento, cancelamento por substituição, carta de correção, inutilização e contingência (NFC-e off-line e SVC da NF-e) prontos para o emissor próprio.',
+      },
+      {
+        tag: 'novo',
+        text: 'Numeração própria na série 2 (nunca repete número da Focus) e guarda do XML por 5 anos no banco do restaurante; Exportar XMLs já entrega essas notas.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Mais respostas da SEFAZ explicadas em português: consumo indevido (656), serviço parado (108/109), desativado (998), contingência recusada (702) e outras.',
+      },
+      {
+        tag: 'segurança',
+        text: 'O certificado só é aberto na memória na hora de assinar, a conexão com a SEFAZ nunca deixa de conferir o certificado do servidor, e o XML guardado não pode ser alterado nem apagado pelo sistema.',
+      },
+    ],
+  },
+  {
     version: '0.369.1',
     date: '2026-12-08',
     title: 'Enfeites de época retirados',

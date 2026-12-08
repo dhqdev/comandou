@@ -6,6 +6,8 @@ import {
   documentKind,
   documentProblem,
   explainFiscalError,
+  isKnownFiscalCode,
+  sefazOutcome,
   formatDocument,
   icmsMatchesRegime,
   interstateCfop,
@@ -104,6 +106,26 @@ describe('fiscal', () => {
     const other = explainFiscalError(null, 'Algo inesperado');
     expect(other.title).toBe('A SEFAZ recusou a nota');
     expect(other.detail).toContain('Algo inesperado');
+  });
+
+  it('códigos do emissor próprio: explicação e o que fazer com a nota', () => {
+    expect(explainFiscalError('656', 'Rejeição: Consumo Indevido')).toMatchObject({
+      title: 'SEFAZ bloqueou envios por uma hora',
+      code: '656',
+    });
+    expect(explainFiscalError('1115', null).fix).toBe('rules');
+    expect(isKnownFiscalCode('297')).toBe(true);
+    expect(isKnownFiscalCode('4242')).toBe(false);
+    expect(sefazOutcome('100')).toBe('authorized');
+    expect(sefazOutcome('150')).toBe('authorized');
+    expect(sefazOutcome('539')).toBe('duplicate');
+    expect(sefazOutcome('204')).toBe('duplicate');
+    expect(sefazOutcome('108')).toBe('contingency');
+    expect(sefazOutcome('656')).toBe('throttled');
+    expect(sefazOutcome('998')).toBe('disabled');
+    expect(sefazOutcome('302')).toBe('denied');
+    expect(sefazOutcome('225')).toBe('rejected');
+    expect(sefazOutcome(null)).toBe('rejected');
   });
 
   it('CSOSN no Simples e CST no regime normal; CFOP interestadual', () => {

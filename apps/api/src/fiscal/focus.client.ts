@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { open } from '../common/secret-box';
 import { ENV, Env } from '../config/env';
 import { PlatformDb } from '../platform/platform-db.service';
+import { withoutInternalFields } from './fiscal-compose';
 
 /** Contexto da cifra do token master salvo em Super Admin › Credenciais. */
 export const FOCUS_MASTER_CONTEXT = 'fiscal:focus-master';
@@ -138,7 +139,9 @@ export class FocusClient {
     payload: unknown,
     kind: FiscalKind = 'nfce',
   ) {
-    return this.call(e, token, 'POST', `/v2/${kind}?ref=${encodeURIComponent(ref)}`, payload);
+    // Campos `comandou_*` são do emissor próprio (ex.: a gorjeta de cada item): a Focus não recebe.
+    const body = withoutInternalFields(payload);
+    return this.call(e, token, 'POST', `/v2/${kind}?ref=${encodeURIComponent(ref)}`, body);
   }
 
   get(e: FocusEnvironment, token: string, ref: string, kind: FiscalKind = 'nfce') {

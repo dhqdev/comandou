@@ -96,6 +96,13 @@ jobs:
         run: pnpm --filter @comandou/shared build
       - name: Checagem de tipos (TypeScript)
         run: pnpm typecheck
+      - name: Validador de XML e de assinatura (emissor fiscal próprio)
+        # Os testes do emissor conferem cada nota contra o XSD oficial (xmllint) e a assinatura
+        # com uma ferramenta independente (xmlsec1). Com CI=true eles são obrigatórios.
+        run: |
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q libxml2-utils xmlsec1 >/dev/null
+          xmllint --version && xmlsec1 --version
       - name: Testes da API e do Web (Vitest)
         run: pnpm test
       - name: Testes do agente de impressão

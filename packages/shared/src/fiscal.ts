@@ -562,7 +562,140 @@ const BY_CODE: Record<string, Omit<FiscalIssue, 'code'>> = {
     detail: 'O troco informado não confere com os pagamentos. Confira os pagamentos do pedido.',
     fix: 'payment',
   },
+  // Códigos que o emissor próprio do Comandou trata (falando direto com a SEFAZ).
+  '108': {
+    title: 'SEFAZ parada por alguns minutos',
+    detail:
+      'O serviço da SEFAZ do estado parou agora. A NFC-e sai em contingência e é transmitida sozinha quando a SEFAZ voltar.',
+    fix: 'retry',
+  },
+  '109': {
+    title: 'SEFAZ parada sem previsão de volta',
+    detail:
+      'O serviço da SEFAZ do estado está parado. A NFC-e sai em contingência e a NF-e vai pela SEFAZ de reserva (SVC).',
+    fix: 'retry',
+  },
+  '110': {
+    title: 'Uso denegado',
+    detail:
+      'A SEFAZ negou a nota por irregularidade de cadastro. O número foi consumido; fale com a contabilidade antes de emitir de novo.',
+    fix: 'none',
+  },
+  '129': {
+    title: 'Envio em lote não aceito',
+    detail:
+      'A SEFAZ só aceita uma nota por vez, com a resposta na hora. Tente de novo; se continuar, fale com o suporte do Comandou.',
+    fix: 'retry',
+  },
+  '217': {
+    title: 'Nota não encontrada na SEFAZ',
+    detail:
+      'A SEFAZ não tem esta nota. Se ela nunca foi autorizada, reemita; o número é reaproveitado.',
+    fix: 'retry',
+  },
+  '218': {
+    title: 'Nota já cancelada',
+    detail: 'A SEFAZ já tem esta nota como cancelada. Use "Atualizar" para trazer a situação.',
+    fix: 'retry',
+  },
+  '297': {
+    title: 'Assinatura digital não confere',
+    detail:
+      'A SEFAZ não aceitou a assinatura da nota. Envie de novo o certificado A1 em Fiscal > Configuração; se continuar, fale com o suporte do Comandou.',
+    fix: 'certificate',
+  },
+  '303': {
+    title: 'Uso denegado: cliente não pode receber nota neste estado',
+    detail:
+      'A SEFAZ negou a nota porque o destinatário não está habilitado na UF. Fale com a contabilidade.',
+    fix: 'none',
+  },
+  '656': {
+    title: 'SEFAZ bloqueou envios por uma hora',
+    detail:
+      'A SEFAZ entendeu que houve tentativas demais iguais (consumo indevido) e bloqueou este CNPJ por um tempo. O Comandou espera 1 hora antes de tentar de novo, sozinho.',
+    fix: 'none',
+  },
+  '702': {
+    title: 'Estado não aceita NFC-e em contingência',
+    detail:
+      'A SEFAZ do estado recusa a NFC-e emitida sem internet. Espere a SEFAZ voltar e reemita.',
+    fix: 'retry',
+  },
+  '972': {
+    title: 'Falta o responsável técnico na nota',
+    detail:
+      'O estado exige os dados do responsável técnico (o Comandou) na nota. O suporte do Comandou já foi avisado; tente de novo mais tarde.',
+    fix: 'none',
+  },
+  '998': {
+    title: 'Serviço da SEFAZ desativado',
+    detail:
+      'A SEFAZ desligou o serviço usado para esta nota. O suporte do Comandou foi avisado; enquanto isso, a nota pode ser emitida pela Focus.',
+    fix: 'none',
+  },
+  '1115': {
+    title: 'Falta o IBS/CBS nos itens',
+    detail:
+      'Desde a reforma tributária a SEFAZ exige o grupo do IBS/CBS (CST e classificação tributária) nos itens. Preencha o IBS/CBS no padrão fiscal e reemita.',
+    fix: 'rules',
+  },
 };
+
+/** O Comandou já sabe explicar esta rejeição (sem cair no texto genérico)? */
+export function isKnownFiscalCode(code: string | null | undefined): boolean {
+  return !!BY_CODE[(code ?? '').trim()];
+}
+
+/**
+ * O que a resposta da SEFAZ (cStat) significa para a nota, no emissor próprio:
+ * - `authorized`: autorizada (100; 150 fora de prazo);
+ * - `denied`: uso denegado, número consumido (110, 301, 302, 303);
+ * - `duplicate`: a SEFAZ já tem o número (204, 539): consultar pela chave e adotar;
+ * - `contingency`: SEFAZ parada (108, 109): contingência;
+ * - `throttled`: consumo indevido (656): parar aquele CNPJ por 1 hora;
+ * - `disabled`: serviço desativado (998, ou HTTP 404);
+ * - `processing`: lote em processamento (103, 105), não deveria vir no envio síncrono;
+ * - `not_found`: a consulta não achou a nota (217);
+ * - `cancelled`: cancelada (101, 151, 155);
+ * - `rejected`: qualquer outra rejeição (o número pode ser reaproveitado).
+ */
+export type SefazOutcome =
+  | 'authorized'
+  | 'denied'
+  | 'duplicate'
+  | 'contingency'
+  | 'throttled'
+  | 'disabled'
+  | 'processing'
+  | 'not_found'
+  | 'cancelled'
+  | 'rejected';
+
+const OUTCOME: Record<string, SefazOutcome> = {
+  '100': 'authorized',
+  '150': 'authorized',
+  '101': 'cancelled',
+  '151': 'cancelled',
+  '155': 'cancelled',
+  '110': 'denied',
+  '301': 'denied',
+  '302': 'denied',
+  '303': 'denied',
+  '204': 'duplicate',
+  '539': 'duplicate',
+  '108': 'contingency',
+  '109': 'contingency',
+  '656': 'throttled',
+  '998': 'disabled',
+  '103': 'processing',
+  '105': 'processing',
+  '217': 'not_found',
+};
+
+export function sefazOutcome(cStat: string | null | undefined): SefazOutcome {
+  return OUTCOME[(cStat ?? '').trim()] ?? 'rejected';
+}
 
 /** Palavras da mensagem da SEFAZ que apontam o problema quando o código não é conhecido. */
 const BY_TEXT: [RegExp, Omit<FiscalIssue, 'code'>][] = [

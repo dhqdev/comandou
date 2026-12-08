@@ -142,6 +142,13 @@ cookie, CSRF, corpo gigante e Host estranho.
   razão social, CNPJ (nunca CPF de dono), endereço, WhatsApp da loja e o que está ligado; nada de
   cliente nem de configuração interna.
 
+- **Emissor fiscal próprio (0.370):** certificado A1 e senha só abertos na memória na hora de
+  assinar ou conectar (`abrirPfx`), nunca em log, resposta, auditoria ou prompt de IA; a conexão
+  com a SEFAZ (`TransporteHttps`) nunca desliga a conferência do certificado do servidor (a cadeia
+  da ICP-Brasil entra pelo `ca`), só aceita http com `permitirHttp` (SEFAZ simulada, nunca em
+  produção) e nunca devolve a mensagem da biblioteca. O XML guardado (`fiscal_xml`) só recebe
+  SELECT e INSERT do `comandou_app`: nem o sistema altera ou apaga uma nota guardada.
+
 ### Entrada de dados (A05 Injeção, ASVS V1/V2)
 - Corpo sempre por `ZodPipe` (o Zod descarta campo desconhecido: nada de `role`, `tenantId` ou
   `price` vindos de fora). Parâmetro com `ParseUUIDPipe`. Texto com `.max()`.

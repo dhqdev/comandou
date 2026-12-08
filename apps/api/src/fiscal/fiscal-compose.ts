@@ -122,6 +122,21 @@ export interface ComposeInput {
   intermediary?: { cnpj: string; storeId: string } | null;
 }
 
+/** Campos do conteúdo que são só do Comandou (começam com `comandou_`): nunca vão para a Focus. */
+export const INTERNAL_PREFIX = 'comandou_';
+/** Gorjeta de cada item (mesma ordem de `items`), fora da base do IBS/CBS no emissor próprio. */
+export const TIPS_FIELD = 'comandou_gorjeta_itens';
+
+/** O conteúdo sem os campos internos do Comandou (o que vai para a Focus). */
+export function withoutInternalFields<T>(payload: T): T {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return payload;
+  return Object.fromEntries(
+    Object.entries(payload as Record<string, unknown>).filter(
+      ([k]) => !k.startsWith(INTERNAL_PREFIX),
+    ),
+  ) as T;
+}
+
 const pct = (cents: number, rate: string | null | undefined) =>
   rate ? Math.round((cents * Number(rate)) / 100) : 0;
 const money = (cents: number) => fromCents(cents);
@@ -490,6 +505,15 @@ export function composeNote(input: ComposeInput) {
   const otherCents = order.surchargeCents + (kind === 'nfe' ? 0 : order.deliveryFeeCents);
   const others = ok ? allocateCents(otherCents, totals) : totals.map(() => 0);
   const freights = ok ? allocateCents(freightCents, totals) : totals.map(() => 0);
+  // Gorjeta (taxa de serviço) de cada item, dentro de "outras despesas": no regime de bares e
+  // restaurantes ela sai da base do IBS/CBS. Só o emissor próprio lê; a Focus nunca recebe
+  // (`withoutInternalFields`). Na NF-e "outras despesas" já é só a taxa de serviço.
+  const tips =
+    ok && order.surchargeCents > 0
+      ? kind === 'nfe'
+        ? others
+        : allocateCents(order.surchargeCents, others)
+      : null;
 
   const nonContributor = (recipient?.ieIndicator ?? 9) === 9;
   const recipientUf = (recipient?.state ?? '').toUpperCase();
@@ -581,6 +605,7 @@ export function composeNote(input: ComposeInput) {
       };
     }),
     ...(info ? { informacoes_adicionais_contribuinte: info.slice(0, 2000) } : {}),
+    ...(tips ? { [TIPS_FIELD]: tips.map(money) } : {}),
     // Pedido de aplicativo (iFood): a venda foi intermediada (rejeições 434 e 438 da NT 2020.006).
     ...(input.intermediary
       ? {

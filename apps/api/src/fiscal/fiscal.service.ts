@@ -34,6 +34,7 @@ import { PrintingService, QR_MARK, VIA_BREAK } from '../printing/printing.servic
 import { QueueService, TenantJob } from '../queue/queue.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { composeNote, ComposeItem, Operation, Recipient } from './fiscal-compose';
+import { lerEventos, lerXml } from './emissor/guarda';
 import { zip } from '../reports/xlsx';
 import { FiscalRulesService } from './fiscal-rules.service';
 import {
@@ -867,64 +868,84 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
   }
 
   /**
-   * XMLs das notas autorizadas e canceladas do período num .zip (para o contador). Os arquivos
-   * ficam na Focus NFe: baixados aqui com o token do restaurante, seis de cada vez. O que não
-   * vier entra na lista do LEIA-ME.txt, em vez de derrubar a exportação inteira.
+   * XMLs das notas autorizadas e canceladas do período num .zip (para o contador). Nota do
+   * emissor próprio sai do banco (nfeProc e eventos, guardados por 5 anos); nota da Focus NFe é
+   * baixada com o token do restaurante, seis de cada vez. O que não vier entra na lista do
+   * LEIA-ME.txt, em vez de derrubar a exportação inteira.
    */
   async exportXml(
     ctx: Ctx,
     f: { kind?: FiscalKind; status?: FiscalStatus; from?: string; to?: string },
   ) {
-    const { rows, s } = await this.db.withTenant(ctx, async (tx) => ({
-      rows: await q<{
-        id: string;
-        kind: FiscalKind;
-        status: string;
-        number: number | null;
-        series: string | null;
-        access_key: string | null;
-        xml_path: string;
-        environment: FocusEnvironment;
-      }>(
-        tx,
-        `SELECT id, kind, status, number, series::text, access_key, xml_path, environment
-           FROM fiscal_documents
-          WHERE xml_path IS NOT NULL AND status IN ('authorized','cancelled')
-            AND ($1::text IS NULL OR kind = $1)
-            AND ($2::text IS NULL OR status = $2)
-            AND ($3::date IS NULL OR created_at >= $3::date)
-            AND ($4::date IS NULL OR created_at < $4::date + 1)
-          ORDER BY created_at LIMIT ${XML_EXPORT_MAX}`,
-        [f.kind ?? null, f.status ?? null, f.from ?? null, f.to ?? null],
-      ),
-      s: await this.settingsRow(tx),
-    }));
-    if (!rows.length) throw new NotFoundException('Nenhuma nota com XML nesse período');
-    if (!s) throw new ConflictException('Fiscal não configurado');
+    type Row = {
+      id: string;
+      kind: FiscalKind;
+      status: string;
+      number: number | null;
+      series: string | null;
+      access_key: string | null;
+      xml_path: string | null;
+      environment: FocusEnvironment;
+      own: boolean;
+    };
     const files: { name: string; data: Buffer | string }[] = [];
     const missing: string[] = [];
     const used = new Set<string>();
+    const baseName = (d: Row) => {
+      const folder = d.status === 'cancelled' ? 'canceladas/' : '';
+      let name = `${folder}${d.kind}-${d.series ?? '1'}-${d.number ?? d.id}-${d.access_key ?? d.id}`;
+      if (used.has(name)) name += `-${d.id.slice(0, 8)}`;
+      used.add(name);
+      return name;
+    };
+    const label = (d: Row) =>
+      `${d.kind === 'nfe' ? 'NF-e' : 'NFC-e'} ${d.number ?? '?'} série ${d.series ?? '1'}`;
+    const { rows, s } = await this.db.withTenant(ctx, async (tx) => {
+      const rows = await q<Row>(
+        tx,
+        `SELECT d.id, d.kind, d.status, d.number, d.series::text, d.access_key, d.xml_path, d.environment,
+                EXISTS (SELECT 1 FROM fiscal_xml x WHERE x.document_id = d.id AND x.kind = 'proc') AS own
+           FROM fiscal_documents d
+          WHERE d.status IN ('authorized','cancelled')
+            AND (d.xml_path IS NOT NULL
+                 OR EXISTS (SELECT 1 FROM fiscal_xml x WHERE x.document_id = d.id AND x.kind = 'proc'))
+            AND ($1::text IS NULL OR d.kind = $1)
+            AND ($2::text IS NULL OR d.status = $2)
+            AND ($3::date IS NULL OR d.created_at >= $3::date)
+            AND ($4::date IS NULL OR d.created_at < $4::date + 1)
+          ORDER BY d.created_at LIMIT ${XML_EXPORT_MAX}`,
+        [f.kind ?? null, f.status ?? null, f.from ?? null, f.to ?? null],
+      );
+      // Emissor próprio: o XML está no banco do restaurante (nota com protocolo e os eventos).
+      for (const d of rows.filter((r) => r.own)) {
+        const proc = await lerXml(tx, d.id, 'proc').catch(() => null);
+        if (!proc) {
+          missing.push(label(d));
+          continue;
+        }
+        const name = baseName(d);
+        files.push({ name: `${name}.xml`, data: proc });
+        for (const e of await lerEventos(tx, d.id).catch(() => []))
+          files.push({ name: `${name}-evento-${e.eventType}-${e.sequence}.xml`, data: e.xml });
+      }
+      return { rows: rows.filter((r) => !r.own), s: await this.settingsRow(tx) };
+    });
+    if (!rows.length && !files.length && !missing.length)
+      throw new NotFoundException('Nenhuma nota com XML nesse período');
+    if (rows.length && !s) throw new ConflictException('Fiscal não configurado');
     let next = 0;
     const worker = async () => {
       while (next < rows.length) {
         const d = rows[next++]!;
-        const label = `${d.kind === 'nfe' ? 'NF-e' : 'NFC-e'} ${d.number ?? '?'} série ${d.series ?? '1'}`;
-        const token = this.token(ctx.tenantId, s, d.environment);
+        const token = this.token(ctx.tenantId, s!, d.environment);
         const data = token
-          ? await this.focus.file(d.environment, token, d.xml_path).catch(() => null)
+          ? await this.focus.file(d.environment, token, d.xml_path!).catch(() => null)
           : null;
         if (!data) {
-          missing.push(label);
+          missing.push(label(d));
           continue;
         }
-        const folder = d.status === 'cancelled' ? 'canceladas/' : '';
-        let name = `${folder}${d.kind}-${d.series ?? '1'}-${d.number ?? d.id}-${d.access_key ?? d.id}`;
-        if (used.has(name)) name += `-${d.id.slice(0, 8)}`;
-        used.add(name);
-        files.push({
-          name: `${name}.xml`,
-          data,
-        });
+        files.push({ name: `${baseName(d)}.xml`, data });
       }
     };
     await Promise.all(Array.from({ length: Math.min(6, rows.length) }, worker));
@@ -935,7 +956,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     if (missing.length)
       files.push({
         name: 'LEIA-ME.txt',
-        data: `Estas notas ficaram de fora porque a Focus NFe não devolveu o XML agora:\r\n${missing.join('\r\n')}\r\nGere a exportação de novo daqui a pouco.\r\n`,
+        data: `Estas notas ficaram de fora porque o XML não veio agora:\r\n${missing.join('\r\n')}\r\nGere a exportação de novo daqui a pouco.\r\n`,
       });
     files.sort((a, b) => a.name.localeCompare(b.name));
     const kind = f.kind === 'nfe' ? 'NF-e' : f.kind === 'nfce' ? 'NFC-e' : 'notas';

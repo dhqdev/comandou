@@ -74,6 +74,31 @@ horas (SC não aceita, rejeição 702, a conferir). O que ainda está "a conferi
 Super Admin, e o emissor segue sempre a resposta da SEFAZ. Detalhes em
 [tools/sefaz-estados/README.md](../tools/sefaz-estados/README.md).
 
+## Núcleo do emissor próprio (0.370)
+
+O emissor próprio monta, assina e envia a NFC-e (modelo 65) e a NF-e (modelo 55) direto para a
+SEFAZ, sem a Focus. Nesta versão só o núcleo existe (funções puras e o banco): nenhum restaurante
+muda de provedor, e quem emite pela Focus segue igual. Tudo em `apps/api/src/fiscal/emissor/`:
+
+| Arquivo | O que faz |
+| --- | --- |
+| `chave.ts` | Chave de acesso de 44 posições (aceita CNPJ com letras) e o cNF sorteado. |
+| `nfe-xml.ts` | XML 4.00 a partir do mesmo JSON que vai para a Focus (`composeNote`): emitente, destinatário, itens com ICMS (CST e CSOSN), PIS, COFINS, IPI (só NF-e), IBS/CBS com classificação e redução, totais, pagamento, intermediador (iFood), informações e responsável técnico com o CSRT. Campos do Simples da NT 2026.005 em homologação já, em produção a partir de 14/12/2026. A taxa de serviço (gorjeta) sai da base do IBS/CBS, mas fica no valor da nota. |
+| `assinatura.ts` | Abre o certificado A1 (`.pfx`, também os antigos em 3DES) só na memória e assina (XMLDSig, RSA-SHA1). O XML já sai na forma canônica. |
+| `qrcode.ts` / `nfe.ts` | QR Code versão 3 na emissão normal; versão 2 com o CSC na contingência. Lote síncrono de uma nota (`indSinc=1`) e o `nfeProc` para guardar. |
+| `mensagens.ts` | Consulta pela chave, situação do serviço, cancelamento (110111), cancelamento por substituição (110112), carta de correção (110110, só NF-e, até 20) e inutilização. |
+| `soap.ts` / `transporte.ts` | SOAP 1.2 com o certificado na conexão (TLS mútuo), 20 segundos no máximo, sem nunca desligar a conferência do certificado da SEFAZ. Separa "não chegou lá" (fora do ar) de "chegou e não respondeu" (consultar antes de reenviar). |
+| `retorno.ts` | Lê a resposta (cStat, motivo, protocolo) e recorta o protocolo como veio. O significado de cada cStat, em português, fica em `explainFiscalError` e `sefazOutcome` do shared. |
+| `contingencia.ts` | NFC-e off-line (tpEmis 9, exceto SC), transmitida com a mesma chave em até 24 horas e sem cancelar antes de autorizada; NF-e pela SVC do estado (tpEmis 6 ou 7). Sem resposta da SEFAZ: consulta pela chave e decide entre adotar, reenviar ou contingência. |
+| `guarda.ts` | Numeração própria (série 2, uma sequência por restaurante, modelo, ambiente e série, com trava no banco; número recusado sem registro volta para a próxima nota) e a guarda do XML compactado por 5 anos (`fiscal_xml`, migração 0167). Fiscal › Exportar XMLs já entrega o XML dessas notas. |
+
+Os testes conferem cada nota, evento e inutilização contra o XSD oficial (`xmllint`, pacote
+PL_010h em `apps/api/test/fixtures/nfe-xsd/`) e a assinatura com uma ferramenta independente
+(`xmlsec1`), com um certificado de teste gerado na hora. Pendências desta parte: o pacote PL_010i,
+o `Id` de evento com CNPJ com letras (o XSD de hoje só aceita números), a validação do XSD em
+produção, a cadeia da ICP-Brasil (`SEFAZ_CA_FILE`), o QR Code 3 da contingência e a comissão do
+aplicativo fora da base do IBS/CBS (falta o dado).
+
 ## O que vai para o governo
 
 | Documento | Para que serve | No Comandou |
