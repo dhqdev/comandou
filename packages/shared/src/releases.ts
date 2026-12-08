@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.366.1',
+    date: '2026-12-08',
+    title: 'Ícones do menu se desenham',
+    summary:
+      'Os ícones do menu não se mexem mais: ao passar o mouse (notebook) ou tocar (tablet e celular), o ícone é redesenhado na hora, traço por traço, como uma caneta passando.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'No lugar dos pulos e giros da 0.366.0, cada ícone some e se desenha de novo no mesmo lugar, um traço logo depois do outro.',
+      },
+    ],
+  },
+  {
     version: '0.366.0',
     date: '2026-12-08',
     title: 'Ícones do menu com movimento',

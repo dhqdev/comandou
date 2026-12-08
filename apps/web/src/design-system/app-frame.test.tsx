@@ -95,8 +95,8 @@ describe('menu lateral: três jeitos', () => {
     await wait(150);
     expect(root(container)).not.toHaveAttribute('data-peek');
     expect(root(container)).toHaveAttribute('data-rail', 'narrow');
-    // Só ícones: o nome do item sai na etiqueta ao lado quando o mouse entra nele, e o ícone faz
-    // o gesto (`data-fx`, nav-fx.ts).
+    // Só ícones: o nome do item sai na etiqueta ao lado quando o mouse entra nele, e o ícone
+    // se redesenha (`data-fx`, nav-fx.ts).
     const pdv = screen.getByRole('link', { name: 'PDV' });
     fireEvent.pointerOver(pdv, { pointerType: 'mouse' });
     const tip = container.querySelector('.cm-railtip');
