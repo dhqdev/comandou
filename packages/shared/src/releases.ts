@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.370.1',
+    date: '2026-12-08',
+    title: 'Ícones do menu com animação própria e menu mais leve',
+    summary:
+      'Cada ícone do menu ganhou a sua animação, que começa na hora, sem o ícone sumir antes. Abrir e fechar o menu lateral do computador ficou leve, e os ícones ficam quietos com o menu aberto ou com uma janela na frente.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cada ícone do menu, do trilho do tablet e das abas do celular tem uma animação diferente: a loja balança o toldo, o caminhão arranca, o calendário vira a folha, o chapéu de cozinheiro estufa, as caixas do estoque caem empilhando e assim por diante.',
+      },
+      {
+        tag: 'correção',
+        text: 'O ícone não começa mais apagado para depois aparecer: a animação começa direto, com o ícone inteiro.',
+      },
+      {
+        tag: 'correção',
+        text: 'Abrir e fechar o menu lateral no computador não trava mais: a tela ao lado se ajeita uma vez só, em vez de ser refeita a cada quadro da animação.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Com o menu lateral aberto, com uma janela na frente ou com o submenu ao lado aberto, os ícones não se mexem.',
+      },
+    ],
+  },
+  {
     version: '0.370.0',
     date: '2026-12-08',
     title: 'Núcleo do emissor fiscal próprio',

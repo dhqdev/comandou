@@ -946,6 +946,8 @@ export function AppFrame({
                 key={it.key}
                 type="button"
                 data-tour-key={it.key}
+                // Abre a folha: o ícone não se desenha (disputava quadros com a folha subindo).
+                data-nofx={it.children || it.panel ? '' : undefined}
                 className={`cm-tabbar__item ${active ? 'is-active' : ''}`}
                 onClick={() => (it.children || it.panel ? setSheet(it.key) : it.onClick?.())}
                 {...hold}
@@ -1499,6 +1501,7 @@ function MoreIcon({ lines }: { lines?: boolean }) {
   if (lines)
     return (
       <svg
+        className="cm-ic-menu"
         width="22"
         height="22"
         viewBox="0 0 24 24"

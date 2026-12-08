@@ -26,9 +26,18 @@ describe('ícone que se desenha no menu', () => {
     const item = bar();
     fireEvent.pointerDown(item.querySelector('svg')!, { pointerType: 'touch' });
     expect(item).toHaveAttribute('data-fx');
-    // Cada traço com comprimento 1: o CSS desenha qualquer forma do mesmo jeito.
-    for (const s of item.querySelectorAll('path, circle'))
-      expect(s).toHaveAttribute('pathLength', '1');
+    // O ícone fica inteiro: os traços de verdade não mudam e a caneta é uma cópia de cada um,
+    // com comprimento 1 (o CSS desenha qualquer forma do mesmo jeito).
+    const svg = item.querySelector('svg')!;
+    expect(svg.querySelectorAll(':scope > :not(.cm-fx-ink)')).toHaveLength(2);
+    for (const s of svg.querySelectorAll(':scope > :not(.cm-fx-ink)'))
+      expect(s).not.toHaveAttribute('pathLength');
+    const inks = svg.querySelectorAll('.cm-fx-ink');
+    expect(inks).toHaveLength(2);
+    for (const s of inks) expect(s).toHaveAttribute('pathLength', '1');
+    // Tocar de novo não duplica as cópias.
+    fireEvent.pointerDown(item.querySelector('svg')!, { pointerType: 'touch' });
+    expect(svg.querySelectorAll('.cm-fx-ink')).toHaveLength(2);
     vi.advanceTimersByTime(NAV_FX_MS + 10);
     expect(item).not.toHaveAttribute('data-fx');
   });
@@ -37,6 +46,42 @@ describe('ícone que se desenha no menu', () => {
     const item = bar();
     fireEvent.pointerDown(item, { pointerType: 'mouse' });
     expect(item).not.toHaveAttribute('data-fx');
+    fireEvent.pointerOver(item, { pointerType: 'mouse' });
+    expect(item).toHaveAttribute('data-fx');
+  });
+
+  it('fica quieto com uma janela aberta e no item que abre uma folha', () => {
+    const item = bar();
+    const d = document.createElement('dialog');
+    d.setAttribute('open', '');
+    document.body.appendChild(d);
+    fireEvent.pointerDown(item, { pointerType: 'touch' });
+    expect(item).not.toHaveAttribute('data-fx');
+    d.remove();
+    item.setAttribute('data-nofx', '');
+    fireEvent.pointerDown(item, { pointerType: 'touch' });
+    expect(item).not.toHaveAttribute('data-fx');
+  });
+
+  it('menu lateral aberto (largo): sem efeito; recolhido: com efeito', () => {
+    const { container } = render(
+      <div className="cm-frame" data-rail="wide">
+        <nav className="cm-rail" {...navFx}>
+          <a href="#a" className="cm-rail__item">
+            <span className="cm-rail__icon">
+              <svg>
+                <path d="M1 1h4" />
+              </svg>
+            </span>
+            PDV
+          </a>
+        </nav>
+      </div>,
+    );
+    const item = container.querySelector('a')!;
+    fireEvent.pointerOver(item, { pointerType: 'mouse' });
+    expect(item).not.toHaveAttribute('data-fx');
+    container.querySelector('.cm-frame')!.setAttribute('data-rail', 'narrow');
     fireEvent.pointerOver(item, { pointerType: 'mouse' });
     expect(item).toHaveAttribute('data-fx');
   });

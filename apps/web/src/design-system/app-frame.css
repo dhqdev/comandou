@@ -403,8 +403,8 @@
 /* ---------------------------------------------------------------- barra lateral (computador)
  * Uma barra só, que abre (ícone + nome, grupos que descem embaixo) e recolhe (só os ícones).
  * As duas formas têm o mesmo desenho: recolher só estreita a barra e apaga os nomes, então os
- * ícones ficam parados no lugar e nada pula. Fixa aberta, a coluna do conteúdo encolhe junto
- * (grid-template-columns anima); recolhida, encostar o mouse abre a barra POR CIMA do conteúdo
+ * ícones ficam parados no lugar e nada pula. Fixa aberta, a coluna do conteúdo muda
+ * de uma vez e a barra cresce no espaço dela; recolhida, encostar o mouse abre a barra POR CIMA do conteúdo
  * (data-peek), com sombra, sem mexer na tela; fechada (data-rail-mode='fechado') fica só nos
  * ícones mesmo com o mouse em cima. Itens de 42px, letra de 16px e ícone de 22px numa coluna fixa
  * (maiores desde a 0.242, pedido do David); ativo em cinza com o ícone laranja; subitens de 15px
@@ -416,8 +416,10 @@
     --rail-closed: 68px;
     --rail-w: var(--rail-closed);
     --rail-ease: cubic-bezier(0.32, 0.72, 0, 1);
-    --rail-dur: 360ms;
-    transition: grid-template-columns var(--rail-dur) var(--rail-ease);
+    --rail-dur: 280ms;
+    /* A coluna do conteúdo troca de uma vez (0.370.1): animar grid-template-columns refazia o
+       layout da tela inteira a cada quadro e travava ao abrir e fechar o menu. Quem anima é só a
+       barra (width, abaixo), que passa por cima do conteúdo enquanto abre ou recolhe. */
   }
   .cm-frame[data-pinned] {
     --rail-w: var(--rail-open);
