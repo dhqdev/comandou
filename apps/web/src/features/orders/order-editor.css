@@ -225,6 +225,9 @@
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
+  /* Categorias que não cabem somem num degradê (antes a última era cortada no meio). */
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  padding-right: 24px;
 }
 .oed__cat,
 .oed__hide {
@@ -255,12 +258,12 @@
   box-shadow: var(--cm-focus);
 }
 /* Cardápio em cartões deitados (01/12): foto de 56 px à esquerda, nome e preço juntos ao lado e
-   o + no canto. Sem sobra de espaço vazio; rola por dentro. */
+   o + no canto. Sem sobra de espaço vazio. Rola junto com a gaveta (08/12): a rolagem dentro da
+   rolagem cortava os cartões e escondia o Pronto, que agora mora no rodapé fixo. */
 .oed__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 8px;
-  max-height: 316px;
   margin: 0;
   padding: 2px;
   overflow-y: auto;
@@ -354,8 +357,11 @@
 @media (max-width: 640px) {
   .oed__grid {
     grid-template-columns: minmax(0, 1fr);
-    max-height: 360px;
   }
+}
+/* Cartão de mentira enquanto o cardápio chega: mesma medida do de verdade (nada pula). */
+.oed__tile--ghost {
+  cursor: default;
 }
 @media (pointer: coarse) {
   .oed__cat,
@@ -454,4 +460,38 @@
   .oed__note {
     height: 38px;
   }
+}
+
+/* Subtotal e Pronto no rodapé fixo da gaveta ou da janela do pedido (08/12, pedido do David:
+   "não precisar ficar rolando para aparecer o Pronto", no notebook, no tablet e no celular). O
+   editor põe o rodapé dentro do .od-foot--edit por portal; ali ele não tem linha nem folga em cima
+   (a moldura já separa) e o Pronto fica grande, à direita. */
+.od-foot.od-foot--edit {
+  display: block;
+}
+.od-foot--edit > .oed__foot {
+  flex-wrap: nowrap;
+  padding-top: 0;
+  border-top: 0;
+}
+.od-foot--edit .oed__total {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.od-foot--edit .oed__total strong {
+  font-size: var(--cm-text-lg);
+}
+.od-foot--edit .oed__foot > .cm-btn {
+  flex: none;
+  min-width: 140px;
+  min-height: 44px;
+}
+@media (max-width: 640px) {
+  .od-foot--edit .oed__foot > .cm-btn {
+    min-width: 120px;
+  }
+}
+/* Ao abrir a edição, o bloco sobe para o topo com uma folga (o título não cola no cabeçalho). */
+.od-block:has(> .oed) {
+  scroll-margin-top: 14px;
 }

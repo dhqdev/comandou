@@ -1,7 +1,8 @@
 import { fromCents, multiplyCents, optionsTotalCents, qtyLabel, toCents } from '@comandou/shared';
 import { Check, Minus, Plus, Scale, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, ItemThumb, Spinner, Skeleton } from '../../design-system';
+import { createPortal } from 'react-dom';
+import { Alert, Bone, Button, ItemThumb, Spinner } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { api } from '../../lib/api';
 import { mediaUrl } from '../../lib/media';
@@ -47,15 +48,21 @@ function unitCents(p: MenuProduct, optionIds: string[]) {
  * quando o toque para, tirar e acrescentar salvam na hora e a observação salva ao sair do campo.
  * O servidor recalcula preços, estoque e avisa a cozinha; se ele recusar (ex.: pagamento acima
  * do novo total), a mudança volta e o motivo aparece aqui mesmo.
+ *
+ * `footTarget`: onde vai o Subtotal + Pronto. O detalhe do pedido passa o rodapé fixo da gaveta
+ * (ou da janela), para o Pronto ficar à vista sem rolar em qualquer tela (08/12, pedido do David);
+ * sem ele, o rodapé fica no fim do editor.
  */
 export function OrderEditor({
   order,
   onSaved,
   onClose,
+  footTarget,
 }: {
   order: Order;
   onSaved(o: Order): void;
   onClose(): void;
+  footTarget?: HTMLElement | null;
 }) {
   const canReduce = useCan('orders:cancel');
   const [pend, setPend] = useState<Ops>(EMPTY);
@@ -68,8 +75,8 @@ export function OrderEditor({
   const [armed, setArmed] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuCategory[] | null>(null);
   const [search, setSearch] = useState('');
-  /** Cardápio em blocos pequenos abaixo do campo (abre ao tocar nele). */
-  const [browse, setBrowse] = useState(false);
+  /** Cardápio em blocos pequenos abaixo do campo (já aberto: editar quase sempre é acrescentar). */
+  const [browse, setBrowse] = useState(true);
   const [cat, setCat] = useState('all');
   const [picking, setPicking] = useState<MenuProduct | null>(null);
   const [weighing, setWeighing] = useState<
@@ -78,9 +85,17 @@ export function OrderEditor({
     | null
   >(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
   const orderRef = useRef(order);
   orderRef.current = order;
   const closing = useRef(false);
+
+  // Ao abrir, o bloco "Editar itens do pedido" sobe para o topo da gaveta: os itens e o cardápio
+  // ficam à vista, e o Pronto já está no rodapé fixo.
+  useEffect(() => {
+    const block = rootRef.current?.closest<HTMLElement>('.od-block') ?? rootRef.current;
+    block?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -246,8 +261,31 @@ export function OrderEditor({
     if (closing.current && settled && !error) onClose();
   });
 
+  const foot = (
+    <div className="oed__foot">
+      <div className="oed__total">
+        <span>Subtotal</span>
+        <strong className="cm-num">{brl(fromCents(subtotal))}</strong>
+        <span className="oed__status" aria-live="polite">
+          {busy ? (
+            'Salvando…'
+          ) : savedAt ? (
+            <>
+              <Check size={13} aria-hidden /> Salvo
+            </>
+          ) : (
+            'Salva sozinho'
+          )}
+        </span>
+      </div>
+      <Button variant="primary" onClick={done}>
+        Pronto
+      </Button>
+    </div>
+  );
+
   return (
-    <section className="oed" aria-label={`Editar pedido #${order.number}`}>
+    <section ref={rootRef} className="oed" aria-label={`Editar pedido #${order.number}`}>
       {error && <Alert tone="danger">{error}</Alert>}
       <ul className="oed__list">
         {visible.map((i) => {
@@ -345,6 +383,20 @@ export function OrderEditor({
         ))}
       </ul>
 
+      {/* Observação do pedido antes do cardápio: o cardápio é o fim do editor e cresce com a
+          loja (rola junto com a gaveta, sem uma segunda barra de rolagem dentro dela). */}
+      <label className="oed__order-note">
+        <span>Observação do pedido</span>
+        <textarea
+          rows={2}
+          maxLength={500}
+          placeholder="Sem observação"
+          value={orderNotesText ?? pend.orderNotes ?? fly?.orderNotes ?? order.notes ?? ''}
+          onChange={(e) => setOrderNotesText(e.target.value)}
+          onBlur={commitOrderNotes}
+        />
+      </label>
+
       <div className="oed__add">
         <label className="oed__search">
           <Search size={17} aria-hidden />
@@ -363,8 +415,22 @@ export function OrderEditor({
               }
             }}
           />
-          {menu === null && <Skeleton variant="grid" />}
         </label>
+        {(browse || search.trim()) && menu === null && (
+          // Cardápio chegando: o esqueleto no formato dos cartões, no lugar deles (antes era um
+          // esqueleto de grade dentro do campo de busca, que quebrava o campo ao abrir).
+          <ul className="oed__grid" aria-label="Carregando o cardápio" aria-busy>
+            {Array.from({ length: 6 }, (_, n) => (
+              <li key={n} className="oed__tile oed__tile--ghost">
+                <Bone w={56} h={56} r={10} />
+                <span className="oed__tile-text">
+                  <Bone w="70%" h={13} />
+                  <Bone w="40%" h={13} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         {(browse || search.trim()) && menu && (
           <div className="oed__pick">
             {!search.trim() && (
@@ -426,38 +492,7 @@ export function OrderEditor({
         )}
       </div>
 
-      <label className="oed__order-note">
-        <span>Observação do pedido</span>
-        <textarea
-          rows={2}
-          maxLength={500}
-          placeholder="Sem observação"
-          value={orderNotesText ?? pend.orderNotes ?? fly?.orderNotes ?? order.notes ?? ''}
-          onChange={(e) => setOrderNotesText(e.target.value)}
-          onBlur={commitOrderNotes}
-        />
-      </label>
-
-      <div className="oed__foot">
-        <div className="oed__total">
-          <span>Subtotal</span>
-          <strong className="cm-num">{brl(fromCents(subtotal))}</strong>
-          <span className="oed__status" aria-live="polite">
-            {busy ? (
-              'Salvando…'
-            ) : savedAt ? (
-              <>
-                <Check size={13} aria-hidden /> Salvo
-              </>
-            ) : (
-              'Salva sozinho'
-            )}
-          </span>
-        </div>
-        <Button variant="secondary" onClick={done}>
-          Pronto
-        </Button>
-      </div>
+      {footTarget ? createPortal(foot, footTarget) : foot}
 
       {picking && (
         <OptionPicker

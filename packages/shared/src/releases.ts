@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.359.2',
+    date: '2026-12-08',
+    title: 'Editar itens do pedido com o Pronto sempre à vista',
+    summary:
+      'No detalhe do pedido, Editar abre os itens e o cardápio sem nada quebrado, e o Subtotal com o botão Pronto ficam fixos no rodapé, sem precisar rolar, no notebook, no tablet e no celular.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Editar itens: ao abrir, o cardápio aparecia quebrado dentro do campo de busca enquanto carregava. Agora os cartões de carregamento ficam no lugar dos produtos, no mesmo tamanho.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Subtotal e Pronto ficam no rodapé fixo da gaveta do pedido enquanto se edita, em qualquer tamanho de tela.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O cardápio da edição rola junto com a gaveta (sem uma segunda barra de rolagem dentro dela), já vem aberto, e a observação do pedido fica antes dele. Ao tocar em Editar, os itens sobem para o topo.',
+      },
+    ],
+  },
+  {
     version: '0.359.1',
     date: '2026-12-08',
     title: 'Cancelar pedido numa janela pequena',

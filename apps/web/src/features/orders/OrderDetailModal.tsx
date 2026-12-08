@@ -207,6 +207,8 @@ export function OrderDetailModal({
     | { refund: Payment }
     | { cancelItem: OrderItem }
   >(null);
+  /** Rodapé fixo da edição de itens: o editor põe ali o Subtotal e o Pronto (sempre à vista). */
+  const [editFoot, setEditFoot] = useState<HTMLDivElement | null>(null);
 
   // Pedido aberto agora: resposta de um pedido aberto antes (rede lenta) não entra na tela, senão
   // Receber/Cancelar agiriam no pedido errado.
@@ -673,7 +675,10 @@ export function OrderDetailModal({
   // Com a conta à vista, o rodapé repete as colunas: ações do pedido embaixo do pedido e o botão
   // de fechar (com a situação do pagamento) embaixo da conta. Sem o resumo de valores: ele já está
   // no cartão Conta. No celular as ações de apoio descem para o fim do corpo da janela.
-  const footer = order ? (
+  // Editando os itens, o rodapé é o do editor (Subtotal e Pronto), à vista sem rolar.
+  const footer = !order ? undefined : mode === 'edit' ? (
+    <div className="od-foot od-foot--edit" ref={setEditFoot} />
+  ) : (
     <div className="od-foot" data-pay={inlinePay || undefined}>
       {!inlinePay && (
         <dl className="od-sum">
@@ -724,7 +729,7 @@ export function OrderDetailModal({
       )}
       {bill.actions}
     </div>
-  ) : undefined;
+  );
 
   // Formulários de ação (fiado, desconto, cancelar, despachar, a receber, estorno): tomam a área
   // toda do pedido no lugar das colunas, para caber sem rolar (0.211.4, pedido do David). Editar
@@ -1265,7 +1270,12 @@ export function OrderDetailModal({
                   )}
                 </h3>
                 {mode === 'edit' ? (
-                  <OrderEditor order={order} onSaved={setOrder} onClose={() => setMode(null)} />
+                  <OrderEditor
+                    order={order}
+                    onSaved={setOrder}
+                    onClose={() => setMode(null)}
+                    footTarget={editFoot}
+                  />
                 ) : (
                   <ul className="od-items">
                     {order.items.map((i) => (

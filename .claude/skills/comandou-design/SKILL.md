@@ -1212,6 +1212,12 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   (`oed__grid`, `minmax(220px, 1fr)`, uma coluna no celular): foto de 56 px à esquerda, nome em
   2 linhas e o preço logo embaixo (alinhado à esquerda), + redondo no canto que enche na cor da
   marca no hover. Categorias em pílulas em cima e "Esconder"; a busca filtra os mesmos cartões.
+  **0.359.2 (08/12, "não precisar rolar para aparecer o Pronto"):** o Subtotal e o **Pronto**
+  (primário, 140 px) vão por portal para o rodapé fixo da gaveta/janela (`footTarget` =
+  `.od-foot--edit` do `OrderDetailModal`), em qualquer tamanho; o cardápio já abre aberto, sem
+  `max-height` (rola junto com a gaveta, nunca rolagem dentro da rolagem), a observação do pedido
+  fica antes dele e o carregamento são cartões `oed__tile--ghost` com `Bone` no lugar dos produtos
+  (nunca um esqueleto dentro do campo de busca). Ao abrir, o bloco sobe para o topo.
 - **Mesa ocupada no PDV** (`SalonTabCard`; refeito na 0.300, pedido do David: "disposição, cor
   e símbolos"): em cima o nome com a bolinha, o tempo aberto num chip com relógio
   (`pdv-tabcard__time`) e o ⋮; no meio o total em `--cm-text-lg`; embaixo "Comanda N · cliente"
