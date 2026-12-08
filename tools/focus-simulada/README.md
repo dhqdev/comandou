@@ -73,6 +73,40 @@ recomeçar a numeração**, a lista de notas com DANFE e XML e tudo o que o Coma
 
 O QR Code do cupom leva à consulta da simulação (`/consulta`), não ao site da SEFAZ.
 
+## SEFAZ simulada (emissor do Comandou)
+
+O mesmo servidor também faz o papel da **SEFAZ** para o emissor fiscal do próprio Comandou
+(`apps/api/src/fiscal/emissor`), que fala direto com a SEFAZ sem passar pela Focus. Ele recebe o
+SOAP 1.2 assinado (autorização, consulta, eventos, inutilização e status) em
+`/sefaz/<autorizador>/<serviço>` e responde com os códigos de verdade (100, 104, 108, 135, 204,
+217, 539, 656, 778…). Liga por uma variável da API, que **nunca vale em produção** (a API não
+sobe com ela):
+
+```bash
+SEFAZ_SIMULADA_URL=http://localhost:4010   # no Docker: http://focus-simulada:4010
+SEFAZ_TIMEOUT_MS=5000                      # opcional: prazo de resposta (padrão 20000)
+```
+
+O restaurante precisa estar no emissor do Comandou (provedor trocado pelo Super Admin), com
+certificado A1, CSC, inscrição estadual e código IBGE em Fiscal › Configuração. Qualquer
+certificado `.pfx` com o CNPJ do restaurante serve (os testes geram um na hora). O cupom leva o
+QR Code para `/sefaz/consulta` da simulação.
+
+No painel, **SEFAZ simulada** tem os modos:
+
+| Modo | O que a SEFAZ simulada faz |
+| --- | --- |
+| Autorizar na hora | 100, com protocolo |
+| Não responder | autoriza, mas segura a conexão (o emissor consulta antes de reenviar) |
+| Recusar (NCM) / Recusar (CPF) | 778 / 237 |
+| Parada (108) | a NFC-e sai em contingência off-line (mesmo número) até tocar **A SEFAZ voltou** |
+| Consumo indevido (656) | o emissor para de enviar daquele restaurante por 1 hora |
+| Fora do ar / Serviço desativado | 503 / 404: contingência, ou SVC na NF-e |
+
+Os centavos do total valem aqui também (mesma tabela de cima). A lista mostra as notas, os
+eventos e as inutilizações que chegaram; **Recusar cancelamentos** e **Apagar as notas da SEFAZ
+simulada** também.
+
 ## Variáveis
 
 | Variável | Padrão | Para quê |
@@ -90,7 +124,12 @@ O QR Code do cupom leva à consulta da simulação (`/consulta`), não ao site d
   NF-e, inutilização, carta de correção, e-mail, NCM, notas recebidas e manifestação, empresas
   e consulta de CNPJ.
 - `pages.mjs`: o painel, o DANFE e a consulta.
+- `sefaz.mjs`: a SEFAZ simulada, sem rede (`SefazSim.handle`): autorização síncrona, consulta,
+  cancelamento, substituição, carta de correção e inutilização.
 - `server.mjs`: o servidor HTTP, sem dependências.
-- Testes: `node --test tools/focus-simulada/*.test.mjs` (a regra e o servidor) e
-  `apps/api/test/focus-simulada.e2e.test.ts` (o Comandou inteiro emitindo contra a simulação).
-  Mudou o que o Comandou manda ou lê da Focus? Os dois precisam continuar verdes.
+- Testes: `node --test tools/focus-simulada/*.test.mjs` (a regra, a SEFAZ e o servidor),
+  `apps/api/test/focus-simulada.e2e.test.ts` (o Comandou inteiro emitindo pela Focus simulada) e
+  `apps/api/test/emissor-proprio.e2e.test.ts` (o emissor do Comandou contra a SEFAZ simulada:
+  autorizar, cupom, XML, e-mail, cancelar, recusa, SEFAZ que não responde, contingência e
+  inutilização). Mudou o que o Comandou manda ou lê da Focus ou da SEFAZ? Todos precisam
+  continuar verdes.

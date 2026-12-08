@@ -10,8 +10,24 @@ import { AuditService } from '../audit/audit.service';
 import type { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
 import { DatabaseService, Tx } from '../database/database.service';
+import {
+  EmissorIndisponivel,
+  EmissorNaoConfigurado,
+  EmissorProprioService,
+} from './emissor/emissor.service';
+import { SERIE_PROPRIA } from './emissor/guarda';
 import { FiscalService } from './fiscal.service';
 import { FiscalKind, FocusClient, FocusReceived, FocusResponse } from './focus.client';
+
+interface VoidResult {
+  status: 'authorized' | 'rejected' | 'error';
+  sefazStatus: string | null;
+  msg: string;
+  protocol: string | null;
+  xmlPath: string | null;
+  /** XML da inutilização homologada (emissor do Comandou). */
+  proc: string | null;
+}
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -20,7 +36,8 @@ export type ManifestType = 'ciencia' | 'confirmacao' | 'desconhecimento' | 'nao_
 
 /**
  * Inutilização de numeração, notas recebidas (NF-e de fornecedores, com manifestação) e busca de
- * NCM. Tudo pela Focus NFe, com o token do ambiente atual do restaurante.
+ * NCM. Pela Focus NFe, com o token do ambiente atual do restaurante; a inutilização da série do
+ * emissor do Comandou (série 2) vai direto à SEFAZ pelo `EmissorProprioService`.
  */
 @Injectable()
 export class FiscalExtraService {
@@ -29,6 +46,7 @@ export class FiscalExtraService {
     private readonly focus: FocusClient,
     private readonly fiscal: FiscalService,
     private readonly audit: AuditService,
+    private readonly emissor: EmissorProprioService,
   ) {}
 
   private async creds(ctx: Ctx) {
@@ -86,13 +104,36 @@ export class FiscalExtraService {
     });
   }
 
+  /**
+   * A faixa é da série do emissor do Comandou? Série 2 do modelo que hoje sai pelo emissor
+   * próprio, ou que já teve nota dele no ambiente (voltou para a Focus depois).
+   */
+  private async ownSeries(ctx: Ctx, kind: FiscalKind, series: number) {
+    if (series !== SERIE_PROPRIA) return null;
+    return this.db.withTenant(ctx, async (tx) => {
+      const s = await this.fiscal.settingsRow(tx);
+      if (!s?.own_cert_set) return null;
+      const via = kind === 'nfe' ? s.provider_nfe : s.provider_nfce;
+      if (via === 'comandou') return s;
+      const had = await one(
+        tx,
+        `SELECT 1 FROM fiscal_documents
+          WHERE provider = 'comandou' AND kind = $1 AND environment = $2 AND series = $3 LIMIT 1`,
+        [kind, s.environment, String(series)],
+      );
+      return had ? s : null;
+    });
+  }
+
   async createVoid(
     ctx: Ctx,
     b: { kind: FiscalKind; series: number; from: number; to: number; reason: string },
   ) {
     if (b.to < b.from)
       throw new UnprocessableEntityException('O número final é menor que o inicial');
-    const { token, env, cnpj } = await this.creds(ctx);
+    const ownSettings = await this.ownSeries(ctx, b.kind, b.series);
+    const focusCreds = ownSettings ? null : await this.creds(ctx);
+    const env = ownSettings?.environment ?? focusCreds!.env;
     const used = await this.db.withTenant(ctx, (tx) =>
       one<{ number: string }>(
         tx,
@@ -100,7 +141,8 @@ export class FiscalExtraService {
           WHERE kind = $1 AND environment = $2 AND series = $3::text AND number ~ '^[0-9]+$'
             AND number::int BETWEEN $4 AND $5
             AND (status IN ('authorized','cancelling','cancelled','processing')
-                 OR (status = 'rejected' AND provider_status = 'denegado'))
+                 OR (status = 'rejected' AND provider_status = 'denegado')
+                 OR (provider = 'comandou' AND status = 'pending' AND access_key IS NOT NULL))
           LIMIT 1`,
         [b.kind, env, String(b.series), b.from, b.to],
       ),
@@ -109,29 +151,7 @@ export class FiscalExtraService {
       throw new ConflictException(
         `O número ${used.number} já é de uma nota emitida: só números que nunca viraram nota podem ser inutilizados`,
       );
-    let res: FocusResponse;
-    try {
-      res = await this.focus.voidRange(env, token, b.kind, {
-        cnpj,
-        serie: String(b.series),
-        numero_inicial: String(b.from),
-        numero_final: String(b.to),
-        justificativa: b.reason,
-      });
-    } catch (err) {
-      throw new ServiceUnavailableException((err as Error).message);
-    }
-    const r = res.body;
-    const status =
-      r.status === 'autorizado'
-        ? 'authorized'
-        : r.status === 'erro_autorizacao'
-          ? 'rejected'
-          : 'error';
-    const msg =
-      r.mensagem_sefaz ??
-      ([r.mensagem, ...(r.erros ?? []).map((e) => e.mensagem)].filter(Boolean).join('; ') ||
-        `HTTP ${res.http}`);
+    const r = ownSettings ? await this.voidOwn(ctx, b) : await this.voidFocus(focusCreds!, b);
     const row = await this.db.withTenant(ctx, async (tx) => {
       const v = await one(
         tx,
@@ -146,30 +166,108 @@ export class FiscalExtraService {
           b.from,
           b.to,
           b.reason,
-          status,
-          r.status_sefaz != null ? String(r.status_sefaz) : null,
-          msg,
-          r.protocolo_sefaz != null ? String(r.protocolo_sefaz) : (r.protocolo ?? null),
-          r.caminho_xml ?? null,
+          r.status,
+          r.sefazStatus,
+          r.msg,
+          r.protocol,
+          r.xmlPath,
           ctx.userId,
         ],
       );
+      if (r.proc) await this.emissor.guardarInutilizacao(tx, ctx.tenantId, v!.id as string, r.proc);
       await this.audit.record(tx, {
         tenantId: ctx.tenantId,
         actorUserId: ctx.userId,
-        action: status === 'authorized' ? 'fiscal.numbers_voided' : 'fiscal.void_rejected',
+        action: r.status === 'authorized' ? 'fiscal.numbers_voided' : 'fiscal.void_rejected',
         entity: 'fiscal_void',
         entityId: v!.id as string,
-        data: { ...b, environment: env, message: msg },
+        data: {
+          ...b,
+          environment: env,
+          message: r.msg,
+          provider: ownSettings ? 'comandou' : 'focus',
+        },
         ip: ctx.ip,
       });
       return v!;
     });
-    if (status !== 'authorized') {
-      const why = explainFiscalError(r.status_sefaz != null ? String(r.status_sefaz) : null, msg);
-      throw new UnprocessableEntityException(`Inutilização recusada: ${why.title}. ${msg}`);
+    if (r.status !== 'authorized') {
+      const why = explainFiscalError(r.sefazStatus, r.msg);
+      throw new UnprocessableEntityException(`Inutilização recusada: ${why.title}. ${r.msg}`);
     }
-    return { id: row.id, status };
+    return { id: row.id, status: r.status };
+  }
+
+  private async voidFocus(
+    c: Awaited<ReturnType<FiscalExtraService['creds']>>,
+    b: { kind: FiscalKind; series: number; from: number; to: number; reason: string },
+  ): Promise<VoidResult> {
+    let res: FocusResponse;
+    try {
+      res = await this.focus.voidRange(c.env, c.token, b.kind, {
+        cnpj: c.cnpj,
+        serie: String(b.series),
+        numero_inicial: String(b.from),
+        numero_final: String(b.to),
+        justificativa: b.reason,
+      });
+    } catch (err) {
+      throw new ServiceUnavailableException((err as Error).message);
+    }
+    const r = res.body;
+    return {
+      status:
+        r.status === 'autorizado'
+          ? 'authorized'
+          : r.status === 'erro_autorizacao'
+            ? 'rejected'
+            : 'error',
+      sefazStatus: r.status_sefaz != null ? String(r.status_sefaz) : null,
+      msg:
+        r.mensagem_sefaz ??
+        ([r.mensagem, ...(r.erros ?? []).map((e) => e.mensagem)].filter(Boolean).join('; ') ||
+          `HTTP ${res.http}`),
+      protocol: r.protocolo_sefaz != null ? String(r.protocolo_sefaz) : (r.protocolo ?? null),
+      xmlPath: r.caminho_xml ?? null,
+      proc: null,
+    };
+  }
+
+  /** Inutilização da série do emissor do Comandou, direto na SEFAZ (XML guardado aqui). */
+  private async voidOwn(
+    ctx: Ctx,
+    b: { kind: FiscalKind; series: number; from: number; to: number; reason: string },
+  ): Promise<VoidResult> {
+    try {
+      const r = await this.emissor.inutilizar(ctx.tenantId, {
+        kind: b.kind,
+        serie: b.series,
+        inicio: b.from,
+        fim: b.to,
+        motivo: b.reason,
+      });
+      // Estado sem o serviço (AC, BA e SP): nada a fazer na SEFAZ, o número fica só registrado.
+      if (!r.cStat)
+        throw new UnprocessableEntityException(
+          `${r.xMotivo} Não precisa inutilizar: o número pulado já fica registrado no Comandou.`,
+        );
+      return {
+        status: r.cStat === '102' ? 'authorized' : 'rejected',
+        sefazStatus: r.cStat,
+        msg: r.xMotivo,
+        protocol: r.nProt,
+        xmlPath: null,
+        proc: r.proc,
+      };
+    } catch (err) {
+      if (err instanceof UnprocessableEntityException) throw err;
+      if (err instanceof EmissorNaoConfigurado) throw new UnprocessableEntityException(err.message);
+      if (err instanceof EmissorIndisponivel)
+        throw new ServiceUnavailableException(
+          'A SEFAZ não respondeu agora. Tente de novo em alguns minutos.',
+        );
+      throw err;
+    }
   }
 
   // ------------------------------------------------------------------ notas recebidas

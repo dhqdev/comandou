@@ -99,6 +99,27 @@ o `Id` de evento com CNPJ com letras (o XSD de hoje só aceita números), a vali
 produção, a cadeia da ICP-Brasil (`SEFAZ_CA_FILE`), o QR Code 3 da contingência e a comissão do
 aplicativo fora da base do IBS/CBS (falta o dado).
 
+## Emissor próprio ligado ao sistema (0.371)
+
+Desde a 0.371 o emissor próprio emite de verdade pelo mesmo caminho das notas da Focus: o caixa,
+a fila, o cupom com QR Code, o e-mail, o cancelamento, a carta de correção, a inutilização da
+série 2 e a contingência. Cada nota guarda **por onde saiu** (`provider`: Focus ou Comandou), e
+quem já emite pela Focus continua igual: o restaurante só passa para o emissor do Comandou quando o
+Super Admin trocar (a tela da troca chega na próxima etapa).
+
+| Situação | O que o emissor do Comandou faz |
+| --- | --- |
+| SEFAZ autoriza | guarda o XML com o protocolo, imprime o cupom e manda o e-mail com o XML anexado |
+| SEFAZ recusa | mostra o motivo; o número volta para a próxima nota quando a SEFAZ não o registrou |
+| SEFAZ não responde | consulta a chave antes de reenviar (nunca duas notas com o mesmo número) |
+| SEFAZ parada ou fora do ar | NFC-e em contingência off-line com o mesmo número (precisa do CSC); NF-e pela SVC |
+| Consumo indevido (656) | para de enviar daquele restaurante por 1 hora |
+| Estado sem inutilização (AC, BA, SP) | a tela explica que não precisa: o número pulado fica registrado |
+
+Para testar sem CNPJ: `SEFAZ_SIMULADA_URL` apontando para a SEFAZ simulada
+([tools/focus-simulada/README.md](../tools/focus-simulada/README.md)); o teste
+`apps/api/test/emissor-proprio.e2e.test.ts` passa por tudo isso a cada envio para a `main`.
+
 ## O que vai para o governo
 
 | Documento | Para que serve | No Comandou |

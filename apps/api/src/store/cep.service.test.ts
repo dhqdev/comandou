@@ -44,6 +44,12 @@ describe('CEP', () => {
       state: 'SP',
     });
   });
+  it('guarda o código IBGE do município quando a ViaCEP manda', () => {
+    expect(
+      fromViaCep({ cep: '01001000', localidade: 'São Paulo', uf: 'SP', ibge: '3550308' })?.ibge,
+    ).toBe('3550308');
+    expect(fromViaCep({ cep: '01001000', uf: 'SP', ibge: '35' })?.ibge).toBeUndefined();
+  });
   it('CEP inexistente (erro) e resposta inválida viram null', () => {
     expect(fromViaCep({ erro: 'true' })).toBeNull();
     expect(fromViaCep({ cep: '123' })).toBeNull();

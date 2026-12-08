@@ -30,6 +30,12 @@ import { FiscalExtraService } from './fiscal-extra.service';
 import { FiscalRulesService } from './fiscal-rules.service';
 import { FiscalService } from './fiscal.service';
 
+/** Evento do XML a baixar (cancelamento ou carta de correção) e a sequência dele. */
+const OwnXmlQuery = z.object({
+  evento: z.enum(['110111', '110110', '110112']).optional(),
+  seq: z.coerce.number().int().min(1).max(20).optional(),
+});
+
 const digits = (n: string, msg: string) => z.string().regex(new RegExp(`^[0-9]{${n}}$`), msg);
 
 const Settings = z
@@ -414,6 +420,26 @@ export class FiscalController {
     @CurrentUser() u: AuthenticatedUser,
   ) {
     return full ? this.fiscal.detail(ctxOf(t, u), id) : this.fiscal.get(ctxOf(t, u), id);
+  }
+
+  /** XML de uma nota do emissor próprio (ou de um evento dela), guardado no banco do restaurante. */
+  @Get('fiscal/documents/:id/xml')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage')
+  async ownXml(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query(new ZodPipe(OwnXmlQuery)) f: z.infer<typeof OwnXmlQuery>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Res() res: Response,
+  ) {
+    const out = await this.fiscal.ownXml(
+      ctxOf(t, u),
+      id,
+      f.evento ? { type: f.evento, sequence: f.seq ?? 1 } : undefined,
+    );
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${out.name}"`);
+    res.send(out.data);
   }
 
   /** Pede a NFC-e do pedido (com CPF na nota, se o cliente quiser). Repetir devolve a mesma nota. */

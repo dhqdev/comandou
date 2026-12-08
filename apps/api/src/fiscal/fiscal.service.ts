@@ -34,7 +34,17 @@ import { PrintingService, QR_MARK, VIA_BREAK } from '../printing/printing.servic
 import { QueueService, TenantJob } from '../queue/queue.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { composeNote, ComposeItem, Operation, Recipient } from './fiscal-compose';
+import {
+  EmissorIndisponivel,
+  EmissorNaoConfigurado,
+  EmissorProprioService,
+  type DocOwn,
+} from './emissor/emissor.service';
 import { lerEventos, lerXml } from './emissor/guarda';
+import { MailService } from '../mail/mail.service';
+import { ownNoteEmail } from '../mail/templates/emails';
+import { siteUrlOf } from '../mail/templates/urls';
+import { logoAttachment, STORE_LOGO_CID } from '../store/customer-mail.service';
 import { zip } from '../reports/xlsx';
 import { FiscalRulesService } from './fiscal-rules.service';
 import {
@@ -160,7 +170,21 @@ export interface SettingsRow {
   email_customer: boolean;
   received_version: string;
   received_synced_at: Date | null;
+  /** Por onde as próximas notas saem (só o Super Admin troca). */
+  provider_nfce: FiscalProvider;
+  provider_nfe: FiscalProvider;
+  /** Emissor próprio: município (IBGE) e o que já foi enviado (sem abrir nada cifrado). */
+  ibge_code: string | null;
+  own_cert_set: boolean;
+  own_cert_valid_until: Date | null;
+  own_cert_subject: string | null;
+  own_csc_homolog_set: boolean;
+  own_csc_prod_set: boolean;
+  own_paused_until: Date | null;
 }
+
+/** Por onde a nota sai: Focus NFe ou o emissor próprio do Comandou (direto na SEFAZ). */
+export type FiscalProvider = 'focus' | 'comandou';
 
 /** Do que a nota trata: um pedido, ou a comanda inteira (todos os pedidos não cancelados). */
 interface Scope {
@@ -186,15 +210,30 @@ interface DocRow {
   contingency: boolean;
   contingency_settled_at: Date | null;
   provider_status: string | null;
+  provider: FiscalProvider;
+  access_key: string | null;
+  series: string | null;
+  protocol: string | null;
+  sefaz_status: string | null;
+  issued_at: Date | null;
 }
 
 const SETTINGS_COLS = `enabled, environment, cnpj, token_enc, token_last4, default_cfop, default_code,
   default_ncm, updated_at, mode, focus_company_id, token_homolog_enc, token_prod_enc, company,
   certificate_valid_until, csc_homolog_set, csc_prod_set, focus_synced_at, nfe_enabled, nfce_nature,
-  nfe_nature, additional_info, auto_emit_nfce, print_nfce, email_customer, received_version::text, received_synced_at, contingency_offline`;
+  nfe_nature, additional_info, auto_emit_nfce, print_nfce, email_customer, received_version::text, received_synced_at, contingency_offline,
+  provider_nfce, provider_nfe, ibge_code, own_cert_set, own_cert_valid_until, own_cert_subject,
+  own_csc_homolog_set, own_csc_prod_set, own_paused_until`;
 
 const DOC_COLS = `id, order_id, tab_id, kind, ref, environment, status, attempts, request_payload, cancel_reason,
-  recipient, operation, customer_id, number, contingency, contingency_settled_at, provider_status`;
+  recipient, operation, customer_id, number, contingency, contingency_settled_at, provider_status,
+  provider, access_key, series, protocol, sefaz_status, issued_at`;
+
+/** Endereço do XML de uma nota do emissor próprio (no próprio Comandou, com a sessão da equipe). */
+function ownXmlUrl(id: string, event?: { type: string; sequence: number }) {
+  const q = event ? `?evento=${event.type}&seq=${event.sequence}` : '';
+  return `/api/v1/fiscal/documents/${id}/xml${q}`;
+}
 
 /** Contexto do valor cifrado: um token não decifra se for trocado de ambiente ou de restaurante. */
 const tokenContext = (tenantId: string, kind: 'own' | FocusEnvironment) =>
@@ -219,7 +258,7 @@ function hasTokenFor(s: SettingsRow | undefined, e: FocusEnvironment) {
 const DOC_SELECT = `
   SELECT d.id, d.order_id AS "orderId", o.number AS "orderNumber", o.channel AS "orderChannel",
          d.tab_id AS "tabId", (SELECT t.number FROM tabs t WHERE t.id = d.tab_id) AS "tabNumber",
-         d.kind, d.ref, d.environment,
+         d.kind, d.ref, d.environment, d.provider,
          d.status, d.attempts, d.total::text, d.sefaz_status AS "sefazStatus", d.sefaz_message AS "sefazMessage",
          d.access_key AS "accessKey", d.number, d.series, d.xml_path AS "xmlPath", d.danfe_path AS "danfePath",
          d.qrcode_url AS "qrcodeUrl", d.cancel_reason AS "cancelReason", d.last_error AS "lastError",
@@ -301,6 +340,8 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     private readonly cash: CashService,
     private readonly printing: PrintingService,
     private readonly platformDb: PlatformDb,
+    private readonly emissor: EmissorProprioService,
+    private readonly mail: MailService,
   ) {}
 
   onModuleInit() {
@@ -337,10 +378,21 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     const sql = `SELECT DISTINCT tenant_id FROM fiscal_documents
                   WHERE status IN ('pending','processing','cancelling')
                     AND updated_at < now() - interval '15 minutes'`;
+    // Emissor próprio: contingência ainda não transmitida e chaves "a conferir" (migração 0168).
+    const own = `SELECT DISTINCT tenant_id FROM fiscal_documents
+                  WHERE provider = 'comandou' AND status = 'authorized' AND contingency
+                    AND contingency_settled_at IS NULL AND updated_at < now() - interval '30 minutes'
+                 UNION
+                 SELECT DISTINCT tenant_id FROM fiscal_key_checks
+                  WHERE resolved_at IS NULL AND attempts < 200
+                    AND (checked_at IS NULL OR checked_at < now() - interval '10 minutes')`;
     const ids = new Set<string>();
-    for (const r of await this.platformDb.query<{ tenant_id: string }>(sql)) ids.add(r.tenant_id);
-    for (const d of await this.platformDb.eachDedicated<{ tenant_id: string }>(sql))
-      for (const r of d.rows) ids.add(r.tenant_id);
+    for (const text of [sql, own]) {
+      const central = await this.platformDb.query<{ tenant_id: string }>(text).catch(() => []);
+      for (const r of central) ids.add(r.tenant_id);
+      for (const d of await this.platformDb.eachDedicated<{ tenant_id: string }>(text))
+        for (const r of d.rows) ids.add(r.tenant_id);
+    }
     return [...ids];
   }
 
@@ -381,7 +433,29 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         );
       }
     }
-    return docs.length;
+    // Emissor próprio: NFC-e em contingência que a fila perdeu (uma tentativa por rodada; a falha
+    // grava o motivo e empurra a próxima rodada) e as chaves "a conferir".
+    const offline = await this.db.withTenant({ tenantId }, (tx) =>
+      q<{ id: string }>(
+        tx,
+        `SELECT id FROM fiscal_documents
+          WHERE provider = 'comandou' AND status = 'authorized' AND contingency
+            AND contingency_settled_at IS NULL AND updated_at < now() - interval '30 minutes'
+          ORDER BY updated_at LIMIT 50`,
+      ),
+    );
+    for (const d of offline)
+      await this.queue
+        .add(
+          CONTINGENCY_JOB,
+          { tenantId, documentId: d.id },
+          { jobId: `${CONTINGENCY_JOB}-${d.id}-sweep${round}`, attempts: 1, delayMs: 0 },
+        )
+        .catch((err: Error) => this.logger.warn(`varredura fiscal: ${err.message}`));
+    await this.emissor
+      .conferirChaves(tenantId)
+      .catch((err: Error) => this.logger.warn(`chaves a conferir: ${err.message}`));
+    return docs.length + offline.length;
   }
 
   async sweepStuck() {
@@ -444,6 +518,20 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       receivedSyncedAt: s?.received_synced_at ?? null,
       /** O servidor tem a chave que cifra o token? Sem ela não dá para salvar token. */
       keyConfigured: !!this.env.INTEGRATIONS_KEY,
+      /** Por onde as próximas notas saem (só o Super Admin troca). */
+      provider: { nfce: s?.provider_nfce ?? 'focus', nfe: s?.provider_nfe ?? 'focus' },
+      /** Emissor do Comandou: o que já foi enviado e o que falta (nunca o conteúdo). */
+      own: {
+        ibgeCode: s?.ibge_code ?? null,
+        certificate: !!s?.own_cert_set,
+        certificateValidUntil: s?.own_cert_valid_until ?? null,
+        certificateSubject: s?.own_cert_subject ?? null,
+        cscHomolog: !!s?.own_csc_homolog_set,
+        cscProd: !!s?.own_csc_prod_set,
+        pausedUntil: s?.own_paused_until ?? null,
+        missing: this.emissor.pendencias(s ?? null),
+        simulated: this.emissor.simulada,
+      },
     };
   }
 
@@ -1059,11 +1147,22 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
           code: p.forma_pagamento,
           amount: p.valor_pagamento,
         })),
-        events: events.map((e) => ({
-          ...e,
-          xmlUrl: this.focus.fileUrl(env, (e.xmlPath as string) ?? null),
-          pdfUrl: this.focus.fileUrl(env, (e.pdfPath as string) ?? null),
-        })),
+        events: events.map((e) =>
+          r.provider === 'comandou'
+            ? {
+                ...e,
+                xmlUrl:
+                  e.kind === 'correction' && e.status === 'authorized'
+                    ? ownXmlUrl(id, { type: '110110', sequence: Number(e.sequence) })
+                    : null,
+                pdfUrl: null,
+              }
+            : {
+                ...e,
+                xmlUrl: this.focus.fileUrl(env, (e.xmlPath as string) ?? null),
+                pdfUrl: this.focus.fileUrl(env, (e.pdfPath as string) ?? null),
+              },
+        ),
       };
     });
   }
@@ -1071,6 +1170,16 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
   private withUrls(r: Record<string, unknown>) {
     const env = r.environment as FocusEnvironment;
     const { xmlPath, danfePath, ...rest } = r as Record<string, unknown> & { status: FiscalStatus };
+    if (r.provider === 'comandou') {
+      // Emissor próprio: o XML sai do banco do restaurante; o DANFE da NF-e ainda não existe aqui.
+      const hasXml = ['authorized', 'cancelling', 'cancelled'].includes(r.status as string);
+      return {
+        ...rest,
+        issues: this.explain(r),
+        xmlUrl: hasXml ? ownXmlUrl(r.id as string) : null,
+        danfeUrl: null,
+      };
+    }
     return {
       ...rest,
       issues: this.explain(r),
@@ -1289,10 +1398,26 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     };
   }
 
-  private async assertReady(tx: Tx, kind: FiscalKind) {
+  /** Por onde sai a próxima nota deste modelo. */
+  private providerFor(s: SettingsRow | undefined, kind: FiscalKind): FiscalProvider {
+    return (kind === 'nfe' ? s?.provider_nfe : s?.provider_nfce) ?? 'focus';
+  }
+
+  private async assertReady(tx: Tx, kind: FiscalKind, provider?: FiscalProvider) {
     await this.plans.assertFeature(tx, 'fiscal');
     const s = await this.settingsRow(tx);
-    if (!s?.enabled || !s.cnpj || !hasTokenFor(s, s.environment))
+    const via = provider ?? this.providerFor(s, kind);
+    if (via === 'comandou') {
+      const falta = s?.enabled ? this.emissor.pendencias(s) : [];
+      if (!s?.enabled)
+        throw new UnprocessableEntityException(
+          'Emissão fiscal desativada: configure em Fiscal > Configuração',
+        );
+      if (falta.length)
+        throw new UnprocessableEntityException(
+          `Para emitir pelo emissor do Comandou falta ${falta.join(', ')}: confira em Fiscal > Configuração`,
+        );
+    } else if (!s?.enabled || !s.cnpj || !hasTokenFor(s, s.environment))
       throw new UnprocessableEntityException(
         'Emissão fiscal desativada: configure em Fiscal > Configuração',
       );
@@ -1300,7 +1425,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       throw new UnprocessableEntityException(
         'A NF-e está desligada: ative em Fiscal > Configuração',
       );
-    return s;
+    return s!;
   }
 
   /** Pedidos que a nota cobre: o pedido, ou os pedidos não cancelados da comanda. */
@@ -1377,8 +1502,8 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     } else {
       await tx.$client.query(
         `INSERT INTO fiscal_documents (id, tenant_id, order_id, kind, ref, environment, total, request_payload,
-            created_by, status, recipient, customer_id, operation, issues, tab_id, returns_document_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+            created_by, status, recipient, customer_id, operation, issues, tab_id, returns_document_id, provider)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
         [
           id,
           ctx.tenantId,
@@ -1396,6 +1521,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
           c.issues.length ? JSON.stringify(c.issues) : null,
           scope.tabId,
           returnsId,
+          this.providerFor(s, kind),
         ],
       );
     }
@@ -1496,9 +1622,11 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
             -- Nota de outro ambiente (ex.: recusada em homologação antes de ir para produção)
             -- não é reaproveitada: a nova sai no ambiente atual.
             AND environment = $3
+            -- Depois da troca de provedor, a nota nova sai pelo provedor novo.
+            AND provider = $4
             AND (CASE WHEN $2::uuid IS NULL THEN order_id = $1 AND tab_id IS NULL ELSE tab_id = $2 END)
           ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
-        [o.id, scope.tabId, s.environment],
+        [o.id, scope.tabId, s.environment, this.providerFor(s, 'nfce')],
       );
       const extra = await one<{
         customer_id: string | null;
@@ -1740,7 +1868,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     let send = false;
     const orderId = await this.db.withTenant(ctx, async (tx) => {
       const d = await this.lockEditable(tx, id);
-      const s = await this.assertReady(tx, d.kind);
+      const s = await this.assertReady(tx, d.kind, d.provider);
       // A nota guarda o ambiente em que foi montada: reemitir depois da troca mandaria uma nota
       // de homologação (sem valor fiscal) achando que é de produção, ou o contrário.
       if (d.environment !== s.environment)
@@ -1777,6 +1905,9 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         `UPDATE fiscal_documents SET status = 'discarded', discarded_at = now(), discard_reason = $2 WHERE id = $1`,
         [id, reason],
       );
+      // Emissor próprio: o número recusado volta para a próxima nota (ou fica a conferir).
+      if (d.provider === 'comandou')
+        await this.emissor.liberarNumero(tx, ctx.tenantId, d as unknown as DocOwn);
       await this.audit.record(tx, {
         tenantId: ctx.tenantId,
         actorUserId: ctx.userId,
@@ -1816,19 +1947,29 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
   private async consult(ctx: Ctx, id: string) {
     const { doc, s } = await this.load({ tenantId: ctx.tenantId, documentId: id });
     if (!doc || !s) throw new NotFoundException('Nota não encontrada');
-    const token = this.token(ctx.tenantId, s, doc.environment);
-    if (!token) throw new ConflictException('Sem token da Focus NFe para consultar a nota');
     let res: FocusResponse;
-    try {
-      res = await this.focus.get(doc.environment, token, doc.ref, doc.kind);
-    } catch (err) {
-      throw new ServiceUnavailableException((err as Error).message);
+    if (doc.provider === 'comandou') {
+      const r = await this.emissor.consultar(ctx.tenantId, doc.id);
+      if (r.tipo === 'sem_resposta') throw new ServiceUnavailableException(r.mensagem);
+      if (r.tipo === 'nao_chegou')
+        throw new ConflictException('A SEFAZ não encontrou esta nota pela chave de acesso');
+      res = r.res;
+    } else {
+      const token = this.token(ctx.tenantId, s, doc.environment);
+      if (!token) throw new ConflictException('Sem token da Focus NFe para consultar a nota');
+      try {
+        res = await this.focus.get(doc.environment, token, doc.ref, doc.kind);
+      } catch (err) {
+        throw new ServiceUnavailableException((err as Error).message);
+      }
     }
     const b = res.body;
     if (res.http >= 400 || !b.status)
       throw new ConflictException(
         b.mensagem ? `A Focus NFe respondeu: ${b.mensagem}` : 'Não deu para consultar a nota agora',
       );
+    if (doc.provider === 'comandou' && b.status === 'erro_autorizacao')
+      throw new ConflictException(`A SEFAZ respondeu: ${b.mensagem_sefaz ?? 'sem detalhes'}`);
     if (doc.status === 'authorized' && b.status === 'cancelado')
       await this.apply(ctx.tenantId, doc, res);
     else
@@ -2067,7 +2208,9 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
           {
             ...common,
             status: 'cancelled',
-            cancel_reason: doc.cancel_reason ?? 'Cancelada na Focus NFe',
+            cancel_reason:
+              doc.cancel_reason ??
+              (doc.provider === 'comandou' ? 'Cancelada na SEFAZ' : 'Cancelada na Focus NFe'),
             cancelled_at: new Date(),
           },
           `fiscal.${label}_cancelled`,
@@ -2144,6 +2287,10 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       if (!email) return;
       const s = await this.db.withTenant({ tenantId }, (tx) => this.settingsRow(tx));
       if (!s?.email_customer) return;
+      if (doc.provider === 'comandou') {
+        await this.emailOwn(tenantId, doc.id, [email], null);
+        return;
+      }
       const token = this.token(tenantId, s, doc.environment);
       if (!token) return;
       const r = await this.focus.email(doc.environment, token, doc.ref, [email], doc.kind);
@@ -2165,6 +2312,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     if (!doc) return this.logger.warn(`documento fiscal não encontrado no tenant do trabalho`);
     if (doc.status === 'processing') return this.enqueue(job.tenantId, doc.id, CHECK_JOB);
     if (doc.status !== 'pending') return; // já resolvido por outro trabalho
+    if (doc.provider === 'comandou') return this.runEmitOwn(job.tenantId, doc, s);
     const token = this.token(job.tenantId, s, doc.environment);
     if (!s?.enabled || !token) {
       await this.setDoc(job.tenantId, doc.id, {
@@ -2201,11 +2349,115 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     if (st === 'processing') await this.enqueue(job.tenantId, doc.id, CHECK_JOB);
   }
 
+  /** Emissor próprio: envia direto para a SEFAZ e aplica o que voltou como a resposta da Focus. */
+  private async runEmitOwn(tenantId: string, doc: DocRow, s: SettingsRow | undefined) {
+    if (!s?.enabled) {
+      await this.setDoc(tenantId, doc.id, {
+        status: 'error',
+        last_error: 'Emissão fiscal desativada: configure em Fiscal > Configuração',
+      });
+      return;
+    }
+    const r = await this.emissor.emitir(tenantId, doc.id);
+    switch (r.tipo) {
+      case 'nada':
+        return;
+      case 'erro':
+        await this.setDoc(
+          tenantId,
+          doc.id,
+          { status: 'error', last_error: r.mensagem },
+          undefined,
+          ['pending'],
+        );
+        return;
+      case 'esperar':
+        // A nota não saiu: segue pendente, com o motivo na tela, e a fila tenta de novo.
+        await this.setDoc(tenantId, doc.id, { last_error: r.mensagem }, undefined, ['pending']);
+        await this.queue
+          .add(
+            EMIT_JOB,
+            { tenantId, documentId: doc.id },
+            { jobId: `${EMIT_JOB}-${doc.id}-${Date.now()}`, attempts: 5, delayMs: r.ms },
+          )
+          .catch((err: Error) => this.logger.error(`falha ao reagendar a nota: ${err.message}`));
+        return;
+      case 'consultar':
+        await this.setDoc(
+          tenantId,
+          doc.id,
+          { status: 'processing', last_error: r.mensagem },
+          undefined,
+          ['pending'],
+        );
+        await this.enqueue(tenantId, doc.id, CHECK_JOB);
+        return;
+      case 'resposta': {
+        const fresh = (await this.load({ tenantId, documentId: doc.id })).doc ?? doc;
+        const st = await this.apply(tenantId, fresh, r.res);
+        if (st === 'processing') await this.enqueue(tenantId, doc.id, CHECK_JOB);
+      }
+    }
+  }
+
+  /** Emissor próprio: consulta pela chave a nota "processando" ou "cancelando". */
+  private async runCheckOwn(tenantId: string, doc: DocRow, final: boolean) {
+    const r = await this.emissor.consultar(tenantId, doc.id);
+    if (r.tipo === 'sem_resposta') {
+      if (final) {
+        await this.setDoc(tenantId, doc.id, {
+          last_error: `${r.mensagem}; use "Atualizar" mais tarde`,
+        });
+        return;
+      }
+      throw new Error(r.mensagem);
+    }
+    if (doc.status === 'cancelling') {
+      if (r.tipo === 'resposta' && r.res.body.status === 'cancelado') {
+        await this.apply(tenantId, doc, r.res);
+        return;
+      }
+      // Autorizada lá: o cancelamento não chegou. Manda de novo (a SEFAZ voltou).
+      try {
+        const res = await this.emissor.cancelar(tenantId, doc.id, doc.cancel_reason ?? '');
+        if (res.body.status === 'cancelado') await this.apply(tenantId, doc, res);
+        else
+          await this.setDoc(tenantId, doc.id, {
+            status: 'authorized',
+            cancel_reason: null,
+            last_error: `Cancelamento recusado: ${res.body.mensagem_sefaz ?? ''}`.slice(0, 500),
+          });
+      } catch (err) {
+        if (!(err instanceof EmissorIndisponivel) || final)
+          await this.setDoc(tenantId, doc.id, {
+            status: 'authorized',
+            last_error: 'Cancelamento não confirmado pela SEFAZ: tente de novo',
+          });
+        else throw err;
+      }
+      return;
+    }
+    if (r.tipo === 'nao_chegou') {
+      // A nota não chegou na SEFAZ: volta para a fila e sai com o mesmo número.
+      await this.setDoc(
+        tenantId,
+        doc.id,
+        { status: 'pending', last_error: 'A nota não chegou na SEFAZ: enviando de novo' },
+        undefined,
+        ['processing'],
+      );
+      await this.enqueue(tenantId, doc.id, EMIT_JOB, true);
+      return;
+    }
+    await this.apply(tenantId, doc, r.res);
+  }
+
   /** Consumidor de "fiscal.check": consulta a nota pela referência até sair de "processando". */
   async runCheck(job: TenantJob, _attempt: number, final: boolean) {
     const { doc, s } = await this.load(job);
     if (!doc) return;
     if (doc.status !== 'processing' && doc.status !== 'cancelling') return;
+    if (doc.provider === 'comandou') return this.runCheckOwn(job.tenantId, doc, final);
     const token = this.token(job.tenantId, s, doc.environment);
     if (!token) {
       await this.setDoc(job.tenantId, doc.id, {
@@ -2266,9 +2518,24 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     const { doc, s } = await this.load(job);
     if (!doc || doc.status !== 'authorized' || !doc.contingency || doc.contingency_settled_at)
       return;
+    let res: FocusResponse;
+    if (doc.provider === 'comandou') {
+      // Emissor próprio: o Comandou mesmo transmite a nota (a mesma chave) quando a SEFAZ volta.
+      try {
+        res = await this.emissor.transmitirContingencia(job.tenantId, doc.id);
+      } catch (err) {
+        if (!final) throw err;
+        await this.setDoc(job.tenantId, doc.id, {
+          last_error:
+            'A SEFAZ ainda não recebeu esta NFC-e emitida em contingência. O Comandou tenta de novo sozinho; se passar de 24 horas, fale com a contabilidade.',
+        });
+        return;
+      }
+      await this.apply(job.tenantId, doc, res);
+      return;
+    }
     const token = this.token(job.tenantId, s, doc.environment);
     if (!token) return;
-    let res: FocusResponse;
     try {
       res = await this.focus.get(doc.environment, token, doc.ref, doc.kind);
     } catch (err) {
@@ -2328,6 +2595,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       return { ...d, cancel_reason: reason };
     });
     this.changed(ctx.tenantId, id, doc.order_id);
+    if (doc.provider === 'comandou') return this.cancelOwn(ctx, doc, reason);
     const s = await this.db.withTenant(ctx, (tx) => this.settingsRow(tx));
     const token = this.token(ctx.tenantId, s, doc.environment);
     if (!token) {
@@ -2365,10 +2633,48 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     throw new UnprocessableEntityException(`Cancelamento recusado: ${msg}`);
   }
 
+  /** Cancelamento pelo emissor próprio (evento 110111 direto na SEFAZ). */
+  private async cancelOwn(ctx: Ctx, doc: DocRow, reason: string) {
+    let res: FocusResponse;
+    try {
+      res = await this.emissor.cancelar(ctx.tenantId, doc.id, reason);
+    } catch (err) {
+      if (err instanceof EmissorIndisponivel) {
+        // SEFAZ fora: fica "cancelando" e a consulta (ou o reenvio) decide.
+        await this.setDoc(ctx.tenantId, doc.id, {
+          last_error: 'A SEFAZ não respondeu agora: o cancelamento será enviado de novo',
+        });
+        await this.enqueue(ctx.tenantId, doc.id, CHECK_JOB);
+        return this.get(ctx, doc.id);
+      }
+      const msg =
+        err instanceof EmissorNaoConfigurado ? err.message : 'Não deu para cancelar a nota agora';
+      await this.setDoc(ctx.tenantId, doc.id, {
+        status: 'authorized',
+        cancel_reason: null,
+        last_error: msg,
+      });
+      throw new UnprocessableEntityException(msg);
+    }
+    if (res.body.status === 'cancelado') {
+      await this.apply(ctx.tenantId, doc, res);
+      return this.get(ctx, doc.id);
+    }
+    const msg = `${res.body.mensagem_sefaz ?? 'A SEFAZ recusou'}`;
+    await this.setDoc(ctx.tenantId, doc.id, {
+      status: 'authorized',
+      cancel_reason: null,
+      sefaz_status: res.body.status_sefaz != null ? String(res.body.status_sefaz) : null,
+      sefaz_message: msg.slice(0, 500),
+      last_error: `Cancelamento recusado: ${msg}`.slice(0, 500),
+    });
+    throw new UnprocessableEntityException(`Cancelamento recusado: ${msg}`);
+  }
+
   // ------------------------------------------------------------------ CC-e e e-mail
   /** Carta de correção de uma NF-e autorizada (texto de 15 a 1000 caracteres, até 20 por nota). */
   async correction(ctx: Ctx, id: string, text: string) {
-    const { doc, s, seq } = await this.db.withTenant(ctx, async (tx) => {
+    const { doc, s, seq, before } = await this.db.withTenant(ctx, async (tx) => {
       const d = await one<DocRow>(tx, `SELECT ${DOC_COLS} FROM fiscal_documents WHERE id = $1`, [
         id,
       ]);
@@ -2382,15 +2688,41 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         [id],
       ))!.n;
       if (n >= 20) throw new ConflictException('A NF-e já tem 20 cartas de correção (o limite)');
-      return { doc: d, s: await this.settingsRow(tx), seq: n + 1 };
+      // A última carta vale por todas: o emissor próprio manda as anteriores junto.
+      const before =
+        d.provider === 'comandou'
+          ? (
+              await q<{ text: string }>(
+                tx,
+                `SELECT text FROM fiscal_events WHERE document_id = $1 AND kind = 'correction'
+                    AND status = 'authorized' ORDER BY sequence, created_at`,
+                [id],
+              )
+            ).map((r) => r.text)
+          : [];
+      return { doc: d, s: await this.settingsRow(tx), seq: n + 1, before };
     });
-    const token = this.token(ctx.tenantId, s, doc.environment);
-    if (!token) throw new UnprocessableEntityException('Token da Focus NFe indisponível');
     let res: FocusResponse;
-    try {
-      res = await this.focus.correction(doc.environment, token, doc.ref, text);
-    } catch (err) {
-      throw new ServiceUnavailableException((err as Error).message);
+    if (doc.provider === 'comandou') {
+      try {
+        res = await this.emissor.cartaCorrecao(ctx.tenantId, id, text, seq, before);
+      } catch (err) {
+        if (err instanceof EmissorIndisponivel)
+          throw new ServiceUnavailableException(
+            'A SEFAZ não respondeu agora: tente a carta de correção daqui a pouco',
+          );
+        if (err instanceof EmissorNaoConfigurado)
+          throw new UnprocessableEntityException(err.message);
+        throw err;
+      }
+    } else {
+      const token = this.token(ctx.tenantId, s, doc.environment);
+      if (!token) throw new UnprocessableEntityException('Token da Focus NFe indisponível');
+      try {
+        res = await this.focus.correction(doc.environment, token, doc.ref, text);
+      } catch (err) {
+        throw new ServiceUnavailableException((err as Error).message);
+      }
     }
     const ok = res.body.status === 'autorizado';
     const msg =
@@ -2445,6 +2777,10 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         throw new ConflictException('Só nota autorizada ou cancelada pode ser enviada');
       return { doc: d, s: await this.settingsRow(tx) };
     });
+    if (doc.provider === 'comandou') {
+      await this.emailOwn(ctx.tenantId, id, emails, ctx.userId ?? null);
+      return { ok: true };
+    }
     const token = this.token(ctx.tenantId, s, doc.environment);
     if (!token) throw new UnprocessableEntityException('Token da Focus NFe indisponível');
     let res: FocusResponse;
@@ -2473,5 +2809,117 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         `A Focus NFe não enviou o e-mail: ${res.body.mensagem ?? `HTTP ${res.http}`}`,
       );
     return { ok: true };
+  }
+
+  /**
+   * E-mail da nota do emissor próprio: o XML com o protocolo anexado e o link de consulta. Sai
+   * pelo e-mail do Comandou, com o nome do restaurante no remetente.
+   */
+  private async emailOwn(tenantId: string, id: string, emails: string[], userId: string | null) {
+    const info = await this.db.withTenant({ tenantId }, async (tx) => {
+      const d = await one<{
+        kind: FiscalKind;
+        number: string | null;
+        series: string | null;
+        access_key: string | null;
+        consult_url: string | null;
+        total: string;
+        status: FiscalStatus;
+      }>(
+        tx,
+        `SELECT kind, number, series, access_key, consult_url, total::text, status
+           FROM fiscal_documents WHERE id = $1`,
+        [id],
+      );
+      const s = await this.settingsRow(tx);
+      const xml = d ? await this.emissor.xmlDaNota(tx, id) : null;
+      // Logo da loja no topo (sem logo, o ícone da aba; sem os dois, só o nome).
+      const logo = await one<{ type: string; bytes: Buffer }>(
+        tx,
+        `SELECT m.content_type AS type, m.bytes FROM tenant_store_settings st
+           JOIN media m ON m.id = COALESCE(st.logo_image_id, st.favicon_image_id)`,
+      );
+      return { d, s, xml, logo };
+    });
+    const { d, s, xml } = info;
+    const logo = await logoAttachment(info.logo);
+    if (!d || !xml) throw new ConflictException('A nota ainda não tem o XML para mandar');
+    const store = s?.company?.nomeFantasia || s?.company?.nome || 'Restaurante';
+    const label = `${d.kind === 'nfe' ? 'NF-e' : 'NFC-e'} ${d.number ?? ''}`.trim();
+    const key = (d.access_key ?? '').replace(/^NFe/i, '');
+    const mailContent = ownNoteEmail({
+      store,
+      label,
+      total: d.total,
+      accessKey: key,
+      consultUrl: d.consult_url,
+      cancelled: d.status === 'cancelled',
+      logo: logo ? `cid:${STORE_LOGO_CID}` : null,
+      assets: siteUrlOf(this.env),
+    });
+    let ok = true;
+    let message: string | null = null;
+    try {
+      await this.mail.send({
+        kind: 'fiscal.note',
+        tenantId,
+        from: { name: store },
+        to: emails.map((email) => ({ email })),
+        ...mailContent,
+        attachments: [
+          {
+            filename: `${d.kind}-${d.series ?? '2'}-${d.number ?? ''}-${key}.xml`,
+            contentType: 'application/xml',
+            data: Buffer.from(xml, 'utf8'),
+          },
+          ...(logo ? [logo] : []),
+        ],
+      });
+    } catch (err) {
+      ok = false;
+      message = (err as Error).message.slice(0, 300);
+    }
+    await this.db.withTenant({ tenantId }, (tx) =>
+      tx.$client.query(
+        `INSERT INTO fiscal_events (tenant_id, document_id, kind, text, status, sefaz_message, created_by)
+         VALUES ($1,$2,'email',$3,$4,$5,$6)`,
+        [tenantId, id, emails.join(', '), ok ? 'sent' : 'error', message, userId],
+      ),
+    );
+    if (!ok)
+      throw new UnprocessableEntityException('O e-mail da nota não saiu agora: tente de novo');
+  }
+
+  /**
+   * XML de uma nota do emissor próprio para baixar (o nfeProc; na contingência ainda não
+   * transmitida, a nota assinada) ou de um evento dela (cancelamento, carta de correção).
+   */
+  async ownXml(ctx: Ctx, id: string, event?: { type: string; sequence: number }) {
+    return this.db.withTenant(ctx, async (tx) => {
+      const d = await one<{
+        kind: FiscalKind;
+        number: string | null;
+        series: string | null;
+        access_key: string | null;
+        provider: FiscalProvider;
+      }>(
+        tx,
+        `SELECT kind, number, series, access_key, provider FROM fiscal_documents WHERE id = $1`,
+        [id],
+      );
+      if (!d || d.provider !== 'comandou') throw new NotFoundException('Nota não encontrada');
+      const key = (d.access_key ?? '').replace(/^NFe/i, '');
+      const base = `${d.kind}-${d.series ?? '2'}-${d.number ?? ''}-${key}`;
+      if (event) {
+        const ev = (await lerEventos(tx, id)).find(
+          (e) => e.eventType === event.type && e.sequence === event.sequence,
+        );
+        if (!ev) throw new NotFoundException('Evento sem XML guardado');
+        return { name: `${base}-evento-${event.type}-${event.sequence}.xml`, data: ev.xml };
+      }
+      const xml = await this.emissor.xmlDaNota(tx, id);
+      if (!xml) throw new NotFoundException('A nota ainda não tem XML');
+      return { name: `${base}.xml`, data: xml };
+    });
   }
 }

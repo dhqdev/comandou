@@ -1,5 +1,6 @@
 /** Páginas da Focus simulada: o painel (o que o Comandou mandou), o DANFE e a consulta pública. */
 import { CENTS_RULES, MODES, esc } from './sim.mjs';
+import { SEFAZ_MODES } from './sefaz.mjs';
 
 const brl = (cents) => (cents / 100).toFixed(2).replace('.', ',');
 const STATUS = {
@@ -36,7 +37,51 @@ code{font:12px ui-monospace,monospace;background:#f5f5f4;padding:1px 4px;border-
 a{color:#c2410c}.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 14px;margin:14px 0}
 `;
 
-export function panelPage(sim) {
+/** Pedaço do painel da SEFAZ simulada (emissor próprio do Comandou). */
+function sefazPanel(sefaz) {
+  if (!sefaz) return '';
+  const modes = Object.entries(SEFAZ_MODES)
+    .map(
+      ([k, v]) =>
+        `<label class="opt"><input type="radio" name="mode" value="${k}" ${sefaz.mode === k ? 'checked' : ''}> <span>${esc(v)}</span></label>`,
+    )
+    .join('');
+  return `<h2>SEFAZ simulada (emissor próprio)</h2>
+<p class="mut" style="margin-top:-4px">Atende o emissor próprio do Comandou com <code>SEFAZ_SIMULADA_URL</code> apontando para este endereço. Os mesmos atalhos de centavos valem aqui (,92 autoriza sem responder; ,93 para a SEFAZ e a NFC-e sai em contingência).</p>
+<div class="grid">
+  <form class="card" method="post" action="/_sim/sefaz/modo">
+    <b>Como a SEFAZ responde</b>
+    ${modes}
+    <button class="pri" type="submit">Usar este modo</button>
+  </form>
+  <div class="card">
+    <b>Outros testes</b>
+    <form method="post" action="/_sim/sefaz/voltou" style="margin:10px 0">
+      <button type="submit">A SEFAZ voltou (recebe as notas em contingência)</button>
+      <div class="mut" style="font-size:13px">Agora: ${sefaz.held || sefaz.mode === 'contingencia' ? 'parada' : 'no ar'}</div>
+    </form>
+    <form method="post" action="/_sim/sefaz/cancelamento" style="margin:10px 0">
+      <button type="submit">${sefaz.cancelRefuse ? 'Aceitar cancelamentos de novo' : 'Recusar cancelamentos (fora do prazo, 501)'}</button>
+    </form>
+    <form method="post" action="/_sim/sefaz/limpar" style="margin:10px 0">
+      <button type="submit">Apagar as notas da SEFAZ simulada</button>
+    </form>
+  </div>
+</div>
+<h2>Notas na SEFAZ simulada</h2>
+<div class="card" id="sefaz-notas"><span class="mut">Carregando…</span></div>`;
+}
+
+const SEFAZ_SCRIPT = `
+async function loadSefaz(){
+  const el=document.getElementById('sefaz-notas');if(!el)return;
+  const r=await fetch('/_sim/sefaz/estado');if(!r.ok)return;const s=await r.json();
+  const ev=n=>n.events.map(e=>e.tp==='110111'||e.tp==='110112'?'cancelada':e.tp==='110110'?'carta de correção '+esc(e.nSeq):esc(e.tp)).join(', ');
+  el.innerHTML=s.notes.length?'<table><tr><th>Hora</th><th>Modelo</th><th>Nº</th><th>Total</th><th>cStat</th><th>Emissão</th><th>Eventos</th></tr>'+s.notes.map(n=>'<tr><td>'+hora(n.createdAt)+'</td><td>'+(n.modelo==='65'?'NFC-e':'NF-e')+'</td><td>'+esc(n.numero)+' / '+esc(n.serie)+'</td><td>R$ '+esc(String(n.vNF).replace('.',','))+'</td><td>'+esc(n.cStat)+'</td><td>'+(n.tpEmis==='9'?'<span class="tag offline">contingência</span>':'normal')+'</td><td class="mut">'+ev(n)+'</td></tr>').join('')+'</table>'+(s.voided.length?'<p class="mut">Inutilizados: '+s.voided.map(v=>esc(v.de)+' a '+esc(v.ate)+' (série '+esc(v.serie)+')').join(', ')+'</p>':''):'<span class="mut">Nenhuma nota do emissor próprio ainda.</span>';
+}
+loadSefaz();setInterval(loadSefaz,2000);`;
+
+export function panelPage(sim, sefaz) {
   const modes = Object.entries(MODES)
     .map(
       ([k, v]) =>
@@ -80,6 +125,7 @@ export function panelPage(sim) {
 <div class="card" id="notas"><span class="mut">Carregando…</span></div>
 <h2>O que o Comandou pediu</h2>
 <div class="card" id="log"><span class="mut">Carregando…</span></div>
+${sefazPanel(sefaz)}
 <script>
 const STATUS=${JSON.stringify(STATUS)};
 const esc=s=>String(s??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -94,6 +140,7 @@ async function load(){
   document.getElementById('log').innerHTML=s.log.length?'<table><tr><th>Hora</th><th>Pedido</th><th>Resposta</th></tr>'+s.log.map(l=>'<tr><td>'+hora(l.at)+'</td><td><code>'+esc(l.method)+' '+esc(l.path)+'</code></td><td>'+esc(l.status)+' '+esc(l.result)+'</td></tr>').join('')+'</table>':'<span class="mut">O Comandou ainda não falou com a simulação.</span>';
 }
 load();setInterval(load,2000);
+${sefaz ? SEFAZ_SCRIPT : ''}
 </script>
 </main></body></html>`;
 }
@@ -135,5 +182,18 @@ export function consultPage(note, key) {
     : `<p>Nenhuma nota simulada com a chave <code>${esc(key)}</code>.</p>`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Consulta da NFC-e (simulada)</title><style>${CSS}</style></head><body><main>
 <h1>Consulta da NFC-e</h1><div class="warn">Esta é a consulta da Focus simulada. Na nota de verdade, o QR Code abre o site da SEFAZ do estado.</div>
+<div class="card">${body}</div></main></body></html>`;
+}
+
+/** Consulta pública da NFC-e do emissor próprio (QR Code com a SEFAZ simulada). */
+export function sefazConsultPage(note, key) {
+  const body = note
+    ? `<p>Chave <code>${esc(note.chave)}</code></p>
+<p>Situação: <span class="tag ${note.cancelled ? 'cancelado' : 'autorizado'}">${note.cancelled ? 'Cancelada' : esc(note.xMotivo)}</span>${note.tpEmis === '9' ? ' <span class="tag offline">emitida em contingência</span>' : ''}</p>
+<p>Valor: R$ ${esc(String(note.vNF).replace('.', ','))} · Nº ${esc(note.numero)} Série ${esc(note.serie)}</p>
+<p>Protocolo ${esc(note.nProt)}</p>`
+    : `<p>Nenhuma nota na SEFAZ simulada com a chave <code>${esc(key)}</code>.</p>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Consulta da NFC-e (SEFAZ simulada)</title><style>${CSS}</style></head><body><main>
+<h1>Consulta da NFC-e</h1><div class="warn">Esta é a consulta da SEFAZ simulada. Na nota de verdade, o QR Code abre o site da SEFAZ do estado.</div>
 <div class="card">${body}</div></main></body></html>`;
 }

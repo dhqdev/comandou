@@ -13,17 +13,24 @@
  *
  * No Comandou: FOCUS_NFE_URL_HOMOLOGACAO=http://localhost:4010 (e, para o modo revenda,
  * FOCUS_NFE_URL_PRODUCAO também). Guia: tools/focus-simulada/README.md.
+ *
+ * O mesmo servidor é a SEFAZ simulada do emissor próprio (rotas /sefaz/<serviço>, SOAP 1.2):
+ * no Comandou, SEFAZ_SIMULADA_URL=http://localhost:4010 (nunca em produção).
  */
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { FocusSim, noteXml } from './sim.mjs';
-import { consultPage, danfePage, panelPage } from './pages.mjs';
+import { SefazSim, operationOf } from './sefaz.mjs';
+import { consultPage, danfePage, panelPage, sefazConsultPage } from './pages.mjs';
 
 const MAX_BODY = 8 * 1024 * 1024; // certificado em base64 cabe folgado
 
-/** Monta o servidor HTTP em volta de uma FocusSim. Exportado para os testes. */
-export function createSimServer(sim, { dataFile } = {}) {
+/**
+ * Monta o servidor HTTP em volta de uma FocusSim (e da SefazSim do emissor próprio). Exportado
+ * para os testes. `hangMs`: quanto a SEFAZ "que não responde" segura a conexão antes de cortar.
+ */
+export function createSimServer(sim, { dataFile, sefaz = new SefazSim(), hangMs = 30_000 } = {}) {
   const save = () => {
     if (!dataFile) return;
     try {
@@ -59,8 +66,58 @@ export function createSimServer(sim, { dataFile } = {}) {
         res.writeHead(303, { Location: '/' }).end();
       };
 
+      // ------------------------------------------------ SEFAZ simulada (emissor próprio)
+      if (req.method === 'POST' && /^\/sefaz(\/|$)/.test(url.pathname)) {
+        const operation = operationOf(url.pathname, String(req.headers['content-type'] ?? ''));
+        const out = sefaz.handle({ operation, body: raw });
+        if (out.hang) {
+          // A SEFAZ recebeu e não responde: o emissor desiste antes e consulta pela chave.
+          setTimeout(() => res.destroy(), hangMs).unref();
+          return;
+        }
+        res.writeHead(out.status, {
+          'Content-Type': 'application/soap+xml; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        return res.end(out.body);
+      }
+      if (req.method === 'GET' && url.pathname === '/sefaz/consulta') {
+        const p = url.searchParams.get('p') ?? url.searchParams.get('chNFe') ?? '';
+        const key = p.split('|')[0].replace(/\D/g, '').slice(0, 44);
+        return html(200, sefazConsultPage(sefaz.notes.get(key), key));
+      }
+      if (url.pathname === '/_sim/sefaz/estado' && req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return res.end(
+          JSON.stringify({
+            mode: sefaz.mode,
+            held: sefaz.held,
+            cancelRefuse: sefaz.cancelRefuse,
+            notes: [...sefaz.notes.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+            voided: sefaz.voided,
+            log: sefaz.log,
+          }),
+        );
+      }
+      if (req.method === 'POST' && url.pathname === '/_sim/sefaz/modo') {
+        sefaz.setMode(new URLSearchParams(raw).get('mode') ?? '');
+        return back();
+      }
+      if (req.method === 'POST' && url.pathname === '/_sim/sefaz/voltou') {
+        sefaz.settle();
+        return back();
+      }
+      if (req.method === 'POST' && url.pathname === '/_sim/sefaz/cancelamento') {
+        sefaz.cancelRefuse = !sefaz.cancelRefuse;
+        return back();
+      }
+      if (req.method === 'POST' && url.pathname === '/_sim/sefaz/limpar') {
+        sefaz.reset();
+        return back();
+      }
+
       // ------------------------------------------------ painel da simulação (navegador)
-      if (url.pathname === '/' && req.method === 'GET') return html(200, panelPage(sim));
+      if (url.pathname === '/' && req.method === 'GET') return html(200, panelPage(sim, sefaz));
       if (url.pathname === '/_sim/estado' && req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         const notes = [...sim.notes.values()]
@@ -155,6 +212,7 @@ function main() {
   createSimServer(sim, { dataFile }).listen(port, host, () => {
     console.log(`Focus NFe simulada em http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
     console.log(`No Comandou: FOCUS_NFE_URL_HOMOLOGACAO=http://localhost:${port}`);
+    console.log(`Emissor próprio: SEFAZ_SIMULADA_URL=http://localhost:${port}`);
   });
 }
 
