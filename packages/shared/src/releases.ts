@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.363.0',
+    date: '2026-12-08',
+    title: 'Tabela dos 27 estados para o emissor fiscal próprio',
+    summary:
+      'O Comandou passa a ter, dentro dele, os endereços da SEFAZ de todos os estados para a NFC-e e a NF-e, o QR Code e a consulta da NFC-e de cada um, e as regras de cada estado com a fonte e a data em que foram conferidas. É a segunda etapa do emissor fiscal próprio; quem emite pela Focus NFe continua igual.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Endereços da SEFAZ dos 27 estados (autorização, consulta, eventos, inutilização, status, contingência SVC da NF-e), gerados a partir da tabela pública do nfephp e conferidos por teste a cada entrega.',
+      },
+      {
+        tag: 'novo',
+        text: 'Regras de cada estado (prazo de cancelamento, inutilização, responsável técnico, CSRT, contingência offline e CSC), cada uma com a fonte e a data da conferência; as que ainda não foram conferidas aparecem como "a conferir".',
+      },
+    ],
+  },
+  {
     version: '0.362.0',
     date: '2026-12-08',
     title: 'CNPJ com letras',

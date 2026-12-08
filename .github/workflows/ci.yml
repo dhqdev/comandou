@@ -106,6 +106,8 @@ jobs:
           node --test "${files[@]}"
       - name: Testes da Focus NFe simulada
         run: node --test tools/focus-simulada/*.test.mjs
+      - name: Tabela dos estados da SEFAZ (refeita a partir do nfephp)
+        run: node --test tools/sefaz-estados/*.test.mjs
       - name: Build de produção
         run: pnpm build
       - name: Auditoria de dependências (alta/crítica)

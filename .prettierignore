@@ -7,3 +7,4 @@ docs
 tools/print-agent/package-lock.json
 apps/web/public/vendor
 .claude/skills/impeccable
+tools/sefaz-estados/nfephp

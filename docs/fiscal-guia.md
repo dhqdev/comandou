@@ -59,6 +59,18 @@ No código, tudo passa por `packages/shared/src/fiscal.ts`:
 Teste: `apps/api/test/cnpj-letras.e2e.test.ts`, `packages/shared/src/fiscal.test.ts` e
 `apps/web/src/lib/br-format.test.ts`.
 
+## Tabela dos 27 estados (0.363)
+
+Para o emissor próprio falar direto com a SEFAZ, o Comandou guarda os endereços de cada estado
+(autorização, consulta, eventos, inutilização, status, QR Code e consulta da NFC-e, SVC da NF-e) e
+as regras de cada um. Os endereços vêm da tabela pública do nfephp, refeita por
+`node tools/sefaz-estados/gerar.mjs` e conferida pelo CI; as regras (prazo de cancelamento,
+inutilização, responsável técnico, CSRT, contingência offline, CSC) ficam em
+`packages/shared/src/sefaz-estados.ts`, cada uma com a fonte e a data da conferência. Enquanto uma
+regra está "a conferir", o emissor usa o valor mais cuidadoso (cancelar a NFC-e em 30 minutos,
+transmitir a contingência em até 24 horas) e segue sempre a resposta da SEFAZ. Detalhes em
+[tools/sefaz-estados/README.md](../tools/sefaz-estados/README.md).
+
 ## O que vai para o governo
 
 | Documento | Para que serve | No Comandou |
