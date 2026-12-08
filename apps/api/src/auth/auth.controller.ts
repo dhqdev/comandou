@@ -6,6 +6,7 @@ import {
   HttpCode,
   Inject,
   NotFoundException,
+  Optional,
   Post,
   Req,
   Res,
@@ -20,6 +21,7 @@ import { newPassword } from '../common/schemas';
 import { ROLE_LABELS, DEFAULT_ROLE_PERMISSIONS, PIN_ROLES } from '@comandou/shared';
 import { AuditService } from '../audit/audit.service';
 import { BillingService } from '../billing/billing.service';
+import { SeasonsService } from '../seasons/seasons.service';
 import { AllowWhenBlocked, CurrentTenant, CurrentUser, Public } from '../common/decorators';
 import { one } from '../common/sql';
 import { ZodPipe } from '../common/zod.pipe';
@@ -81,6 +83,7 @@ export class AuthController {
     @Inject(ENV) private readonly env: Env,
     private readonly resets: StaffPasswordResetService,
     private readonly billing: BillingService,
+    @Optional() private readonly seasons?: SeasonsService,
   ) {}
 
   @Public()
@@ -475,6 +478,8 @@ export class AuthController {
       .catch(() => null);
     // Partes do sistema fora da assinatura: o menu e as telas delas somem (a API recusa também).
     const modulesOff = await this.billing.modulesOff(tenant.id).catch(() => []);
+    // Épocas do ano liberadas no Super Admin; a tela decide qual aparece hoje (shared/seasons).
+    const seasons = (await this.seasons?.released(tenant.id).catch(() => [])) ?? [];
     return {
       user: {
         id: user.id,
@@ -495,6 +500,7 @@ export class AuthController {
         : null,
       permissions: DEFAULT_ROLE_PERMISSIONS[user.role],
       modulesOff,
+      seasons,
       tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name },
     };
   }

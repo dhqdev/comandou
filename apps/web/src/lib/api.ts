@@ -1,4 +1,4 @@
-import type { PlanModule } from '@comandou/shared';
+import type { PlanModule, SeasonKey } from '@comandou/shared';
 import type { WeightRules } from '@comandou/shared';
 import {
   browserOnline,
@@ -323,6 +323,8 @@ export interface Me {
   visitor?: boolean;
   /** Partes do sistema fora da assinatura (Super Admin › Preço): telas e menu somem. */
   modulesOff?: PlanModule[];
+  /** Épocas do ano liberadas no Super Admin; a de hoje sai de `pickSeason` (features/seasons). */
+  seasons?: SeasonKey[];
 }
 
 export interface Category {

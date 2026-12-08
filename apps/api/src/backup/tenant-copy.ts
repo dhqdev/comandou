@@ -20,6 +20,8 @@ const CENTRAL_ONLY = new Set([
   // Assistente de IA: o painel soma o uso de todos os restaurantes no banco central.
   'tenant_ai_settings',
   'ai_usage',
+  // Épocas do ano liberadas pelo painel (o painel lê só do banco central).
+  'tenant_seasons',
 ]);
 const NOT_COPIED = new Set(['support_access_tokens']);
 

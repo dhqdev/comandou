@@ -89,6 +89,7 @@ import { inSandbox, SANDBOX_SCREENS } from '../lib/sandbox';
 import { siteOrigin } from '../lib/site-origin';
 import './shell.css';
 import './ops.css';
+import { SeasonProvider, SeasonSky } from '../features/seasons/season';
 
 interface NavItem {
   to: string;
@@ -560,7 +561,10 @@ export function AppShell() {
   const tourItems = [...main, ...groups, accountItem];
 
   return (
-    <>
+    // Épocas do ano liberadas no Super Admin: enfeite na logo, saudação no Hoje, pílula no PDV e
+    // a chuva de 5 s uma vez por dia neste aparelho (features/seasons).
+    <SeasonProvider allowed={me?.seasons}>
+      <SeasonSky />
       <AppFrame
         brand={<StoreBrand name={me?.tenant.name ?? 'Comandou'} />}
         brandCompact={<StoreBrand name={me?.tenant.name ?? 'Comandou'} compact />}
@@ -799,6 +803,6 @@ export function AppShell() {
           if (a === 'logout') void logout();
         }}
       />
-    </>
+    </SeasonProvider>
   );
 }
