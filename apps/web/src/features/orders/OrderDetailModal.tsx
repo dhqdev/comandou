@@ -207,6 +207,11 @@ export function OrderDetailModal({
     | { refund: Payment }
     | { cancelItem: OrderItem }
   >(null);
+  // Cancelar o pedido (fora dos aplicativos) é um painel pequeno que sobe no rodapé (0.359.6,
+  // pedido do David): o resto do pedido não muda nem some enquanto ele está aberto, por isso as
+  // regras de layout abaixo olham `layoutMode`, que ignora esse modo.
+  const cancelSheet = mode === 'cancel' && order?.source !== 'app';
+  const layoutMode = cancelSheet ? null : mode;
   /** Rodapé fixo da edição de itens: o editor põe ali o Subtotal e o Pronto (sempre à vista). */
   const [editFoot, setEditFoot] = useState<HTMLDivElement | null>(null);
 
@@ -304,7 +309,7 @@ export function OrderDetailModal({
   const changeDue = order ? changeToBring(order.changeFor, order.balance) : null;
   // Concluir com saldo em aberto só vale saindo da rua (vira acerto do entregador) ou "a receber".
   const nextSteps =
-    order && !mode
+    order && !layoutMode
       ? (NEXT[order.status] ?? []).filter(
           (a) =>
             canTransition(order.status, a.to, order.channel) &&
@@ -321,7 +326,7 @@ export function OrderDetailModal({
       : [];
   const canServe =
     !!order &&
-    !mode &&
+    !layoutMode &&
     canWrite &&
     order.channel === 'table' &&
     order.status === 'ready' &&
@@ -343,20 +348,24 @@ export function OrderDetailModal({
   const launchedBy = order?.history?.find((h) => h.from === null)?.actorName ?? null;
   const activeItems = order ? order.items.filter((i) => i.status !== 'cancelled').length : 0;
   const canCancelItem =
-    !!order && !mode && !isApp && canCancel && !['completed', 'cancelled'].includes(order.status);
+    !!order &&
+    !layoutMode &&
+    !isApp &&
+    canCancel &&
+    !['completed', 'cancelled'].includes(order.status);
   const canReceive =
-    !!order && !mode && canPay && order.status !== 'cancelled' && toCents(order.balance) > 0;
+    !!order && !layoutMode && canPay && order.status !== 'cancelled' && toCents(order.balance) > 0;
   // Pedido que o entregador do aplicativo leva (ou com entregador do aplicativo chamado) não sai
   // com o motoboy da loja.
   const appTakes = !!order && appDriverTakes(order);
   const canSend =
     !!order &&
-    !mode &&
+    !layoutMode &&
     order.channel === 'delivery' &&
     order.status === 'ready' &&
     canDispatch &&
     !appTakes;
-  const canReject = !!order && !mode && order.status === 'awaiting' && canWrite;
+  const canReject = !!order && !layoutMode && order.status === 'awaiting' && canWrite;
   // Delivery que ainda não foi entregue tem um botão principal só: o próximo passo (despachar,
   // Entregue). O pagamento é acertado na entrega e o "Entregue" com saldo vira acerto do
   // entregador; quem já recebeu antes (Pix na hora, por exemplo) usa o "Receber agora" da barra
@@ -374,7 +383,7 @@ export function OrderDetailModal({
   const inlinePay =
     !!order &&
     canPay &&
-    !mode &&
+    !layoutMode &&
     !pixLocked &&
     order.status !== 'cancelled' &&
     toCents(order.balance) > 0 &&
@@ -462,10 +471,10 @@ export function OrderDetailModal({
           : []),
       ]
     : [];
-  const canPrintSlip = !!order && !mode && canPrint && order.status !== 'cancelled';
+  const canPrintSlip = !!order && !layoutMode && canPrint && order.status !== 'cancelled';
   const hasBar =
     !!order &&
-    !mode &&
+    !layoutMode &&
     (nextSteps.length > 0 ||
       (canCloseBill && !inlinePay) ||
       (receiveOnDelivery && !inlinePay) ||
@@ -527,10 +536,10 @@ export function OrderDetailModal({
         ]
       : [];
   const kitchenTool = more.find((a) => a.label === 'Reimprimir na cozinha');
-  const paperGroup = !mode ? [...printTools, ...(kitchenTool ? [kitchenTool] : [])] : [];
-  const moneyGroup = !mode ? more.filter((a) => a !== kitchenTool) : [];
+  const paperGroup = !layoutMode ? [...printTools, ...(kitchenTool ? [kitchenTool] : [])] : [];
+  const moneyGroup = !layoutMode ? more.filter((a) => a !== kitchenTool) : [];
   const cancelGroup: MenuAction[] =
-    order && !mode && cancelLabel
+    order && !layoutMode && cancelLabel
       ? [
           {
             label: cancelLabel,
@@ -728,6 +737,15 @@ export function OrderDetailModal({
         </>
       )}
       {bill.actions}
+      {cancelSheet && (
+        <CancelSheet
+          number={order.number}
+          approve={order.status === 'cancel_requested'}
+          busy={busy}
+          onClose={() => setMode(null)}
+          onConfirm={(r) => go(canCancel ? 'cancelled' : 'cancel_requested', r)}
+        />
+      )}
     </div>
   );
 
@@ -741,17 +759,13 @@ export function OrderDetailModal({
     dispatch: 'Despachar entregador',
     fiado: order?.fiadoAt ? 'Editar fiado' : 'Vender fiado',
   };
-  // Cancelar o pedido (fora dos aplicativos) abre uma janela pequena por cima, com o pedido
-  // visível atrás (0.359.1, pedido do David), em vez de tomar a área toda.
-  const cancelInModal = mode === 'cancel' && !isApp;
-  const formTitle =
-    !mode || cancelInModal
-      ? null
-      : typeof mode === 'string'
-        ? (FORM_TITLE[mode] ?? null)
-        : 'refund' in mode
-          ? 'Estornar pagamento'
-          : null;
+  const formTitle = !layoutMode
+    ? null
+    : typeof layoutMode === 'string'
+      ? (FORM_TITLE[layoutMode] ?? null)
+      : 'refund' in layoutMode
+        ? 'Estornar pagamento'
+        : null;
   const actionForm =
     order && formTitle ? (
       <div className="od-takeover">
@@ -909,15 +923,6 @@ export function OrderDetailModal({
       footer={footer}
     >
       {error && <Alert tone="danger">{error}</Alert>}
-      {order && (
-        <CancelOrderModal
-          open={cancelInModal}
-          approve={order.status === 'cancel_requested'}
-          busy={busy}
-          onClose={() => setMode(null)}
-          onConfirm={(r) => go(canCancel ? 'cancelled' : 'cancel_requested', r)}
-        />
-      )}
       {!order ? (
         !error && <Skeleton variant="detail" />
       ) : actionForm ? (
@@ -1257,7 +1262,7 @@ export function OrderDetailModal({
                       {order.items.length} {order.items.length === 1 ? 'item' : 'itens'}
                     </span>
                   )}
-                  {canEdit && !mode && (
+                  {canEdit && !layoutMode && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -1634,14 +1639,19 @@ function DispatchForm({
   );
 }
 
-function CancelOrderModal({
-  open,
+/**
+ * Cancelar o pedido: painel pequeno que sobe no rodapé do pedido (0.359.6, pedido do David), sem
+ * fundo escurecido e sem outra janela por cima. Não é um <dialog>: o resto do pedido segue
+ * clicável, e Esc fecha só o painel (não a gaveta).
+ */
+function CancelSheet({
+  number,
   approve,
   busy,
   onClose,
   onConfirm,
 }: {
-  open: boolean;
+  number: number | string;
   /** Pedido com cancelamento solicitado: o botão aprova. */
   approve: boolean;
   busy?: boolean;
@@ -1649,41 +1659,48 @@ function CancelOrderModal({
   onConfirm(r: string): void;
 }) {
   const [reason, setReason] = useState('');
-  useEffect(() => {
-    if (open) setReason('');
-  }, [open]);
   const label = approve ? 'Aprovar cancelamento' : 'Cancelar pedido';
+  const submit = () => {
+    if (!busy) onConfirm(reason.trim());
+  };
   return (
-    <Modal
-      open={open}
-      title={label}
-      onClose={onClose}
-      className="od-cancel-modal"
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Voltar
-          </Button>
-          <Button variant="danger" loading={busy} onClick={() => onConfirm(reason.trim())}>
-            {label}
-          </Button>
-        </>
-      }
+    <form
+      className="od-cancel-sheet"
+      role="group"
+      aria-label={label}
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return;
+        // Sem isto o Esc chegaria à gaveta e fecharia o pedido inteiro.
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }}
     >
-      <TextField
-        label="Motivo do cancelamento (opcional)"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !busy) {
-            e.preventDefault();
-            onConfirm(reason.trim());
-          }
-        }}
-        maxLength={300}
-        autoFocus
-      />
-    </Modal>
+      <p className="od-cancel-sheet__title">
+        {approve ? 'Aprovar o cancelamento do pedido' : 'Cancelar o pedido'} #{number}?
+      </p>
+      <div className="od-cancel-sheet__row">
+        <input
+          className="cm-input od-cancel-sheet__input"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Motivo (opcional)"
+          aria-label="Motivo do cancelamento (opcional)"
+          maxLength={300}
+          autoFocus
+        />
+        <Button type="button" variant="secondary" onClick={onClose}>
+          Voltar
+        </Button>
+        <Button type="submit" variant="danger" loading={busy}>
+          {label}
+        </Button>
+      </div>
+    </form>
   );
 }
 

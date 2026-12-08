@@ -3277,14 +3277,86 @@ html.cm-kb-open .picker__note-text {
   scroll-margin-block: 72px 76px;
 }
 
-/* Cancelar pedido: janela pequena por cima do detalhe (0.359.1). Vence a regra que alarga a
-   janela com campo no computador (components.css); no celular segue a folha de baixo. */
-@media (min-width: 641px) {
-  dialog.cm-modal.cm-modal--md.od-cancel-modal {
-    width: min(440px, calc(100vw - 32px));
+/* Cancelar pedido: painel pequeno que sobe no rodapé do pedido (0.359.6, pedido do David: "um
+   modal que suba bem na parte de baixo, bem pequeno"). Fica por cima dos botões do rodapé, que não
+   mudam de lugar, sem fundo escurecido; na gaveta com duas colunas, só embaixo do pedido. */
+.od-foot:has(> .od-cancel-sheet) {
+  position: relative;
+}
+.od-cancel-sheet {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 3;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklab, var(--cm-danger) 30%, var(--cm-border));
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+  box-shadow: 0 -6px 24px -10px rgb(0 0 0 / 0.22);
+  animation: od-cancel-sheet-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes od-cancel-sheet-in {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
   }
-  /* Um campo só: ocupa a linha toda (no computador a janela divide em 3 colunas). */
-  dialog.od-cancel-modal .cm-modal__body:has(> .cm-field) {
-    grid-template-columns: minmax(0, 1fr);
+}
+@media (prefers-reduced-motion: reduce) {
+  .od-cancel-sheet {
+    animation: none;
   }
+}
+.od-cancel-sheet__title {
+  margin: 0;
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  color: var(--cm-text);
+}
+.od-cancel-sheet__row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.od-cancel-sheet__row > .od-cancel-sheet__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.od-cancel-sheet__row > .cm-btn {
+  flex: 0 0 auto;
+}
+/* Celular estreito: o motivo numa linha e os dois botões embaixo, meio a meio. */
+@container od (max-width: 519px) {
+  .od-cancel-sheet__row {
+    flex-wrap: wrap;
+  }
+  .od-cancel-sheet__row > .od-cancel-sheet__input {
+    flex-basis: 100%;
+  }
+  .od-cancel-sheet__row > .cm-btn {
+    flex: 1 1 0;
+  }
+}
+/* Com a conta à vista e o rodapé empilhado (tablet em pé, celular), sobe sobre a faixa das ações
+   do pedido, onde estava o Cancelar, e deixa o Fechar conta à vista. */
+.od-foot[data-pay]:has(> .od-foot__order:not(:empty)) > .od-cancel-sheet {
+  grid-row: 1 / 2;
+}
+/* Na gaveta com duas colunas, só embaixo do pedido. Peça solta numa grade precisa da linha do fim
+   ("1 / 2"): com "1" sozinho ela ia até a borda da direita. */
+@container od (min-width: 820px) {
+  .od-foot:not([data-pay]) > .od-cancel-sheet {
+    grid-column: 1 / 2;
+  }
+}
+@container od (min-width: 900px) {
+  .od-foot[data-pay] > .od-cancel-sheet {
+    grid-column: 1 / 2;
+  }
+}
+/* Teclado aberto no celular: o rodapé de totais sai da frente (side-panel.css), mas com o painel
+   de cancelar aberto ele fica, senão o campo do motivo sumiria enquanto se digita. */
+html.cm-kb-open .side-panel__foot:has(.od-foot):has(.od-cancel-sheet) {
+  display: block;
 }

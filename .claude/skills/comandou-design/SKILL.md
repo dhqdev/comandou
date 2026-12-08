@@ -705,7 +705,12 @@ Nova venda não tem mais desconto nem escolha de recompensa (o `SalePerks` vem c
 
 Formulário de ação (fiado, desconto, cancelar, despachar, a receber, estorno) abre no lugar das
 colunas do pedido (`od-takeover`: Voltar ao pedido, título e o formulário centralizado até 720px),
-nunca embaixo dos itens; editar itens e cancelar item seguem dentro da lista (0.211.4).
+nunca embaixo dos itens; editar itens e cancelar item seguem dentro da lista (0.211.4). **Cancelar o pedido** (fora dos aplicativos) é a exceção: painel pequeno que sobe no rodapé
+(`CancelSheet`, `.od-cancel-sheet`, 0.359.6, pedido do David), por cima da faixa das ações do
+pedido, sem `<dialog>` nem fundo escurecido; o resto do pedido não muda (as regras de layout olham
+`layoutMode`, que ignora esse modo). Nunca abra janela (`Modal`) dentro da gaveta do pedido: a
+0.359.1 fez isso e travava a tela. Peça solta (`position: absolute`) numa grade usa a linha do fim
+(`grid-column: 1 / 2`), senão vai até a borda.
 Editar itens fica só no botão Editar ao lado de "Itens do pedido" (não repita na fileira). Fora dessa gaveta, o resto do sistema
 segue neutro; não copie os tons para outras telas sem pedido.
 

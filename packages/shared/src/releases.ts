@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.359.6',
+    date: '2026-12-08',
+    title: 'Cancelar pedido num painel pequeno no rodapé',
+    summary:
+      'Cancelar pedido agora sobe um painel pequeno no rodapé do pedido, sem escurecer a tela e sem mudar os botões de lugar.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Detalhe do pedido: Cancelar pedido (e Aprovar cancelamento) abre um painel pequeno embaixo do pedido, com o motivo opcional, Voltar e Cancelar pedido. A conta e os botões do rodapé continuam onde estavam; Enter confirma e Esc fecha só o painel.',
+      },
+      {
+        tag: 'correção',
+        text: 'Cancelar pedido não abre mais uma segunda janela por cima da gaveta do pedido, que deixava a tela travada.',
+      },
+    ],
+  },
+  {
     version: '0.359.5',
     date: '2026-12-08',
     title: 'Endereço do restaurante novo sem hífen',
