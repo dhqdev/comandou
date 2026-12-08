@@ -26,10 +26,9 @@ describe('identidade visual: tons gerados a partir da cor do restaurante', () =>
     expect(contrast(dark['--cm-brand-700']!, '#283141')).toBeGreaterThanOrEqual(4.5);
     // Botão principal: escolhe texto escuro ou branco, o que ler melhor.
     expect(contrast(light['--cm-brand-600']!, light['--cm-on-brand']!)).toBeGreaterThanOrEqual(3.9);
-    // No escuro o botão é sempre de letra branca (igual ao laranja padrão), com 4,5:1.
-    expect(dark['--cm-on-brand']).toBe('#ffffff');
-    expect(contrast(dark['--cm-brand-600']!, '#ffffff')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(dark['--cm-brand-500']!, '#ffffff')).toBeGreaterThanOrEqual(3);
+    // No escuro também: a letra que ler melhor sobre o botão e os selos.
+    expect(contrast(dark['--cm-brand-600']!, dark['--cm-on-brand']!)).toBeGreaterThanOrEqual(3.9);
+    expect(contrast(dark['--cm-brand-500']!, dark['--cm-on-brand']!)).toBeGreaterThanOrEqual(3);
     // O escuro redefine todos os tons que o tema escuro do Comandou também redefine.
     for (const k of ['300', '400', '500', '600', '700', '800'])
       expect(dark[`--cm-brand-${k}`]).toMatch(/^#[0-9a-f]{6}$/);
@@ -37,6 +36,17 @@ describe('identidade visual: tons gerados a partir da cor do restaurante', () =>
     expect(contrast(light['--cm-brand-deep']!, '#ffffff')).toBeGreaterThanOrEqual(4.5);
     for (const [k, v] of [...Object.entries(light), ...Object.entries(dark)])
       if (k !== '--cm-focus') expect(v).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it('no escuro o botão fica na cor escolhida (dourado não vira verde-oliva)', () => {
+    for (const hex of ['#d4af37', '#ffd700', '#f2b705', '#2b9348', '#e23a00']) {
+      const { dark } = brandTokens(hex);
+      expect(dark['--cm-brand-500']).toBe(hex);
+    }
+    const gold = brandTokens('#d4af37').dark;
+    expect(gold['--cm-on-brand']).toBe('#1a1613');
+    // Cor escura demais clareia um pouco para o botão aparecer no fundo escuro.
+    expect(brandTokens('#14213d').dark['--cm-brand-500']).not.toBe('#14213d');
   });
 
   it('texto por cima: escuro no amarelo, branco no azul-marinho', () => {

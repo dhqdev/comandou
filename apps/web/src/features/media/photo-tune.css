@@ -44,6 +44,30 @@
   object-fit: contain;
   pointer-events: none;
 }
+/* Foto profissional: as duas fotos enchem a moldura no formato da foto nova (nada de faixas nem
+   da de antes ampliada atrás). */
+.ptune__stage[data-clean] .ptune__img {
+  object-fit: cover;
+}
+/* Fazendo a foto profissional: aviso por cima da foto, sem esconder a comparação. */
+.ptune__working {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 3;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-sm);
+  font-size: var(--cm-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .ptune__line {
   position: absolute;
   top: 0;

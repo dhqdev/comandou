@@ -391,6 +391,8 @@ export function CreatePage() {
   });
   // O que a pessoa já mexeu (a leitura nova da IA não passa por cima).
   const touched = useRef({ name: false, menu: false, brand: false, whats: false, address: false });
+  /** Cores escolhidas à mão: nenhum logo novo (mandado ou da IA) troca as cores depois. */
+  const colorPicked = useRef(false);
   // Campo de mandar coisas (texto e arquivos).
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -1108,9 +1110,9 @@ export function CreatePage() {
         p?.from === from ? { from, mode, state: 'done', url: r.url, photo: r.photo, use: true } : p,
       );
       // Logo novo sem cores escolhidas: as cores da loja saem dele.
-      if (!touched.current.brand) {
+      if (!touched.current.brand && !colorPicked.current) {
         const [c1, c2] = await logoColors(r.url).catch(() => [] as string[]);
-        if (c1)
+        if (c1 && !colorPicked.current)
           setBrand((cur) => ({ ...cur, color: c1, accent: c2 && c2 !== c1 ? c2 : cur.accent }));
       }
     } catch (e) {
@@ -2086,7 +2088,9 @@ export function CreatePage() {
                     }
                     try {
                       const logo = await smallLogo(f);
-                      const [a, b] = await logoColors(logo).catch(() => [] as string[]);
+                      const [a, b] = colorPicked.current
+                        ? []
+                        : await logoColors(logo).catch(() => [] as string[]);
                       touched.current.brand = true;
                       setPolish(null);
                       setBrand((cur) => ({
@@ -2114,6 +2118,7 @@ export function CreatePage() {
                         aria-label={`Cor ${label.toLowerCase()}`}
                         onChange={(e) => {
                           touched.current.brand = true;
+                          colorPicked.current = true;
                           setBrand((b) => ({ ...b, [k]: e.target.value }));
                         }}
                       />

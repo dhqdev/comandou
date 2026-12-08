@@ -8,7 +8,10 @@ import { onBeforeScreenChange, type ScreenChange } from './transition';
  *   (`translateX(100%) → 0`, 280 ms) e a de trás recua até `translateX(-24%)`;
  * - voltar (botão ‹, voltar do Android ou puxar da borda esquerda): a de cima sai pela direita e a
  *   de trás volta do -24% (200 ms);
- * - trocar de aba não anima a tela (troca na hora);
+ * - trocar de aba (08/12, David: "o efeito de jogar pra direita ou pra esquerda de acordo aonde
+ *   eu clicar"): tocou numa aba à direita da atual, a tela nova entra da direita e a de antes sai
+ *   pela esquerda; à esquerda, o contrário (`tabSlide`, 260 ms). As telas abertas pelo Menu
+ *   contam como a aba do Menu (a última);
  * - cada tela guarda a própria rolagem: voltar põe a de trás onde estava.
  *
  * Quem manda continua sendo a URL (o roteador): a tela de trás não fica montada, ela é uma foto
@@ -29,7 +32,18 @@ export const STACK_BEHIND = '-24%';
 /** Largura da borda esquerda onde o dedo começa o "puxar para voltar". */
 const EDGE = 22;
 
-export type StackKind = 'push' | 'pop' | 'none';
+export const STACK_TAB_MS = 260;
+
+export type StackKind = 'push' | 'pop' | 'tab' | 'none';
+
+/**
+ * Para que lado a troca de aba joga a tela: 1 = a nova entra da direita (aba à direita da
+ * atual), -1 = da esquerda, 0 = não anima (mesma aba ou tela fora das abas).
+ */
+export function tabSlide(from: number | null, to: number | null): 1 | -1 | 0 {
+  if (from === null || to === null || from === to) return 0;
+  return to > from ? 1 : -1;
+}
 
 /**
  * Que animação a troca leva: entra por cima quando vai (PUSH) para uma tela de dentro; sai pela
@@ -79,6 +93,8 @@ function snapshot(panel: HTMLElement, main: HTMLElement): { box: HTMLElement; fa
 
 interface Pending {
   kind: StackKind;
+  /** Troca de aba: de que lado a tela nova entra. */
+  dir: 1 | -1;
   /** Rolagem a pôr na tela nova (a guardada, na volta; senão o topo). */
   scroll: number;
   shot: { box: HTMLElement; face: HTMLElement } | null;
@@ -89,6 +105,7 @@ export function useScreenStack({
   panel,
   enabled,
   isInner,
+  tabSlot,
   pathname,
   onBack,
 }: {
@@ -98,14 +115,16 @@ export function useScreenStack({
   enabled: boolean;
   /** A tela deste caminho é de dentro (não é aba nem o Menu). */
   isInner: (pathname: string) => boolean;
+  /** Posição (da esquerda para a direita) da aba que fica acesa neste caminho; null = nenhuma. */
+  tabSlot?: (pathname: string) => number | null;
   pathname: string;
   /** Voltar uma tela (o mesmo do botão ‹). */
   onBack: () => void;
 }) {
   const scrolls = useRef(new Map<string, number>());
   const pending = useRef<Pending | null>(null);
-  const live = useRef({ enabled, isInner, onBack });
-  live.current = { enabled, isInner, onBack };
+  const live = useRef({ enabled, isInner, tabSlot, onBack });
+  live.current = { enabled, isInner, tabSlot, onBack };
   /** Já saiu puxando da borda: a troca que vem não anima de novo. */
   const swiped = useRef(false);
   const running = useRef<Animation[]>([]);
@@ -128,14 +147,28 @@ export function useScreenStack({
       if (p) scrolls.current.set(c.from.key, p.scrollTop);
       const scroll = c.action === 'POP' ? (scrolls.current.get(c.to.key) ?? 0) : 0;
       finish();
-      const kind =
+      let kind: StackKind =
         swiped.current || !live.current.enabled || calm()
           ? 'none'
           : stackKind(c, live.current.isInner);
+      let dir: 1 | -1 = 1;
+      // Troca de aba (ou de uma tela do Menu para uma aba): joga para o lado do toque.
+      const slot = live.current.tabSlot;
+      if (kind === 'none' && slot && live.current.enabled && !swiped.current && !calm()) {
+        const d =
+          c.from.pathname === c.to.pathname
+            ? 0
+            : tabSlide(slot(c.from.pathname), slot(c.to.pathname));
+        if (d) {
+          kind = 'tab';
+          dir = d;
+        }
+      }
       swiped.current = false;
       const m = main();
       pending.current = {
         kind,
+        dir,
         scroll,
         shot: kind !== 'none' && p && m ? snapshot(p, m) : null,
       };
@@ -160,22 +193,35 @@ export function useScreenStack({
     m.style.willChange = 'transform';
     face.style.willChange = 'transform';
     const push = job.kind === 'push';
+    const tab = job.kind === 'tab';
     const opts: KeyframeAnimationOptions = {
-      duration: push ? STACK_IN_MS : STACK_BACK_MS,
+      duration: tab ? STACK_TAB_MS : push ? STACK_IN_MS : STACK_BACK_MS,
       easing: STACK_EASE,
       fill: 'both',
     };
-    // Ida: a nova entra por cima e a foto recua. Volta: a foto (a de dentro) sai pela direita por
-    // cima e a nova (a de trás) volta do recuo.
-    const anims = push
+    // Aba: a nova entra do lado tocado e a foto sai pelo outro, juntas. Ida: a nova entra por
+    // cima e a foto recua. Volta: a foto (a de dentro) sai pela direita por cima e a nova (a de
+    // trás) volta do recuo.
+    const anims = tab
       ? [
-          m.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], opts),
-          face.animate([{ transform: 'none' }, { transform: `translateX(${STACK_BEHIND})` }], opts),
+          m.animate([{ transform: `translateX(${job.dir * 100}%)` }, { transform: 'none' }], opts),
+          face.animate(
+            [{ transform: 'none' }, { transform: `translateX(${-job.dir * 100}%)` }],
+            opts,
+          ),
         ]
-      : [
-          face.animate([{ transform: 'none' }, { transform: 'translateX(100%)' }], opts),
-          m.animate([{ transform: `translateX(${STACK_BEHIND})` }, { transform: 'none' }], opts),
-        ];
+      : push
+        ? [
+            m.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], opts),
+            face.animate(
+              [{ transform: 'none' }, { transform: `translateX(${STACK_BEHIND})` }],
+              opts,
+            ),
+          ]
+        : [
+            face.animate([{ transform: 'none' }, { transform: 'translateX(100%)' }], opts),
+            m.animate([{ transform: `translateX(${STACK_BEHIND})` }, { transform: 'none' }], opts),
+          ];
     running.current = anims;
     let done = false;
     const end = () => {

@@ -177,15 +177,16 @@ export function brandTokens(brand: string) {
     '--cm-on-brand': onColor(b600),
     '--cm-link': b700,
   };
-  // Escuro: a mesma cor um pouco menos saturada e brilhante (não cansa a vista), fundos com um
-  // toque dela e texto colorido clareado até ler bem sobre o cartão escuro.
+  // Escuro: fundos com um toque da cor e texto colorido clareado até ler bem sobre o cartão
+  // escuro. Botão e selos cheios ficam na cor escolhida (08/12, David: "seleciono outra cor e ele
+  // pega outra cor"): escurecer até a letra branca passar de 4,5:1 (0.224.1) virava o dourado
+  // num verde-oliva. Agora a letra é a que ler melhor (escura nas cores claras, como no tema
+  // claro); só cor escura demais clareia um pouco, para o botão não sumir no fundo escuro.
   const dC = C * 0.78;
   const dL = Math.min(Math.max(L, 0.6), 0.74);
-  // Botão e selos cheios levam texto branco também no escuro (como o laranja padrão): a cor
-  // escurece até o branco passar de 4,5:1 no botão (600) e de 3:1 nos selos (500). Sem isso,
-  // cores claras (verde, amarelo) ficavam com letra escura no botão principal.
-  const d500 = legibleOn([dL, dC, H], WHITE, 3);
-  const d600 = legibleOn([rgbToOklch(hexToRgb(d500))[0] - 0.025, dC, H], WHITE, 4.5);
+  const d500 = L >= 0.5 ? b500 : lch(0.5, C, H);
+  const d500L = rgbToOklch(hexToRgb(d500))[0];
+  const d600 = lch(Math.max(0.12, d500L - 0.035), C, H);
   const d700 = legibleOn([Math.max(dL, 0.72), dC, H], DARK_SURFACE, 5, 1);
   const d700L = rgbToOklch(hexToRgb(d700))[0];
   const dark: Record<string, string> = {
@@ -194,12 +195,12 @@ export function brandTokens(brand: string) {
     '--cm-brand-100': mix(d500, DARK_SURFACE, 0.16),
     '--cm-brand-200': mix(d500, DARK_SURFACE, 0.26),
     '--cm-brand-300': lch(Math.min(0.86, d700L + 0.06), dC * 0.6, H),
-    '--cm-brand-400': lch(Math.min(0.8, dL + 0.04), dC * 0.9, H),
+    '--cm-brand-400': lch(Math.min(0.86, d500L + 0.04), C * 0.95, H),
     '--cm-brand-500': d500,
     '--cm-brand-600': d600,
     '--cm-brand-700': d700,
     '--cm-brand-800': lch(Math.min(0.92, d700L + 0.08), dC * 0.7, H),
-    '--cm-on-brand': WHITE,
+    '--cm-on-brand': onColor(d600),
     '--cm-link': d700,
     '--cm-focus': `0 0 0 3px color-mix(in oklab, ${d500} 26%, transparent)`,
   };

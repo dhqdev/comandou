@@ -1279,6 +1279,16 @@
   background: var(--cm-bg);
   box-shadow: -10px 0 28px -18px rgb(0 0 0 / 0.35);
 }
+/* Troca de aba: a tela nova e a foto da que sai deslizam lado a lado (sem sombra). */
+.cm-frame[data-stack='tab'] > .cm-frame__panel {
+  z-index: 1;
+  background: transparent;
+  overflow: hidden;
+}
+.cm-frame[data-stack='tab'] > .cm-frame__panel > .cm-frame__content {
+  min-height: 100%;
+  background: var(--cm-bg);
+}
 /* Volta: a foto da tela que sai fica por cima e desliza para a direita. */
 .cm-frame[data-stack='pop'] > .cm-stack-shot {
   z-index: 20;
@@ -1782,16 +1792,19 @@
     border-radius: 0;
     border-left: 0;
     border-top: 0;
-    /* O elástico das pontas e o puxar para atualizar são do pull-refresh.ts, no app instalado e
-       no navegador (06/12, "isso tem que ser padrão"): o nativo brigaria com a bolinha do topo. */
-    overscroll-behavior-y: none;
+    /* Efeito de mola das pontas: o do próprio aparelho (08/12, David: "não tem o efeito de mola
+       que puxa pra cima e pra baixo"). `contain` mantém a mola e não deixa o gesto passar para a
+       página (a moldura fica no lugar). O puxar para atualizar (pull-refresh.ts) só mostra a
+       bolinha por cima da mola nativa. */
+    overscroll-behavior-y: contain;
   }
   .cm-frame__content {
     padding: var(--cm-space-4) var(--cm-space-4)
       calc(var(--tabbar-h) + var(--tabbar-pad) + var(--cm-space-6));
     gap: var(--cm-space-4);
   }
-  /* Troca de tela no celular: desliza do lado do item tocado (ver --cm-page-dir no AppFrame). */
+  /* Troca de aba no celular: desliza do lado da aba tocada pela pilha de telas (screen-stack.ts,
+     `tabSlot` no AppFrame), não pela entrada da página. */
   .cm-frame__content.cm-enter {
     animation: none;
   }

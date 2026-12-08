@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { STACK_BACK_MS, STACK_IN_MS, stackKind } from './screen-stack';
+import { STACK_BACK_MS, STACK_IN_MS, STACK_TAB_MS, stackKind, tabSlide } from './screen-stack';
 
 /**
  * Transições de tela do app da equipe (redesenho de 30/11): só transform, nunca opacity, e nada
@@ -39,7 +39,17 @@ describe('pilha de telas de dentro', () => {
     expect(c('POP', '/pedidos', '/')).toBe('none');
   });
 
+  it('troca de aba joga para o lado da aba tocada', () => {
+    // Abas: Hoje (0), Pedidos (1), Salão (2), Menu (3, também as telas abertas por ele).
+    expect(tabSlide(0, 2)).toBe(1); // tocou à direita: entra da direita
+    expect(tabSlide(2, 1)).toBe(-1); // tocou à esquerda: entra da esquerda
+    expect(tabSlide(3, 0)).toBe(-1); // de uma tela do Menu para Hoje
+    expect(tabSlide(1, 1)).toBe(0);
+    expect(tabSlide(null, 1)).toBe(0);
+  });
+
   it('nada passa de 300 ms', () => {
+    expect(STACK_TAB_MS).toBeLessThanOrEqual(300);
     expect(STACK_IN_MS).toBeLessThanOrEqual(300);
     expect(STACK_BACK_MS).toBeLessThanOrEqual(300);
   });

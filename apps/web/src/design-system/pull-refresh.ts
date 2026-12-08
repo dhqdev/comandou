@@ -7,6 +7,10 @@
  * (elástico e recarregar do próprio navegador, storefront.css). Aqui:
  * - no topo da tela, puxar para baixo e segurar mostra uma bolinha que vai enchendo; passou do
  *   ponto, ela fica cheia e, ao soltar, a página recarrega. Soltar antes desiste;
+ * - o efeito de mola das pontas é o do próprio aparelho sempre que ele faz (08/12, David: "não tem
+ *   o efeito de mola que puxa pra cima e pra baixo"): o painel e as listas ficam com
+ *   `overscroll-behavior: contain` e aqui nada mexe no conteúdo; no topo só a bolinha acompanha
+ *   o dedo. A imitação abaixo fica para onde o aparelho não faz (`none`, tela sem rolagem);
  * - no fim da tela, puxar para cima estica o conteúdo um pouco (com resistência) e ele volta
  *   sozinho ao soltar, sem recarregar. Vale também quando a rolagem chega na ponta com o dedo
  *   ainda na tela (continua puxando: estica);
@@ -89,7 +93,36 @@ export function scrollChain(target: Element | null): HTMLElement[] {
   return chain;
 }
 
+/**
+ * A caixa de rolagem mais perto do dedo, mesmo sem nada para rolar (tela curta): o aparelho não
+ * estica caixa que não rola, então a imitação estica ela.
+ */
+export function scrollBox(target: Element | null): HTMLElement | undefined {
+  for (let el = target; el && el !== document.body && el !== document.documentElement;) {
+    if (el instanceof HTMLElement) {
+      const oy = getComputedStyle(el).overflowY;
+      if (oy === 'auto' || oy === 'scroll') return el;
+    }
+    el = el.parentElement;
+  }
+  return undefined;
+}
+
 const atTop = (el: HTMLElement) => el.scrollTop <= 0;
+
+/**
+ * O navegador já faz o elástico sozinho nesta caixa? Só quando ela rola de verdade e não tem
+ * `overscroll-behavior: none`. Navegador sem a propriedade (ou o jsdom dos testes) fica com a
+ * imitação daqui.
+ */
+export function nativeBounce(el: HTMLElement | undefined): boolean {
+  if (!el) return false;
+  const page = el === document.scrollingElement;
+  const style = getComputedStyle(page ? document.documentElement : el);
+  const v = style.overscrollBehaviorY || style.overscrollBehavior;
+  if (!v) return false;
+  return v.split(' ').pop() !== 'none';
+}
 const atBottom = (el: HTMLElement) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
 
 /**
@@ -187,10 +220,14 @@ export function installPullToRefresh(opts: Options = {}): () => void {
   let startX = 0;
   let startY = 0;
   let chain: HTMLElement[] = [];
+  /** Caixa de rolagem do dedo quando nada rola (tela curta). */
+  let box: HTMLElement | undefined;
   let movers: HTMLElement[] = [];
   let indicator: HTMLElement | null = null;
   let offset = 0;
   let armed = false;
+  /** A puxada do topo é em cima do elástico do aparelho: só a bolinha anda, o conteúdo não. */
+  let native = false;
 
   const reset = () => {
     mode = 'idle';
@@ -199,6 +236,7 @@ export function installPullToRefresh(opts: Options = {}): () => void {
     offset = 0;
     armed = false;
     buzzed = false;
+    native = false;
   };
 
   const settle = (els: HTMLElement[]) => {
@@ -233,6 +271,7 @@ export function installPullToRefresh(opts: Options = {}): () => void {
     const target = e.target instanceof Element ? e.target : null;
     if (!target || target.closest(SKIP)) return;
     chain = scrollChain(target);
+    box = chain.length ? undefined : scrollBox(target);
     const t = e.touches[0]!;
     startX = t.clientX;
     startY = t.clientY;
@@ -275,12 +314,16 @@ export function installPullToRefresh(opts: Options = {}): () => void {
     lastT = now;
 
     if (mode === 'scroll') {
-      // Rolando com o dedo na tela e chegou na ponta: continua puxando, estica.
+      // Rolando com o dedo na tela e chegou na ponta: continua puxando, estica (onde o aparelho
+      // não estica sozinho).
       const inner = chain[0];
       if (!inner) return;
-      if (stepY < 0 && atBottom(inner)) startStretch(-1, inner, t.clientY + 1);
-      else if (stepY > 0 && chain.every(atTop))
-        startStretch(1, chain[chain.length - 1], t.clientY - 1);
+      if (stepY < 0 && atBottom(inner)) {
+        if (!nativeBounce(inner)) startStretch(-1, inner, t.clientY + 1);
+      } else if (stepY > 0 && chain.every(atTop)) {
+        const page = chain[chain.length - 1];
+        if (!nativeBounce(page)) startStretch(1, page, t.clientY - 1);
+      }
       return;
     }
 
@@ -290,16 +333,22 @@ export function installPullToRefresh(opts: Options = {}): () => void {
       if (Math.abs(dx) > Math.abs(dy)) return reset();
       if (dy > 0 && chain.every(atTop)) {
         mode = 'pull';
-        const page = chain[chain.length - 1];
-        movers = moversFor(page);
+        const page = chain[chain.length - 1] ?? box;
+        native = chain.length > 0 && nativeBounce(page);
+        movers = native ? [] : moversFor(page);
         indicator = makeIndicator();
         const top = topOf(page);
         indicator.dataset.top = String(top);
         document.body.appendChild(indicator);
-      } else if (dy < 0 && chain.length > 0 && atBottom(chain[0]!)) {
+      } else if (dy < 0 && chain.length > 0 && atBottom(chain[0]!) && !nativeBounce(chain[0])) {
         mode = 'stretch';
         stretchDir = -1;
         movers = moversFor(chain[0]);
+      } else if (dy < 0 && !chain.length && box) {
+        // Tela curta: nada rola e o aparelho não estica; a imitação estica a caixa.
+        mode = 'stretch';
+        stretchDir = -1;
+        movers = moversFor(box);
       } else {
         mode = chain.length ? 'scroll' : 'idle';
         return;
@@ -325,7 +374,8 @@ export function installPullToRefresh(opts: Options = {}): () => void {
       armed = false;
       return;
     }
-    if (e.cancelable) e.preventDefault();
+    // Com o elástico do aparelho, o gesto continua dele (o conteúdo desce com a mola nativa).
+    if (!native && e.cancelable) e.preventDefault();
 
     if (mode === 'pull') {
       offset = rubber(dist, PULL_MAX);
@@ -360,6 +410,9 @@ export function installPullToRefresh(opts: Options = {}): () => void {
         indicator.style.transition = 'transform 0.2s ease';
         indicator.style.transform = `translate(-50%, ${top + PULL_TRIGGER - 20}px)`;
       }
+      // Elástico do aparelho: ele devolve o conteúdo ao soltar; o conteúdo desce um pouco para
+      // a bolinha girar no espaço de cima, como no iPhone.
+      if (native) movers = moversFor(chain[chain.length - 1] ?? box);
       for (const el of movers) el.style.transition = 'transform 0.2s ease';
       move(movers, PULL_TRIGGER * 0.6);
       const soft = !opts.onRefresh && softRefresh;
@@ -402,13 +455,6 @@ export function installPullToRefresh(opts: Options = {}): () => void {
     v: number;
   } | null = null;
   let bouncing = false;
-
-  /** O navegador já faz o elástico sozinho nesta caixa? (aí não fazemos de novo) */
-  const nativeBounce = (el: HTMLElement) => {
-    const page = el === document.scrollingElement;
-    const style = getComputedStyle(page ? document.documentElement : el);
-    return (style.overscrollBehaviorY || style.overscrollBehavior || 'auto') !== 'none';
-  };
 
   /** Soltou o dedo rolando rápido: acompanha a rolagem que segue sozinha. */
   const watchFling = () => {

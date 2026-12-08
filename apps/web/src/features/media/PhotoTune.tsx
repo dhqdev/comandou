@@ -114,7 +114,14 @@ function PhotoTuneModal({
   /** Lado maior da foto (depois do corte): pequena demais fica borrada no celular. */
   const [side, setSide] = useState(0);
   const small = side > 0 && side < SMALL_SIDE;
-  const beforeUrl = useObjectUrl(before);
+  // Foto profissional: refeita da foto inteira (sem o corte) e no formato que a IA devolveu.
+  // A comparação usa a foto inteira e o formato dela; com o corte e o formato do retoque, a foto
+  // nova ficava no meio e a de antes aparecia ampliada dos lados (08/12, David: "coloca a imagem
+  // no fundo de uma maneira esquisita").
+  const [whole, setWhole] = useState<Blob | null>(null);
+  const [cleanRatio, setCleanRatio] = useState<string | null>(null);
+  const showClean = mode === 'clean' && !!clean && !!whole && !!cleanRatio;
+  const beforeUrl = useObjectUrl(showClean ? whole : before);
   const afterUrl = useObjectUrl(mode === 'clean' ? clean : after);
 
   // Abre a foto e pede a sugestão da IA.
@@ -174,7 +181,18 @@ function PhotoTuneModal({
     setError(null);
     try {
       const send = await jpegOf(canvasOf(bmp, SEND_SIDE), 0.88);
-      setClean(await photoClean(send, itemName));
+      const got = await photoClean(send, itemName);
+      const [ratioOf, wholeOf] = await Promise.all([
+        createImageBitmap(got).then((b) => {
+          const r = `${b.width} / ${b.height}`;
+          b.close();
+          return r;
+        }),
+        jpegOf(canvasOf(bmp, PREVIEW_SIDE), 0.9),
+      ]);
+      setCleanRatio(ratioOf);
+      setWhole(wholeOf);
+      setClean(got);
       setMode('clean');
       setSplit(50);
     } catch (e) {
@@ -265,8 +283,10 @@ function PhotoTuneModal({
         <div className="ptune__grid">
           <div
             className="ptune__stage"
-            style={{ aspectRatio: ratio }}
+            style={{ aspectRatio: showClean ? cleanRatio! : ratio }}
             data-ready={ready || undefined}
+            data-clean={showClean || undefined}
+            data-working={cleaning || undefined}
           >
             {ready ? (
               <>
@@ -295,6 +315,11 @@ function PhotoTuneModal({
                   aria-label="Comparar antes e depois"
                   onChange={(e) => setSplit(Number(e.target.value))}
                 />
+                {cleaning && (
+                  <span className="ptune__working" role="status">
+                    <Wand2 size={16} aria-hidden /> Fazendo a foto profissional…
+                  </span>
+                )}
               </>
             ) : (
               <div className="ptune__wait">

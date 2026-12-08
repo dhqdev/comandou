@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.367.0',
+    date: '2026-12-08',
+    title: 'Cor da loja, foto profissional, efeito de mola e troca de abas',
+    summary:
+      'A cor escolhida para a loja aparece igual também no modo escuro, a comparação da foto profissional da IA ficou alinhada, o efeito de mola das pontas voltou em todo o sistema no celular e no tablet, e trocar de aba no celular joga a tela para o lado da aba tocada.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Cor da loja no modo escuro: o botão e os selos ficam na cor exata que você escolheu (o dourado virava verde-oliva). Em cores claras a letra do botão fica escura para ler bem.',
+      },
+      {
+        tag: 'correção',
+        text: 'Criação da loja: depois de escolher as cores à mão, mandar ou refazer o logo não troca mais as cores escolhidas.',
+      },
+      {
+        tag: 'correção',
+        text: 'Melhorar a foto › Foto profissional: antes e depois na mesma moldura, no formato da foto nova, sem a foto de antes ampliada atrás. Enquanto a IA faz a foto, um aviso aparece por cima da comparação.',
+      },
+      {
+        tag: 'correção',
+        text: 'Efeito de mola nas pontas da rolagem: no celular e no tablet, em todas as telas (painel, Super Admin, garçom, cardápio, app instalado), a tela passa um pouco da ponta e volta com a mola do próprio aparelho. Puxar no topo e soltar continua recarregando.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Trocar de aba no celular: tocou numa aba à direita, a tela nova entra da direita; à esquerda, entra da esquerda. As telas abertas pelo Menu contam como a aba Menu.',
+      },
+    ],
+  },
+  {
     version: '0.366.1',
     date: '2026-12-08',
     title: 'Ícones do menu se desenham',

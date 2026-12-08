@@ -360,14 +360,6 @@ export function AppFrame({
   const where = onMenu
     ? { label: menuLabel, icon: <MoreIcon />, order: -1 }
     : currentScreen(pathname, all);
-  // Direção da troca de tela: indo para um item mais à direita/abaixo no menu, o conteúdo
-  // entra deslizando da direita; voltando, da esquerda (como trocar de aba no celular).
-  const order = where ? where.order : -1;
-  const lastOrder = useRef(order);
-  const pageDir = order < 0 || lastOrder.current < 0 ? 0 : Math.sign(order - lastOrder.current);
-  useEffect(() => {
-    lastOrder.current = order;
-  }, [order]);
   // Tela desenhada dentro de uma troca com foto (transition.ts): a entrada própria fica de fora.
   const vtFor = useRef({ key: contentKey, vt: false });
   if (vtFor.current.key !== contentKey) vtFor.current = { key: contentKey, vt: inViewTransition() };
@@ -395,6 +387,15 @@ export function AppFrame({
     p === FRAME_MENU_PATH || all.some((i) => shown.includes(i.key) && itemActive(p, i));
   const onTabScreen = all.some((i) => shown.includes(i.key) && itemActive(pathname, i));
   const onTab = onMenu || onTabScreen;
+  // Posição da aba acesa no menu de baixo (da esquerda para a direita): as telas abertas pelo
+  // Menu acendem o Menu, que é a última. Diz para que lado a troca de aba joga a tela.
+  const tabSlotOf = (p: string) => {
+    const i = tabs.findIndex((k) => {
+      const it = all.find((x) => x.key === k);
+      return !!it && itemActive(p, it);
+    });
+    return i >= 0 ? i : tabs.length;
+  };
   const goBack = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
@@ -408,6 +409,7 @@ export function AppFrame({
     panel,
     enabled: device === 'phone',
     isInner: (p) => !isTabPath(p),
+    tabSlot: (p) => tabSlotOf(p),
     pathname,
     onBack: goBack,
   });
@@ -870,7 +872,6 @@ export function AppFrame({
           className="cm-frame__content cm-enter"
           key={contentKey}
           data-vt={vtFor.current.vt || undefined}
-          style={{ '--cm-page-dir': pageDir } as CSSProperties}
         >
           {onMenu ? (
             <FrameMenu

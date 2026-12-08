@@ -31,8 +31,9 @@
 }
 /* No navegador do celular, o cardápio rola como um site: com o elástico nas pontas e o "puxar
    para atualizar" do próprio navegador (base.css desliga os dois para a moldura do sistema da
-   equipe não sair do lugar, e sem eles a página parecia travada). No app instalado quem faz o
-   elástico e o recarregar é o pull-refresh.ts. Com a conversa aberta a página fica parada. */
+   equipe não sair do lugar, e sem eles a página parecia travada). No app instalado a mola é a
+   do aparelho (base.css) e o recarregar é o do pull-refresh.ts. Com a conversa aberta a página
+   fica parada. */
 @media not all and (display-mode: standalone) {
   html.sf-root:not(.sf-chat-open),
   html.sf-root:not(.sf-chat-open) body {

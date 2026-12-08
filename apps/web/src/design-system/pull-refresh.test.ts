@@ -169,6 +169,57 @@ describe('puxar para recarregar', () => {
     expect(child.style.transform).toBe('');
   });
 
+  it('com a mola do próprio aparelho: não mexe no conteúdo, só a bolinha, e recarrega', () => {
+    vi.useFakeTimers();
+    const real = window.getComputedStyle;
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, p) => {
+      const st = real(el, p);
+      return new Proxy(st, {
+        get: (t, k) =>
+          k === 'overscrollBehaviorY' ? 'contain' : (Reflect.get(t, k) as unknown as string),
+      });
+    });
+    try {
+      const onRefresh = vi.fn();
+      off = installPullToRefresh({ force: true, onRefresh });
+      const { el, child } = scroller(1400);
+      // No fim, quem estica é o aparelho: nada aqui.
+      touch('touchstart', child, 500);
+      touch('touchmove', child, 480);
+      touch('touchmove', child, 200);
+      expect(child.style.transform).toBe('');
+      touch('touchend', child, 200);
+      el.scrollTop = 0;
+      touch('touchstart', child, 100);
+      touch('touchmove', child, 120);
+      const move = touch('touchmove', child, 500);
+      // O gesto segue com o aparelho (mola nativa): sem preventDefault e sem mexer no conteúdo.
+      expect(move.defaultPrevented).toBe(false);
+      expect(child.style.transform).toBe('');
+      expect(document.querySelector('.cm-ptr[data-armed]')).not.toBeNull();
+      touch('touchend', child, 500);
+      vi.advanceTimersByTime(200);
+      expect(onRefresh).toHaveBeenCalledOnce();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('tela curta (nada rola): estica a caixa no fim mesmo assim', () => {
+    off = installPullToRefresh({ force: true });
+    const box = document.createElement('div');
+    box.style.overflowY = 'auto';
+    const child = document.createElement('p');
+    box.appendChild(child);
+    document.body.appendChild(box);
+    touch('touchstart', child, 500);
+    touch('touchmove', child, 480);
+    touch('touchmove', child, 200);
+    expect(child.style.transform).toMatch(/translateY\(-/);
+    touch('touchend', child, 200);
+    expect(child.style.transform).toBe('');
+  });
+
   it('com recarregar leve da tela, busca os dados sem recarregar a página', async () => {
     vi.useFakeTimers();
     const soft = vi.fn(() => Promise.resolve());
