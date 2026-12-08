@@ -115,12 +115,6 @@ export function DbServersPage() {
   return (
     <>
       <PageHead
-        sub={
-          <span>
-            Cada restaurante tem o próprio banco. Escolha em qual servidor ele fica e mude com um
-            clique.
-          </span>
-        }
         actions={
           <button className="adm-action adm-action--primary" onClick={() => setForm('new')}>
             <Plus size={15} /> Novo servidor

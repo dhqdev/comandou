@@ -40,8 +40,6 @@ export function SiteArea() {
     <>
       <PageHead
         page
-        title="Criações"
-        sub={<span>Quem cria o restaurante pelo site do Comandou</span>}
         actions={
           <a className="adm-action" href={siteUrl()} target="_blank" rel="noreferrer">
             <ExternalLink size={15} /> Abrir o site

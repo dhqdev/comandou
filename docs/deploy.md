@@ -173,7 +173,7 @@ instalador), que faz na ordem certa: plugin no Traefik, CrowdSec no ar e só ent
 rotas (overlay [`infrastructure/swarm/crowdsec.yml`](../infrastructure/swarm/crowdsec.yml), que o
 instalador inclui com `COMANDOU_CROWDSEC=1` no `deploy.env`). Tudo em [crowdsec.md](crowdsec.md).
 
-### Agente do servidor (abas “Servidor” e “VM” do painel)
+### Agente do servidor (abas “Servidor”, “VM” e “Terminal” do painel)
 
 O painel Super Admin mostra CPU, memória, disco e rede da VM, os serviços e containers do Docker,
 limpa o Docker, reinicia serviços e mostra logs por meio de um serviço pequeno, o agente, com o
@@ -191,8 +191,22 @@ exige token. Ele monta o socket do Docker, o `/proc`, a raiz do servidor (só le
 `/var/lib/comandou/vm`. Acesso ao socket do Docker equivale a administrador do servidor, então o
 agente só tem ações fixas: limpar containers parados, imagens e cache de build (nunca volumes),
 reiniciar um serviço (`docker service update --force`), ler as últimas linhas de log e trocar
-Postgres/Redis/Traefik pela compilação nova da mesma tag. Não há terminal nem execução de
-comandos. Toda ação fica na auditoria do painel.
+Postgres/Redis/Traefik pela compilação nova da mesma tag. Toda ação fica na auditoria do painel.
+
+### Aba Terminal (0.358)
+
+Infraestrutura › Terminal dá acesso completo à VM como root, no navegador (xterm). Digite o código
+do autenticador e clique **Abrir terminal**; **Colar** manda para o terminal o que você copiou
+(também funciona Ctrl+Shift+V) e **Fechar** encerra. Como funciona: a API troca o código por um
+passe de 60 s, de uso único (`POST /platform/server/terminal/ticket`), o navegador abre o
+WebSocket `/api/v1/platform/terminal/ws` e a API pede ao agente `GET /v1/terminal` (Upgrade). O
+agente cria um contêiner privilegiado com a imagem dele (rótulo `comandou.terminal`, PID, rede e
+disco do host em `/host`) que entra na VM pelo `nsenter` e abre `bash -l`; o tamanho da janela
+segue por `POST /v1/terminal/:id/resize`. No máximo 3 terminais ao mesmo tempo; parado por 30 min
+fecha sozinho; os que sobrarem são derrubados quando o agente sobe. A auditoria guarda abrir,
+fechar (tempo e quantos caracteres foram digitados, nunca o conteúdo) e o código errado. Imagem
+diferente para o terminal: `AGENT_TERMINAL_IMAGE` no agente. O terminal precisa do agente da 0.358
+ou mais novo (o Atualizar do painel já leva).
 
 Na API: `HOST_AGENT_URL` (ex.: `http://agent:3200`) e `HOST_AGENT_TOKEN` (ou `_FILE`). Sem eles,
 a tela mostra como instalar.

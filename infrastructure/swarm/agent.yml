@@ -8,9 +8,14 @@
 #     -c infrastructure/swarm/agent.yml comandou
 #
 # Atenção: acesso ao socket do Docker equivale a acesso de administrador (root) ao servidor.
-# Por isso o agente só tem as ações acima (sem terminal, sem executar comandos), fica só na rede
-# interna e exige token; a API só repassa pedidos de um Super Admin logado com 2º fator, e toda
-# ação fica na auditoria. Para tirar: faça o deploy sem este arquivo.
+# Por isso o agente fica só na rede interna e exige token; a API só repassa pedidos de um Super
+# Admin logado com 2º fator, e toda ação fica na auditoria. Para tirar: faça o deploy sem este arquivo.
+#
+# Aba Terminal (0.358): acesso completo à VM como root. Cada terminal é um contêiner privilegiado
+# (rótulo comandou.terminal, a mesma imagem do agente, PID/rede do host e o disco em /host) que
+# entra na VM pelo nsenter; no máximo 3 ao mesmo tempo, fecham depois de 30 min parados e os que
+# sobrarem são derrubados quando o agente sobe. A API só abre com a sessão do painel E o código do
+# autenticador (passe de uso único de 60 s) e grava abrir/fechar na auditoria, sem o conteúdo.
 #
 # Aba VM: o agente só escreve o NOME de uma ação em /var/lib/comandou/vm/pedidos; quem executa é o
 # ajudante do systemd (scripts/vm.sh install), com a lista fixa dele (atualizar o sistema, limpar

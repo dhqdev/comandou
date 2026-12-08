@@ -4675,3 +4675,175 @@ button.adm-mod:focus-visible {
     margin-bottom: 8px;
   }
 }
+
+/* ---------------------------------------------------------------- atualização do sistema (0.358) */
+/*
+ * Em Restaurantes, no lugar dos filtros: a versão instalada → a nova e o Atualizar sistema numa
+ * linha ao lado da busca; o andamento e os serviços da troca ocupam a largura toda embaixo.
+ */
+.adm-sysup {
+  display: flex;
+  flex: 1 1 360px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.adm-sysup > :not(.adm-sysup__bar) {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.adm-sysup__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--a-line);
+  border-radius: 999px;
+  background: var(--a-panel);
+}
+.adm-sysup__label {
+  color: var(--a-muted);
+  font-size: 13px;
+}
+.adm-sysup__versions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.adm-sysup__versions > span[aria-hidden] {
+  color: var(--a-muted);
+}
+.adm-sysup__new {
+  color: var(--a-accent);
+}
+.adm-sysup .adm-action {
+  border-radius: 999px;
+}
+@media (max-width: 640px) {
+  .adm-sysup {
+    justify-content: stretch;
+  }
+  .adm-sysup__bar {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
+
+/* Cobrança (0.358): avisos soltos no topo e o Pix direto (formulário + prévia do QR Code). */
+.adm-notices {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.adm-pix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 24px;
+  align-items: start;
+}
+.adm-pix__fields {
+  display: grid;
+  gap: 12px;
+}
+.adm-pix__preview {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
+  text-align: center;
+}
+.adm-pix__preview .pix-qr {
+  background: #fff;
+  border-radius: 8px;
+}
+.adm-pix-reports {
+  margin-bottom: 12px;
+}
+.adm-pix-reports__act {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+@media (max-width: 720px) {
+  .adm-pix {
+    grid-template-columns: 1fr;
+  }
+  .adm-pix-reports .adm-row {
+    flex-wrap: wrap;
+  }
+}
+
+/* Infraestrutura › Terminal (0.358): o shell da VM no xterm, com Colar e Fechar em cima. */
+.adm-term {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.adm-term__gate {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--a-muted);
+}
+.adm-term__gate > svg {
+  margin-bottom: 10px;
+}
+.adm-term__gate .cm-field {
+  width: 200px;
+  margin: 0;
+}
+.adm-term__frame {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0f141c;
+}
+.adm-term__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--a-panel);
+  border-bottom: 1px solid var(--a-line);
+}
+.adm-term__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--a-muted);
+}
+.adm-term__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--a-muted);
+}
+.adm-term__dot[data-on] {
+  background: #22c55e;
+}
+.adm-term__actions {
+  display: flex;
+  gap: 8px;
+}
+.adm-term__screen {
+  min-width: 0;
+  overflow: hidden;
+  height: max(320px, calc(100dvh - 300px));
+  padding: 8px 4px 4px 10px;
+}
+.adm-term__screen .xterm {
+  height: 100%;
+}

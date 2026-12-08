@@ -29,6 +29,7 @@ import {
 import { ZodPipe } from '../common/zod.pipe';
 import { PlatformHostGuard, PlatformSessionGuard } from '../platform/platform-auth';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
+import { BillingPixService, PixSettingsBody } from './billing-pix.service';
 import {
   BillingService,
   BillingSettingsBody,
@@ -66,7 +67,41 @@ function ownerOnly(u: AuthenticatedUser) {
 @Public()
 @UseGuards(PlatformHostGuard, PlatformSessionGuard)
 export class BillingAdminController {
-  constructor(private readonly svc: BillingService) {}
+  constructor(
+    private readonly svc: BillingService,
+    private readonly pix: BillingPixService,
+  ) {}
+
+  /** Pix direto (0.358): chave do QR Code e os "Já paguei" esperando conferência. */
+  @Get('pix')
+  async pixSettings() {
+    return { settings: await this.pix.adminSettings(), reports: await this.pix.adminReports() };
+  }
+
+  @Put('pix')
+  savePix(
+    @Body(new ZodPipe(PixSettingsBody)) b: z.infer<typeof PixSettingsBody>,
+    @Req() req: Request,
+  ) {
+    return this.pix.saveSettings(b, actor(req));
+  }
+
+  /** Caiu no banco: dá baixa (fatura em aberto ou a próxima mensalidade). */
+  @Post('pix/reports/:rid/confirm')
+  @HttpCode(200)
+  confirmPix(
+    @Param('rid', ParseUUIDPipe) rid: string,
+    @Body(new ZodPipe(PaidBody)) b: z.infer<typeof PaidBody>,
+    @Req() req: Request,
+  ) {
+    return this.pix.confirm(rid, b, actor(req));
+  }
+
+  @Post('pix/reports/:rid/reject')
+  @HttpCode(200)
+  rejectPix(@Param('rid', ParseUUIDPipe) rid: string, @Req() req: Request) {
+    return this.pix.reject(rid, actor(req));
+  }
 
   @Get()
   overview() {
@@ -220,7 +255,26 @@ export class AsaasWebhookController {
 @Controller({ path: 'subscription', version: '1' })
 @AllowWhenBlocked()
 export class TenantBillingController {
-  constructor(private readonly svc: BillingService) {}
+  constructor(
+    private readonly svc: BillingService,
+    private readonly pix: BillingPixService,
+  ) {}
+
+  /** Pix direto na chave do Comandou (sem Asaas): QR Code e copia-e-cola, sempre à vista. */
+  @Get('pix')
+  @RequirePermission('plan:read')
+  pixInfo(@CurrentTenant() t: ResolvedTenant) {
+    return this.pix.forTenant(t.id);
+  }
+
+  /** "Já paguei": o Super Admin confere no banco e dá baixa. */
+  @Post('pix/report')
+  @HttpCode(200)
+  @RequirePermission('plan:read')
+  @Throttle({ default: { ttl: 60_000, limit: 6 } })
+  pixReport(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
+    return this.pix.report(t.id, { id: u.id, name: u.name });
+  }
 
   @Get('billing')
   @RequirePermission('plan:read')

@@ -4,8 +4,8 @@ import { Alert, Modal, ProgressBar, useToast } from '../design-system';
 import { api } from '../lib/api';
 import { freshReload } from '../lib/fresh-reload';
 import { useLoad } from './OverviewPages';
-import type { ServerService, UpdateInfo, UpdateJob, UpdateStep } from './types';
-import { Dot, Level, Section, Tag, Tile, useInterval } from './ui';
+import type { ServerService, ServerStatus, UpdateInfo, UpdateJob, UpdateStep } from './types';
+import { Dot, Level, Tag, useInterval } from './ui';
 
 const TAG_OF = (image: string) => image.slice(image.lastIndexOf(':') + 1);
 /** Serviços do próprio Comandou: imagem comandou-* com tag de versão (v1.2.3) ou latest. */
@@ -205,50 +205,17 @@ function Unstick({
   );
 }
 
-interface VersionsOverview {
-  main: string | null;
-  enabled: boolean;
-  versions: {
-    version: string;
-    tenants: number;
-    scheduled: number;
-    main: boolean;
-    running: boolean;
-  }[];
-}
-
-/** Restaurantes em cada versão (versão por cliente). Cada um é atualizado na tela dele. */
-function TenantVersions() {
-  const { data } = useLoad<VersionsOverview>('/platform/server/versions');
-  if (!data?.versions?.length) return null;
-  return (
-    <div className="adm-panel">
-      <div className="adm-panel__head">Restaurantes por versão</div>
-      <div className="adm-rows">
-        {data.versions.map((v) => (
-          <div key={v.version} className="adm-row">
-            <Dot level={v.main ? 'ok' : v.running ? 'warn' : 'bad'} />
-            <span className="adm-row__main">
-              <span className="adm-row__title">
-                {v.version} {v.main && <Tag level="ok">mais nova</Tag>}
-              </span>
-              <span className="adm-row__meta">
-                {v.main
-                  ? 'no sistema principal, com o Super Admin'
-                  : v.running
-                    ? 'versão anterior no ar; atualize cada restaurante em Clientes'
-                    : 'versão anterior sem a cópia no ar: esses restaurantes estão no principal'}
-                {v.scheduled ? ` · ${v.scheduled} agendado(s)` : ''}
-              </span>
-            </span>
-            <span className="adm-row__side">
-              {v.tenants} restaurante{v.tenants === 1 ? '' : 's'}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+/**
+ * Atualização do sistema (o Comandou inteiro, não um restaurante) em Super Admin › Restaurantes
+ * (0.358, pedido do David: no lugar dos filtros Todos, Fora do ar, Pede atenção…): uma barra com a
+ * versão instalada → a nova e o botão Atualizar sistema; durante a troca, a barra de andamento e
+ * os serviços logo abaixo. Os serviços vêm do agente (`GET /platform/server`); sem o agente, some.
+ */
+export function SystemUpdateBar() {
+  const server = useLoad<ServerStatus>('/platform/server');
+  if (!server.data?.enabled) return null;
+  const docker = 'error' in server.data.docker ? null : server.data.docker;
+  return <UpdatePanel services={docker?.services ?? []} onChanged={server.reload} />;
 }
 
 /** Versão instalada x última publicada, com o botão que atualiza todos os serviços do Comandou. */
@@ -317,10 +284,19 @@ export function UpdatePanel({
   const canContinue = job?.status === 'failed' && ours.some((s) => TAG_OF(s.image) !== job.version);
   const progress = updateProgress(job, busy);
   return (
-    <Section
-      title="Versão"
-      sub={latest ? `última publicada: ${latest}` : undefined}
-      actions={
+    <section className="adm-sysup" aria-label="Atualização do sistema">
+      <div className="adm-sysup__bar">
+        <span className="adm-sysup__label">Sistema</span>
+        <span className="adm-sysup__versions">
+          <strong>{installed}</strong>
+          {latest && !upToDate && (
+            <>
+              <span aria-hidden>→</span>
+              <strong className="adm-sysup__new">{latest}</strong>
+            </>
+          )}
+          {upToDate && <Tag level="ok">atualizado</Tag>}
+        </span>
         <button
           className="adm-action adm-action--primary"
           disabled={!latest || upToDate || running || busy}
@@ -328,25 +304,8 @@ export function UpdatePanel({
         >
           <ArrowUpCircle size={14} /> {running || busy ? 'Atualizando…' : 'Atualizar sistema'}
         </button>
-      }
-    >
-      {data?.error && <Alert tone="warning">{data.error}</Alert>}
-      <div className="adm-grid">
-        <Tile label="Instalada" value={installed} sub={`${ours.length} serviços do Comandou`} />
-        <Tile
-          label="Última publicada"
-          value={latest ?? '—'}
-          level={latest && !upToDate ? 'warn' : undefined}
-          sub={
-            upToDate ? (
-              <Tag level="ok">atualizado</Tag>
-            ) : latest && ours.length ? (
-              `${outdated.length} serviço(s) para atualizar`
-            ) : undefined
-          }
-        />
       </div>
-      <TenantVersions />
+      {data?.error && <Alert tone="warning">{data.error}</Alert>}
       {progress && (
         <div className="adm-panel adm-update-progress" role="status" aria-live="polite">
           <div className="adm-update-progress__head">
@@ -459,6 +418,6 @@ export function UpdatePanel({
           </li>
         </ul>
       </Modal>
-    </Section>
+    </section>
   );
 }

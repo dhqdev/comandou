@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 import { brl } from '../lib/money';
 import { useLoad } from './OverviewPages';
 import { KeyInUse } from './credentials/KeyInUse';
-import { ago, Dot, PageHead, Section, Tag, Tile } from './ui';
+import { ago, Dot, Section, Tag, Tile } from './ui';
 
 interface Fee {
   percent: string;
@@ -61,11 +61,6 @@ export function OnlinePayPage() {
   if (!o) return <Skeleton variant="page" />;
   return (
     <>
-      <PageHead
-        page
-        title="Pagamentos pelo app"
-        sub={<span>Cartão e Pix no cardápio, com a taxa da Comandou separada pelo PagBank</span>}
-      />
       <StatusSection o={o} />
       <TenantsSection o={o} onSaved={(n) => data.setData(n)} />
       <SettingsSection o={o} onSaved={(n) => data.setData(n)} />

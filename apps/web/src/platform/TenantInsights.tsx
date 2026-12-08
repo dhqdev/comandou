@@ -1,12 +1,11 @@
-import { Link } from 'react-router';
 import { brl } from '../lib/money';
 
 import { Alert, Skeleton } from '../design-system';
 import { dateTime } from '../features/ui/format';
 import { useLoad } from './OverviewPages';
-import type { Consumption, KeyCount, TenantInsights } from './types';
+import type { KeyCount, TenantInsights } from './types';
 import { Columns, Donut, Ranking, SplitBar, type Part } from './charts';
-import { ago, bytes, Dot, Level, Section, Tile } from './ui';
+import { ago, bytes, Dot, Level, Tile } from './ui';
 
 /**
  * Real a partir de número ou texto. Arredonda para centavos antes: médias (ex.: faturamento médio
@@ -591,50 +590,5 @@ export function OperationPanel({ id, timezone }: { id: string; timezone: string 
         </p>
       )}
     </div>
-  );
-}
-
-/** Ranking de todos os restaurantes: quem guarda mais dados e quem mais usa o servidor. */
-export function ConsumptionRanking() {
-  const { data, error } = useLoad<Consumption>('/platform/consumption');
-  const top = Math.max(...(data?.tenants.map((t) => t.bytes) ?? [1]), 1);
-  return (
-    <Section
-      title="Consumo por restaurante"
-      sub={data ? `todos os bancos: ${bytes(data.databaseBytes)}` : undefined}
-    >
-      {error && <Alert tone="danger">{error}</Alert>}
-      <div className="adm-panel">
-        {!data ? (
-          <div className="adm-panel__body">
-            <Skeleton variant="table" />
-          </div>
-        ) : data.tenants.length === 0 ? (
-          <div className="adm-empty">Nenhum restaurante</div>
-        ) : (
-          <div className="adm-rows">
-            {data.tenants.map((t) => (
-              <Link key={t.id} to={`/restaurantes/${t.id}`} className="adm-row adm-row--bar">
-                <span className="adm-row__main">
-                  <span className="adm-row__title">{t.name}</span>
-                  <span className="adm-bar" aria-hidden>
-                    <i style={{ width: `${Math.max((t.bytes / top) * 100, 1.5)}%` }} />
-                  </span>
-                </span>
-                <span className="adm-row__side">
-                  {bytes(t.bytes)} · {t.rows.toLocaleString('pt-BR')} linhas
-                  <br />
-                  {t.requests !== null
-                    ? `${t.requests.toLocaleString('pt-BR')} req · ${pct(t.timeShare ?? 0)} do tempo`
-                    : data.trafficEnabled
-                      ? ''
-                      : 'req: medição desligada'}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-    </Section>
   );
 }

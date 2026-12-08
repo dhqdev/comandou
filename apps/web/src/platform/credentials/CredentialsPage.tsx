@@ -385,13 +385,6 @@ export function CredentialsPage() {
     <>
       <PageHead
         page
-        title="Credenciais"
-        sub={
-          <span>
-            Todas as chaves, tokens e senhas do Comandou: o que cada uma faz, como conseguir e onde
-            cadastrar
-          </span>
-        }
         actions={
           <button
             type="button"

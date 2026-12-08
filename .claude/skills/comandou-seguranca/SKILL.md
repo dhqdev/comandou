@@ -111,6 +111,14 @@ cookie, CSRF, corpo gigante e Host estranho.
   se for criado, pede o `confirmCode`, suspende o restaurante antes e restaura num banco novo.
 - Painel: ação que não volta (excluir, produção, assinar) pede `PlatformAuthService.confirmCode`
   (código do autenticador, mesmo em navegador confiável) e grava a tentativa negada na auditoria.
+- **Terminal da VM (0.358):** é root na VM; nunca afrouxe as três travas do
+  `platform/terminal.gateway.ts` (host do painel + origem, cookie `cm_admin` válido, passe de
+  `terminal-ticket.ts` preso ao admin e ao hash da sessão, 60 s, uso único) nem o
+  `confirmCode` do `POST /platform/server/terminal/ticket`. Auditoria só com tempo e contagem do
+  que foi digitado, nunca o conteúdo; sessão conferida a cada minuto. Não abra o terminal por
+  outro caminho (WhatsApp, rota do restaurante, token de API).
+- **Pix direto (0.358):** valor do QR sempre do servidor (fatura aberta ou preço da assinatura);
+  o "Já paguei" do restaurante só cria aviso, nunca libera prazo; baixa só pelo Super Admin.
 
 - Foto do perfil da equipe (0.273, `member_photos`): só a própria pessoa lê, troca e tira
   (`/account/photo`, filtro por `user_id` além do RLS); não crie rota que devolva a foto de outra

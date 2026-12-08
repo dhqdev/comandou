@@ -91,6 +91,29 @@ Antes da 1ª tela o app da equipe baixava ~600 KB (gzip); hoje ~300 KB. Para nã
 - Para medir: `vite build --manifest` e somar o gzip do `index.html` + o pedaço da área
   (StaffApp, WaiterApp, KitchenApp…) com tudo que ele importa sem `import()`.
 
+## Super Admin enxuto, terminal e Pix direto (0.358)
+
+- **Sem título nem descrição no topo** das telas do painel (pedido do David): nada de `PageHead`
+  com "Servidor", "Sistema da VM", "Banco"… A aba ativa e o menu já dizem onde se está.
+- **Atualizar o sistema** mora em Restaurantes: `SystemUpdateBar` de `platform/UpdatePanel.tsx`
+  (versão instalada → nova + botão), no lugar dos filtros Todos/Fora do ar/Pede atenção; só aparece
+  com o agente instalado (`/platform/server` ligado). Infraestrutura perdeu Restaurantes por versão
+  e Consumo por restaurante.
+- **Terminal da VM** (Infraestrutura › Terminal, `platform/TerminalPage.tsx` com `@xterm/xterm`):
+  código do autenticador → `POST /platform/server/terminal/ticket` (`platform/terminal-ticket.ts`,
+  60 s, uso único) → socket.io `TERMINAL_WS_PATH` (`platform/terminal.gateway.ts`: host do painel,
+  cookie e passe; eventos `in`, `resize`, `out`, `ready`, `fail`, `exit`) →
+  `ServerAgentClient.openTerminal` → agente `GET /v1/terminal` (Upgrade) em
+  `host-agent/terminal.ts` (`TerminalHost`: contêiner privilegiado + `nsenter`, máx. 3, 30 min).
+  Nunca grave o que é digitado (auditoria só tempo e contagem). Teste com agente falso:
+  `test/platform-terminal.e2e.test.ts`.
+- **Pix direto da assinatura** (`billing/billing-pix.service.ts`, migração 0162): chave em
+  Cobrança › Pix direto (`platform/BillingPix.tsx`), QR pelo `pixBrCode` do shared (com `txid`),
+  restaurante paga em `/plano/pagar` ou no método "Pix direto" da `PayPage`
+  (`pages/subscription/DirectPix.tsx`), "Já paguei" vira `billing_pix_reports` e só o Super Admin
+  dá baixa. Cobrança não tem mais Rodar ciclo, Faturas recentes, os quatro números nem a regra.
+  Guia: `docs/cobranca.md` (Pix direto) e `docs/deploy.md` (Aba Terminal).
+
 ## Regras que quebram o CI se esquecer
 
 1. **Versão**: toda entrega sobe a versão em `package.json` (raiz) **e** `packages/shared/package.json`

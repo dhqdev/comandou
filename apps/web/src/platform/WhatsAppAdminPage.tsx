@@ -10,16 +10,7 @@ import {
 import QRCode from 'qrcode';
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import {
-  Alert,
-  Badge,
-  Button,
-  Modal,
-  Spinner,
-  TextField,
-  useToast,
-  Skeleton,
-} from '../design-system';
+import { Alert, Button, Modal, Spinner, TextField, useToast, Skeleton } from '../design-system';
 import '../features/store-chat/support-inbox.css';
 import { api } from '../lib/api';
 import { AdminMenuModal } from './AdminMenuModal';
@@ -68,14 +59,6 @@ interface Message {
 const POLL_MS = 6000;
 export const WA_CHANGED_EVENT = 'cm:admin-whatsapp-changed';
 const changed = () => window.dispatchEvent(new Event(WA_CHANGED_EVENT));
-
-const SESSION: Record<Session['status'], [string, 'neutral' | 'info' | 'success' | 'warning']> = {
-  disconnected: ['Desconectado', 'neutral'],
-  connecting: ['Conectando…', 'info'],
-  qr: ['Esperando o QR Code', 'warning'],
-  connected: ['Conectado', 'success'],
-  logged_out: ['Desconectado no celular', 'warning'],
-};
 
 const KIND: Record<string, string> = {
   image: 'Foto',
@@ -537,26 +520,11 @@ export function WhatsAppAdminPage() {
 
   const connected = s?.status === 'connected';
   const hasChats = !!list && list.length > 0;
-  const badge = s?.configured
-    ? s.reconnecting
-      ? (['Reconectando…', 'info'] as const)
-      : SESSION[s.status]
-    : null;
 
   return (
     <div className="adm-support-page wadm-page">
       <PageHead
         page
-        title="WhatsApp"
-        sub={
-          connected && s?.phone ? (
-            <span className="wadm-sub">
-              <Badge tone="success">Conectado</Badge> {formatPhone(s.phone)}
-            </span>
-          ) : (
-            badge && <Badge tone={badge[1]}>{badge[0]}</Badge>
-          )
-        }
         actions={
           s?.configured && (
             <>

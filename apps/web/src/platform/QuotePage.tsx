@@ -88,8 +88,6 @@ export function QuotePage() {
     <>
       <PageHead
         page
-        title="Orçamento"
-        sub="Monte a proposta do cliente com o plano, a nota fiscal e os custos de terceiros, e baixe em PDF."
         actions={
           <>
             <button className="adm-action" onClick={() => setProvider(true)}>

@@ -20,6 +20,47 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.358.0',
+    date: '2026-12-08',
+    title: 'Pix direto, terminal da VM e um painel mais enxuto',
+    summary:
+      'O restaurante paga a mensalidade pelo Pix da chave do Comandou, sem o Asaas. O Super Admin ganhou o terminal da VM com o botão Colar, e o Atualizar sistema foi para a aba Restaurantes.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Cobrança › Pix direto: cadastre a chave Pix, o nome e a cidade e o sistema gera o QR Code e o Pix copia e cola com o valor da mensalidade. Não precisa do Asaas.',
+      },
+      {
+        tag: 'novo',
+        text: 'Assinatura do restaurante: na hora de pagar, dá para escolher o método, e o Pix direto fica sempre à vista, até com o restaurante bloqueado. Depois de pagar, o botão Já paguei avisa o painel, que confere e dá baixa de 30 dias.',
+      },
+      {
+        tag: 'novo',
+        text: 'Infraestrutura › Terminal: acesso completo ao terminal da VM como root, direto do painel, com o botão Colar que manda o que foi copiado para o terminal.',
+      },
+      {
+        tag: 'novo',
+        text: 'Restaurantes: no lugar dos filtros Todos, Fora do ar e Pede atenção, fica a barra do sistema com a versão instalada, a versão nova e o botão Atualizar sistema.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Super Admin: as telas não mostram mais título e descrição no topo (Servidor, Sistema da VM, Banco…).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cobrança: saíram Rodar ciclo agora, Faturas recentes, os quatro números do mês e o texto da regra. Infraestrutura: saíram Restaurantes por versão e Consumo por restaurante.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Terminal: abre só no endereço do painel, com a sessão do Super Admin e o código do autenticador, que vira um passe de uso único de 60 segundos. Abrir, fechar e o código errado vão para o registro do painel (com o tempo e quanto foi digitado, nunca o conteúdo), e o terminal fecha sozinho depois de 30 minutos parado.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Pix direto: a chave só é cadastrada no painel (registrada no histórico), o restaurante só vê o QR da própria mensalidade e o Já paguei nunca libera nada sozinho: só a baixa do Super Admin.',
+      },
+    ],
+  },
+  {
     version: '0.357.0',
     date: '2026-12-07',
     title: 'Ver o sistema de verdade e um site mais leve',

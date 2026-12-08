@@ -52,6 +52,8 @@ houve teste de invasão por terceiros; recomendamos um antes de abrir para muito
 | Acesso de suporte virar acesso permanente | suporte não troca senha, PIN nem e-mail de login nem cria acesso/dono (`assertNotSupport`); a sessão dura até 2 horas | `platform.e2e.test.ts` |
 | Senha trocada num restaurante e a antiga ainda entrar nos outros | gatilho `users_password_changed_revoke` encerra as sessões nos outros restaurantes (0116) | `pin-login.e2e.test.ts` |
 | Contador ver o resto da loja ou mexer na nota | papel `accountant` só com `fiscal:read` (ver e baixar notas, XMLs e inutilizações; sem emitir, cancelar nem configurar); fora da sala de tempo real da loja e da dos entregadores (`PERSONAL_ROLES`), então não recebe pedido, caixa nem mesa | `security-sweep.e2e.test.ts`, `operations.e2e.test.ts`, `e2e/accountant.spec.ts` |
+| Terminal da VM (Super Admin › Infraestrutura › Terminal) virar porta de entrada | socket só no endereço do painel, com origem conferida, o cookie do Super Admin **e** o passe que o `POST /platform/server/terminal/ticket` dá depois do código do autenticador (HMAC com a `INTEGRATIONS_KEY`, preso ao admin e à sessão, 60 s, uso único); código errado vai para a auditoria; sessão conferida a cada minuto; abrir e fechar auditados com o tempo e quanto foi digitado, nunca o conteúdo; no agente, token, até 3 terminais e 30 min parado fecha | `terminal-ticket.test.ts`, `terminal.test.ts`, `platform-terminal.e2e.test.ts` |
+| Restaurante liberar a assinatura sozinho pelo Pix direto | o "Já paguei" (`POST /subscription/pix/report`, `plan:read`, 6/min, recusado ao visitante) só cria um aviso (um pendente por restaurante); só o Super Admin dá baixa (`confirm`) e a chave Pix só se cadastra no painel, com histórico | `billing-pix.e2e.test.ts`, `security-sweep.e2e.test.ts` |
 | Segredo parar no log | log da requisição só com campos conhecidos (sem query), URL mascarada e cabeçalhos com segredo ocultos (`httpLogOptions`) | `log-redact.test.ts` |
 
 ## Achados desta revisão e o que foi feito
@@ -245,6 +247,31 @@ assinatura), gastaria dinheiro ou falaria com gente de fora (IA, WhatsApp, nota 
 aplicativos, suporte), apagaria dados de clientes (LGPD) ou mudaria o cardápio público (itens,
 fotos, loja online, comunidade, cupons, fidelidade) e as impressoras. Rota nova desse tipo entra
 na lista. Prova: `demo-visitor.test.ts`, `demo-visitor.e2e.test.ts` e a varredura.
+
+## Revisão de 2026-12-08 (0.358, terminal da VM e Pix direto)
+
+**Terminal da VM.** Acesso completo à VM como root pelo painel, a pedido do David. É o ponto mais
+sensível do sistema, então tem três travas em série: (1) o socket.io em
+`/api/v1/platform/terminal/ws` (dentro do caminho do cookie `cm_admin`, só transporte WebSocket)
+recusa fora do endereço do painel (`classifyHost`), com origem de outro host ou sem a sessão do
+Super Admin; (2) exige o passe de `POST /platform/server/terminal/ticket`, que só sai com o código
+do autenticador (`confirmCode`, mesmo em navegador confiável; erro gravado como
+`platform.server.terminal_denied`), assinado com a `INTEGRATIONS_KEY`, preso ao admin e ao hash da
+sessão, válido 60 s e de uso único; (3) a API fala com o agente pela rede interna com o token dele.
+A sessão é conferida a cada minuto (sair do painel derruba o terminal). No agente, cada terminal é
+um contêiner privilegiado com o PID, a rede e o disco do host (entra pelo `nsenter`), no máximo 3,
+fecha depois de 30 min parado e os que sobram são derrubados quando o agente sobe. A auditoria
+guarda `terminal_opened` e `terminal_closed` com o tempo e quantos caracteres foram digitados,
+nunca o conteúdo (senhas coladas no terminal não vão para o banco). Prova:
+`terminal-ticket.test.ts`, `host-agent/terminal.test.ts`, `platform-terminal.e2e.test.ts`.
+
+**Pix direto da assinatura.** Rotas do restaurante `GET /subscription/pix` e
+`POST /subscription/pix/report` (`plan:read`, a segunda com 6/min; o visitante da demonstração já
+é recusado em `subscription`). O código Pix é montado no servidor pelo `pixBrCode` com o valor da
+fatura aberta ou da mensalidade (nunca um valor vindo do navegador). O "Já paguei" só cria um aviso
+(`billing_pix_reports`, um pendente por restaurante); a baixa (30 dias) é sempre do Super Admin,
+auditada. Chave, nome e cidade só se cadastram no painel (`platform.billing_pix_updated`). Prova:
+`billing-pix.e2e.test.ts` e a varredura.
 
 ## Riscos que continuam
 

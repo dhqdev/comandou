@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, IncomingMessage, Server, ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { CLEANUP_TARGETS, CleanupTarget, HostAgent } from './agent';
 
 const same = (a: string, b: string) =>
@@ -32,11 +33,12 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 /**
  * HTTP do agente. Toda rota (menos /healthz) exige `Authorization: Bearer <AGENT_TOKEN>`.
- * Só existem as ações abaixo: não há execução de comando, terminal nem acesso a arquivos.
+ * As ações são as de baixo, mais o terminal da VM (0.358): `GET /v1/terminal` com Upgrade vira
+ * o fluxo cru do shell (ver `TerminalHost`); só a API, com o token, chega aqui.
  */
 export function agentServer(agent: HostAgent, token: string): Server {
   if (token.length < 24) throw new Error('AGENT_TOKEN precisa de pelo menos 24 caracteres');
-  return createServer((req, res) => {
+  const server = createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? '/', 'http://agente');
       const path = url.pathname;
@@ -124,6 +126,16 @@ export function agentServer(agent: HostAgent, token: string): Server {
           return send(res, 400, { message: (e as Error).message });
         }
       }
+      const tr = /^\/v1\/terminal\/([A-Za-z0-9_-]{8,20})\/resize$/.exec(path);
+      if (tr && req.method === 'POST') {
+        const body = (await readJson(req)) as { cols?: unknown; rows?: unknown };
+        try {
+          agent.terminal.touch(tr[1]!);
+          return send(res, 200, await agent.terminal.resize(tr[1]!, body.cols, body.rows));
+        } catch (e) {
+          return send(res, 404, { message: (e as Error).message });
+        }
+      }
       const m = /^\/v1\/services\/([^/]+)\/(restart|logs)$/.exec(path);
       if (m) {
         const name = decodeURIComponent(m[1]!);
@@ -141,4 +153,51 @@ export function agentServer(agent: HostAgent, token: string): Server {
       if (!res.headersSent) send(res, e.status ?? 502, { message: e.message });
     });
   });
+  server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) =>
+    terminalUpgrade(agent, token, req, socket, head),
+  );
+  return server;
+}
+
+const refuse = (socket: Duplex, status: string, msg: string) => {
+  const body = JSON.stringify({ message: msg });
+  socket.end(
+    `HTTP/1.1 ${status}\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`,
+  );
+};
+
+/**
+ * Terminal da VM: a API pede `GET /v1/terminal?cols=&rows=` com Upgrade e o token; a resposta
+ * 101 traz o id (`X-Terminal-Id`, para o resize) e, dali em diante, o socket é o próprio shell.
+ */
+function terminalUpgrade(
+  agent: HostAgent,
+  token: string,
+  req: IncomingMessage,
+  socket: Duplex,
+  head: Buffer,
+) {
+  const url = new URL(req.url ?? '/', 'http://agente');
+  const auth = req.headers.authorization ?? '';
+  if (!auth.startsWith('Bearer ') || !same(auth.slice(7), token))
+    return refuse(socket, '401 Unauthorized', 'não autorizado');
+  if (url.pathname !== '/v1/terminal' || req.method !== 'GET')
+    return refuse(socket, '404 Not Found', 'rota não encontrada');
+  socket.on('error', () => socket.destroy());
+  agent.terminal
+    .open(url.searchParams.get('cols'), url.searchParams.get('rows'))
+    .then(({ id, stream }) => {
+      if (socket.destroyed) return void agent.terminal.close(id);
+      socket.write(
+        `HTTP/1.1 101 Switching Protocols\r\nUpgrade: comandou-terminal\r\nConnection: Upgrade\r\nX-Terminal-Id: ${id}\r\n\r\n`,
+      );
+      if (head.length) stream.write(head);
+      socket.on('data', () => agent.terminal.touch(id));
+      socket.pipe(stream);
+      stream.pipe(socket);
+      const end = () => void agent.terminal.close(id).then(() => socket.destroy());
+      socket.on('close', end);
+      stream.on('close', end);
+    })
+    .catch((e: Error) => refuse(socket, '503 Service Unavailable', e.message));
 }

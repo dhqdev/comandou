@@ -8,7 +8,7 @@ import { useLoad } from './OverviewPages';
 import type { BackupFolders, BackupRun, BackupSettings } from './types';
 import { Link } from 'react-router';
 import { KeyInUse } from './credentials/KeyInUse';
-import { ago, bytes, Dot, Level, PageHead, Section } from './ui';
+import { ago, bytes, Dot, Level, Section } from './ui';
 
 const WEEKDAYS = ['Nunca', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const TRIGGER: Record<string, string> = {
@@ -74,15 +74,6 @@ export function BackupsPage() {
   if (!s) return <Skeleton variant="page" />;
   return (
     <>
-      <PageHead
-        sub={
-          <span>
-            {s.destination === 'local'
-              ? 'Cada banco na sua pasta, cifrado, no próprio servidor'
-              : 'Cada banco na sua pasta, cifrado, no Backblaze B2'}
-          </span>
-        }
-      />
       <StatusSection s={s} runs={runs.data} onChange={() => (settings.reload(), runs.reload())} />
       <FoldersSection local={s.destination === 'local'} />
       <SettingsSection s={s} onSaved={(n) => settings.setData(n)} />

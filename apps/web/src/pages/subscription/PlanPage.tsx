@@ -17,6 +17,7 @@ import { brl } from '../../lib/money';
 import type { TenantSubscription } from '../../lib/types';
 import { singlePlan, singlePlanList } from '../pricing/pricing-data';
 import { CardForm } from './CardForm';
+import { type DirectPix, loadDirectPix } from './DirectPix';
 import './subscription.css';
 
 const RESOURCES: PlanResource[] = ['users', 'products', 'orders_month'];
@@ -151,7 +152,9 @@ function Subscription() {
   const navigate = useNavigate();
   const pay = (i: Invoice) => navigate(`/plano/pagar/${i.id}`);
   const [methodOpen, setMethodOpen] = useState(false);
+  const [direct, setDirect] = useState<DirectPix>({ enabled: false });
   const load = useCallback(() => {
+    void loadDirectPix().then(setDirect);
     api<BillingView | null>('/subscription/billing')
       .then(setData)
       .catch((e: Error) => setError(e.message));
@@ -186,6 +189,7 @@ function Subscription() {
           owner={owner}
           onPay={pay}
           onMethod={() => setMethodOpen(true)}
+          direct={direct}
         />
         {usage?.current && hasLimits(usage) && <UsagePanel data={usage} />}
         <ContractPanel c={data.contract} />
@@ -217,13 +221,16 @@ function StatusPanel({
   owner,
   onPay,
   onMethod,
+  direct,
 }: {
   view: BillingView;
   open: Invoice[];
   owner: boolean;
   onPay(i: Invoice): void;
   onMethod(): void;
+  direct: DirectPix;
 }) {
+  const navigate = useNavigate();
   const s = view.subscription!;
   const auto = view.billing.auto;
   const trial = s.status === 'trialing';
@@ -298,6 +305,11 @@ function StatusPanel({
         <Button block size="lg" onClick={() => onPay(next)}>
           {next.kind === 'upgrade' ? 'Pagar a troca de plano' : 'Pagar a mensalidade'} ·{' '}
           {brl(next.amount)}
+        </Button>
+      )}
+      {!next && direct.enabled && direct.amount && (
+        <Button block size="lg" variant="secondary" onClick={() => navigate('/plano/pagar')}>
+          Pagar com Pix · {brl(direct.amount)}
         </Button>
       )}
 

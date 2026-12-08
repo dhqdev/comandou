@@ -14,7 +14,7 @@ import { dateTime } from '../features/ui/format';
 import { api } from '../lib/api';
 import { useLoad } from './OverviewPages';
 import { CleanupSheet } from './ServerPage';
-import { ago, bytes, Dot, Level, PageHead, Section, Tag, Tile, useInterval } from './ui';
+import { ago, bytes, Dot, Level, Section, Tag, Tile, useInterval } from './ui';
 
 /** O que o ajudante da VM (scripts/vm.sh) escreve em info.json. */
 interface VmInfo {
@@ -211,7 +211,6 @@ export function VmPage() {
   if (!data.enabled)
     return (
       <>
-        <PageHead sub={<span>Agente do servidor não instalado</span>} />
         <InstallHelp />
       </>
     );
@@ -223,19 +222,6 @@ export function VmPage() {
 
   return (
     <>
-      <PageHead
-        sub={
-          info ? (
-            <>
-              <span>{info.os.name}</span>
-              <span>coletado {ago(info.collectedAt)}</span>
-            </>
-          ) : (
-            <span>Sistema da VM</span>
-          )
-        }
-      />
-
       {!data.installed && <InstallHelp outdated={data.outdated} />}
       {data.stuck && (
         <Alert tone="warning">

@@ -110,6 +110,25 @@ plano leva para Assinatura já com a troca aberta.
 6. O cadastro do cliente (aba Cadastro) precisa de razão social e CPF/CNPJ: é com eles que o
    cliente é criado no Asaas na primeira cobrança.
 
+## Pix direto (0.358)
+
+Para receber sem o Asaas. Em **Super Admin → Cobrança → Pix direto**: ligue, escolha o tipo da
+chave, preencha a chave, o nome de quem recebe (até 25 letras) e a cidade (até 15) e salve; a
+prévia mostra o QR de R$ 1,00. Gravado em `platform_billing_settings` (`pix_*`, migração 0162) e no
+histórico (`platform.billing_pix_updated`).
+
+No restaurante, **Assinatura → Pagar** (`/plano/pagar` quando não há fatura aberta) mostra o método
+**Pix direto** ao lado dos do Asaas (sem o Asaas, só ele), sempre liberado, mesmo com o restaurante
+bloqueado. O QR e o copia e cola saem de `GET /subscription/pix` (`BillingPixService.forTenant`):
+valor da fatura aberta mais antiga ou, sem fatura, o preço da assinatura; identificador `CMD…`.
+Depois de pagar, **Já paguei** (`POST /subscription/pix/report`) cria um aviso em
+`billing_pix_reports` (um pendente por restaurante). Em **Cobrança → Pix para conferir**, confira no
+banco e clique **Confirmar** (dá baixa na fatura aberta ou na previsão: mais 30 dias) ou **Não
+chegou** (descarta, sem mexer no prazo). Teste: `test/billing-pix.e2e.test.ts`.
+
+Na 0.358 a tela Cobrança perdeu Rodar ciclo agora, Faturas recentes, os quatro números do mês e o
+texto da regra; o ciclo continua rodando sozinho (`BILLING_INTERVAL_MINUTES`).
+
 ## Calendário de recebimentos (Super Admin → Cobrança)
 
 `platform/BillingCalendar.tsx` + `GET /platform/billing/calendar?month=AAAA-MM`. Grade do mês

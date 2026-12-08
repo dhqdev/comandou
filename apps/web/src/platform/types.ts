@@ -378,24 +378,6 @@ export interface TenantInsights {
     users: { id: string; orders30d: number; payments30d: number }[];
   };
 }
-export interface ConsumptionRow {
-  id: string;
-  slug: string;
-  name: string;
-  status: string;
-  rows: number;
-  bytes: number;
-  requests: number | null;
-  seconds: number | null;
-  errors: number | null;
-  timeShare: number | null;
-}
-export interface Consumption {
-  databaseBytes: number;
-  trafficEnabled: boolean;
-  tenants: ConsumptionRow[];
-}
-
 export interface UpdateStep {
   service: string;
   from: string;

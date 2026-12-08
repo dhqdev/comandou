@@ -1,3 +1,4 @@
+import { TerminalGateway } from './terminal.gateway';
 import { PlatformPasswordResetService } from './platform-password-reset.service';
 import { Module } from '@nestjs/common';
 import { HealthModule } from '../health/health.module';
@@ -86,6 +87,7 @@ import { PlatformCacheService } from './platform-cache.service';
     GatewayClient,
     ServerAgentClient,
     ReleaseFeed,
+    TerminalGateway,
   ],
   // O menu do Super Admin pelo WhatsApp (platform-whatsapp) lê pelos mesmos serviços das telas.
   exports: [

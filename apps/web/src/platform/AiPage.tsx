@@ -238,14 +238,6 @@ export function AiPage() {
     <div className="adm-ai-page">
       <PageHead
         page
-        title="Tokens de IA"
-        sub={
-          <span>
-            {o.settings.enabled
-              ? `${o.settings.assistantName} · ${o.settings.model}`
-              : 'Assistente desligado'}
-          </span>
-        }
         actions={
           <Button
             variant="ghost"

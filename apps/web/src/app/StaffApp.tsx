@@ -106,6 +106,10 @@ const PayPage = lazyPage(
   () => import('../pages/subscription/PayPage'),
   (m) => m.PayPage,
 );
+const DirectPayPage = lazyPage(
+  () => import('../pages/subscription/PayPage'),
+  (m) => m.DirectPayPage,
+);
 const ReleasesPage = lazyPage(
   () => import('../pages/account/ReleasesPage'),
   (m) => m.ReleasesPage,
@@ -491,6 +495,14 @@ function Gate() {
             element={
               <Guard path="plano">
                 <PlanPage />
+              </Guard>
+            }
+          />
+          <Route
+            path="plano/pagar"
+            element={
+              <Guard path="plano">
+                <DirectPayPage />
               </Guard>
             }
           />

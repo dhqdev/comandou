@@ -38,7 +38,7 @@ describe('Atualizar sistema', () => {
   beforeEach(() => apiMock.mockReset());
   afterEach(cleanup);
 
-  it('mostra instalada x última e pede confirmação antes de atualizar', async () => {
+  it('mostra a versão instalada e a nova e pede confirmação antes de atualizar', async () => {
     apiMock.mockResolvedValue({
       latest: { version: 'v0.11.0', url: '', publishedAt: null },
       job: null,
@@ -47,7 +47,7 @@ describe('Atualizar sistema', () => {
     const button = await screen.findByRole('button', { name: /Atualizar sistema/ });
     await waitFor(() => expect(button).toBeEnabled());
     expect(screen.getByText('v0.10.0')).toBeInTheDocument();
-    expect(screen.getByText('2 serviço(s) para atualizar')).toBeInTheDocument();
+    expect(screen.getByText('v0.11.0')).toBeInTheDocument();
     fireEvent.click(button);
     expect(await screen.findByText(/migração do banco primeiro/)).toBeInTheDocument();
     expect(apiMock).not.toHaveBeenCalledWith(

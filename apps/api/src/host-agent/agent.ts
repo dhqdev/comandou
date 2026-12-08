@@ -3,6 +3,7 @@ import { DockerClient, demuxLogs } from './docker';
 import { Updater } from './updater';
 import { PinnedVersions } from './versions';
 import { Components } from './components';
+import { TerminalHost } from './terminal';
 import { VmHelper } from './vm';
 import { cpuCount, CpuTimes, cpuPercent, HostReader, parseCpu } from './proc';
 
@@ -69,6 +70,7 @@ const shortImage = (img: string) => img.replace(/@sha256:[a-f0-9]+$/, '');
 export class HostAgent {
   readonly history: Sample[] = [];
   readonly updater: Updater;
+  readonly terminal: TerminalHost;
   readonly versions: PinnedVersions;
   readonly components: Components;
   readonly vm = new VmHelper();
@@ -89,6 +91,7 @@ export class HostAgent {
     this.updater = new Updater(docker, { cleanup: () => this.cleanupAfterUpdate() });
     this.versions = new PinnedVersions(docker);
     this.components = new Components(docker, () => this.ownStack());
+    this.terminal = new TerminalHost(docker);
   }
 
   /** Nome da nossa stack: AGENT_STACK ou o rótulo do contêiner onde o agente roda. */
@@ -124,6 +127,7 @@ export class HostAgent {
   }
 
   start() {
+    void this.terminal.sweep();
     void this.sample();
     void this.sampleContainers();
     this.timers.push(setInterval(() => void this.sample(), 10_000));
@@ -132,6 +136,7 @@ export class HostAgent {
 
   stop() {
     this.timers.forEach(clearInterval);
+    void this.terminal.closeAll();
   }
 
   async sample(): Promise<void> {

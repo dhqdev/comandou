@@ -243,13 +243,6 @@ export function PlansPage() {
     <>
       <PageHead
         page
-        title="Preço"
-        sub={
-          <span>
-            Valor único: o mesmo preço e os mesmos serviços para qualquer restaurante, sem cobrança
-            por pessoa, produto ou pedido.
-          </span>
-        }
         actions={
           <>
             <a className="adm-action" href={pricingUrl()} target="_blank" rel="noreferrer">

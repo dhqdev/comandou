@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from 'react-router';
 import { Alert, Card, Skeleton } from '../../design-system';
 import { useLoad } from '../OverviewPages';
-import { PageHead, Tabs } from '../ui';
+import { Tabs } from '../ui';
 import './mail.css';
 import { OutboxTab } from './Outbox';
 import { SettingsTab } from './Settings';
@@ -31,11 +31,6 @@ export function MailPage() {
   const data = overview.data;
   return (
     <>
-      <PageHead
-        page
-        title="E-mail"
-        sub="Boas-vindas, códigos de senha, avisos de cobrança e contratos saem pelo Resend"
-      />
       <div className="adm-infra-tabs">
         <Tabs value={part} onChange={(p) => navigate(mailPath(p))} items={PARTS} />
       </div>

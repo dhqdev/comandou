@@ -117,12 +117,6 @@ export function MigrationsPage() {
   return (
     <>
       <PageHead
-        sub={
-          <span>
-            Leve um restaurante inteiro (banco, fotos, equipe, cadastro, domínios e assinatura) para
-            outra instalação do Comandou, num servidor novo.
-          </span>
-        }
         actions={
           <>
             <button className="adm-action" onClick={() => setStackForm('new')}>

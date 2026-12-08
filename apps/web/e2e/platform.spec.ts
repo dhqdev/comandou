@@ -44,7 +44,8 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
 
   // Preço: valor único (plano "comandou"), com os dias de teste de todo restaurante novo.
   await nav(page, 'Preço');
-  await expect(page.getByRole('heading', { name: 'Preço', level: 1 })).toBeVisible();
+  // Sem título no topo das telas do painel (0.358): o nome fica só na barra de cima.
+  await expect(page.locator('.topbar__tenant')).toContainText('Preço');
   await expect(page.locator('.adm-tile', { hasText: /^Mensalidade/ })).toContainText('R$ 400,00');
   await expect(page.locator('.adm-tile', { hasText: 'Teste grátis' })).toContainText('dias');
   await expect(page.getByRole('button', { name: 'Mudar valor' })).toBeVisible();
@@ -152,15 +153,28 @@ test('Super Admin: código errado, preço, novo restaurante, assinatura e suspen
   await expect(page.getByRole('tab', { name: 'Histórico' })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Consumo' })).toHaveCount(0);
 
-  // Ranking de consumo na tela do servidor (aparece mesmo sem o agente)
+  // Infraestrutura sem "Consumo por restaurante" nem "Restaurantes por versão" (0.358), com a aba
+  // Terminal que pede o código do autenticador antes de abrir o shell da VM.
   await nav(page, 'Infraestrutura');
-  await expect(page.getByRole('heading', { name: 'Infraestrutura' })).toBeVisible();
-  await expect(page.getByText('Consumo por restaurante')).toBeVisible();
-  await expect(page.getByRole('link', { name: new RegExp(`Cantina ${tag}`) })).toBeVisible();
+  await expect(page.locator('.topbar__tenant')).toContainText('Infraestrutura');
+  await expect(page.getByText('Consumo por restaurante')).toHaveCount(0);
+  await expect(page.getByText('Restaurantes por versão')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Terminal' }).click();
+  await expect(page).toHaveURL(/\/servidor\/terminal$/);
+  await expect(page.getByLabel('Código do autenticador')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Abrir terminal' })).toBeDisabled();
+
+  // Cobrança enxuta (0.358): sem ciclo à mão, quadrados, regra nem faturas recentes; com o Pix
+  // direto (chave do QR Code) que o restaurante paga sem o Asaas.
+  await nav(page, 'Cobrança');
+  await expect(page.getByText('Pix direto', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Chave Pix')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rodar ciclo agora' })).toHaveCount(0);
+  await expect(page.getByText('Faturas recentes')).toHaveCount(0);
 
   // Criações: o cadastro pelo site e o site com IA são abas da mesma tela (0.342; /site redireciona).
   await nav(page, 'Criações');
-  await expect(page.getByRole('heading', { name: 'Criações', level: 1 })).toBeVisible();
+  await expect(page.locator('.topbar__tenant')).toContainText('Criações');
   await page.getByRole('tab', { name: 'Site com IA' }).click();
   await expect(page).toHaveURL(/\/criacoes\/ia$/);
   await page.goto(new URL('/site', ADMIN_URL).href);

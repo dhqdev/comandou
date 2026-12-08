@@ -1,5 +1,5 @@
 import { INVOICE_KIND_LABELS } from '@comandou/shared';
-import { ArrowLeft, Check, Copy, CreditCard, FileText, Lock, QrCode } from 'lucide-react';
+import { ArrowLeft, Check, Copy, CreditCard, FileText, Landmark, Lock, QrCode } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAuth, useCan } from '../../app/auth';
@@ -8,6 +8,7 @@ import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import type { BillingView, Invoice, PayMethod } from './PlanPage';
 import { CardForm, type CardSaved } from './CardForm';
+import { type DirectPix, DirectPixPanel, loadDirectPix } from './DirectPix';
 import './pay.css';
 
 interface PayInfo {
@@ -17,6 +18,10 @@ interface PayInfo {
   boleto: { line: string; url: string | null } | null;
   invoiceUrl: string | null;
 }
+
+/** Formas da tela: as do Asaas e o Pix direto na chave do Comandou (0.358). */
+type Method = PayMethod | 'direct';
+const NO_INFO: PayInfo = { paid: false, pix: null, boleto: null, invoiceUrl: null };
 
 const POLL_MS = 5_000;
 /** A cada quantas conferências a tela pergunta ao Asaas (as outras só leem o banco). */
@@ -64,7 +69,8 @@ function Checkout() {
   const [info, setInfo] = useState<PayInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paid, setPaid] = useState(false);
-  const [method, setMethod] = useState<PayMethod>('pix');
+  const [method, setMethod] = useState<Method>('pix');
+  const [direct, setDirect] = useState<DirectPix>({ enabled: false });
   const [checking, setChecking] = useState(false);
 
   const loadView = useCallback(
@@ -78,6 +84,10 @@ function Checkout() {
 
   useEffect(() => {
     let alive = true;
+    const directP = loadDirectPix().then((d) => {
+      if (alive) setDirect(d);
+      return d;
+    });
     loadView()
       .then(async (v) => {
         const inv = v?.invoices.find((i) => i.id === invoiceId);
@@ -87,7 +97,14 @@ function Checkout() {
         setMethod(pref === 'card' && card ? 'card' : pref === 'boleto' ? 'boleto' : 'pix');
         if (inv.status === 'paid') return setPaid(true);
         if (inv.status !== 'pending' && inv.status !== 'overdue') return;
-        const r = await api<PayInfo>(`/subscription/invoices/${inv.id}/pay`);
+        // Sem o Asaas (desligado ou fora do ar), o Pix direto segue valendo.
+        const r = await api<PayInfo>(`/subscription/invoices/${inv.id}/pay`).catch(
+          async (e: Error) => {
+            if (!(await directP).enabled) throw e;
+            if (alive) setMethod('direct');
+            return NO_INFO;
+          },
+        );
         if (!alive) return;
         if (r.paid) setPaid(true);
         else setInfo(r);
@@ -158,8 +175,18 @@ function Checkout() {
         ) : (
           <>
             <h1 className="pay-h">Como você quer pagar</h1>
-            <Methods value={method} onChange={setMethod} cardOn={cardOn} card={savedCard} />
-            {!info ? (
+            <Methods
+              value={method}
+              onChange={setMethod}
+              cardOn={cardOn}
+              card={savedCard}
+              direct={direct.enabled}
+            />
+            {method === 'direct' && direct.enabled ? (
+              <div className="pay-panel" key="direct">
+                <DirectPixPanel pix={direct} onChange={setDirect} />
+              </div>
+            ) : !info ? (
               <div className="pay-panel pay-panel--wait">
                 <Skeleton variant="form" rows={3} />
               </div>
@@ -179,7 +206,7 @@ function Checkout() {
                 )}
               </div>
             )}
-            {method !== 'card' && info && (
+            {(method === 'pix' || method === 'boleto') && info && (
               <div className="pay-foot">
                 <span className="sub-muted">
                   {method === 'pix'
@@ -211,6 +238,58 @@ function Checkout() {
               </div>
             )}
           </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/**
+ * `/plano/pagar` sem fatura (0.358): o Pix direto na chave do Comandou, sempre à vista, com o
+ * valor da fatura em aberto ou da próxima mensalidade. Funciona com o Asaas desligado.
+ */
+export function DirectPayPage() {
+  const canPlan = useCan('plan:read');
+  const [pix, setPix] = useState<DirectPix | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadDirectPix().then((p) => alive && setPix(p));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!canPlan)
+    return <Alert tone="info">Só o administrador ou o gerente veem a assinatura.</Alert>;
+  if (!pix) return <Skeleton variant="detail" />;
+  return (
+    <div className="pay">
+      <aside className="pay-sum" aria-label="Resumo">
+        <BackLink />
+        <div className="pay-sum__body">
+          <span className="pay-sum__kind">Mensalidade do Comandou</span>
+          <div className="pay-sum__amount" data-testid="pay-amount">
+            {pix.enabled && pix.amount ? brl(pix.amount) : '—'}
+          </div>
+          {pix.enabled && pix.due && (
+            <p className="pay-sum__due">
+              <span className="pay-dot" data-tone={dueText(pix.due).tone} aria-hidden />
+              {dueText(pix.due).text}
+            </p>
+          )}
+        </div>
+        <p className="pay-safe">
+          <Lock size={14} aria-hidden />
+          Pix direto na conta do Comandou. O acesso é liberado assim que o pagamento é conferido.
+        </p>
+      </aside>
+      <section className="pay-main" aria-label="Pagamento">
+        <h1 className="pay-h">Pagar com Pix</h1>
+        {pix.enabled ? (
+          <div className="pay-panel">
+            <DirectPixPanel pix={pix} onChange={setPix} />
+          </div>
+        ) : (
+          <Alert tone="info">O Pix direto não está disponível agora. Fale com o suporte.</Alert>
         )}
       </section>
     </div>
@@ -275,13 +354,15 @@ function Methods({
   onChange,
   cardOn,
   card,
+  direct,
 }: {
-  value: PayMethod;
-  onChange(m: PayMethod): void;
+  value: Method;
+  onChange(m: Method): void;
   cardOn: boolean;
   card: { brand: string; last4: string } | null;
+  direct: boolean;
 }) {
-  const items: { k: PayMethod; icon: ReactNode; title: string; sub: string }[] = [
+  const items: { k: Method; icon: ReactNode; title: string; sub: string }[] = [
     { k: 'pix', icon: <QrCode size={20} aria-hidden />, title: 'Pix', sub: 'Na hora' },
     {
       k: 'boleto',
@@ -296,6 +377,13 @@ function Methods({
       sub: card ? `•••• ${card.last4}` : cardOn ? 'Automático' : 'Na hora',
     },
   ];
+  if (direct)
+    items.push({
+      k: 'direct',
+      icon: <Landmark size={20} aria-hidden />,
+      title: 'Pix direto',
+      sub: 'Chave do Comandou',
+    });
   return (
     <div className="pay-methods" role="radiogroup" aria-label="Forma de pagamento">
       {items.map((m) => (

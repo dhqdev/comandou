@@ -1,7 +1,5 @@
 import {
   BLOCK_LABELS,
-  INVOICE_KIND_LABELS,
-  INVOICE_LABELS,
   SUBSCRIPTION_LABELS,
   type InvoiceKind,
   type InvoiceStatus,
@@ -14,7 +12,8 @@ import { brl } from '../lib/money';
 import { CalendarSection } from './BillingCalendar';
 import { useLoad } from './OverviewPages';
 import { KeyInUse } from './credentials/KeyInUse';
-import { ago, Dot, Level, PageHead, Section, Tag, Tile } from './ui';
+import { PixSection } from './BillingPix';
+import { Dot, Level, Section, Tag } from './ui';
 
 interface Settings {
   enabled: boolean;
@@ -110,94 +109,35 @@ function tenantLevel(t: TenantRow): Level {
 }
 
 /**
- * Cobrança: conta do Asaas, regras (7 dias de teste, +30 dias por pagamento, bloqueio
- * automático), situação de cada cliente e as faturas recentes.
+ * Cobrança (0.358, enxuta a pedido do David): avisos do Asaas, calendário, clientes, Pix direto
+ * (QR Code na chave do Comandou, sem o Asaas, com os "Já paguei" para conferir) e os ajustes.
  */
 export function BillingPage() {
   const data = useLoad<Overview>('/platform/billing');
   const o = data.data;
-  const head = (
-    <PageHead
-      page
-      title="Cobrança"
-      sub="A mensalidade de cada restaurante: faturas, pagamentos e o bloqueio de quem não paga."
-    />
-  );
-  if (data.error)
-    return (
-      <>
-        {head}
-        <Alert tone="danger">{data.error}</Alert>
-      </>
-    );
-  if (!o)
-    return (
-      <>
-        {head}
-        <Skeleton variant="page" />
-      </>
-    );
+  if (data.error) return <Alert tone="danger">{data.error}</Alert>;
+  if (!o) return <Skeleton variant="page" />;
   return (
     <>
-      {head}
-      <StatusSection o={o} onRan={data.reload} />
+      <Notices s={o.settings} />
       <CalendarSection />
       <TenantsSection o={o} />
-      <InvoicesSection o={o} />
+      <PixSection />
       <SettingsSection o={o} onSaved={(n) => data.setData(n)} />
     </>
   );
 }
 
-function StatusSection({ o, onRan }: { o: Overview; onRan(): void }) {
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const s = o.settings;
-  const blocked = o.tenants.filter((t) => t.blockReason);
-  const renew = o.tenants.filter(
-    (t) => t.contractPhase === 'renewal' || t.contractPhase === 'expired',
-  );
-  async function run() {
-    setBusy(true);
-    try {
-      const r = await api<{
-        created?: number;
-        blocked?: number;
-        unblocked?: number;
-        busy?: boolean;
-      }>('/platform/billing/run', { method: 'POST' });
-      toast(
-        r.busy
-          ? 'O ciclo já está rodando em outra réplica'
-          : `Ciclo feito: ${r.created ?? 0} fatura(s), ${r.blocked ?? 0} bloqueio(s), ${r.unblocked ?? 0} liberação(ões)`,
-        'success',
-      );
-      onRan();
-    } catch (e) {
-      toast((e as Error).message, 'danger');
-    } finally {
-      setBusy(false);
-    }
-  }
+/** Só o que pede ação: Asaas desligado, webhook faltando ou o último ciclo com erro. */
+function Notices({ s }: { s: Settings }) {
+  if (s.enabled && s.webhookRegistered && !s.lastCycleError) return null;
   return (
-    <Section
-      title="Situação"
-      sub={
-        s.enabled
-          ? `cobrança automática pelo Asaas ${s.environment === 'production' ? '(produção)' : '(sandbox)'}${s.accountName ? ` · ${s.accountName}` : ''}`
-          : 'cobrança automática desligada'
-      }
-      actions={
-        <Button variant="ghost" size="sm" onClick={run} loading={busy} disabled={!s.enabled}>
-          Rodar ciclo agora
-        </Button>
-      }
-    >
+    <div className="adm-notices">
       {!s.enabled && (
         <Alert tone="info">
-          Cobrança automática desligada. Com a chave do Asaas cadastrada em{' '}
-          <Link to="/credenciais#cred-asaas">Credenciais</Link>, ligue abaixo: restaurantes novos já
-          nascem em cobrança automática; os antigos você liga um a um na aba Assinatura.
+          Cobrança automática pelo Asaas desligada. Com a chave cadastrada em{' '}
+          <Link to="/credenciais#cred-asaas">Credenciais</Link>, ligue em Configurações. O Pix
+          direto abaixo funciona sem o Asaas.
         </Alert>
       )}
       {s.enabled && !s.webhookRegistered && (
@@ -207,38 +147,7 @@ function StatusSection({ o, onRan }: { o: Overview; onRan(): void }) {
         </Alert>
       )}
       {s.lastCycleError && <Alert tone="warning">Último ciclo: {s.lastCycleError}</Alert>}
-      <div className="adm-grid">
-        <Tile label="Recebido no mês" value={brl(o.totals.paidMonth)} level="ok" />
-        <Tile
-          label="A receber"
-          value={brl(o.totals.open)}
-          sub={`${o.totals.openCount} fatura(s) em aberto`}
-        />
-        <Tile
-          label="Vencido"
-          value={brl(o.totals.overdue)}
-          sub={`${o.totals.overdueCount} fatura(s)`}
-          level={o.totals.overdueCount ? 'bad' : 'off'}
-        />
-        <Tile
-          label="Bloqueados"
-          value={blocked.length}
-          sub={
-            renew.length ? `${renew.length} contrato(s) para renovar` : 'nenhum contrato vencendo'
-          }
-          level={blocked.length ? 'bad' : 'ok'}
-        />
-      </div>
-      <p className="adm-sub" style={{ whiteSpace: 'normal', marginTop: 12 }}>
-        Regra: teste grátis (dias do plano), cada pagamento libera mais 30 dias, a fatura sai{' '}
-        {s.invoiceDaysBefore} dias antes do fim e, sem pagamento,{' '}
-        {s.blockAfterDays
-          ? `o sistema bloqueia ${s.blockAfterDays} dia(s) depois do fim`
-          : 'o sistema bloqueia no fim do período'}
-        . Contrato vale 12 meses; sem o novo assinado, bloqueia {s.contractGraceDays} dias depois.
-        Último ciclo: {s.lastCycleAt ? ago(s.lastCycleAt) : 'nunca'}.
-      </p>
-    </Section>
+    </div>
   );
 }
 
@@ -276,40 +185,6 @@ function TenantsSection({ o }: { o: Overview }) {
           {o.tenants.length === 0 && <div className="adm-empty">Nenhuma assinatura.</div>}
         </div>
       </div>
-    </Section>
-  );
-}
-
-function InvoicesSection({ o }: { o: Overview }) {
-  return (
-    <Section title="Faturas recentes">
-      <div className="adm-panel">
-        <div className="adm-rows">
-          {o.invoices.map((i) => (
-            <Link key={i.id} to={`/restaurantes/${i.tenantId}`} className="adm-row">
-              <Dot level={INVOICE_LEVEL[i.status]} />
-              <span className="adm-row__main">
-                <span className="adm-row__title">
-                  {i.tenantName} · {INVOICE_KIND_LABELS[i.kind]}
-                </span>
-                <span className="adm-row__meta">
-                  {INVOICE_LABELS[i.status]} · vence {day(i.dueDate)}
-                  {i.paidAt ? ` · paga ${day(i.paidAt)}` : ''}
-                  {i.lastError ? ` · erro: ${i.lastError}` : ''}
-                </span>
-              </span>
-              <span className="adm-row__side">{brl(i.amount)}</span>
-            </Link>
-          ))}
-          {o.invoices.length === 0 && <div className="adm-empty">Nenhuma fatura ainda.</div>}
-        </div>
-      </div>
-      {o.events.length > 0 && (
-        <p className="adm-sub" style={{ whiteSpace: 'normal', marginTop: 8 }}>
-          Último aviso do Asaas: {o.events[0]!.event} {ago(o.events[0]!.receivedAt)}
-          {o.events[0]!.error ? ` (${o.events[0]!.error})` : ''}.
-        </p>
-      )}
     </Section>
   );
 }

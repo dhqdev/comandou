@@ -5,6 +5,7 @@ import {
   PublicPlansController,
   TenantBillingController,
 } from './billing.controller';
+import { BillingPixService } from './billing-pix.service';
 import { BillingGuard } from './billing.guard';
 import { BillingService } from './billing.service';
 import { LifecycleMailService } from './lifecycle-mail.service';
@@ -18,7 +19,7 @@ import { LifecycleMailService } from './lifecycle-mail.service';
     TenantBillingController,
     PublicPlansController,
   ],
-  providers: [BillingService, BillingGuard, LifecycleMailService],
+  providers: [BillingService, BillingPixService, BillingGuard, LifecycleMailService],
   exports: [BillingService, BillingGuard, LifecycleMailService],
 })
 export class BillingModule {}

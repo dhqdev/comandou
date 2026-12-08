@@ -129,9 +129,11 @@ export interface PixPayee {
 
 /**
  * Monta o Pix copia e cola. `amount` em reais com ponto ("46.90"); sem valor (ou zero), o cliente
- * digita no banco. O identificador fica "***" (Pix estático sem cobrança registrada no banco).
+ * digita no banco. O identificador fica "***" (Pix estático sem cobrança registrada no banco); com
+ * `txid` (só letras e números, até 25), ele aparece no extrato de quem recebe.
  */
-export function pixBrCode(p: PixPayee, amount?: string | null): string {
+export function pixBrCode(p: PixPayee, amount?: string | null, txid?: string): string {
+  const id = (txid ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***';
   const name = pixText(p.name, PIX_NAME_MAX) || 'RECEBEDOR';
   const city = pixText(p.city, PIX_CITY_MAX) || 'BRASIL';
   const value = amount && Number(amount) > 0 ? Number(amount).toFixed(2) : null;
@@ -144,7 +146,7 @@ export function pixBrCode(p: PixPayee, amount?: string | null): string {
     field('58', 'BR') +
     field('59', name) +
     field('60', city) +
-    field('62', field('05', '***')) +
+    field('62', field('05', id)) +
     '6304';
   return payload + crc16(payload);
 }

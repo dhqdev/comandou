@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   NotFoundException,
@@ -12,6 +13,7 @@ import {
   Query,
   Req,
   Res,
+  ServiceUnavailableException,
   UnprocessableEntityException,
   UseGuards,
 } from '@nestjs/common';
@@ -85,6 +87,8 @@ import { PlatformDbServersService } from './platform-db-servers.service';
 import { PlatformDb, platformAudit } from './platform-db.service';
 import { PlatformCacheService } from './platform-cache.service';
 import { ReleaseFeed, ServerAgentClient } from './server-agent.service';
+import { TERMINAL_WS_PATH } from './terminal.gateway';
+import { signTerminalTicket } from './terminal-ticket';
 import { BillingService } from '../billing/billing.service';
 import { PlatformSitesService } from './platform-sites.service';
 import { PlatformMigrationsService } from './platform-migrations.service';
@@ -735,6 +739,8 @@ export class PlatformController {
   }
 }
 
+const TerminalTicketBody = z.object({ code: z.string().regex(/^\d{6}$/, 'código de 6 números') });
+
 /**
  * Servidor (VM): situação, limpeza, reinício de serviço e logs, pelo agente do servidor.
  * Ações que mudam algo ficam na auditoria da plataforma.
@@ -749,7 +755,37 @@ export class PlatformServerController {
     private readonly db: PlatformDb,
     private readonly releases: ReleaseFeed,
     private readonly versions: PlatformVersionsService,
+    private readonly auth: PlatformAuthService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
+
+  /**
+   * Terminal da VM (0.358): o código do autenticador vira um ticket de 60 s, de uso único, preso
+   * a este Super Admin e a esta sessão, que o WebSocket (`TerminalGateway`) pede para abrir o shell.
+   * Código errado fica na auditoria.
+   */
+  @Post('terminal/ticket')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 6 } })
+  async terminalTicket(
+    @Body(new ZodPipe(TerminalTicketBody)) b: z.infer<typeof TerminalTicketBody>,
+    @Req() req: Request,
+  ) {
+    if (!this.agent.enabled)
+      throw new ServiceUnavailableException('Agente do servidor não instalado');
+    if (!this.env.INTEGRATIONS_KEY)
+      throw new ServiceUnavailableException('Servidor sem INTEGRATIONS_KEY');
+    const admin = req.platformAdmin!;
+    if (!(await this.auth.confirmCode(admin.id, b.code))) {
+      await this.audit(req, 'terminal_denied', {});
+      throw new ForbiddenException('Código do autenticador inválido');
+    }
+    const token = (req.cookies as Record<string, string>)[PLATFORM_COOKIE]!;
+    return {
+      ticket: signTerminalTicket(this.env.INTEGRATIONS_KEY, admin.id, token),
+      path: TERMINAL_WS_PATH,
+    };
+  }
 
   private audit(req: Request, action: string, data: Record<string, unknown>) {
     return this.db.tx((c) =>

@@ -288,8 +288,6 @@ export function TicketsBoardPage() {
     <div className="tk-board-page">
       <PageHead
         page
-        title="Chamados"
-        sub="Esteira de desenvolvimento: do pedido do cliente ao PR"
         actions={
           <>
             <Button variant="ghost" icon={<Settings2 size={16} />} onClick={() => setConfig(true)}>

@@ -9,19 +9,15 @@ import {
   ago,
   bytes,
   Dot,
-  duration,
   Level,
   levelFor,
   Section,
   Sparkline,
   Tabs,
-  PageHead,
   Tag,
   Tile,
   useInterval,
 } from './ui';
-import { ConsumptionRanking } from './TenantInsights';
-import { UpdatePanel } from './UpdatePanel';
 import { finished, serviceLevel, servicesWithProblem } from './service-health';
 
 const rate = (bps: number | null) => (bps === null ? '—' : `${bytes(bps)}/s`);
@@ -63,7 +59,6 @@ export function ServerPage() {
   if (!data.enabled)
     return (
       <>
-        <PageHead sub={<span>Agente não instalado</span>} />
         <Section title="Como ativar">
           <div className="adm-panel adm-panel__body">
             <p style={{ marginTop: 0 }}>
@@ -77,7 +72,6 @@ export function ServerPage() {
             </p>
           </div>
         </Section>
-        <ConsumptionRanking />
       </>
     );
 
@@ -98,14 +92,6 @@ export function ServerPage() {
 
   return (
     <>
-      <PageHead
-        sub={
-          <>
-            <span>{h.hostname}</span>
-            <span>ligado há {duration(h.uptimeSec)}</span>
-          </>
-        }
-      />
       <Section title="Agora">
         <div className="adm-grid">
           <Tile
@@ -168,8 +154,6 @@ export function ServerPage() {
           <Alert tone="danger">Docker: {'error' in data.docker ? data.docker.error : ''}</Alert>
         )}
       </Section>
-
-      <UpdatePanel services={docker?.services ?? []} onChanged={reload} />
 
       <Section title="Recursos" sub="últimos 30 min">
         <div className="adm-two">
@@ -292,8 +276,6 @@ export function ServerPage() {
           )}
         </div>
       </Section>
-
-      <ConsumptionRanking />
 
       {svc && (
         <ServiceSheet

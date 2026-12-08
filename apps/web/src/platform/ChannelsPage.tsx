@@ -101,8 +101,6 @@ export function ChannelsPage() {
     <>
       <PageHead
         page
-        title="Aplicativos de delivery"
-        sub="Uso dentro das regras de cada aplicativo e o roteiro de homologação"
         actions={
           <Button
             variant="secondary"

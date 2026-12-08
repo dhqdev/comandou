@@ -8,19 +8,19 @@ import { useAutoReload, useLoad } from './OverviewPages';
 import { baseDomain, TENANT_STATUS, useOpenTenant } from './TenantsPages';
 import type { SitesReport, SiteStatus, TenantRow } from './types';
 import { ago, bytes, Dot, Level, Monogram, PageHead, Tag } from './ui';
+import { SystemUpdateBar } from './UpdatePanel';
 
 /**
  * Super Admin › Restaurantes no jeito de uma tela de infraestrutura (0.350, pedido do David com
  * prints de outro painel: "cada restaurante é de um jeito diferente e pode ser em um servidor
- * diferente"). Filtros com contador e uma linha por restaurante com a
+ * diferente"). No topo, a busca e a atualização do sistema (`SystemUpdateBar`, no lugar dos
+ * filtros desde a 0.358) e uma linha por restaurante com a
  * conferência do site (HTTP e tempo), o que fazer (atualizar, abrir), o ambiente (banco e
  * versão), o servidor e o último backup com o teste.
  *
  * A lista vem de `GET /platform/tenants` (rápida) e a conferência de `GET /platform/sites`
  * (testa cada site de fora, alguns segundos), juntadas pelo id. A conferência refaz a cada minuto.
  */
-
-type Filter = 'all' | 'offline' | 'attention' | 'backup' | 'version' | 'suspended';
 
 const STATE: Record<SiteStatus['state'], [string, Level]> = {
   online: ['No ar', 'ok'],
@@ -60,7 +60,6 @@ export function backupLevel(b: SiteStatus['backup']): { level: Level; label: str
 
 export function TenantsPage() {
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
   const q = new URLSearchParams(search ? { search } : {});
   const list = useLoad<TenantRow[]>(`/platform/tenants?${q}`);
   useAutoReload(list.reload);
@@ -76,51 +75,10 @@ export function TenantsPage() {
     [sites.data],
   );
   const rows = (list.data ?? []).map((t) => ({ t, s: byId.get(t.id) ?? null }));
-  const checked = rows.filter((r) => r.s);
-  const count = {
-    all: rows.length,
-    offline: checked.filter((r) => r.s!.state === 'offline').length,
-    attention: checked.filter((r) => r.s!.state === 'attention').length,
-    backup: checked.filter(
-      (r) => r.s!.status === 'provisioned' && backupLevel(r.s!.backup).level !== 'ok',
-    ).length,
-    version: checked.filter((r) => r.s!.version.behind).length,
-    suspended: rows.filter((r) => r.t.status === 'suspended').length,
-  };
-  const shown = rows.filter(({ t, s }) => {
-    if (filter === 'all') return true;
-    if (filter === 'suspended') return t.status === 'suspended';
-    if (!s) return false;
-    if (filter === 'offline') return s.state === 'offline';
-    if (filter === 'attention') return s.state === 'attention';
-    if (filter === 'backup')
-      return s.status === 'provisioned' && backupLevel(s.backup).level !== 'ok';
-    return s.version.behind;
-  });
-
-  const pill = (k: Filter, label: string) => (
-    <button
-      key={k}
-      type="button"
-      className="adm-chip"
-      aria-pressed={filter === k}
-      onClick={() => setFilter(k)}
-    >
-      {label} <span className="adm-chip__n">{count[k]}</span>
-    </button>
-  );
-
   return (
     <>
       <PageHead
         page
-        title="Restaurantes"
-        sub={
-          <span>
-            {list.data ? `${list.data.length} clientes` : '…'}
-            {sites.data ? ` · conferido ${ago(sites.data.checkedAt)}` : ' · conferindo os sites…'}
-          </span>
-        }
         actions={
           <>
             <button
@@ -148,14 +106,7 @@ export function TenantsPage() {
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Buscar restaurante por nome, endereço, CNPJ ou cidade"
           />
-          <div className="adm-chips" role="group" aria-label="Mostrar">
-            {pill('all', 'Todos')}
-            {pill('offline', 'Fora do ar')}
-            {pill('attention', 'Pede atenção')}
-            {pill('backup', 'Backup com atenção')}
-            {pill('version', 'Com versão nova')}
-            {pill('suspended', 'Suspensos')}
-          </div>
+          <SystemUpdateBar />
         </div>
         {list.error && <Alert tone="danger">{list.error}</Alert>}
         {sites.error && <Alert tone="warning">Conferência dos sites: {sites.error}</Alert>}
@@ -165,7 +116,7 @@ export function TenantsPage() {
             <div className="adm-panel__body">
               <Skeleton variant="table" />
             </div>
-          ) : shown.length === 0 ? (
+          ) : rows.length === 0 ? (
             <div className="adm-empty">Nenhum restaurante aqui</div>
           ) : (
             <div className="adm-infra" role="table" aria-label="Restaurantes">
@@ -177,7 +128,7 @@ export function TenantsPage() {
                 <span role="columnheader">Servidor</span>
                 <span role="columnheader">Último backup</span>
               </div>
-              {shown.map(({ t, s }) => (
+              {rows.map(({ t, s }) => (
                 <Row
                   key={t.id}
                   t={t}

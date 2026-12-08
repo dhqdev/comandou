@@ -142,7 +142,7 @@
 }
 .pay-methods {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
   gap: var(--cm-space-3);
 }
 .pay-method {
@@ -491,4 +491,11 @@
   .pay-card .sub-cardform__actions .cm-btn {
     width: 100%;
   }
+}
+
+/* Pix direto (0.358): a chave e o nome de quem recebe embaixo do botão de copiar. */
+.pay-key {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }

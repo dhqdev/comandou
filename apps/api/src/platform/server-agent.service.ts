@@ -4,6 +4,9 @@ import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { request } from 'node:http';
+import { request as requestTls } from 'node:https';
+import type { Duplex } from 'node:stream';
 import { ENV, Env } from '../config/env';
 
 /** Cliente do agente do servidor (serviço comandou-agent, só na rede interna). */
@@ -39,6 +42,47 @@ export class ServerAgentClient {
     const data = (await res.json().catch(() => ({}))) as T & { message?: string };
     if (!res.ok) throw new BadGatewayException(data.message ?? `Agente respondeu ${res.status}`);
     return data;
+  }
+
+  /**
+   * Terminal da VM (0.358): pede ao agente o Upgrade de `/v1/terminal` e devolve o socket cru do
+   * shell e o id (para o resize).
+   */
+  openTerminal(cols: number, rows: number): Promise<{ id: string; socket: Duplex }> {
+    if (!this.enabled) throw new ServiceUnavailableException('Agente do servidor não instalado');
+    const url = new URL(`/v1/terminal?cols=${cols}&rows=${rows}`, this.env.HOST_AGENT_URL);
+    return new Promise((resolve, reject) => {
+      const req = (url.protocol === 'https:' ? requestTls : request)(url, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${this.env.HOST_AGENT_TOKEN}`,
+          Connection: 'Upgrade',
+          Upgrade: 'comandou-terminal',
+        },
+        timeout: 30_000,
+      });
+      req.on('upgrade', (res, socket, head) => {
+        const id = String(res.headers['x-terminal-id'] ?? '');
+        if (head.length) socket.unshift(head);
+        resolve({ id, socket });
+      });
+      req.on('response', (res) => {
+        let raw = '';
+        res.on('data', (c: Buffer) => (raw += c.toString('utf8')));
+        res.on('end', () => {
+          let msg = `Agente respondeu ${res.statusCode}`;
+          try {
+            msg = (JSON.parse(raw) as { message?: string }).message ?? msg;
+          } catch {
+            /* texto puro */
+          }
+          reject(new BadGatewayException(msg));
+        });
+      });
+      req.on('timeout', () => req.destroy(new Error('timeout')));
+      req.on('error', () => reject(new BadGatewayException('Agente do servidor não respondeu')));
+      req.end();
+    });
   }
 }
 

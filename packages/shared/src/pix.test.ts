@@ -58,3 +58,19 @@ describe('Pix copia e cola (BR Code estático)', () => {
     expect(pixText('Café & Cia. — Bar', 25)).toBe('Cafe Cia Bar');
   });
 });
+
+describe('pixBrCode com identificador', () => {
+  it('põe o txid limpo no campo 62 e mantém o CRC certo', () => {
+    const code = pixBrCode(
+      { key: 'a@b.co', name: 'Comandou', city: 'Sao Paulo' },
+      '10',
+      'CMD-ab 12',
+    );
+    expect(code).toContain('62110507CMDab12');
+    const body = code.slice(0, -4);
+    expect(code.slice(-4)).toBe(crc16(body));
+  });
+  it('sem txid continua ***', () => {
+    expect(pixBrCode({ key: 'a@b.co', name: 'X', city: 'Y' })).toContain('62070503***');
+  });
+});
