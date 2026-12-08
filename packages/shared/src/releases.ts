@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.359.3',
+    date: '2026-12-08',
+    title: 'Respostas rápidas flutuando na criação do restaurante',
+    summary:
+      'Na conversa de criar o restaurante, as respostas rápidas (como o tempo de preparo) e o campo de escrever flutuam sozinhos no rodapé, sem a faixa branca atrás.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'A faixa branca do rodapé saiu: ficam só os botões e o campo, com uma sombra leve, e o espaço entre eles deixa rolar e tocar na conversa.',
+      },
+    ],
+  },
+  {
     version: '0.359.2',
     date: '2026-12-08',
     title: 'Editar itens do pedido com o Pronto sempre à vista',

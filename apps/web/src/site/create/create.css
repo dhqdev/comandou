@@ -102,6 +102,27 @@
   z-index: 5;
   padding-inline: max(20px, calc((100% - 820px) / 2 + 20px));
 }
+.onb-reply.stc-reply {
+  /* Só os botões e o campo flutuam, sem a faixa branca atrás (0.359.3, pedido do David).
+     A faixa não pega o toque: entre os botões, a rolagem e o clique vão para a conversa. */
+  border-top-color: transparent;
+  background: transparent;
+  pointer-events: none;
+}
+.stc-reply > :not(.onb-choices),
+.stc-reply .onb-choices > * {
+  pointer-events: auto;
+}
+.stc-reply .onb-chip,
+.stc-reply .onb-choices > .cm-btn,
+.stc-reply .onb-input {
+  box-shadow:
+    0 1px 2px rgb(24 24 27 / 6%),
+    0 10px 28px -14px rgb(24 24 27 / 22%);
+}
+.stc-reply .onb-input:focus-within {
+  box-shadow: var(--cm-focus);
+}
 .stc-end {
   /* O rodapé de resposta fica por cima do fim da conversa: rola até acima dele. */
   scroll-margin-bottom: 190px;
