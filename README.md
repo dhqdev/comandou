@@ -260,7 +260,7 @@ venda, usada como régua de acabamento abaixo da `comandou-design`.
 | Banco | PostgreSQL 16, um banco por restaurante, Row-Level Security, migrações SQL versionadas |
 | Cache e filas | Redis |
 | E-mail | Fila própria no PostgreSQL com novas tentativas; envio pela API do Resend |
-| Frontend | React 19 + Vite 7 + TypeScript, Design System próprio (claro e escuro), PWA; site público sempre claro, com rolagem suave (Lenis), títulos com o Shuffle do React Bits e detalhes do Uiverse |
+| Frontend | React 19 + Vite 7 + TypeScript, Design System próprio (claro e escuro), PWA; site público sempre claro, com rolagem suave (Lenis), efeitos no jeito do React Bits e do Uiverse feitos em CSS (um por seção) e o destaque dos títulos em Instrument Serif itálico |
 | Borda | Traefik (TLS e roteamento por endereço) → Nginx (arquivos estáticos) e NestJS (`/api`) |
 | Infra | Docker, Compose (desenvolvimento), Swarm + Portainer (produção), imagens amd64 e arm64 |
 | Qualidade | Vitest, supertest, Playwright, GitHub Actions (testes → imagens → Release) |

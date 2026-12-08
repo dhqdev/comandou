@@ -469,6 +469,26 @@ exceções, só no site:
 
 - **Sempre claro.** Sem botão de tema: `applyTheme('light')` roda ao carregar `SiteApp.tsx` (sem
   gravar escolha, para não mudar o app do restaurante). Página nova do site faz o mesmo.
+- **Landing da 0.367 (manda sobre os itens abaixo onde eles diferem).** Pedido do David
+  ("redesenhe ela deixando bem mais bonita… elementos diferentes e bonitos", depois "um componente
+  do React Bits ou do Uiverse por parte"), aprovada num mockup no canvas antes do código. Peças em
+  `site/LandingParts.tsx`, estilos no bloco "landing 0.367" de `landing.css`, um efeito por seção,
+  todos em CSS, sem biblioteca. Exceções aprovadas, só na landing: destaque dos títulos em
+  **Instrument Serif itálico** (`Accent`/`.st-accent`, cinza `--cm-gray-500` ou laranja
+  `--cm-brand-600`; fonte `@fontsource/instrument-serif`, só latim itálico; o resto é Inter);
+  **vitrine** embaixo da barra (notebook que inclina com o mouse, dois celulares e avisos
+  flutuando, voltam celular e cartões perto do topo); selo "Novo" e o "Testar grátis" do menu com
+  um **brilho que passa** (`st-sweep`, só transform); **faixa de logos que passa sozinha**
+  (`st-loop`, para com o mouse); **contorno que acende perto do mouse** nos quadros do bento (só a
+  borda, por máscara; nunca o quadro inteiro); **painel final laranja** (`--cm-brand-600`) com
+  anéis por `border-color` até transparente; pontinhos atrás do título (`radial-gradient` bem
+  leve com máscara). Em laço, só transform (e `border-color` nos anéis): o teste
+  `LandingParts.test.tsx` confere os `@keyframes`. Seletor das Telas, sanfona e botões seguem até
+  300 ms; só as vitrines (odômetro, troca dos posts, fila) passam disso. **Sem preço na landing**
+  (pedido do David): fica só na `/precos`. Abaixo de 1280px o "Ver o sistema" sai do menu de cima
+  (fica na folha e no rodapé); no celular, o `MobileCta` preso embaixo aparece quando a barra de
+  criar sai da tela e o "Testar grátis" do menu some enquanto isso (`:has`). Não use a classe
+  `st-phone` (o e2e confere que não existe; os celulares da vitrine são `st-show__cel` e `st-cel`).
 - **Menu solto.** `.st-nav` é uma pílula flutuante (sticky, afastada do topo e das laterais),
   compacta e com sombra depois de rolar (`is-scrolled`); abaixo de 1080 px vira o botão de menu com
   a folha `.st-nav__sheet`. É o único lugar do site com fundo translúcido.
@@ -489,7 +509,7 @@ exceções, só no site:
 - **Topo no meio, barra de criar no centro (0.285.2, pedido do dono: "tirar completamente o
   celular... deixar no centro a barra de envio... efeitos bem bonitos, ela será o centro do início
   do site")**: título, frase, a barra (`Builder.tsx`) e os três vistos, tudo centralizado; nada ao
-  lado (não volte com celular, palco ou cartões flutuando). **Exceção pedida ao "sem gradiente e
+  lado da barra (a vitrine da 0.367 fica embaixo dela, não ao lado). **Exceção pedida ao "sem gradiente e
   sem brilho", só nessa barra** (não leve para outro cartão). **Aurora (0.358.1, pedido do David:
   "melhor e maior junto com o texto, um efeito diferente, e não esqueça do mobile"):** a barra tem
   860px (largura toda no celular), campo de 19–23px (18px no celular, nunca abaixo de 16px por
@@ -521,15 +541,16 @@ exceções, só no site:
   módulos (só as linhas acendem, nunca o cartão), **leque de fotos** no convite da lanchonete,
   **exemplos que se escrevem** no campo do site vazio e a **pílula que desliza** em Site/Maps/
   Descrever. Continuam fora: faíscas no clique, botão que segue o mouse, holofote no cartão
-  inteiro, borda com luz (a única exceção é a barra de criar do topo, 0.285.2), frase que acende
-  palavra por palavra e faixa que passa sozinha.
+  inteiro, borda com luz (exceções: a barra de criar do topo, 0.285.2, e só o contorno dos
+  quadros do bento, 0.367), frase que acende palavra por palavra. A faixa que passa sozinha voltou
+  na 0.367, só para os logos dos aplicativos. Desde a 0.367 o Shuffle só fica na `/precos`.
 - **Efeitos da 0.348** (pedido do dono, React Bits, cada um num lugar só): **frase do topo grande e firme** (0.348.2, pedido do dono: "maior… muito apagado… criativo e minimalista"; o GradientText com brilho da 0.348.0 e a cor andando da 0.348.1 saíram: `HeroTitle` de `fx.tsx`, em duas linhas, `clamp(2.6rem, 10.5vw, 6.5rem)`, peso 700, `--cm-gray-900`; cada letra sobe de dentro de uma máscara (`st-ht-rise`, só transform, uma vez), "minutos." na cor da marca com um traço à mão que se desenha embaixo (`pathLength={1}` + `stroke-dashoffset`; **nunca** junte com `vector-effect: non-scaling-stroke`, o traço para no meio) e um pontinho "ao vivo" depois de "no ar" com o anel que cresce e some por `border-color`; texto para o leitor de tela em `.cm-sr-only`, o desenho `aria-hidden`; com "reduzir movimento", tudo parado já no fim), **JellyRadio** nos botões do menu de cima (`JellyRadio.tsx`, sem a biblioteca
   `motion`: molas próprias com a mesma conta, só transform; Início, Recursos, Aplicativos, Preço e
   Perguntas; o escolhido acompanha a seção na tela e fica parado enquanto a rolagem do toque passa
   pelas outras; **Preço abre a página `/precos`** desde a 0.357, sem seção de preço na landing) e
   **PixelCard** (`PixelCard.tsx`, pixels laranja num canvas, `fade` para o preço ficar legível),
-  que desde a 0.357 mora no cartão da página `/precos`. O topo agora é **só a frase e a barra de criar** (saíram a pílula, a palavra
-  que rolava, a frase cinza e os três vistos); o `h1` continua com "Seu restaurante no ar…" (o e2e
+  que desde a 0.357 mora no cartão da página `/precos`. Na 0.348 o topo ficou só com a frase e a barra; na 0.367 voltaram o selo, a frase
+  de apoio, os três vistos e a vitrine embaixo; o `h1` continua com "Seu restaurante no ar…" (o e2e
   lê). Cores do canvas aceitam `var(--cm-*)` (lidas na hora); nunca escreva hex nesses usos.
 - **Sem fundo escuro no site**: o estúdio escuro do Prato em 3D saiu na 0.272; o site segue
   claro, sem tema escuro.

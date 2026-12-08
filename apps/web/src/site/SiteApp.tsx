@@ -1,52 +1,33 @@
-import {
-  Armchair,
-  ArrowRight,
-  Bell,
-  Bike,
-  CalendarDays,
-  ChartColumn,
-  Check,
-  CheckCheck,
-  ChefHat,
-  Gift,
-  Globe,
-  Layers,
-  Menu,
-  MessageCircle,
-  Monitor,
-  Package,
-  PiggyBank,
-  Printer,
-  QrCode,
-  Receipt,
-  Sparkles,
-  Store,
-  Users,
-  Wallet,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { ArrowRight, Menu, Monitor, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { applyTheme, Button, Mascot, Modal, type ButtonProps } from '../design-system';
-import { AppLogo } from '../features/channels/AppLogo';
 import { lazyPage } from '../lib/lazy-page';
 import { contactHref, type PublicPlan } from '../pages/pricing/pricing-data';
-import { landingModules, modulesOffOf, type PlanModule } from '@comandou/shared';
+import { modulesOffOf } from '@comandou/shared';
 import { askCompose, Builder } from './Builder';
+import { handOff } from './create/handoff';
 import { PrivacyPage } from './PrivacyPage';
-import { HeroTitle, SiteLink, useSitePath } from './fx';
+import { goTo, HeroTitle, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
 import { scrollToSection, useReadingBar, useSmoothScroll } from './motion';
 import JellyRadio from './JellyRadio';
-import { Shuffle } from './Shuffle';
 import {
-  APP_FEATURES,
-  APP_ORDERS,
-  DELIVERY_APPS,
-  MODULES,
-  SITE_FAQ,
-  type AppOrder,
-} from './site-data';
+  AppsQueue,
+  Bento,
+  Devices,
+  Facts,
+  Faq,
+  FinalCta,
+  Head,
+  HeroBadge,
+  HeroTicks,
+  LogoLoop,
+  MobileCta,
+  Showcase,
+  Social,
+  Wordmark,
+} from './LandingParts';
+import '@fontsource/instrument-serif/latin-400-italic.css';
 import './site.css';
 import './landing.css';
 
@@ -67,9 +48,8 @@ const DemoStore = lazyPage(
 );
 
 /**
- * Site público do Comandou (comandou.com). Minimalista, com movimento de propósito: os títulos
- * com o Shuffle do React Bits, a barra de criar no meio do topo (com luz no contorno e o panda
- * espiando) e a lanchonete de demonstração (/demo) para testar na hora.
+ * Site público do Comandou (comandou.com): a landing (refeita na 0.367, peças em LandingParts.tsx),
+ * a conversa de criar (/criar), a lanchonete de demonstração (/demo) e a política de privacidade.
  * Tudo com os tokens do sistema; com "reduzir movimento" ligado, a página fica parada.
  */
 export function SiteApp() {
@@ -177,265 +157,10 @@ function EnterModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/**
- * Cabeçalho de seção: título com o Shuffle (as letras correm na fita ao chegar e ao passar o
- * mouse) e uma frase curta. Sem número nem rótulo em cima (a skill impeccable proíbe o "eyebrow").
- */
-function SectionHead({ title, text, center }: { title: string; text?: string; center?: boolean }) {
-  return (
-    <div className={`st-head st-reveal ${center ? 'st-head--center' : ''}`}>
-      <h2>
-        <Shuffle text={title} />
-      </h2>
-      {text && <p>{text}</p>}
-    </div>
-  );
-}
-
-/** Ícone de cada cartão da base (mesma chave de MODULES). */
-const BASE_ICONS: Record<string, LucideIcon> = {
-  pdv: Monitor,
-  salao: Armchair,
-  caixa: Wallet,
-  equipe: Users,
-  impressao: Printer,
-};
-
-/** Ícone de cada parte da assinatura (o texto vem do `landing` de `plan-modules.ts`). */
-const PART_ICONS: Record<PlanModule, LucideIcon> = {
-  store: QrCode,
-  delivery: Bike,
-  channels: Layers,
-  kitchen: ChefHat,
-  stock: Package,
-  finance: PiggyBank,
-  reports: ChartColumn,
-  reservations: CalendarDays,
-  loyalty: Gift,
-  fiscal: Receipt,
-  whatsapp: MessageCircle,
-  ai: Sparkles,
-  custom_domain: Globe,
-};
-
-/**
- * Movimento próprio de cada ícone (0.357, pedido do David: "cada ícone tenha movimentos
- * específicos de cada um"): o PDV aperta a tecla, a moto anda, a gaveta chacoalha as moedas, o
- * gráfico cresce barra a barra... O nome vira `data-move` e o CSS (`st-m-*` em landing.css) faz o
- * resto, só com transform. Chave nova sem movimento fica parada.
- */
-const MOVES: Record<string, string> = {
-  pdv: 'tap',
-  salao: 'hop',
-  caixa: 'coins',
-  equipe: 'team',
-  impressao: 'print',
-  store: 'scan',
-  delivery: 'ride',
-  channels: 'stack',
-  kitchen: 'stir',
-  stock: 'drop',
-  finance: 'nod',
-  reports: 'grow',
-  reservations: 'flip',
-  loyalty: 'shake',
-  fiscal: 'print',
-  whatsapp: 'pop',
-  ai: 'twinkle',
-  custom_domain: 'spin',
-};
-
-const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-/** Chama `fn` só enquanto o elemento está na tela (e nunca com "reduzir movimento"). */
-function useWhileVisible(
-  ref: RefObject<HTMLElement | null>,
-  fn: () => () => void,
-  deps: unknown[] = [],
-) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || reducedMotion() || !('IntersectionObserver' in window)) return;
-    let stop: (() => void) | null = null;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting && !stop) stop = fn();
-        else if (!e?.isIntersecting && stop) {
-          stop();
-          stop = null;
-        }
-      },
-      { threshold: 0.2 },
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      stop?.();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-}
-
-/**
- * Tudo o que vem junto: cartões de linha fina com o ícone num palco redondo, cada um com o seu
- * movimento. Com o mouse em cima o ícone se mexe; parado, um de cada vez se mexe sozinho enquanto a
- * grade está na tela (sorteado, nunca o mesmo duas vezes seguidas). Primeiro a base (sempre),
- * depois cada parte ligada no Super Admin › Preço, com o texto dela (`landingModules`).
- */
-function Modules({ off }: { off: readonly PlanModule[] }) {
-  const ref = useRef<HTMLUListElement>(null);
-  const items = [
-    ...MODULES.map((m) => ({ ...m, Icon: BASE_ICONS[m.key] ?? Check })),
-    ...landingModules(off).map((m) => ({ ...m, Icon: PART_ICONS[m.key] ?? Check })),
-  ];
-  useWhileVisible(ref, () => {
-    let last = -1;
-    let t = 0;
-    const tick = () => {
-      const all = [...(ref.current?.querySelectorAll<HTMLElement>(':scope > li') ?? [])];
-      if (all.length > 1) {
-        let k = Math.floor(Math.random() * all.length);
-        if (k === last) k = (k + 1) % all.length;
-        last = k;
-        const li = all[k]!;
-        li.dataset.play = '';
-        window.setTimeout(() => delete li.dataset.play, 1400);
-      }
-      t = window.setTimeout(tick, 1100);
-    };
-    t = window.setTimeout(tick, 900);
-    return () => window.clearTimeout(t);
-  }, [items.length]);
-  return (
-    <ul className="st-mods st-reveal" ref={ref}>
-      {items.map(({ key, title, text, Icon }, i) => (
-        <li key={key} data-move={MOVES[key]} style={{ '--k': i } as CSSProperties}>
-          <span className="st-mods__ic" aria-hidden>
-            <Icon size={26} strokeWidth={1.6} />
-          </span>
-          <span className="st-mods__tx">
-            <h3>{title}</h3>
-            <p>{text}</p>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Ícone de cada item de APP_FEATURES (mesma ordem). */
-const APP_FEATURE_ICONS = [Layers, CheckCheck, Bike, Store, Wallet];
-
-/** Passo de cada lugar da fila: o de cima acabou de chegar, o de baixo já saiu. */
-const QUEUE_STEPS = [
-  { label: 'Aceitar', tone: 'new' },
-  { label: 'Preparando', tone: 'cook' },
-  { label: 'Pronto', tone: 'ready' },
-  { label: 'Saiu', tone: 'out' },
-] as const;
-const QUEUE_EVERY_MS = 2600;
-
-/**
- * Aplicativos de delivery (0.357, pedido do David: "exemplos de pedidos com o ícone de cada
- * integração… divertida e bonita"): os logos dos aplicativos em volta e a fila do Comandou no meio.
- * A cada 2,6 s um aplicativo dá um pulinho e o pedido dele entra no topo da fila; os outros descem um
- * passo (Aceitar → Preparando → Pronto → Saiu) e o mais velho sai por baixo. Cada pedido mora num
- * lugar de altura fixa e só o `--j` muda, então a descida é uma transição de transform. Fora da
- * tela ou com "reduzir movimento", a fila fica parada.
- */
-function Apps() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [count, setCount] = useState(QUEUE_STEPS.length - 1);
-  useWhileVisible(ref, () => {
-    const t = window.setInterval(() => setCount((c) => c + 1), QUEUE_EVERY_MS);
-    return () => window.clearInterval(t);
-  });
-  const order = (i: number): AppOrder => APP_ORDERS[i % APP_ORDERS.length]!;
-  const sender = order(count).app;
-  // Um a mais do que cabe: o último está saindo (some e desce) antes de ser tirado.
-  const slots = Array.from({ length: QUEUE_STEPS.length + 1 }, (_, j) => count - j).filter(
-    (i) => i >= 0,
-  );
-  const total = slots.length ? 120 + count : 0;
-  return (
-    <div className="st-apps" ref={ref}>
-      <ul className="st-apps__logos" aria-label="Aplicativos ligados ao Comandou">
-        {DELIVERY_APPS.map((a, k) => (
-          <li
-            key={a.id}
-            data-send={a.id === sender || undefined}
-            style={{ '--k': k } as CSSProperties}
-            title={a.name}
-          >
-            <span className="st-apps__logo" key={a.id === sender ? count : 'idle'}>
-              <AppLogo channel={a.id} size={52} />
-            </span>
-            <span className="st-apps__name">{a.name}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="st-apps__panel st-reveal" aria-hidden>
-        <div className="st-apps__bar">
-          <span className="st-apps__bell" key={count}>
-            <Bell size={16} strokeWidth={2} />
-          </span>
-          <strong>Pedidos</strong>
-          <span className="st-apps__count">{total} hoje</span>
-          <span className="st-live-dot">
-            <i /> Ao vivo
-          </span>
-        </div>
-        <ol className="st-apps__queue">
-          {slots.map((i, j) => {
-            const o = order(i);
-            const step = QUEUE_STEPS[Math.min(j, QUEUE_STEPS.length - 1)]!;
-            return (
-              <li
-                key={i}
-                data-out={j >= QUEUE_STEPS.length || undefined}
-                data-fresh={(j === 0 && i > QUEUE_STEPS.length - 1) || undefined}
-                style={{ '--j': j } as CSSProperties}
-              >
-                <AppLogo channel={o.app} size={36} />
-                <span className="st-apps__who">
-                  <strong>
-                    #{o.n} <span>· {o.who}</span>
-                  </strong>
-                  <small>{o.items}</small>
-                </span>
-                <span className="st-apps__val">
-                  <strong>R$ {o.total}</strong>
-                  <small>{o.kind}</small>
-                </span>
-                <span className="st-apps__st" data-tone={step.tone}>
-                  {step.label}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-      <ul className="st-apps__list st-reveal">
-        {APP_FEATURES.map((f, i) => {
-          const Icon = APP_FEATURE_ICONS[i] ?? Check;
-          return (
-            <li key={f.title} style={{ '--k': i } as CSSProperties}>
-              <Icon size={20} strokeWidth={1.7} aria-hidden />
-              <div>
-                <h3>{f.title}</h3>
-                <p>{f.text}</p>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
 /** Seções da página no menu de cima e no rodapé. "Preço" é a página /precos (0.357). */
 const NAV: [string, string][] = [
   ['#modulos', 'Recursos'],
+  ['#telas', 'Telas'],
   ['#aplicativos', 'Aplicativos'],
   ['/precos', 'Preço'],
   ['#perguntas', 'Perguntas'],
@@ -530,6 +255,13 @@ function NavLink({ href, label, onPick }: { href: string; label: string; onPick?
   );
 }
 
+/**
+ * A landing (0.367, refeita a pedido do David a partir do mockup aprovado no canvas): menu em
+ * pílula, topo com o selo, a frase, a barra de criar e a vitrine (notebook com o PDV e dois
+ * celulares), faixa dos aplicativos, fatos, recursos em bento, telas, a fila dos aplicativos, o
+ * cardápio social, perguntas, a chamada final laranja e o rodapé com a marca grande. O preço fica
+ * só na página /precos (pedido do David), que lê o valor da API.
+ */
 function Landing() {
   const [config, setConfig] = useState<SiteConfig | null>(null);
   const [plan, setPlan] = useState<PublicPlan | null>(null);
@@ -575,6 +307,12 @@ function Landing() {
     scrollToSection('#topo');
     askCompose();
   };
+  /** Chamada final: com o link escrito, vai direto para a conversa de criar; vazio, para a barra. */
+  const sendFinal = (text: string) => {
+    if (!text || (config && !config.signup)) return toBuilder();
+    handOff({ text, files: [] });
+    goTo('/criar');
+  };
   // Só as partes que o Super Admin deixou na assinatura (Super Admin › Preço, quadrados).
   const off = plan ? modulesOffOf(plan) : [];
   // "Ver o sistema": entra na Fumaça de verdade como visitante (sem senha, com travas, 0.357).
@@ -602,7 +340,7 @@ function Landing() {
                 Ver o sistema
               </a>
             )}
-            <CtaButton className="st-nav__cta" onClick={toBuilder}>
+            <CtaButton className="st-nav__cta st-shine" onClick={toBuilder}>
               Testar grátis
             </CtaButton>
             <button
@@ -621,16 +359,23 @@ function Landing() {
           {NAV.map(([href, label]) => (
             <NavLink key={href} href={href} label={label} onPick={() => setMenu(false)} />
           ))}
-          {system && <a href={system}>Ver o sistema</a>}
-          <button
-            type="button"
-            onClick={() => {
-              setMenu(false);
-              setEnter(true);
-            }}
-          >
-            Entrar
-          </button>
+          <div className="st-nav__sheet-row">
+            <button
+              type="button"
+              className="cm-btn cm-btn--secondary cm-btn--lg"
+              onClick={() => {
+                setMenu(false);
+                setEnter(true);
+              }}
+            >
+              Entrar
+            </button>
+            {system && (
+              <a className="cm-btn cm-btn--secondary cm-btn--lg" href={system}>
+                Ver o sistema
+              </a>
+            )}
+          </div>
           <Button size="lg" block className="st-press" onClick={toBuilder}>
             Criar meu restaurante
           </Button>
@@ -638,62 +383,70 @@ function Landing() {
       </header>
 
       <main id="topo">
-        {/* Topo (0.348, pedido do dono): só a frase de efeito (HeroTitle, 0.348.2: grande, letras
-            que sobem, "minutos." com o traço e o ponto ao vivo) e a barra de criar embaixo. */}
+        {/* Topo: selo, a frase (HeroTitle), a frase de apoio, a barra de criar e a vitrine. */}
         <section className="st-hero">
+          <span className="st-hero__dots" aria-hidden />
+          {config?.ai && <HeroBadge onPick={toBuilder} />}
           <h1 className="st-h1 st-h1--hero">
             <HeroTitle />
           </h1>
+          <p className="st-hero__sub">
+            Cardápio online, PDV, salão, cozinha, caixa e os pedidos do iFood num lugar só. Mande o
+            cardápio do jeito que ele estiver e confira tudo antes de abrir.
+          </p>
           <Builder config={config} />
+          <HeroTicks />
+          <Showcase off={off} />
         </section>
 
-        <section
-          className="st-works st-reveal"
-          aria-label="Aplicativos que funcionam com o Comandou"
-        >
-          <p>Recebe os pedidos de</p>
-          <ul>
-            {DELIVERY_APPS.map((a) => (
-              <li key={a.id}>
-                <Shuffle text={a.name} mode="sequence" stagger={24} />
-              </li>
-            ))}
-          </ul>
-        </section>
+        {!off.includes('channels') && <LogoLoop />}
+        <Facts off={off} />
 
-        <section className="st-sec" id="modulos">
-          <SectionHead
-            center
-            title="Tudo o que o restaurante usa."
+        <section className="st-sec" id="modulos" aria-labelledby="modulos-titulo">
+          <Head
+            id="modulos-titulo"
+            title="Tudo o que o restaurante usa,"
+            accent="num lugar só."
             text="Um preço, um login, um cardápio. Mudou aqui, muda no PDV, no garçom, na loja e no iFood."
           />
-          <Modules off={off} />
+          <Bento off={off} />
         </section>
 
-        <section className="st-sec" id="aplicativos" hidden={off.includes('channels')}>
-          <SectionHead
+        <section className="st-sec" id="telas" aria-labelledby="telas-titulo">
+          <Head
+            id="telas-titulo"
             center
-            title="Os pedidos dos aplicativos caem aqui."
-            text="Ligue a loja do iFood, 99Food, Keeta, Rappi ou aiqfome e pare de pular entre tablets."
+            title="Feito para cada tela"
+            accent="do seu balcão."
+            text="Instala como app no computador, no tablet e no celular. Cada um com o jeito certo de usar."
           />
-          <Apps />
+          <Devices />
         </section>
 
-        <section className="st-sec" id="perguntas">
-          <div className="st-faq-wrap">
-            <SectionHead title="Perguntas." text="O que mais perguntam antes de testar." />
-            <div className="st-faq st-reveal">
-              {SITE_FAQ.map((f) => (
-                <details key={f.q}>
-                  <summary>
-                    {f.q}
-                    <i className="st-faq__x" aria-hidden />
-                  </summary>
-                  <p>{f.a}</p>
-                </details>
-              ))}
+        {!off.includes('channels') && (
+          <section className="st-sec" id="aplicativos" aria-labelledby="aplicativos-titulo">
+            <AppsQueue />
+          </section>
+        )}
+
+        {!off.includes('store') && (
+          <section className="st-sec" aria-label="Cardápio social">
+            <Social />
+          </section>
+        )}
+
+        <section className="st-sec" id="perguntas" aria-labelledby="perguntas-titulo">
+          <div className="st-faq2">
+            <div className="st-h st-reveal">
+              <h2 id="perguntas-titulo">Perguntas</h2>
+              <p>O que mais perguntam antes de testar.</p>
             </div>
+            <Faq />
           </div>
+        </section>
+
+        <section className="st-sec" aria-label="Comece agora">
+          <FinalCta onSend={sendFinal} />
         </section>
       </main>
 
@@ -712,7 +465,8 @@ function Landing() {
           <nav className="st-foot__col" aria-label="Produto">
             <h3>Produto</h3>
             <a href="#modulos">Recursos</a>
-            <a href="#aplicativos">Aplicativos</a>
+            <a href="#telas">Telas</a>
+            {!off.includes('channels') && <a href="#aplicativos">Aplicativos</a>}
             {system && <a href={system}>Ver o sistema</a>}
             <a href="/precos">Preço</a>
           </nav>
@@ -729,16 +483,19 @@ function Landing() {
               Entrar no meu restaurante
             </button>
           </nav>
+          <nav className="st-foot__col" aria-label="Legal">
+            <h3>Legal</h3>
+            <SiteLink to="/privacidade">Política de privacidade</SiteLink>
+          </nav>
         </div>
         <div className="st-foot__base">
           <small>© {new Date().getFullYear()} Comandou</small>
-          <SiteLink to="/privacidade" className="st-foot__legal">
-            Política de privacidade
-          </SiteLink>
           <small>Feito no Brasil, para quem vive de balcão.</small>
         </div>
+        <Wordmark />
       </footer>
 
+      <MobileCta system={system} onStart={toBuilder} />
       <EnterModal open={enter} onClose={() => setEnter(false)} />
     </div>
   );

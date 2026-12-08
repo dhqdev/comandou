@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.367.0',
+    date: '2026-12-08',
+    title: 'Site novo, mais bonito',
+    summary:
+      'A página inicial do site foi refeita a partir do desenho aprovado: a vitrine com o sistema de verdade no notebook e no celular, os recursos em quadros, as telas de cada aparelho, a fila dos aplicativos, o cardápio social e uma chamada final. Fica bem no notebook, no tablet e no celular.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Topo com o selo "A IA monta sua loja sozinha", a frase com "minutos." em letra desenhada, a barra de criar e, embaixo, o PDV num notebook que inclina com o mouse, dois celulares e avisos que aparecem um a um (pedido do iFood, mesa pedindo a conta, nota emitida, internet caída).',
+      },
+      {
+        tag: 'novo',
+        text: 'Recursos em quadros com os prints do sistema: PDV, cardápio online, cozinha, garçom, caixa, financeiro, atendimento com IA, estoque e nota fiscal. Cada parte só aparece se estiver ligada na assinatura (Super Admin › Preço); as outras ligadas viram pílulas no "E mais".',
+      },
+      {
+        tag: 'novo',
+        text: 'Novas seções: números que rolam (1 login, 6 apps, 3 telas, offline), os logos dos aplicativos passando em roda, as telas de cada aparelho (notebook, tablet e celular), o cardápio que vira rede social com os posts dos clientes e a chamada final laranja, que leva o link do cardápio direto para a criação.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O preço saiu da página inicial e fica só na página de preço, com o valor que vem do sistema. No celular, um botão "Testar grátis" fica preso embaixo depois que a barra de criar sai da tela.',
+      },
+    ],
+  },
+  {
     version: '0.366.1',
     date: '2026-12-08',
     title: 'Ícones do menu se desenham',
