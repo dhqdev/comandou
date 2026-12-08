@@ -108,14 +108,42 @@ describe('tabela dos 27 estados', () => {
       }
   });
 
-  it('o Paraná exige o CSRT; os prazos cuidadosos valem no resto', () => {
-    expect(regrasDoEstado('PR').csrt.valor).toBe('exigido');
-    expect(regrasDoEstado('SP').csrt.valor).toBe('a_conferir');
+  it('regras da pesquisa de 08/12/2026: prazos, inutilização, responsável técnico, CSRT', () => {
     expect(regrasDoEstado('SP').cancelarNfceMinutos.valor).toBe(30);
-    expect(regrasDoEstado('SP').cancelarNfeHoras.valor).toBe(24);
+    const horas = Object.fromEntries(
+      UFS.map((uf) => [uf, regrasDoEstado(uf).cancelarNfeHoras.valor]),
+    );
+    expect(horas).toMatchObject({ SP: 24, MT: 8, PR: 168, RS: 168, RO: 720, PI: 1440 });
+    expect(UFS.filter((uf) => !regrasDoEstado(uf).inutilizacao.valor)).toEqual(['AC', 'BA', 'SP']);
+    expect(UFS.filter((uf) => regrasDoEstado(uf).responsavelTecnico.valor === 'exigido')).toEqual([
+      'AL',
+      'AM',
+      'MS',
+      'PE',
+      'PR',
+      'SC',
+      'TO',
+    ]);
+    expect(UFS.filter((uf) => regrasDoEstado(uf).csrt.valor === 'exigido')).toEqual(['PR']);
+    expect(regrasDoEstado('SC').contingenciaOffline.valor.permitida).toBe(false);
+    expect(regrasDoEstado('RS').contingenciaOffline.valor).toEqual({
+      permitida: true,
+      transmitirEmHoras: 24,
+    });
     // CSC pelo serviço da SEFAZ só onde a tabela tem o CscNFCe.
     expect(regrasDoEstado('AM').csc.valor.porServico).toBe(true);
     expect(regrasDoEstado('SP').csc.valor.porServico).toBe(false);
+  });
+
+  it('endereços da SVRS que a pesquisa conferiu', () => {
+    const svrs = (ambiente: 'homologacao' | 'producao') =>
+      enderecoSefaz({ uf: 'RJ', modelo: '65', ambiente, servico: 'NfeAutorizacao' })!.url;
+    expect(svrs('producao')).toBe(
+      'https://nfce.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx',
+    );
+    expect(svrs('homologacao')).toBe(
+      'https://nfce-homologacao.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx',
+    );
   });
 
   it('o resumo do Super Admin conta o que falta conferir e diz de onde vieram os endereços', () => {
@@ -123,7 +151,7 @@ describe('tabela dos 27 estados', () => {
     expect(r).toHaveLength(27);
     const pr = r.find((e) => e.uf === 'PR')!;
     expect(pr.nome).toBe('Paraná');
-    expect(pr.aConferir).toBeLessThan(r.find((e) => e.uf === 'SP')!.aConferir + 1);
+    expect(pr.aConferir).toBeGreaterThan(0);
     expect(SEFAZ_FONTE.baixadoEm).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(Object.values(SEFAZ_FONTE.arquivos).every((a) => /^[0-9a-f]{64}$/.test(a.sha256))).toBe(
       true,

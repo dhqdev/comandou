@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.363.1',
+    date: '2026-12-08',
+    title: 'Regras dos estados conferidas pela pesquisa das SEFAZ',
+    summary:
+      'A tabela dos estados do emissor próprio passa a ter as regras da pesquisa das SEFAZ de 08/12/2026: prazo de cancelamento da NF-e de cada estado, quem não tem mais inutilização, quem exige responsável técnico e CSRT, e Santa Catarina sem contingência off-line.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Prazo de cancelamento da NF-e por estado: 24 horas, mas 8 no MT, 168 no PR e no RS, 720 em RO e 1440 no PI. NFC-e: 30 minutos.',
+      },
+      {
+        tag: 'correção',
+        text: 'AC, BA e SP sem o serviço de inutilização desde 01/11/2026; responsável técnico exigido em AL, AM, MS, PE, PR, SC e TO; CSRT exigido no PR; SC sem contingência off-line da NFC-e; CSC de homologação separado aparece como "a conferir".',
+      },
+    ],
+  },
+  {
     version: '0.363.0',
     date: '2026-12-08',
     title: 'Tabela dos 27 estados para o emissor fiscal próprio',

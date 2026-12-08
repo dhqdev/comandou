@@ -161,7 +161,7 @@ export interface RegraUf<T> {
 }
 
 export type ExigenciaRespTec = 'exigido' | 'aceito';
-export type ExigenciaCsrt = 'exigido' | 'nao_exigido' | 'a_conferir';
+export type ExigenciaCsrt = 'exigido' | 'nao_exigido';
 
 export interface RegrasDoEstado {
   /** Prazo para cancelar a NFC-e, em minutos depois de autorizada. */
@@ -170,46 +170,77 @@ export interface RegrasDoEstado {
   cancelarNfeHoras: RegraUf<number>;
   /** Aceita o cancelamento por substituição da NFC-e (evento 110112)? `null` = a conferir. */
   cancelamentoPorSubstituicao: RegraUf<boolean | null>;
-  /** Até quando inutilizar números pulados. */
+  /** O estado ainda tem o serviço de inutilização de números? */
+  inutilizacao: RegraUf<boolean>;
+  /** Até quando inutilizar números pulados (onde o serviço existe). */
   inutilizarAte: RegraUf<string>;
   /** Grupo do responsável técnico (`infRespTec`). */
-  responsavelTecnico: RegraUf<ExigenciaRespTec | null>;
+  responsavelTecnico: RegraUf<ExigenciaRespTec>;
   /** Código de segurança do responsável técnico (CSRT, o `hashCSRT`). */
   csrt: RegraUf<ExigenciaCsrt>;
-  /** Contingência offline da NFC-e (`tpEmis` 9) e o prazo para transmitir depois. */
+  /** Contingência off-line da NFC-e (`tpEmis` 9) e o prazo para transmitir depois. */
   contingenciaOffline: RegraUf<{ permitida: boolean; transmitirEmHoras: number }>;
   /** Como o restaurante consegue o CSC (código de segurança do contribuinte) da NFC-e. */
   csc: RegraUf<{ comoObter: string; porServico: boolean }>;
+  /** O CSC de homologação é outro, diferente do de produção? `null` = a conferir. */
+  cscHomologacaoSeparado: RegraUf<boolean | null>;
 }
 
 const A_CONFERIR = { conferidoEm: null, situacao: 'a_conferir' } as const;
-/** Conferido na pesquisa das SEFAZ de 08/12/2026 que veio no pedido do David. */
+/** Conferido na pesquisa das SEFAZ de 08/12/2026 (resumida no pedido do emissor próprio). */
 const PESQUISA = {
-  fonte: 'Pesquisa das SEFAZ de 08/12/2026 (resumo no pedido do emissor próprio)',
+  fonte: 'Pesquisa das SEFAZ de 08/12/2026 (Claude Doc "Pesquisa SEFAZ")',
+  link: 'https://claude.ai/artifact/We6UXQzfCfsjxjEx98aWTR',
   conferidoEm: '2026-12-08',
   situacao: 'conferido',
 } as const;
 
+/** Prazo de cancelamento da NF-e diferente das 24 horas (pesquisa de 08/12/2026). */
+const NFE_CANCEL_HORAS: Partial<Record<Uf, number>> = {
+  MT: 8,
+  PR: 168,
+  RS: 168,
+  RO: 720,
+  PI: 1440,
+};
+/** Estados sem o serviço de inutilização desde 01/11/2026 (pesquisa de 08/12/2026). */
+const SEM_INUTILIZACAO = new Set<Uf>(['AC', 'BA', 'SP']);
+/** Estados que exigem o grupo do responsável técnico (pesquisa de 08/12/2026). */
+const RESP_TEC_EXIGIDO = new Set<Uf>(['AL', 'AM', 'MS', 'PE', 'PR', 'SC', 'TO']);
+/** Estados que exigem o CSRT (pesquisa de 08/12/2026). */
+const CSRT_EXIGIDO = new Set<Uf>(['PR']);
+/** Estados que recusam a NFC-e em contingência off-line (rejeição 702). */
+const SEM_OFFLINE = new Set<Uf>(['SC']);
+
 function padrao(uf: Uf): RegrasDoEstado {
   const porServico = cscPorServico(uf);
+  const nfeHoras = NFE_CANCEL_HORAS[uf] ?? 24;
   return {
     cancelarNfceMinutos: {
       valor: 30,
-      fonte: 'Ajuste SINIEF 19/2016 e legislação do estado',
-      ...A_CONFERIR,
-      nota: 'Valor cuidadoso: o Comandou avisa que o prazo é de 30 minutos. Se o estado aceitar mais, a SEFAZ autoriza; fora do prazo ela recusa (cStat 501) e a tela explica.',
+      ...PESQUISA,
+      nota: 'Depois de 30 minutos a SEFAZ recusa o cancelamento (cStat 501) e a tela explica.',
     },
     cancelarNfeHoras: {
-      valor: 24,
-      fonte: 'Ajuste SINIEF 07/2005, cláusula décima segunda',
-      ...A_CONFERIR,
-      nota: 'Depois do prazo, só com pedido de cancelamento extemporâneo na SEFAZ do estado.',
+      valor: nfeHoras,
+      ...PESQUISA,
+      nota:
+        nfeHoras === 24
+          ? 'Regra nacional. Depois do prazo, só com pedido de cancelamento extemporâneo na SEFAZ.'
+          : `Prazo próprio do estado (${nfeHoras} horas), no lugar das 24 horas da regra nacional.`,
     },
     cancelamentoPorSubstituicao: {
       valor: null,
-      fonte: 'MOC NFC-e, evento 110112 (Nota Técnica 2018.002)',
+      fonte: 'MOC NFC-e, evento 110112',
       ...A_CONFERIR,
       nota: 'Usado quando a mesma venda saiu duas vezes (uma em contingência). Se o estado recusar, o emissor cancela pelo evento comum.',
+    },
+    inutilizacao: {
+      valor: !SEM_INUTILIZACAO.has(uf),
+      ...PESQUISA,
+      nota: SEM_INUTILIZACAO.has(uf)
+        ? 'O estado tirou o serviço em 01/11/2026: número pulado fica sem inutilizar e o Comandou não tenta.'
+        : 'Número pulado na sequência é inutilizado pelo emissor.',
     },
     inutilizarAte: {
       valor: 'até o dia 10 do mês seguinte',
@@ -217,22 +248,26 @@ function padrao(uf: Uf): RegrasDoEstado {
       ...A_CONFERIR,
     },
     responsavelTecnico: {
-      valor: null,
-      fonte: 'Nota Técnica 2018.005 (grupo infRespTec)',
-      ...A_CONFERIR,
-      nota: 'O Comandou manda o grupo sempre: onde não é exigido, é aceito.',
+      valor: RESP_TEC_EXIGIDO.has(uf) ? 'exigido' : 'aceito',
+      ...PESQUISA,
+      nota: 'O Comandou manda o grupo sempre (com o CNPJ do Comandou): onde não é exigido, é aceito.',
     },
     csrt: {
-      valor: 'a_conferir',
-      fonte: 'Nota Técnica 2018.005 e portal da SEFAZ do estado',
-      ...A_CONFERIR,
-      nota: 'Sem CSRT cadastrado, a nota sai sem o hashCSRT; onde ele é exigido a SEFAZ recusa e o Super Admin recebe o aviso.',
+      valor: CSRT_EXIGIDO.has(uf) ? 'exigido' : 'nao_exigido',
+      ...PESQUISA,
+      nota: CSRT_EXIGIDO.has(uf)
+        ? 'Sem o CSRT a nota é recusada. O Comandou precisa se cadastrar como responsável técnico na SEFAZ do estado e guardar o CSRT no Super Admin (pendência).'
+        : 'O emissor manda o hashCSRT só se houver CSRT cadastrado para o estado.',
     },
     contingenciaOffline: {
-      valor: { permitida: true, transmitirEmHoras: 24 },
-      fonte: 'Ajuste SINIEF 19/2016 e MOC NFC-e (contingência offline, tpEmis 9)',
+      valor: { permitida: !SEM_OFFLINE.has(uf), transmitirEmHoras: 24 },
+      fonte: SEM_OFFLINE.has(uf)
+        ? 'Código do Comandou de antes do emissor próprio (rejeição 702 da SEFAZ-SC)'
+        : 'Ajuste SINIEF 19/2016 e MOC NFC-e (contingência off-line, tpEmis 9); prazo de 24 horas pela pesquisa de 08/12/2026',
       ...A_CONFERIR,
-      nota: 'Valor cuidadoso: o emissor transmite assim que a SEFAZ volta e avisa o Super Admin bem antes de 24 horas.',
+      nota: SEM_OFFLINE.has(uf)
+        ? 'Sem contingência off-line: com a SEFAZ fora, a nota espera e é enviada quando ela voltar.'
+        : 'O emissor transmite assim que a SEFAZ volta e avisa o Super Admin bem antes das 24 horas.',
     },
     csc: {
       valor: {
@@ -247,29 +282,20 @@ function padrao(uf: Uf): RegrasDoEstado {
       ...(porServico
         ? { conferidoEm: SEFAZ_FONTE.baixadoEm, situacao: 'conferido' as const }
         : A_CONFERIR),
+      nota: 'Com o QR Code versão 3 o CSC só é usado na contingência (versão 2).',
+    },
+    cscHomologacaoSeparado: {
+      valor: null,
+      fonte: 'Portal da SEFAZ do estado',
+      ...A_CONFERIR,
+      nota: 'O Comandou guarda um CSC por ambiente; se o estado usar o mesmo, basta repetir.',
     },
   };
 }
 
-/** O que cada estado tem de diferente do padrão. */
-const DIFERENTE: Partial<Record<Uf, Partial<RegrasDoEstado>>> = {
-  PR: {
-    csrt: {
-      valor: 'exigido',
-      ...PESQUISA,
-      nota: 'O Paraná exige o CSRT: sem ele a nota é recusada. O Comandou precisa se cadastrar como responsável técnico na SEFAZ-PR (pendência).',
-    },
-    responsavelTecnico: {
-      valor: 'exigido',
-      ...PESQUISA,
-      nota: 'Exigido junto com o CSRT.',
-    },
-  },
-};
-
-/** Regras de um estado: o padrão com o que ele tem de diferente. */
+/** Regras de um estado. */
 export function regrasDoEstado(uf: Uf): RegrasDoEstado {
-  return { ...padrao(uf), ...(DIFERENTE[uf] ?? {}) };
+  return padrao(uf);
 }
 
 /** Linha da tabela do Super Admin › Emissor fiscal › Estados. */

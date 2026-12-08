@@ -66,9 +66,12 @@ Para o emissor próprio falar direto com a SEFAZ, o Comandou guarda os endereço
 as regras de cada um. Os endereços vêm da tabela pública do nfephp, refeita por
 `node tools/sefaz-estados/gerar.mjs` e conferida pelo CI; as regras (prazo de cancelamento,
 inutilização, responsável técnico, CSRT, contingência offline, CSC) ficam em
-`packages/shared/src/sefaz-estados.ts`, cada uma com a fonte e a data da conferência. Enquanto uma
-regra está "a conferir", o emissor usa o valor mais cuidadoso (cancelar a NFC-e em 30 minutos,
-transmitir a contingência em até 24 horas) e segue sempre a resposta da SEFAZ. Detalhes em
+`packages/shared/src/sefaz-estados.ts`, cada uma com a fonte e a data da conferência. Pela pesquisa
+das SEFAZ de 08/12/2026: NFC-e cancela em até 30 minutos; NF-e em 24 horas (MT 8, PR e RS 168, RO
+720, PI 1440); AC, BA e SP não têm mais inutilização desde 01/11/2026; AL, AM, MS, PE, PR, SC e TO
+exigem o responsável técnico; o PR exige o CSRT; a contingência off-line é transmitida em até 24
+horas (SC não aceita, rejeição 702, a conferir). O que ainda está "a conferir" aparece assim no
+Super Admin, e o emissor segue sempre a resposta da SEFAZ. Detalhes em
 [tools/sefaz-estados/README.md](../tools/sefaz-estados/README.md).
 
 ## O que vai para o governo
