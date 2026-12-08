@@ -736,13 +736,17 @@ export function OrderDetailModal({
     dispatch: 'Despachar entregador',
     fiado: order?.fiadoAt ? 'Editar fiado' : 'Vender fiado',
   };
-  const formTitle = !mode
-    ? null
-    : typeof mode === 'string'
-      ? (FORM_TITLE[mode] ?? null)
-      : 'refund' in mode
-        ? 'Estornar pagamento'
-        : null;
+  // Cancelar o pedido (fora dos aplicativos) abre uma janela pequena por cima, com o pedido
+  // visível atrás (0.359.1, pedido do David), em vez de tomar a área toda.
+  const cancelInModal = mode === 'cancel' && !isApp;
+  const formTitle =
+    !mode || cancelInModal
+      ? null
+      : typeof mode === 'string'
+        ? (FORM_TITLE[mode] ?? null)
+        : 'refund' in mode
+          ? 'Estornar pagamento'
+          : null;
   const actionForm =
     order && formTitle ? (
       <div className="od-takeover">
@@ -770,19 +774,6 @@ export function OrderDetailModal({
               busy={busy}
               onCancel={() => setMode(null)}
               onConfirm={(r, code) => go('cancelled', r, undefined, code)}
-            />
-          )}
-          {mode === 'cancel' && !isApp && (
-            <ReasonForm
-              label="Motivo do cancelamento (opcional)"
-              confirm={
-                order.status === 'cancel_requested' ? 'Aprovar cancelamento' : 'Cancelar pedido'
-              }
-              danger
-              optional
-              busy={busy}
-              onCancel={() => setMode(null)}
-              onConfirm={(r) => go(canCancel ? 'cancelled' : 'cancel_requested', r)}
             />
           )}
           {mode === 'reject' && !isApp && (
@@ -913,6 +904,15 @@ export function OrderDetailModal({
       footer={footer}
     >
       {error && <Alert tone="danger">{error}</Alert>}
+      {order && (
+        <CancelOrderModal
+          open={cancelInModal}
+          approve={order.status === 'cancel_requested'}
+          busy={busy}
+          onClose={() => setMode(null)}
+          onConfirm={(r) => go(canCancel ? 'cancelled' : 'cancel_requested', r)}
+        />
+      )}
       {!order ? (
         !error && <Skeleton variant="detail" />
       ) : actionForm ? (
@@ -1621,6 +1621,59 @@ function DispatchForm({
         </Button>
       </div>
     </div>
+  );
+}
+
+function CancelOrderModal({
+  open,
+  approve,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  /** Pedido com cancelamento solicitado: o botão aprova. */
+  approve: boolean;
+  busy?: boolean;
+  onClose(): void;
+  onConfirm(r: string): void;
+}) {
+  const [reason, setReason] = useState('');
+  useEffect(() => {
+    if (open) setReason('');
+  }, [open]);
+  const label = approve ? 'Aprovar cancelamento' : 'Cancelar pedido';
+  return (
+    <Modal
+      open={open}
+      title={label}
+      onClose={onClose}
+      className="od-cancel-modal"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Voltar
+          </Button>
+          <Button variant="danger" loading={busy} onClick={() => onConfirm(reason.trim())}>
+            {label}
+          </Button>
+        </>
+      }
+    >
+      <TextField
+        label="Motivo do cancelamento (opcional)"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !busy) {
+            e.preventDefault();
+            onConfirm(reason.trim());
+          }
+        }}
+        maxLength={300}
+        autoFocus
+      />
+    </Modal>
   );
 }
 

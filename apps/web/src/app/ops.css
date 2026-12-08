@@ -3276,3 +3276,15 @@ html.cm-kb-open .picker__qty {
 html.cm-kb-open .picker__note-text {
   scroll-margin-block: 72px 76px;
 }
+
+/* Cancelar pedido: janela pequena por cima do detalhe (0.359.1). Vence a regra que alarga a
+   janela com campo no computador (components.css); no celular segue a folha de baixo. */
+@media (min-width: 641px) {
+  dialog.cm-modal.cm-modal--md.od-cancel-modal {
+    width: min(440px, calc(100vw - 32px));
+  }
+  /* Um campo só: ocupa a linha toda (no computador a janela divide em 3 colunas). */
+  dialog.od-cancel-modal .cm-modal__body:has(> .cm-field) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

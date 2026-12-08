@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.359.1',
+    date: '2026-12-08',
+    title: 'Cancelar pedido numa janela pequena',
+    summary:
+      'Tocar em Cancelar pedido no detalhe do pedido agora abre uma janela pequena por cima, com o motivo opcional, e o pedido continua aparecendo atrás.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Detalhe do pedido: Cancelar pedido (e Aprovar cancelamento) abre uma janela pequena de confirmação com o motivo opcional, Voltar e Cancelar pedido, em vez de trocar o painel inteiro. Enter confirma.',
+      },
+    ],
+  },
+  {
     version: '0.359.0',
     date: '2026-12-08',
     title: 'Focus NFe simulada para testar a nota fiscal sem CNPJ',
