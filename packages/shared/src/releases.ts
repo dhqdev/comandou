@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.358.2',
+    date: '2026-12-08',
+    title: 'Restaurantes do Super Admin arrumado para o notebook',
+    summary:
+      'A tela Restaurantes do Super Admin ficou mais compacta no notebook: busca, versão do sistema e os botões numa barra só, e a lista com colunas na medida.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Super Admin › Restaurantes: a busca, a versão do sistema com o Atualizar sistema, o Conferir e o Novo ficam numa linha só no topo, na mesma altura. O andamento da atualização aparece logo embaixo, na largura toda, em vez de ficar torto ao lado da busca.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Super Admin › Restaurantes: colunas da lista na medida do conteúdo (sem os buracos entre elas), ações no fim da linha, ambiente em duas linhas (banco e versão) e o texto de apoio quebra a linha em vez de sumir em reticências.',
+      },
+    ],
+  },
+  {
     version: '0.358.1',
     date: '2026-12-08',
     title: 'Barra de criar do site maior e o total da rosca no lugar',

@@ -995,11 +995,18 @@ Pedido do David, uma lista de 8 ajustes (0.267) e a limpeza da 0.342 ("não util
 - **Lista de restaurantes como infraestrutura (0.350, prints do David de outro painel só como
   ideia):** `TenantsList.tsx` + classes `adm-infra*` e `adm-chip*` em `admin.css`. **Sem a faixa de
   quadros** (Sites, Bancos, Servidores, Backups, Versões saíram na 0.354, pedido do David: não
-  volte com `Tile` em cima da lista), busca "Pesquisar" e **pílulas de filtro com contador** (`.adm-chip`, ativa em
-  `--a-accent`; nunca cartão colorido). Tabela em grade (`.adm-infra__row`, `role="row"`):
+  volte com `Tile` em cima da lista), busca "Pesquisar restaurante" (as pílulas `.adm-chip` saíram na 0.358 para a atualização do
+  sistema; ativa em `--a-accent`, nunca cartão colorido, onde ainda forem usadas). Tabela em grade (`.adm-infra__row`, `role="row"`):
   Situação (`Tag` + "200 · 85 ms" em mono), Restaurante (ícone, nome, endereço mono, plano),
-  Ações (Atualizar a versão e abrir), Ambiente (banco mono + versão, "Versão nova disponível"),
-  Servidor (nome + bolinha da conferência) e Último backup (`Tag` + idade · tamanho + teste).
+  Ambiente (banco mono numa linha, "banco próprio · comandou X" na outra, "Versão nova
+  disponível"), Servidor (nome + bolinha da conferência), Último backup (`Tag` + idade · tamanho +
+  teste) e **Ações no fim**, encostadas à direita (Atualizar a versão e abrir). Colunas com teto
+  (Situação até 116px, Ações 128px) para o notebook (1366px) não abrir buracos; texto de apoio
+  quebra a linha, só o mono fica em "…". **Topo numa barra só (0.358.2, `.adm-tl-top`), sem
+  `PageHead`:** busca à esquerda (até 360px) e, à direita, a pílula do `SystemUpdateBar` (botão
+  Atualizar sistema em tom claro da marca: o único botão cheio é o Novo), Conferir e Novo; o
+  andamento e os passos da atualização descem para a linha inteira de baixo (`.adm-sysup` vira
+  `display: contents` ali, com `order`).
   **Linha inteira na cor do sinal (0.354, pedido do David):** `data-signal` vem de `signalOf`
   (`TenantsList.tsx`, testado em `TenantsList.test.ts`): `good` (no ar, site até `SLOW_SITE_MS`
   1500 ms e banco até `SLOW_DB_MS` 300 ms) = fundo `--a-ok` 10%, `fair` (lento ou `attention`) =

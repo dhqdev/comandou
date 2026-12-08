@@ -4503,13 +4503,82 @@ button.adm-mod:focus-visible {
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
 }
+/* Barra única do topo de Restaurantes (0.358.2, notebook): busca à esquerda; versão do sistema,
+   Conferir e Novo à direita, na mesma altura. O andamento da atualização (os painéis do
+   `UpdatePanel`) desce para uma linha inteira embaixo, por `display: contents` + `order`. */
+.adm-tl-top {
+  margin-bottom: 0;
+  row-gap: 12px;
+}
+.adm-tl-top > .cm-input {
+  flex: 1 1 240px;
+  max-width: 360px;
+  height: 38px;
+}
+.adm-tl-top > .adm-sysup {
+  display: contents;
+}
+.adm-tl-top .adm-sysup__bar {
+  margin-left: auto;
+  order: 1;
+}
+.adm-tl-top .adm-sysup > :not(.adm-sysup__bar) {
+  order: 3;
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+}
+.adm-tl-top__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  order: 2;
+}
+.adm-tl-top > .cm-input + .adm-tl-top__actions {
+  margin-left: auto;
+}
+.adm-tl-top .adm-action {
+  min-height: 38px;
+}
+/* Só um botão cheio no topo (Novo): o Atualizar sistema fica no tom da marca, mais leve. */
+.adm-tl-top .adm-sysup__bar .adm-action--primary {
+  min-height: 30px;
+  border-color: transparent;
+  background: color-mix(in oklab, var(--a-accent) 14%, transparent);
+  color: var(--a-accent);
+}
+.adm-tl-top .adm-sysup__bar .adm-action--primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--a-accent) 22%, transparent);
+}
+.adm-tl-top .adm-sysup__bar .adm-action--primary:disabled {
+  opacity: 0.7;
+}
+@media (max-width: 640px) {
+  .adm-tl-top > .cm-input {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .adm-tl-top .adm-sysup__bar {
+    flex: 1 1 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+  .adm-tl-top__actions {
+    flex: 1 1 100%;
+  }
+  .adm-tl-top__actions > .adm-action {
+    flex: 1;
+  }
+}
+/* Colunas na medida do conteúdo (0.358.2): no notebook nada fica espalhado; a sobra de uma tela
+   larga vai para Restaurante, e as ações ficam no fim da linha, encostadas à direita. */
 .adm-infra__row {
   display: grid;
   grid-template-columns:
-    minmax(120px, 0.8fr) minmax(200px, 1.6fr) 120px minmax(170px, 1.2fr)
-    minmax(160px, 1.1fr) minmax(130px, 0.9fr);
+    minmax(96px, 116px) minmax(200px, 1.5fr) minmax(160px, 1fr) minmax(150px, 1fr)
+    minmax(130px, 0.9fr) 128px;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   padding: 12px 18px;
   border-top: 1px solid var(--a-line);
 }
@@ -4586,7 +4655,18 @@ button.adm-mod:focus-visible {
 .adm-infra__actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
   gap: 6px;
+}
+.adm-infra__actions-head {
+  justify-self: end;
+}
+/* No notebook o texto de apoio quebra a linha em vez de sumir em "…"; endereço e banco seguem
+   numa linha só. */
+.adm-infra__cell .adm-row__meta:not(.adm-infra__mono) {
+  white-space: normal;
+  overflow: visible;
 }
 /* Botões no cabeçalho dos painéis da aba Servidor e backups: à direita, descem juntos no celular. */
 .adm-infra__panelhead {

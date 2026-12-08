@@ -7,14 +7,16 @@ import { api } from '../lib/api';
 import { useAutoReload, useLoad } from './OverviewPages';
 import { baseDomain, TENANT_STATUS, useOpenTenant } from './TenantsPages';
 import type { SitesReport, SiteStatus, TenantRow } from './types';
-import { ago, bytes, Dot, Level, Monogram, PageHead, Tag } from './ui';
+import { ago, bytes, Dot, Level, Monogram, Tag } from './ui';
 import { SystemUpdateBar } from './UpdatePanel';
 
 /**
  * Super Admin › Restaurantes no jeito de uma tela de infraestrutura (0.350, pedido do David com
  * prints de outro painel: "cada restaurante é de um jeito diferente e pode ser em um servidor
- * diferente"). No topo, a busca e a atualização do sistema (`SystemUpdateBar`, no lugar dos
- * filtros desde a 0.358) e uma linha por restaurante com a
+ * diferente"). No topo, uma barra só (0.358.2, pedido do David: "melhore o layout para o
+ * notebook"): a busca à esquerda e, à direita, a atualização do sistema (`SystemUpdateBar`),
+ * Conferir e Novo; o andamento da atualização desce para a linha de baixo. Uma linha por
+ * restaurante com a
  * conferência do site (HTTP e tempo), o que fazer (atualizar, abrir), o ambiente (banco e
  * versão), o servidor e o último backup com o teste.
  *
@@ -77,10 +79,18 @@ export function TenantsPage() {
   const rows = (list.data ?? []).map((t) => ({ t, s: byId.get(t.id) ?? null }));
   return (
     <>
-      <PageHead
-        page
-        actions={
-          <>
+      <div className="adm-section">
+        <div className="adm-infra__bar adm-tl-top">
+          <input
+            className="cm-input"
+            type="search"
+            placeholder="Pesquisar restaurante"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Buscar restaurante por nome, endereço, CNPJ ou cidade"
+          />
+          <SystemUpdateBar />
+          <div className="adm-tl-top__actions">
             <button
               className="adm-action"
               onClick={() => setFresh((n) => n + 1)}
@@ -94,19 +104,7 @@ export function TenantsPage() {
             >
               <Plus size={15} /> Novo
             </button>
-          </>
-        }
-      />
-      <div className="adm-section">
-        <div className="adm-infra__bar">
-          <input
-            className="cm-input"
-            placeholder="Pesquisar"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Buscar restaurante por nome, endereço, CNPJ ou cidade"
-          />
-          <SystemUpdateBar />
+          </div>
         </div>
         {list.error && <Alert tone="danger">{list.error}</Alert>}
         {sites.error && <Alert tone="warning">Conferência dos sites: {sites.error}</Alert>}
@@ -123,10 +121,12 @@ export function TenantsPage() {
               <div className="adm-infra__row adm-infra__head" role="row">
                 <span role="columnheader">Situação</span>
                 <span role="columnheader">Restaurante</span>
-                <span role="columnheader">Ações</span>
                 <span role="columnheader">Ambiente</span>
                 <span role="columnheader">Servidor</span>
                 <span role="columnheader">Último backup</span>
+                <span role="columnheader" className="adm-infra__actions-head">
+                  Ações
+                </span>
               </div>
               {rows.map(({ t, s }) => (
                 <Row
@@ -226,42 +226,12 @@ function Row({
           </span>
         </span>
       </span>
-      <span className="adm-infra__cell adm-infra__actions" role="cell">
-        {s?.version.upgradable && (
-          <Button
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onUpgrade();
-            }}
-          >
-            Atualizar
-          </Button>
-        )}
-        {t.status === 'provisioned' && (
-          <button
-            type="button"
-            className="adm-icon-btn"
-            title="Abrir o sistema do restaurante"
-            aria-label={`Abrir ${t.name}`}
-            aria-busy={busy}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpen();
-            }}
-          >
-            <ExternalLink size={16} />
-          </button>
-        )}
-      </span>
       <span className="adm-infra__cell" role="cell">
-        <span className="adm-infra__strong adm-infra__mono">
-          {t.dbName ?? 'banco central'}{' '}
-          <span className="adm-row__meta">{t.dbName ? 'banco próprio' : 'compartilhado'}</span>
+        <span className="adm-infra__strong adm-infra__mono">{t.dbName ?? 'banco central'}</span>
+        <span className="adm-row__meta">
+          {t.dbName ? 'banco próprio' : 'compartilhado'}
+          {s?.version.current ? ` · comandou ${s.version.current.replace(/^v/, '')}` : ''}
         </span>
-        {s?.version.current && (
-          <span className="adm-row__meta">comandou {s.version.current.replace(/^v/, '')}</span>
-        )}
         {s?.version.behind && <Tag level="info">Versão nova disponível</Tag>}
       </span>
       <span className="adm-infra__cell" role="cell">
@@ -314,6 +284,34 @@ function Row({
           </>
         ) : (
           <span className="adm-row__meta">{checking ? '…' : '—'}</span>
+        )}
+      </span>
+      <span className="adm-infra__cell adm-infra__actions" role="cell">
+        {s?.version.upgradable && (
+          <Button
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              onUpgrade();
+            }}
+          >
+            Atualizar
+          </Button>
+        )}
+        {t.status === 'provisioned' && (
+          <button
+            type="button"
+            className="adm-icon-btn"
+            title="Abrir o sistema do restaurante"
+            aria-label={`Abrir ${t.name}`}
+            aria-busy={busy}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+          >
+            <ExternalLink size={16} />
+          </button>
         )}
       </span>
     </div>
