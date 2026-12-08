@@ -116,7 +116,7 @@ tablet, em pé ou deitado, a tela se ajusta sozinha.
 | ![Clientes do cardápio online com pedidos, total gasto e último pedido](docs/assets/screens/clientes-claro.webp) | ![Categorias e itens com foto, preço, estoque e situação](docs/assets/screens/cardapio-claro.webp) |
 
 <p align="center">
-  <img src="docs/assets/screens/login-claro.webp" width="60%" alt="Tela de entrada do restaurante" />
+  <img src="docs/assets/screens/login.webp" width="60%" alt="Tela de entrada do restaurante: cena de restaurante, cartão de entrar e os personagens 3D no balcão" />
 </p>
 
 ## Painel Super Admin

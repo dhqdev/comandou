@@ -60,7 +60,7 @@ função e escolhe os dois modelos (`platform_ai_settings.photo_ai_enabled`, `vi
 `image_model`; migração 0121; o restaurante lê por `app_ai_config()`). Tudo desconta dos tokens
 do restaurante, como o resto da IA, e aparece no cartão do restaurante (aba Uso dos restaurantes)
 na parte **Fotos dos itens e logo** (`photo_tune`, `photo_clean`, `photo_create`, `menu_photo`,
-`logo_polish`).
+`logo_polish`, `login_scene`).
 
 **Logo com IA (0.286):** Loja online › Aparência › **Melhorar com IA** (`features/media/LogoAi.tsx`)
 manda o logo para `POST /catalog-ai/logo` (`ItemAiService.logoPolish`, `settings:manage`, 4 por
@@ -74,6 +74,14 @@ sobe como o logo da loja. Na criação pelo site, o mesmo pedido roda em
 `imageUsage` (`chat/openrouter.ts`) conta essa imagem pelo custo, no preço por token das imagens
 que vêm com tokens (4.175 tokens por US$ 0,04, o exemplo do gpt-image-1 na documentação do
 OpenRouter); sem custo nenhum, conta 4.175 tokens.
+
+**Fundo da tela de entrada com IA (0.372):** Loja online › Aparência › Tela de entrada › **Criar
+com IA** (`features/store/LoginSceneCard.tsx`) pede o estilo (ex.: "cantina italiana, toalha
+xadrez") e chama `POST /catalog-ai/login-scene` duas vezes, `{ shape: 'larga' }` (16:9, computador)
+e `{ shape: 'alta' }` (9:16, celular). `ItemAiService.loginScene` (`settings:manage`, 4 por minuto)
+manda ao modelo de imagem o pedido de `assets/ai/criar-fundo-entrada.md` (`{{nome}}`, `{{estilo}}`
+e `{{forma}}`, por `scenePrompt`) e grava `login_scene`. As duas fotos sobem como
+`login_bg_image_id` e `login_bg_tall_image_id` e viram o fundo do login do sistema e do cardápio.
 
 ## Mudar o jeito da IA
 

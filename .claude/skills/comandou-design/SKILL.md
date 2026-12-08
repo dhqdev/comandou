@@ -404,63 +404,46 @@ branco) e Clássico (preto, quadrado, sem desenho). Mudou o cartão? Confira que
 
 ## Telas de entrada (AuthShell)
 
-**0.347 (pedido do David, com o print de outro sistema só como ideia de layout; nada de marca, cor
-ou texto de lá):** no computador (`min-width: 1100px`, `pointer: fine`) a tela divide em duas.
-- **Esquerda:** a logo e o nome do restaurante lado a lado (`StoreLoginBrand`; no Super Admin o logo
-  do Comandou), o título visível (`.login__title`: "Entrar na sua conta", "Acesso do garçom"…) e os
-  campos **em linha com ícone**: `EmailLine`, `PasswordLine` e `LineField` de `AuthShell.tsx`, sem
-  caixa, só a linha embaixo que acende na cor da loja, com o rótulo escondido para o leitor de tela
-  (o e2e acha por `getByLabel('E-mail')`/`'Senha'`). "Esqueci minha senha" fica no meio, na cor da
-  loja, e o botão principal ocupa a largura.
-- **Direita (0.355, pedido do David: "deixe mais animado... pessoas de desenho animado"):** o
-  painel `login__aside` é a parede de uma cozinha na cor da loja (`--k-wall` = `--cm-brand-600`; no
-  escuro, misturada com `#1b2230`) com a frase da área em branco no alto (`.login-pitch`, `pitch` do
-  `WHO` em `LoginPage.tsx`; Super Admin "Painel do Comandou") e o "Instalar o app" branco quando o
-  navegador deixa. Embaixo, `LoginChefs.tsx` (+ `login-chefs.css`, prefixo `ck-`/`chef`): três
-  cozinheiros em SVG espiando por cima do balcão, **Bia** (cachos, sardas, presilha), **Léo** (no
-  meio, apoia o rosto na mão e dá uma piscadinha) e **Seu Zé** (touca alta, bigode e sobrancelhas
-  grisalhas), com azulejos, duas luminárias que balançam, placa de neon de touca, planta, caneca e
-  o sino do balcão. Lenço, punho, caneca, bolso e neon saem de `--k-brand` (`--cm-brand-500`), nunca
-  de cor fixa; pele, cabelo e o branco do dólmã são fixos. **Desenho animado de verdade (0.356,
-  pedido do David: "não que você construa os componentes ou jogue as coisas por cima"):** cada
-  cozinheiro é um boneco com esqueleto, movido por física e não por CSS. Três arquivos:
-  `chef-rig.ts` (puro, testado: `Spring` com sobra, braço de dois ossos `reach` do ombro ao punho
-  com o cotovelo dobrando para o lado pedido, formas que mudam `mouthShape`/`lidPath`/`browPath`,
-  poses `poseFor` e o `ChefSim`, que anda o tempo de um cozinheiro), `chef-engine.ts` (eventos da
-  tela → `ChefSim` → atributos do SVG a cada `requestAnimationFrame`, escrevendo só o que mudou e a
-  30 quadros com tudo calmo) e `LoginChefs.tsx` (só o desenho, cada peça com `data-part`). Contorno
-  de desenho em tudo (`.ck-o`, `--ck-ink`, tinta escura puxada para a cor da loja); braço = traço
-  escuro largo + manga branca por cima (`ck-arm-ink`/`ck-arm`), punho na cor da loja, mão com o
-  punho em (0, 0) e quatro dedos que abrem (`data-f`, `FINGERS`). **Princípios usados (não tire):**
-  preparo antes do gesto (as mãos descem antes de subir para os olhos), sobra de movimento (molas
-  com pouco amortecimento), estica e amassa na cabeça em volta do pescoço (`headTransform`),
-  movimento secundário (chapéu, cachos e bigode atrasam pela velocidade da cabeça), ação
-  sobreposta (`delay` de cada um: Léo, Bia, Seu Zé) e a virada desenhada (olhos, nariz e boca
-  deslizam 9, cabelo 5, chapéu 4, orelhas ao contrário). **Poses** (`moodOf`, também no
-  `data-mood` do `<svg>`): `watch` (campo de texto: pupilas e rosto seguem o cursor do campo,
-  "opa!" com estica e piscada ao entrar, e a cada tecla acenam e mexem a boca), `hide` (senha ou
-  PIN: tampam os olhos como o macaquinho, cotovelos para fora, risadinha e mãos tremendo a cada
-  tecla), `peek` (senha à mostra: Léo e Bia abrem os dedos e espiam com um olho, Seu Zé abaixa uma
-  mão), `oops` (susto com pulo, olhos arregalados, cabeça que balança "não", gota de suor e depois
-  tristes olhando para baixo) e `idle` (respiram, piscam, olham em volta e um para o outro, seguem
-  o mouse; Léo apoia o rosto na mão, Bia inclina a cabeça, Seu Zé mexe o bigode). Entrar toca o
-  sino (`data-ring`) e eles dão um pulinho sorrindo. Tudo vem de eventos da tela inteira (foco,
-  digitação, clique, envio e um `MutationObserver`): tela de entrada nova não avisa nada. Ordem
-  das camadas: cada cozinheiro (corpo, cabeça, braços) e depois o balcão por cima de todos (as mãos
-  "apoiam" atrás do tampo; o Léo é desenhado por último, na frente). O cenário (luminárias, neon,
-  vapor, planta, sino) segue em CSS, só `transform` e `opacity` (o teste lê os `@keyframes`), com o
-  `transform` do atributo num `<g>` de fora e a classe animada num `<g>` de dentro. **Movimento
-  reduzido:** sem laço nenhum (nem respirar nem piscar); cada evento desenha a pose nova de uma vez.
-  Testes em `LoginChefs.test.tsx` (mola, braço, boca, mãos que sobem com preparo e voltam,
-  movimento reduzido e a tela).
-- **Tema escuro do login (0.355):** o preenchimento automático do navegador não pinta mais o campo
-  de azul (`:-webkit-autofill` com a sombra interna na cor da tela e o texto do app) e o Entrar
-  desligado fica cinza (`--cm-surface-sunken`), nunca o laranja apagado (virava marrom).
-- **Tablet e celular:** só a coluna dos campos (o painel some). No celular baixo (≤700px de altura)
-  a logo vai ao lado do nome e o título encosta, para o teclado do PIN caber sem rolar (o e2e
-  `staff-pin.spec.ts` confere no iPhone SE). Os tamanhos do PIN no tablet seguem como estão.
-
-Os pontinhos do painel (`LoginBackdrop` e `Particles`) saíram na 0.355, com o celular desenhado.
+**0.372 (pedido do David, com quatro referências de cena de restaurante e mascotes 3D fofos):** o
+login do sistema (restaurante, garçom, cozinha, caixa, entregas e Super Admin) e o do cardápio são
+uma **cena**: foto de restaurante desfocada de fundo, um cartão de vidro escuro e personagens 3D
+(three.js) por cima. O antigo painel com cozinheiros em SVG (`LoginChefs`, `chef-rig`,
+`chef-engine`) saiu.
+- **Código:** `features/login-scene/`: `scene-motion.ts` (puro e testado: `moodOf`, `Spring` com
+  sobra, `poseFor`, `layoutFor` e `splitPitch`), `scene-watch.ts` (lê a tela inteira: foco, tipo
+  do campo, `.pinpad__dot.is-on`, erros por `ERROR_SEL`, teclas e `submit`; nunca guarda o que se
+  digita), `mascots3d.ts` (personagens e o palco `LoginStage`) e `LoginScene.tsx` (`SceneBackdrop`,
+  `SceneStage`, `useLoginLook`). O three.js baixa sob demanda (`import('./mascots3d')`) só nas
+  telas de entrada; sem WebGL fica só a foto.
+- **Personagens:** **Touco** (marshmallow de touca, o principal: tampa os olhos com as mãos na
+  senha, abre os dedos para espiar com a senha à mostra, faz joinha parado), a **cloche** de inox
+  com carinha, a **batata** (caixa vermelha com braços) e o **hambúrguer**. Material de vinil
+  (`MeshPhysicalMaterial` com sheen e clearcoat), luz quente e contraluz laranja. Humores:
+  `idle`, `watch` (olham o cursor do campo), `hide` (senha ou PIN), `peek`, `oops` (erro novo, 1,8
+  s) e o pulo no Entrar. Calmo = 30 quadros; aba escondida ou fora da tela = parado; movimento
+  reduzido = sem laço (cada evento desenha uma vez).
+- **Palco:** um `<canvas>` transparente por cima da tela inteira (`pointer-events: none`), 1
+  unidade = 1 pixel. Um recorte só de profundidade no formato do cartão esconde o que fica atrás
+  dele; as mãos do Touco, na frente, seguram a borda. Três jeitos (`layoutFor`): `side`
+  (≥1100×560: cartão à esquerda, frase e balcão de madeira à direita com a turma), `stack` (celular
+  e tablet em pé: Touco espiando na borda de cima, encolhendo para não cobrir a frase pelo
+  `ceiling`, e sumindo quando não cabe; cloche na quina; hambúrguer e batata nos cantos de baixo
+  se houver espaço) e `menu` (cardápio: só o Touco, à direita).
+- **Visual:** `.lscene-dark` (tokens escuros quentes; o principal é `--login-accent`, a cor da
+  loja clareada) e `login.css`: cartão de vidro (`backdrop-filter`), campos arredondados com ícone
+  (`EmailLine`, `PasswordLine`, `LineField` de `AuthShell.tsx`, rótulo escondido para o leitor de
+  tela; o e2e acha por `getByLabel`), Entrar em degradê com seta e cinza quando desligado, frase
+  em duas linhas (a segunda na cor da loja, `LoginPitch`). Autofill sem azul.
+- **Por restaurante:** Loja online › Aparência › Tela de entrada (`features/store/LoginSceneCard.tsx`):
+  foto deitada e em pé, frases do sistema e do cardápio, personagens liga/desliga e "Criar com
+  IA". Vai no `GET /store/branding` como `loginScene`. Sem foto, o fundo padrão
+  (`public/login/cena-{larga,alta}.webp`, refeito por `node apps/web/tools/login-scene/render.mjs`).
+- **PIN cabe sem rolar (e2e `staff-pin.spec.ts`, Pixel 7 e iPhone SE):** no celular o PIN esconde
+  a frase e o cartão sobe só o bastante para o Touco espiar; abaixo de 700 px de altura só a
+  cloche espia; no `side` o cartão alto desce na frente do balcão e, no tablet deitado, as teclas
+  diminuem. Mexeu no cartão ou no PIN: confira 320×568, 412×839, 820×1180 e 1180×820.
+- **Cardápio:** `pages/public/AuthScene.tsx` envolve o `.auth__card` de `AccountScreens` num quadro
+  com a foto, a logo (ou a inicial) e a frase da loja.
 
 ## Site público (comandou.com) e páginas do site
 

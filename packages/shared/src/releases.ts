@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.372.0',
+    date: '2026-12-08',
+    title: 'Tela de entrada nova, com personagens 3D e o fundo do seu restaurante',
+    summary:
+      'O login do sistema e o do cardápio ganharam uma cena de restaurante com o Touco e a turma em 3D, que acompanham o que você digita. Cada restaurante escolhe o próprio fundo e as frases em Loja online › Aparência, ou cria o fundo com IA.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Touco, a cloche, a batata e o hambúrguer em 3D: olham o campo que você digita, tampam os olhos na senha, espiam quando a senha está à mostra, levam um susto no erro e comemoram no Entrar.',
+      },
+      {
+        tag: 'novo',
+        text: 'No computador e no tablet deitado, o cartão fica à esquerda e a turma num balcão à direita. No celular e no tablet em pé, o Touco espia segurando a borda do cartão.',
+      },
+      {
+        tag: 'novo',
+        text: 'Login do cardápio com a mesma cena: o cliente entra vendo o fundo, a logo e a frase do restaurante.',
+      },
+      {
+        tag: 'novo',
+        text: 'Loja online › Aparência › Tela de entrada: foto de fundo deitada e em pé, frases do login do sistema e do cardápio, e um botão para mostrar ou esconder os personagens.',
+      },
+      {
+        tag: 'novo',
+        text: 'Criar com IA: escreva o estilo (ex.: cantina italiana, toalha xadrez) e a IA faz o fundo nos dois formatos. Usa a mesma IA das fotos dos itens.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O teclado do PIN (garçom, cozinha, caixa e entregador) cabe inteiro na tela, sem rolar, do celular pequeno ao tablet deitado.',
+      },
+    ],
+  },
+  {
     version: '0.371.0',
     date: '2026-12-08',
     title: 'Emissor fiscal do Comandou emitindo contra a SEFAZ simulada',
