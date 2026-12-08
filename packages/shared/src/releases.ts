@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.359.4',
+    date: '2026-12-08',
+    title: 'Rolar com o mouse em cima dos produtos ao editar o pedido',
+    summary:
+      'Editando os itens do pedido, a roda do mouse em cima das fotos e dos cartões do cardápio não rolava a gaveta. Agora rola de qualquer lugar.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Editar itens: com o mouse em cima dos produtos, a gaveta do pedido não rolava para cima nem para baixo. A grade dos produtos ainda segurava a rolagem para ela, mesmo sem nada para rolar.',
+      },
+    ],
+  },
+  {
     version: '0.359.3',
     date: '2026-12-08',
     title: 'Respostas rápidas flutuando na criação do restaurante',

@@ -1215,7 +1215,8 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
   **0.359.2 (08/12, "não precisar rolar para aparecer o Pronto"):** o Subtotal e o **Pronto**
   (primário, 140 px) vão por portal para o rodapé fixo da gaveta/janela (`footTarget` =
   `.od-foot--edit` do `OrderDetailModal`), em qualquer tamanho; o cardápio já abre aberto, sem
-  `max-height` (rola junto com a gaveta, nunca rolagem dentro da rolagem), a observação do pedido
+  `max-height` nem `overflow`/`overscroll-behavior` na grade (rola junto com a gaveta; o `contain`
+  numa grade sem nada para rolar segurava a roda do mouse, 0.359.4), a observação do pedido
   fica antes dele e o carregamento são cartões `oed__tile--ghost` com `Bone` no lugar dos produtos
   (nunca um esqueleto dentro do campo de busca). Ao abrir, o bloco sobe para o topo.
 - **Mesa ocupada no PDV** (`SalonTabCard`; refeito na 0.300, pedido do David: "disposição, cor
