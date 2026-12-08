@@ -54,7 +54,8 @@ function siteCss() {
 
 /*
  * Topo do site (0.285.2, pedido do dono): sem o celular ao lado, a barra de criar fica no meio e
- * ganha os efeitos (luz no contorno, halo, brilho no botão e o panda espiando).
+ * ganha os efeitos (luz no contorno, brilho no botão e o panda espiando; sem brilho em volta desde a
+ * 0.364).
  */
 describe('Barra de criar do topo do site', () => {
   afterEach(cleanup);
@@ -152,14 +153,12 @@ describe('Barra de criar do topo do site', () => {
       ).toBe(true);
     }
     expect(css).not.toMatch(/@property --st-beam/);
-    // O contorno e o brilho em volta são o mesmo degradê, cada um girando num sentido.
-    expect(css).toMatch(
-      /\.st-build__halo::before,\s*\.st-build__beam::before\s*{[^}]*conic-gradient/,
-    );
+    // O contorno corre no degradê; o brilho desfocado em volta saiu (0.364, pedido do David).
+    expect(css).toMatch(/\.st-build__beam::before\s*{[^}]*conic-gradient/);
+    expect(css).not.toContain('st-build__halo');
     // Com "reduzir movimento", tudo parado.
     for (const sel of [
       '.st-build__beam::before',
-      '.st-build__halo::before',
       '.st-hero .st-build__go::after',
       '.st-build__spark',
       '.st-build__spot',
@@ -180,27 +179,43 @@ describe('Barra de criar do topo do site', () => {
     expect(Number(size?.[1])).toBeGreaterThanOrEqual(1.0625);
   });
 
-  it('cada tecla dá um pulso no brilho, a não ser com "reduzir movimento"', () => {
-    const animate = vi.fn();
-    const original = HTMLElement.prototype.animate;
-    HTMLElement.prototype.animate = animate as unknown as typeof original;
-    const media = window.matchMedia;
-    window.matchMedia = ((q: string) => ({
-      ...media(q),
-      matches: !q.includes('reduce'),
-    })) as typeof window.matchMedia;
-    try {
-      const { container } = render(<Builder config={CONFIG} />);
-      fireEvent.change(screen.getByLabelText('Conte sobre o seu restaurante'), {
-        target: { value: 'P' },
-      });
-      expect(animate).toHaveBeenCalledTimes(1);
-      expect(animate.mock.contexts[0]).toBe(container.querySelector('.st-build__halo'));
-      const frames = animate.mock.calls[0]![0] as Keyframe[];
-      expect(frames.every((f) => Object.keys(f).every((k) => k === 'transform'))).toBe(true);
-    } finally {
-      HTMLElement.prototype.animate = original;
-      window.matchMedia = media;
-    }
+  it('sem o brilho em volta da barra (0.364)', () => {
+    const { container } = render(<Builder config={CONFIG} />);
+    expect(container.querySelector('.st-build__halo')).toBeNull();
+  });
+
+  it('arquivo solto em qualquer lugar da página vai para a barra e o cursor volta ao campo', () => {
+    render(
+      <>
+        <footer data-testid="longe">rodapé</footer>
+        <Builder config={CONFIG} />
+      </>,
+    );
+    Element.prototype.scrollIntoView ??= () => undefined;
+    const file = new File(['x'], 'cardapio.png', { type: 'image/png' });
+    const dataTransfer = { types: ['Files'], files: [file], dropEffect: 'none' };
+    const far = screen.getByTestId('longe');
+    fireEvent.dragEnter(far, { dataTransfer });
+    expect(document.querySelector('.st-page-drop')).not.toBeNull();
+    fireEvent.dragOver(far, { dataTransfer });
+    fireEvent.drop(far, { dataTransfer });
+    expect(document.querySelector('.st-page-drop')).toBeNull();
+    expect(screen.getByText('cardapio.png')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText('Conte sobre o seu restaurante'));
+  });
+
+  it('o aviso some quando o arquivo sai da janela sem soltar', () => {
+    render(<Builder config={CONFIG} />);
+    const dataTransfer = { types: ['Files'], files: [] };
+    fireEvent.dragEnter(document.body, { dataTransfer });
+    expect(document.querySelector('.st-page-drop')).not.toBeNull();
+    fireEvent.dragLeave(document.body, { dataTransfer });
+    expect(document.querySelector('.st-page-drop')).toBeNull();
+  });
+
+  it('com o cadastro fechado, soltar arquivo não faz nada', () => {
+    render(<Builder config={{ ...CONFIG, signup: false }} />);
+    fireEvent.dragEnter(document.body, { dataTransfer: { types: ['Files'], files: [] } });
+    expect(document.querySelector('.st-page-drop')).toBeNull();
   });
 });

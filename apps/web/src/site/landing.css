@@ -242,13 +242,11 @@ html.lenis {
   }
 }
 /*
- * A barra de criar, peça central do topo e a única do site com luz no contorno e brilho em volta
- * (exceção pedida pelo dono na 0.285.2; não leve para outros cartões). Refeita na 0.358.1 (pedido
+ * A barra de criar, peça central do topo e a única do site com luz no contorno (exceção pedida
+ * pelo dono na 0.285.2; não leve para outros cartões). Sem brilho desfocado em volta desde a 0.364
+ * (pedido do David). Refeita na 0.358.1 (pedido
  * do David: "melhor e maior junto com o texto, um efeito diferente, e não esqueça do mobile"):
  * mais larga, letra maior e o efeito **aurora**. Camadas, de trás para a frente:
- * - `__halo`: o brilho em volta, um quadrado com degradê cônico nos tons da marca girando devagar,
- *   recortado por uma máscara que some para fora da barra. Cada tecla dá um pulso (Builder.tsx,
- *   `transform` pela Web Animations); o estado (foco, pronto, arrastando) mexe no `scale`.
  * - o panda espiando;
  * - `__frame`: a moldura recorta (overflow) e só sobram os 2px do contorno; nele correm a aurora
  *   (`__beam`, o mesmo degradê girando no outro sentido) e, no computador, a luz que segue o mouse
@@ -264,10 +262,6 @@ html.lenis {
 }
 .st-hero .st-build {
   --st-ring: color-mix(in oklab, var(--cm-brand-500) 16%, var(--cm-border-strong));
-  /* Quanto o brilho passa da barra (lados, em cima, embaixo). */
-  --st-gx: 44px;
-  --st-gt: 32px;
-  --st-gb: 60px;
   --mx: -999px;
   --my: -999px;
   position: relative;
@@ -285,7 +279,6 @@ html.lenis {
 }
 
 /* O degradê da aurora: tons da marca, com um trecho claro e um escuro para o giro aparecer. */
-.st-build__halo::before,
 .st-build__beam::before {
   content: '';
   position: absolute;
@@ -312,66 +305,6 @@ html.lenis {
   to {
     transform: rotate(1turn);
   }
-}
-
-/* Brilho em volta: some aos poucos para fora (duas máscaras que se cruzam). */
-.st-build__halo {
-  position: absolute;
-  z-index: 0;
-  inset: calc(-1 * var(--st-gt)) calc(-1 * var(--st-gx)) calc(-1 * var(--st-gb));
-  /* Sem canto arredondado nem overflow: a máscara já recorta e apaga as bordas (com o canto
-     redondo aparecia uma linha curva no fim do brilho). */
-  pointer-events: none;
-  opacity: 0.5;
-  scale: 0.985;
-  --st-mask-x: linear-gradient(
-    to right,
-    transparent,
-    #000 var(--st-gx),
-    #000 calc(100% - var(--st-gx)),
-    transparent
-  );
-  --st-mask-y: linear-gradient(
-    to bottom,
-    transparent,
-    #000 var(--st-gt),
-    #000 calc(100% - var(--st-gb)),
-    transparent
-  );
-  -webkit-mask-image: var(--st-mask-x), var(--st-mask-y);
-  -webkit-mask-composite: source-in;
-  mask-image: var(--st-mask-x), var(--st-mask-y);
-  mask-composite: intersect;
-  transition:
-    opacity 0.45s var(--cm-ease),
-    scale 0.6s var(--cm-spring-smooth);
-}
-/* Em volta, tons mais claros com trechos vazios: manchas de luz que giram, não uma caixa laranja. */
-.st-build__halo::before {
-  width: 170%;
-  background: conic-gradient(
-    from 0deg,
-    var(--cm-brand-300),
-    transparent 13%,
-    var(--cm-brand-400) 27%,
-    var(--cm-brand-200) 40%,
-    transparent 53%,
-    var(--cm-brand-500) 67%,
-    var(--cm-brand-200) 80%,
-    transparent 91%,
-    var(--cm-brand-300)
-  );
-  animation-duration: 11s;
-  animation-direction: reverse;
-}
-.st-hero .st-build:focus-within .st-build__halo,
-.st-hero .st-build[data-ready] .st-build__halo {
-  opacity: 0.8;
-  scale: 1.01;
-}
-.st-hero .st-build[data-drag] .st-build__halo {
-  opacity: 1;
-  scale: 1.05;
 }
 
 /* O panda espia por trás da barra (a moldura cobre o resto dele) e sobe um pouco com o foco. */
@@ -495,10 +428,6 @@ html.lenis {
   font-size: 0.9375rem;
   line-height: 1.4;
 }
-.st-hero .st-compose__drop {
-  border-radius: 26px;
-  font-size: 1.0625rem;
-}
 .st-hero .st-build__go {
   overflow: hidden;
   min-height: 56px;
@@ -542,7 +471,6 @@ html.lenis {
 
 /* Fora da tela, nada anima. */
 .st-build[data-off] .st-build__beam::before,
-.st-build[data-off] .st-build__halo::before,
 .st-build[data-off] .st-build__go::after,
 .st-build[data-off] .st-build__spark {
   animation-play-state: paused;
@@ -552,9 +480,6 @@ html.lenis {
    mais alto (a linha é curta) e o botão grande dividindo a linha com o clipe. */
 @media (max-width: 620px) {
   .st-hero .st-build {
-    --st-gx: 16px;
-    --st-gt: 18px;
-    --st-gb: 34px;
     margin-top: 48px;
   }
   .st-build__frame {
@@ -567,9 +492,6 @@ html.lenis {
   /* A barra é mais alta que larga em proporção: o quadrado do degradê precisa ser maior. */
   .st-build__beam::before {
     width: 240%;
-  }
-  .st-build__halo::before {
-    width: 260%;
   }
   .st-hero .st-compose {
     gap: 10px;
@@ -587,9 +509,6 @@ html.lenis {
   .st-hero .st-build__go {
     min-height: 54px;
     padding-inline: 18px;
-  }
-  .st-hero .st-compose__drop {
-    border-radius: 20px;
   }
   .st-hero .st-build__under {
     padding: 0 16px 12px;
@@ -1301,10 +1220,6 @@ html.lenis {
 .st-hero .st-build[data-call] {
   --st-ring: var(--cm-brand-500);
 }
-.st-hero .st-build[data-call] .st-build__halo {
-  scale: 1.04;
-  opacity: 1;
-}
 @keyframes st-call {
   20% {
     transform: scale(1.02);
@@ -1463,7 +1378,6 @@ html.lenis {
   .st-ht__live::after,
   .st-hero .st-build,
   .st-build__beam::before,
-  .st-build__halo::before,
   .st-hero .st-build__go::after,
   .st-build__spark,
   .st-live-dot i,
@@ -1483,7 +1397,6 @@ html.lenis {
     transform: none;
   }
   .st-hero .st-build,
-  .st-build__halo,
   .st-build__peek,
   .st-build__beam,
   .st-build__spot,

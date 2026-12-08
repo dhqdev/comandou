@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.364.0',
+    date: '2026-12-08',
+    title: 'Barra de criar sem brilho em volta e arquivo solto em qualquer lugar',
+    summary:
+      'No site, a barra de criar o restaurante perdeu o brilho laranja desfocado em volta. E ao arrastar um arquivo para a aba, dá para soltar em qualquer lugar da página: ele vai para a barra e o cursor volta para o campo.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Barra de criar do site sem o brilho desfocado em volta; o contorno e o panda seguem.',
+      },
+      {
+        tag: 'novo',
+        text: 'Arrastou um arquivo para a aba do site? A página inteira aceita soltar, o arquivo entra na barra e o cursor volta para o campo de texto.',
+      },
+    ],
+  },
+  {
     version: '0.363.1',
     date: '2026-12-08',
     title: 'Regras dos estados conferidas pela pesquisa das SEFAZ',

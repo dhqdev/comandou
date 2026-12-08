@@ -496,13 +496,11 @@ exceções, só no site:
   52px. O contorno de 2px é a moldura (`.st-build__frame`, `overflow: hidden`) recortando um
   quadrado com `conic-gradient` nos tons `--cm-brand-100..600` que gira (`.st-build__beam::before`,
   keyframes `st-aurora`, só `transform: rotate`; o navegador gira a imagem pronta, nada de ângulo
-  registrado redesenhando a cada quadro). Em volta, o brilho `.st-build__halo` gira o mesmo tipo de
-  degradê ao contrário, em tons claros com trechos vazios (manchas de luz, não uma caixa
-  laranja), apagado para fora por duas máscaras lineares cruzadas (`--st-gx/-gt/-gb`; sem
-  `border-radius` nem `overflow`, que deixavam uma linha curva no fim do brilho). Cada tecla dá um
-  pulso no brilho (`usePulse` do `Builder.tsx`: `transform` pela Web Animations, no máximo um a
-  cada 110 ms); o estado (foco, pronto, arrastando, `data-call`) mexe no `scale` do CSS, então um
-  não apaga o outro. No computador (mouse), uma luz segue o ponteiro pelo contorno
+  registrado redesenhando a cada quadro). **Sem brilho desfocado em volta** desde a 0.364 (pedido do
+  David: "retire o efeito em volta da barra"; o `.st-build__halo` e o pulso por tecla saíram, o teste
+  confere): não volte a pôr luz desfocada em volta. Arquivo arrastado para a aba pode ser solto em
+  qualquer lugar (`usePageDrop` do `Builder.tsx`, aviso `.st-page-drop` na tela toda em portal no
+  `body`; entra na barra e o foco volta ao campo). No computador (mouse), uma luz segue o ponteiro pelo contorno
   (`.st-build__spot`) e um clarão de 7% por dentro (`.st-build__in::before`), acesos com o mouse a
   até 120px da barra (`data-near` e `--mx`/`--my` do `useLightFollow`, uma vez por quadro). O panda
   (`LivePanda`) espia por trás, com a moldura cobrindo o resto dele (`.st-build__peek`; dorme com o
@@ -563,7 +561,7 @@ exceções, só no site:
   **Saíram** (não volte): a prévia do sistema (Tour), "No ar em três passos", a seção de preço e o
   painel final "Vamos colocar o seu no ar". **Testar grátis** (menu, folha) não abre janela: rola
   ao topo e chama a barra (`askCompose()` → `data-call` no `.st-build`: a moldura dá um
-  chacoalhão `st-call`, o contorno e o halo acendem e o cursor vai para o campo). De fora do site
+  chacoalhão `st-call`, o contorno acende e o cursor vai para o campo). De fora do site
   (página `/precos`) o link é `/#comecar` (`COMPOSE_HASH` de `site/host.ts`), que faz o mesmo ao
   abrir. Barra vazia: Enter não manda nada e o botão fica `aria-disabled` (clicar só chama a
   atenção).

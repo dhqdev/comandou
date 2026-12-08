@@ -1338,16 +1338,41 @@ html:has(.st) {
 .st-compose .st-build__go {
   min-height: 46px;
 }
-.st-compose__drop {
-  position: absolute;
-  inset: 0;
+/* Arquivo arrastado para a aba (0.364): a página inteira aceita soltar; o aviso cobre a tela. */
+.st-page-drop {
+  position: fixed;
+  z-index: 1000;
+  inset: 12px;
   display: grid;
   place-items: center;
-  border-radius: 18px;
-  background: color-mix(in oklab, var(--cm-brand-500) 8%, var(--cm-surface));
-  color: var(--cm-brand-700);
-  font-weight: 600;
+  border: 2px dashed color-mix(in oklab, var(--cm-brand-500) 55%, transparent);
+  border-radius: 28px;
+  background: color-mix(in oklab, var(--cm-brand-500) 6%, rgb(255 255 255 / 82%));
+  backdrop-filter: blur(2px);
   pointer-events: none;
+  animation: st-page-drop-in 0.18s var(--cm-ease) both;
+}
+.st-page-drop__card {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  border-radius: 18px;
+  background: var(--cm-surface);
+  box-shadow: 0 12px 32px -16px rgb(24 24 27 / 30%);
+  color: var(--cm-brand-700);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+@keyframes st-page-drop-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-page-drop {
+    animation: none;
+  }
 }
 @media (max-width: 620px) {
   .st-compose__hint {

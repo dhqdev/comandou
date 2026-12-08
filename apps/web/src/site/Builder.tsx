@@ -1,5 +1,6 @@
 import { ArrowRight, Globe, Instagram, Link2, MapPin, Paperclip, Sparkles } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { Button, LivePanda, type PandaMood } from '../design-system';
 import { FILE_ACCEPT, linksOf, MAX_FILES, shortLink } from './create/create-api';
 import { AttachmentThumb, FilePreviewModal } from './create/FilePreview';
@@ -16,10 +17,11 @@ import { calmMotion } from './motion';
  * Desde a 0.285.2 é a peça do meio da primeira tela, sem o celular ao lado (pedido do dono:
  * "deixar no centro a barra de envio... efeitos bem bonitos"). Na 0.358.1 (pedido do David:
  * "melhor e maior junto com o texto, um efeito diferente, e não esqueça do mobile") ficou maior,
- * com a letra maior, e o efeito virou uma aurora: o contorno corre nos tons da marca, um brilho
- * nas mesmas cores envolve a barra e dá um pulso a cada tecla, e no computador uma luz segue o
- * mouse pelo contorno. Brilho que passa no botão e o panda espiando atrás seguem. Fora da tela os
- * efeitos param; com "reduzir movimento", tudo parado.
+ * com a letra maior, e o efeito virou uma aurora: o contorno corre nos tons da marca e, no
+ * computador, uma luz segue o mouse pelo contorno. O brilho desfocado em volta (que pulsava a cada
+ * tecla) saiu na 0.364, pedido do David: "retire o efeito em volta da barra". Brilho que passa no
+ * botão e o panda espiando atrás seguem. Fora da tela os efeitos param; com "reduzir movimento",
+ * tudo parado. Arquivo arrastado para a aba pode ser solto em qualquer lugar (`usePageDrop`).
  */
 
 /** Aviso de "Testar grátis" (menu do site): a barra ganha o foco e o contorno acende. */
@@ -84,7 +86,7 @@ function useTypedPlaceholder(
   }, [ref, phrases, active]);
 }
 
-/** Fora da tela, a luz do contorno, o halo e o brilho do botão param (`data-off`). */
+/** Fora da tela, a luz do contorno e o brilho do botão param (`data-off`). */
 function usePauseOffscreen(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
@@ -140,25 +142,62 @@ function useLightFollow(ref: RefObject<HTMLElement | null>) {
 }
 
 /**
- * A cada tecla o brilho em volta da barra dá um pulso (só transform, no máximo um a cada 110 ms,
- * nada com "reduzir movimento"). O estado (foco, pronto) mexe no `scale` pelo CSS; o pulso mexe no
- * `transform`, então um não apaga o outro.
+ * Arrastar arquivo para dentro da aba: a página inteira vira lugar de soltar (`on` liga). Conta
+ * entradas e saídas (cada filho dispara as suas) para saber quando o arquivo saiu da janela; só
+ * reage a arquivo (texto ou link arrastado de dentro da página segue normal).
  */
-function usePulse(ref: RefObject<HTMLElement | null>) {
-  const last = useRef(0);
-  return () => {
-    const el = ref.current;
-    const now = performance.now();
-    if (!el || typeof el.animate !== 'function' || calmMotion() || now - last.current < 110) return;
-    last.current = now;
-    el.animate(
-      [{ transform: 'scale(1)' }, { transform: 'scale(1.035)' }, { transform: 'scale(1)' }],
-      {
-        duration: 320,
-        easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
-      },
-    );
-  };
+export function usePageDrop(
+  on: boolean,
+  setDrag: (v: boolean) => void,
+  onFiles: (f: FileList) => void,
+) {
+  const got = useRef(onFiles);
+  got.current = onFiles;
+  useEffect(() => {
+    if (!on) return;
+    let depth = 0;
+    const isFile = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+    const enter = (e: DragEvent) => {
+      if (!isFile(e)) return;
+      e.preventDefault();
+      depth += 1;
+      setDrag(true);
+    };
+    const over = (e: DragEvent) => {
+      if (!isFile(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    };
+    const leave = (e: DragEvent) => {
+      if (!isFile(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (!depth) setDrag(false);
+    };
+    const drop = (e: DragEvent) => {
+      if (!isFile(e)) return;
+      e.preventDefault();
+      depth = 0;
+      setDrag(false);
+      if (e.dataTransfer?.files.length) got.current(e.dataTransfer.files);
+    };
+    const end = () => {
+      depth = 0;
+      setDrag(false);
+    };
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragover', over);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', drop);
+    window.addEventListener('dragend', end);
+    return () => {
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', drop);
+      window.removeEventListener('dragend', end);
+      setDrag(false);
+    };
+  }, [on, setDrag]);
 }
 
 const linkIcon = (u: string) =>
@@ -177,7 +216,6 @@ export function Builder({ config }: { config: SiteConfig | null }) {
   const [drag, setDrag] = useState(false);
   const [mood, setMood] = useState<PandaMood>('idle');
   const root = useRef<HTMLDivElement>(null);
-  const halo = useRef<HTMLSpanElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const calm = useRef<number | undefined>(undefined);
@@ -185,7 +223,6 @@ export function Builder({ config }: { config: SiteConfig | null }) {
   useTypedPlaceholder(field, EXAMPLES, !text && !files.length && !closed);
   usePauseOffscreen(root);
   useLightFollow(root);
-  const pulse = usePulse(halo);
 
   const links = useMemo(() => linksOf(text), [text]);
 
@@ -246,11 +283,13 @@ export function Builder({ config }: { config: SiteConfig | null }) {
     goTo('/criar');
   };
 
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault();
-    setDrag(false);
-    if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
-  };
+  // Arrastou um arquivo para a aba (0.364, pedido do David): pode soltar em qualquer lugar da
+  // página, o arquivo vai para a barra e o cursor volta para o campo.
+  usePageDrop(!closed, setDrag, (list) => {
+    addFiles(list);
+    root.current?.scrollIntoView({ block: 'center', behavior: calmMotion() ? 'auto' : 'smooth' });
+    field.current?.focus({ preventScroll: true });
+  });
 
   return (
     <div
@@ -261,7 +300,6 @@ export function Builder({ config }: { config: SiteConfig | null }) {
       data-drag={drag || undefined}
       data-call={call || undefined}
     >
-      <span ref={halo} className="st-build__halo" aria-hidden />
       <span className="st-build__peek">
         <LivePanda size={64} mood={closed ? 'sleep' : mood} />
       </span>
@@ -275,13 +313,6 @@ export function Builder({ config }: { config: SiteConfig | null }) {
               e.preventDefault();
               start();
             }}
-            onDragOver={(e) => {
-              if (!e.dataTransfer.types.includes('Files')) return;
-              e.preventDefault();
-              setDrag(true);
-            }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={onDrop}
           >
             <textarea
               ref={field}
@@ -294,7 +325,6 @@ export function Builder({ config }: { config: SiteConfig | null }) {
               disabled={!!closed}
               onChange={(e) => {
                 setText(e.target.value);
-                pulse();
               }}
               onPaste={(e) => {
                 if (e.clipboardData.files.length) {
@@ -373,8 +403,17 @@ export function Builder({ config }: { config: SiteConfig | null }) {
                 )}
               </Button>
             </div>
-            {drag && <div className="st-compose__drop">Solte aqui os arquivos</div>}
           </form>
+          {drag &&
+            createPortal(
+              <div className="st-page-drop" aria-hidden>
+                <span className="st-page-drop__card">
+                  <Paperclip size={22} aria-hidden />
+                  Solte em qualquer lugar para anexar
+                </span>
+              </div>,
+              document.body,
+            )}
           <FilePreviewModal file={seeing} onClose={() => setSeeing(null)} />
           {closed && (
             <div className="st-build__under">
