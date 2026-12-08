@@ -266,9 +266,10 @@
   gap: 8px;
   margin: 0;
   padding: 2px;
-  overflow-y: auto;
   list-style: none;
-  overscroll-behavior: contain;
+  /* Sem overflow nem overscroll-behavior aqui (08/12): a grade ainda era um "rolador" sem nada
+     para rolar e o contain segurava a roda do mouse, então a gaveta não rolava com o mouse em
+     cima dos produtos. */
 }
 .oed__tile {
   display: grid;
