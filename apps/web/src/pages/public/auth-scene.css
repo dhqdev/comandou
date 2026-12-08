@@ -1,0 +1,165 @@
+/*
+ * Login do cardápio (0.372): a cena das telas de entrada num quadro arredondado. A foto fica só
+ * dentro do quadro, a frase da loja no alto à esquerda e o Touco à direita (o espaço dele é a
+ * folga do topo); o cartão é o mesmo vidro escuro do login do sistema.
+ */
+.auth-scene {
+  --login-accent: color-mix(in oklab, var(--cm-brand-500) 78%, white);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 18px;
+  padding: 22px 14px 14px;
+  border-radius: calc(var(--sf-r-lg, 14px) * 2);
+  color: var(--cm-text);
+  background: #1a0f0a;
+  overflow: hidden;
+}
+.lscene-bg--box {
+  position: absolute;
+  border-radius: inherit;
+}
+.auth-scene__top {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 6px;
+  /* À direita fica o Touco. */
+  max-width: 62%;
+  min-height: 150px;
+  padding: 0 4px;
+  text-shadow: 0 2px 14px rgb(0 0 0 / 50%);
+}
+.auth-scene:not([data-mascots]) .auth-scene__top {
+  max-width: none;
+  min-height: 0;
+}
+.auth-scene__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: var(--cm-text-md);
+  font-weight: 750;
+}
+.auth-scene__brand strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.auth-scene__logo {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 10%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 14%);
+}
+.auth-scene__logo .ph {
+  width: 100%;
+  height: 100%;
+}
+.auth-scene__initial {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--cm-brand-500);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+.auth-scene__pitch {
+  display: grid;
+  margin: 8px 0 0;
+  font-size: clamp(24px, 7vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+}
+.auth-scene__accent {
+  color: var(--login-accent);
+}
+.auth-scene__text {
+  margin: 2px 0 0;
+  color: rgb(255 246 238 / 84%);
+  font-size: var(--cm-text-sm);
+  line-height: 1.4;
+}
+
+/* O cartão de vidro (o mesmo do sistema) com o título dentro. */
+.auth-scene .auth__card {
+  position: relative;
+  z-index: 1;
+  gap: 10px;
+  padding: 22px 18px 20px;
+  border: 1px solid rgb(255 236 222 / 14%);
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgb(44 31 25 / 84%), rgb(24 16 12 / 88%));
+  box-shadow:
+    0 30px 60px -30px rgb(0 0 0 / 75%),
+    inset 0 1px 0 rgb(255 255 255 / 7%);
+  backdrop-filter: blur(16px) saturate(1.15);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+}
+.auth__head {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 4px;
+  text-align: center;
+}
+.auth__head h1 {
+  margin: 0;
+  font-size: var(--cm-text-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.auth__head p {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.auth__head strong {
+  color: var(--cm-text);
+}
+.auth-scene .f input {
+  border-color: rgb(255 236 222 / 16%);
+  border-radius: 14px;
+  background: rgb(0 0 0 / 24%);
+  color: #fff;
+}
+.auth-scene .f input::placeholder {
+  color: rgb(255 240 228 / 55%);
+}
+.auth-scene .f input:focus {
+  border-color: color-mix(in oklab, var(--cm-brand-500) 80%, white);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--cm-brand-500) 22%, transparent);
+}
+.auth-scene .auth__input:focus-within > svg {
+  color: var(--login-accent);
+}
+.auth-scene .cta {
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--cm-brand-500), var(--cm-brand-600));
+  box-shadow:
+    0 14px 30px -14px color-mix(in oklab, var(--cm-brand-500) 85%, black),
+    inset 0 1px 0 rgb(255 255 255 / 22%);
+  color: #fff;
+}
+.auth-scene .auth__forgot a:hover,
+.auth-scene .auth__forgot button:hover {
+  color: var(--login-accent);
+}
+.auth-scene .slide-tabs {
+  background: rgb(0 0 0 / 26%);
+}
+
+@media (min-width: 600px) {
+  .auth-scene {
+    padding: 28px 22px 20px;
+  }
+  .auth-scene__top {
+    min-height: 168px;
+  }
+}

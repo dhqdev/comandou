@@ -75,6 +75,7 @@ import { birthdayForm, readBirthday, type BirthdayForm } from '../../lib/birthda
 import { BirthdayPicker } from './BirthdayPicker';
 import { haptic } from '../../lib/haptics';
 import { SignupProgress, signupSteps } from './SignupProgress';
+import { AuthScene } from './AuthScene';
 
 function useAsync() {
   const [busy, setBusy] = useState(false);
@@ -267,152 +268,151 @@ function CodeLogin({ onPassword }: { onPassword(): void }) {
   const digits = phone.replace(/\D/g, '').length;
   return (
     <div className="auth auth--code">
-      <div className="auth__hero">
-        <span className="auth__logo">
-          <Photo src={r.logoUrl} alt={r.name} eager />
-        </span>
-        <h1>
-          {step === 'phone'
-            ? 'Entre com o seu celular'
-            : step === 'code'
-              ? 'Digite o código'
-              : 'Como podemos te chamar?'}
-        </h1>
-        <p>
-          {step === 'phone' ? (
-            after.back === 'checkout' ? (
-              'Entre para continuar o seu pedido.'
-            ) : table ? (
-              <>
-                e peça para a <strong>Mesa {table.label}</strong>
-              </>
-            ) : (
-              <>
-                Sem senha: mandamos um código no seu <strong>WhatsApp</strong>.
-              </>
-            )
-          ) : step === 'code' ? (
-            <>
-              Enviamos 6 números para o WhatsApp <strong>{phone}</strong>.
-            </>
-          ) : (
-            <>
-              Celular confirmado. É a sua primeira vez em <strong>{r.name}</strong>: falta só o seu
-              nome.
-            </>
-          )}
-        </p>
-      </div>
-      <div className="auth__card">
-        {step === 'phone' && (
-          <form className="auth__form" onSubmit={send}>
-            <Field label="Celular (WhatsApp)">
-              <span className="auth__input">
-                <Smartphone size={18} aria-hidden />
-                <input
-                  autoComplete="tel"
-                  inputMode="tel"
-                  required
-                  autoFocus
-                  placeholder="(11) 98888-7777"
-                  value={phone}
-                  onChange={(e) => setPhone(maskPhone(e.target.value))}
-                />
-              </span>
-            </Field>
-            {error && (
-              <p className="form-error" role="alert">
-                {error}
-              </p>
-            )}
-            <button className="cta auth__go auth__go--wa" disabled={busy || digits < 10}>
-              {busy ? (
-                <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
+      <AuthScene>
+        <div className="auth__card">
+          <div className="auth__head">
+            <h1>
+              {step === 'phone'
+                ? 'Entre com o seu celular'
+                : step === 'code'
+                  ? 'Digite o código'
+                  : 'Como podemos te chamar?'}
+            </h1>
+            <p>
+              {step === 'phone' ? (
+                after.back === 'checkout' ? (
+                  'Entre para continuar o seu pedido.'
+                ) : table ? (
+                  <>
+                    e peça para a <strong>Mesa {table.label}</strong>
+                  </>
+                ) : (
+                  <>
+                    Sem senha: mandamos um código no seu <strong>WhatsApp</strong>.
+                  </>
+                )
+              ) : step === 'code' ? (
+                <>
+                  Enviamos 6 números para o WhatsApp <strong>{phone}</strong>.
+                </>
               ) : (
                 <>
-                  <MessageCircle size={19} aria-hidden /> Receber código no WhatsApp
+                  Celular confirmado. É a sua primeira vez em <strong>{r.name}</strong>: falta só o
+                  seu nome.
                 </>
               )}
-            </button>
-            {failed && (
-              <p className="auth__forgot">
-                <button type="button" onClick={onPassword}>
-                  Entrar com senha
-                </button>
-              </p>
-            )}
-          </form>
-        )}
-        {step === 'code' && (
-          <div className="auth__form">
-            <CodeBoxes value={code} onChange={setCode} disabled={busy} />
-            {error && (
-              <p className="form-error" role="alert">
-                {error}
-              </p>
-            )}
-            <button
-              type="button"
-              className="cta auth__go"
-              disabled={busy || code.length !== 6}
-              onClick={() => void enter()}
-            >
-              {busy ? (
-                <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
-              ) : (
-                'Entrar'
-              )}
-            </button>
-            <p className="auth__forgot auth__resend">
-              <button type="button" disabled={busy || wait > 0} onClick={() => void send()}>
-                {wait > 0 ? `Mandar outro código em ${wait}s` : 'Mandar outro código'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('phone');
-                  setError(null);
-                }}
-              >
-                Trocar o número
-              </button>
             </p>
           </div>
-        )}
-        {step === 'name' && (
-          <form
-            className="auth__form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (name.trim()) void enter(name.trim());
-            }}
-          >
-            <SignupProgress steps={signupSteps(rules.delivery && !table)} current="nome" />
-            <Field label="Seu nome">
-              <input
-                autoComplete="name"
-                required
-                autoFocus
-                maxLength={80}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </Field>
-            {error && (
-              <p className="form-error" role="alert">
-                {error}
-              </p>
-            )}
-            <button className="cta auth__go" disabled={busy || !name.trim()}>
-              {busy ? (
-                <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
-              ) : (
-                'Criar minha conta'
+          {step === 'phone' && (
+            <form className="auth__form" onSubmit={send}>
+              <Field label="Celular (WhatsApp)">
+                <span className="auth__input">
+                  <Smartphone size={18} aria-hidden />
+                  <input
+                    autoComplete="tel"
+                    inputMode="tel"
+                    required
+                    autoFocus
+                    placeholder="(11) 98888-7777"
+                    value={phone}
+                    onChange={(e) => setPhone(maskPhone(e.target.value))}
+                  />
+                </span>
+              </Field>
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
               )}
-            </button>
-          </form>
-        )}
-      </div>
+              <button className="cta auth__go auth__go--wa" disabled={busy || digits < 10}>
+                {busy ? (
+                  <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
+                ) : (
+                  <>
+                    <MessageCircle size={19} aria-hidden /> Receber código no WhatsApp
+                  </>
+                )}
+              </button>
+              {failed && (
+                <p className="auth__forgot">
+                  <button type="button" onClick={onPassword}>
+                    Entrar com senha
+                  </button>
+                </p>
+              )}
+            </form>
+          )}
+          {step === 'code' && (
+            <div className="auth__form">
+              <CodeBoxes value={code} onChange={setCode} disabled={busy} />
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button
+                type="button"
+                className="cta auth__go"
+                disabled={busy || code.length !== 6}
+                onClick={() => void enter()}
+              >
+                {busy ? (
+                  <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
+                ) : (
+                  'Entrar'
+                )}
+              </button>
+              <p className="auth__forgot auth__resend">
+                <button type="button" disabled={busy || wait > 0} onClick={() => void send()}>
+                  {wait > 0 ? `Mandar outro código em ${wait}s` : 'Mandar outro código'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep('phone');
+                    setError(null);
+                  }}
+                >
+                  Trocar o número
+                </button>
+              </p>
+            </div>
+          )}
+          {step === 'name' && (
+            <form
+              className="auth__form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (name.trim()) void enter(name.trim());
+              }}
+            >
+              <SignupProgress steps={signupSteps(rules.delivery && !table)} current="nome" />
+              <Field label="Seu nome">
+                <input
+                  autoComplete="name"
+                  required
+                  autoFocus
+                  maxLength={80}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </Field>
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button className="cta auth__go" disabled={busy || !name.trim()}>
+                {busy ? (
+                  <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
+                ) : (
+                  'Criar minha conta'
+                )}
+              </button>
+            </form>
+          )}
+        </div>
+      </AuthScene>
       <p className="auth__note">
         <ShieldCheck size={15} aria-hidden /> O código vale por 15 minutos. Não passe para ninguém.
       </p>
@@ -499,157 +499,156 @@ function PasswordForms() {
   const loyaltyOn = !!useLoyalty();
   return (
     <div className="auth">
-      <div className="auth__hero">
-        <span className="auth__logo">
-          <Photo src={r.logoUrl} alt={r.name} eager />
-        </span>
-        <h1>{mode === 'login' ? 'Entre na sua conta' : 'Crie sua conta'}</h1>
-        <p>
-          {after.back === 'checkout' ? (
-            'Entre para continuar o seu pedido.'
-          ) : after.back === 'reserve' ? (
-            'Entre para reservar a sua mesa.'
-          ) : table ? (
-            <>
-              e peça para a <strong>Mesa {table.label}</strong>
-            </>
-          ) : (
-            <>
-              em <strong>{r.name}</strong>
-            </>
-          )}
-        </p>
-      </div>
-      <div className="auth__card">
-        <SlideTabs
-          label="Entrar ou criar conta"
-          value={mode}
-          onChange={(v) => {
-            setMode(v);
-            setError(null);
-          }}
-          tabs={[
-            { value: 'login', label: 'Entrar' },
-            { value: 'signup', label: 'Criar conta' },
-          ]}
-        />
-        <form className="auth__form" onSubmit={submit} key={mode}>
-          {mode === 'signup' && (
-            <Field label="Seu nome">
-              <input
-                autoComplete="name"
-                required
-                maxLength={80}
-                value={form.name}
-                onChange={set('name')}
-              />
-            </Field>
-          )}
-          <Field
-            label={mode === 'login' ? 'Celular ou e-mail' : 'Celular (WhatsApp)'}
-            hint={mode === 'login' ? 'Use o celular ou o e-mail da sua conta.' : undefined}
-          >
-            <span className="auth__input">
-              {mode === 'login' && /[@a-z]/i.test(form.phone) ? (
-                <Mail size={18} aria-hidden />
+      <AuthScene>
+        <div className="auth__card">
+          <div className="auth__head">
+            <h1>{mode === 'login' ? 'Entre na sua conta' : 'Crie sua conta'}</h1>
+            <p>
+              {after.back === 'checkout' ? (
+                'Entre para continuar o seu pedido.'
+              ) : after.back === 'reserve' ? (
+                'Entre para reservar a sua mesa.'
+              ) : table ? (
+                <>
+                  e peça para a <strong>Mesa {table.label}</strong>
+                </>
               ) : (
-                <Smartphone size={18} aria-hidden />
+                <>
+                  em <strong>{r.name}</strong>
+                </>
               )}
-              <input
-                autoComplete={mode === 'login' ? 'username' : 'tel'}
-                inputMode={mode === 'login' ? 'email' : 'tel'}
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-                maxLength={254}
-                placeholder={
-                  mode === 'login' ? '(11) 98888-7777 ou voce@email.com' : '(11) 98888-7777'
-                }
-                value={form.phone}
-                onChange={set('phone')}
-              />
-            </span>
-          </Field>
-          <Field
-            label="Senha"
-            hint={mode === 'signup' ? 'Pelo menos 8 caracteres, sem senha óbvia.' : undefined}
-          >
-            <span className="auth__input">
-              <LockKeyhole size={18} aria-hidden />
-              <input
-                type={showPass ? 'text' : 'password'}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                required
-                minLength={mode === 'signup' ? 8 : 1}
-                value={form.password}
-                onChange={set('password')}
-              />
-              <button
-                type="button"
-                className="auth__eye"
-                aria-label={showPass ? 'Esconder senha' : 'Mostrar senha'}
-                aria-pressed={showPass}
-                onClick={() => setShowPass((v) => !v)}
-              >
-                {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </span>
-          </Field>
-          {codeStep && (
-            <Field
-              label="Código do WhatsApp"
-              hint="Mandamos 6 números para o seu WhatsApp. Vale por alguns minutos."
-            >
-              <input
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                required
-                pattern="[0-9]{6}"
-                maxLength={6}
-                autoFocus
-                value={code!.value}
-                onChange={(e) =>
-                  setCode((c) => c && { ...c, value: e.target.value.replace(/\D/g, '') })
-                }
-              />
-            </Field>
-          )}
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
             </p>
-          )}
-          <button className="cta auth__go" disabled={busy} aria-busy={busy || undefined}>
-            {busy ? (
-              <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
-            ) : mode === 'login' ? (
-              'Entrar'
-            ) : (
-              'Criar minha conta'
+          </div>
+          <SlideTabs
+            label="Entrar ou criar conta"
+            value={mode}
+            onChange={(v) => {
+              setMode(v);
+              setError(null);
+            }}
+            tabs={[
+              { value: 'login', label: 'Entrar' },
+              { value: 'signup', label: 'Criar conta' },
+            ]}
+          />
+          <form className="auth__form" onSubmit={submit} key={mode}>
+            {mode === 'signup' && (
+              <Field label="Seu nome">
+                <input
+                  autoComplete="name"
+                  required
+                  maxLength={80}
+                  value={form.name}
+                  onChange={set('name')}
+                />
+              </Field>
             )}
-          </button>
-          {codeStep && (
-            <p className="auth__forgot">
-              <button type="button" disabled={busy} onClick={() => void askCode()}>
-                Mandar outro código
-              </button>
-            </p>
-          )}
-          {mode === 'signup' && (
-            <p className="auth__legal">
-              Veja como a loja cuida dos seus dados na{' '}
-              <Link to="/pedir/privacidade">Política de privacidade</Link>.
-            </p>
-          )}
-          {mode === 'login' && (
-            <p className="auth__forgot">
-              <Link to="/pedir/conta/esqueci-senha" state={{ back: after.back }}>
-                Esqueci minha senha
-              </Link>
-            </p>
-          )}
-        </form>
-      </div>
+            <Field
+              label={mode === 'login' ? 'Celular ou e-mail' : 'Celular (WhatsApp)'}
+              hint={mode === 'login' ? 'Use o celular ou o e-mail da sua conta.' : undefined}
+            >
+              <span className="auth__input">
+                {mode === 'login' && /[@a-z]/i.test(form.phone) ? (
+                  <Mail size={18} aria-hidden />
+                ) : (
+                  <Smartphone size={18} aria-hidden />
+                )}
+                <input
+                  autoComplete={mode === 'login' ? 'username' : 'tel'}
+                  inputMode={mode === 'login' ? 'email' : 'tel'}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  maxLength={254}
+                  placeholder={
+                    mode === 'login' ? '(11) 98888-7777 ou voce@email.com' : '(11) 98888-7777'
+                  }
+                  value={form.phone}
+                  onChange={set('phone')}
+                />
+              </span>
+            </Field>
+            <Field
+              label="Senha"
+              hint={mode === 'signup' ? 'Pelo menos 8 caracteres, sem senha óbvia.' : undefined}
+            >
+              <span className="auth__input">
+                <LockKeyhole size={18} aria-hidden />
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  required
+                  minLength={mode === 'signup' ? 8 : 1}
+                  value={form.password}
+                  onChange={set('password')}
+                />
+                <button
+                  type="button"
+                  className="auth__eye"
+                  aria-label={showPass ? 'Esconder senha' : 'Mostrar senha'}
+                  aria-pressed={showPass}
+                  onClick={() => setShowPass((v) => !v)}
+                >
+                  {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </span>
+            </Field>
+            {codeStep && (
+              <Field
+                label="Código do WhatsApp"
+                hint="Mandamos 6 números para o seu WhatsApp. Vale por alguns minutos."
+              >
+                <input
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  required
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  autoFocus
+                  value={code!.value}
+                  onChange={(e) =>
+                    setCode((c) => c && { ...c, value: e.target.value.replace(/\D/g, '') })
+                  }
+                />
+              </Field>
+            )}
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="cta auth__go" disabled={busy} aria-busy={busy || undefined}>
+              {busy ? (
+                <Loader2 size={20} className="ck-send__spin" aria-label="Aguarde" />
+              ) : mode === 'login' ? (
+                'Entrar'
+              ) : (
+                'Criar minha conta'
+              )}
+            </button>
+            {codeStep && (
+              <p className="auth__forgot">
+                <button type="button" disabled={busy} onClick={() => void askCode()}>
+                  Mandar outro código
+                </button>
+              </p>
+            )}
+            {mode === 'signup' && (
+              <p className="auth__legal">
+                Veja como a loja cuida dos seus dados na{' '}
+                <Link to="/pedir/privacidade">Política de privacidade</Link>.
+              </p>
+            )}
+            {mode === 'login' && (
+              <p className="auth__forgot">
+                <Link to="/pedir/conta/esqueci-senha" state={{ back: after.back }}>
+                  Esqueci minha senha
+                </Link>
+              </p>
+            )}
+          </form>
+        </div>
+      </AuthScene>
       <ul className="auth__perks" aria-label="Com a conta">
         <li>
           <span className="auth__perk-icon">

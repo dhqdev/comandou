@@ -7,7 +7,8 @@ import { join } from 'node:path';
  */
 export const AI_PROMPTS_DIR = join(__dirname, '..', '..', 'assets', 'ai');
 
-export type PromptFile = 'melhorar-foto' | 'criar-foto' | 'melhorar-logo' | 'criar-logo';
+export type PromptFile =
+  'melhorar-foto' | 'criar-foto' | 'melhorar-logo' | 'criar-logo' | 'criar-fundo-entrada';
 
 const cache = new Map<PromptFile, string>();
 
@@ -108,4 +109,35 @@ export function newLogoPrompt(md: string, store: string | null | undefined, kind
     .replace(/\s*\n\s*/g, ' ')
     .replaceAll('{{nome}}', clean(store, 80) || 'o restaurante')
     .replaceAll('{{tipo}}', clean(kind, 80) || 'comida');
+}
+
+/** Formato da foto de fundo da tela de entrada: deitada (computador) ou em pé (celular). */
+export type SceneShape = 'larga' | 'alta';
+
+/**
+ * Pedido do fundo da tela de entrada (criar-fundo-entrada.md, 0.372): o texto depois da linha
+ * "---", com o nome do restaurante, o estilo que a pessoa escreveu e o formato, limpos.
+ */
+export function scenePrompt(
+  md: string,
+  store: string | null | undefined,
+  style: string | null | undefined,
+  shape: SceneShape,
+) {
+  const cut = md.indexOf('\n---\n');
+  const body = (cut >= 0 ? md.slice(cut + 5) : md).trim();
+  const clean = (v: string | null | undefined, max: number) =>
+    (v ?? '')
+      .replace(/["\n\r]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, max);
+  return body
+    .replace(/\s*\n\s*/g, ' ')
+    .replaceAll('{{nome}}', clean(store, 80) || 'o restaurante')
+    .replaceAll('{{estilo}}', clean(style, 200) || 'restaurante aconchegante')
+    .replaceAll(
+      '{{forma}}',
+      shape === 'alta' ? 'em pé (9:16), para celular' : 'deitada (16:9), para computador',
+    );
 }

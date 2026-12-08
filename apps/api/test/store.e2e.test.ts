@@ -222,6 +222,63 @@ describe('Loja online: configurações e fotos', () => {
     expect(other.text).not.toContain(media.id);
   });
 
+  it('tela de entrada (0.372): fundo, personagens e frases por restaurante, públicos no branding', async () => {
+    const before = (await pub.get('/store/branding').expect(200)).body;
+    expect(before.loginScene).toEqual({
+      wideUrl: null,
+      tallUrl: null,
+      mascots: true,
+      title: null,
+      text: null,
+      menuTitle: null,
+      menuText: null,
+    });
+    await patch('adminA', '/store/settings', { loginTitle: 'x'.repeat(61) }).expect(400);
+    await patch('adminA', '/store/settings', { menuLoginText: 'x'.repeat(141) }).expect(400);
+    await patch('waiterA', '/store/settings', { loginMascots: false }).expect(403);
+    const up = await http
+      .post('/api/v1/media?w=1920&h=1080')
+      .set('Host', HOST_A)
+      .set('Cookie', cookies.adminA)
+      .set(CSRF)
+      .set('Content-Type', 'image/webp')
+      .send(FAKE_WEBP);
+    expect(up.status).toBe(201);
+    const bg = (up.body as { id: string }).id;
+    // Foto de outro restaurante não vira fundo (FK por restaurante).
+    const foreign = await patch('adminB', '/store/settings', { loginBgImageId: bg });
+    expect(foreign.status).toBeGreaterThanOrEqual(400);
+    await patch('adminA', '/store/settings', {
+      loginBgImageId: bg,
+      loginMascots: false,
+      loginTitle: '  Mesas e pedidos na palma da mão ',
+      loginText: 'Tudo do salão no celular.',
+      menuLoginTitle: 'Bateu a fome?',
+      menuLoginText: '',
+    }).expect(200);
+    const b = (await pub.get('/store/branding').expect(200)).body;
+    expect(b.loginScene).toMatchObject({
+      wideUrl: `/api/v1/media/${bg}`,
+      tallUrl: null,
+      mascots: false,
+      title: 'Mesas e pedidos na palma da mão',
+      text: 'Tudo do salão no celular.',
+      menuTitle: 'Bateu a fome?',
+      menuText: null,
+    });
+    // Outro restaurante segue com a cena padrão.
+    expect(
+      (await pub.get('/store/branding', HOST_B).expect(200)).body.loginScene.wideUrl,
+    ).toBeNull();
+    await patch('adminA', '/store/settings', {
+      loginBgImageId: null,
+      loginMascots: true,
+      loginTitle: null,
+      loginText: null,
+      menuLoginTitle: null,
+    }).expect(200);
+  });
+
   it('miniatura da foto: menor, guardada uma vez e só do mesmo restaurante', async () => {
     const real = readFileSync(join(__dirname, '..', 'db', 'demo', 'fumaca', 'porcao-rustica.webp'));
     const up = await http

@@ -13,6 +13,11 @@ const CreatePhoto = z.object({
   description: z.string().trim().max(500).optional(),
 });
 
+const LoginScene = z.object({
+  shape: z.enum(['larga', 'alta']),
+  style: z.string().trim().max(200).optional(),
+});
+
 const mimeOf = (type: string | undefined) => (type ?? '').split(';')[0]!.trim().toLowerCase();
 
 /**
@@ -103,6 +108,28 @@ export class ItemAiController {
     @Res() res: Response,
   ) {
     const img = await this.service.logoPolish(ctxOf(t, u, req), body, mimeOf(type), store ?? '');
+    res.setHeader('Content-Type', img.mime);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Length', String(img.body.length));
+    res.end(img.body);
+  }
+
+  /**
+   * Fundo da tela de entrada criado pela IA (Loja online › Aparência › Tela de entrada). Corpo:
+   * o formato e o estilo; devolve a foto, que a tela só grava se a pessoa escolher.
+   */
+  @Post('catalog-ai/login-scene')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 4 } })
+  @RequirePermission('settings:manage')
+  async loginScene(
+    @Body(new ZodPipe(LoginScene)) b: z.infer<typeof LoginScene>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const img = await this.service.loginScene(ctxOf(t, u, req), b.shape, b.style ?? '', t.name);
     res.setHeader('Content-Type', img.mime);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Length', String(img.body.length));

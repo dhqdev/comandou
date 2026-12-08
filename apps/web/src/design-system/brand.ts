@@ -13,6 +13,20 @@ import { setBarColor } from './theme';
 export type FontStyle = 'padrao' | 'sistema' | 'classica' | 'arredondada';
 export type CornerStyle = 'padrao' | 'reto' | 'arredondado';
 
+/**
+ * Tela de entrada do restaurante (0.372): fundo deitado (computador) e em pé (celular), os
+ * personagens 3D e as frases do login do sistema e do cardápio. Vazio = o padrão do Comandou.
+ */
+export interface LoginSceneLook {
+  wideUrl: string | null;
+  tallUrl: string | null;
+  mascots: boolean;
+  title: string | null;
+  text: string | null;
+  menuTitle: string | null;
+  menuText: string | null;
+}
+
 export interface Branding {
   brandColor: string | null;
   accentColor: string | null;
@@ -22,6 +36,8 @@ export interface Branding {
   logoUrl: string | null;
   /** As cores valem também no sistema da equipe. */
   staffApp: boolean;
+  /** Tela de entrada (fundo, personagens e frases); ausente em identidade guardada antiga. */
+  loginScene?: LoginSceneLook | null;
 }
 
 export const DEFAULT_BRANDING: Branding = {

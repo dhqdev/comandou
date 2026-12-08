@@ -20,7 +20,14 @@ export const AI_PARTS: readonly AiPartDef[] = [
   {
     key: 'photos',
     label: 'Fotos dos itens e logo',
-    sources: ['photo_tune', 'photo_clean', 'photo_create', 'menu_photo', 'logo_polish'],
+    sources: [
+      'photo_tune',
+      'photo_clean',
+      'photo_create',
+      'menu_photo',
+      'logo_polish',
+      'login_scene',
+    ],
   },
   {
     key: 'setup',
@@ -44,6 +51,7 @@ export const TENANT_SOURCE_LABEL: Record<string, string> = {
   photo_create: 'Foto criada pela IA',
   menu_photo: 'Foto do item na importação',
   logo_polish: 'Logo melhorado pela IA',
+  login_scene: 'Fundo da tela de entrada pela IA',
   // Saiu na 0.272 (o 3D dos itens foi retirado): só para o uso antigo ter nome em "Outros".
   menu_model: 'Item em 3D pela foto (desativado)',
   menu_import: 'Importar o cardápio',
