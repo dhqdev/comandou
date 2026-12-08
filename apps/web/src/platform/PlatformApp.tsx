@@ -9,7 +9,6 @@ import {
   LogOut,
   MessagesSquare,
   MessageCircle,
-  PartyPopper,
   RefreshCw,
   ScrollText,
   Server,
@@ -133,10 +132,6 @@ const ContractSignPage = lazyPage(
   () => import('./ContractSign'),
   (m) => m.ContractSignPage,
 );
-const SeasonsPage = lazyPage(
-  () => import('./SeasonsPage'),
-  (m) => m.SeasonsPage,
-);
 const PANEL_PAGES = [
   TenantsPage,
   TenantDetailPage,
@@ -154,7 +149,6 @@ const PANEL_PAGES = [
   TicketsBoardPage,
   MailPage,
   ChannelsPage,
-  SeasonsPage,
 ];
 /** Mesmo nome de SupportPage.tsx (fica aqui para o painel não baixar a tela de conversas). */
 const SUPPORT_CHANGED_EVENT = 'cm:admin-support-changed';
@@ -377,14 +371,6 @@ const NAV: {
   { to: '/conversas', label: 'Conversas', icon: MessagesSquare, section: 'Clientes' },
   { to: '/whatsapp', label: 'WhatsApp', icon: MessageCircle, section: 'Clientes' },
   { to: '/chamados', label: 'Chamados', icon: KanbanSquare, section: 'Clientes' },
-  // Épocas do ano (0.367): enfeites do sistema por data, liberados por restaurante.
-  {
-    to: '/epocas',
-    label: 'Épocas do ano',
-    short: 'Épocas',
-    icon: PartyPopper,
-    section: 'Clientes',
-  },
   { to: '/criacoes', label: 'Criações', icon: WandSparkles, section: 'Vendas' },
   { to: '/planos', label: 'Preço', icon: Tags, section: 'Vendas' },
   { to: '/orcamento', label: 'Orçamento', icon: Calculator, section: 'Vendas' },
@@ -682,7 +668,6 @@ function Gate() {
         {/* A aba Fiscal saiu: o que se configura da Focus NFe fica em Credenciais. */}
         <Route path="fiscal" element={<Navigate to="/credenciais#cred-focus_master" replace />} />
         <Route path="planos" element={<PlansPage />} />
-        <Route path="epocas" element={<SeasonsPage />} />
         <Route path="orcamento" element={<QuotePage />} />
         <Route path="criacoes/*" element={<SiteArea />} />
         {/* O Site virou abas de Criações (0.342): endereços antigos. */}

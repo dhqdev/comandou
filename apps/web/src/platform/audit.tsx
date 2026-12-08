@@ -1,4 +1,4 @@
-import { SEASONS, SUBSCRIPTION_LABELS, type SeasonKey } from '@comandou/shared';
+import { SUBSCRIPTION_LABELS } from '@comandou/shared';
 import { Alert, Modal, Skeleton } from '../design-system';
 import { dateTime } from '../features/ui/format';
 import { brl } from '../lib/money';
@@ -73,9 +73,6 @@ export const ACTIONS: Record<string, [string, Group]> = {
   'platform.ticket_rejected': ['Chamado recusado', 'painel'],
   'platform.ticket_cancelled': ['Chamado cancelado', 'painel'],
   'platform.tenant_version.held': ['Versão nova segurada para os restaurantes', 'painel'],
-  'platform.season_default': ['Época do ano liberada ou tirada de todos', 'painel'],
-  'platform.season_all': ['Época do ano igualada em todos os restaurantes', 'painel'],
-  'platform.season_tenant': ['Época do ano escolhida para o restaurante', 'sistema'],
   'platform.server.cleanup': ['Limpeza no servidor', 'painel'],
   'platform.server.service_restarted': ['Reiniciou um serviço', 'painel'],
   'platform.server.logs_viewed': ['Viu os logs de um serviço', 'painel'],
@@ -304,15 +301,6 @@ export function describe(a: AuditRow, plans: Plan[] = []): string {
         : '';
     case 'platform.channel_homologation':
       return `${str('title') ?? str('step') ?? ''}${d.done === true ? ' · feito' : d.done === false ? ' · a fazer' : ''}`;
-    case 'platform.season_default':
-    case 'platform.season_all': {
-      const name = SEASONS[str('season') as SeasonKey]?.name ?? str('season') ?? '?';
-      return `${name} · ${d.on ? 'liberada para todos' : 'desligada para todos'}`;
-    }
-    case 'platform.season_tenant': {
-      const name = SEASONS[str('season') as SeasonKey]?.name ?? str('season') ?? '?';
-      return `${name} · ${d.enabled === true ? 'liberada' : d.enabled === false ? 'desligada' : 'segue o padrão'}`;
-    }
     case 'platform.tenant.renamed':
       return `${str('from') ?? '?'} → ${str('to') ?? '?'}`;
     case 'tenant.plan_upgraded':

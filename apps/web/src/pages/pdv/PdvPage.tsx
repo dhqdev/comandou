@@ -75,7 +75,6 @@ import { AppDriverTag, appDriverTakes } from '../../features/channels/AppDriver'
 import { AcceptDeadline } from '../../features/channels/AcceptDeadline';
 import { ChannelBadge } from '../../features/channels/ChannelBadge';
 import { AppStoreChips } from '../../features/channels/StoreState';
-import { SeasonChip } from '../../features/seasons/season';
 
 type Density = 'compact' | 'full';
 type SalonView = 'tables' | 'tabs';
@@ -1072,8 +1071,6 @@ export function PdvPage() {
           </label>
         </div>
         <div className="pdv__spacer" />
-        {/* Época do ano (liberada no Super Admin): "16 dias para o Natal", dica no title. */}
-        <SeasonChip />
         {/* Silenciar: desliga todos os avisos sonoros deste aparelho (o mesmo liga/desliga de
             Conta › Sons de aviso, onde ficam o volume e cada som). */}
         <button

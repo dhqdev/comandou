@@ -77,7 +77,6 @@ import './app.css';
 import './social.css';
 // Telas deslizando para o lado (View Transitions, 0.320).
 import './screen-motion.css';
-import { SeasonProvider, SeasonSky } from '../../features/seasons/season';
 
 /*
  * Quem abre o cardápio baixa só o início e o produto. Sacola, pedidos, conversa e conta vêm em
@@ -737,12 +736,7 @@ export function StoreApp() {
       enterTable={enterTable}
     >
       <StoreChatProvider>
-        {/* Épocas do ano liberadas no Super Admin: varal e enfeite no topo do Início e a chuva
-            de 5 s uma vez por dia (features/seasons). Na mesa (QR Code) também. */}
-        <SeasonProvider allowed={menu.seasons}>
-          <Chrome />
-          <SeasonSky />
-        </SeasonProvider>
+        <Chrome />
       </StoreChatProvider>
     </StoreProvider>
   );

@@ -34,7 +34,6 @@ import { PlatformModule } from './platform/platform.module';
 import { PlatformDbModule } from './platform/platform-db.module';
 import { TicketsModule } from './tickets/tickets.module';
 import { BillingModule } from './billing/billing.module';
-import { SeasonsModule } from './seasons/seasons.module';
 import { BillingGuard } from './billing/billing.guard';
 import { OperationsModule } from './orders/operations.module';
 import { QueueModule } from './queue/queue.module';
@@ -103,7 +102,6 @@ export class AppModule {
         PlatformDbModule,
         MailModule,
         BillingModule,
-        SeasonsModule,
         PlatformModule,
         SupportDeskModule,
         PlatformWhatsAppModule,
