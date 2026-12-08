@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BRAND_CACHED_EVENT, cachedBranding } from '../design-system';
+import { SeasonMark } from '../features/seasons/season';
 
 /**
  * Topo do menu lateral: a logo e o nome do restaurante (não a marca do Comandou). Sem logo
@@ -22,21 +23,24 @@ export function StoreBrand({ name, compact }: { name: string; compact?: boolean 
   const initial = (name.trim()[0] ?? 'C').toUpperCase();
   return (
     <span className="cm-store-brand" data-compact={compact || undefined} title={name}>
-      {logo && !broken ? (
-        <img
-          className="cm-store-brand__logo"
-          src={logo}
-          alt=""
-          width={36}
-          height={36}
-          decoding="async"
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        <span className="cm-store-brand__logo cm-store-brand__logo--initial" aria-hidden>
-          {initial}
-        </span>
-      )}
+      {/* Época do ano: o enfeite pousa no canto da logo (features/seasons). */}
+      <SeasonMark>
+        {logo && !broken ? (
+          <img
+            className="cm-store-brand__logo"
+            src={logo}
+            alt=""
+            width={36}
+            height={36}
+            decoding="async"
+            onError={() => setBroken(true)}
+          />
+        ) : (
+          <span className="cm-store-brand__logo cm-store-brand__logo--initial" aria-hidden>
+            {initial}
+          </span>
+        )}
+      </SeasonMark>
       <span className="cm-store-brand__name">{name}</span>
     </span>
   );

@@ -8,6 +8,7 @@ import {
   HttpCode,
   Logger,
   NotFoundException,
+  Optional,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -19,6 +20,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { SeasonsService } from '../seasons/seasons.service';
 import {
   isValidCpf,
   PIX_CITY_MAX,
@@ -346,14 +348,20 @@ export class StoreController {
     private readonly loyalty: LoyaltyService,
     private readonly pix: PixService,
     private readonly privacy: PrivacyFactsService,
+    @Optional() private readonly seasons?: SeasonsService,
   ) {}
 
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 120 } })
   @Get()
-  menu(@CurrentTenant() t: ResolvedTenant, @Query('mesa') mesa: string | undefined) {
+  async menu(@CurrentTenant() t: ResolvedTenant, @Query('mesa') mesa: string | undefined) {
     // ?mesa=<id>: cliente que leu o QR Code da mesa (preços do salão e a mesa escolhida).
-    return this.store.publicMenu(t.id, t.name, t.slug, typeof mesa === 'string' ? mesa : undefined);
+    const [menu, seasons] = await Promise.all([
+      this.store.publicMenu(t.id, t.name, t.slug, typeof mesa === 'string' ? mesa : undefined),
+      // Épocas do ano liberadas no Super Admin (enfeites do cardápio); falhou, sem enfeite.
+      this.seasons?.released(t.id).catch(() => []) ?? Promise.resolve([]),
+    ]);
+    return { ...menu, seasons };
   }
 
   /**

@@ -24,6 +24,7 @@ import { track } from './pixel';
 import { Photo } from './ui';
 import { lazyPage } from '../../lib/lazy-page';
 import { DayGlyph, useHour } from './DayGlyph';
+import { SeasonGarland, SeasonMark } from '../../features/seasons/season';
 
 // Comunidade (0.301): as bolinhas das categorias, o feed e os botões do topo vêm à parte (o
 // Início aparece antes; eles chegam logo em seguida).
@@ -63,14 +64,20 @@ function SocialTop() {
   const first = me?.name.trim().split(/\s+/)[0];
   const hour = useHour();
   return (
-    <header className="so-top">
-      <DayGlyph hour={hour} />
-      <h1 className="so-top__hi">
-        {greeting(hour)}
-        {first ? `, ${first}` : ''}
-      </h1>
-      <OpenBadge open={menu.store.isOpen} />
-    </header>
+    <>
+      <header className="so-top">
+        {/* Época do ano: o gorro, o chapéu de palha ou as orelhas pousam no desenho do dia. */}
+        <SeasonMark>
+          <DayGlyph hour={hour} />
+        </SeasonMark>
+        <h1 className="so-top__hi">
+          {greeting(hour)}
+          {first ? `, ${first}` : ''}
+        </h1>
+        <OpenBadge open={menu.store.isOpen} />
+      </header>
+      <SeasonGarland />
+    </>
   );
 }
 

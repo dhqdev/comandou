@@ -10,6 +10,7 @@ import {
   type HourSlot,
   type LoyaltyLevel,
   type PixKeyType,
+  type SeasonKey,
   type StoreSchedule,
 } from '@comandou/shared';
 import { useEffect, useState } from 'react';
@@ -134,6 +135,8 @@ export interface PublicMenu {
   notices?: string[];
   /** Comunidade (posts dos clientes); null ou ausente = desligada. */
   community?: PublicCommunity | null;
+  /** Épocas do ano liberadas no Super Admin (enfeites do cardápio, `features/seasons`). */
+  seasons?: SeasonKey[];
   banners: PublicBanner[];
   /** Ids dos produtos que mais saíram nos últimos 30 dias. */
   popular: string[];
