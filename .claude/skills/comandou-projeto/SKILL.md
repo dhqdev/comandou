@@ -101,7 +101,10 @@ Antes da 1ª tela o app da equipe baixava ~600 KB (gzip); hoje ~300 KB. Para nã
 - **Atualizar o sistema** mora em Restaurantes: `SystemUpdateBar` de `platform/UpdatePanel.tsx`
   (versão instalada → nova + botão), no lugar dos filtros Todos/Fora do ar/Pede atenção; só aparece
   com o agente instalado (`/platform/server` ligado). Infraestrutura perdeu Restaurantes por versão
-  e Consumo por restaurante.
+  e Consumo por restaurante. **Sem busca desde a 0.373** (versão à esquerda, Conferir e Novo à
+  direita). A barra se confere sozinha a cada `UPDATE_POLL_MS` (30 s) e o `ReleaseFeed` guarda o
+  GitHub só `RELEASE_CACHE_MS` (1 min, com If-None-Match): nunca volte a deixar o botão depender
+  de recarregar a página; versão instalada que muda chama `onInstalled` e a lista confere os sites.
 - **Terminal da VM** (Infraestrutura › Terminal, `platform/TerminalPage.tsx` com `@xterm/xterm`):
   código do autenticador → `POST /platform/server/terminal/ticket` (`platform/terminal-ticket.ts`,
   60 s, uso único) → socket.io `TERMINAL_WS_PATH` (`platform/terminal.gateway.ts`: host do painel,

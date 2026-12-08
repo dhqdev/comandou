@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../config/env';
-import { ReleaseFeed } from './server-agent.service';
+import { RELEASE_CACHE_MS, ReleaseFeed } from './server-agent.service';
 
 const env = (extra: Partial<Env> = {}) =>
   ({
@@ -59,5 +59,36 @@ describe('ReleaseFeed', () => {
     const r = await new ReleaseFeed(env()).latest();
     expect(r.latest).toBeNull();
     expect(r.error).toMatch(/UPDATE_GITHUB_TOKEN/);
+  });
+
+  it('versão nova aparece em 1 minuto, e a conferência repetida usa If-None-Match (304)', async () => {
+    let tag = 'v0.70.0';
+    const sent: (string | undefined)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
+        const match = (init?.headers as Record<string, string>)['If-None-Match'];
+        sent.push(match);
+        if (match === `"${tag}"`) return new Response(null, { status: 304 });
+        return new Response(JSON.stringify({ tag_name: tag }), {
+          status: 200,
+          headers: { ETag: `"${tag}"` },
+        });
+      }),
+    );
+    vi.useFakeTimers();
+    try {
+      const feed = new ReleaseFeed(env({ UPDATE_GITHUB_TOKEN: 'ghp_x' }));
+      expect((await feed.latest()).latest?.version).toBe('v0.70.0');
+      vi.advanceTimersByTime(RELEASE_CACHE_MS + 1);
+      expect((await feed.latest()).latest?.version).toBe('v0.70.0');
+      expect(sent).toEqual([undefined, '"v0.70.0"']);
+      tag = 'v0.71.0';
+      vi.advanceTimersByTime(RELEASE_CACHE_MS + 1);
+      expect((await feed.latest()).latest?.version).toBe('v0.71.0');
+      expect(RELEASE_CACHE_MS).toBeLessThanOrEqual(60_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

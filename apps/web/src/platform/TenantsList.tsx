@@ -13,15 +13,16 @@ import { SystemUpdateBar } from './UpdatePanel';
 /**
  * Super Admin › Restaurantes no jeito de uma tela de infraestrutura (0.350, pedido do David com
  * prints de outro painel: "cada restaurante é de um jeito diferente e pode ser em um servidor
- * diferente"). No topo, uma barra só (0.358.2, pedido do David: "melhore o layout para o
- * notebook"): a busca à esquerda e, à direita, a atualização do sistema (`SystemUpdateBar`),
- * Conferir e Novo; o andamento da atualização desce para a linha de baixo. Uma linha por
- * restaurante com a
+ * diferente"). No topo, uma barra só, sem busca desde a 0.373 (pedido do David: "retira a barra
+ * de pesquisa e posicionar melhor os botões"): a atualização do sistema (`SystemUpdateBar`) à
+ * esquerda e Conferir e Novo à direita; no celular cada um ocupa a sua linha inteira. O andamento
+ * da atualização desce para a linha de baixo. Uma linha por restaurante com a
  * conferência do site (HTTP e tempo), o que fazer (atualizar, abrir), o ambiente (banco e
  * versão), o servidor e o último backup com o teste.
  *
  * A lista vem de `GET /platform/tenants` (rápida) e a conferência de `GET /platform/sites`
- * (testa cada site de fora, alguns segundos), juntadas pelo id. A conferência refaz a cada minuto.
+ * (testa cada site de fora, alguns segundos), juntadas pelo id. A conferência refaz a cada 30 s e
+ * na hora em que a versão instalada do sistema muda (o "Atualizar" da linha acende sozinho).
  */
 
 const STATE: Record<SiteStatus['state'], [string, Level]> = {
@@ -61,13 +62,11 @@ export function backupLevel(b: SiteStatus['backup']): { level: Level; label: str
 }
 
 export function TenantsPage() {
-  const [search, setSearch] = useState('');
-  const q = new URLSearchParams(search ? { search } : {});
-  const list = useLoad<TenantRow[]>(`/platform/tenants?${q}`);
+  const list = useLoad<TenantRow[]>('/platform/tenants');
   useAutoReload(list.reload);
   const [fresh, setFresh] = useState(0);
   const sites = useLoad<SitesReport>(`/platform/sites${fresh ? '?fresh=1' : ''}`, [fresh]);
-  useAutoReload(sites.reload, 60_000);
+  useAutoReload(sites.reload, 30_000);
   const { open, busy, sheet } = useOpenTenant();
   const navigate = useNavigate();
   const [upgrade, setUpgrade] = useState<SiteStatus | null>(null);
@@ -81,15 +80,7 @@ export function TenantsPage() {
     <>
       <div className="adm-section">
         <div className="adm-infra__bar adm-tl-top">
-          <input
-            className="cm-input"
-            type="search"
-            placeholder="Pesquisar restaurante"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Buscar restaurante por nome, endereço, CNPJ ou cidade"
-          />
-          <SystemUpdateBar />
+          <SystemUpdateBar onInstalled={() => setFresh((n) => n + 1)} />
           <div className="adm-tl-top__actions">
             <button
               className="adm-action"

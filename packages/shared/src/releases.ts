@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.373.0',
+    date: '2026-12-08',
+    title: 'Super Admin: botão Atualizar acende sozinho',
+    summary:
+      'Quando sai uma versão nova, o botão Atualizar sistema e o Atualizar de cada restaurante ficam clicáveis sozinhos, sem recarregar a página. O topo de Restaurantes ficou sem a busca e com os botões arrumados no notebook, no tablet e no celular.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Super Admin › Restaurantes confere a versão nova a cada 30 segundos e ao voltar para a aba; o servidor pergunta ao GitHub a cada minuto (antes, 10) sem gastar o limite quando nada mudou.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Quando o sistema termina de atualizar, a lista confere os restaurantes na hora e o Atualizar da linha aparece sem recarregar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Topo de Restaurantes sem a barra de pesquisa: versão do sistema à esquerda, Conferir e Novo à direita. No celular a versão vira um cartão e os dois botões dividem a linha; o Atualizar sistema fica cinza quando não há versão nova e laranja quando dá para clicar.',
+      },
+    ],
+  },
+  {
     version: '0.372.1',
     date: '2026-12-08',
     title: 'Tela de entrada volta a ser como antes',

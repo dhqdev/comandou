@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Modal, ProgressBar, useToast } from '../design-system';
 import { api } from '../lib/api';
 import { freshReload } from '../lib/fresh-reload';
-import { useLoad } from './OverviewPages';
+import { useAutoReload, useLoad } from './OverviewPages';
 import type { ServerService, ServerStatus, UpdateInfo, UpdateJob, UpdateStep } from './types';
 import { Dot, Level, Tag, useInterval } from './ui';
 
@@ -206,28 +206,46 @@ function Unstick({
 }
 
 /**
+ * De quanto em quanto tempo a barra pergunta se saiu versão nova (e ao voltar para a aba). A API
+ * guarda a resposta do GitHub por 1 minuto (`RELEASE_CACHE_MS`), então o botão Atualizar sistema
+ * acende sozinho, sem recarregar a página (0.373, pedido do David: "quero que seja real time").
+ */
+export const UPDATE_POLL_MS = 30_000;
+
+/**
  * Atualização do sistema (o Comandou inteiro, não um restaurante) em Super Admin › Restaurantes
  * (0.358, pedido do David: no lugar dos filtros Todos, Fora do ar, Pede atenção…): uma barra com a
  * versão instalada → a nova e o botão Atualizar sistema; durante a troca, a barra de andamento e
  * os serviços logo abaixo. Os serviços vêm do agente (`GET /platform/server`); sem o agente, some.
  */
-export function SystemUpdateBar() {
+export function SystemUpdateBar({ onInstalled }: { onInstalled?: (version: string) => void }) {
   const server = useLoad<ServerStatus>('/platform/server');
+  useAutoReload(server.reload, UPDATE_POLL_MS);
   if (!server.data?.enabled) return null;
   const docker = 'error' in server.data.docker ? null : server.data.docker;
-  return <UpdatePanel services={docker?.services ?? []} onChanged={server.reload} />;
+  return (
+    <UpdatePanel
+      services={docker?.services ?? []}
+      onChanged={server.reload}
+      onInstalled={onInstalled}
+    />
+  );
 }
 
 /** Versão instalada x última publicada, com o botão que atualiza todos os serviços do Comandou. */
 export function UpdatePanel({
   services,
   onChanged,
+  onInstalled,
 }: {
   services: ServerService[];
   onChanged: () => void;
+  /** A versão instalada mudou com a tela aberta (os restaurantes passam a poder atualizar). */
+  onInstalled?: (version: string) => void;
 }) {
   const toast = useToast();
   const { data, reload } = useLoad<UpdateInfo>('/platform/server/update');
+  useAutoReload(reload, UPDATE_POLL_MS);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const running = data?.job?.status === 'running';
@@ -246,6 +264,15 @@ export function UpdatePanel({
   const latest = data?.latest?.version ?? null;
   const outdated = latest ? ours.filter((s) => TAG_OF(s.image) !== latest) : [];
   const upToDate = !!latest && ours.length > 0 && outdated.length === 0;
+  const seenInstalled = useRef<string | null>(null);
+  const installedRef = useRef(onInstalled);
+  installedRef.current = onInstalled;
+  useEffect(() => {
+    if (!/^v\d/.test(installed)) return;
+    if (seenInstalled.current && seenInstalled.current !== installed)
+      installedRef.current?.(installed);
+    seenInstalled.current = installed;
+  }, [installed]);
   // Terminou de atualizar com esta tela aberta: limpa o cache do navegador e abre a versão nova.
   // O agente reinicia por último e esquece a tarefa, então "sumiu e está tudo na última" também vale.
   const status = data?.job?.status;
@@ -285,7 +312,7 @@ export function UpdatePanel({
   const progress = updateProgress(job, busy);
   return (
     <section className="adm-sysup" aria-label="Atualização do sistema">
-      <div className="adm-sysup__bar">
+      <div className="adm-sysup__bar" data-current={upToDate && !running && !busy ? '' : undefined}>
         <span className="adm-sysup__label">Sistema</span>
         <span className="adm-sysup__versions">
           <strong>{installed}</strong>

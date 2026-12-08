@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../design-system';
-import { UpdatePanel, updateProgress } from './UpdatePanel';
+import { act } from 'react';
+import { UPDATE_POLL_MS, UpdatePanel, updateProgress } from './UpdatePanel';
 import type { ServerService } from './types';
 
 const apiMock = vi.fn();
@@ -64,6 +65,29 @@ describe('Atualizar sistema', () => {
     expect(
       screen.getByRole('progressbar', { name: 'Andamento da atualização' }),
     ).toBeInTheDocument();
+  });
+
+  it('versão nova publicada com a tela aberta: o botão acende sozinho, sem recarregar', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let latest = 'v0.10.0';
+      apiMock.mockImplementation(async () => ({
+        latest: { version: latest, url: '', publishedAt: null },
+        job: null,
+      }));
+      renderIt();
+      const button = await screen.findByRole('button', { name: /Atualizar sistema/ });
+      await screen.findByText('atualizado');
+      expect(button).toBeDisabled();
+      latest = 'v0.11.0';
+      await act(async () => {
+        vi.advanceTimersByTime(UPDATE_POLL_MS + 10);
+      });
+      await waitFor(() => expect(button).toBeEnabled());
+      expect(screen.getByText('v0.11.0')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a barra enche pelos serviços já trocados', () => {

@@ -101,8 +101,11 @@ const byVersion = (a: string, b: string) => {
 /** Imagens que toda versão publica; a versão só conta quando existe em todas. */
 const IMAGES = ['api', 'web', 'backup', 'whatsapp-gateway'];
 
+/** Quanto a última versão fica guardada: pouco, para o botão Atualizar acender logo (0.373). */
+export const RELEASE_CACHE_MS = 60_000;
+
 /**
- * Última versão publicada (guardada por 10 minutos). Primeiro pergunta às Releases do GitHub
+ * Última versão publicada (guardada por 1 minuto). Primeiro pergunta às Releases do GitHub
  * (com UPDATE_GITHUB_TOKEN, se houver: obrigatório quando o repositório é privado). Se não der,
  * olha as próprias imagens no GHCR: a maior tag vX.Y.Z presente em todas. As imagens são o que a
  * atualização usa, então isso funciona mesmo com o repositório privado e sem token.
@@ -110,6 +113,8 @@ const IMAGES = ['api', 'web', 'backup', 'whatsapp-gateway'];
 @Injectable()
 export class ReleaseFeed {
   private cache?: { at: number; value: LatestRelease };
+  /** Resposta anterior das Releases: com If-None-Match, o 304 não gasta o limite do GitHub. */
+  private etag?: { tag: string; value: LatestRelease };
   constructor(@Inject(ENV) private readonly env: Env) {}
 
   private get token() {
@@ -124,10 +129,12 @@ export class ReleaseFeed {
           Accept: 'application/vnd.github+json',
           'User-Agent': 'comandou-painel',
           ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+          ...(this.etag ? { 'If-None-Match': this.etag.tag } : {}),
         },
         signal: AbortSignal.timeout(10_000),
       },
     );
+    if (res.status === 304 && this.etag) return this.etag.value;
     if (res.status === 404 || res.status === 401 || res.status === 403)
       throw new Error(
         this.token
@@ -137,7 +144,14 @@ export class ReleaseFeed {
     if (!res.ok) throw new Error(`GitHub respondeu ${res.status}`);
     const r = (await res.json()) as { tag_name?: string; html_url?: string; published_at?: string };
     if (!r.tag_name || !SEMVER.test(r.tag_name)) throw new Error('release sem versão válida');
-    return { version: r.tag_name, url: r.html_url ?? '', publishedAt: r.published_at ?? null };
+    const value = {
+      version: r.tag_name,
+      url: r.html_url ?? '',
+      publishedAt: r.published_at ?? null,
+    };
+    const tag = res.headers.get('etag');
+    this.etag = tag ? { tag, value } : undefined;
+    return value;
   }
 
   /** Tags vX.Y.Z de uma imagem no GHCR (pública: token anônimo; privada: usuário + token). */
@@ -192,7 +206,8 @@ export class ReleaseFeed {
   };
 
   async latest(): Promise<{ latest: LatestRelease | null; error?: string }> {
-    if (this.cache && Date.now() - this.cache.at < 600_000) return { latest: this.cache.value };
+    if (this.cache && Date.now() - this.cache.at < RELEASE_CACHE_MS)
+      return { latest: this.cache.value };
     try {
       const value = await this.fetchLatest();
       this.cache = { at: Date.now(), value };

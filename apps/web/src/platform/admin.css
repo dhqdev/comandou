@@ -4503,24 +4503,21 @@ button.adm-mod:focus-visible {
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
 }
-/* Barra única do topo de Restaurantes (0.358.2, notebook): busca à esquerda; versão do sistema,
-   Conferir e Novo à direita, na mesma altura. O andamento da atualização (os painéis do
-   `UpdatePanel`) desce para uma linha inteira embaixo, por `display: contents` + `order`. */
+/* Barra única do topo de Restaurantes (0.373, sem a busca): a versão do sistema à esquerda e
+   Conferir e Novo encostados à direita, na mesma altura. No tablet estreito as ações descem para
+   a linha de baixo, ainda à direita; no celular a versão vira um cartão inteiro (versão em cima,
+   Atualizar sistema embaixo) e os dois botões dividem a linha. O andamento da atualização (os
+   painéis do `UpdatePanel`) desce para uma linha inteira embaixo, por `display: contents` + `order`. */
 .adm-tl-top {
   margin-bottom: 0;
   row-gap: 12px;
-}
-.adm-tl-top > .cm-input {
-  flex: 1 1 240px;
-  max-width: 360px;
-  height: 38px;
 }
 .adm-tl-top > .adm-sysup {
   display: contents;
 }
 .adm-tl-top .adm-sysup__bar {
-  margin-left: auto;
   order: 1;
+  min-width: 0;
 }
 .adm-tl-top .adm-sysup > :not(.adm-sysup__bar) {
   order: 3;
@@ -4533,12 +4530,15 @@ button.adm-mod:focus-visible {
   align-items: center;
   gap: 8px;
   order: 2;
-}
-.adm-tl-top > .cm-input + .adm-tl-top__actions {
   margin-left: auto;
 }
 .adm-tl-top .adm-action {
   min-height: 38px;
+  white-space: nowrap;
+}
+.adm-tl-top .adm-sysup__versions {
+  min-width: 0;
+  white-space: nowrap;
 }
 /* Só um botão cheio no topo (Novo): o Atualizar sistema fica no tom da marca, mais leve. */
 .adm-tl-top .adm-sysup__bar .adm-action--primary {
@@ -4550,24 +4550,47 @@ button.adm-mod:focus-visible {
 .adm-tl-top .adm-sysup__bar .adm-action--primary:hover:not(:disabled) {
   background: color-mix(in oklab, var(--a-accent) 22%, transparent);
 }
+/* Sem versão nova o botão fica cinza: laranja só quando dá para clicar (antes os dois pareciam
+   iguais, 0.373). */
 .adm-tl-top .adm-sysup__bar .adm-action--primary:disabled {
-  opacity: 0.7;
+  background: color-mix(in oklab, var(--a-muted) 10%, transparent);
+  color: var(--a-muted);
+  opacity: 1;
 }
 @media (max-width: 640px) {
-  .adm-tl-top > .cm-input {
-    flex-basis: 100%;
-    max-width: none;
+  .adm-tl-top {
+    row-gap: 10px;
   }
   .adm-tl-top .adm-sysup__bar {
     flex: 1 1 100%;
-    margin-left: 0;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 12px;
+    border-radius: 14px;
+  }
+  .adm-tl-top .adm-sysup__versions {
+    justify-self: end;
+  }
+  .adm-tl-top .adm-sysup__bar .adm-action {
+    grid-column: 1 / -1;
+    justify-content: center;
+    min-height: 40px;
+    border-radius: 10px;
+  }
+  /* Já na última versão: no celular o botão desligado só ocupava espaço. */
+  .adm-tl-top .adm-sysup__bar[data-current] .adm-action {
+    display: none;
   }
   .adm-tl-top__actions {
     flex: 1 1 100%;
+    margin-left: 0;
   }
   .adm-tl-top__actions > .adm-action {
     flex: 1;
+    justify-content: center;
+    min-height: 42px;
   }
 }
 /* Colunas na medida do conteúdo (0.358.2): no notebook nada fica espalhado; a sobra de uma tela
