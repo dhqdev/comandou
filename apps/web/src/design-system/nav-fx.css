@@ -1,0 +1,455 @@
+/* ---------------------------------------------------------------- gesto do ícone no menu
+ * nav-fx.ts põe `data-fx` no item quando o mouse entra (notebook) ou no toque (tablet e celular).
+ * Cada ícone tem um gesto curto, escolhido pela classe que o lucide dá (`lucide-<nome>`); o que
+ * não tem gesto próprio dá um pulinho. Só transform e o traço (stroke-dashoffset), mola rápida,
+ * até ~0,45 s com o escalonado. Com "reduzir movimento" nada roda. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon, .cm-trail__sell) > svg {
+    --fx-dur: 380ms;
+    --fx-ease: cubic-bezier(0.34, 1.4, 0.5, 1);
+    transform-origin: 50% 50%;
+    overflow: visible;
+  }
+  /* Partes do desenho que mexem sozinhas: giram e crescem em volta delas mesmas. */
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > svg > * {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  /* Padrão: um pulinho que amassa e volta. */
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > svg {
+    animation: cm-fx-hop var(--fx-dur) var(--fx-ease);
+  }
+
+  /* Loja (PDV), prédio, carteira, maleta: sobe um tiquinho, inclinada. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-store, .lucide-building-2, .lucide-briefcase, .lucide-wallet) {
+    animation-name: cm-fx-lift;
+  }
+
+  /* Papéis (pedidos, notas, recibo, fiscal): a folha vira de lado pela base e volta. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(
+      .lucide-clipboard-list,
+      .lucide-clipboard-check,
+      .lucide-file-text,
+      .lucide-file-stack,
+      .lucide-receipt,
+      .lucide-scroll-text
+    ) {
+    transform-origin: 50% 100%;
+    animation-name: cm-fx-flick;
+  }
+  /* …e a lista do papel corre da esquerda. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-clipboard-list, .lucide-file-text)
+    > :nth-child(n + 3) {
+    animation: cm-fx-line var(--fx-dur) var(--cm-ease) both;
+  }
+
+  /* Grade (Salão), kanban, caixas: cada peça pula na sua vez. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-layout-grid, .lucide-square-kanban, .lucide-boxes, .lucide-server) {
+    animation: none;
+  }
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-layout-grid, .lucide-square-kanban, .lucide-boxes, .lucide-server)
+    > * {
+    animation: cm-fx-piece calc(var(--fx-dur) - 60ms) var(--fx-ease) both;
+  }
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > svg > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > svg > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > svg > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > svg > :nth-child(n + 5) {
+    animation-delay: 150ms;
+  }
+
+  /* Relatórios: as barras crescem do chão, uma de cada vez; o eixo fica parado. */
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > .lucide-chart-column {
+    animation: none;
+  }
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > .lucide-chart-column
+    > :not(:first-child) {
+    transform-origin: 50% 100%;
+    animation: cm-fx-bar var(--fx-dur) var(--fx-ease) both;
+  }
+
+  /* Calendário (Reservas, Agenda): a folha balança presa em cima e o ✓ se redesenha. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-calendar-check, .lucide-calendar-days) {
+    transform-origin: 50% 0;
+    animation-name: cm-fx-swing;
+  }
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-calendar-check, .lucide-clipboard-check)
+    > :last-child {
+    stroke-dasharray: 12;
+    animation: cm-fx-draw var(--fx-dur) var(--cm-ease) 60ms both;
+  }
+
+  /* Cozinha: o chapéu tomba como num cumprimento. Talheres: cruzam e voltam. */
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > .lucide-chef-hat {
+    transform-origin: 30% 90%;
+    animation-name: cm-fx-tip;
+  }
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > .lucide-utensils-crossed {
+    animation-name: cm-fx-twist;
+  }
+
+  /* Entregas: o caminhão e a moto andam para a frente e freiam. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-truck, .lucide-bike) {
+    animation-name: cm-fx-drive;
+  }
+
+  /* Cardápio: o livro fecha um pouco e abre de novo. */
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > .lucide-book-open {
+    animation-name: cm-fx-book;
+  }
+
+  /* Cartão (Assinatura), celular: vira de lado e volta. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-credit-card, .lucide-smartphone, .lucide-calculator) {
+    animation-name: cm-fx-turn;
+  }
+
+  /* Equipe, clientes: as pessoas cumprimentam uma depois da outra. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-users, .lucide-user-cog) {
+    animation: none;
+  }
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-users, .lucide-user-cog)
+    > * {
+    animation: cm-fx-nod calc(var(--fx-dur) - 60ms) var(--fx-ease) both;
+  }
+
+  /* Ajustes: os botões (traços em pé) deslizam, um para cada lado. */
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > .lucide-sliders-horizontal {
+    animation: none;
+  }
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > .lucide-sliders-horizontal
+    > :is(:nth-child(7), :nth-child(9)) {
+    animation: cm-fx-slide-l var(--fx-dur) var(--fx-ease) both;
+  }
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > .lucide-sliders-horizontal
+    > :nth-child(8) {
+    animation: cm-fx-slide-r var(--fx-dur) var(--fx-ease) both;
+  }
+
+  /* Engrenagem e boia: giram. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-settings, .lucide-life-buoy) {
+    animation: cm-fx-spin calc(var(--fx-dur) + 60ms) var(--cm-spring-smooth);
+  }
+
+  /* Impressora: afunda como quem aperta e o papel sai. */
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > .lucide-printer {
+    animation-name: cm-fx-press;
+  }
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > .lucide-printer > :last-child {
+    animation: cm-fx-paper var(--fx-dur) var(--fx-ease) 60ms both;
+  }
+
+  /* Conversas e robô: o balão (ou a cabeça) balança como quem fala. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-message-circle, .lucide-messages-square, .lucide-bot, .lucide-inbox) {
+    animation-name: cm-fx-talk;
+  }
+
+  /* Brilhos (Novidades, IA, varinha): piscam e giram um pouco. */
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > :is(.lucide-sparkles, .lucide-wand-sparkles) {
+    animation-name: cm-fx-twinkle;
+  }
+
+  /* Etiquetas: balançam presas no furo. */
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > :is(.lucide-tags, .lucide-tag) {
+    transform-origin: 20% 20%;
+    animation-name: cm-fx-swing;
+  }
+
+  /* Sair: a seta escapa pela porta. */
+  [data-fx] :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon) > .lucide-log-out {
+    animation: none;
+  }
+  [data-fx]
+    :is(.cm-rail__icon, .cm-trail__ic, .cm-tabbar__icon)
+    > .lucide-log-out
+    > :nth-child(-n + 2) {
+    animation: cm-fx-exit var(--fx-dur) var(--fx-ease) both;
+  }
+
+  /* Menu (três traços) do tablet e do celular: os traços correm um depois do outro. */
+  [data-fx] :is(.cm-trail__ic, .cm-tabbar__icon) > svg:not(.lucide) {
+    animation: none;
+  }
+  [data-fx] :is(.cm-trail__ic, .cm-tabbar__icon) > svg:not(.lucide) > * {
+    animation: cm-fx-line var(--fx-dur) var(--fx-ease) both;
+  }
+
+  /* Vender (tablet): o + gira um quarto de volta. */
+  .cm-trail__sell[data-fx] > svg {
+    animation: cm-fx-quarter var(--fx-dur) var(--fx-ease);
+  }
+
+  @keyframes cm-fx-hop {
+    0% {
+      transform: none;
+    }
+    30% {
+      transform: translateY(-3px) scale(1.1, 0.94);
+    }
+    60% {
+      transform: translateY(0) scale(0.96, 1.05);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes cm-fx-lift {
+    40% {
+      transform: translateY(-3px) rotate(-6deg) scale(1.08);
+    }
+  }
+  @keyframes cm-fx-flick {
+    35% {
+      transform: rotate(-12deg);
+    }
+    70% {
+      transform: rotate(5deg);
+    }
+  }
+  @keyframes cm-fx-line {
+    0% {
+      transform: translateX(-4px) scaleX(0.4);
+    }
+  }
+  @keyframes cm-fx-piece {
+    45% {
+      transform: scale(0.72);
+    }
+  }
+  @keyframes cm-fx-bar {
+    0% {
+      transform: scaleY(0.25);
+    }
+  }
+  @keyframes cm-fx-swing {
+    30% {
+      transform: rotate(12deg);
+    }
+    60% {
+      transform: rotate(-7deg);
+    }
+    85% {
+      transform: rotate(3deg);
+    }
+  }
+  @keyframes cm-fx-draw {
+    0% {
+      stroke-dashoffset: 12;
+    }
+    100% {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes cm-fx-tip {
+    40% {
+      transform: rotate(-16deg) translateY(-2px);
+    }
+    75% {
+      transform: rotate(4deg);
+    }
+  }
+  @keyframes cm-fx-twist {
+    35% {
+      transform: rotate(-22deg) scale(1.06);
+    }
+    70% {
+      transform: rotate(8deg);
+    }
+  }
+  @keyframes cm-fx-drive {
+    35% {
+      transform: translateX(4px) rotate(-3deg);
+    }
+    70% {
+      transform: translateX(-1.5px) rotate(1deg);
+    }
+  }
+  @keyframes cm-fx-book {
+    40% {
+      transform: scaleX(0.72);
+    }
+    75% {
+      transform: scaleX(1.06);
+    }
+  }
+  @keyframes cm-fx-turn {
+    50% {
+      transform: perspective(60px) rotateY(55deg);
+    }
+  }
+  @keyframes cm-fx-nod {
+    40% {
+      transform: translateY(-2.5px);
+    }
+  }
+  @keyframes cm-fx-slide-r {
+    45% {
+      transform: translateX(3px);
+    }
+  }
+  @keyframes cm-fx-slide-l {
+    45% {
+      transform: translateX(-3px);
+    }
+  }
+  @keyframes cm-fx-spin {
+    0% {
+      transform: rotate(0);
+    }
+    100% {
+      transform: rotate(120deg);
+    }
+  }
+  @keyframes cm-fx-press {
+    35% {
+      transform: scale(0.88);
+    }
+  }
+  @keyframes cm-fx-paper {
+    40% {
+      transform: translateY(2.5px);
+    }
+  }
+  @keyframes cm-fx-talk {
+    25% {
+      transform: rotate(-12deg) scale(1.08);
+    }
+    55% {
+      transform: rotate(8deg);
+    }
+    80% {
+      transform: rotate(-3deg);
+    }
+  }
+  @keyframes cm-fx-twinkle {
+    40% {
+      transform: rotate(18deg) scale(1.18);
+    }
+    70% {
+      transform: rotate(-4deg) scale(0.94);
+    }
+  }
+  @keyframes cm-fx-exit {
+    45% {
+      transform: translateX(3.5px);
+    }
+  }
+  @keyframes cm-fx-quarter {
+    0% {
+      transform: rotate(0);
+    }
+    100% {
+      transform: rotate(90deg);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- nome do item na barra fechada
+ * Menu fechado (só ícones) no notebook: o nome sai numa etiqueta escura ao lado do ícone, que
+ * aparece aos poucos e corre de um item para o outro (no lugar do `title` do navegador). */
+.cm-railtip {
+  position: fixed;
+  top: 0;
+  left: var(--tip-x, 76px);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--cm-text) 92%, var(--cm-frame));
+  color: var(--cm-frame);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-4px, calc(var(--tip-y, 0px) - 15px));
+  transition:
+    opacity 140ms var(--cm-ease),
+    transform 0ms linear 140ms;
+}
+.cm-railtip[data-on] {
+  opacity: 1;
+  transform: translate(0, calc(var(--tip-y, 0px) - 15px));
+  transition:
+    opacity 140ms var(--cm-ease),
+    transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+/* Primeira vez que aparece: só entra (sem correr do item de antes). */
+.cm-railtip[data-on][data-fresh] {
+  transition:
+    opacity 140ms var(--cm-ease),
+    transform 180ms var(--cm-ease);
+}
+.cm-railtip__text {
+  animation: cm-railtip-in 160ms var(--cm-ease);
+}
+.cm-railtip__count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+@keyframes cm-railtip-in {
+  from {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-railtip,
+  .cm-railtip[data-on] {
+    transition: opacity 100ms linear;
+  }
+  .cm-railtip__text {
+    animation: none;
+  }
+}

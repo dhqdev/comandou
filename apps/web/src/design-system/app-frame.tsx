@@ -28,6 +28,7 @@ import { canAnimate, useLiquidDialog } from './liquid';
 import { fitRail, trailFit } from './rail-fit';
 import { RailSub } from './rail-branches';
 import { inViewTransition } from './transition';
+import { navFx } from './nav-fx';
 import './app-frame.css';
 import { haptic } from '../lib/haptics';
 
@@ -321,6 +322,32 @@ export function AppFrame({
   const [flyTop, setFlyTop] = useState<number | null>(null);
   const [flySlide, setFlySlide] = useState(false);
   const rail = { ref: useRef<HTMLDivElement>(null) };
+  // Barra fechada (só ícones) com mouse: o nome do item numa etiqueta ao lado, que aparece aos
+  // poucos e corre de um item para o outro (nav-fx.css). Fica montada para sumir aos poucos.
+  const [tip, setTip] = useState<{
+    label: string;
+    count?: number;
+    y: number;
+    x: number;
+    on: boolean;
+    fresh: boolean;
+  } | null>(null);
+  const hideTip = () => setTip((t) => (t?.on ? { ...t, on: false } : t));
+  const showTip = (target: EventTarget | null) => {
+    const el = target instanceof Element ? target.closest<HTMLElement>('.cm-rail__item') : null;
+    const it = el && all.find((i) => i.key === el.dataset.tourKey);
+    if (!el || !it || it.profile) return hideTip();
+    const r = el.getBoundingClientRect();
+    const x = (railEl.current?.getBoundingClientRect().right ?? r.right) + 8;
+    setTip((t) => ({
+      label: it.label,
+      count: it.count || undefined,
+      y: r.top + r.height / 2,
+      x,
+      on: true,
+      fresh: !t?.on,
+    }));
+  };
   const tabbar = useGlider<HTMLElement>({
     // A pílula fica só atrás do ícone (redesenho de 30/11), não na aba inteira.
     selector: '.cm-tabbar__item.is-active .cm-tabbar__icon',
@@ -511,8 +538,7 @@ export function AppFrame({
 
   const railItem = (it: FrameItem) => {
     const active = itemActive(pathname, it) || open === it.key;
-    // Fechada, o nome nunca aparece na barra: fica na dica do mouse.
-    const tip = mode === 'fechado' ? it.label : undefined;
+    // Fechada, o nome nunca aparece na barra: sai na etiqueta ao lado (`.cm-railtip`).
     const body = (
       <>
         <span className="cm-rail__icon">
@@ -559,7 +585,6 @@ export function AppFrame({
           to={it.to}
           end={it.end ?? it.to === '/'}
           aria-label={it.label}
-          title={tip}
           data-tour-key={it.key}
           className={`cm-rail__item ${active ? 'is-active' : ''}`}
         >
@@ -577,7 +602,6 @@ export function AppFrame({
             type="button"
             data-rail-key={expanded ? undefined : it.key}
             data-tour-key={it.key}
-            title={tip}
             className={`cm-rail__item ${active && !show ? 'is-active' : ''}`}
             aria-expanded={expanded ? show : open === it.key}
             aria-haspopup={expanded ? undefined : 'menu'}
@@ -634,7 +658,6 @@ export function AppFrame({
         type="button"
         data-rail-key={it.key}
         data-tour-key={it.key}
-        title={tip}
         aria-label={it.profile ? it.label : undefined}
         className={`cm-rail__item ${active ? 'is-active' : ''}`}
         aria-expanded={hasMenu ? open === it.key : undefined}
@@ -694,9 +717,19 @@ export function AppFrame({
           hover.current = true;
           if (hoverOpens) schedulePeek(true, peek ? 0 : 90);
         }}
+        onPointerOver={(e) => {
+          navFx.onPointerOver(e);
+          if (e.pointerType === 'mouse' && mode === 'fechado' && !expanded && !open)
+            showTip(e.target);
+        }}
+        onPointerDown={(e) => {
+          navFx.onPointerDown(e);
+          hideTip();
+        }}
         onPointerLeave={(e) => {
           if (e.pointerType !== 'mouse') return;
           hover.current = false;
+          hideTip();
           // Com o submenu ao lado aberto, a barra espera ele fechar.
           if (!wide && !open) schedulePeek(false, 160);
         }}
@@ -722,6 +755,7 @@ export function AppFrame({
           ref={rail.ref}
           // Submenu aberto fica preso à altura do botão: rolando os itens, ele fecha.
           onScroll={(e) => {
+            hideTip();
             if (open && Math.abs(e.currentTarget.scrollTop - flyScroll.current) > 2) setOpen(null);
           }}
         >
@@ -756,6 +790,21 @@ export function AppFrame({
           menuLabel={menuLabel}
           sell={sell}
         />
+      )}
+
+      {tip && (
+        <div
+          className="cm-railtip"
+          aria-hidden
+          data-on={(tip.on && mode === 'fechado' && !expanded && !open) || undefined}
+          data-fresh={tip.fresh || undefined}
+          style={{ '--tip-y': `${tip.y}px`, '--tip-x': `${tip.x}px` } as CSSProperties}
+        >
+          <span key={tip.label} className="cm-railtip__text">
+            {tip.label}
+          </span>
+          {tip.count && <span className="cm-railtip__count">{badgeText(tip.count)}</span>}
+        </div>
       )}
 
       {flyItem && (
@@ -848,6 +897,7 @@ export function AppFrame({
         aria-label="Navegação"
         ref={tabbar.ref}
         data-sell={sell ? '' : undefined}
+        {...navFx}
       >
         {tabs
           .map((k) => all.find((i) => i.key === k))
@@ -1411,7 +1461,7 @@ function TabletTrail({
     );
   };
   return (
-    <nav className="cm-trail cm-glide" aria-label="Navegação" ref={g.ref}>
+    <nav className="cm-trail cm-glide" aria-label="Navegação" ref={g.ref} {...navFx}>
       <div className="cm-trail__brand">{brand}</div>
       {sell && (
         <button

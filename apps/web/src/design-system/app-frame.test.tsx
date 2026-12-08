@@ -95,8 +95,16 @@ describe('menu lateral: três jeitos', () => {
     await wait(150);
     expect(root(container)).not.toHaveAttribute('data-peek');
     expect(root(container)).toHaveAttribute('data-rail', 'narrow');
-    // Só ícones: o nome do item fica na dica do mouse.
-    expect(screen.getByRole('link', { name: 'PDV' })).toHaveAttribute('title', 'PDV');
+    // Só ícones: o nome do item sai na etiqueta ao lado quando o mouse entra nele, e o ícone faz
+    // o gesto (`data-fx`, nav-fx.ts).
+    const pdv = screen.getByRole('link', { name: 'PDV' });
+    fireEvent.pointerOver(pdv, { pointerType: 'mouse' });
+    const tip = container.querySelector('.cm-railtip');
+    expect(tip).toHaveTextContent('PDV');
+    expect(tip).toHaveAttribute('data-on');
+    expect(pdv).toHaveAttribute('data-fx');
+    fireEvent.pointerLeave(rail(container), { pointerType: 'mouse' });
+    expect(container.querySelector('.cm-railtip')).not.toHaveAttribute('data-on');
     fireEvent.click(screen.getByRole('button', { name: /Cardápio/ }));
     const menu = screen.getByRole('menu', { name: 'Cardápio' });
     expect(within(menu).getByRole('menuitem', { name: 'Itens' })).toBeInTheDocument();

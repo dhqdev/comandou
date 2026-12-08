@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.366.0',
+    date: '2026-12-08',
+    title: 'Ícones do menu com movimento',
+    summary:
+      'Os ícones do menu ganharam um gesto curto e próprio: no notebook quando o mouse passa em cima, no tablet e no celular quando você toca. Com o menu fechado (só ícones), o nome da tela aparece numa etiqueta ao lado do ícone.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Cada ícone do menu tem o seu gesto: o chapéu da Cozinha cumprimenta, o caminhão de Entregas anda, as barras de Relatórios crescem, a engrenagem gira, o ✓ do calendário se redesenha, as peças do Salão pulam uma de cada vez.',
+      },
+      {
+        tag: 'novo',
+        text: 'Menu fechado no notebook: passar o mouse mostra o nome da tela numa etiqueta escura ao lado, que corre de um item para o outro (com o número de avisos, quando tem).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'No tablet e no celular o gesto roda no toque, no trilho do lado e nas abas de baixo. Com "reduzir movimento" ligado no aparelho, nada mexe.',
+      },
+    ],
+  },
+  {
     version: '0.365.0',
     date: '2026-12-08',
     title: 'Restaurante só com o cardápio, sem a página do site',
