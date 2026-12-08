@@ -28,7 +28,7 @@ import {
 import { Link, useNavigate } from 'react-router';
 import { Button, Modal, useToast } from '../../../design-system';
 import { brl } from '../../../lib/money';
-import { sizedMedia } from '../../../lib/media';
+import { mediaSrcSet, sizedMedia } from '../../../lib/media';
 import { AvatarArt } from '../avatars';
 import { useStore } from '../context';
 import { Photo } from '../ui';
@@ -173,6 +173,10 @@ export function MediaView({
     >
       <img
         src={thumb}
+        // No feed do celular (tela 2–3×) a de 640 px ficava borrada: o navegador escolhe a
+        // largura certa para a tela.
+        srcSet={mediaSrcSet(m.imageUrl)}
+        sizes="(max-width: 700px) 100vw, 600px"
         alt={alt}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"

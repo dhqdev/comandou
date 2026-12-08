@@ -685,7 +685,8 @@ export class MenuImportService {
     let r: Awaited<ReturnType<OpenRouterClient['image']>>;
     try {
       try {
-        r = await client.editImage(model, prompt, null);
+        // Quadrada, como a foto feita no cadastro do item (ITEM_PHOTO_ASPECT do catalog).
+        r = await client.editImage(model, prompt, null, { aspectRatio: '1:1' });
       } catch (e) {
         if (!(e instanceof OpenRouterError) || ![400, 404, 405, 422].includes(e.status)) throw e;
         this.logger.warn(`criar pela API de imagens recusado (${e.message}); tentando o outro`);

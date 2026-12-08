@@ -4,10 +4,13 @@ import { Alert, Bone, Button, Modal, Segmented, useToast } from '../../design-sy
 import { uploadImage } from '../../lib/media';
 import {
   canvasOf,
+  croppedSide,
   jpegOf,
   loadBitmap,
   photoClean,
   photoTips,
+  SHARP_SIDE,
+  SMALL_SIDE,
   tuned,
   useCatalogAi,
   type PhotoTips,
@@ -108,6 +111,9 @@ function PhotoTuneModal({
   const [cleaning, setCleaning] = useState(false);
   const [saving, setSaving] = useState(false);
   const [ratio, setRatio] = useState('1 / 1');
+  /** Lado maior da foto (depois do corte): pequena demais fica borrada no celular. */
+  const [side, setSide] = useState(0);
+  const small = side > 0 && side < SMALL_SIDE;
   const beforeUrl = useObjectUrl(before);
   const afterUrl = useObjectUrl(mode === 'clean' ? clean : after);
 
@@ -145,6 +151,7 @@ function PhotoTuneModal({
     const t = setTimeout(() => {
       const base = canvasOf(bmp, PREVIEW_SIDE, crop);
       setRatio(`${base.width} / ${base.height}`);
+      setSide(Math.round(croppedSide(bmp.width, bmp.height, crop)));
       void Promise.all([
         jpegOf(base, 0.9),
         jpegOf(tuned(bmp, tips.adjust, { strength: strength / 100, crop, maxSide: PREVIEW_SIDE })),
@@ -176,14 +183,15 @@ function PhotoTuneModal({
       setCleaning(false);
     }
   }
-  // Fundo atrapalhando: a foto profissional já sai sozinha (uma vez), sem a pessoa pedir.
+  // Fundo atrapalhando ou foto pequena (borrada no celular): a foto profissional já sai sozinha
+  // (uma vez), sem a pessoa pedir; ela é refeita em alta resolução.
   const autoClean = useRef(false);
   useEffect(() => {
-    if (!tips?.cleanWorth || autoClean.current) return;
+    if (!tips || (!tips.cleanWorth && !small) || autoClean.current) return;
     autoClean.current = true;
     void cleanBackground();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tips]);
+  }, [tips, small]);
 
   async function use() {
     const bmp = img.current;
@@ -199,6 +207,9 @@ function PhotoTuneModal({
                 strength: strength / 100,
                 crop: cropOn ? tips.crop : null,
                 maxSide: 1600,
+                // Foto pequena sai ampliada com suavização boa e nitidez na foto grande: no
+                // celular (tela de densidade 3) ela não vira serrilhado.
+                minSide: SHARP_SIDE,
               }),
               0.92,
             );
@@ -301,6 +312,12 @@ function PhotoTuneModal({
             {tips ? (
               <>
                 <p className="ptune__summary">{tips.summary}</p>
+                {small && mode === 'tune' && (
+                  <Alert tone="warning">
+                    Esta foto é pequena ({side} px) e fica borrada no celular, mesmo com retoque. A
+                    foto profissional com IA refaz o item em alta resolução.
+                  </Alert>
+                )}
                 {mode === 'tune' && (
                   <label className="ptune__strength">
                     <span>
@@ -353,9 +370,11 @@ function PhotoTuneModal({
                       {cleaning ? 'Fazendo a foto profissional…' : 'Foto profissional com IA'}
                     </Button>
                     <span className="cm-hint">
-                      {tips.cleanWorth
-                        ? 'O fundo está atrapalhando: a IA troca o fundo e acerta a luz, mantendo o prato.'
-                        : 'Opcional: a IA troca o fundo e acerta a luz como num estúdio, mantendo o prato.'}
+                      {small
+                        ? 'A IA refaz a foto em alta resolução, nítida em qualquer tela, mantendo o prato.'
+                        : tips.cleanWorth
+                          ? 'O fundo está atrapalhando: a IA troca o fundo e acerta a luz, mantendo o prato.'
+                          : 'Opcional: a IA troca o fundo e acerta a luz como num estúdio, mantendo o prato.'}
                     </span>
                   </div>
                 )}

@@ -8,7 +8,7 @@ import {
 import { ChevronLeft, Heart, Minus, Plus, Trash2 } from 'lucide-react';
 import { ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { type MediaWidth, sizedMedia } from '../../lib/media-size';
+import { type MediaWidth, mediaSizes, mediaSrcSet, sizedMedia } from '../../lib/media-size';
 import { initials } from './store';
 import { useStore } from './context';
 import { menuPathOf } from './social-home';
@@ -18,6 +18,18 @@ import { menuPathOf } from './social-home';
  * cardápio montava as fotos em "carregando" e todas piscavam (sumiam e voltavam) de uma vez.
  */
 const shown = new Set<string>();
+/** Fotos (de `fit="whole"`) que são bem mais largas ou altas que o quadro: lembradas na visita. */
+const offShape = new Map<string, boolean>();
+
+/**
+ * A foto foge muito do formato do quadro (lanche deitado num quadro em pé 4:5)? Mais de 1,3× já
+ * cortava metade do prato no celular: aí ela aparece inteira, com o fundo desfocado dela mesma.
+ */
+export function photoOffShape(imgW: number, imgH: number, boxW: number, boxH: number): boolean {
+  if (!imgW || !imgH || !boxW || !boxH) return false;
+  const r = imgW / imgH / (boxW / boxH);
+  return r > 1.3 || r < 1 / 1.3;
+}
 
 /**
  * Foto com proporção fixa, carregamento preguiçoso, fade-in e plano B com iniciais. Pede a
@@ -32,6 +44,8 @@ export function Photo({
   eager,
   w = 640,
   glyph,
+  fit = 'cover',
+  sizes,
 }: {
   src: string | null;
   alt: string;
@@ -41,6 +55,14 @@ export function Photo({
   w?: MediaWidth | 'full';
   /** Sem foto: o desenho da comida (food-glyph.ts) no lugar das iniciais. */
   glyph?: string | null;
+  /**
+   * `whole`: foto muito mais larga ou alta que o quadro aparece inteira sobre o fundo desfocado
+   * dela (feed e galeria do produto), em vez do zoom que cortava a comida. `cover` (padrão)
+   * preenche o quadro.
+   */
+  fit?: 'cover' | 'whole';
+  /** Quanto a foto ocupa na tela (`sizes` do `srcset`); sem ele, um palpite pelo `w`. */
+  sizes?: string;
 }) {
   const src = w === 'full' ? original : sizedMedia(original, w);
   // Foto grande cuja miniatura já apareceu (o cartão que abriu o produto): a miniatura fica por
@@ -53,27 +75,56 @@ export function Photo({
   // Já estava pronta antes de aparecer (cache): entra sem a transição.
   const [instant, setInstant] = useState(!!src && shown.has(src));
   const img = useRef<HTMLImageElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [whole, setWhole] = useState(() => fit === 'whole' && !!src && !!offShape.get(src));
+  // Foto grande (1080 ou a original): no tablet e no computador de tela 2× entra a original também.
+  const srcSet = mediaSrcSet(original, w === 'full' || w === 1080);
+  const measure = (el: HTMLImageElement | null) => {
+    if (fit !== 'whole' || !el || !src || !box.current) return;
+    const off = photoOffShape(
+      el.naturalWidth,
+      el.naturalHeight,
+      box.current.clientWidth,
+      box.current.clientHeight,
+    );
+    offShape.set(src, off);
+    setWhole(off);
+  };
   const first = useRef(true);
   useLayoutEffect(() => {
     // Troca de foto: volta a carregar. Na montagem, a foto pode já ter vindo do cache.
     if (!first.current) {
       setState(!src ? 'error' : shown.has(src) ? 'ok' : 'loading');
       setInstant(!!src && shown.has(src));
+      setWhole(fit === 'whole' && !!src && !!offShape.get(src));
     }
     first.current = false;
     if (src && img.current?.complete && img.current.naturalWidth) {
       shown.add(src);
       setState('ok');
       setInstant(true);
+      measure(img.current);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
   return (
     <div
+      ref={box}
       className={`ph ${className}`}
       style={{ aspectRatio: ratio }}
       data-state={state}
       data-instant={instant || undefined}
+      data-fit={whole ? 'whole' : undefined}
     >
+      {whole && state === 'ok' && (
+        <img
+          className="ph__bg"
+          src={sizedMedia(original, 320) ?? undefined}
+          alt=""
+          aria-hidden
+          draggable={false}
+        />
+      )}
       {preview && state === 'loading' && (
         <img className="ph__preview" src={preview} alt="" aria-hidden draggable={false} />
       )}
@@ -81,15 +132,26 @@ export function Photo({
         <img
           ref={img}
           src={src}
+          srcSet={srcSet}
+          sizes={
+            srcSet
+              ? sizes
+                ? eager
+                  ? sizes
+                  : `auto, ${sizes}`
+                : mediaSizes(w, !eager)
+              : undefined
+          }
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
           // A primeira foto da tela chega antes das outras.
           {...(eager ? { fetchPriority: 'high' as const } : {})}
           draggable={false}
-          onLoad={() => {
+          onLoad={(e) => {
             shown.add(src);
             setState('ok');
+            measure(e.currentTarget);
           }}
           onError={() => setState('error')}
         />

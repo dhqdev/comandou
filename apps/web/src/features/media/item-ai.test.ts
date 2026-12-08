@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { sharpenPixels, tunePixels, type PhotoAdjust } from './item-ai';
+import {
+  contrastCurve,
+  croppedSide,
+  outScale,
+  sharpenPixels,
+  tunePixels,
+  type PhotoAdjust,
+} from './item-ai';
 
 const ZERO: PhotoAdjust = { brightness: 0, contrast: 0, saturation: 0, warmth: 0 };
 const px = (...rgb: number[]) => new Uint8ClampedArray([...rgb, 255]);
@@ -30,6 +37,38 @@ describe('Retoque da foto do item (no navegador)', () => {
     expect(warm[0]).toBeGreaterThan(100);
     expect(warm[2]).toBeLessThan(100);
     expect(warm[3]).toBe(255);
+  });
+});
+
+describe('Retoque sem estourar no celular (0.360)', () => {
+  it('cor forte (ketchup, mostarda) quase não muda; cor apagada ganha cor', () => {
+    const ketchup = px(200, 30, 20);
+    tunePixels(ketchup, { ...ZERO, saturation: 0.25 });
+    expect(Math.abs(ketchup[0]! - 200)).toBeLessThanOrEqual(4);
+    expect(Math.abs(ketchup[1]! - 30)).toBeLessThanOrEqual(4);
+    const pale = px(150, 130, 110);
+    tunePixels(pale, { ...ZERO, saturation: 0.25 });
+    expect(pale[0]! - pale[2]!).toBeGreaterThan(44);
+  });
+
+  it('contraste em S: branco e preto ficam, o claro não vira branco chapado', () => {
+    expect(contrastCurve(0, 0.15)).toBe(0);
+    expect(contrastCurve(1, 0.15)).toBe(1);
+    expect(contrastCurve(0.75, 0.15)).toBeGreaterThan(0.75);
+    expect(contrastCurve(0.25, 0.15)).toBeLessThan(0.25);
+    const cheese = px(240, 220, 120);
+    tunePixels(cheese, { ...ZERO, contrast: 0.15, brightness: 0.1 });
+    expect(cheese[0]).toBeLessThan(255);
+    expect(cheese[1]).toBeLessThan(255);
+  });
+
+  it('foto pequena é ampliada até 3× antes da nitidez; grande só reduz', () => {
+    expect(outScale(300, 1600, 1080)).toBe(3);
+    expect(outScale(540, 1600, 1080)).toBe(2);
+    expect(outScale(1200, 1600, 1080)).toBe(1);
+    expect(outScale(3200, 1600, 1080)).toBe(0.5);
+    expect(outScale(300, 1600)).toBe(1);
+    expect(croppedSide(1000, 800, { x0: 0.1, y0: 0, x1: 0.9, y1: 1 })).toBe(800);
   });
 });
 

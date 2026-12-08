@@ -66,7 +66,9 @@ export function ProductGallery({ photos, alt }: { photos: (string | null)[]; alt
                 alt={i === 0 ? alt : `${alt}, foto ${i + 1}`}
                 ratio="1 / 1"
                 eager={i === 0}
-                w={1080}
+                w="full"
+                fit="whole"
+                sizes="(max-width: 700px) 100vw, (max-width: 1200px) 50vw, 600px"
               />
             </button>
           </div>

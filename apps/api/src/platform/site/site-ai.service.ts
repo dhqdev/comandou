@@ -914,7 +914,12 @@ export class SiteAiService {
    * Uma imagem pela IA da criação: editando a enviada (`input`) ou do zero. Usa o modelo de imagem
    * do Super Admin; se ele não aceitar pela API de imagens, cai no modelo do sistema.
    */
-  private async drawImage(prompt: string, input: string | null, what: string) {
+  private async drawImage(
+    prompt: string,
+    input: string | null,
+    what: string,
+    aspectRatio?: string,
+  ) {
     const key = (await this.key())!;
     const [m] = await this.db.query<{ image_model: string }>(
       `SELECT image_model FROM platform_ai_settings WHERE id`,
@@ -924,7 +929,7 @@ export class SiteAiService {
     let r: Awaited<ReturnType<OpenRouterClient['editImage']>>;
     try {
       try {
-        r = await client.editImage(model, prompt, input);
+        r = await client.editImage(model, prompt, input, { aspectRatio });
       } catch (e) {
         if (!(e instanceof OpenRouterError) || ![400, 404, 405, 422].includes(e.status)) throw e;
         model = this.env.AI_IMAGE_MODEL;
@@ -978,6 +983,7 @@ export class SiteAiService {
       prompt,
       `data:${mime};base64,${file.toString('base64')}`,
       'refazer a foto',
+      '1:1',
     );
     await recordCreation(this.db, {
       step: 'foto_ia',

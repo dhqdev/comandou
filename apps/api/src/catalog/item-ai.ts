@@ -13,11 +13,13 @@ export interface Box {
 }
 
 export interface PhotoAdjust {
-  /** -0.3 a 0.3 (0 = não mexe). */
+  /** -0.2 a 0.2 (0 = não mexe). */
   brightness: number;
+  /** -0.15 a 0.15. */
   contrast: number;
-  /** -0.3 a 0.4. */
+  /** -0.3 a 0.25. */
   saturation: number;
+  /** -0.15 a 0.15. */
   warmth: number;
 }
 
@@ -50,7 +52,11 @@ export function jsonOf(raw: string): Record<string, unknown> | null {
   }
 }
 
-/** Corte sugerido: só se tirar sobra de verdade e mantiver pelo menos 60% de cada lado. */
+/**
+ * Corte sugerido: só se tirar sobra de verdade e mantiver pelo menos 75% de cada lado. Corte mais
+ * fechado, somado ao quadro 4:5 do feed no celular, deixava a comida "estourada" (zoom demais).
+ */
+export const MIN_CROP_SIDE = 0.75;
 export function readCrop(v: unknown): Box | null {
   if (!v || typeof v !== 'object') return null;
   const b = v as Record<string, unknown>;
@@ -60,10 +66,21 @@ export function readCrop(v: unknown): Box | null {
   let y1 = clamp(num(b.y1, 1), 0, 1);
   if (x1 < x0) [x0, x1] = [x1, x0];
   if (y1 < y0) [y0, y1] = [y1, y0];
-  if (x1 - x0 < 0.6 || y1 - y0 < 0.6) return null;
+  if (x1 - x0 < MIN_CROP_SIDE || y1 - y0 < MIN_CROP_SIDE) return null;
   if (x0 < 0.02 && y0 < 0.02 && x1 > 0.98 && y1 > 0.98) return null;
   return { x0: round(x0), y0: round(y0), x1: round(x1), y1: round(y1) };
 }
+
+/**
+ * Faixas do retoque. Mais que isso a foto "estourava" no celular (tela com mais contraste e cor
+ * que a do computador): ketchup, mostarda e queijo saturados e o branco queimado.
+ */
+export const ADJUST_LIMITS = {
+  brightness: [-0.2, 0.2],
+  contrast: [-0.15, 0.15],
+  saturation: [-0.3, 0.25],
+  warmth: [-0.15, 0.15],
+} as const;
 
 /** Sugestão de retoque da foto, natural (o modelo pode exagerar: aqui não passa das faixas). */
 export function readTips(raw: Record<string, unknown> | null): PhotoTips {
@@ -81,10 +98,10 @@ export function readTips(raw: Record<string, unknown> | null): PhotoTips {
     summary: text(r.summary, 200) || 'Retoque leve de luz e cor.',
     tips,
     adjust: {
-      brightness: round(clamp(num(a.brightness), -0.3, 0.3)),
-      contrast: round(clamp(num(a.contrast), -0.3, 0.3)),
-      saturation: round(clamp(num(a.saturation), -0.3, 0.4)),
-      warmth: round(clamp(num(a.warmth), -0.3, 0.3)),
+      brightness: round(clamp(num(a.brightness), ...ADJUST_LIMITS.brightness)),
+      contrast: round(clamp(num(a.contrast), ...ADJUST_LIMITS.contrast)),
+      saturation: round(clamp(num(a.saturation), ...ADJUST_LIMITS.saturation)),
+      warmth: round(clamp(num(a.warmth), ...ADJUST_LIMITS.warmth)),
     },
     crop: readCrop(r.crop),
     background: bg,

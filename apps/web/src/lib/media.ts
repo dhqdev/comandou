@@ -1,7 +1,7 @@
 import { ApiError } from './api';
 import { type MediaWidth, sizedMedia } from './media-size';
 
-export { sizedMedia, type MediaWidth } from './media-size';
+export { mediaSizes, mediaSrcSet, sizedMedia, type MediaWidth } from './media-size';
 
 /**
  * URL pública de uma foto guardada no Comandou (ou null). Com `w`, a miniatura (lado maior em

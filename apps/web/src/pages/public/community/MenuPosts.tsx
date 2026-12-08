@@ -198,7 +198,15 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
         onClick={onMedia}
         data-soldout={p.soldOut || undefined}
       >
-        <Photo src={p.imageUrl} alt={p.name} ratio="4 / 5" w={1080} eager={index === 0} />
+        <Photo
+          src={p.imageUrl}
+          alt={p.name}
+          ratio="4 / 5"
+          w={1080}
+          fit="whole"
+          sizes="(max-width: 700px) 100vw, 600px"
+          eager={index === 0}
+        />
         {p.badge && <span className="mp-post__badge">{p.badge}</span>}
         {p.soldOut && <span className="mp-post__badge mp-post__badge--out">Esgotado hoje</span>}
         <span className="mp-post__price" aria-hidden>

@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.360.0',
+    date: '2026-12-08',
+    title: 'Fotos do cardápio nítidas e sem estourar no celular',
+    summary:
+      'As fotos dos itens chegam no tamanho certo para cada tela (celular, tablet e computador), aparecem inteiras no feed e no produto em vez do zoom que cortava a comida, e o Melhorar a foto com IA não estoura mais as cores.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cardápio do cliente: cada foto vem na largura certa para a tela e a densidade do aparelho (320, 640, 1080 px ou a original). No celular, o feed e o produto deixam de usar a versão pequena e borrada.',
+      },
+      {
+        tag: 'correção',
+        text: 'Foto deitada no feed (quadro em pé) e no produto aparece inteira, sobre um fundo desfocado dela mesma, em vez de cortada com zoom demais.',
+      },
+      {
+        tag: 'correção',
+        text: 'Melhorar a foto: o retoque ficou mais natural. A cor sobe só no que está apagado (ketchup, mostarda e queijo não estouram), o contraste não queima mais o branco e o corte sugerido pela IA não fecha tanto.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Foto pequena (recorte do cardápio, print) é ampliada com cuidado antes da nitidez, e o Melhorar a foto avisa e já faz a Foto profissional com IA, que refaz o item em alta resolução.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Fotos feitas pela IA (Foto profissional, Criar foto e as fotos da criação pelo site) saem quadradas e com o prato inteiro, boas para o quadrado do produto, o feed em pé e os cartões deitados.',
+      },
+    ],
+  },
+  {
     version: '0.359.6',
     date: '2026-12-08',
     title: 'Cancelar pedido num painel pequeno no rodapé',

@@ -127,6 +127,21 @@
   opacity: 1;
   mix-blend-mode: var(--cm-photo-blend);
 }
+/* Foto que foge muito do formato do quadro (fit="whole" do Photo): inteira, sobre o fundo desfocado
+   dela mesma, em vez do zoom que cortava a comida no celular. */
+.ph[data-fit='whole'] img {
+  object-fit: contain;
+  /* Sobre o fundo desfocado, o multiply do tema claro escurecia a foto inteira. */
+  mix-blend-mode: normal;
+}
+.ph[data-state='ok'] img.ph__bg {
+  object-fit: cover;
+  filter: blur(22px) saturate(1.05) brightness(0.85);
+  transform: scale(1.25);
+  opacity: 0.9;
+  mix-blend-mode: normal;
+  transition: none;
+}
 .ph[data-state='loading'] {
   animation: shimmer 1.4s infinite linear;
   background-image: linear-gradient(

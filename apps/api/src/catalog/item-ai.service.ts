@@ -26,6 +26,11 @@ import {
 import { jsonOf, readTips, type PhotoTips } from './item-ai';
 
 /** Foto mandada pelo navegador (já reduzida): até 3 MB. */
+/**
+ * Foto de item feita pela IA sai quadrada: o cardápio mostra a mesma foto quadrada (produto),
+ * em pé 4:5 (feed do celular) e deitada 4:3 (cartões); do quadrado, os dois cortes são pequenos.
+ */
+export const ITEM_PHOTO_ASPECT = '1:1';
 export const ITEM_PHOTO_MAX_BYTES = 3 * 1024 * 1024;
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
@@ -171,7 +176,7 @@ export class ItemAiService {
     let r: Awaited<ReturnType<OpenRouterClient['editImage']>>;
     try {
       try {
-        r = await client.editImage(model, prompt, input);
+        r = await client.editImage(model, prompt, input, { aspectRatio: ITEM_PHOTO_ASPECT });
       } catch (e) {
         // Modelo sem edição pela API de imagens (ou API fora): tenta o de sempre do sistema.
         if (!(e instanceof OpenRouterError) || ![400, 404, 405, 422].includes(e.status)) throw e;
@@ -205,7 +210,7 @@ export class ItemAiService {
     let r: Awaited<ReturnType<OpenRouterClient['editImage']>>;
     try {
       try {
-        r = await client.editImage(model, prompt, null);
+        r = await client.editImage(model, prompt, null, { aspectRatio: ITEM_PHOTO_ASPECT });
       } catch (e) {
         if (!(e instanceof OpenRouterError) || ![400, 404, 405, 422].includes(e.status)) throw e;
         this.logger.warn(`criar pela API de imagens recusado (${e.message}); tentando o outro`);

@@ -17,7 +17,7 @@ describe('Melhorar a foto do item', () => {
     expect(t.score).toBe(10);
     expect(t.summary).toBe('Clareei um pouco.');
     expect(t.tips).toEqual(['Use a luz da janela', 'Fotografe de 45°', 'Limpe a borda']);
-    expect(t.adjust).toEqual({ brightness: 0.3, contrast: -0.3, saturation: 0.4, warmth: 0 });
+    expect(t.adjust).toEqual({ brightness: 0.2, contrast: -0.15, saturation: 0.25, warmth: 0 });
     expect(t.crop).toEqual({ x0: 0.1, y0: 0.1, x1: 0.9, y1: 0.95 });
     expect(t.background).toBe('ok');
     expect(t.cleanWorth).toBe(false);
@@ -47,6 +47,8 @@ describe('Melhorar a foto do item', () => {
       y1: 0.95,
     });
     expect(readCrop(null)).toBeNull();
+    // Corte fechado (menos de 75% de um lado) dava zoom demais no feed do celular.
+    expect(readCrop({ x0: 0.15, y0: 0.15, x1: 0.85, y1: 0.85 })).toBeNull();
   });
 
   it('o .md tem a leitura da foto e o pedido do fundo limpo, com o nome do item', () => {

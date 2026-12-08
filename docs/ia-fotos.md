@@ -21,6 +21,23 @@ Botão **Melhorar a foto** embaixo da foto do item (`apps/web/src/features/media
    modelo escolhido não aceitar edição por lá, cai no `AI_IMAGE_MODEL` pelo chat.
 5. **Usar esta foto** sobe a foto nova como qualquer outra; o item só muda ao salvar.
 
+## Fotos nítidas em todas as telas (0.360)
+
+- **Tamanho certo por tela:** o `Photo` do cardápio (`pages/public/ui.tsx`) e a mídia da
+  comunidade (`community/parts.tsx`) mandam `srcset` com 320, 640 e 1080 px (e a original até
+  1600 px na foto grande: `w={1080}` ou `w="full"`), montado por `mediaSrcSet` de
+  `lib/media-size.ts`; `sizes` começa com `auto` nas fotos preguiçosas. Nunca volte a mandar só
+  a de 640 px no feed ou no produto: no celular (tela 3×) ela fica borrada.
+- **Sem zoom demais:** `fit="whole"` (feed 4:5 e galeria do produto) mostra a foto inteira sobre o
+  fundo desfocado dela quando ela foge mais de 1,3× do formato do quadro (`photoOffShape`).
+- **Retoque sem estourar:** faixas presas em `ADJUST_LIMITS` (`catalog/item-ai.ts`), corte de pelo
+  menos 75% de cada lado (`MIN_CROP_SIDE`); no navegador a cor sobe como vibração e o contraste é
+  uma curva em S (`tunePixels`/`contrastCurve` de `features/media/item-ai.ts`).
+- **Foto pequena:** abaixo de `SMALL_SIDE` (800 px) o Melhorar a foto avisa e já faz a Foto
+  profissional; o retoque salvo amplia até `SHARP_SIDE` (1080 px, no máximo 3×) antes da nitidez.
+- **IA de imagem:** `editImage(..., { aspectRatio: '1:1' })` nas fotos de item (modelo que recusa
+  recebe de novo sem a proporção).
+
 ## 3D dos itens (retirado por enquanto)
 
 Na 0.272 o 3D dos itens saiu todo, a pedido do David ("por enquanto retire a parte de gerar em

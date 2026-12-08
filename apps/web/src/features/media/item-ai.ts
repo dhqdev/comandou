@@ -72,26 +72,53 @@ export async function loadBitmap(src: Blob | string): Promise<ImageBitmap> {
   }
 }
 
-/** A foto em JPEG, com o lado maior em até `maxSide` px (e o corte, se houver). */
+/**
+ * A foto num canvas, com o lado maior em até `maxSide` px (e o corte, se houver). Com `minSide`,
+ * foto pequena (recorte do cardápio, print) é ampliada aqui, com a suavização boa do canvas, até
+ * esse lado (no máximo 3×): a nitidez do retoque passa a ser feita na foto grande e não vira
+ * serrilhado quando o celular amplia a foto pequena na tela.
+ */
 export function canvasOf(
   img: ImageBitmap,
   maxSide: number,
   crop: Box | null = null,
+  minSide = 0,
 ): HTMLCanvasElement {
   const sx = crop ? crop.x0 * img.width : 0;
   const sy = crop ? crop.y0 * img.height : 0;
   const sw = crop ? (crop.x1 - crop.x0) * img.width : img.width;
   const sh = crop ? (crop.y1 - crop.y0) * img.height : img.height;
-  const scale = Math.min(1, maxSide / Math.max(sw, sh));
+  const scale = outScale(Math.max(sw, sh), maxSide, minSide);
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(sw * scale));
   c.height = Math.max(1, Math.round(sh * scale));
   const g = c.getContext('2d');
   if (!g) throw new Error('Seu navegador não conseguiu preparar a foto');
+  g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
   g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return c;
 }
+
+/** Escala da foto de lado maior `side`: reduz até `maxSide`, amplia até `minSide` (até 3×). */
+export function outScale(side: number, maxSide: number, minSide = 0): number {
+  if (side <= 0) return 1;
+  if (side > maxSide) return maxSide / side;
+  if (minSide && side < minSide) return Math.min(3, minSide / side);
+  return 1;
+}
+
+/**
+ * Lado maior a partir do qual a foto fica nítida em qualquer tela: o feed do celular mostra a
+ * foto com ~400 px de largura numa tela de densidade 2,6–3 (≈ 1080 px de verdade).
+ */
+export const SHARP_SIDE = 1080;
+/** Abaixo disto a foto fica borrada no celular mesmo com retoque: vale a foto profissional. */
+export const SMALL_SIDE = 800;
+
+/** Lado maior que a foto vai ter depois do corte. */
+export const croppedSide = (w: number, h: number, crop: Box | null) =>
+  Math.max(crop ? (crop.x1 - crop.x0) * w : w, crop ? (crop.y1 - crop.y0) * h : h);
 
 export function jpegOf(c: HTMLCanvasElement, quality = 0.88): Promise<Blob> {
   return new Promise((resolve, reject) =>
@@ -106,9 +133,14 @@ export function jpegOf(c: HTMLCanvasElement, quality = 0.88): Promise<Blob> {
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /**
- * Retoque leve, pixel a pixel (sem `ctx.filter`, que o Safari não tem): luz por curva (sem
- * estourar o branco), contraste em volta do meio, saturação pela luminância e temperatura
- * puxando vermelho × azul. `strength` escala tudo (0 = foto original).
+ * Retoque leve, pixel a pixel (sem `ctx.filter`, que o Safari não tem): luz por curva, contraste em
+ * volta do meio, cor e temperatura puxando vermelho × azul. `strength` escala tudo (0 = foto
+ * original).
+ *
+ * Para não "estourar" (0.360, David: foto melhorada ficava estourada no celular):
+ * - a cor sobe como "vibração": quem já é muito colorido (ketchup, mostarda, cheddar) quase não
+ *   muda, só o que está apagado ganha cor;
+ * - o contraste é uma curva em S que deixa o branco e o preto no lugar (nada passa do branco).
  */
 export function tunePixels(d: Uint8ClampedArray, a: PhotoAdjust, strength = 1): void {
   const b = a.brightness * strength;
@@ -120,24 +152,38 @@ export function tunePixels(d: Uint8ClampedArray, a: PhotoAdjust, strength = 1): 
   const gamma = 1 / Math.max(0.4, 1 + 1.6 * b);
   const lut = new Float32Array(256);
   for (let i = 0; i < 256; i++) {
-    let x = Math.pow(i / 255, gamma);
-    x = (x - 0.5) * (1 + c) + 0.5;
-    lut[i] = clamp01(x);
+    const x = Math.pow(i / 255, gamma);
+    lut[i] = clamp01(contrastCurve(x, c));
   }
-  const warmR = 1 + 0.12 * w;
-  const warmB = 1 - 0.12 * w;
+  const warmR = 1 + 0.1 * w;
+  const warmB = 1 - 0.1 * w;
   for (let i = 0; i < d.length; i += 4) {
     let r = lut[d[i]!]!;
     let g = lut[d[i + 1]!]!;
     let bl = lut[d[i + 2]!]!;
     const lum = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-    r = lum + (r - lum) * (1 + s);
-    g = lum + (g - lum) * (1 + s);
-    bl = lum + (bl - lum) * (1 + s);
+    const max = Math.max(r, g, bl);
+    const min = Math.min(r, g, bl);
+    const sat = max - min;
+    // Subir cor: proporcional ao que falta (vibração). Tirar cor: igual para todos.
+    let k = s > 0 ? s * (1 - sat) * (1 - sat) : s;
+    // O canal mais forte não passa do branco: limita o ganho para o pixel não queimar.
+    if (k > 0 && max > lum) k = Math.min(k, (1 - lum) / (max - lum) - 1);
+    r = lum + (r - lum) * (1 + k);
+    g = lum + (g - lum) * (1 + k);
+    bl = lum + (bl - lum) * (1 + k);
     d[i] = clamp01(r * warmR) * 255;
     d[i + 1] = clamp01(g) * 255;
     d[i + 2] = clamp01(bl * warmB) * 255;
   }
+}
+
+/**
+ * Contraste em S (preto e branco ficam no lugar): o contraste reto de antes empurrava tudo acima de
+ * ~85% de luz para o branco puro e o queijo virava uma mancha chapada.
+ */
+export function contrastCurve(x: number, c: number): number {
+  return x + 2 * c * (x * x * (3 - 2 * x) - x);
 }
 
 /**
@@ -161,18 +207,21 @@ export function sharpenPixels(d: Uint8ClampedArray, w: number, h: number, amount
   }
 }
 
-/** A foto com o retoque aplicado (cor, luz, nitidez e o corte), pronta para mostrar ou salvar. */
+/**
+ * A foto com o retoque aplicado (cor, luz, nitidez e o corte), pronta para mostrar ou salvar. Com
+ * `minSide`, foto pequena é ampliada antes da nitidez (veja `canvasOf`).
+ */
 export function tuned(
   img: ImageBitmap,
   a: PhotoAdjust,
-  opts: { strength?: number; crop?: Box | null; maxSide?: number } = {},
+  opts: { strength?: number; crop?: Box | null; maxSide?: number; minSide?: number } = {},
 ): HTMLCanvasElement {
-  const c = canvasOf(img, opts.maxSide ?? 1600, opts.crop ?? null);
+  const c = canvasOf(img, opts.maxSide ?? 1600, opts.crop ?? null, opts.minSide ?? 0);
   const g = c.getContext('2d')!;
   const data = g.getImageData(0, 0, c.width, c.height);
   const strength = opts.strength ?? 1;
   tunePixels(data.data, a, strength);
-  sharpenPixels(data.data, c.width, c.height, 0.35 * Math.min(strength, 1.5));
+  sharpenPixels(data.data, c.width, c.height, 0.25 * Math.min(strength, 1.2));
   g.putImageData(data, 0, 0);
   return c;
 }

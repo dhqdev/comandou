@@ -324,20 +324,37 @@ export class OpenRouterClient {
     prompt: string,
     /** Foto para editar (data URL); null cria a imagem do zero, só pelo pedido. */
     input: string | null,
-    opts: { signal?: AbortSignal } = {},
+    opts: {
+      signal?: AbortSignal;
+      /**
+       * Proporção pedida (ex.: "1:1" para foto de item, que o cardápio mostra quadrada, 4:5 e
+       * 4:3). O OpenRouter ajusta para o que o modelo aceita; modelo que recusa recebe o pedido
+       * de novo sem ela.
+       */
+      aspectRatio?: string;
+    } = {},
   ): Promise<{ mime: string; bytes: Buffer; usage: Usage }> {
-    const res = await fetch(`${this.baseUrl}/images`, {
-      method: 'POST',
-      headers: this.headers(),
-      body: JSON.stringify({
-        model,
-        prompt,
-        ...(input ? { input_references: [{ type: 'image_url', image_url: { url: input } }] } : {}),
-        n: 1,
-        output_format: 'jpeg',
-      }),
-      signal: opts.signal ?? AbortSignal.timeout(120_000),
-    });
+    const send = (aspect?: string) =>
+      fetch(`${this.baseUrl}/images`, {
+        method: 'POST',
+        headers: this.headers(),
+        body: JSON.stringify({
+          model,
+          prompt,
+          ...(input
+            ? { input_references: [{ type: 'image_url', image_url: { url: input } }] }
+            : {}),
+          n: 1,
+          output_format: 'jpeg',
+          ...(aspect ? { aspect_ratio: aspect } : {}),
+        }),
+        signal: opts.signal ?? AbortSignal.timeout(120_000),
+      });
+    let res = await send(opts.aspectRatio);
+    if (res.status === 400 && opts.aspectRatio) {
+      await res.text().catch(() => '');
+      res = await send();
+    }
     const body = await res.text().catch(() => '');
     if (!res.ok) throw new OpenRouterError(friendly(res.status, body), res.status);
     let j: {

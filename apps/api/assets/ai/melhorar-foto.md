@@ -33,22 +33,28 @@ Olhe a foto e responda SOMENTE com JSON neste formato:
 - `tips`: dicas para a PRÓXIMA foto, curtas e práticas (luz de janela de lado, fotografar de 45°,
   limpar a borda do prato, fundo liso, sem flash). Nada de dica de equipamento caro. Lista vazia
   se a foto já está ótima.
-- `adjust`: retoque caprichado, valores de -0.3 a 0.3 (saturação até 0.4). 0 = não mexe.
-  - `brightness`: foto escura ou apagada sobe (0.08 a 0.25); estourada desce.
-  - `contrast`: foto lavada/cinza sobe (0.06 a 0.18) para a comida ganhar volume; dura demais
+- `adjust`: retoque natural, valores pequenos. 0 = não mexe. A foto vai ser vista quase sempre
+  no celular, que já mostra mais cor e contraste que o computador: na dúvida, mexa menos.
+  - `brightness` (-0.2 a 0.2): foto escura ou apagada sobe (0.05 a 0.15); clara ou com branco
+    estourado desce.
+  - `contrast` (-0.15 a 0.15): foto lavada/cinza sobe (0.03 a 0.1); dura ou com sombra preta
     desce.
-  - `saturation`: realce as cores da comida (0.1 a 0.3; molho, queijo, folhas e carne vivos).
-    Nunca deixe a cor artificial nem a pele das pessoas laranja.
-  - `warmth`: luz azulada/fria de lâmpada ou sombra sobe (0.04 a 0.15); amarelada demais desce.
-  - Foto de celular comum quase sempre melhora com um pouco de luz, contraste e cor. Foto já
-    profissional: valores pequenos.
+  - `saturation` (-0.3 a 0.25): só suba se a cor estiver apagada (0.05 a 0.15). Comida que já
+    tem cor forte (ketchup, mostarda, queijo cheddar, pimenta, refrigerante, açaí) fica em 0 ou
+    desce um pouco. Nunca deixe a cor artificial nem a pele das pessoas laranja.
+  - `warmth` (-0.15 a 0.15): luz azulada/fria de lâmpada ou sombra sobe (0.03 a 0.1); amarelada
+    demais desce.
+  - Foto de celular comum melhora com um pouco de luz e contraste. Foto já profissional ou bem
+    colorida: tudo perto de 0.
 - `crop`: corte sugerido (0 a 1, x da esquerda, y de cima) para tirar sobra de mesa, gente,
-  embalagem ou bagunça e deixar o prato no centro, sem cortar a comida. Mantenha pelo menos 60% da
-  largura e da altura. `null` se o enquadramento já está bom.
+  embalagem ou bagunça e deixar o prato no centro, sem cortar a comida. Mantenha pelo menos 75% da
+  largura e da altura (o cardápio ainda enquadra a foto no celular; corte fechado vira zoom
+  demais). `null` se o enquadramento já está bom.
 - `background`: `"ok"` (fundo limpo ou bonito), `"busy"` (bagunça, gente, objetos, mesa suja) ou
   `"dark"` (fundo escuro demais).
 - `cleanWorth`: `true` quando trocar o fundo e a luz deixaria o item bem mais apresentável:
-  fundo bagunçado, escuro, sujo, com gente, embalagem ou objetos, ou foto amadora (nota até 6).
+  fundo bagunçado, escuro, sujo, com gente, embalagem ou objetos, foto amadora (nota até 6) ou
+  foto pequena/borrada (recorte de foto do cardápio, print, pouca resolução).
   `false` quando a foto já tem fundo bonito e luz boa.
 
 ## Regras
@@ -79,5 +85,10 @@ Melhore a luz como num estúdio de foto de comida: luz suave vinda de lado, comi
 cores vivas e verdadeiras, brilho natural no molho e no queijo, textura nítida (crocante,
 suculento, cremoso), sem estourar o branco nem escurecer as sombras demais.
 
+Enquadre a comida inteira no centro, com uma folga em volta (nada encostando ou cortado na
+borda): o cardápio mostra a foto quadrada, em pé (4:5) e deitada (4:3), em celular, tablet e
+computador. Foto nítida em alta resolução, foco no prato inteiro.
+
 Não acrescente nem tire ingredientes, talheres, guarnições, textos, letras ou logotipos.
-Resultado realista, como uma foto de verdade, nada de desenho ou ilustração.
+Resultado realista, como uma foto de verdade, nada de desenho ou ilustração. Cores naturais,
+sem saturar nem estourar o branco.
