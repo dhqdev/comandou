@@ -46,7 +46,6 @@ import { GeocoderService } from '../delivery/geocoder.service';
 import { customerMapOf } from '../delivery/delivery.service';
 import { menuTreeSql } from '../catalog/menu-sql';
 import { LinkPreview, oneLine, PRODUCT_PATH_RE } from './link-preview';
-import { SiteCopy } from '../chat/site-page';
 import { BillingService } from '../billing/billing.service';
 
 export const mediaUrl = (id: string | null | undefined) => (id ? `/api/v1/media/${id}` : null);
@@ -571,15 +570,10 @@ export class StoreService {
     return { leadMin: s.scheduleLeadMin, days };
   }
 
-  /** A loja com o "recebe agora" e se a página do restaurante (/site) já foi criada. */
+  /** A loja com o "recebe agora". */
   private async withOpenNow(tx: Tx) {
     const s = await this.settingsIn(tx);
-    const row = await one<{ site: unknown }>(tx, `SELECT site FROM tenant_store_settings`);
-    return {
-      ...s,
-      openNow: await this.openNowIn(tx, s),
-      hasSite: SiteCopy.safeParse(row?.site).success,
-    };
+    return { ...s, openNow: await this.openNowIn(tx, s) };
   }
 
   settings(ctx: Ctx) {
@@ -589,105 +583,6 @@ export class StoreService {
   /** Identidade visual (pública: o login e o cardápio usam antes de qualquer sessão). */
   branding(tenantId: string) {
     return this.db.withTenant({ tenantId }, async (tx) => brandingOf(await this.settingsIn(tx)));
-  }
-
-  /**
-   * Página do restaurante (<endereço>/site): os textos guardados e, lidos na hora, o cadastro da
-   * loja (logo, capa, contato, endereço com o ponto no mapa, horário e tempo de entrega), as
-   * categorias com a quantidade e uma foto (o que a casa vende) e até 8 itens do cardápio, os
-   * destaques primeiro. Vale mesmo com o cardápio online desligado (aí não mostra o botão de pedir).
-   */
-  publicSite(tenantId: string, tenantName: string) {
-    return this.db.withTenant({ tenantId }, async (tx) => {
-      const row = await one<{ site: unknown; updatedAt: Date | null }>(
-        tx,
-        `SELECT site, site_updated_at AS "updatedAt" FROM tenant_store_settings`,
-      );
-      const copy = SiteCopy.safeParse(row?.site);
-      if (!copy.success) throw new NotFoundException('Este restaurante ainda não tem a página');
-      const s = await this.settingsIn(tx);
-      const region = await this.regionIn(tx, s);
-      const products = await q<{
-        id: string;
-        name: string;
-        description: string | null;
-        price: string;
-        imageUrl: string | null;
-      }>(
-        tx,
-        `SELECT p.id, p.name, p.description, p.price::text,
-                '/api/v1/media/' || p.image_id AS "imageUrl"
-           FROM products p JOIN categories c ON c.id = p.category_id
-          WHERE p.active AND c.active AND NOT p.sold_out
-          ORDER BY p.featured DESC, (p.image_id IS NOT NULL) DESC, p.name LIMIT 8`,
-      );
-      const categories = await q<{
-        id: string;
-        name: string;
-        items: number;
-        imageUrl: string | null;
-      }>(
-        tx,
-        `SELECT c.id, c.name, count(p.id)::int AS items,
-                '/api/v1/media/' || COALESCE(c.image_id,
-                  (array_agg(p.image_id ORDER BY p.featured DESC, p.name)
-                     FILTER (WHERE p.image_id IS NOT NULL))[1]) AS "imageUrl"
-           FROM categories c JOIN products p ON p.category_id = c.id AND p.active
-          WHERE c.active
-          GROUP BY c.id ORDER BY c.position, c.name LIMIT 12`,
-      );
-      const lat = s.storeLat === null ? null : Number(s.storeLat);
-      const lng = s.storeLng === null ? null : Number(s.storeLng);
-      return {
-        restaurant: {
-          name: tenantName,
-          address: s.address,
-          whatsapp: s.whatsapp,
-          city: region.city,
-          state: region.state,
-          coverUrl: mediaUrl(s.coverImageId),
-          logoUrl: mediaUrl(s.logoImageId),
-          /** Ponto da loja no mapa (Loja online › Endereço), para o mapa da página. */
-          location:
-            lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng)
-              ? { lat, lng }
-              : null,
-        },
-        copy: copy.data,
-        categories,
-        eta: s.acceptsDelivery && s.etaMin ? { min: s.etaMin, max: s.etaMax ?? s.etaMin } : null,
-        /** Cardápio online ligado: a página mostra o botão de pedir. */
-        ordering: s.enabled,
-        isOpen: await this.openNowIn(tx, s),
-        acceptsDelivery: s.acceptsDelivery,
-        acceptsPickup: s.acceptsPickup,
-        hours: s.hoursEnabled ? (s.hours ?? []) : [],
-        products,
-        updatedAt: row?.updatedAt ?? null,
-      };
-    });
-  }
-
-  /** Textos da página do restaurante corrigidos à mão em Loja online. */
-  async saveSite(ctx: Ctx, copy: SiteCopy) {
-    await this.db.withTenant(ctx, async (tx) => {
-      await q(
-        tx,
-        `INSERT INTO tenant_store_settings (tenant_id, site, site_updated_at) VALUES ($1, $2, now())
-         ON CONFLICT (tenant_id) DO UPDATE SET site = EXCLUDED.site, site_updated_at = now()`,
-        [ctx.tenantId, JSON.stringify(copy)],
-      );
-      await this.audit.record(tx, {
-        tenantId: ctx.tenantId,
-        actorUserId: ctx.userId,
-        action: 'store.site_updated',
-        entity: 'store',
-        entityId: ctx.tenantId,
-        data: { headline: copy.headline },
-        ip: ctx.ip,
-      });
-    });
-    return { copy };
   }
 
   /**

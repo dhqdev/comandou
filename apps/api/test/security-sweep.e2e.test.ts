@@ -202,7 +202,6 @@ const PUBLIC_TENANT_ROUTES = [
   'GET /api/v1/store/reservations/availability',
   'GET /api/v1/store/reservations/config',
   'GET /api/v1/store/privacy',
-  'GET /api/v1/store/site',
   'GET /api/v1/store/status',
   'POST /api/v1/store/table-presence',
   'GET /api/v1/store/table/:tableId/bill',

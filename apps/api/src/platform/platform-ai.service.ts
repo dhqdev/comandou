@@ -143,8 +143,7 @@ const SOURCE_LABEL: Record<string, string> = {
 const MODEL_ROLES = {
   chat: {
     label: 'Conversa',
-    detail:
-      'Chat da equipe, modelo de impressão, texto da página do restaurante e estoque sugerido na criação pelo site',
+    detail: 'Chat da equipe, modelo de impressão e estoque sugerido na criação pelo site',
   },
   chat_fallback: {
     label: 'Reserva da conversa',

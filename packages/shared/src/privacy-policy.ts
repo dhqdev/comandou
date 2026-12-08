@@ -14,7 +14,7 @@
 import { formatDocument } from './fiscal';
 
 /** Data da última mudança das duas políticas (AAAA-MM-DD). */
-export const PRIVACY_POLICY_UPDATED = '2026-12-06';
+export const PRIVACY_POLICY_UPDATED = '2026-12-08';
 
 export interface PolicySection {
   title: string;
@@ -261,7 +261,7 @@ export const COMANDOU_PRIVACY_POLICY: readonly PolicySection[] = [
       'Assinatura: dados de cobrança e o histórico de pagamentos.',
       'Uso do sistema: quem entrou, quando e de qual navegador e endereço IP, e as ações importantes (registro de auditoria), para segurança e suporte.',
       'Suporte: as conversas e os chamados que você abre.',
-      'Inteligência artificial: o que você manda para montar o cardápio e a página do restaurante é lido por um modelo de IA, só para isso.',
+      'Inteligência artificial: o que você manda para montar o cardápio é lido por um modelo de IA, só para isso.',
     ],
   },
   {

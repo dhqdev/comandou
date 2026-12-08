@@ -160,7 +160,6 @@ export const store: StoreSettings = {
   tableAccount: true,
   tableCoupons: true,
   openNow: true,
-  hasSite: true,
 };
 
 /** Ponto da loja no mapa (Vila Mariana) e um ponto de cliente a até ~3 km dela. */

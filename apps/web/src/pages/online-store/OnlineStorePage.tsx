@@ -8,7 +8,6 @@ import {
   CreditCard,
   ExternalLink,
   Gift,
-  Globe,
   ImagePlus,
   Images,
   Link2,
@@ -55,7 +54,6 @@ import { LoyaltyPanel } from '../../features/loyalty/LoyaltyPanel';
 import { SlideTabs } from '../../features/ui/SlideTabs';
 import { StoreSettingsCard } from '../../features/store/StoreSettingsCard';
 import { CommunityPanel } from '../../features/store/CommunityPanel';
-import { openSitePage, SitePageCard } from '../../features/store/SitePageCard';
 import { PixSettingsCard } from '../../features/payments/PixSettingsCard';
 import { OnlinePaySettingsCard } from '../../features/payments/OnlinePaySettingsCard';
 import { api, Category, Product } from '../../lib/api';
@@ -68,7 +66,6 @@ import { TourButton } from '../../features/tour/PageTour';
 
 type Tab =
   | 'aparencia'
-  | 'pagina'
   | 'banners'
   | 'destaques'
   | 'fidelidade'
@@ -862,7 +859,6 @@ function StoreStatus({ canManage, link }: { canManage: boolean; link: string }) 
 /** Seções da Loja online (lista do celular e coluna do tablet): nome, o que tem dentro e ícone. */
 const STORE_SECTIONS: [Tab, string, string, LucideIcon][] = [
   ['aparencia', 'Aparência', 'Cores, logo, letra e cantos', Palette],
-  ['pagina', 'Página', 'O site do restaurante', Globe],
   ['banners', 'Banners', 'Fotos e vídeos do início', Images],
   ['destaques', 'Destaques', 'Os queridinhos da casa', Star],
   ['fidelidade', 'Fidelidade', 'Pontos, níveis e recompensas', Gift],
@@ -934,7 +930,6 @@ export function OnlineStorePage() {
     if (
       [
         'aparencia',
-        'pagina',
         'banners',
         'destaques',
         'fidelidade',
@@ -1016,7 +1011,6 @@ export function OnlineStorePage() {
             onChange={(v) => setTab(v as Tab)}
             tabs={[
               { value: 'aparencia', label: 'Aparência' },
-              { value: 'pagina', label: 'Página' },
               { value: 'banners', label: 'Banners' },
               { value: 'destaques', label: 'Destaques' },
               { value: 'fidelidade', label: 'Fidelidade' },
@@ -1047,9 +1041,6 @@ export function OnlineStorePage() {
               Copiar link
             </Button>
           )}
-          <Button variant="secondary" size="sm" icon={<Globe size={15} />} onClick={openSitePage}>
-            Página do restaurante
-          </Button>
           {/* Abrir o cardápio não é a ação da tela (o laranja fica para o Salvar). */}
           <a
             className="cm-btn cm-btn--secondary cm-btn--sm os-open-menu"
@@ -1093,7 +1084,6 @@ export function OnlineStorePage() {
               {current === 'aparencia' && (
                 <AppearanceTab onSaved={refresh} onDraft={onDraft} canManage={canManage} />
               )}
-              {current === 'pagina' && <SitePageCard canManage={canManage} />}
               {current === 'banners' && (
                 <BannersTab onSaved={refresh} products={sorted} categories={categories} />
               )}

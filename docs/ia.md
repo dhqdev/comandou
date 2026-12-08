@@ -17,7 +17,7 @@ limite de restaurante nenhum.
 | IA do WhatsApp | Responde os clientes, faz e cancela reservas | conversa | `whatsapp`, `agent_test` |
 | Modelo de impressão | Monta o papel da comanda na conversa da tela Impressão (ações curtas + skills, sem raciocínio) | conversa | `print_template` |
 | Fotos dos itens | Melhorar a foto (olhar), fundo limpo, foto criada e fotos da importação (fazer a foto) | olhar a foto + fazer a foto | `photo_tune`, `photo_clean`, `photo_create`, `menu_photo` |
-| Cardápio e página | Importar o cardápio, achar o restaurante no Google e o texto da página | ler o cardápio (página: conversa) | `menu_import`, `menu_place`, `site_page` |
+| Cardápio e página | Importar o cardápio e achar o restaurante no Google (`site_page` é o texto da página do restaurante, retirada na 0.365: só uso antigo) | ler o cardápio | `menu_import`, `menu_place`, `site_page` |
 | Esteira de chamados (Comandou) | Os agentes da esteira, da triagem ao PR | o de Chamados › Configurar, vazio = conversa | `platform_ai_usage`, fonte `esteira` |
 | Sites com IA (Comandou) | Sites criados pelo comandou.com | o de Sites com IA | `platform_ai_usage` |
 

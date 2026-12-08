@@ -250,12 +250,10 @@ const STEP_NAME: Record<string, string> = {
 
 /** "Loja online ▾": os atalhos da loja num menu (antes eram 4 ícones soltos no topo do PDV). */
 function StoreLinksMenu({
-  hasSite,
   canPin,
   onCopy,
   onPin,
 }: {
-  hasSite: boolean;
   canPin: boolean;
   onCopy(): void;
   onPin(): void;
@@ -306,10 +304,6 @@ function StoreLinksMenu({
             window.open('/pedir', '_blank', 'noopener'),
           )}
           {item(<Link2 size={16} />, 'Copiar o link do cardápio', onCopy)}
-          {hasSite &&
-            item(<Globe size={16} />, 'Abrir a página do restaurante', () =>
-              window.open('/site', '_blank', 'noopener'),
-            )}
           {canPin && item(<KeyRound size={16} />, 'PIN do cliente: pontos e cupons', onPin)}
         </div>
       )}
@@ -1117,11 +1111,9 @@ export function PdvPage() {
           </label>
         )}
         <AppStoreChips />
-        {/* Atalhos da loja num grupo só; o da página do restaurante só aparece se ela foi criada. */}
-        {/* Notebook (redesenho de 30/11): os 4 ícones sem nome viram um botão "Loja online" com o
-            menu (página do restaurante, abrir e copiar o cardápio, PIN do cliente). */}
+        {/* Notebook (redesenho de 30/11): os ícones sem nome viram um botão "Loja online" com o
+            menu (abrir e copiar o cardápio, PIN do cliente). */}
         <StoreLinksMenu
-          hasSite={!!store?.hasSite}
           canPin={canManage && loyaltyOn}
           onCopy={() =>
             navigator.clipboard
@@ -1132,16 +1124,6 @@ export function PdvPage() {
           onPin={() => setPinOpen(true)}
         />
         <div className="pdv__links" role="group" aria-label="Atalhos da loja" hidden>
-          {store?.hasSite && (
-            <button
-              className="pdv__icon"
-              aria-label="Abrir a página do restaurante"
-              title="Abrir a página do restaurante"
-              onClick={() => window.open('/site', '_blank', 'noopener')}
-            >
-              <Globe size={17} />
-            </button>
-          )}
           <button
             className="pdv__icon"
             aria-label="Abrir o cardápio online"

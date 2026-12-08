@@ -131,8 +131,7 @@ export interface StoreSettings {
   /** Cupons da conta no pedido da mesa (pede o Perfil na mesa). */
   tableCoupons: boolean;
   /** Recebe pedido agora (botão "aberta" + horário). Só na leitura. */
-  openNow?: boolean; /** A página do restaurante (/site) já foi criada. Só na leitura. */
-  hasSite?: boolean;
+  openNow?: boolean;
 }
 /** Um turno do dia (0 = domingo). close menor que open = vira a meia-noite. */
 export interface StoreHour {

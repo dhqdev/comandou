@@ -41,7 +41,6 @@ describe('travas do visitante da demonstração', () => {
       '/api/v1/chat/ai/messages',
       '/api/v1/catalog-ai/photo/create',
       '/api/v1/printing/templates/ai',
-      '/api/v1/menu-import/site-page',
       '/api/v1/channels/stores',
       '/api/v1/fiscal/settings',
       '/api/v1/orders/1/nfce',

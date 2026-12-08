@@ -1,5 +1,5 @@
 import { structureParts } from '../menu-import/menu-structure';
-import { ArrowLeft, ArrowUp, Check, Clock, FileText, Globe, MapPin } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, Clock, FileText, MapPin } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Mascot } from '../../design-system';
@@ -7,7 +7,6 @@ import { api } from '../../lib/api';
 import type { StoreSettings } from '../../lib/types';
 import { maskPhone } from '../customers/CustomerPicker';
 import { importStatus } from '../menu-import/menu-import';
-import { createSitePage, openSitePage } from '../store/SitePageCard';
 import { QuickStart } from './QuickStart';
 import {
   applyAll,
@@ -147,8 +146,6 @@ export function OnboardingChat({
   const [menuBusy, setMenuBusy] = useState(false);
   /** Muda quando a pessoa escolhe "Achar no Google Maps": o cartão do cardápio procura sozinho. */
   const [findPlace, setFindPlace] = useState(0);
-  /** A página do restaurante (/site) foi criada no fim da conversa. */
-  const [siteReady, setSiteReady] = useState(false);
   /**
    * Aplicando sozinho o que foi combinado na conversa do comandou.com (0.282): o passo e o
    * andamento (sem perguntas: a pessoa já respondeu tudo lá).
@@ -213,7 +210,6 @@ export function OnboardingChat({
     setMenuOpened(false);
     setMenuBusy(false);
     setFindPlace(0);
-    setSiteReady(false);
     setAuto(null);
     seq.current = 0;
     logLen.current = 0;
@@ -495,30 +491,11 @@ export function OnboardingChat({
   };
   const askSell = (lead?: string[]) =>
     say([...(lead ?? []), 'Como você vende? Pode marcar mais de um.'], 'sell');
-  /**
-   * Fim: a IA cria a página do restaurante (<endereço>/site) com o que foi cadastrado e a
-   * conversa mostra o endereço. Sem permissão ou com erro, termina sem a página (dá para criar
-   * depois em Loja online › Página).
-   */
-  const finish = async (lead?: string) => {
-    let site: string[] = [];
-    if (canImport) {
-      setTyping(true);
-      const ok = await createSitePage().then(
-        () => true,
-        () => false,
-      );
-      setSiteReady(ok);
-      if (ok)
-        site = [
-          `Também criei a página do ${tenantName}: ${window.location.host}/site. Ela mostra o logo, alguns itens, o endereço e o botão para pedir.`,
-          'Você abre pelo PDV (botão do globo) e muda os textos em Loja online › Página.',
-        ];
-    }
+  /** Fim: o restaurante fica só com o cardápio (a página /site saiu na 0.365). */
+  const finish = (lead?: string) => {
     say(
       [
         ...(lead ? [lead] : []),
-        ...site,
         'Pronto! O básico está feito. O resto você ajusta quando quiser em Ajustes.',
       ],
       'end',
@@ -750,11 +727,6 @@ export function OnboardingChat({
     reply = (
       <div className="onb-choices">
         <Button onClick={onTour}>Conhecer as telas</Button>
-        {siteReady && (
-          <Button variant="secondary" icon={<Globe size={16} />} onClick={openSitePage}>
-            Ver a página
-          </Button>
-        )}
         {canImport && (
           <Button
             variant="secondary"

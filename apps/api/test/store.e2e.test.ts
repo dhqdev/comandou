@@ -114,31 +114,9 @@ describe('Loja online: configurações e fotos', () => {
     await patch('adminA', '/store/settings', { etaMin: 60, etaMax: 30 }).expect(422);
   });
 
-  it('diz se a página do restaurante (/site) já foi criada, para o PDV esconder o botão', async () => {
-    expect((await get('adminA', '/store/settings').expect(200)).body.hasSite).toBe(false);
+  it('a página do restaurante (/site) saiu (0.365): o restaurante fica só com o cardápio', async () => {
+    expect((await get('adminA', '/store/settings').expect(200)).body).not.toHaveProperty('hasSite');
     await pub.get('/store/site').expect(404);
-    await http
-      .put('/api/v1/store/site')
-      .set('Host', HOST_A)
-      .set('Cookie', cookies.adminA)
-      .set(CSRF)
-      .send({ headline: 'Lanches na brasa', cta: 'Pedir agora' })
-      .expect(200);
-    expect((await get('adminA', '/store/settings').expect(200)).body.hasSite).toBe(true);
-    // A página aberta (0.284): o que a casa vende, as categorias com foto, o ponto no mapa e o tempo.
-    const site = (await pub.get('/store/site').expect(200)).body;
-    expect(site.copy).toMatchObject({ headline: 'Lanches na brasa', sells: '' });
-    expect(Array.isArray(site.categories)).toBe(true);
-    for (const c of site.categories)
-      expect(c).toEqual({
-        id: expect.any(String),
-        name: expect.any(String),
-        items: expect.any(Number),
-        imageUrl: c.imageUrl === null ? null : expect.stringMatching(/^\/api\/v1\/media\//),
-      });
-    expect(site.restaurant).toHaveProperty('location');
-    expect(site).toHaveProperty('eta');
-    expect((await get('adminB', '/store/settings').expect(200)).body.hasSite).toBe(false);
   });
 
   it('identidade visual: cores validadas, públicas e separadas por restaurante', async () => {

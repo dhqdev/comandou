@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.365.0',
+    date: '2026-12-08',
+    title: 'Restaurante só com o cardápio, sem a página do site',
+    summary:
+      'A criação do restaurante não monta mais a página do site dele: fica só o cardápio online. O endereço /site, de quem já tinha a página, agora abre o cardápio.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Os primeiros passos terminam sem criar a página do restaurante; o cardápio online é o endereço da loja.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Saíram a seção Página da Loja online e o atalho "Abrir a página do restaurante" do PDV.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Quem abrir um link antigo terminado em /site cai direto no cardápio.',
+      },
+    ],
+  },
+  {
     version: '0.364.1',
     date: '2026-12-08',
     title: 'Aviso de soltar arquivo não fica mais preso',

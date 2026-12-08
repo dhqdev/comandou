@@ -25,7 +25,7 @@ import {
 } from '../platform/site/creation-ai';
 import { AI_KEY_CONTEXT } from './ai.service';
 import { availableTokens, loadAiQuota, recordAiUsage, type AiConfig } from './ai-quota';
-import { chatFallbacks, readFallbacks } from './ai-models';
+import { readFallbacks } from './ai-models';
 import { ContentPart, OpenRouterClient, OpenRouterError, type Usage } from './openrouter';
 import { parseMenuText } from './menu-text';
 import type { RecipeGuess, StockGuess, SupplyGuess } from './stock-guess';
@@ -37,7 +37,6 @@ import {
   type PlaceFound,
   type PlaceHint,
 } from './place-research';
-import { defaultSiteCopy, readSiteCopy, sitePagePrompt, type SiteFacts } from './site-page';
 import {
   EMPTY_STORE,
   extractPage,
@@ -703,92 +702,6 @@ export class MenuImportService {
     const mime = sniff(r.bytes);
     if (!mime) throw new ServiceUnavailableException('A IA devolveu uma foto que não deu para ler');
     return { mime, body: r.bytes };
-  }
-
-  /**
-   * Página do restaurante (<endereço>/site): escreve os textos com a IA a partir do cadastro da
-   * loja e do cardápio e guarda. Com a IA desligada, sem limite ou fora do ar, guarda o texto
-   * padrão montado com os mesmos dados: a página fica no ar de qualquer jeito.
-   */
-  async sitePage(ctx: Ctx, tenantName: string) {
-    const facts = await this.db.withTenant(ctx, async (tx): Promise<SiteFacts> => {
-      const s = await one<{
-        about: string | null;
-        address: string | null;
-        city: string | null;
-        state: string | null;
-        accepts_delivery: boolean;
-        accepts_pickup: boolean;
-        eta_min: number;
-        eta_max: number;
-      }>(
-        tx,
-        `SELECT about, address, city, state, accepts_delivery, accepts_pickup, eta_min, eta_max
-           FROM tenant_store_settings`,
-      );
-      const categories = await q<{ name: string; items: string[] }>(
-        tx,
-        `SELECT c.name, COALESCE(array_agg(p.name ORDER BY p.name) FILTER (WHERE p.id IS NOT NULL), '{}') AS items
-           FROM categories c LEFT JOIN products p ON p.category_id = c.id AND p.active
-          WHERE c.active GROUP BY c.id ORDER BY c.position, c.name LIMIT 20`,
-      );
-      return {
-        name: tenantName,
-        about: s?.about ?? null,
-        address: s?.address ?? null,
-        city: s?.city ?? null,
-        state: s?.state ?? null,
-        acceptsDelivery: s?.accepts_delivery ?? true,
-        acceptsPickup: s?.accepts_pickup ?? true,
-        etaMin: s?.eta_min ?? 30,
-        etaMax: s?.eta_max ?? 50,
-        categories: categories.map((c) => ({ name: c.name, items: c.items.slice(0, 15) })),
-      };
-    });
-    const base = defaultSiteCopy(facts);
-    let copy = base;
-    let withAi = false;
-    if ((await this.ownStatus(ctx)).enabled) {
-      try {
-        const { c, client } = await this.ready(ctx);
-        // Só texto: vai pelo modelo da conversa (o mais barato), com a reserva dele.
-        const result = await client.complete(
-          c.model,
-          [
-            { role: 'system', content: sitePagePrompt() },
-            { role: 'user', content: JSON.stringify(facts) },
-          ],
-          {
-            json: true,
-            maxTokens: 1200,
-            signal: AbortSignal.timeout(60_000),
-            fallbacks: chatFallbacks(c.model),
-          },
-        );
-        await this.db.withCentral(ctx, (tx) =>
-          recordAiUsage(tx, {
-            userId: ctx.userId,
-            model: result.model,
-            usage: result.usage,
-            source: 'site_page',
-          }),
-        );
-        copy = readSiteCopy(result.text, base);
-        withAi = true;
-      } catch (e) {
-        // Sem IA agora: a página nasce com o texto padrão e pode ser refeita depois.
-        this.logger.warn(`página do restaurante sem IA: ${(e as Error).message}`);
-      }
-    }
-    await this.db.withTenant(ctx, (tx) =>
-      q(
-        tx,
-        `INSERT INTO tenant_store_settings (tenant_id, site, site_updated_at) VALUES ($1, $2, now())
-         ON CONFLICT (tenant_id) DO UPDATE SET site = EXCLUDED.site, site_updated_at = now()`,
-        [ctx.tenantId, JSON.stringify(copy)],
-      ),
-    );
-    return { copy, withAi };
   }
 
   /**

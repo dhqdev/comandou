@@ -338,30 +338,13 @@ code" e "coloque um botão de cancelar, que vai dar rollback e excluir tudo. sem
   cópia final. Ainda criando, responde 409 `creating` e a página tenta de novo a cada 3 s. No fim,
   apaga o que estava guardado no navegador e volta para o início do site.
 
-## Página do restaurante (`<endereço>/site`, refeita na 0.284)
+## Página do restaurante (`<endereço>/site`): retirada na 0.365
 
-Pedido do David: "quando criar o site dele é pra ficar um site mais profissional e bonito… mais
-bonito e clean! Coloque endereço, o que ele vende. Faça uma skill dentro do sistema pra isso".
-
-- **Tela** `pages/site/RestaurantSite.tsx` + `restaurant-site.css`: topo em duas colunas (texto
-  e a capa ao lado; sem capa, até três fotos do cardápio), pílulas de Aberto agora / entrega e
-  retirada / tempo, a linha "O que tem aqui" (o que a casa vende), o botão de pedir, o WhatsApp e
-  o endereço. Depois: **O que vendemos** (categorias com foto ou o desenho da comida e a
-  quantidade de itens, mais até 8 itens com preço), **Por que pedir com a gente** (os destaques,
-  em colunas com linha fina), **Sobre** e **Endereço e horário** (endereço, Como chegar no Google
-  Maps, entrega e retirada, WhatsApp, horário com o dia de hoje marcado e o mapa do OpenStreetMap
-  pelo ponto da loja, `SiteMap.tsx`, que só baixa o Leaflet quando chega perto da tela). No
-  celular, o botão de pedir fica preso embaixo quando o do topo sai da tela. A página põe o título,
-  a descrição e os dados de restaurante para o Google (`application/ld+json`, schema.org).
-- **Dados** `GET /store/site` (`StoreService.publicSite`): além do que já vinha, `categories`
-  (nome, quantidade e a foto da categoria ou do primeiro item com foto), `eta` e
-  `restaurant.location` (Loja online › Endereço).
-- **Skill da IA** `apps/api/assets/ai/site/pagina-do-restaurante.md` (lida por
-  `sitePagePrompt()` em `chat/site-page.ts`): como a página fica, o formato JSON, o que nunca
-  inventar e o tom por tipo de casa. Mudar o jeito da IA = editar o .md (o teste confere que o
-  formato continua lá). A IA escreve também `sells` (a linha do que vende); sem IA ou em texto
-  antigo, sai das categorias (`sellsLine` na API, `sellsFrom` na tela). Corrigir à mão: Loja
-  online › Página, campo **O que vende**.
+Pedido do David (08/12): "pode retirar a criação do site do restaurante… pode deixar apenas o
+cardápio". A criação (primeiros passos) não escreve mais a página, a seção Loja online › Página e
+o atalho do PDV saíram, e as rotas `GET/PUT /store/site` e `POST /menu-import/site-page` não existem
+mais. O endereço `<endereço>/site` (link antigo) abre o cardápio (`/pedir`). A coluna
+`tenant_store_settings.site` fica no banco sem uso; o código antigo está no git na 0.364.0.
 
 ## Janela de criar o restaurante (até a 0.281)
 
