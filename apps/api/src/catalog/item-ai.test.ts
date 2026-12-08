@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { imageSize } from '../common/image-size';
-import { aiPrompt, cleanPrompt, createPrompt, photoPrompts, scenePrompt } from './ai-prompts';
+import { aiPrompt, cleanPrompt, createPrompt, photoPrompts } from './ai-prompts';
 import { jsonOf, readCrop, readTips } from './item-ai';
 
 describe('Melhorar a foto do item', () => {
@@ -70,31 +70,6 @@ describe('Melhorar a foto do item', () => {
     expect(p).not.toContain('# Criar');
     expect(p).toMatch(/sem texto/i);
     expect(createPrompt(aiPrompt('criar-foto'), 'Suco', '')).toContain('sem descrição');
-  });
-});
-
-describe('Fundo da tela de entrada pela IA', () => {
-  it('o .md leva o nome, o estilo e o formato, sem o cabeçalho e sem texto na foto', () => {
-    const md = aiPrompt('criar-fundo-entrada');
-    const wide = scenePrompt(md, 'Cantina "da Nona"\n', 'italiana, toalha xadrez', 'larga');
-    expect(wide).toContain('Cantina da Nona');
-    expect(wide).toContain('italiana, toalha xadrez');
-    expect(wide).toContain('16:9');
-    expect(wide).not.toContain('{{');
-    expect(wide).not.toContain('# Criar');
-    expect(wide).not.toContain('\n');
-    expect(wide).toMatch(/sem texto/i);
-    expect(wide).toMatch(/sem pessoas/i);
-    const tall = scenePrompt(md, null, '', 'alta');
-    expect(tall).toContain('9:16');
-    expect(tall).toContain('o restaurante');
-    expect(tall).toContain('restaurante aconchegante');
-  });
-
-  it('o estilo escrito pela pessoa não passa de 200 letras nem abre aspas', () => {
-    const p = scenePrompt(aiPrompt('criar-fundo-entrada'), 'X', `"${'a'.repeat(400)}`, 'larga');
-    expect(p).toContain(`"${'a'.repeat(200)}"`);
-    expect(p).not.toContain('a'.repeat(201));
   });
 });
 

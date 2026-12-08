@@ -113,14 +113,6 @@ export interface StoreSettings {
   faviconImageId: string | null;
   /** As cores valem também no sistema da equipe. */
   brandStaffApp: boolean;
-  /** Tela de entrada (0.372): fotos de fundo, personagens 3D e as frases do sistema e do cardápio. */
-  loginBgImageId: string | null;
-  loginBgTallImageId: string | null;
-  loginMascots: boolean;
-  loginTitle: string | null;
-  loginText: string | null;
-  menuLoginTitle: string | null;
-  menuLoginText: string | null;
   /** Horário de funcionamento: fora dele a loja fica fechada sozinha, mesmo com isOpen ligado. */
   hoursEnabled: boolean;
   hours: StoreHour[];
@@ -191,18 +183,6 @@ export interface Branding {
   faviconUrl: string | null;
   logoUrl: string | null;
   staffApp: boolean;
-  loginScene: LoginSceneLook;
-}
-
-/** Tela de entrada do restaurante, como o navegador precisa (fotos já em endereço). */
-export interface LoginSceneLook {
-  wideUrl: string | null;
-  tallUrl: string | null;
-  mascots: boolean;
-  title: string | null;
-  text: string | null;
-  menuTitle: string | null;
-  menuText: string | null;
 }
 
 export const brandingOf = (s: StoreSettings): Branding => ({
@@ -213,15 +193,6 @@ export const brandingOf = (s: StoreSettings): Branding => ({
   faviconUrl: mediaUrl(s.faviconImageId ?? s.logoImageId),
   logoUrl: mediaUrl(s.logoImageId),
   staffApp: s.brandStaffApp,
-  loginScene: {
-    wideUrl: mediaUrl(s.loginBgImageId),
-    tallUrl: mediaUrl(s.loginBgTallImageId),
-    mascots: s.loginMascots,
-    title: s.loginTitle,
-    text: s.loginText,
-    menuTitle: s.menuLoginTitle,
-    menuText: s.menuLoginText,
-  },
 });
 
 export interface BannerInput {
@@ -266,10 +237,7 @@ const SETTINGS_COLS = `enabled, is_open AS "isOpen", auto_accept AS "autoAccept"
   schedule_days AS "scheduleDays", schedule_lead_min AS "scheduleLeadMin", pix_enabled AS "pixEnabled",
   pix_key_type AS "pixKeyType", pix_key AS "pixKey", pix_name AS "pixName", pix_city AS "pixCity",
   table_check_location AS "tableCheckLocation", table_self_pickup AS "tableSelfPickup",
-  table_account AS "tableAccount", table_coupons AS "tableCoupons",
-  login_bg_image_id AS "loginBgImageId", login_bg_tall_image_id AS "loginBgTallImageId",
-  login_mascots AS "loginMascots", login_title AS "loginTitle", login_text AS "loginText",
-  menu_login_title AS "menuLoginTitle", menu_login_text AS "menuLoginText"`;
+  table_account AS "tableAccount", table_coupons AS "tableCoupons"`;
 
 const DEFAULTS: StoreSettings = {
   enabled: true,
@@ -305,13 +273,6 @@ const DEFAULTS: StoreSettings = {
   cornerStyle: 'padrao',
   faviconImageId: null,
   brandStaffApp: true,
-  loginBgImageId: null,
-  loginBgTallImageId: null,
-  loginMascots: true,
-  loginTitle: null,
-  loginText: null,
-  menuLoginTitle: null,
-  menuLoginText: null,
   hoursEnabled: false,
   hours: [],
   scheduleEnabled: false,
@@ -360,13 +321,6 @@ const COLUMN: Record<keyof StoreSettings, string> = {
   cornerStyle: 'corner_style',
   faviconImageId: 'favicon_image_id',
   brandStaffApp: 'brand_staff_app',
-  loginBgImageId: 'login_bg_image_id',
-  loginBgTallImageId: 'login_bg_tall_image_id',
-  loginMascots: 'login_mascots',
-  loginTitle: 'login_title',
-  loginText: 'login_text',
-  menuLoginTitle: 'menu_login_title',
-  menuLoginText: 'menu_login_text',
   hoursEnabled: 'hours_enabled',
   hours: 'hours',
   scheduleEnabled: 'schedule_enabled',

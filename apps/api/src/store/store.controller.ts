@@ -64,15 +64,6 @@ const hexColor = z
   .regex(/^#[0-9a-f]{6}$/, 'cor inválida (use #rrggbb)')
   .nullable();
 
-/** Texto curto opcional (vazio = o padrão). */
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .nullable()
-    .transform((v) => v || null);
-
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optText = (max: number) =>
   z
@@ -266,13 +257,6 @@ const Settings = z
     cornerStyle: z.enum(CORNER_STYLES),
     faviconImageId: uuid.nullable(),
     brandStaffApp: z.boolean(),
-    loginBgImageId: uuid.nullable(),
-    loginBgTallImageId: uuid.nullable(),
-    loginMascots: z.boolean(),
-    loginTitle: optionalText(60),
-    loginText: optionalText(140),
-    menuLoginTitle: optionalText(60),
-    menuLoginText: optionalText(140),
     hoursEnabled: z.boolean(),
     // Encomenda pelo cardápio: até quantos dias para frente e a antecedência mínima (minutos).
     scheduleEnabled: z.boolean(),

@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.372.1',
+    date: '2026-12-08',
+    title: 'Tela de entrada volta a ser como antes',
+    summary:
+      'A tela de entrada com os personagens 3D saiu, a pedido. O login do sistema e o do cardápio voltaram a ser como eram na 0.371.0.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Login do sistema e do cardápio de volta ao jeito anterior, com os cozinheiros do painel. Saiu também a parte Tela de entrada de Loja online › Aparência (fundo, frases e Criar com IA).',
+      },
+    ],
+  },
+  {
     version: '0.372.0',
     date: '2026-12-08',
     title: 'Tela de entrada nova, com personagens 3D e o fundo do seu restaurante',

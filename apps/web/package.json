@@ -1,6 +1,6 @@
 {
   "name": "@comandou/web",
-  "version": "0.372.0",
+  "version": "0.372.1",
   "private": true,
   "type": "module",
   "description": "Frontend React (PWA) do Comandou.",
@@ -28,8 +28,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router": "^7.18.5",
-    "socket.io-client": "^4.8.4",
-    "three": "^0.187.0"
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
@@ -39,7 +38,6 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^5.0.0",
     "jsdom": "^27.0.0",
     "typescript": "~5.9.3",

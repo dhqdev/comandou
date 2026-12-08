@@ -1,0 +1,439 @@
+/*
+ * Cozinheiros do login (LoginChefs.tsx; 0.355, desenho animado de verdade na 0.356). Tudo sai da
+ * cor da loja (--k-brand e --k-wall, definidas no .login__aside de login.css). Os cozinheiros são
+ * movidos pelo chef-engine.ts (atributos do SVG a cada quadro); aqui ficam as cores, o contorno de
+ * desenho e os laços do cenário (luminária, neon, vapor, planta, sino), só com transform e opacity
+ * e parados com movimento reduzido.
+ */
+.ck {
+  --ck-ink: color-mix(in oklab, var(--k-brand) 14%, #2a1813);
+  display: block;
+  overflow: visible;
+}
+
+/* Contorno de desenho: o mesmo traço escuro em tudo, mais fino nos detalhes. */
+.ck-o,
+.ck-o-thin,
+.ck-o-hand {
+  stroke: var(--ck-ink);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ck-o-thin {
+  stroke-width: 2.4;
+}
+.ck-o-hand {
+  stroke-width: 3;
+}
+.ck-crease {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+/* ------------------------------------------------------------------ cenário */
+.ck-tile {
+  fill: color-mix(in oklab, var(--k-wall) 90%, white);
+}
+.ck-tile-line {
+  fill: none;
+  stroke: color-mix(in oklab, var(--k-wall) 78%, black);
+  stroke-width: 1.5;
+  opacity: 0.45;
+}
+.ck-trim {
+  fill: color-mix(in oklab, var(--k-wall) 62%, black);
+}
+.ck-top {
+  fill: color-mix(in oklab, var(--k-brand) 12%, #f5f0eb);
+}
+:root[data-theme='dark'] .ck-top {
+  fill: color-mix(in oklab, var(--k-brand) 14%, #b9b2ad);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .ck-top {
+    fill: color-mix(in oklab, var(--k-brand) 14%, #b9b2ad);
+  }
+}
+.ck-top-hi {
+  fill: #fff;
+  opacity: 0.7;
+}
+.ck-top-line {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 3.5;
+}
+.ck-front {
+  fill: color-mix(in oklab, var(--k-brand) 70%, #2b1b15);
+}
+.ck-front-shade {
+  fill: #000;
+  opacity: 0.2;
+}
+.ck-front-line {
+  fill: none;
+  stroke: #000;
+  stroke-width: 3;
+  opacity: 0.12;
+}
+
+/* Luminárias */
+.ck-lamp {
+  animation: ck-swing 7s ease-in-out infinite alternate;
+}
+.ck-cable {
+  fill: none;
+  stroke: color-mix(in oklab, var(--k-wall) 40%, #1d1d22);
+  stroke-width: 2.5;
+}
+.ck-shade {
+  fill: color-mix(in oklab, var(--k-brand) 22%, #23252d);
+}
+.ck-bulb {
+  fill: #fff6dc;
+}
+.ck-bulb-glow {
+  fill: #ffe9a8;
+  opacity: 0.85;
+}
+.ck-beam {
+  fill: #fff3cf;
+  opacity: 0.08;
+}
+
+/* Placa de neon */
+.ck-neon__tube {
+  fill: none;
+  stroke: color-mix(in oklab, var(--k-brand) 25%, white);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ck-neon__glow {
+  fill: none;
+  stroke: color-mix(in oklab, var(--k-brand) 55%, white);
+  stroke-width: 10;
+  opacity: 0.9;
+}
+.ck-neon {
+  animation: ck-flicker 9s steps(1) infinite;
+}
+
+/* Planta, caneca e sino */
+.ck-leaf {
+  fill: #3f8f5a;
+}
+.ck-leaf-2 {
+  fill: #2f7547;
+}
+.ck-plant__leaves {
+  animation: ck-sway 6s ease-in-out infinite alternate;
+}
+.ck-pot {
+  fill: color-mix(in oklab, var(--k-brand) 80%, #2b1b15);
+}
+.ck-pot-rim {
+  fill: color-mix(in oklab, var(--k-brand) 60%, #2b1b15);
+}
+.ck-mug {
+  fill: color-mix(in oklab, var(--k-brand) 82%, #2b1b15);
+}
+.ck-mug-handle {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 7;
+}
+.ck-steam path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--k-wall) 25%, white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: ck-steam 2.8s ease-out infinite;
+}
+.ck-steam path:nth-child(2) {
+  animation-delay: 1.4s;
+}
+.ck-bell-dome {
+  fill: #e3e6ec;
+}
+.ck-bell-shine {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+.ck-bell-knob,
+.ck-bell-base {
+  fill: #9aa1ad;
+}
+.ck-ding path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.ck-ding {
+  opacity: 0;
+}
+.ck[data-ring] .ck-bell {
+  animation: ck-ring 700ms ease-out;
+}
+.ck[data-ring] .ck-ding {
+  animation: ck-ding 700ms ease-out;
+}
+
+/* ------------------------------------------------------------------ cozinheiros */
+.chef--bia {
+  --skin: #f8d0b3;
+  --skin-2: #ebae8a;
+  --hair: #6a3926;
+}
+.chef--leo {
+  --skin: #e9b68c;
+  --skin-2: #d1946a;
+  --hair: #3b2620;
+}
+.chef--ze {
+  --skin: #b97d55;
+  --skin-2: #9a613d;
+  --hair: #5b4a44;
+}
+.ck-white {
+  fill: #fffdfb;
+}
+.ck-white-2 {
+  fill: color-mix(in oklab, var(--k-brand) 8%, #e7e0da);
+}
+.ck-seam,
+.ck-pleat {
+  fill: none;
+  stroke: color-mix(in oklab, var(--k-brand) 8%, #ddd5ce);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.ck-pocket {
+  fill: var(--k-brand);
+}
+.ck-button {
+  fill: color-mix(in oklab, var(--k-brand) 45%, #4a3c37);
+}
+.ck-skin {
+  fill: var(--skin);
+}
+.ck-skin-2 {
+  fill: var(--skin-2);
+}
+.ck-soft {
+  opacity: 0.45;
+}
+.ck-hair {
+  fill: var(--hair);
+}
+.ck-gray {
+  fill: #b9b0ab;
+}
+.ck-hair-line {
+  fill: none;
+  stroke: color-mix(in oklab, var(--hair) 55%, black);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.chef--ze .ck-hair-line {
+  stroke: #8f8681;
+}
+.ck-scarf {
+  fill: var(--k-brand);
+}
+.ck-scarf-2 {
+  fill: color-mix(in oklab, var(--k-brand) 72%, black);
+}
+.ck-shine {
+  fill: #fff;
+  opacity: 0.55;
+}
+
+/* Olhos: branco, pupila, pálpebras na cor da pele e o contorno por cima. */
+.ck-eye {
+  fill: #fff;
+}
+.ck-eye-line {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 3;
+}
+.ck-pupil {
+  fill: #2b1d18;
+}
+.ck-glint {
+  fill: #fff;
+}
+.ck-lid {
+  fill: var(--skin);
+}
+.ck-lash {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ck-nose {
+  fill: var(--skin-2);
+}
+.ck-blush {
+  fill: #ff7a7a;
+  opacity: 0.34;
+}
+.ck-freckles {
+  fill: none;
+  stroke: color-mix(in oklab, var(--skin-2) 70%, #7a4a30);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* Boca: uma forma só que o motor redesenha; língua e dentes recortados por ela. */
+.ck-mouth {
+  fill: #6e2420;
+}
+.ck-mouth-line {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 2.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ck-tongue {
+  fill: #ef7f72;
+}
+.ck-teeth {
+  fill: #fff;
+}
+.ck-stache {
+  fill: #b9b0ab;
+}
+.chef__brow {
+  fill: none;
+  stroke: var(--hair);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+}
+.chef--ze .chef__brow {
+  stroke: #9d948f;
+  stroke-width: 9;
+}
+.ck-sweat {
+  fill: #bfe3ff;
+}
+
+/* Braços: o traço escuro por baixo e a manga por cima fazem o contorno do braço inteiro. */
+.ck-arm-ink,
+.ck-arm,
+.ck-cuff-ink,
+.ck-cuff {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ck-arm-ink {
+  stroke: var(--ck-ink);
+  stroke-width: 35;
+}
+.ck-arm {
+  stroke: #fffdfb;
+  stroke-width: 28;
+}
+.ck-cuff-ink {
+  stroke: var(--ck-ink);
+  stroke-width: 39;
+}
+.ck-cuff {
+  stroke: var(--k-brand);
+  stroke-width: 32;
+}
+
+/* ------------------------------------------------------------------ laços do cenário */
+@keyframes ck-swing {
+  from {
+    transform: rotate(-0.7deg);
+  }
+  to {
+    transform: rotate(0.7deg);
+  }
+}
+@keyframes ck-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes ck-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  41% {
+    opacity: 0.55;
+  }
+  42% {
+    opacity: 1;
+  }
+  44% {
+    opacity: 0.7;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes ck-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes ck-ring {
+  15% {
+    transform: rotate(-12deg);
+  }
+  35% {
+    transform: rotate(10deg);
+  }
+  55% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes ck-ding {
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+/* Movimento reduzido: o cenário fica parado (o motor também não anda sozinho). */
+@media (prefers-reduced-motion: reduce) {
+  .ck *,
+  .ck {
+    animation: none !important;
+    transition: none !important;
+  }
+}

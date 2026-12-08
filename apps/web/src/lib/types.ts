@@ -106,14 +106,6 @@ export interface StoreSettings {
   cornerStyle: 'padrao' | 'reto' | 'arredondado';
   faviconImageId: string | null;
   brandStaffApp: boolean;
-  /** Tela de entrada (0.372): fundos, personagens 3D e as frases do sistema e do cardápio. */
-  loginBgImageId: string | null;
-  loginBgTallImageId: string | null;
-  loginMascots: boolean;
-  loginTitle: string | null;
-  loginText: string | null;
-  menuLoginTitle: string | null;
-  menuLoginText: string | null;
   /** Horário de funcionamento: fora dele a loja fecha sozinha. */
   hoursEnabled: boolean;
   hours: StoreHour[];

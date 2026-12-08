@@ -45,7 +45,6 @@ import {
 import { useNavigate, useSearchParams } from 'react-router';
 import { AppContentPanel } from '../../features/loyalty/AppContentPanel';
 import { BrandingCard } from '../../features/store/BrandingCard';
-import { LoginSceneCard } from '../../features/store/LoginSceneCard';
 import { CouponsPanel } from '../../features/loyalty/CouponsPanel';
 import { ImagePicker } from '../../features/media/ImagePicker';
 import { VideoPicker } from '../../features/media/VideoPicker';
@@ -198,7 +197,6 @@ function AppearanceTab({
           </div>
         </div>
       </Card>
-      <LoginSceneCard settings={s} canManage={canManage} busy={busy} save={save} />
       <Card title="Tema do cardápio">
         <Segmented
           label="Tema"

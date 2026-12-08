@@ -19,8 +19,6 @@ import {
   aiPrompt,
   cleanPrompt,
   createPrompt,
-  scenePrompt,
-  type SceneShape,
   itemName,
   logoPrompt,
   photoPrompts,
@@ -272,44 +270,6 @@ export class ItemAiService {
     const out = sniff(r.bytes);
     if (!out || !PHOTO_TYPES.has(out))
       throw new ServiceUnavailableException('A IA devolveu um logo que não deu para ler');
-    return { mime: out, body: r.bytes };
-  }
-
-  /**
-   * Fundo da tela de entrada criado pela IA (Loja online › Aparência › Tela de entrada, 0.372):
-   * foto de restaurante sem pessoas, deitada ou em pé, pelo estilo que a pessoa escreveu (o
-   * pedido está no criar-fundo-entrada.md). Mesmo interruptor e modelo das fotos. Não grava: a
-   * tela mostra e, se a pessoa gostar, envia como uma foto qualquer.
-   */
-  async loginScene(ctx: Ctx, shape: SceneShape, style: string, store: string) {
-    const { c, client } = await this.ready(ctx);
-    const prompt = scenePrompt(aiPrompt('criar-fundo-entrada'), store, style, shape);
-    const aspectRatio = shape === 'alta' ? '9:16' : '16:9';
-    let model = c.image_model;
-    let r: Awaited<ReturnType<OpenRouterClient['editImage']>>;
-    try {
-      try {
-        r = await client.editImage(model, prompt, null, { aspectRatio });
-      } catch (e) {
-        if (!(e instanceof OpenRouterError) || ![400, 404, 405, 422].includes(e.status)) throw e;
-        this.logger.warn(`fundo pela API de imagens recusado (${e.message}); tentando o outro`);
-        model = this.env.AI_IMAGE_MODEL;
-        r = await client.image(model, prompt);
-      }
-    } catch (e) {
-      this.logger.warn(`fundo da tela de entrada falhou: ${(e as Error).message}`);
-      throw new ServiceUnavailableException(
-        e instanceof OpenRouterError && e.status === 402
-          ? 'A IA está sem saldo agora. Fale com o suporte do Comandou.'
-          : 'A IA não conseguiu criar o fundo agora. Tente de novo em instantes.',
-      );
-    }
-    await this.db.withCentral(ctx, (tx) =>
-      recordAiUsage(tx, { userId: ctx.userId, model, usage: r.usage, source: 'login_scene' }),
-    );
-    const out = sniff(r.bytes);
-    if (!out || !PHOTO_TYPES.has(out))
-      throw new ServiceUnavailableException('A IA devolveu uma foto que não deu para ler');
     return { mime: out, body: r.bytes };
   }
 }
