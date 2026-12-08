@@ -45,6 +45,7 @@ const isSalesHost = () => {
 /** Seções do site (a landing) no menu de cima: a página de preço é a única fora dela. */
 const SITE_NAV: [string, string][] = [
   ['/#modulos', 'Recursos'],
+  ['/#telas', 'Telas'],
   ['/#aplicativos', 'Aplicativos'],
 ];
 

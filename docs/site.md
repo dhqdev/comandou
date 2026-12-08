@@ -14,14 +14,15 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
 
 | Arquivo | O que é |
 | --- | --- |
-| `SiteApp.tsx` | Rota do site (`/` e `/demo`, sem o roteador do app: `useSitePath` e `SiteLink` de `fx.tsx`) e as seções do topo ao rodapé. |
+| `SiteApp.tsx` | Rota do site (`/` e `/demo`, sem o roteador do app: `useSitePath` e `SiteLink` de `fx.tsx`), o menu, a ordem das seções e o rodapé. |
+| `LandingParts.tsx` | As peças da landing da 0.367 (vitrine, faixa dos apps, fatos, bento, telas, fila dos apps, cardápio social, perguntas, chamada final, marca do rodapé e o botão preso no celular), testadas em `LandingParts.test.tsx`. |
 | `Builder.tsx` + `create/CreatePage.tsx` | A barra de criar no meio do topo (texto, links e qualquer arquivo com prévia, com a aurora no contorno e o panda espiando; arquivo pode ser solto em qualquer lugar da página) e a conversa de criar em `/criar` (0.282), com o cardápio de verdade ao lado. |
-| `Shuffle.tsx` | Shuffle do React Bits (MIT + Commons Clause, créditos no arquivo), passado do GSAP para Web Animations. |
+| `Shuffle.tsx` | Shuffle do React Bits (MIT + Commons Clause, créditos no arquivo), passado do GSAP para Web Animations. Desde a 0.367 só a página `/precos` usa. |
 | `DemoStore.tsx` + `demo-data.ts` + `demo.css` | A lanchonete de demonstração (`/demo`), num arquivo à parte que só baixa quando alguém abre. |
 | `../sandbox/` + `../lib/sandbox.ts` | O sistema de exemplo (`/experimente`, seção abaixo): o app da equipe com um servidor de mentira no navegador. |
 | `fx.tsx` + `fx.css` | Número que rola (`RollingValue`, `RollIn`) e a navegação entre o site e a `/demo`; o CSS do número e do Shuffle fica em `fx.css`, que a página `/precos` também usa. |
 | `../pages/pricing/` | A página de preço (`/precos`, vitrine escura, 0.357): o botão Preço do menu leva para ela. |
-| `site.css` / `landing.css` | Menu, campo de criar e efeitos / o topo com a barra de criar e as seções. |
+| `site.css` / `landing.css` | Menu, campo de criar e efeitos / o topo com a barra de criar e as seções (bloco "landing 0.367" no fim). |
 
 - **Topo** (no meio desde a 0.285.2, pedido do dono: "tirar completamente o celular... deixar no
   centro a barra de envio... efeitos bem bonitos"): título, frase e a **barra de criar**
@@ -38,19 +39,37 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
   para mandar (`data-ready`) ou arrastando arquivo (`data-drag`), o contorno esquenta, o panda sobe um pouco e um brilho passa pelo botão. Fora da tela tudo pausa (`data-off`,
   por `IntersectionObserver`); com "reduzir movimento", fica parado e sem pulso. O teste
   `Builder.test.tsx` confere que os efeitos só mexem em `transform`, que param e o tamanho.
-- **Seções, em ordem** (enxugadas na 0.357, pedido do David: "bem animado mas ao mesmo tempo
-  minimalista"): a faixa "Recebe os pedidos de" (nomes com Shuffle), **Recursos** (`#modulos`:
-  quadros de linha fina, cada ícone com o seu movimento, que roda no hover e num quadro sorteado
-  a cada 1,1 s enquanto a grade está na tela), **Aplicativos** (`#aplicativos`: os logos de cada
-  integração flutuando e o painel "Pedidos" com pedidos de exemplo chegando a cada 2,6 s, cada um
-  com o logo do aplicativo, descendo pela fila Aceitar → Preparando → Pronto → Saiu), **perguntas**
-  e o rodapé. Saíram na 0.357: a prévia do sistema (O sistema), os três passos, o preço (virou a
-  página `/precos`) e o painel final.
-- **Menu de cima** (0.348): os botões Início, Recursos, Aplicativos, Preço e Perguntas são o
+- **Landing refeita na 0.367** (pedido do David: "redesenhe ela deixando bem mais bonita… veja
+  como são as de hoje", aprovada num mockup no canvas antes do código, com um efeito do React Bits
+  ou do Uiverse por seção, todos feitos à mão em CSS). Em ordem: **topo** com o selo "Novo · A IA
+  monta sua loja sozinha" (só com `config.ai`; um brilho passa pelo selo), o `HeroTitle` com
+  "minutos." em **Instrument Serif itálico** (`@fontsource/instrument-serif`, só o latim itálico,
+  só no site: é o destaque dos títulos, `Accent`/`.st-accent`), a frase de apoio, a barra, três
+  garantias com o visto que se desenha e a **vitrine** (`Showcase`: o PDV num notebook que inclina
+  com o mouse, o cardápio e o garçom em dois celulares e quatro avisos que entram um a um e
+  flutuam); a **faixa dos aplicativos** (`LogoLoop`, logos em roda que param com o mouse e ganham
+  cor); os **fatos** (`Facts`, números que rolam como odômetro); **Recursos** (`#modulos`, `Bento`:
+  quadros com os prints de `public/site/*-light.webp` e dos celulares; a base PDV, salão e caixa vem
+  sempre, cada parte da assinatura só aparece ligada, com o texto do `landing` dela, e as outras
+  ligadas viram pílulas no "E mais", que ocupa o resto da última linha por `--more`; o contorno
+  acende perto do mouse); **Telas** (`#telas`, `Devices`: Notebook/Tablet/Celular com o fundo que
+  desliza e a tela que sobe; setas do teclado trocam); **Aplicativos** (`#aplicativos`,
+  `AppsQueue`: texto e o que dá para fazer de um lado, a fila do lado, como na 0.357); o **cardápio
+  social** (`Social`: posts que trocam numa pilha a cada 3,8 s e o coração que pula ao curtir; some
+  sem a parte `store`); **perguntas** (sanfona com a linha da grade 0fr → 1fr); a **chamada final**
+  laranja (`FinalCta`: anéis saindo do centro; com o link escrito vai direto para `/criar` pelo
+  `handOff`, vazio chama a barra) e o rodapé com "comandou" grande em contorno que enche de laranja
+  com o mouse. No celular, `MobileCta` prende "Ver o sistema" e "Testar grátis" embaixo depois que a
+  barra sai da tela (e o "Testar grátis" do menu some enquanto isso). **O preço não fica na
+  landing** (pedido do David): só na `/precos`, que lê o valor da API. Em laço, só transform (e a
+  cor da borda dos anéis até transparente); o teste confere. Fotos dos celulares e do tablet em
+  `public/site/celular-*.webp` e `tablet-garcom.webp` (cópias de `docs/assets/screens`).
+- **Menu de cima** (0.348; Telas entrou na 0.367): os botões Início, Recursos, Telas, Aplicativos, Preço e Perguntas são o
   `JellyRadio` do React Bits (`JellyRadio.tsx`, sem a biblioteca `motion`): o escolhido incha, os
   vizinhos abrem espaço e ele acompanha a seção na tela; tocar rola até ela (`scrollToSection` de
   `motion.ts`). **Preço** abre a página `/precos`. Ao lado: **Entrar**, **Ver o sistema** (entra
-  na Fumaça de verdade como visitante, seção abaixo) e **Testar grátis**, que rola ao topo e chama
+  na Fumaça de verdade como visitante, seção abaixo; abaixo de 1280px fica só no menu e no rodapé)
+  e **Testar grátis** (com um brilho que passa), que rola ao topo e chama
   a barra de criar (`askCompose()`: a moldura chacoalha, o contorno acende e o cursor vai para o
   campo). Barra vazia não manda: o Enter não faz nada e o botão só chama a atenção.
 - **Página `/precos`** (0.357, `pages/pricing/PricingPage.tsx` + `pricing.css`): vitrine escura
@@ -74,8 +93,7 @@ nunca fica lembrada. Só funciona no restaurante criado pela subida como demonst
 (`platform.demo_created`); para zerar o que os visitantes mexeram, suba com `COMANDOU_DEMO=reset`.
 - **Prato em 3D**: saiu na 0.272 junto com o 3D dos itens do cardápio (`Dish3D.tsx`,
   `depth-photo.ts` e `public/site/3d` estão no git na 0.271.1).
-- **Movimento**: Lenis no computador (no toque, a rolagem do aparelho), Shuffle nos títulos (toca
-  ao chegar e de novo com o mouse em cima), seções que entram ao chegar (`.st-reveal`), barra de
+- **Movimento**: Lenis no computador (no toque, a rolagem do aparelho), seções que entram ao chegar (`.st-reveal`), barra de
   leitura no topo, exemplos que se escrevem sozinhos no campo do site vazio e a pílula que desliza
   na escolha Site/Maps/Descrever. Tudo com transform e opacity; com "reduzir movimento", parado
   no estado final.

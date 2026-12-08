@@ -15,7 +15,7 @@ Visual de **sistema de trabalho**: sóbrio, limpo e confortável para turnos lon
 - **Sem enfeites:** nada de gradiente, brilho, sombra forte ou cartão colorido cheio. Separe com linha fina (`--cm-border`). Sombra só em camada flutuante (modal, menu). O vidro (`backdrop-filter`) só existe nas janelas e folhas, ligado por `liquid.ts`.
 - **Cara de site feito por IA, nunca:** faixa colorida grossa no topo ou na esquerda de cartão/aviso, rótulo minúsculo em CAIXA ALTA com letra espaçada, ícone dentro de quadradinho colorido, cartão que "sobe" no hover. Estado é uma bolinha de cor ou o contador; título de seção é texto normal, cinza e semibold. Limpeza da 0.244 (não volte): "Online" dos cartões do PDV, títulos dos submenus (`.cm-flyout__title`) e rótulos do garçom, Fiscal, Estoque e Relatórios em caixa normal; Cozinha com urgência no contorno inteiro (2px âmbar/vermelho, fundo tingido no atrasado) e colunas sem faixa no topo, ícone solto; Caixa com bolinha de cor na sangria/suprimento; Status do Super Admin com fundo leve na linha; números do Estoque numa faixa só (`st-kpis`, linhas finas, sem cartão por número); ícone da Impressão solto, sem quadradinho laranja com brilho; círculos de ícone do rodapé do pedido sem degradê; topo do chamado sem lavagem de cor. Na hora de revisar, a varredura é: `text-transform: uppercase` com `letter-spacing`, `border-left`/`inset Npx 0 0` colorido, `linear-gradient` decorativo, `:hover` com `translateY(-…)` e emoji em texto da interface (emoji do lojista, como ícone de categoria e respostas prontas, fica).
 - **Botões:** um primário por tela (`Button variant="primary"`), o resto `secondary` ou `ghost`. Alturas 30/38/44. Cancelar/Fechar `ghost` ou `secondary`. O `ghost` com texto tem fundo cinza leve (nunca parece texto solto); só ícone fica sem fundo.
-- **Cor do restaurante (`brand.ts`, 0.367):** o botão e os selos cheios ficam na cor exata escolhida também no modo escuro (pedido do David: o dourado virava verde-oliva); a letra é a que ler melhor (`onColor`: escura nas cores claras). Só cor escura demais (claridade OKLCH < 0,5) clareia para aparecer no fundo escuro. Nunca volte a escurecer a cor para forçar letra branca.
+- **Cor do restaurante (`brand.ts`, 0.368):** o botão e os selos cheios ficam na cor exata escolhida também no modo escuro (pedido do David: o dourado virava verde-oliva); a letra é a que ler melhor (`onColor`: escura nas cores claras). Só cor escura demais (claridade OKLCH < 0,5) clareia para aparecer no fundo escuro. Nunca volte a escurecer a cor para forçar letra branca.
 - **Movimento:** molas de `tokens.css` (`--cm-spring` para algo nascendo, `--cm-spring-snappy` para toque/liga-desliga/indicador, `--cm-spring-smooth` para folha), com as durações `--cm-spring*-dur`. Curvas geradas por `spring.ts` (o teste confere). Só `transform` e `opacity`; o que se toca afunda (`scale(.96–.98)`) e volta com a mola. **Rápido acima de tudo** (pedido do David): janela abre em ~0,25 s e fecha em ~0,16 s, mola quase sem pulo; nada passa de 300 ms. Janela nunca muda de lugar depois de aberta (carregou mais conteúdo: cresce, não desliza). Troca de tela inteira não anima (sem fade nem deslize; **exceção desde 30/11: o app da equipe**, só com transform, veja "App da equipe nos três aparelhos"): no cardápio do cliente a entrada de tela (`.screen`) voltava a rodar sozinha no iPhone e a tela do pedido piscava (0.230.1); a moldura do painel também troca na hora (`transition.ts`, `ENABLED = false`). **Acompanhamento do pedido do cliente: movimento sem opacidade (0.240.1/0.241.1):** `PublicOrderPage` (abre em `/pedido/:token`, fora do `StoreApp` e do `.screen`; é por ali que o pedido da mesa abre) mantém os desenhos com `live`/`ride`, mas nenhuma animação da tela pode mexer em `opacity`: o vapor que sumia e aparecia fazia o Safari do iPhone esmaecer a tela inteira em ~50% e voltar, sem parar. Vapor e vento passam desenhando o traço (`stroke-dasharray` + `stroke-dashoffset`) e deslizando; o resto é `transform`; o desenho fica numa camada própria (`will-change: transform`) e o pulso do motoboy no mapa fica parado nessa tela. O teste `PublicOrderPage.test.tsx` lê `art.css`/`public.css` e falha se uma animação que vale para a tela tiver `opacity`. Desenho novo animado: só transform e traço. **Celular numa tela só (0.285.3, pedido do David: "não quero que o cliente precise rolar"):** até 699px (`@media (max-width: 699px)` no fim de `public.css`) a `.track` é uma coluna com `min-height` da tela menos o menu de baixo: topo compacto, status deitado (desenho à esquerda), etapas na horizontal, resumo com 2 itens (1 no celular baixo, ≤760px de altura) e "+ N itens" (`useMedia` no `PublicOrderPage`), ações presas no pé dividindo a largura; "atualiza sozinha" vira a bolinha no canto do cartão. Entradas `trk-*` só com transform (e anel com `border-color`), dentro de `prefers-reduced-motion: no-preference`. Conferir em 414×896 e 375×667 sem rolar.
 - **Dark mode:** azul-ardósia (slate) no jeito do MAX que o David mostrou (moldura `#1b2230`, fundo `#222a37`, cartão `#283141`, realce `#2e3849`, linha `#3e4a5e`; desde a 0.164.1). **Campos** no escuro saltam do cartão (pedido do David, 0.182.1): fundo `#323d50`, linha `#66728a`, texto branco, pelos tokens `--cm-input-bg/-line/-text` (campo grande) e `--cm-field-bg/-line` (campo compacto do formulário no computador); campo novo usa esses tokens, nunca `--cm-surface-sunken` direto e laranja suave; escreva só com tokens e ele vem junto. Nada de preto puro ou grafite neutro de volta. `DARK_SURFACE` em `brand.ts` acompanha o cartão. Se criar token novo, defina também no bloco escuro de `tokens.css` (os dois blocos) e confira `brand.ts`.
 - **Acabamento fino (0.198.3, lista "10 ajustes finos" que o David mandou):** linhas `--cm-border`/`--cm-border-strong` são **transparentes** (preto 7%/12% no claro, azul-claro 20%/32% no escuro): não volte para cinza chapado e não sobreponha duas linhas com `margin: -1px` (escurece; tire a borda de um lado). `color-mix` sempre `in oklab` (nunca `in srgb`); degradê entre duas cores com `in oklch` numa segunda linha depois da versão comum (navegador antigo ignora a de baixo). **Raio concêntrico:** dentro de algo com folga pequena, raio de dentro = raio de fora − folga − linha (`calc(var(--cm-radius-md) - 3px)` no `.cm-seg`; submenu `.cm-flyout` = link 8px + 8px + 1px). Foto de produto em `.ph` (cardápio) usa `--cm-photo-bg` + `mix-blend-mode: var(--cm-photo-blend)` (multiply no claro, normal no escuro). Ainda **não** feitos (decidir antes): traço do ícone acompanhando o peso do texto, troca com desfoque, altura animada fora do menu lateral e máscara nas faixas que rolam do cardápio.
@@ -140,7 +140,7 @@ não volta.
 
 | O quê | Como | Tempo |
 |---|---|---|
-| Trocar de aba (celular, 0.367) | A tela nova entra do lado da aba tocada e a de antes sai pelo outro (`tabSlide` + `tabSlot` do `AppFrame`; telas abertas pelo Menu contam como a aba do Menu, a última); a pílula corre junto | 260 ms tela (`STACK_TAB_MS`), 280 ms pílula |
+| Trocar de aba (celular, 0.368) | A tela nova entra do lado da aba tocada e a de antes sai pelo outro (`tabSlide` + `tabSlot` do `AppFrame`; telas abertas pelo Menu contam como a aba do Menu, a última); a pílula corre junto | 260 ms tela (`STACK_TAB_MS`), 280 ms pílula |
 | Tela de dentro (Menu › Caixa) | Nova entra da direita (`translateX(100%) → 0`), a de trás recua a `-24%` | 280 ms ida, 200 ms volta, `--cm-spring-smooth` |
 | Folha | Sobe de baixo (`translateY(104%) → 0`); só o véu muda a opacidade | 300 / 200 ms |
 | Barra da sacola, toast | Entram com transform | 300 ms snappy, sai 200 ms smooth |
@@ -470,6 +470,26 @@ exceções, só no site:
 
 - **Sempre claro.** Sem botão de tema: `applyTheme('light')` roda ao carregar `SiteApp.tsx` (sem
   gravar escolha, para não mudar o app do restaurante). Página nova do site faz o mesmo.
+- **Landing da 0.367 (manda sobre os itens abaixo onde eles diferem).** Pedido do David
+  ("redesenhe ela deixando bem mais bonita… elementos diferentes e bonitos", depois "um componente
+  do React Bits ou do Uiverse por parte"), aprovada num mockup no canvas antes do código. Peças em
+  `site/LandingParts.tsx`, estilos no bloco "landing 0.367" de `landing.css`, um efeito por seção,
+  todos em CSS, sem biblioteca. Exceções aprovadas, só na landing: destaque dos títulos em
+  **Instrument Serif itálico** (`Accent`/`.st-accent`, cinza `--cm-gray-500` ou laranja
+  `--cm-brand-600`; fonte `@fontsource/instrument-serif`, só latim itálico; o resto é Inter);
+  **vitrine** embaixo da barra (notebook que inclina com o mouse, dois celulares e avisos
+  flutuando, voltam celular e cartões perto do topo); selo "Novo" e o "Testar grátis" do menu com
+  um **brilho que passa** (`st-sweep`, só transform); **faixa de logos que passa sozinha**
+  (`st-loop`, para com o mouse); **contorno que acende perto do mouse** nos quadros do bento (só a
+  borda, por máscara; nunca o quadro inteiro); **painel final laranja** (`--cm-brand-600`) com
+  anéis por `border-color` até transparente; pontinhos atrás do título (`radial-gradient` bem
+  leve com máscara). Em laço, só transform (e `border-color` nos anéis): o teste
+  `LandingParts.test.tsx` confere os `@keyframes`. Seletor das Telas, sanfona e botões seguem até
+  300 ms; só as vitrines (odômetro, troca dos posts, fila) passam disso. **Sem preço na landing**
+  (pedido do David): fica só na `/precos`. Abaixo de 1280px o "Ver o sistema" sai do menu de cima
+  (fica na folha e no rodapé); no celular, o `MobileCta` preso embaixo aparece quando a barra de
+  criar sai da tela e o "Testar grátis" do menu some enquanto isso (`:has`). Não use a classe
+  `st-phone` (o e2e confere que não existe; os celulares da vitrine são `st-show__cel` e `st-cel`).
 - **Menu solto.** `.st-nav` é uma pílula flutuante (sticky, afastada do topo e das laterais),
   compacta e com sombra depois de rolar (`is-scrolled`); abaixo de 1080 px vira o botão de menu com
   a folha `.st-nav__sheet`. É o único lugar do site com fundo translúcido.
@@ -490,7 +510,7 @@ exceções, só no site:
 - **Topo no meio, barra de criar no centro (0.285.2, pedido do dono: "tirar completamente o
   celular... deixar no centro a barra de envio... efeitos bem bonitos, ela será o centro do início
   do site")**: título, frase, a barra (`Builder.tsx`) e os três vistos, tudo centralizado; nada ao
-  lado (não volte com celular, palco ou cartões flutuando). **Exceção pedida ao "sem gradiente e
+  lado da barra (a vitrine da 0.367 fica embaixo dela, não ao lado). **Exceção pedida ao "sem gradiente e
   sem brilho", só nessa barra** (não leve para outro cartão). **Aurora (0.358.1, pedido do David:
   "melhor e maior junto com o texto, um efeito diferente, e não esqueça do mobile"):** a barra tem
   860px (largura toda no celular), campo de 19–23px (18px no celular, nunca abaixo de 16px por
@@ -522,15 +542,16 @@ exceções, só no site:
   módulos (só as linhas acendem, nunca o cartão), **leque de fotos** no convite da lanchonete,
   **exemplos que se escrevem** no campo do site vazio e a **pílula que desliza** em Site/Maps/
   Descrever. Continuam fora: faíscas no clique, botão que segue o mouse, holofote no cartão
-  inteiro, borda com luz (a única exceção é a barra de criar do topo, 0.285.2), frase que acende
-  palavra por palavra e faixa que passa sozinha.
+  inteiro, borda com luz (exceções: a barra de criar do topo, 0.285.2, e só o contorno dos
+  quadros do bento, 0.367), frase que acende palavra por palavra. A faixa que passa sozinha voltou
+  na 0.367, só para os logos dos aplicativos. Desde a 0.367 o Shuffle só fica na `/precos`.
 - **Efeitos da 0.348** (pedido do dono, React Bits, cada um num lugar só): **frase do topo grande e firme** (0.348.2, pedido do dono: "maior… muito apagado… criativo e minimalista"; o GradientText com brilho da 0.348.0 e a cor andando da 0.348.1 saíram: `HeroTitle` de `fx.tsx`, em duas linhas, `clamp(2.6rem, 10.5vw, 6.5rem)`, peso 700, `--cm-gray-900`; cada letra sobe de dentro de uma máscara (`st-ht-rise`, só transform, uma vez), "minutos." na cor da marca com um traço à mão que se desenha embaixo (`pathLength={1}` + `stroke-dashoffset`; **nunca** junte com `vector-effect: non-scaling-stroke`, o traço para no meio) e um pontinho "ao vivo" depois de "no ar" com o anel que cresce e some por `border-color`; texto para o leitor de tela em `.cm-sr-only`, o desenho `aria-hidden`; com "reduzir movimento", tudo parado já no fim), **JellyRadio** nos botões do menu de cima (`JellyRadio.tsx`, sem a biblioteca
   `motion`: molas próprias com a mesma conta, só transform; Início, Recursos, Aplicativos, Preço e
   Perguntas; o escolhido acompanha a seção na tela e fica parado enquanto a rolagem do toque passa
   pelas outras; **Preço abre a página `/precos`** desde a 0.357, sem seção de preço na landing) e
   **PixelCard** (`PixelCard.tsx`, pixels laranja num canvas, `fade` para o preço ficar legível),
-  que desde a 0.357 mora no cartão da página `/precos`. O topo agora é **só a frase e a barra de criar** (saíram a pílula, a palavra
-  que rolava, a frase cinza e os três vistos); o `h1` continua com "Seu restaurante no ar…" (o e2e
+  que desde a 0.357 mora no cartão da página `/precos`. Na 0.348 o topo ficou só com a frase e a barra; na 0.367 voltaram o selo, a frase
+  de apoio, os três vistos e a vitrine embaixo; o `h1` continua com "Seu restaurante no ar…" (o e2e
   lê). Cores do canvas aceitam `var(--cm-*)` (lidas na hora); nunca escreva hex nesses usos.
 - **Sem fundo escuro no site**: o estúdio escuro do Prato em 3D saiu na 0.272; o site segue
   claro, sem tema escuro.
@@ -1367,7 +1388,7 @@ aparece: abas do chat (`.tc-tabs`, em `chat.css`), `.cm-tabbar`, `.wt-tabs`, `.d
 `CHAT` de `viewport.ts`: ao tocar no campo, ela já encolhe para o tamanho previsto do teclado (o
 último medido no aparelho, guardado em `cm-kb-h`), e o iPhone não empurra a tela para cima.
 
-## Rolagem elástica e puxar para recarregar no celular (0.228.5; mola nativa desde a 0.367)
+## Rolagem elástica e puxar para recarregar no celular (0.228.5; mola nativa desde a 0.368)
 
 **Efeito de mola das pontas é sempre o do próprio aparelho** (pedido do David, 08/12: "não tem o
 efeito de mola que puxa pra cima e pra baixo, reveja em todo o sistema"): no celular e no tablet
