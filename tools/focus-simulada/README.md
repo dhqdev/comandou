@@ -35,7 +35,7 @@ O painel da simulação abre em **http://localhost:4010**.
 ## Como configurar o restaurante
 
 1. Fiscal › Configuração › Empresa: escolha **"Use os tokens da sua própria conta na Focus NFe"**.
-2. **CNPJ do emitente**: qualquer CNPJ com 14 números serve (um gerado no 4devs, por exemplo).
+2. **CNPJ do emitente**: qualquer CNPJ válido serve, só com números (um gerado no 4devs, por exemplo) ou com letras (o exemplo da Receita `12.ABC.345/01DE-35`).
 3. **Token de homologação**: qualquer texto (ex.: `simulado-homologacao`). Só começando com
    `errado` ou `invalido` a simulação recusa, para testar token errado.
 4. Deixe o ambiente em **Homologação** e ative a emissão.

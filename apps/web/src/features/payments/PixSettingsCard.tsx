@@ -158,7 +158,9 @@ export function PixSettingsCard({ canManage }: { canManage: boolean }) {
                     : 'text'
                   : form.keyType === 'phone'
                     ? 'tel'
-                    : 'numeric'
+                    : form.keyType === 'cnpj'
+                      ? 'text' // o CNPJ novo pode ter letras
+                      : 'numeric'
               }
               autoComplete="off"
               maxLength={77}

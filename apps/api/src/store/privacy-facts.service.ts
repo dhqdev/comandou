@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { PrivacyFacts } from '@comandou/shared';
+import { documentKind, type PrivacyFacts } from '@comandou/shared';
 import { one, q } from '../common/sql';
 import { DatabaseService, Tx } from '../database/database.service';
 import { PlatformDb } from '../platform/platform-db.service';
@@ -71,7 +71,7 @@ export class PrivacyFactsService {
       name: tenant.name,
       legalName: legal?.legalName?.trim() || null,
       // Só CNPJ (empresa) vai a público; CPF do dono fica guardado.
-      cnpj: doc && doc.length === 14 ? doc : null,
+      cnpj: documentKind(doc) === 'cnpj' ? doc : null,
       address: uses.address,
       whatsapp: uses.whatsapp,
       uses: {

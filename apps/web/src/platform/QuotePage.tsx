@@ -1,10 +1,12 @@
 import {
+  DOCUMENT_PATTERN,
   type FiscalCosts,
   fiscalEstimate,
   fiscalExtraText,
   fiscalPackageText,
   formatBRL,
   formatUnitBRL,
+  normalizeDocument,
   toCents,
 } from '@comandou/shared';
 import { Building2, Download, FileText, Plus, Settings2, Trash2 } from 'lucide-react';
@@ -21,6 +23,7 @@ import {
 } from '../design-system';
 import { SelectField } from '../features/ui/forms';
 import { api } from '../lib/api';
+import { DOCUMENT_KEYBOARD } from '../lib/br-format';
 import { downloadFile } from '../lib/download';
 import { brl, parseBrlInput } from '../lib/money';
 import { useLoad } from './OverviewPages';
@@ -195,8 +198,9 @@ function QuoteForm({ data, onCreated }: { data: QuoteOverview; onCreated(): void
   const est = useMemo(() => fiscalEstimate(s.fiscal, nfce, nfe), [s.fiscal, nfce, nfe]);
   const monthly = (price ? toCents(price) : 0) + (fiscalOn ? est.totalCents : 0);
   const first = monthly + (setup ? toCents(setup) : 0);
-  const docLen = digitsOnly(f.clientDocument).length;
-  const docOk = docLen === 0 || docLen === 11 || docLen === 14;
+  // CPF ou CNPJ; o CNPJ novo (desde 07/2026) pode ter letras.
+  const docNorm = normalizeDocument(f.clientDocument);
+  const docOk = !docNorm || DOCUMENT_PATTERN.test(docNorm);
   const trialDays = Number(f.trial || 0);
   const valid =
     !!f.clientName.trim() &&
@@ -261,7 +265,7 @@ function QuoteForm({ data, onCreated }: { data: QuoteOverview; onCreated(): void
           />
           <TextField
             label="CPF ou CNPJ"
-            inputMode="numeric"
+            {...DOCUMENT_KEYBOARD}
             value={f.clientDocument}
             onChange={(e) => set('clientDocument')(e.target.value)}
             error={docOk ? undefined : 'CPF tem 11 dígitos e CNPJ 14'}

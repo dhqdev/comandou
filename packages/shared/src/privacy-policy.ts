@@ -11,6 +11,7 @@
  * Mudou o que o sistema guarda, um fornecedor ou um prazo? Mude aqui, em `docs/lgpd.md` e a data
  * `PRIVACY_POLICY_UPDATED`. O teste `privacy-policy.test.ts` confere as partes obrigatórias.
  */
+import { formatDocument } from './fiscal';
 
 /** Data da última mudança das duas políticas (AAAA-MM-DD). */
 export const PRIVACY_POLICY_UPDATED = '2026-12-06';
@@ -98,8 +99,6 @@ export const SUBPROCESSORS: readonly Subprocessor[] = [
   },
 ];
 
-const fmtCnpj = (d: string) => d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
-
 const fmtPhone = (d: string) => {
   const n = d.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
   return n.length === 11
@@ -110,7 +109,7 @@ const fmtPhone = (d: string) => {
 /** Quem responde pelos dados, numa frase ("Fumaça Ltda (CNPJ …), o restaurante Fumaça"). */
 export function controllerLine(f: PrivacyFacts) {
   const legal = f.legalName && f.legalName !== f.name ? f.legalName : null;
-  const id = [legal, f.cnpj ? `CNPJ ${fmtCnpj(f.cnpj)}` : null].filter(Boolean).join(', ');
+  const id = [legal, f.cnpj ? `CNPJ ${formatDocument(f.cnpj)}` : null].filter(Boolean).join(', ');
   return id ? `${f.name} (${id})` : f.name;
 }
 

@@ -1,16 +1,18 @@
 import {
-  comandouTotals,
-  fromCents,
-  toCents,
   type ChannelAction,
   type ChannelCancelReason,
-  type DisputeAlternative,
   type ChannelEventKind,
+  comandouTotals,
+  type DisputeAlternative,
+  documentKind,
   type ExternalDiscount,
   type ExternalItem,
   type ExternalOption,
   type ExternalOrder,
   type ExternalPayment,
+  fromCents,
+  normalizeDocument,
+  toCents,
 } from '@comandou/shared';
 import type { ChannelDispute, ChannelSettlement } from '../channels/channel-adapter';
 
@@ -547,7 +549,7 @@ export function ifoodToExternal(o: IfoodOrder): ExternalOrder {
     cut([street, a?.neighborhood, a?.city].filter(Boolean).join(' - '), 400);
   const lat = Number(a?.coordinates?.latitude);
   const lng = Number(a?.coordinates?.longitude);
-  const doc = o.customer?.documentNumber?.replace(/\D/g, '');
+  const doc = normalizeDocument(o.customer?.documentNumber);
   const fees =
     o.total?.additionalFees !== undefined && o.total?.additionalFees !== null
       ? ifoodCents(o.total.additionalFees)
@@ -577,7 +579,7 @@ export function ifoodToExternal(o: IfoodOrder): ExternalOrder {
       ...(cut(o.customer?.phone?.localizer, 40)
         ? { phoneLocator: cut(o.customer?.phone?.localizer, 40) }
         : {}),
-      ...(doc && (doc.length === 11 || doc.length === 14) ? { taxDocument: doc } : {}),
+      ...(documentKind(doc) ? { taxDocument: doc } : {}),
     },
     ...(fulfillment === 'delivery' && addressText
       ? {

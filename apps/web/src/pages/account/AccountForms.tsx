@@ -1,9 +1,10 @@
+import { DOCUMENT_PATTERN, normalizeDocument } from '@comandou/shared';
 import { FormEvent, useEffect, useState } from 'react';
 import { useAuth } from '../../app/auth';
 import { Alert, Button, Modal, Select, TextField, useToast, Skeleton } from '../../design-system';
 import { MyPhotoField } from '../../features/staff/MyPhoto';
 import { api } from '../../lib/api';
-import { UFS, maskDocument, maskPhone, onlyDigits } from '../../lib/br-format';
+import { DOCUMENT_KEYBOARD, UFS, maskDocument, maskPhone, onlyDigits } from '../../lib/br-format';
 
 /** Cadastro do restaurante: o mesmo que o Comandou vê no painel (GET/PATCH /account). */
 export interface RestaurantData {
@@ -166,9 +167,12 @@ export function RestaurantDataModal({ open, onClose }: { open: boolean; onClose:
   }, [open]);
 
   const set = (k: keyof Form) => (v: string) => setForm((f) => (f ? { ...f, [k]: v } : f));
-  const doc = form ? onlyDigits(form.document) : '';
+  // CPF ou CNPJ sem pontuação; o CNPJ novo (desde 07/2026) pode ter letras.
+  const doc = form ? normalizeDocument(form.document) : '';
   const docError =
-    doc && doc.length !== 11 && doc.length !== 14 ? 'CPF com 11 ou CNPJ com 14 números' : undefined;
+    doc && !DOCUMENT_PATTERN.test(doc)
+      ? 'CPF com 11 números ou CNPJ com 14 (o CNPJ novo também tem letras)'
+      : undefined;
   const phone = form ? onlyDigits(form.phone) : '';
   const phoneError = phone && phone.length < 10 ? 'Telefone com DDD' : undefined;
   const valid = !!form && form.name.trim().length > 0 && !docError && !phoneError;
@@ -234,7 +238,7 @@ export function RestaurantDataModal({ open, onClose }: { open: boolean; onClose:
           />
           <TextField
             label="CPF ou CNPJ"
-            inputMode="numeric"
+            {...DOCUMENT_KEYBOARD}
             autoComplete="off"
             error={docError}
             value={form.document}

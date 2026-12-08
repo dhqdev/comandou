@@ -293,10 +293,75 @@ export function nfceIcmsAllowed(code: string): boolean {
   return NFCE_ICMS.has(code);
 }
 
+/*
+ * CNPJ com letras (NT conjunta 2025.001 e NT 2026.004): desde 31/07/2026 a Receita dá CNPJ novo
+ * com 12 letras ou números (raiz e ordem) e 2 dígitos verificadores, sempre números. Os CNPJs
+ * antigos, só com números, continuam valendo do mesmo jeito. Letra só maiúscula.
+ *
+ * Dígito verificador: módulo 11 com os pesos de sempre (2 a 9, da direita para a esquerda), cada
+ * caractere valendo o código ASCII menos 48 ('0'..'9' = 0..9, 'A' = 17 ... 'Z' = 42). O exemplo
+ * do documento "Cálculo do DV do CNPJ alfanumérico" da Receita, 12.ABC.345/01DE-35, está no teste.
+ * A chave de acesso da nota usa a mesma conta (o CNPJ dentro dela pode ter letras).
+ */
+
+/** CNPJ já normalizado: 12 letras ou números e 2 dígitos verificadores. */
+export const CNPJ_PATTERN = /^[0-9A-Z]{12}[0-9]{2}$/;
+/** CPF já normalizado. */
+export const CPF_PATTERN = /^[0-9]{11}$/;
+/** CPF ou CNPJ já normalizado (o mesmo texto vai nas CHECK do banco e nos formulários). */
+export const DOCUMENT_PATTERN = /^([0-9]{11}|[0-9A-Z]{12}[0-9]{2})$/;
+/** Chave de acesso de 44 posições: o CNPJ (posições 7 a 20) pode ter letras. */
+export const ACCESS_KEY_PATTERN = /^[0-9]{6}[0-9A-Z]{12}[0-9]{26}$/;
+
+/**
+ * O normalizador único de CPF e CNPJ: maiúsculas e só letras e números (pontos, barra, traço e
+ * espaços saem). Use no lugar de `replace(/\D/g, '')` em todo campo que pode ter CNPJ: tirar as
+ * letras estraga o CNPJ novo.
+ */
+export function normalizeDocument(v: string | null | undefined): string {
+  return (v ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+}
+
+/** 'cpf' ou 'cnpj' pelo formato (sem conferir o dígito), ou null. */
+export function documentKind(v: string | null | undefined): 'cpf' | 'cnpj' | null {
+  const d = normalizeDocument(v);
+  return CPF_PATTERN.test(d) ? 'cpf' : CNPJ_PATTERN.test(d) ? 'cnpj' : null;
+}
+
+/**
+ * Dígito do módulo 11 de CNPJ e chave de acesso: pesos 2 a 9 a partir da direita, cada caractere
+ * valendo o código ASCII − 48; resto 0 ou 1 dá 0, senão 11 − resto.
+ */
+export function mod11Digit(s: string): number {
+  let sum = 0;
+  let w = 2;
+  for (let i = s.length - 1; i >= 0; i--) {
+    sum += (s.charCodeAt(i) - 48) * w;
+    w = w === 9 ? 2 : w + 1;
+  }
+  const r = sum % 11;
+  return r < 2 ? 0 : 11 - r;
+}
+
+/** Chave de acesso só com as 44 posições: sem o "NFe" da frente, sem espaços, letras maiúsculas. */
+export function normalizeAccessKey(v: string | null | undefined): string {
+  return (v ?? '')
+    .trim()
+    .replace(/^NFC?e/i, '')
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, '');
+}
+
+/** Chave de acesso com o formato e o dígito verificador certos. */
+export function isValidAccessKey(v: string | null | undefined): boolean {
+  const k = normalizeAccessKey(v);
+  return ACCESS_KEY_PATTERN.test(k) && mod11Digit(k.slice(0, 43)) === Number(k[43]);
+}
+
 /** CPF válido (dígitos verificadores). */
 export function isValidCpf(v: string): boolean {
-  const d = v.replace(/\D/g, '');
-  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+  const d = normalizeDocument(v);
+  if (!CPF_PATTERN.test(d) || /^(\d)\1{10}$/.test(d)) return false;
   const calc = (n: number) => {
     let s = 0;
     for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i);
@@ -306,25 +371,50 @@ export function isValidCpf(v: string): boolean {
   return calc(9) === Number(d[9]) && calc(10) === Number(d[10]);
 }
 
-/** CNPJ válido (dígitos verificadores). */
+/** CNPJ válido, com ou sem letras (dígitos verificadores). */
 export function isValidCnpj(v: string): boolean {
-  const d = v.replace(/\D/g, '');
-  if (!/^\d{14}$/.test(d) || /^(\d)\1{13}$/.test(d)) return false;
-  const calc = (n: number) => {
-    const w =
-      n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const s = w.reduce((a, x, i) => a + x * Number(d[i]), 0);
-    const r = s % 11;
-    return r < 2 ? 0 : 11 - r;
-  };
-  return calc(12) === Number(d[12]) && calc(13) === Number(d[13]);
+  const d = normalizeDocument(v);
+  if (!CNPJ_PATTERN.test(d) || /^(.)\1{13}$/.test(d)) return false;
+  const first = mod11Digit(d.slice(0, 12));
+  return first === Number(d[12]) && mod11Digit(d.slice(0, 13)) === Number(d[13]);
 }
 
-/** CPF 000.000.000-00 ou CNPJ 00.000.000/0000-00. */
+/** CPF ou CNPJ com o dígito verificador certo. */
+export function isValidDocument(v: string | null | undefined): boolean {
+  const kind = documentKind(v);
+  return kind === 'cpf' ? isValidCpf(v ?? '') : kind === 'cnpj' ? isValidCnpj(v ?? '') : false;
+}
+
+/**
+ * O que está errado no CPF ou CNPJ digitado, em palavras simples (undefined = vazio ou certo).
+ * É o aviso dos campos de CPF/CNPJ na nota do caixa, da comanda, do pagamento e do cliente.
+ */
+export function documentProblem(v: string | null | undefined): string | undefined {
+  const d = normalizeDocument(v);
+  if (!d) return undefined;
+  const kind = documentKind(d);
+  if (kind === 'cpf') return isValidCpf(d) ? undefined : 'CPF inválido';
+  if (kind === 'cnpj') return isValidCnpj(d) ? undefined : 'CNPJ inválido';
+  return 'CPF tem 11 dígitos e CNPJ tem 14';
+}
+
+/**
+ * O que está errado no CNPJ (só o formato: 14 posições, as 2 últimas números), ou undefined.
+ * Campos de CNPJ do restaurante, que só conferem o dígito no servidor.
+ */
+export function cnpjShapeProblem(v: string | null | undefined): string | undefined {
+  const d = normalizeDocument(v);
+  if (!d || CNPJ_PATTERN.test(d)) return undefined;
+  if (d.length !== 14) return 'CNPJ com 14 números (ou letras e números)';
+  return 'Os 2 últimos do CNPJ são números';
+}
+
+/** CPF 000.000.000-00 ou CNPJ 00.000.000/0000-00 (com letras: 12.ABC.345/01DE-35). */
 export function formatDocument(v: string | null | undefined): string {
-  const d = (v ?? '').replace(/\D/g, '');
-  if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-  if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  const d = normalizeDocument(v);
+  if (CPF_PATTERN.test(d)) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  if (CNPJ_PATTERN.test(d))
+    return d.replace(/(\w{2})(\w{3})(\w{3})(\w{4})(\d{2})/, '$1.$2.$3/$4-$5');
   return v ?? '';
 }
 

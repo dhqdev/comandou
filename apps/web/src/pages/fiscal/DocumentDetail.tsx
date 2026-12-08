@@ -1,9 +1,11 @@
 import {
+  formatDocument,
   FREIGHT_MODES,
   IE_INDICATORS,
   NFE_PURPOSES,
+  normalizeAccessKey,
+  normalizeDocument,
   PRESENCE,
-  formatDocument,
 } from '@comandou/shared';
 import {
   ArrowLeft,
@@ -37,6 +39,7 @@ import { useCan } from '../../app/auth';
 import { SelectField } from '../../features/ui/forms';
 import { StreetHits } from '../../features/address/StreetHits';
 import { api } from '../../lib/api';
+import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
 import { useCepAutofill } from '../../lib/cep';
 import { brl } from '../../lib/money';
 import { useDebounced, useRealtime } from '../../lib/realtime';
@@ -176,7 +179,7 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
         finalConsumer: op.finalConsumer,
         freight: op.freight,
         info: op.info?.trim() || null,
-        referencedKey: op.referencedKey?.replace(/\D/g, '') || null,
+        referencedKey: normalizeAccessKey(op.referencedKey) || null,
       });
     return { recipient: clean, operation };
   }, [rec, op, isNfe]);
@@ -440,7 +443,7 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
             {doc.accessKey && (
               <p className="fi-key">
                 <span>Chave de acesso</span>
-                <code>{doc.accessKey.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ')}</code>
+                <code>{normalizeAccessKey(doc.accessKey).replace(/(.{4})(?=.)/g, '$1 ')}</code>
               </p>
             )}
             {doc.qrcodeUrl && (
@@ -547,11 +550,11 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
               {op.purpose && op.purpose !== '1' && (
                 <TextField
                   label="Chave da nota referenciada"
-                  inputMode="numeric"
+                  {...DOCUMENT_KEYBOARD}
                   value={op.referencedKey ?? ''}
                   disabled={!editable}
-                  maxLength={54}
-                  hint="44 dígitos da nota original (complementar, ajuste ou devolução)."
+                  maxLength={60}
+                  hint="Chave de 44 posições da nota original (complementar, ajuste ou devolução)."
                   onChange={(e) => setO('referencedKey', e.target.value)}
                 />
               )}
@@ -596,10 +599,10 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
             />
             <TextField
               label="CNPJ"
-              inputMode="numeric"
+              {...DOCUMENT_KEYBOARD}
               value={rec.cnpj ? formatDocument(rec.cnpj) : ''}
               disabled={!editable || !!rec.cpf}
-              onChange={(e) => setR('cnpj', e.target.value.replace(/\D/g, '').slice(0, 14))}
+              onChange={(e) => setR('cnpj', normalizeDocument(e.target.value).slice(0, 14))}
             />
             {isNfe && (
               <SelectField

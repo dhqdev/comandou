@@ -253,20 +253,11 @@ export const shortLink = (u: string) =>
     .replace(/\/$/, '')
     .slice(0, 34);
 
-/** "12345678000190" → "12.345.678/0001-90"; "12345678901" → "123.456.789-01". */
-export function maskDocument(v: string) {
-  const d = v.replace(/\D/g, '').slice(0, 14);
-  if (d.length <= 11)
-    return d
-      .replace(/^(\d{3})(\d)/, '$1.$2')
-      .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
-      .replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
-  return d
-    .replace(/^(\d{2})(\d)/, '$1.$2')
-    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
-    .replace(/\.(\d{3})(\d)/, '.$1/$2')
-    .replace(/(\d{4})(\d)/, '$1-$2');
-}
+/**
+ * "12345678000190" → "12.345.678/0001-90"; "12345678901" → "123.456.789-01"; o CNPJ novo, com
+ * letras, também: "12ABC34501DE35" → "12.ABC.345/01DE-35".
+ */
+export { maskDocument } from '../../lib/br-format';
 
 /** "11987654321" → "(11) 98765-4321". */
 export function maskPhone(v: string) {

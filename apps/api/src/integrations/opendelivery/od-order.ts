@@ -1,15 +1,17 @@
 import { createHmac } from 'node:crypto';
 import {
-  fromCents,
   type ChannelAction,
   type ChannelCancelReason,
   type ChannelEventKind,
+  documentKind,
   type DriverStatus,
   type ExternalDiscount,
   type ExternalItem,
   type ExternalOption,
   type ExternalOrder,
   type ExternalPayment,
+  fromCents,
+  normalizeDocument,
 } from '@comandou/shared';
 import type {
   ChannelDispute,
@@ -491,7 +493,7 @@ export function odToExternal(o: OdOrder, channel: string, label = 'aplicativo'):
     cut([street, a?.district, a?.city].filter(Boolean).join(' - '), 400);
   const lat = Number(a?.coordinates?.latitude);
   const lng = Number(a?.coordinates?.longitude);
-  const doc = o.customer?.documentNumber?.replace(/\D/g, '');
+  const doc = normalizeDocument(o.customer?.documentNumber);
   const phone = cut(o.customer?.phone?.number, 40);
   const fees = (o.otherFees ?? []).map((f) => ({ type: UP(f.type), cents: odCents(f.price) }));
   const deliveryFee = fees
@@ -533,7 +535,7 @@ export function odToExternal(o: OdOrder, channel: string, label = 'aplicativo'):
       // Telefone só se for um número (cifrado ou localizador não serve para ligar).
       ...(phone && /^[\d+()\s.-]{8,25}$/.test(phone) ? { phone } : {}),
       ...(locator ? { phoneLocator: locator } : {}),
-      ...(doc && (doc.length === 11 || doc.length === 14) ? { taxDocument: doc } : {}),
+      ...(documentKind(doc) ? { taxDocument: doc } : {}),
     },
     ...(fulfillment === 'delivery' && addressText
       ? {

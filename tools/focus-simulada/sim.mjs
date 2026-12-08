@@ -63,25 +63,29 @@ const NCMS = [
   ['09012100', 'Café torrado, não descafeinado'],
 ];
 
-/** Dígito verificador da chave de acesso (módulo 11, pesos 2 a 9 da direita para a esquerda). */
+/**
+ * Dígito verificador da chave de acesso (módulo 11, pesos 2 a 9 da direita para a esquerda).
+ * Cada posição vale o código ASCII menos 48: número vale ele mesmo e a letra do CNPJ novo
+ * vale A = 17, B = 18… (NT conjunta 2025.001, a mesma conta do dígito do CNPJ).
+ */
 export function keyDigit(key43) {
   let sum = 0;
   let w = 2;
   for (let i = key43.length - 1; i >= 0; i--) {
-    sum += Number(key43[i]) * w;
+    sum += (key43.charCodeAt(i) - 48) * w;
     w = w === 9 ? 2 : w + 1;
   }
   const dv = 11 - (sum % 11);
   return dv >= 10 ? 0 : dv;
 }
 
-/** Chave de acesso de 44 números, no formato da SEFAZ. */
+/** Chave de acesso de 44 posições, no formato da SEFAZ (letras só onde vai o CNPJ). */
 export function accessKey({ uf, date, cnpj, model, series, number, offline, code }) {
   const ym = `${String(date.getFullYear()).slice(2)}${String(date.getMonth() + 1).padStart(2, '0')}`;
   const base =
     String(UF_CODES[uf] ?? 35) +
     ym +
-    String(cnpj).replace(/\D/g, '').padStart(14, '0').slice(-14) +
+    cnpjOf(cnpj).padStart(14, '0').slice(-14) +
     String(model) +
     String(series).padStart(3, '0') +
     String(number).padStart(9, '0') +
@@ -91,6 +95,13 @@ export function accessKey({ uf, date, cnpj, model, series, number, offline, code
 }
 
 const digits = (v) => String(v ?? '').replace(/\D/g, '');
+/** CNPJ sem pontuação: o novo pode ter letras nas 12 primeiras posições. */
+const cnpjOf = (v) =>
+  String(v ?? '')
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, '');
+/** Chave de acesso sem o "NFe" da frente nem espaços. */
+const keyOf = (v) => cnpjOf(String(v ?? '').replace(/^NFC?e/i, ''));
 const toCents = (v) => Math.round(Number(String(v ?? '0').replace(',', '.')) * 100) || 0;
 
 /** Total da nota: soma dos pagamentos (o que o cliente pagou). */
@@ -218,7 +229,7 @@ export class FocusSim {
         : json(404, { codigo: 'nao_encontrado' });
     }
     if (path === '/consulta' && method === 'GET') {
-      const key = digits(u.searchParams.get('chave') ?? u.searchParams.get('p')?.split('|')[0]);
+      const key = keyOf(u.searchParams.get('chave') ?? u.searchParams.get('p')?.split('|')[0]);
       const note = [...this.notes.values()].find((n) => n.chave === key);
       return { status: note ? 200 : 404, type: 'html', body: { page: 'consulta', note, key } };
     }
@@ -242,7 +253,7 @@ export class FocusSim {
       if (method === 'GET') return json(200, this.companyOut(c));
       if (method === 'PUT') return this.saveCompany(c, body);
     }
-    m = /^\/v2\/cnpjs\/(\d{14})$/.exec(path);
+    m = /^\/v2\/cnpjs\/([0-9A-Za-z]{12}\d{2})$/.exec(path);
     if (m && method === 'GET') {
       if (/^0+$/.test(m[1]))
         return json(404, { codigo: 'nao_encontrado', mensagem: 'CNPJ não encontrado' });
@@ -282,14 +293,14 @@ export class FocusSim {
         'X-Total-Count': String(rows.length),
       });
     }
-    m = /^\/v2\/nfes_recebidas\/(\d{44})\/manifesto$/.exec(path);
+    m = /^\/v2\/nfes_recebidas\/(\d{6}[0-9A-Z]{12}\d{26})\/manifesto$/.exec(path);
     if (m && method === 'POST')
       return json(200, {
         status: 'evento_registrado',
         status_sefaz: '135',
         mensagem_sefaz: 'Evento registrado e vinculado a NF-e',
       });
-    m = /^\/v2\/nfes_recebidas\/(\d{44})\.(xml|pdf)$/.exec(path);
+    m = /^\/v2\/nfes_recebidas\/(\d{6}[0-9A-Z]{12}\d{26})\.(xml|pdf)$/.exec(path);
     if (m && method === 'GET')
       return m[2] === 'xml'
         ? {
@@ -411,7 +422,7 @@ export class FocusSim {
   // ---------------------------------------------------------------- notas
 
   receivedRows(cnpj) {
-    const dest = digits(cnpj).padStart(14, '0');
+    const dest = cnpjOf(cnpj).padStart(14, '0');
     const d = this.now();
     const day = (n) => new Date(d.getTime() - n * 864e5).toISOString().slice(0, 19) + '-03:00';
     const key = (n, sup) =>
@@ -490,7 +501,7 @@ export class FocusSim {
         };
     }
 
-    const cnpj = digits(payload.cnpj_emitente) || '00000000000000';
+    const cnpj = cnpjOf(payload.cnpj_emitente) || '00000000000000';
     const series = prev?.serie ?? '1';
     const model = kind === 'nfce' ? 65 : 55;
     const counter = `${model}:${cnpj}:${series}`;
@@ -653,7 +664,7 @@ export class FocusSim {
   }
 
   voidRange(kind, body) {
-    const cnpj = digits(body.cnpj);
+    const cnpj = cnpjOf(body.cnpj);
     const series = String(Number(body.serie ?? 1));
     const from = Number(body.numero_inicial);
     const to = Number(body.numero_final);

@@ -1,13 +1,14 @@
 import {
+  documentProblem,
   formatDocument,
   fromCents,
-  isValidCnpj,
-  isValidCpf,
+  normalizeDocument,
   PAYMENT_METHODS,
+  type PaymentMethod,
   splitCents,
   toCents,
-  type PaymentMethod,
 } from '@comandou/shared';
+import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
 import { Banknote, Check, CreditCard, QrCode } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -191,18 +192,9 @@ export function PaymentModal({
   const tenderedParsed = parseBrlInput(tendered);
   const change =
     method === 'cash' && parsed && tenderedParsed ? toCents(tenderedParsed) - toCents(parsed) : 0;
-  const taxDigits = taxDoc.replace(/\D/g, '');
-  const taxError = !taxDigits
-    ? undefined
-    : taxDigits.length === 11
-      ? isValidCpf(taxDigits)
-        ? undefined
-        : 'CPF inválido'
-      : taxDigits.length === 14
-        ? isValidCnpj(taxDigits)
-          ? undefined
-          : 'CNPJ inválido'
-        : 'CPF tem 11 dígitos e CNPJ tem 14';
+  // CPF ou CNPJ sem pontuação; o CNPJ novo (desde 07/2026) pode ter letras.
+  const taxId = normalizeDocument(taxDoc);
+  const taxError = documentProblem(taxId);
 
   function goTo(next: Part[], i: number) {
     setPlan(next);
@@ -245,7 +237,7 @@ export function PaymentModal({
           method,
           amount: parsed,
           tendered: method === 'cash' && tenderedParsed ? tenderedParsed : undefined,
-          taxDocument: taxDigits || undefined,
+          taxDocument: taxId || undefined,
         },
       });
       const cents = toCents(parsed);
@@ -442,16 +434,14 @@ export function PaymentModal({
           )}
           <TextField
             label="CPF/CNPJ na nota (opcional)"
-            inputMode="numeric"
+            {...DOCUMENT_KEYBOARD}
             placeholder="Só se o cliente pedir"
             value={taxDoc}
             maxLength={18}
             onChange={(e) => setTaxDoc(e.target.value)}
-            onBlur={() => taxDigits && !taxError && setTaxDoc(formatDocument(taxDigits))}
+            onBlur={() => taxId && !taxError && setTaxDoc(formatDocument(taxId))}
             error={taxError}
-            hint={
-              !taxError && taxDigits ? 'A NFC-e deste pedido sai com este documento.' : undefined
-            }
+            hint={!taxError && taxId ? 'A NFC-e deste pedido sai com este documento.' : undefined}
           />
           {error && <Alert tone="danger">{error}</Alert>}
         </div>

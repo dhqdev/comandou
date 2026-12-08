@@ -3,7 +3,7 @@ import { FormEvent, PointerEvent, useCallback, useEffect, useRef, useState } fro
 import { Alert, Button, Mascot, TextField, ThemeToggle, Skeleton } from '../design-system';
 import { api, ApiError } from '../lib/api';
 import { brl } from '../lib/money';
-import { maskDocument } from './NewTenant';
+import { maskCpf } from '../lib/br-format';
 import type { ContractContent, ContractGeo, PublicContract } from './types';
 import './contract-sign.css';
 
@@ -399,7 +399,7 @@ export function ContractSignPage({ token }: { token: string }) {
               label="CPF"
               inputMode="numeric"
               value={doc}
-              onChange={(e) => setDoc(maskDocument(e.target.value).slice(0, 14))}
+              onChange={(e) => setDoc(maskCpf(e.target.value))}
             />
             <TextField
               label="E-mail"

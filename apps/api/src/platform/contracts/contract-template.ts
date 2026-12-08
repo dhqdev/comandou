@@ -1,4 +1,4 @@
-import { formatBRL, toCents } from '@comandou/shared';
+import { documentKind, formatBRL, formatDocument as formatDoc, toCents } from '@comandou/shared';
 
 /**
  * Modelo do contrato de licença de uso do Comandou (SaaS), preenchido com os dados do cliente.
@@ -130,11 +130,10 @@ export function extenso(n: number): string {
 /** "30 (trinta)" */
 const num = (n: number) => `${n} (${extenso(n)})`;
 
+/** CPF ou CNPJ com pontuação (o CNPJ pode ter letras: 12.ABC.345/01DE-35); vazio vira null. */
 export function formatDocument(d: string | null | undefined): string | null {
   if (!d) return null;
-  if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-  if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
-  return d;
+  return formatDoc(d);
 }
 
 const money = (v: string) => formatBRL(toCents(v));
@@ -167,7 +166,7 @@ export function dateLong(iso: string): string {
 
 function partyLine(p: ContractParty, kind: string): string {
   const doc = p.document
-    ? `${p.document.replace(/\D/g, '').length === 14 ? 'inscrita no CNPJ' : 'inscrito(a) no CPF'} sob o nº ${p.document}`
+    ? `${documentKind(p.document) === 'cnpj' ? 'inscrita no CNPJ' : 'inscrito(a) no CPF'} sob o nº ${p.document}`
     : 'documento a informar';
   return [
     `${p.role}: ${p.name}, ${doc}`,

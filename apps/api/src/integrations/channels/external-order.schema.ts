@@ -1,4 +1,9 @@
-import { CHANNEL_ID_RE, isMoneyString, type ExternalOrder } from '@comandou/shared';
+import {
+  CHANNEL_ID_RE,
+  DOCUMENT_PATTERN,
+  isMoneyString,
+  type ExternalOrder,
+} from '@comandou/shared';
 import { z } from 'zod';
 
 /**
@@ -45,10 +50,8 @@ export const ExternalOrderSchema = z.object({
     name: z.string().trim().max(120),
     phone: z.string().trim().max(40).optional(),
     phoneLocator: z.string().trim().max(40).optional(),
-    taxDocument: z
-      .string()
-      .regex(/^(\d{11}|\d{14})$/)
-      .optional(),
+    /** CPF ou CNPJ já normalizado (o CNPJ pode ter letras desde 07/2026). */
+    taxDocument: z.string().regex(DOCUMENT_PATTERN).optional(),
   }),
   address: z
     .object({

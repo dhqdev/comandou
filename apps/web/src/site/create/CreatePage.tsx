@@ -1,3 +1,4 @@
+import { DOCUMENT_PATTERN, documentKind, normalizeDocument } from '@comandou/shared';
 import {
   ArrowLeft,
   ArrowUp,
@@ -74,6 +75,7 @@ import {
 import { fileLabel } from './any-file';
 import { AttachmentThumb, FilePreviewModal } from './FilePreview';
 import { takeHandoff } from './handoff';
+import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
 import {
   countItems,
   MenuEditor,
@@ -1187,9 +1189,11 @@ export function CreatePage() {
   const ownerIssues = {
     name: owner.name.trim().length >= 2 ? null : 'Escreva o seu nome.',
     email: EMAIL.test(owner.email.trim()) ? null : 'Confira o e-mail: falta alguma parte.',
-    document: [0, 11, 14].includes(owner.document.replace(/\D/g, '').length)
-      ? null
-      : 'CPF tem 11 números e CNPJ tem 14.',
+    // O CNPJ novo (desde 07/2026) pode ter letras.
+    document:
+      !normalizeDocument(owner.document) || DOCUMENT_PATTERN.test(normalizeDocument(owner.document))
+        ? null
+        : 'CPF tem 11 números e CNPJ tem 14.',
   };
   const show = (k: keyof typeof ownerIssues) => (tried ? (ownerIssues[k] ?? undefined) : undefined);
 
@@ -1203,7 +1207,7 @@ export function CreatePage() {
       await photoQueue.current;
       await shotsRun.current;
       const claim = claimNow();
-      const doc = owner.document.replace(/\D/g, '');
+      const doc = normalizeDocument(owner.document);
       const phone = whats.replace(/\D/g, '');
       const c = await post<Created>('trials', {
         ...(waWant && waToken.current ? { whatsapp: waToken.current } : {}),
@@ -1212,7 +1216,7 @@ export function CreatePage() {
         email: owner.email.trim(),
         phone: phone.length >= 10 ? phone : null,
         document: doc || null,
-        legalName: doc.length === 14 ? owner.legalName.trim() || null : null,
+        legalName: documentKind(doc) === 'cnpj' ? owner.legalName.trim() || null : null,
         city: place.city,
         state: place.state,
         source: firstText
@@ -2184,14 +2188,14 @@ export function CreatePage() {
                 <TextField
                   label="CNPJ ou CPF"
                   name="document"
-                  inputMode="numeric"
+                  {...DOCUMENT_KEYBOARD}
                   maxLength={18}
                   hint="Para o contrato do teste, que você assina pelo celular."
                   value={owner.document}
                   error={show('document')}
                   onChange={(e) => setOwner({ ...owner, document: maskDocument(e.target.value) })}
                 />
-                {owner.document.replace(/\D/g, '').length === 14 && (
+                {documentKind(owner.document) === 'cnpj' && (
                   <TextField
                     label="Razão social"
                     name="legalName"

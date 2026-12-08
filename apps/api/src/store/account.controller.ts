@@ -17,11 +17,17 @@ import {
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { CUSTOMER_AVATARS, isValidBirthday, isValidCnpj, isValidCpf } from '@comandou/shared';
+import {
+  CUSTOMER_AVATARS,
+  DOCUMENT_PATTERN,
+  isValidBirthday,
+  isValidDocument,
+  normalizeDocument,
+} from '@comandou/shared';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { newPassword, notPersonal } from '../common/schemas';
+import { DOCUMENT_HINT, newPassword, notPersonal } from '../common/schemas';
 import { ctxOf } from '../common/context';
 import { CurrentTenant, CurrentUser, Public, RequirePermission } from '../common/decorators';
 import { ZodPipe } from '../common/zod.pipe';
@@ -72,8 +78,9 @@ const cpf = z
   .string()
   .trim()
   .max(20)
-  .transform((v) => v.replace(/\D/g, ''))
-  .refine((v) => !v || isValidCpf(v) || isValidCnpj(v), 'CPF inválido');
+  // Normalizado sem tirar letras: o CNPJ novo (desde 07/2026) pode ter letras.
+  .transform(normalizeDocument)
+  .refine((v) => !v || isValidDocument(v), 'CPF inválido');
 
 const Signup = z
   .object({
@@ -620,8 +627,9 @@ const CustomerPatch = z
     /** CPF ou CNPJ (destinatário da nota fiscal). */
     document: z
       .string()
-      .transform((v) => v.replace(/\D/g, ''))
-      .pipe(z.string().regex(/^([0-9]{11}|[0-9]{14})?$/, 'CPF com 11 dígitos ou CNPJ com 14'))
+      .max(40)
+      .transform(normalizeDocument)
+      .refine((v) => !v || DOCUMENT_PATTERN.test(v), DOCUMENT_HINT)
       .nullable()
       .transform((v) => v || null),
     stateRegistration: z

@@ -1,9 +1,10 @@
-import { formatDocument, isValidCnpj, isValidCpf } from '@comandou/shared';
+import { documentKind, documentProblem, formatDocument, normalizeDocument } from '@comandou/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useCan } from '../../app/auth';
 import { Alert, Badge, Button, TextField, useToast, HelpScope } from '../../design-system';
 import { api } from '../../lib/api';
+import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
 import { useDebounced, useRealtime } from '../../lib/realtime';
 import type { FiscalDocument } from '../../lib/types';
 import { docTitle, KIND_LABEL, StatusBadge } from '../../pages/fiscal/common';
@@ -11,13 +12,6 @@ import { PAYMENT_FISCAL_HELP } from '../help/fiscal-help';
 
 const LIVE = ['draft', 'pending', 'processing', 'authorized', 'cancelling'];
 const WORKING = ['pending', 'processing', 'cancelling'];
-
-function docError(digits: string) {
-  if (!digits) return undefined;
-  if (digits.length === 11) return isValidCpf(digits) ? undefined : 'CPF inválido';
-  if (digits.length === 14) return isValidCnpj(digits) ? undefined : 'CNPJ inválido';
-  return 'CPF tem 11 dígitos e CNPJ tem 14';
-}
 
 /**
  * Nota fiscal do pedido no detalhe do pedido. O status mostrado é sempre o que o servidor confirmou:
@@ -63,8 +57,9 @@ export function FiscalSection({
 
   if (!canSee || docs === null) return null;
   const doc = docs.find((d) => LIVE.includes(d.status)) ?? docs[0];
-  const digits = taxDoc.replace(/\D/g, '');
-  const taxError = docError(digits);
+  // CPF ou CNPJ sem pontuação; o CNPJ novo (desde 07/2026) pode ter letras.
+  const taxId = normalizeDocument(taxDoc);
+  const taxError = documentProblem(taxId);
 
   async function run(key: string, fn: () => Promise<unknown>, ok?: string) {
     setBusy(key);
@@ -85,7 +80,7 @@ export function FiscalSection({
       () =>
         api(`/orders/${orderId}/nfce`, {
           method: 'POST',
-          json: digits.length === 14 ? { cnpj: digits } : digits ? { cpf: digits } : {},
+          json: documentKind(taxId) === 'cnpj' ? { cnpj: taxId } : taxId ? { cpf: taxId } : {},
         }),
       'NFC-e enviada para emissão',
     );
@@ -185,12 +180,12 @@ export function FiscalSection({
           <div className="fi-order__emit">
             <TextField
               label="CPF/CNPJ na nota (opcional)"
-              inputMode="numeric"
+              {...DOCUMENT_KEYBOARD}
               placeholder="Só se o cliente pedir"
               value={taxDoc}
               maxLength={18}
               onChange={(e) => setTaxDoc(e.target.value)}
-              onBlur={() => digits && !taxError && setTaxDoc(formatDocument(digits))}
+              onBlur={() => taxId && !taxError && setTaxDoc(formatDocument(taxId))}
               error={taxError}
             />
             <div className="fi-order__actions">

@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.362.0',
+    date: '2026-12-08',
+    title: 'CNPJ com letras',
+    summary:
+      'O CNPJ novo da Receita, que pode ter letras (como 12.ABC.345/01DE-35), já funciona em todo o sistema: nota fiscal, cadastro do restaurante, clientes, pagamento, Pix, contratos e aplicativos de delivery. É o primeiro passo do emissor fiscal próprio do Comandou.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Campos de CNPJ aceitam letras nas 12 primeiras posições e conferem os dois dígitos finais pela regra nova da Receita (o CNPJ só com números segue igual). No celular, esses campos abrem o teclado com letras.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'A chave de acesso da nota pode ter letras onde vai o CNPJ: o recibo, o detalhe da nota e as notas recebidas mostram e aceitam a chave nova.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Busca de clientes acha pelo CNPJ com letras, com ou sem pontos.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'A Focus NFe simulada (só para testes) também emite com o CNPJ novo e calcula o dígito da chave do jeito novo.',
+      },
+    ],
+  },
+  {
     version: '0.361.0',
     date: '2026-12-08',
     title: 'Cardápio importado já vem com famílias, complementos e nota fiscal',

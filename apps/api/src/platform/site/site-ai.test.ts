@@ -58,6 +58,9 @@ describe('campo único da criação (0.279)', () => {
     expect(isCnpj('11222333000181')).toBe(true);
     expect(isCnpj('11222333000182')).toBe(false);
     expect(legalDocument('11.222.333/0001-81')).toBe('11222333000181');
+    // CNPJ novo, com letras (desde 07/2026): exemplo oficial da Receita.
+    expect(legalDocument('12.abc.345/01de-35')).toBe('12ABC34501DE35');
+    expect(legalDocument('12.ABC.345/01DE-36')).toBeNull();
     expect(legalDocument('529.982.247-25')).toBe('52998224725');
     expect(legalDocument('111.111.111-11')).toBeNull();
     expect(legalDocument(null)).toBeNull();

@@ -36,6 +36,9 @@ describe('Pix copia e cola (BR Code estático)', () => {
     expect(normalizePixKey('cpf', '111.111.111-12')).toBeNull();
     expect(normalizePixKey('cnpj', '11.222.333/0001-81')).toBe('11222333000181');
     expect(normalizePixKey('cnpj', '11.222.333/0001-00')).toBeNull();
+    // CNPJ novo, com letras (desde 07/2026): fica em maiúsculas, sem pontuação.
+    expect(normalizePixKey('cnpj', '12.abc.345/01de-35')).toBe('12ABC34501DE35');
+    expect(normalizePixKey('cnpj', '12.ABC.345/01DE-36')).toBeNull();
     expect(normalizePixKey('phone', '(11) 98888-7777')).toBe('+5511988887777');
     expect(normalizePixKey('phone', '+55 11 98888-7777')).toBe('+5511988887777');
     expect(normalizePixKey('phone', '98888-7777')).toBeNull();
@@ -50,6 +53,7 @@ describe('Pix copia e cola (BR Code estático)', () => {
   it('mostra a chave com pontuação', () => {
     expect(formatPixKey('cpf', '52998224725')).toBe('529.982.247-25');
     expect(formatPixKey('cnpj', '11222333000181')).toBe('11.222.333/0001-81');
+    expect(formatPixKey('cnpj', '12ABC34501DE35')).toBe('12.ABC.345/01DE-35');
     expect(formatPixKey('phone', '+5511988887777')).toBe('(11) 98888-7777');
     expect(formatPixKey('phone', '+551133334444')).toBe('(11) 3333-4444');
   });

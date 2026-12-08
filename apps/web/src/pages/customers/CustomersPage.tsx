@@ -1,4 +1,10 @@
-import { formatDocument, IE_INDICATORS, isValidCnpj, isValidCpf } from '@comandou/shared';
+import {
+  documentKind,
+  documentProblem,
+  formatDocument,
+  IE_INDICATORS,
+  normalizeDocument,
+} from '@comandou/shared';
 import {
   Ban,
   Bell,
@@ -48,6 +54,7 @@ import {
 import { OrderDetailModal } from '../../features/orders/OrderDetailModal';
 import { SidePanel } from '../../features/ui/SidePanel';
 import { api } from '../../lib/api';
+import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
 import { useLinkParam } from '../../lib/deep-link';
 import { daysToBirthday, inDaysLabel } from '../../lib/birthday';
 import { brl } from '../../lib/money';
@@ -867,19 +874,10 @@ function TaxData({
     setIe(c.stateRegistration ?? '');
     setInd(String(c.ieIndicator ?? ''));
   }, [c.document, c.stateRegistration, c.ieIndicator]);
-  const digits = doc.replace(/\D/g, '');
-  const docError = !digits
-    ? undefined
-    : digits.length === 11
-      ? isValidCpf(digits)
-        ? undefined
-        : 'CPF inválido'
-      : digits.length === 14
-        ? isValidCnpj(digits)
-          ? undefined
-          : 'CNPJ inválido'
-        : 'CPF tem 11 dígitos e CNPJ tem 14';
-  const company = digits.length === 14;
+  // CPF ou CNPJ sem pontuação; o CNPJ novo (desde 07/2026) pode ter letras.
+  const digits = normalizeDocument(doc);
+  const docError = documentProblem(digits);
+  const company = documentKind(digits) === 'cnpj';
   const dirty =
     digits !== (c.document ?? '') ||
     (ie.trim() || null) !== (c.stateRegistration ?? null) ||
@@ -892,7 +890,7 @@ function TaxData({
       <div className="form-grid">
         <TextField
           label="CPF ou CNPJ"
-          inputMode="numeric"
+          {...DOCUMENT_KEYBOARD}
           value={doc}
           maxLength={18}
           disabled={!canManage}

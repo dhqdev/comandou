@@ -36,12 +36,12 @@ import {
   Megaphone,
 } from 'lucide-react';
 import { CSSProperties, FormEvent, MouseEvent, ReactNode, useEffect, useState } from 'react';
-import { scheduleText } from '@comandou/shared';
+import { normalizeDocument, scheduleText } from '@comandou/shared';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { clickPoint, Mascot, switchTheme, useTheme, useToast, Skeleton } from '../../design-system';
 import { SlideTabs } from '../../features/ui/SlideTabs';
 import { api, ApiError } from '../../lib/api';
-import { maskDocument, onlyDigits } from '../../lib/br-format';
+import { maskDocument } from '../../lib/br-format';
 import { datedName, saveJson } from '../../lib/download';
 import { AddressArt, LoyaltyArt } from './art';
 import { Photo } from './ui';
@@ -1150,7 +1150,7 @@ function ProfileForm({ me }: { me: CustomerAccount }) {
   const dirty =
     form.name !== me.name ||
     form.email !== (me.email ?? '') ||
-    onlyDigits(form.cpf) !== (me.cpf ?? '') ||
+    normalizeDocument(form.cpf) !== (me.cpf ?? '') ||
     form.optIn !== me.marketingOptIn ||
     form.greet !== !me.birthdayOptOut ||
     JSON.stringify(form.birthday) !== JSON.stringify(birthdayForm(me));
@@ -1180,7 +1180,8 @@ function ProfileForm({ me }: { me: CustomerAccount }) {
               json: {
                 name: form.name.trim(),
                 email: form.email.trim() || null,
-                cpf: onlyDigits(form.cpf) || null,
+                // CPF ou CNPJ sem pontuação (o CNPJ novo pode ter letras).
+                cpf: normalizeDocument(form.cpf) || null,
                 marketingOptIn: form.optIn,
                 birthday: bday.value,
                 birthdayOptOut: !form.greet,

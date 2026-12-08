@@ -1,12 +1,14 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
-  fromCents,
   type ChannelCancelReason,
   type ChannelEventKind,
+  documentKind,
   type ExternalDiscount,
   type ExternalItem,
   type ExternalOrder,
   type ExternalPayment,
+  fromCents,
+  normalizeDocument,
 } from '@comandou/shared';
 
 /**
@@ -292,7 +294,7 @@ export function rappiToExternal(raw: RappiOrder): ExternalOrder {
   const c = d.customer ?? {};
   const name = [cut(c.first_name, 60), cut(c.last_name, 1)].filter(Boolean).join(' ');
   const phone = cut(c.phone_number, 40);
-  const doc = c.document_number?.replace(/\D/g, '');
+  const doc = normalizeDocument(c.document_number);
   const created = d.created_at && Number.isFinite(Date.parse(d.created_at)) ? d.created_at : null;
   return {
     channel: 'rappi',
@@ -306,7 +308,7 @@ export function rappiToExternal(raw: RappiOrder): ExternalOrder {
     customer: {
       name: name ? (name.includes(' ') ? `${name}.` : name) : 'Cliente Rappi',
       ...(phone && /^[\d+()\s.-]{8,25}$/.test(phone) ? { phone } : {}),
-      ...(doc && (doc.length === 11 || doc.length === 14) ? { taxDocument: doc } : {}),
+      ...(documentKind(doc) ? { taxDocument: doc } : {}),
     },
     ...(fulfillment === 'delivery' && addressText
       ? {

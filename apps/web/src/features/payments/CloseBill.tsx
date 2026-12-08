@@ -1,14 +1,15 @@
 import {
   canTransition,
+  documentProblem,
   formatBRL,
   formatDocument,
   fromCents,
-  isValidCnpj,
-  isValidCpf,
+  normalizeDocument,
   PAYMENT_METHODS,
   type PaymentMethod,
   toCents,
 } from '@comandou/shared';
+import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
 import {
   Banknote,
   Check,
@@ -379,18 +380,9 @@ export function useCloseBill({
   const plan = useMemo(() => planPayments(rows, totals.balance), [rows, totals.balance]);
   const perPerson = split > 1 ? Math.ceil(Math.max(totals.balance, 0) / split) : null;
 
-  const taxDigits = taxDoc.replace(/\D/g, '');
-  const taxError = !taxDigits
-    ? undefined
-    : taxDigits.length === 11
-      ? isValidCpf(taxDigits)
-        ? undefined
-        : 'CPF inválido'
-      : taxDigits.length === 14
-        ? isValidCnpj(taxDigits)
-          ? undefined
-          : 'CNPJ inválido'
-        : 'CPF tem 11 dígitos e CNPJ tem 14';
+  // CPF ou CNPJ sem pontuação; o CNPJ novo (desde 07/2026) pode ter letras.
+  const taxId = normalizeDocument(taxDoc);
+  const taxError = documentProblem(taxId);
 
   // "A receber" só fecha o pedido: precisa poder concluir (pronto, fora da rua) e do gerente.
   const canComplete =
@@ -532,7 +524,7 @@ export function useCloseBill({
               method: r.method,
               amount: fromCents(amount),
               tendered: tendered ? fromCents(tendered) : undefined,
-              taxDocument: taxDigits || undefined,
+              taxDocument: taxId || undefined,
             },
           });
           left -= amount;
@@ -1156,9 +1148,9 @@ export function useCloseBill({
               >
                 <IdCard size={16} aria-hidden />
                 <span className="cb-doc__title">CPF na nota</span>
-                {taxDigits && !docOpen && (
+                {taxId && !docOpen && (
                   <span className="cb-doc__val" data-bad={!!taxError || undefined}>
-                    {taxError ? 'Conferir' : formatDocument(taxDigits)}
+                    {taxError ? 'Conferir' : formatDocument(taxId)}
                   </span>
                 )}
                 <ChevronDown size={16} className="cb-doc__chev" aria-hidden />
@@ -1168,13 +1160,13 @@ export function useCloseBill({
                   {
                     <TextField
                       label="CPF/CNPJ na nota (opcional)"
-                      inputMode="numeric"
+                      {...DOCUMENT_KEYBOARD}
                       placeholder="Só se o cliente pedir"
                       value={taxDoc}
                       maxLength={18}
                       disabled={busy}
                       onChange={(e) => setTaxDoc(e.target.value)}
-                      onBlur={() => taxDigits && !taxError && setTaxDoc(formatDocument(taxDigits))}
+                      onBlur={() => taxId && !taxError && setTaxDoc(formatDocument(taxId))}
                       error={taxError}
                     />
                   }

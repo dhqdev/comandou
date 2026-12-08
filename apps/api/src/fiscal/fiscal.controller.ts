@@ -23,6 +23,7 @@ import {
   CurrentUser,
   RequirePermission,
 } from '../common/decorators';
+import { cnpjText, optionalAccessKey, optionalCnpj, optionalDocument } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
 import { FiscalExtraService } from './fiscal-extra.service';
@@ -35,11 +36,7 @@ const Settings = z
   .object({
     enabled: z.boolean(),
     environment: z.enum(['homologacao', 'producao']),
-    cnpj: z
-      .string()
-      .transform((v) => v.replace(/\D/g, ''))
-      .pipe(digits('14', 'CNPJ com 14 dígitos'))
-      .nullable(),
+    cnpj: cnpjText.nullable(),
     token: z.string().trim().min(8).max(200).regex(/^\S+$/, 'token sem espaços').nullable(),
     tokenHomolog: z.string().trim().min(8).max(200).regex(/^\S+$/, 'token sem espaços').nullable(),
     tokenProd: z.string().trim().min(8).max(200).regex(/^\S+$/, 'token sem espaços').nullable(),
@@ -74,10 +71,8 @@ const Settings = z
   })
   .partial();
 
-const cnpjField = z
-  .string()
-  .transform((v) => v.replace(/\D/g, ''))
-  .pipe(digits('14', 'CNPJ com 14 dígitos'));
+/** CNPJ do restaurante (o novo, desde 07/2026, pode ter letras). */
+const cnpjField = cnpjText;
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optText = (max: number) =>
   z
@@ -122,12 +117,7 @@ const Company = z.object({
       .pipe(digits('8', 'CEP com 8 dígitos')),
     email: z.string().trim().email('E-mail inválido').max(120).nullish().or(z.literal('')),
     telefone: optText(20),
-    contabilidade: z
-      .string()
-      .transform((v) => v.replace(/\D/g, ''))
-      .pipe(z.string().regex(/^([0-9]{11}|[0-9]{14})?$/, 'CPF com 11 ou CNPJ com 14 dígitos'))
-      .nullish()
-      .transform((v) => v || null),
+    contabilidade: optionalDocument(false),
     numeracao: z
       .object({
         nfceSerie: z.number().int().min(0).max(999).nullish(),
@@ -187,7 +177,7 @@ const docDigits = (n: number) =>
 const Recipient = z.object({
   name: optText(60),
   cpf: docDigits(11),
-  cnpj: docDigits(14),
+  cnpj: optionalCnpj,
   ie: z
     .string()
     .trim()
@@ -220,7 +210,7 @@ const Recipient = z.object({
   cep: docDigits(8),
 });
 const NfceBody = z
-  .object({ cpf: docDigits(11), cnpj: docDigits(14), name: optText(60) })
+  .object({ cpf: docDigits(11), cnpj: optionalCnpj, name: optText(60) })
   .partial()
   .default({});
 const NfeBody = z.object({ customerId: z.string().uuid().nullish() }).default({});
@@ -241,7 +231,7 @@ const DocPatch = z
         finalConsumer: z.boolean(),
         freight: z.enum(['0', '1', '2', '3', '4', '9']),
         info: optText(2000),
-        referencedKey: docDigits(44),
+        referencedKey: optionalAccessKey,
         lineRules: z.record(z.string().uuid(), z.string().uuid()),
       })
       .partial(),

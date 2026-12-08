@@ -13,10 +13,12 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
+  documentKind,
   explainFiscalError,
   FiscalIssue,
   fromCents,
   INTERMEDIARY_CNPJS,
+  normalizeDocument,
   toCents,
 } from '@comandou/shared';
 import { randomUUID } from 'node:crypto';
@@ -666,7 +668,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       cep: c.cep,
       email: c.email || undefined,
       telefone: c.telefone || undefined,
-      ...(c.contabilidade ? { cpf_cnpj_contabilidade: c.contabilidade.replace(/\D/g, '') } : {}),
+      ...(c.contabilidade ? { cpf_cnpj_contabilidade: normalizeDocument(c.contabilidade) } : {}),
       habilita_nfce: true,
       habilita_nfe: true,
       habilita_manifestacao: true,
@@ -1246,11 +1248,12 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         WHERE customer_id = $1 ORDER BY is_default DESC, created_at LIMIT 1`,
       [customerId],
     );
-    const doc = c.document ?? '';
+    const doc = normalizeDocument(c.document);
+    const kind = documentKind(doc);
     return {
       name: c.name,
-      cpf: doc.length === 11 ? doc : null,
-      cnpj: doc.length === 14 ? doc : null,
+      cpf: kind === 'cpf' ? doc : null,
+      cnpj: kind === 'cnpj' ? doc : null,
       ie: c.state_registration,
       ieIndicator: (c.ie_indicator as 1 | 2 | 9 | null) ?? 9,
       email: c.email,
@@ -1512,8 +1515,9 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         !body.cpf && !body.cnpj && extra?.tax_document && !recipient?.cpf && !recipient?.cnpj
           ? extra.tax_document
           : '';
-      const cpf = (body.cpf ?? (asked.length === 11 ? asked : '')).replace(/\D/g, '');
-      const cnpj = (body.cnpj ?? (asked.length === 14 ? asked : '')).replace(/\D/g, '');
+      // O CNPJ pode ter letras (CNPJ alfanumérico): normalizado, nunca só os dígitos.
+      const cpf = (body.cpf ?? (documentKind(asked) === 'cpf' ? asked : '')).replace(/\D/g, '');
+      const cnpj = normalizeDocument(body.cnpj ?? (documentKind(asked) === 'cnpj' ? asked : ''));
       if (cpf || cnpj || body.name)
         recipient = {
           ...(recipient ?? {}),

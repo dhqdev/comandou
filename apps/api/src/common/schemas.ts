@@ -1,7 +1,11 @@
 import {
+  ACCESS_KEY_PATTERN,
+  CNPJ_PATTERN,
+  DOCUMENT_PATTERN,
   isMoneyString,
-  isValidCnpj,
-  isValidCpf,
+  isValidDocument,
+  normalizeAccessKey,
+  normalizeDocument,
   ORDER_CHANNELS,
   ORDER_STATUSES,
   PAYMENT_METHODS,
@@ -17,6 +21,51 @@ export const money = z
   .refine((v) => !v.startsWith('-'), 'valor não pode ser negativo');
 
 export const uuid = z.string().uuid();
+
+/** Formato de CPF e CNPJ nos erros (o CNPJ novo, desde 07/2026, pode ter letras). */
+export const DOCUMENT_HINT = 'CPF com 11 números ou CNPJ com 14 letras e números';
+
+/**
+ * CNPJ obrigatório, com ou sem letras: sai normalizado (`normalizeDocument`: maiúsculas, sem
+ * pontuação). Confere o formato; o dígito, quem precisa confere com `isValidCnpj`.
+ */
+export const cnpjText = z
+  .string()
+  .max(40)
+  .transform(normalizeDocument)
+  .pipe(z.string().regex(CNPJ_PATTERN, 'CNPJ com 14 letras e números'));
+
+/** CNPJ opcional (com ou sem letras), normalizado; vazio vira null. */
+export const optionalCnpj = z
+  .string()
+  .max(40)
+  .transform(normalizeDocument)
+  .refine((v) => !v || CNPJ_PATTERN.test(v), 'CNPJ com 14 letras e números')
+  .nullish()
+  .transform((v) => v || null);
+
+/**
+ * CPF ou CNPJ opcional (o CNPJ pode ter letras), normalizado e conferido pelo dígito verificador
+ * (`check: false` só confere o formato); vazio vira null.
+ */
+export const optionalDocument = (check = true) =>
+  z
+    .string()
+    .max(40)
+    .transform(normalizeDocument)
+    .refine((v) => !v || DOCUMENT_PATTERN.test(v), DOCUMENT_HINT)
+    .refine((v) => !check || !v || isValidDocument(v), 'CPF ou CNPJ inválido')
+    .nullish()
+    .transform((v) => v || null);
+
+/** Chave de acesso opcional (44 posições; o CNPJ dentro dela pode ter letras); vazio vira null. */
+export const optionalAccessKey = z
+  .string()
+  .max(60)
+  .transform(normalizeAccessKey)
+  .refine((v) => !v || ACCESS_KEY_PATTERN.test(v), 'Chave de acesso com 44 posições')
+  .nullish()
+  .transform((v) => v || null);
 
 /**
  * Senha NOVA (cadastro, troca, nova senha): mínimo e recusa das senhas óbvias. O login continua
@@ -146,14 +195,8 @@ export const Payment = z.object({
   method: z.enum(PAYMENT_METHODS),
   amount: money,
   tendered: money.optional(),
-  /** CPF ou CNPJ na nota (só dígitos), guardado no pedido para a NFC-e. */
-  taxDocument: z
-    .string()
-    .transform((v) => v.replace(/\D/g, ''))
-    .pipe(z.string().regex(/^([0-9]{11}|[0-9]{14})?$/, 'CPF com 11 ou CNPJ com 14 dígitos'))
-    .refine((v) => !v || (v.length === 11 ? isValidCpf(v) : isValidCnpj(v)), 'CPF ou CNPJ inválido')
-    .nullish()
-    .transform((v) => v || null),
+  /** CPF ou CNPJ na nota (sem pontuação; o CNPJ pode ter letras), guardado no pedido para a NFC-e. */
+  taxDocument: optionalDocument(),
 });
 
 /** Quantidade de estoque em string decimal com até 3 casas (ex.: "0.350"). Nunca float. */

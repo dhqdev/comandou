@@ -1,3 +1,4 @@
+import { DOCUMENT_PATTERN, normalizeDocument } from '@comandou/shared';
 import { z } from 'zod';
 
 const digits = (v: string) => v.replace(/\D/g, '');
@@ -159,8 +160,12 @@ export const TrialBody = z.object({
   /** CNPJ ou CPF do restaurante (vai para o cadastro e para o contrato). */
   document: z
     .string()
-    .transform(digits)
-    .refine((v) => v === '' || v.length === 11 || v.length === 14, 'CPF (11) ou CNPJ (14 números)')
+    .max(40)
+    .transform(normalizeDocument)
+    .refine(
+      (v) => v === '' || DOCUMENT_PATTERN.test(v),
+      'CPF (11 números) ou CNPJ (14 letras e números)',
+    )
     .transform((v) => v || null)
     .nullable()
     .optional(),

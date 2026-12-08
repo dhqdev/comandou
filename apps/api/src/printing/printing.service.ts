@@ -7,6 +7,7 @@ import {
 import {
   CHANNEL_LABELS,
   formatDocument,
+  normalizeAccessKey,
   fromCents,
   OrderChannel,
   PAYMENT_METHOD_LABELS,
@@ -855,7 +856,7 @@ export class PrintingService {
     const row = (label: string, v: string) =>
       label.slice(0, WIDTH - 15).padEnd(WIDTH - 14) + v.padStart(14);
     const c = d.company ?? {};
-    const cnpj = (d.cnpj ?? '').replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+    const cnpj = formatDocument(d.cnpj);
     const out: string[] = [];
     out.push(...wrap(String(c.nomeFantasia || c.nome || '')).map(center));
     if (c.nomeFantasia && c.nome) out.push(...wrap(String(c.nome)).map(center));
@@ -920,11 +921,12 @@ export class PrintingService {
     out.push(line());
     out.push(center('Consulte pela Chave de Acesso em'));
     if (d.consult_url) out.push(...wrap(d.consult_url).map(center));
-    const key = (d.access_key ?? '').replace(/\D/g, '');
-    if (key) out.push(...wrap(key.replace(/(\d{4})(?=\d)/g, '$1 ')).map(center));
+    // A chave pode ter letras no lugar do CNPJ (CNPJ alfanumérico): grupos de 4, sem o "NFe".
+    const key = normalizeAccessKey(d.access_key);
+    if (key) out.push(...wrap(key.replace(/(.{4})(?=.)/g, '$1 ')).map(center));
     out.push(line());
     const doc = d.payload.cnpj_destinatario
-      ? `CNPJ ${d.payload.cnpj_destinatario}`
+      ? `CNPJ ${formatDocument(d.payload.cnpj_destinatario)}`
       : d.payload.cpf_destinatario
         ? `CPF ${d.payload.cpf_destinatario.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')}`
         : null;

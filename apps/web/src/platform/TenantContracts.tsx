@@ -22,6 +22,7 @@ import { addressLine, CepField } from '../features/address/CepField';
 import { brl, parseBrlInput } from '../lib/money';
 import { useLoad } from './OverviewPages';
 import { askGeo, SignaturePad } from './ContractSign';
+import { DOCUMENT_KEYBOARD, maskCpf } from '../lib/br-format';
 import { maskDocument } from './NewTenant';
 import type {
   ContractDetail,
@@ -392,7 +393,7 @@ function CountersignForm({
 }) {
   const toast = useToast();
   const [name, setName] = useState(settings?.providerRepresentative ?? '');
-  const [doc, setDoc] = useState(maskDocument(settings?.providerRepresentativeDocument ?? ''));
+  const [doc, setDoc] = useState(maskCpf(settings?.providerRepresentativeDocument ?? ''));
   const [kind, setKind] = useState<'drawn' | 'typed'>('drawn');
   const [png, setPng] = useState<string | null>(null);
   const [typed, setTyped] = useState(settings?.providerRepresentative ?? '');
@@ -465,7 +466,7 @@ function CountersignForm({
             label="CPF"
             inputMode="numeric"
             value={doc}
-            onChange={(e) => setDoc(maskDocument(e.target.value).slice(0, 14))}
+            onChange={(e) => setDoc(maskCpf(e.target.value))}
             wrapClass="span-3"
           />
         </div>
@@ -940,7 +941,7 @@ export function ContractSettingsModal({
       providerAddress: s.providerAddress,
       providerEmail: s.providerEmail,
       providerRepresentative: s.providerRepresentative,
-      providerRepresentativeDocument: maskDocument(s.providerRepresentativeDocument),
+      providerRepresentativeDocument: maskCpf(s.providerRepresentativeDocument),
       forumCity: s.forumCity,
       dueDay: String(s.dueDay),
       termMonths: String(s.termMonths),
@@ -959,7 +960,7 @@ export function ContractSettingsModal({
         k === 'providerDocument'
           ? maskDocument(e.target.value)
           : k === 'providerRepresentativeDocument'
-            ? maskDocument(e.target.value).slice(0, 14)
+            ? maskCpf(e.target.value)
             : e.target.value,
     });
   const n = (v: string) => Number(v.replace(',', '.'));
@@ -1019,7 +1020,7 @@ export function ContractSettingsModal({
               />
               <TextField
                 label="CNPJ"
-                inputMode="numeric"
+                {...DOCUMENT_KEYBOARD}
                 value={form.providerDocument}
                 onChange={set('providerDocument')}
                 wrapClass="span-2"

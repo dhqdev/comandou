@@ -5,7 +5,7 @@ import {
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { COMMON_NCMS, explainFiscalError } from '@comandou/shared';
+import { ACCESS_KEY_PATTERN, COMMON_NCMS, explainFiscalError } from '@comandou/shared';
 import { AuditService } from '../audit/audit.service';
 import type { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
@@ -228,7 +228,8 @@ export class FiscalExtraService {
   }
 
   private async upsertReceived(tx: Tx, tenantId: string, n: FocusReceived) {
-    if (!/^[0-9]{44}$/.test(n.chave_nfe ?? '')) return;
+    // A chave pode ter letras no lugar do CNPJ do fornecedor (CNPJ alfanumérico).
+    if (!ACCESS_KEY_PATTERN.test(n.chave_nfe ?? '')) return;
     const situation = ['autorizada', 'cancelada', 'denegada'].includes(n.situacao ?? '')
       ? n.situacao
       : 'autorizada';

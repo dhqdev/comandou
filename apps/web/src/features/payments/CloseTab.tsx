@@ -1,13 +1,14 @@
 import {
+  documentProblem,
   formatBRL,
   formatDocument,
   fromCents,
-  isValidCnpj,
-  isValidCpf,
+  normalizeDocument,
   PAYMENT_METHODS,
   type PaymentMethod,
   toCents,
 } from '@comandou/shared';
+import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
 import {
   Banknote,
   Check,
@@ -147,18 +148,9 @@ export function useCloseTab({
 
   const plan = useMemo(() => planPayments(rows, balance), [rows, balance]);
   const perPerson = split > 1 ? Math.ceil(balance / split) : null;
-  const taxDigits = taxDoc.replace(/\D/g, '');
-  const taxError = !taxDigits
-    ? undefined
-    : taxDigits.length === 11
-      ? isValidCpf(taxDigits)
-        ? undefined
-        : 'CPF inválido'
-      : taxDigits.length === 14
-        ? isValidCnpj(taxDigits)
-          ? undefined
-          : 'CNPJ inválido'
-        : 'CPF tem 11 dígitos e CNPJ tem 14';
+  // CPF ou CNPJ sem pontuação; o CNPJ novo (desde 07/2026) pode ter letras.
+  const taxId = normalizeDocument(taxDoc);
+  const taxError = documentProblem(taxId);
 
   function setRow(i: number, patch: Partial<Row>) {
     if ('amount' in patch) typed.current = true;
@@ -236,7 +228,7 @@ export function useCloseTab({
               method: r.method,
               amount: fromCents(amount),
               tendered: tendered ? fromCents(tendered) : undefined,
-              taxDocument: taxDigits || undefined,
+              taxDocument: taxId || undefined,
             },
           });
           setRows((cur) => cur.map((x) => (x.key === r.key ? { ...x, done: true } : x)));
@@ -548,14 +540,14 @@ export function useCloseTab({
           {(docOpen || !!taxDoc) && (
             <TextField
               label="CPF/CNPJ na nota (opcional)"
-              inputMode="numeric"
+              {...DOCUMENT_KEYBOARD}
               placeholder="Só se o cliente pedir"
               value={taxDoc}
               maxLength={18}
               disabled={busy}
               autoFocus={docOpen && !taxDoc}
               onChange={(e) => setTaxDoc(e.target.value)}
-              onBlur={() => taxDigits && !taxError && setTaxDoc(formatDocument(taxDigits))}
+              onBlur={() => taxId && !taxError && setTaxDoc(formatDocument(taxId))}
               error={taxError}
             />
           )}

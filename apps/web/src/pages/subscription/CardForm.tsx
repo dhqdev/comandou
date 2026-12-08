@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { Alert, Button, TextField, useToast } from '../../design-system';
 import { useCepLookup } from '../../lib/cep';
 import { api } from '../../lib/api';
+import { DOCUMENT_KEYBOARD, maskDocument } from '../../lib/br-format';
 import './subscription.css';
 
 const onlyDigits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
@@ -104,9 +105,9 @@ export function CardForm({
       />
       <TextField
         label="CPF ou CNPJ do titular"
-        inputMode="numeric"
+        {...DOCUMENT_KEYBOARD}
         value={f.document}
-        onChange={set('document', (v) => onlyDigits(v, 14))}
+        onChange={set('document', maskDocument)}
       />
       <TextField
         label="Celular do titular"

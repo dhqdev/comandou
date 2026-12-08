@@ -42,7 +42,7 @@ interface PixReport {
 
 const KEY_HINT: Record<PixKeyType, string> = {
   cpf: 'Só os números do CPF.',
-  cnpj: 'Só os números do CNPJ.',
+  cnpj: 'O CNPJ, com ou sem pontos (o novo pode ter letras).',
   phone: 'Com DDD, ex.: 11 99999-9999.',
   email: 'O e-mail cadastrado como chave no banco.',
   random: 'A chave aleatória que o banco gerou (com os traços).',

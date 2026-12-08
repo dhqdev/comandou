@@ -1,4 +1,4 @@
-import { isValidCnpj, isValidCpf } from './fiscal';
+import { formatDocument, isValidCnpj, isValidCpf, normalizeDocument } from './fiscal';
 
 /**
  * Pix "copia e cola" estático (BR Code, padrão EMV do Banco Central), sem banco nem intermediário:
@@ -49,8 +49,9 @@ const EMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
 /**
  * Chave no formato que o Pix espera (o que vai no código), ou null se não vale:
- * CPF e CNPJ só dígitos (com dígito verificador certo), celular como +55DDDNÚMERO, e-mail em
- * minúsculas e chave aleatória em minúsculas com hífens.
+ * CPF só dígitos e CNPJ só letras maiúsculas e números (o CNPJ novo pode ter letras), os dois com o
+ * dígito verificador certo, celular como +55DDDNÚMERO, e-mail em minúsculas e chave aleatória em
+ * minúsculas com hífens.
  */
 export function normalizePixKey(type: PixKeyType, raw: string): string | null {
   const v = raw.trim();
@@ -59,7 +60,7 @@ export function normalizePixKey(type: PixKeyType, raw: string): string | null {
     return d.length === 11 && isValidCpf(d) ? d : null;
   }
   if (type === 'cnpj') {
-    const d = v.replace(/\D/g, '');
+    const d = normalizeDocument(v);
     return d.length === 14 && isValidCnpj(d) ? d : null;
   }
   if (type === 'phone') {
@@ -82,8 +83,7 @@ export function normalizePixKey(type: PixKeyType, raw: string): string | null {
 export function formatPixKey(type: PixKeyType, key: string): string {
   if (type === 'cpf' && key.length === 11)
     return `${key.slice(0, 3)}.${key.slice(3, 6)}.${key.slice(6, 9)}-${key.slice(9)}`;
-  if (type === 'cnpj' && key.length === 14)
-    return `${key.slice(0, 2)}.${key.slice(2, 5)}.${key.slice(5, 8)}/${key.slice(8, 12)}-${key.slice(12)}`;
+  if (type === 'cnpj' && key.length === 14) return formatDocument(key);
   if (type === 'phone' && key.startsWith('+55')) {
     const d = key.slice(3);
     const head = d.length === 11 ? d.slice(2, 7) : d.slice(2, 6);

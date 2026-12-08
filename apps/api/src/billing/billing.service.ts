@@ -18,14 +18,16 @@ import {
   BlockReason,
   contractPhase,
   daysLeft,
+  DOCUMENT_PATTERN,
   forecastDueDates,
   fromCents,
   invoiceDue,
-  paymentBlocked,
   modulesOffOf,
-  type PlanModuleSource,
+  normalizeDocument,
+  paymentBlocked,
   periodAfterPayment,
   PlanModule as PlanModuleKey,
+  type PlanModuleSource,
   SINGLE_PLAN_CODE,
   spDate,
   toCents,
@@ -134,8 +136,10 @@ export const CardBody = z.object({
   ccv: z.string().regex(/^\d{3,4}$/, 'código de segurança com 3 ou 4 números'),
   document: z
     .string()
-    .transform((v) => v.replace(/\D/g, ''))
-    .refine((v) => v.length === 11 || v.length === 14, 'CPF ou CNPJ do titular'),
+    .max(40)
+    // O CNPJ novo (desde 07/2026) pode ter letras: normalizado, nunca só os dígitos.
+    .transform(normalizeDocument)
+    .refine((v) => DOCUMENT_PATTERN.test(v), 'CPF ou CNPJ do titular'),
   email: z.string().trim().email().max(254),
   phone: z
     .string()
@@ -1074,7 +1078,7 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
       );
     const { id } = await client.createCustomer({
       name: p.legal_name || p.name,
-      cpfCnpj: p.document.replace(/\D/g, ''),
+      cpfCnpj: normalizeDocument(p.document),
       email: p.billing_email,
       mobilePhone: p.phone?.replace(/\D/g, '') || null,
       externalReference: tenantId,

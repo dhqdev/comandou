@@ -1,7 +1,14 @@
+import {
+  cnpjShapeProblem,
+  CNPJ_PATTERN,
+  DOCUMENT_PATTERN,
+  normalizeDocument,
+} from '@comandou/shared';
 import { Search, ShieldCheck } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Alert, Button, HelpLabel, TextField, useToast } from '../../design-system';
 import { api } from '../../lib/api';
+import { DOCUMENT_KEYBOARD, maskCnpj, maskDocument } from '../../lib/br-format';
 import { maskCep, useCepAutofill } from '../../lib/cep';
 import type { FiscalCompany, FiscalSettings } from '../../lib/types';
 import { SelectField } from '../ui/forms';
@@ -25,14 +32,8 @@ const EMPTY: FiscalCompany = {
   contabilidade: '',
 };
 
-export const fmtCnpj = (v: string) =>
-  v
-    .replace(/\D/g, '')
-    .slice(0, 14)
-    .replace(/^(\d{2})(\d)/, '$1.$2')
-    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
-    .replace(/\.(\d{3})(\d)/, '.$1/$2')
-    .replace(/(\d{4})(\d)/, '$1-$2');
+/** CNPJ enquanto digita; o CNPJ novo (desde 07/2026) pode ter letras (12.ABC.345/01DE-35). */
+export const fmtCnpj = maskCnpj;
 
 /** Dias até a data (negativo = já passou). */
 export const daysUntil = (iso: string) =>
@@ -97,10 +98,12 @@ export function FiscalCompanySetup({
       if (a.street) numberRef.current?.focus();
     },
   );
-  const digits = cnpj.replace(/\D/g, '');
-  const acc = (c.contabilidade ?? '').replace(/\D/g, '');
+  // CNPJ sem pontuação, sem tirar as letras do CNPJ novo.
+  const digits = normalizeDocument(cnpj);
+  const cnpjOk = CNPJ_PATTERN.test(digits);
+  const acc = normalizeDocument(c.contabilidade);
   const companyOk =
-    digits.length === 14 &&
+    cnpjOk &&
     !!c.nome.trim() &&
     c.inscricaoEstadual.replace(/\D/g, '').length >= 2 &&
     !!c.logradouro.trim() &&
@@ -109,14 +112,14 @@ export function FiscalCompanySetup({
     !!c.municipio.trim() &&
     /^[A-Za-z]{2}$/.test(c.uf.trim()) &&
     c.cep.replace(/\D/g, '').length === 8 &&
-    (!acc || acc.length === 11 || acc.length === 14);
+    (!acc || DOCUMENT_PATTERN.test(acc));
   const certOk = s.focusRegistered ? !file || !!password : !!file && !!password;
 
   async function lookup() {
     setLooking(true);
     setError(null);
     try {
-      const r = await api<Partial<FiscalCompany>>(`/fiscal/cnpj/${digits}`);
+      const r = await api<Partial<FiscalCompany>>(`/fiscal/cnpj/${encodeURIComponent(digits)}`);
       setC((x) => ({
         ...x,
         ...Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== '')),
@@ -172,10 +175,10 @@ export function FiscalCompanySetup({
         <div className="fi-cnpj fi-w2">
           <TextField
             label="CNPJ"
-            inputMode="numeric"
+            {...DOCUMENT_KEYBOARD}
             value={cnpj}
             onChange={(e) => setCnpj(fmtCnpj(e.target.value))}
-            error={digits && digits.length !== 14 ? 'CNPJ com 14 dígitos' : undefined}
+            error={cnpjShapeProblem(digits)}
             hint="De quem emite a nota"
           />
           <Button
@@ -184,7 +187,7 @@ export function FiscalCompanySetup({
             size="sm"
             icon={<Search size={14} />}
             loading={looking}
-            disabled={digits.length !== 14}
+            disabled={!cnpjOk}
             onClick={lookup}
           >
             Buscar
@@ -299,10 +302,10 @@ export function FiscalCompanySetup({
         <TextField
           label="CPF/CNPJ da contabilidade"
           wrapClass="fi-w2"
-          inputMode="numeric"
+          {...DOCUMENT_KEYBOARD}
           value={c.contabilidade ?? ''}
-          onChange={(e) => set('contabilidade', e.target.value.replace(/[^\d./-]/g, ''))}
-          error={acc && acc.length !== 11 && acc.length !== 14 ? 'CPF ou CNPJ' : undefined}
+          onChange={(e) => set('contabilidade', maskDocument(e.target.value))}
+          error={acc && !DOCUMENT_PATTERN.test(acc) ? 'CPF ou CNPJ' : undefined}
           hint="Alguns estados exigem. Opcional"
         />
       </div>

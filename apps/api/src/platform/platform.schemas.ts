@@ -1,5 +1,7 @@
 import {
+  DOCUMENT_PATTERN,
   isMoneyString,
+  normalizeDocument,
   PLAN_MODULE_KEYS,
   type PlanModule,
   splitModulesOff,
@@ -38,6 +40,8 @@ export const BR_TIMEZONES = [
 ] as const;
 
 const digits = (v: string) => v.replace(/\D/g, '');
+/** CPF ou CNPJ sem pontuação; o CNPJ novo (desde 07/2026) pode ter letras. */
+const isDoc = (v: string) => v === '' || DOCUMENT_PATTERN.test(v);
 const optText = (max: number) =>
   z
     .string()
@@ -52,8 +56,9 @@ export const TenantProfileBody = z.object({
   legalName: optText(160),
   document: z
     .string()
-    .transform(digits)
-    .refine((v) => v === '' || v.length === 11 || v.length === 14, 'CPF (11) ou CNPJ (14 dígitos)')
+    .max(40)
+    .transform(normalizeDocument)
+    .refine(isDoc, 'CPF (11 números) ou CNPJ (14 letras e números)')
     .transform((v) => v || null)
     .nullable()
     .optional(),
@@ -281,8 +286,9 @@ export const ContractSettingsBody = z.object({
   providerName: z.string().trim().max(160),
   providerDocument: z
     .string()
-    .transform(digits)
-    .refine((v) => v === '' || v.length === 11 || v.length === 14, 'CPF (11) ou CNPJ (14 dígitos)'),
+    .max(40)
+    .transform(normalizeDocument)
+    .refine(isDoc, 'CPF (11 números) ou CNPJ (14 letras e números)'),
   providerAddress: z.string().trim().max(240),
   providerEmail: blankEmail,
   providerRepresentative: z.string().trim().max(120),
@@ -362,8 +368,9 @@ export const NewQuote = z.object({
   clientName: z.string().trim().min(1).max(160),
   clientDocument: z
     .string()
-    .transform(digits)
-    .refine((v) => v === '' || v.length === 11 || v.length === 14, 'CPF (11) ou CNPJ (14 dígitos)')
+    .max(40)
+    .transform(normalizeDocument)
+    .refine(isDoc, 'CPF (11 números) ou CNPJ (14 letras e números)')
     .optional(),
   contactName: z.string().trim().max(120).optional(),
   email: blankEmail.optional(),

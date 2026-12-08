@@ -1,3 +1,4 @@
+import { formatDocument } from '@comandou/shared';
 import { ExternalLink, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -122,12 +123,8 @@ const usd = (n: number) =>
   `US$ ${n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
 const compact = (n: number) =>
   new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
-const doc = (d: string | null) =>
-  !d
-    ? null
-    : d.length === 14
-      ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
-      : d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+/** CPF ou CNPJ com pontuação (o CNPJ pode ter letras: 12.ABC.345/01DE-35). */
+const doc = (d: string | null) => (!d ? null : formatDocument(d));
 const fold = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function CreationsPage() {

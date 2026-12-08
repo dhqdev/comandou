@@ -1,4 +1,5 @@
 import {
+  ACCESS_KEY_PATTERN,
   allocateCents,
   FiscalIssue,
   fromCents,
@@ -9,6 +10,8 @@ import {
   isValidCpf,
   nfceCfopAllowed,
   nfceIcmsAllowed,
+  normalizeAccessKey,
+  normalizeDocument,
   PAYMENT_CODES,
   toCents,
 } from '@comandou/shared';
@@ -158,7 +161,7 @@ export function recipientIssues(
 ): FiscalIssue[] {
   const out: FiscalIssue[] = [];
   const cpf = digits(r?.cpf);
-  const cnpj = digits(r?.cnpj);
+  const cnpj = normalizeDocument(r?.cnpj);
   if (cpf && !isValidCpf(cpf))
     out.push({
       title: 'CPF do cliente inválido',
@@ -223,7 +226,7 @@ export function recipientIssues(
 function recipientPayload(kind: 'nfce' | 'nfe', r: Recipient | null) {
   if (!r) return {};
   const cpf = digits(r.cpf);
-  const cnpj = digits(r.cnpj);
+  const cnpj = normalizeDocument(r.cnpj);
   const hasAddress = !!(r.street && r.number && r.city && r.state);
   // A NFC-e só vai para não contribuinte (rejeição 789): indicador 9 e sem IE.
   const ind = kind === 'nfce' ? 9 : (r.ieIndicator ?? 9);
@@ -463,11 +466,11 @@ export function composeNote(input: ComposeInput) {
 
   if (kind === 'nfe') {
     const p = operation.purpose ?? '1';
-    if (p !== '1' && !/^[0-9]{44}$/.test(digits(operation.referencedKey)))
+    if (p !== '1' && !ACCESS_KEY_PATTERN.test(normalizeAccessKey(operation.referencedKey)))
       issues.push({
         title: 'Falta a nota referenciada',
         detail:
-          'NF-e complementar, de ajuste ou de devolução precisa da chave (44 dígitos) da nota original.',
+          'NF-e complementar, de ajuste ou de devolução precisa da chave de acesso (44 posições) da nota original.',
         fix: 'items',
       });
   }
@@ -611,7 +614,7 @@ export function composeNote(input: ComposeInput) {
       local_destino: interstate ? '2' : '1',
       modalidade_frete: operation.freight ?? (freightCents > 0 ? '0' : '9'),
       ...(purpose !== '1' && operation.referencedKey
-        ? { notas_referenciadas: [{ chave_nfe: digits(operation.referencedKey) }] }
+        ? { notas_referenciadas: [{ chave_nfe: normalizeAccessKey(operation.referencedKey) }] }
         : {}),
     });
   }

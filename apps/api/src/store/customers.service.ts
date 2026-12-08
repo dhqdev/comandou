@@ -9,7 +9,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
-import { customerStep } from '@comandou/shared';
+import { customerStep, normalizeDocument } from '@comandou/shared';
 import type { Request } from 'express';
 import { randomBytes, randomInt } from 'node:crypto';
 import { AuditService } from '../audit/audit.service';
@@ -1145,6 +1145,8 @@ export class CustomersService {
     return this.db.withTenant(ctx, async (tx) => {
       const s = search.trim();
       const digits = s.replace(/\D/g, '');
+      // CNPJ com letras (desde 07/2026): busca também pelo documento normalizado, sem tirar letras.
+      const doc = /\d/.test(s) ? normalizeDocument(s) : '';
       const customers = await q(
         tx,
         `SELECT c.id, c.name, c.phone, c.email, c.marketing_opt_in AS "marketingOptIn",
@@ -1167,9 +1169,10 @@ export class CustomersService {
               ORDER BY sum(CASE WHEN i.unit = 'kg' THEN 1 ELSE i.quantity END) DESC, i.name
               LIMIT 1) fav ON true
           WHERE $1 = '' OR c.name ILIKE $2 OR c.email ILIKE $2 OR ($3 <> '' AND (c.phone LIKE $4 OR c.document LIKE $4))
+             OR ($6 <> '' AND c.document LIKE $7)
           ORDER BY COALESCE(st.last_order_at, c.created_at) DESC
           LIMIT $5`,
-        [s, likeOf(s), digits, `%${digits}%`, limit],
+        [s, likeOf(s), digits, `%${digits}%`, limit, doc, `%${doc}%`],
       );
       const summary = await one(
         tx,

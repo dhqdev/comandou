@@ -58,6 +58,22 @@ test('chave de acesso tem 44 números, modelo 65 e emissão em contingência com
   assert.equal(Number(k[43]), keyDigit(k.slice(0, 43)));
 });
 
+test('chave com o CNPJ novo (letras) usa ASCII − 48 no dígito, como o manual', () => {
+  // NT conjunta 2025.001: A vale 17, B 18… Conta conferida à mão com o exemplo da Receita.
+  assert.equal(keyDigit('35261212ABC34501DE3565002000000001112345678'), 8);
+  const k = accessKey({
+    uf: 'SP',
+    date: new Date('2026-12-08'),
+    cnpj: '12.abc.345/01de-35',
+    model: 65,
+    series: 2,
+    number: 1,
+    code: 12345678,
+  });
+  assert.equal(k, '35261212ABC34501DE35650020000000011123456788');
+  assert.match(k, /^\d{6}[0-9A-Z]{12}\d{26}$/);
+});
+
 test('total da nota é a soma dos pagamentos', () => {
   assert.equal(noteTotal(payload('10.91')), 1091);
 });
@@ -89,6 +105,21 @@ test('autoriza a NFC-e na hora, numera em sequência e não duplica a referênci
   assert.equal(again.body.codigo, 'already_processed');
   assert.equal(call('GET', '/v2/nfce/v1').body.status, 'autorizado');
   assert.equal(call('GET', '/v2/nfce/nao-existe').status, 404);
+});
+
+test('emite com o CNPJ novo (letras): chave com letras e consulta pelo QR acha a nota', () => {
+  const { call } = setup();
+  const r = call(
+    'POST',
+    '/v2/nfce?ref=letras',
+    payload('12.00', { cnpj_emitente: '12ABC34501DE35' }),
+  );
+  assert.equal(r.status, 201);
+  assert.match(r.body.chave_nfe, /^NFe\d{6}12ABC34501DE3565\d{22}$/);
+  const key = r.body.chave_nfe.slice(3);
+  assert.equal(Number(key[43]), keyDigit(key.slice(0, 43)));
+  assert.equal(call('GET', `/consulta?chave=${key.toLowerCase()}`).status, 200);
+  assert.equal(call('GET', '/v2/cnpjs/12ABC34501DE35').status, 200);
 });
 
 test('modo recusar: nota recusada pode ser corrigida e reenviada com o mesmo número', () => {

@@ -1,3 +1,10 @@
+import {
+  CNPJ_PATTERN,
+  CPF_PATTERN,
+  isValidCnpj,
+  isValidCpf,
+  normalizeDocument,
+} from '@comandou/shared';
 import { readImport, type ImportedItem } from '../../chat/menu-import.service';
 import { mergeStores } from '../../chat/place-research';
 import type { RecipeGuess, StockGuess, StockItemIn, SupplyGuess } from '../../chat/stock-guess';
@@ -295,7 +302,7 @@ export const COMPOSE_PROMPT = `${SITE_PROMPT}
 
 Agora a loja chega aos poucos: o dono manda o que tiver (texto, links já abertos aqui como páginas, fotos e PDFs, um de cada vez). Leia SÓ a parte nova abaixo; o sistema junta com o que já se sabe.
 No "store", além dos campos acima, inclua:
-"document":"CNPJ (14 números) ou CPF (11 números) do restaurante, só se estiver escrito, senão null",
+"document":"CNPJ (14 caracteres; o CNPJ novo pode ter letras, como 12.ABC.345/01DE-35) ou CPF (11 números) do restaurante, só se estiver escrito, senão null",
 "legalName":"razão social, só se estiver escrita, senão null",
 "cep":"CEP só com números ou null"
 E, na raiz do JSON, "file": o que é o arquivo anexado ("logo" = só a marca; "menu" = cardápio; "cover" = foto da fachada, do salão ou de um prato para a capa; "document" = cartão do CNPJ, contrato ou nota; "other"), ou null sem arquivo.
@@ -306,35 +313,19 @@ E, na raiz do JSON, "file": o que é o arquivo anexado ("logo" = só a marca; "m
 - Arquivo de FOTO anexado (não PDF): em cada item, "photo":[topo,esquerda,baixo,direita] com a caixa da foto do próprio prato na imagem, em coordenadas de 0 a 1000, bem justa no prato (sem foto própria: null; nunca a mesma caixa em dois itens; foto de várias latas ou de vários pratos juntos não é de um item só: null). No "store", "logoBox":[topo,esquerda,baixo,direita] com a caixa do logo da loja na imagem, ou null.
 - Cardápio (foto ou PDF): leia TODAS as páginas e TODAS as colunas e copie TODOS os itens com os preços, um por um, sem pular, sem resumir e sem juntar itens (até 300). Adicionais e bordas com preço também entram, numa categoria "Adicionais".`;
 
-/** Dígitos do CNPJ conferidos. */
+/** CNPJ conferido (com ou sem letras: o CNPJ novo, desde 07/2026, pode ter letras). */
 export function isCnpj(v: string): boolean {
-  if (!/^\d{14}$/.test(v) || /^(\d)\1{13}$/.test(v)) return false;
-  const dv = (len: number) => {
-    const w =
-      len === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    let sum = 0;
-    for (let i = 0; i < len; i++) sum += Number(v[i]) * w[i]!;
-    const r = sum % 11;
-    return r < 2 ? 0 : 11 - r;
-  };
-  return dv(12) === Number(v[12]) && dv(13) === Number(v[13]);
+  return CNPJ_PATTERN.test(v) && isValidCnpj(v);
 }
 
 /** Dígitos do CPF conferidos. */
 export function isCpfDigits(v: string): boolean {
-  if (!/^\d{11}$/.test(v) || /^(\d)\1{10}$/.test(v)) return false;
-  const dv = (len: number) => {
-    let sum = 0;
-    for (let i = 0; i < len; i++) sum += Number(v[i]) * (len + 1 - i);
-    const r = (sum * 10) % 11;
-    return r === 10 ? 0 : r;
-  };
-  return dv(9) === Number(v[9]) && dv(10) === Number(v[10]);
+  return CPF_PATTERN.test(v) && isValidCpf(v);
 }
 
-/** CNPJ ou CPF válido (só números) ou null. */
+/** CNPJ (com ou sem letras) ou CPF válido, sem pontuação, ou null. */
 export function legalDocument(v: unknown): string | null {
-  const d = typeof v === 'string' ? v.replace(/\D/g, '') : '';
+  const d = typeof v === 'string' ? normalizeDocument(v) : '';
   return isCnpj(d) || isCpfDigits(d) ? d : null;
 }
 

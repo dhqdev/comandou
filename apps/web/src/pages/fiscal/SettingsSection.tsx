@@ -1,3 +1,4 @@
+import { cnpjShapeProblem, normalizeDocument } from '@comandou/shared';
 import { Check, Circle, RefreshCw } from 'lucide-react';
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -21,6 +22,7 @@ import {
 } from '../../features/fiscal/FiscalCompanySetup';
 import { CheckField, Tabs } from '../../features/ui/forms';
 import { api } from '../../lib/api';
+import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
 import type { FiscalRulesResponse, FiscalSettings } from '../../lib/types';
 import { FiscalHead } from './common';
 
@@ -374,7 +376,9 @@ function OwnTokenForm({ s, busy, save }: { s: FiscalSettings; busy: boolean; sav
   const [cnpj, setCnpj] = useState(fmtCnpj(s.cnpj ?? ''));
   const [hom, setHom] = useState('');
   const [prod, setProd] = useState('');
-  const digits = cnpj.replace(/\D/g, '');
+  // CNPJ sem pontuação, sem tirar as letras do CNPJ novo (desde 07/2026).
+  const digits = normalizeDocument(cnpj);
+  const cnpjError = cnpjShapeProblem(digits);
   const saved = (has: boolean) => (has ? 'Salvo. Preencha só para trocar' : undefined);
   return (
     <form
@@ -396,10 +400,10 @@ function OwnTokenForm({ s, busy, save }: { s: FiscalSettings; busy: boolean; sav
       <div className="fi-fields">
         <TextField
           label="CNPJ do emitente"
-          inputMode="numeric"
+          {...DOCUMENT_KEYBOARD}
           value={cnpj}
           onChange={(e) => setCnpj(fmtCnpj(e.target.value))}
-          error={digits && digits.length !== 14 ? 'CNPJ com 14 dígitos' : undefined}
+          error={cnpjError}
           hint="O mesmo cadastrado na Focus"
         />
         <TextField
@@ -424,7 +428,7 @@ function OwnTokenForm({ s, busy, save }: { s: FiscalSettings; busy: boolean; sav
         você cadastra lá mesmo.
       </p>
       <div className="fi-actions">
-        <Button type="submit" loading={busy} disabled={!!digits && digits.length !== 14}>
+        <Button type="submit" loading={busy} disabled={!!cnpjError}>
           Salvar
         </Button>
       </div>

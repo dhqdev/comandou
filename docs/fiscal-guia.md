@@ -30,12 +30,34 @@ Para ver o fluxo inteiro antes disso, o Comandou tem uma **Focus NFe simulada**
 entra em contingência e cancela, com um painel em `http://localhost:4010` para escolher o que
 acontece. Liga com `docker compose --profile fiscal up -d` e
 `FOCUS_NFE_URL_HOMOLOGACAO=http://focus-simulada:4010`; no restaurante, conta própria, qualquer
-CNPJ de 14 números e qualquer token. Passo a passo em
+CNPJ (com ou sem letras) e qualquer token. Passo a passo em
 [tools/focus-simulada/README.md](../tools/focus-simulada/README.md).
 
 Corrigido junto (migração 0163): no modo "conta própria", ativar a emissão só com o token de
 homologação (o campo da tela) dava "Algum valor está fora do permitido", porque a regra do banco
 ainda pedia o token antigo, de um campo só.
+
+## CNPJ com letras (0.362)
+
+Desde julho de 2026 a Receita dá CNPJ com letras nas 12 primeiras posições (exemplo oficial:
+**12.ABC.345/01DE-35**); os 2 últimos seguem números. O dígito é a mesma conta de antes
+(módulo 11, pesos 2 a 9 da direita para a esquerda), só que cada posição vale o código da letra
+menos 48 (A = 17, B = 18…). A chave de acesso da nota usa a mesma regra e pode ter letras onde
+vai o CNPJ (NT conjunta 2025.001 e NT 2026.004).
+
+No código, tudo passa por `packages/shared/src/fiscal.ts`:
+
+- `normalizeDocument` tira pontos, barra e traço e deixa em maiúsculas. **Nunca use
+  `replace(/\D/g, '')` em campo que pode ter CNPJ**: tira as letras.
+- `CNPJ_PATTERN`, `DOCUMENT_PATTERN` e `ACCESS_KEY_PATTERN` são as mesmas regras das `CHECK` do
+  banco (migração 0164); `isValidCnpj`/`isValidDocument` conferem o dígito; `formatDocument`
+  mostra com pontos; `normalizeAccessKey` tira o `NFe` da frente da chave.
+- Na API, `cnpjText`, `optionalCnpj`, `optionalDocument` e `optionalAccessKey` de
+  `common/schemas.ts`. Na tela, `maskCnpj`/`maskDocument` e o teclado `DOCUMENT_KEYBOARD`
+  (`lib/br-format.ts`): campo que aceita CNPJ abre o teclado com letras no celular.
+
+Teste: `apps/api/test/cnpj-letras.e2e.test.ts`, `packages/shared/src/fiscal.test.ts` e
+`apps/web/src/lib/br-format.test.ts`.
 
 ## O que vai para o governo
 

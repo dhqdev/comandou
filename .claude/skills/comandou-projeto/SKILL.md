@@ -173,6 +173,18 @@ mora em `features/shell/ConnectionSignal.tsx` (`rtt` pelo socket). Guia: `docs/a
   `apps/web`. Painel em `http://admin.comandou.localhost:5173`, site em `http://comandou.localhost:5173`.
 - O código do autenticador sai de `apps/api/dist/platform/totp.js` (`totpCode(segredo, totpStep())`).
 
+## CNPJ com letras (0.362)
+
+O CNPJ novo da Receita tem letras nas 12 primeiras posições (12.ABC.345/01DE-35) e a chave de
+acesso da nota pode ter letras onde vai o CNPJ. Campo que pode ter CNPJ (fiscal, cliente,
+pagamento, Pix, contrato, cadastro, aplicativos de delivery) **nunca** usa `replace(/\D/g, '')`
+nem `\d{14}`: use `normalizeDocument`, `CNPJ_PATTERN`/`DOCUMENT_PATTERN`/`ACCESS_KEY_PATTERN`,
+`isValidCnpj`/`isValidDocument`, `formatDocument` e `normalizeAccessKey` do shared (`fiscal.ts`);
+na API `cnpjText`/`optionalCnpj`/`optionalDocument`/`optionalAccessKey` (`common/schemas.ts`); na
+tela `maskCnpj`/`maskDocument` + `{...DOCUMENT_KEYBOARD}` (`lib/br-format.ts`). As `CHECK` do
+banco usam a mesma regra (migração 0164). CPF segue só números (`maskCpf`). Guia:
+`docs/fiscal-guia.md` (CNPJ com letras).
+
 ## Custo do estoque (fichas técnicas)
 
 O custo do item do cardápio é sempre lido na hora (quantidade × `stock_items.avg_cost`); nunca

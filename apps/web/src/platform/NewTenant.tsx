@@ -1,4 +1,4 @@
-import { validateTenantSlug } from '@comandou/shared';
+import { DOCUMENT_PATTERN, normalizeDocument, validateTenantSlug } from '@comandou/shared';
 import { ArrowLeft, Check, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { FormEvent, ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -6,7 +6,7 @@ import { Alert, Button, Select, TextField, useToast } from '../design-system';
 import { api } from '../lib/api';
 import { CepField } from '../features/address/CepField';
 import { useLoad } from './OverviewPages';
-import { UFS, maskDocument, maskPhone, onlyDigits } from '../lib/br-format';
+import { DOCUMENT_KEYBOARD, UFS, maskDocument, maskPhone, onlyDigits } from '../lib/br-format';
 
 export { UFS, maskDocument, maskPhone };
 import { PageHead } from './ui';
@@ -86,8 +86,9 @@ export const profileForm = (p?: TenantProfile | null): ProfileForm => ({
 
 export function profileErrors(f: ProfileForm): Partial<Record<keyof ProfileForm, string>> {
   const e: Partial<Record<keyof ProfileForm, string>> = {};
-  const doc = onlyDigits(f.document);
-  if (doc && doc.length !== 11 && doc.length !== 14) e.document = 'CPF tem 11 dígitos e CNPJ, 14';
+  // O CNPJ novo (desde 07/2026) pode ter letras: normalizado, nunca só os dígitos.
+  const doc = normalizeDocument(f.document);
+  if (doc && !DOCUMENT_PATTERN.test(doc)) e.document = 'CPF tem 11 dígitos e CNPJ, 14';
   const phone = onlyDigits(f.phone);
   if (phone && (phone.length < 10 || phone.length > 11)) e.phone = 'Telefone com DDD';
   if (f.billingEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.billingEmail))
@@ -151,7 +152,7 @@ export function ProfileFields({
       />
       <TextField
         label="CPF ou CNPJ"
-        inputMode="numeric"
+        {...DOCUMENT_KEYBOARD}
         value={f.document}
         onChange={(e) => set('document', maskDocument(e.target.value))}
         error={errors.document}
@@ -253,10 +254,10 @@ function CityFields({
   );
 }
 
-/** Corpo para a API: só dígitos no documento e no telefone. */
+/** Corpo para a API: documento sem pontuação (o CNPJ pode ter letras) e telefone só com dígitos. */
 export const profileBody = (f: ProfileForm) => ({
   ...f,
-  document: onlyDigits(f.document),
+  document: normalizeDocument(f.document),
   phone: onlyDigits(f.phone),
 });
 
