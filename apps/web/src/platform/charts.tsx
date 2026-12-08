@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 
 /**
  * Gráficos pequenos do Super Admin (aba Operação do restaurante, 0.267.0), feitos à mão em
@@ -19,6 +19,39 @@ export interface Part {
 
 const share = (v: number, total: number) =>
   total > 0 ? `${(Math.round((v / total) * 1000) / 10).toLocaleString('pt-BR')}%` : '0%';
+
+/**
+ * Encolhe o texto até caber na largura do pai (o miolo da rosca). Sem isso, "R$ 51.424,00" em 15px
+ * passava por cima do anel (0.358.1, print do David). Mede de novo quando o texto ou o
+ * tamanho mudam; nunca abaixo de 10px.
+ */
+function useFitText(ref: RefObject<HTMLElement | null>, text: string) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = '';
+      const room = el.clientWidth;
+      const need = el.scrollWidth;
+      if (room > 0 && need > room) {
+        const full = parseFloat(getComputedStyle(el).fontSize) || 16;
+        el.style.fontSize = `${Math.max(10, Math.floor(((full * room) / need) * 10) / 10)}px`;
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined' || !el.parentElement) return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el.parentElement);
+    return () => ro.disconnect();
+  }, [ref, text]);
+}
+
+/** O número do meio da rosca, do tamanho que couber. */
+function FitStrong({ text }: { text: string }) {
+  const ref = useRef<HTMLElement>(null);
+  useFitText(ref, text);
+  return <strong ref={ref}>{text}</strong>;
+}
 
 /** Rosca com o total no meio e a legenda ao lado (nome, %, valor). */
 export function Donut({
@@ -41,6 +74,7 @@ export function Donut({
   const gap = list.length > 1 ? 2 : 0;
   let acc = 0;
   const shown = hover ? list.find((p) => p.key === hover) : null;
+  const mid = shown ? share(shown.value, total) : center;
   return (
     <div className="adm-viz-donut">
       <figure className="adm-viz-donut__fig">
@@ -75,7 +109,7 @@ export function Donut({
           })}
         </svg>
         <figcaption className="adm-viz-donut__mid" aria-hidden>
-          <strong>{shown ? share(shown.value, total) : center}</strong>
+          <FitStrong text={mid} />
           <small>{shown ? shown.label : centerLabel}</small>
         </figcaption>
       </figure>

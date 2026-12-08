@@ -64,7 +64,7 @@ Visual de **sistema de trabalho**: sóbrio, limpo e confortável para turnos lon
   casa rolando (`RollWords.tsx`, só transform, o H1 de verdade fica em `sr-only`) e as vantagens
   numa linha com pontinhos (coluna sem pontos até 620px). **0.288.2 (pedido do David: "mais bonita
   e minimalista"):** pílula com bolinha da marca (sem ícone), título 650, uma frase só, barra de
-  criar mais estreita (680px) com halo e sombra mais fracos e sem a linha "Ex.:" embaixo, e as
+  criar mais estreita (680px; maior de novo na 0.358.1, 860px) com halo e sombra mais fracos e sem a linha "Ex.:" embaixo, e as
   vantagens com visto cinza numa linha (quebra no celular). As duas palavras do `RollWords` andam
   juntas com a mesma curva (a de saída nunca pode começar devagar: ficavam embaralhadas).
 
@@ -489,17 +489,30 @@ exceções, só no site:
   celular... deixar no centro a barra de envio... efeitos bem bonitos, ela será o centro do início
   do site")**: título, frase, a barra (`Builder.tsx`) e os três vistos, tudo centralizado; nada ao
   lado (não volte com celular, palco ou cartões flutuando). **Exceção pedida ao "sem gradiente e
-  sem brilho", só nessa barra** (não leve para outro cartão): uma luz laranja dá a volta no
-  contorno (`conic-gradient` com o ângulo `--st-beam` registrado por `@property`, numa camada só
-  dela, `.st-build__beam`, com `drop-shadow` laranja), um halo laranja de `radial-gradient` sem
-  `blur` respira embaixo (`.st-build__halo`, só `transform` no laço) e o panda (`LivePanda`)
-  espia por trás, com a moldura cobrindo o resto dele (`.st-build__peek`; dorme com o cadastro
-  fechado, fica feliz com anexo). Com foco, com algo para mandar (`data-ready`) ou arrastando
-  arquivo (`data-drag`): o contorno inteiro esquenta (`--st-ring`, cor registrada com
-  transição), o halo acende, o panda sobe um pouco e um brilho passa pelo botão de tempos em tempos
-  (`.st-build__go::after`, a estrelinha pisca). Fora da tela tudo pausa (`data-off`, posto por
-  `IntersectionObserver`); com "reduzir movimento", parado. Nada em laço mexe em opacidade (o
-  teste `site/Builder.test.tsx` confere os `@keyframes`, o "reduzir movimento" e a pausa).
+  sem brilho", só nessa barra** (não leve para outro cartão). **Aurora (0.358.1, pedido do David:
+  "melhor e maior junto com o texto, um efeito diferente, e não esqueça do mobile"):** a barra tem
+  860px (largura toda no celular), campo de 19–23px (18px no celular, nunca abaixo de 16px por
+  causa do zoom do iPhone; mínimo 112px de altura, 124px no celular), botão de 56px e clipe de
+  52px. O contorno de 2px é a moldura (`.st-build__frame`, `overflow: hidden`) recortando um
+  quadrado com `conic-gradient` nos tons `--cm-brand-100..600` que gira (`.st-build__beam::before`,
+  keyframes `st-aurora`, só `transform: rotate`; o navegador gira a imagem pronta, nada de ângulo
+  registrado redesenhando a cada quadro). Em volta, o brilho `.st-build__halo` gira o mesmo tipo de
+  degradê ao contrário, em tons claros com trechos vazios (manchas de luz, não uma caixa
+  laranja), apagado para fora por duas máscaras lineares cruzadas (`--st-gx/-gt/-gb`; sem
+  `border-radius` nem `overflow`, que deixavam uma linha curva no fim do brilho). Cada tecla dá um
+  pulso no brilho (`usePulse` do `Builder.tsx`: `transform` pela Web Animations, no máximo um a
+  cada 110 ms); o estado (foco, pronto, arrastando, `data-call`) mexe no `scale` do CSS, então um
+  não apaga o outro. No computador (mouse), uma luz segue o ponteiro pelo contorno
+  (`.st-build__spot`) e um clarão de 7% por dentro (`.st-build__in::before`), acesos com o mouse a
+  até 120px da barra (`data-near` e `--mx`/`--my` do `useLightFollow`, uma vez por quadro). O panda
+  (`LivePanda`) espia por trás, com a moldura cobrindo o resto dele (`.st-build__peek`; dorme com o
+  cadastro fechado, fica feliz com anexo). Com foco, com algo para mandar (`data-ready`) ou
+  arrastando arquivo (`data-drag`): o contorno inteiro esquenta (`--st-ring`, cor registrada com
+  transição), a aurora e o brilho acendem, o panda sobe um pouco e um brilho passa pelo botão de
+  tempos em tempos (`.st-build__go::after`, a estrelinha pisca). Fora da tela tudo pausa
+  (`data-off`, posto por `IntersectionObserver`); com "reduzir movimento", parado e sem pulso.
+  Nada em laço mexe em opacidade (o teste `site/Builder.test.tsx` confere os `@keyframes`, o
+  "reduzir movimento", a pausa, o tamanho e o pulso só de transform).
 - **Efeitos que entraram na 0.253** (pedido do dono: "veja os efeitos do React Bits e do Uiverse,
   minimalista e mais legal"), cada um num lugar só: **Shuffle** do React Bits nos títulos
   (`Shuffle.tsx`, sem GSAP; toca ao chegar e de novo com o mouse em cima; o título do topo troca a
@@ -1014,7 +1027,9 @@ Pedido do David, uma lista de 8 ajustes (0.267) e a limpeza da 0.342 ("não util
 - **Operação** (`TenantInsights.tsx` + `platform/charts.tsx`, classes `adm-viz-*`): gráficos
   feitos à mão, sem biblioteca: `Columns` (faturamento por dia com linha da média, horários com o
   pico em destaque, dia da semana com o melhor), `Donut` (canais, total no meio, 2px de fundo entre
-  as fatias), `SplitBar` (pagamentos e situação dos pedidos numa barra com legenda) e `Ranking`
+  as fatias; rosca de 176px com anel de 18 e o total **sem centavos**, que o `useFitText` de
+  `charts.tsx` encolhe até caber no furo com 12px de folga do anel: em 15px fixos "R$ 51.424,00"
+  passava por cima do anel, 0.358.1), `SplitBar` (pagamentos e situação dos pedidos numa barra com legenda) e `Ranking`
   (mais vendidos). Dica ao parar o mouse em cada coluna. Cor de categoria fixa por **slot** (canal:
   balcão 1, mesa 2, entrega 3, retirada 4; forma de pagamento 1 a 6), nunca pelo tamanho, com
   valores próprios do escuro em `admin.css`, conferidos com o validador de paleta (mesma exceção

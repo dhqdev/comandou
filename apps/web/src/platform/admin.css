@@ -3863,7 +3863,7 @@ button.adm-card:hover {
 .adm-viz-donut__fig {
   position: relative;
   flex: none;
-  width: 150px;
+  width: 176px;
   margin: 0;
 }
 .adm-viz-donut__fig svg {
@@ -3875,27 +3875,38 @@ button.adm-card:hover {
 .adm-viz-donut__slice {
   fill: none;
   stroke: var(--c);
-  stroke-width: 24;
+  stroke-width: 18;
   cursor: pointer;
 }
 .adm-viz-donut__slice[data-dim] {
   opacity: 0.3;
 }
+/*
+ * O miolo: o furo do anel (raio 51 de 80 no desenho) tem 63,75% da largura; o texto fica dentro dele
+ * com folga de 12px do anel. O número encolhe sozinho se não couber (`useFitText` em charts.tsx).
+ */
 .adm-viz-donut__mid {
   position: absolute;
   inset: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-content: center;
   justify-items: center;
   gap: 2px;
-  padding: 0 34px;
+  padding: 0 calc(18.125% + 12px);
   text-align: center;
   pointer-events: none;
 }
 .adm-viz-donut__mid strong {
-  font-size: 15px;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 17px;
   font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .adm-viz-donut__mid small {
   color: var(--a-muted);

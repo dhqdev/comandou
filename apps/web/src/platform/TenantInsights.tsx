@@ -16,6 +16,14 @@ const reais = (n: number | string) => {
   return brl(Number.isFinite(v) ? (Math.round(v * 100) / 100).toFixed(2) : '0');
 };
 
+/** Real sem os centavos, para o meio da rosca (o valor exato fica no quadro de Faturamento). */
+const wholeReais = (n: number | string) =>
+  new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 0,
+  }).format(Math.round(Number(n) || 0));
+
 const CHANNEL: Record<string, string> = {
   counter: 'Balcão',
   table: 'Mesa',
@@ -452,7 +460,7 @@ export function OperationPanel({ id, timezone }: { id: string; timezone: string 
           <div className="adm-panel__body">
             <Donut
               parts={channels}
-              center={reais(Math.round(o.orders.revenue))}
+              center={wholeReais(o.orders.revenue)}
               centerLabel="em 30 dias"
               label="Faturamento por canal"
             />

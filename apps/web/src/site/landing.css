@@ -242,19 +242,21 @@ html.lenis {
   }
 }
 /*
- * A barra de criar, peça central do topo e a única do site com luz no contorno e halo (exceção
- * pedida pelo dono na 0.285.2; não leve para outros cartões). Camadas, de trás para a frente: o halo laranja
- * embaixo, o panda espiando, a moldura com a luz que dá a volta e o campo. A luz é um ângulo
- * registrado (`--st-beam`) numa camada só dela; o halo, o panda e o brilho do botão só mexem em
- * transform e opacity. Com foco, com algo escrito ou arrastando arquivo (`data-ready`,
- * `data-drag`), o contorno inteiro esquenta, o halo acende e o panda sobe um pouco. Fora da tela
- * tudo para (`data-off`); com "reduzir movimento", fica parado.
+ * A barra de criar, peça central do topo e a única do site com luz no contorno e brilho em volta
+ * (exceção pedida pelo dono na 0.285.2; não leve para outros cartões). Refeita na 0.358.1 (pedido
+ * do David: "melhor e maior junto com o texto, um efeito diferente, e não esqueça do mobile"):
+ * mais larga, letra maior e o efeito **aurora**. Camadas, de trás para a frente:
+ * - `__halo`: o brilho em volta, um quadrado com degradê cônico nos tons da marca girando devagar,
+ *   recortado por uma máscara que some para fora da barra. Cada tecla dá um pulso (Builder.tsx,
+ *   `transform` pela Web Animations); o estado (foco, pronto, arrastando) mexe no `scale`.
+ * - o panda espiando;
+ * - `__frame`: a moldura recorta (overflow) e só sobram os 2px do contorno; nele correm a aurora
+ *   (`__beam`, o mesmo degradê girando no outro sentido) e, no computador, a luz que segue o mouse
+ *   (`__spot`, `--mx`/`--my`, acesa por `data-near`);
+ * - `__in`: o campo, com um clarão bem leve onde está o mouse.
+ * Girar é só `transform` (o navegador gira a imagem pronta, sem redesenhar a cada quadro). Fora
+ * da tela tudo para (`data-off`); com "reduzir movimento", parado.
  */
-@property --st-beam {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
 @property --st-ring {
   syntax: '<color>';
   inherits: true;
@@ -262,10 +264,16 @@ html.lenis {
 }
 .st-hero .st-build {
   --st-ring: color-mix(in oklab, var(--cm-brand-500) 16%, var(--cm-border-strong));
+  /* Quanto o brilho passa da barra (lados, em cima, embaixo). */
+  --st-gx: 44px;
+  --st-gt: 32px;
+  --st-gb: 60px;
+  --mx: -999px;
+  --my: -999px;
   position: relative;
   isolation: isolate;
-  width: min(100%, 680px);
-  margin-top: clamp(40px, 5vw, 52px);
+  width: min(100%, 860px);
+  margin-top: clamp(40px, 5vw, 56px);
   text-align: left;
   transition: --st-ring 0.4s var(--cm-ease);
   animation: st-rise 0.6s var(--cm-spring) 0.5s both;
@@ -273,61 +281,97 @@ html.lenis {
 .st-hero .st-build:focus-within,
 .st-hero .st-build[data-ready],
 .st-hero .st-build[data-drag] {
-  --st-ring: color-mix(in oklab, var(--cm-brand-400) 58%, transparent);
+  --st-ring: color-mix(in oklab, var(--cm-brand-400) 60%, transparent);
 }
 
-/* Halo: luz laranja difusa atrás e embaixo da barra, que respira devagar. */
+/* O degradê da aurora: tons da marca, com um trecho claro e um escuro para o giro aparecer. */
+.st-build__halo::before,
+.st-build__beam::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* Quadrado maior que a diagonal da barra: girando, cobre sempre os cantos. */
+  width: 150%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(
+    from 0deg,
+    var(--cm-brand-300),
+    var(--cm-brand-500) 14%,
+    var(--cm-brand-200) 30%,
+    var(--cm-brand-600) 47%,
+    var(--cm-brand-100) 63%,
+    var(--cm-brand-400) 80%,
+    var(--cm-brand-300)
+  );
+  animation: st-aurora 7s linear infinite;
+  will-change: transform;
+}
+@keyframes st-aurora {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Brilho em volta: some aos poucos para fora (duas máscaras que se cruzam). */
 .st-build__halo {
   position: absolute;
   z-index: 0;
-  inset: 6% -6% -32%;
+  inset: calc(-1 * var(--st-gt)) calc(-1 * var(--st-gx)) calc(-1 * var(--st-gb));
+  /* Sem canto arredondado nem overflow: a máscara já recorta e apaga as bordas (com o canto
+     redondo aparecia uma linha curva no fim do brilho). */
   pointer-events: none;
-  opacity: 0.22;
-  transform: scale(0.95);
+  opacity: 0.5;
+  scale: 0.985;
+  --st-mask-x: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--st-gx),
+    #000 calc(100% - var(--st-gx)),
+    transparent
+  );
+  --st-mask-y: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--st-gt),
+    #000 calc(100% - var(--st-gb)),
+    transparent
+  );
+  -webkit-mask-image: var(--st-mask-x), var(--st-mask-y);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--st-mask-x), var(--st-mask-y);
+  mask-composite: intersect;
   transition:
     opacity 0.45s var(--cm-ease),
-    transform 0.6s var(--cm-spring-smooth);
+    scale 0.6s var(--cm-spring-smooth);
 }
+/* Em volta, tons mais claros com trechos vazios: manchas de luz que giram, não uma caixa laranja. */
 .st-build__halo::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      closest-side at 26% 58%,
-      color-mix(in oklab, var(--cm-brand-300) 58%, transparent),
-      color-mix(in oklab, var(--cm-brand-300) 22%, transparent) 50%,
-      transparent
-    ),
-    radial-gradient(
-      closest-side at 74% 54%,
-      color-mix(in oklab, var(--cm-brand-500) 42%, transparent),
-      color-mix(in oklab, var(--cm-brand-500) 14%, transparent) 50%,
-      transparent
-    ),
-    radial-gradient(
-      closest-side at 50% 66%,
-      color-mix(in oklab, var(--cm-brand-200) 85%, transparent),
-      transparent
-    );
-  animation: st-halo 7s ease-in-out infinite alternate;
-}
-@keyframes st-halo {
-  from {
-    transform: translate3d(-2.5%, 0, 0) scale(0.97, 0.92);
-  }
-  to {
-    transform: translate3d(2.5%, -4%, 0) scale(1.03, 1.06);
-  }
+  width: 170%;
+  background: conic-gradient(
+    from 0deg,
+    var(--cm-brand-300),
+    transparent 13%,
+    var(--cm-brand-400) 27%,
+    var(--cm-brand-200) 40%,
+    transparent 53%,
+    var(--cm-brand-500) 67%,
+    var(--cm-brand-200) 80%,
+    transparent 91%,
+    var(--cm-brand-300)
+  );
+  animation-duration: 11s;
+  animation-direction: reverse;
 }
 .st-hero .st-build:focus-within .st-build__halo,
 .st-hero .st-build[data-ready] .st-build__halo {
-  opacity: 0.55;
-  transform: scale(1.02);
+  opacity: 0.8;
+  scale: 1.01;
 }
 .st-hero .st-build[data-drag] .st-build__halo {
   opacity: 1;
-  transform: scale(1.08);
+  scale: 1.05;
 }
 
 /* O panda espia por trás da barra (a moldura cobre o resto dele) e sobe um pouco com o foco. */
@@ -335,7 +379,7 @@ html.lenis {
   position: absolute;
   z-index: 1;
   top: 0;
-  right: clamp(22px, 6%, 48px);
+  right: clamp(26px, 6%, 56px);
   line-height: 0;
   transform: translateY(-66%);
   transition: transform 0.45s var(--cm-spring);
@@ -345,48 +389,79 @@ html.lenis {
   transform: translateY(-76%);
 }
 
-/* Moldura: a linha fina da barra (`--st-ring`) com a luz que dá a volta por cima. */
+/* Moldura: recorta tudo de dentro e deixa 2px de contorno, onde corre a aurora. */
 .st-build__frame {
   position: relative;
   z-index: 2;
-  padding: 1.5px;
-  border-radius: 24px;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 2px;
+  border-radius: 30px;
   background: var(--st-ring);
   box-shadow:
     0 1px 2px rgb(24 24 27 / 4%),
-    0 24px 48px -32px rgb(24 24 27 / 22%);
+    0 30px 60px -38px rgb(24 24 27 / 28%);
 }
-.st-build__beam {
+.st-build__beam,
+.st-build__spot {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background: conic-gradient(
-    from var(--st-beam, 0deg),
-    transparent 0deg 228deg,
-    color-mix(in oklab, var(--cm-brand-300) 55%, transparent) 300deg,
-    var(--cm-brand-500) 350deg,
-    transparent 360deg
-  );
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--cm-brand-500) 35%, transparent));
-  animation: st-beam 8s linear infinite;
-  will-change: transform;
+  pointer-events: none;
 }
-@keyframes st-beam {
-  to {
-    --st-beam: 360deg;
-  }
+.st-build__beam {
+  opacity: 0.6;
+  transition: opacity 0.4s var(--cm-ease);
+}
+.st-hero .st-build:focus-within .st-build__beam,
+.st-hero .st-build[data-ready] .st-build__beam,
+.st-hero .st-build[data-drag] .st-build__beam,
+.st-hero .st-build[data-call] .st-build__beam {
+  opacity: 1;
+}
+/* A luz do mouse no contorno (só no computador; `data-near` vem do Builder.tsx). */
+.st-build__spot {
+  opacity: 0;
+  background: radial-gradient(
+    220px circle at var(--mx) var(--my),
+    var(--cm-brand-500),
+    color-mix(in oklab, var(--cm-brand-300) 45%, transparent) 45%,
+    transparent 72%
+  );
+  transition: opacity 0.3s var(--cm-ease);
+}
+.st-build[data-near] .st-build__spot {
+  opacity: 1;
 }
 .st-build__in {
   position: relative;
-  border-radius: 22.5px;
+  border-radius: 28px;
   background: var(--cm-surface);
+}
+/* Dentro, só um clarão leve onde está o mouse. */
+.st-build__in::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    color-mix(in oklab, var(--cm-brand-500) 7%, transparent),
+    transparent 70%
+  );
+  transition: opacity 0.3s var(--cm-ease);
+}
+.st-build[data-near] .st-build__in::before {
+  opacity: 1;
 }
 
 /* O campo dentro da moldura: sem linha nem sombra próprias (a moldura já tem). */
 .st-hero .st-compose {
-  padding: 12px 12px 12px;
+  gap: 12px;
+  padding: 18px 18px 14px;
   border: 0;
-  border-radius: 22.5px;
+  border-radius: 28px;
   background: transparent;
   box-shadow: none;
 }
@@ -395,9 +470,12 @@ html.lenis {
   box-shadow: none;
 }
 .st-hero .st-compose__text {
-  min-height: 72px;
-  padding: 6px 8px;
-  font-size: 1.0625rem;
+  min-height: 112px;
+  max-height: 320px;
+  padding: 6px 10px;
+  font-size: clamp(1.1875rem, 1rem + 0.55vw, 1.4375rem);
+  line-height: 1.45;
+  letter-spacing: -0.012em;
   caret-color: var(--cm-brand-600);
 }
 @supports (field-sizing: content) {
@@ -405,18 +483,33 @@ html.lenis {
     resize: none;
   }
 }
+.st-hero .st-compose__bar {
+  gap: 12px;
+}
+.st-hero .st-compose__attach {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+.st-hero .st-compose__hint {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
 .st-hero .st-compose__drop {
-  border-radius: 20px;
+  border-radius: 26px;
+  font-size: 1.0625rem;
 }
 .st-hero .st-build__go {
   overflow: hidden;
-  min-height: 48px;
-  border-radius: 14px;
+  min-height: 56px;
+  padding-inline: 26px;
+  border-radius: 16px;
+  font-size: 1.0625rem;
 }
 .st-hero .st-build__under {
   min-height: 0;
   margin: 0;
-  padding: 0 20px 14px;
+  padding: 0 22px 16px;
   color: var(--cm-text-muted);
   font-size: var(--cm-text-sm);
 }
@@ -448,39 +541,61 @@ html.lenis {
 }
 
 /* Fora da tela, nada anima. */
-.st-build[data-off] .st-build__beam,
+.st-build[data-off] .st-build__beam::before,
 .st-build[data-off] .st-build__halo::before,
 .st-build[data-off] .st-build__go::after,
 .st-build[data-off] .st-build__spark {
   animation-play-state: paused;
 }
 
+/* Celular: a barra na largura toda, letra de 18px (acima de 16px o iPhone não dá zoom), campo
+   mais alto (a linha é curta) e o botão grande dividindo a linha com o clipe. */
 @media (max-width: 620px) {
   .st-hero .st-build {
-    margin-top: 44px;
+    --st-gx: 16px;
+    --st-gt: 18px;
+    --st-gb: 34px;
+    margin-top: 48px;
   }
   .st-build__frame {
-    border-radius: 20px;
+    border-radius: 24px;
   }
-  .st-build__in {
-    border-radius: 18.5px;
+  .st-build__in,
+  .st-hero .st-compose {
+    border-radius: 22px;
+  }
+  /* A barra é mais alta que larga em proporção: o quadrado do degradê precisa ser maior. */
+  .st-build__beam::before {
+    width: 240%;
+  }
+  .st-build__halo::before {
+    width: 260%;
   }
   .st-hero .st-compose {
-    padding: 10px;
-    border-radius: 18.5px;
+    gap: 10px;
+    padding: 14px 12px 12px;
   }
   .st-hero .st-compose__text {
-    min-height: 64px;
-    font-size: 1rem;
+    min-height: 124px;
+    padding: 4px 6px;
+    font-size: 1.125rem;
+  }
+  .st-hero .st-compose__attach {
+    width: 54px;
+    height: 54px;
+  }
+  .st-hero .st-build__go {
+    min-height: 54px;
+    padding-inline: 18px;
+  }
+  .st-hero .st-compose__drop {
+    border-radius: 20px;
   }
   .st-hero .st-build__under {
     padding: 0 16px 12px;
   }
-  .st-build__halo {
-    inset: 8% -3% -20%;
-  }
   .st-build__peek {
-    right: 18px;
+    right: 20px;
   }
   .st-build__peek svg {
     width: 52px;
@@ -1187,7 +1302,7 @@ html.lenis {
   --st-ring: var(--cm-brand-500);
 }
 .st-hero .st-build[data-call] .st-build__halo {
-  transform: scale(1);
+  scale: 1.04;
   opacity: 1;
 }
 @keyframes st-call {
@@ -1347,7 +1462,7 @@ html.lenis {
   .st-ht__live,
   .st-ht__live::after,
   .st-hero .st-build,
-  .st-build__beam,
+  .st-build__beam::before,
   .st-build__halo::before,
   .st-hero .st-build__go::after,
   .st-build__spark,
@@ -1369,7 +1484,10 @@ html.lenis {
   }
   .st-hero .st-build,
   .st-build__halo,
-  .st-build__peek {
+  .st-build__peek,
+  .st-build__beam,
+  .st-build__spot,
+  .st-build__in::before {
     transition: none;
   }
   .st-apps__queue li {

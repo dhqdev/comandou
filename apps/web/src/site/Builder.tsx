@@ -14,10 +14,12 @@ import { calmMotion } from './motion';
  * IA pergunta o que é cada coisa e o restaurante nasce pronto.
  *
  * Desde a 0.285.2 é a peça do meio da primeira tela, sem o celular ao lado (pedido do dono:
- * "deixar no centro a barra de envio... efeitos bem bonitos"): contorno com uma luz laranja que dá
- * a volta, halo suave embaixo, os dois mais fortes com o foco e quando já tem o que mandar, brilho
- * que passa no botão e o panda espiando atrás da barra. Fora da tela os efeitos param; com
- * "reduzir movimento", tudo parado.
+ * "deixar no centro a barra de envio... efeitos bem bonitos"). Na 0.358.1 (pedido do David:
+ * "melhor e maior junto com o texto, um efeito diferente, e não esqueça do mobile") ficou maior,
+ * com a letra maior, e o efeito virou uma aurora: o contorno corre nos tons da marca, um brilho
+ * nas mesmas cores envolve a barra e dá um pulso a cada tecla, e no computador uma luz segue o
+ * mouse pelo contorno. Brilho que passa no botão e o panda espiando atrás seguem. Fora da tela os
+ * efeitos param; com "reduzir movimento", tudo parado.
  */
 
 /** Aviso de "Testar grátis" (menu do site): a barra ganha o foco e o contorno acende. */
@@ -95,6 +97,70 @@ function usePauseOffscreen(ref: RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
+/**
+ * No computador (mouse), uma luz acompanha o ponteiro pelo contorno e por dentro da barra: acende
+ * quando o mouse chega perto (`data-near`) e escreve a posição em `--mx`/`--my`, uma vez por
+ * quadro. Fora da tela (`data-off`) não faz nada.
+ */
+const NEAR_PX = 120;
+function useLightFollow(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    let raf = 0;
+    let x = 0;
+    let y = 0;
+    const paint = () => {
+      raf = 0;
+      if (el.hasAttribute('data-off')) return;
+      const r = el.getBoundingClientRect();
+      const dx = Math.max(r.left - x, 0, x - r.right);
+      const dy = Math.max(r.top - y, 0, y - r.bottom);
+      const near = Math.hypot(dx, dy) < NEAR_PX;
+      el.toggleAttribute('data-near', near);
+      if (!near) return;
+      el.style.setProperty('--mx', `${Math.round(x - r.left)}px`);
+      el.style.setProperty('--my', `${Math.round(y - r.top)}px`);
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      x = e.clientX;
+      y = e.clientY;
+      if (!raf) raf = requestAnimationFrame(paint);
+    };
+    const away = () => el.removeAttribute('data-near');
+    window.addEventListener('pointermove', move, { passive: true });
+    document.documentElement.addEventListener('pointerleave', away);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', move);
+      document.documentElement.removeEventListener('pointerleave', away);
+    };
+  }, [ref]);
+}
+
+/**
+ * A cada tecla o brilho em volta da barra dá um pulso (só transform, no máximo um a cada 110 ms,
+ * nada com "reduzir movimento"). O estado (foco, pronto) mexe no `scale` pelo CSS; o pulso mexe no
+ * `transform`, então um não apaga o outro.
+ */
+function usePulse(ref: RefObject<HTMLElement | null>) {
+  const last = useRef(0);
+  return () => {
+    const el = ref.current;
+    const now = performance.now();
+    if (!el || typeof el.animate !== 'function' || calmMotion() || now - last.current < 110) return;
+    last.current = now;
+    el.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.035)' }, { transform: 'scale(1)' }],
+      {
+        duration: 320,
+        easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    );
+  };
+}
+
 const linkIcon = (u: string) =>
   /maps\.app\.goo\.gl|google\.[a-z.]+\/maps|goo\.gl\/maps/i.test(u)
     ? MapPin
@@ -111,12 +177,15 @@ export function Builder({ config }: { config: SiteConfig | null }) {
   const [drag, setDrag] = useState(false);
   const [mood, setMood] = useState<PandaMood>('idle');
   const root = useRef<HTMLDivElement>(null);
+  const halo = useRef<HTMLSpanElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const calm = useRef<number | undefined>(undefined);
   const closed = config && !config.signup;
   useTypedPlaceholder(field, EXAMPLES, !text && !files.length && !closed);
   usePauseOffscreen(root);
+  useLightFollow(root);
+  const pulse = usePulse(halo);
 
   const links = useMemo(() => linksOf(text), [text]);
 
@@ -192,12 +261,13 @@ export function Builder({ config }: { config: SiteConfig | null }) {
       data-drag={drag || undefined}
       data-call={call || undefined}
     >
-      <span className="st-build__halo" aria-hidden />
+      <span ref={halo} className="st-build__halo" aria-hidden />
       <span className="st-build__peek">
         <LivePanda size={64} mood={closed ? 'sleep' : mood} />
       </span>
       <div className="st-build__frame">
         <span className="st-build__beam" aria-hidden />
+        <span className="st-build__spot" aria-hidden />
         <div className="st-build__in">
           <form
             className="st-compose"
@@ -222,7 +292,10 @@ export function Builder({ config }: { config: SiteConfig | null }) {
               placeholder={EXAMPLES[0]}
               value={text}
               disabled={!!closed}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                pulse();
+              }}
               onPaste={(e) => {
                 if (e.clipboardData.files.length) {
                   e.preventDefault();
@@ -278,7 +351,7 @@ export function Builder({ config }: { config: SiteConfig | null }) {
                 disabled={!!closed || files.length >= MAX_FILES || !config?.ai}
                 onClick={() => picker.current?.click()}
               >
-                <Paperclip size={18} aria-hidden />
+                <Paperclip size={20} aria-hidden />
               </button>
               <span className="st-compose__hint">
                 {config?.ai
@@ -294,9 +367,9 @@ export function Builder({ config }: { config: SiteConfig | null }) {
               >
                 {config?.ai && has ? 'Criar com IA' : 'Criar meu restaurante'}
                 {config?.ai && has ? (
-                  <Sparkles size={17} aria-hidden className="st-build__spark" />
+                  <Sparkles size={19} aria-hidden className="st-build__spark" />
                 ) : (
-                  <ArrowRight size={18} aria-hidden className="st-arrow__i" />
+                  <ArrowRight size={20} aria-hidden className="st-arrow__i" />
                 )}
               </Button>
             </div>

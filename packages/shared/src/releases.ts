@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.358.1',
+    date: '2026-12-08',
+    title: 'Barra de criar do site maior e o total da rosca no lugar',
+    summary:
+      'A barra de criar do topo do site ficou maior, com a letra maior e um efeito novo de luz, também no celular. No Super Admin, o total no meio do gráfico de canais não passa mais por cima do anel.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Site: a barra de criar ficou mais larga e alta, com o texto e o botão maiores. O contorno agora corre nos tons da marca, um brilho suave envolve a barra e pulsa a cada tecla, e no computador uma luz segue o mouse pelo contorno.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Site no celular: a barra ocupa a largura toda, o campo é mais alto, a letra tem 18px (sem zoom no iPhone) e o botão Criar meu restaurante fica grande ao lado do clipe.',
+      },
+      {
+        tag: 'correção',
+        text: 'Super Admin › restaurante › Operação: o total no meio da rosca de Canais (ex.: R$ 51.424,00) saía para fora do anel. Agora aparece sem os centavos (o valor exato segue no quadro Faturamento) e diminui sozinho quando não cabe.',
+      },
+    ],
+  },
+  {
     version: '0.358.0',
     date: '2026-12-08',
     title: 'Pix direto, terminal da VM e um painel mais enxuto',

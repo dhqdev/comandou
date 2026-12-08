@@ -15,7 +15,7 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
 | Arquivo | O que é |
 | --- | --- |
 | `SiteApp.tsx` | Rota do site (`/` e `/demo`, sem o roteador do app: `useSitePath` e `SiteLink` de `fx.tsx`) e as seções do topo ao rodapé. |
-| `Builder.tsx` + `create/CreatePage.tsx` | A barra de criar no meio do topo (texto, links e qualquer arquivo com prévia, com a luz no contorno, o halo e o panda espiando) e a conversa de criar em `/criar` (0.282), com o cardápio de verdade ao lado. |
+| `Builder.tsx` + `create/CreatePage.tsx` | A barra de criar no meio do topo (texto, links e qualquer arquivo com prévia, com a aurora no contorno, o brilho em volta e o panda espiando) e a conversa de criar em `/criar` (0.282), com o cardápio de verdade ao lado. |
 | `Shuffle.tsx` | Shuffle do React Bits (MIT + Commons Clause, créditos no arquivo), passado do GSAP para Web Animations. |
 | `DemoStore.tsx` + `demo-data.ts` + `demo.css` | A lanchonete de demonstração (`/demo`), num arquivo à parte que só baixa quando alguém abre. |
 | `../sandbox/` + `../lib/sandbox.ts` | O sistema de exemplo (`/experimente`, seção abaixo): o app da equipe com um servidor de mentira no navegador. |
@@ -31,13 +31,15 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
   com um traço à mão que se desenha embaixo e um pontinho "ao vivo" pulsa depois de "no ar"; o e2e
   lê o `h1`). A
   barra (`Builder.tsx`, estilos no topo de `landing.css`) é a peça central e a única do site com
-  luz no contorno e halo: uma luz laranja dá a volta no contorno (ângulo `--st-beam` registrado com `@property`,
-  numa camada só dela), um halo laranja respira embaixo, o panda (`LivePanda`) espia por trás da
-  barra e, com foco ou com algo para mandar (`data-ready`) ou arrastando arquivo (`data-drag`), o
-  contorno inteiro esquenta, o halo acende, o panda sobe um pouco e um brilho passa pelo botão.
-  Fora da tela tudo pausa (`data-off`, por `IntersectionObserver`); com "reduzir movimento", fica
-  parado. O teste `Builder.test.tsx` confere que os efeitos só mexem em `transform` (ou no
-  ângulo) e que param.
+  luz no contorno e brilho em volta. Desde a 0.358.1 ela tem 860px (largura toda no celular) e a
+  letra do campo de 19–23px (18px no celular), com o efeito **aurora**: o contorno corre nos tons da
+  marca (um degradê cônico girando por trás da moldura, só `transform`), um brilho nas mesmas cores
+  envolve a barra e dá um pulso a cada tecla, e no computador uma luz segue o mouse pelo contorno
+  (`data-near`, `--mx`/`--my`). O panda (`LivePanda`) espia por trás da barra e, com foco ou com algo
+  para mandar (`data-ready`) ou arrastando arquivo (`data-drag`), o contorno esquenta, o brilho
+  acende, o panda sobe um pouco e um brilho passa pelo botão. Fora da tela tudo pausa (`data-off`,
+  por `IntersectionObserver`); com "reduzir movimento", fica parado e sem pulso. O teste
+  `Builder.test.tsx` confere que os efeitos só mexem em `transform`, que param e o tamanho.
 - **Seções, em ordem** (enxugadas na 0.357, pedido do David: "bem animado mas ao mesmo tempo
   minimalista"): a faixa "Recebe os pedidos de" (nomes com Shuffle), **Recursos** (`#modulos`:
   quadros de linha fina, cada ícone com o seu movimento, que roda no hover e num quadro sorteado

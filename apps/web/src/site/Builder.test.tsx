@@ -138,30 +138,69 @@ describe('Barra de criar do topo do site', () => {
     expect(screen.getByLabelText('Conte sobre o seu restaurante')).toBeDisabled();
   });
 
-  it('os efeitos só mexem em transform (a luz é um ângulo registrado) e param quando precisa', () => {
+  it('a aurora só gira com transform (0.358.1) e para quando precisa', () => {
     const { css, keyframes, reduce } = siteCss();
-    expect(css).toMatch(/@property --st-beam\s*{[^}]*syntax:\s*'<angle>'/);
-    // Em laço, nada de opacidade (no iPhone o Safari esmaecia a tela inteira): só transform e o
-    // ângulo da luz.
-    for (const name of ['st-beam', 'st-halo', 'st-shine', 'st-twinkle']) {
+    // Em laço, nada de opacidade (no iPhone o Safari esmaecia a tela inteira): só transform. A
+    // aurora gira a imagem pronta (nada de ângulo registrado redesenhando o degradê a cada quadro).
+    expect(keyframes('st-aurora')).toMatch(/transform:\s*rotate\(1turn\)/);
+    for (const name of ['st-aurora', 'st-shine', 'st-twinkle']) {
       const props = [...keyframes(name).matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
       expect(props.length, name).toBeGreaterThan(0);
       expect(
-        props.every((p) => p === 'transform' || p === '--st-beam'),
+        props.every((p) => p === 'transform'),
         name,
       ).toBe(true);
     }
+    expect(css).not.toMatch(/@property --st-beam/);
+    // O contorno e o brilho em volta são o mesmo degradê, cada um girando num sentido.
+    expect(css).toMatch(
+      /\.st-build__halo::before,\s*\.st-build__beam::before\s*{[^}]*conic-gradient/,
+    );
     // Com "reduzir movimento", tudo parado.
     for (const sel of [
-      '.st-build__beam',
+      '.st-build__beam::before',
       '.st-build__halo::before',
       '.st-hero .st-build__go::after',
       '.st-build__spark',
+      '.st-build__spot',
     ])
       expect(reduce, sel).toContain(sel);
     // Fora da tela, pausado.
     expect(css).toMatch(
-      /\.st-build\[data-off\] \.st-build__beam,[\s\S]*?animation-play-state:\s*paused/,
+      /\.st-build\[data-off\] \.st-build__beam::before,[\s\S]*?animation-play-state:\s*paused/,
     );
+  });
+
+  it('a barra é maior e a letra do campo também, no computador e no celular (0.358.1)', () => {
+    const { css } = siteCss();
+    expect(css).toMatch(/\.st-hero \.st-build\s*{[^}]*width:\s*min\(100%,\s*860px\)/);
+    // No celular, a letra nunca abaixo de 16px (o iPhone daria zoom no campo).
+    const phone = css.slice(css.indexOf('@media (max-width: 620px)', css.indexOf('st-aurora')));
+    const size = phone.match(/\.st-hero \.st-compose__text\s*{[^}]*font-size:\s*([\d.]+)rem/);
+    expect(Number(size?.[1])).toBeGreaterThanOrEqual(1.0625);
+  });
+
+  it('cada tecla dá um pulso no brilho, a não ser com "reduzir movimento"', () => {
+    const animate = vi.fn();
+    const original = HTMLElement.prototype.animate;
+    HTMLElement.prototype.animate = animate as unknown as typeof original;
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      ...media(q),
+      matches: !q.includes('reduce'),
+    })) as typeof window.matchMedia;
+    try {
+      const { container } = render(<Builder config={CONFIG} />);
+      fireEvent.change(screen.getByLabelText('Conte sobre o seu restaurante'), {
+        target: { value: 'P' },
+      });
+      expect(animate).toHaveBeenCalledTimes(1);
+      expect(animate.mock.contexts[0]).toBe(container.querySelector('.st-build__halo'));
+      const frames = animate.mock.calls[0]![0] as Keyframe[];
+      expect(frames.every((f) => Object.keys(f).every((k) => k === 'transform'))).toBe(true);
+    } finally {
+      HTMLElement.prototype.animate = original;
+      window.matchMedia = media;
+    }
   });
 });
