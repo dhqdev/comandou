@@ -15,7 +15,7 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
 | Arquivo | O que é |
 | --- | --- |
 | `SiteApp.tsx` | Rota do site (`/` e `/demo`, sem o roteador do app: `useSitePath` e `SiteLink` de `fx.tsx`), o menu, a ordem das seções e o rodapé. |
-| `LandingParts.tsx` | As peças da landing da 0.367 (vitrine, faixa dos apps, recursos em quadrados, fila dos apps, cardápio social, perguntas, chamada final, marca do rodapé e o botão preso no celular), testadas em `LandingParts.test.tsx`. |
+| `LandingParts.tsx` | As peças da landing da 0.367 (faixa dos apps, recursos em quadrados, fila dos apps, cardápio social, perguntas, marca do rodapé e o botão preso no celular), testadas em `LandingParts.test.tsx`. |
 | `Builder.tsx` + `create/CreatePage.tsx` | A barra de criar no meio do topo (texto, links e qualquer arquivo com prévia, com a aurora no contorno e o panda espiando; arquivo pode ser solto em qualquer lugar da página) e a conversa de criar em `/criar` (0.282), com o cardápio de verdade ao lado. |
 | `Shuffle.tsx` | Shuffle do React Bits (MIT + Commons Clause, créditos no arquivo), passado do GSAP para Web Animations. Desde a 0.367 só a página `/precos` usa. |
 | `DemoStore.tsx` + `demo-data.ts` + `demo.css` | A lanchonete de demonstração (`/demo`), num arquivo à parte que só baixa quando alguém abre. |
@@ -44,10 +44,8 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
   ou do Uiverse por seção, todos feitos à mão em CSS; enxugada na 0.374 a pedido do David). Em
   ordem: **topo** com o `HeroTitle` com
   "minutos." em **Instrument Serif itálico** (`@fontsource/instrument-serif`, só o latim itálico,
-  só no site: é o destaque dos títulos, `Accent`/`.st-accent`), a barra, três garantias com o
-  visto que se desenha e a **vitrine** (`Showcase`: só o PDV num notebook que inclina com o mouse e
-  quatro avisos que entram um a um e flutuam; sem selo da IA, sem frase de apoio e sem celulares
-  desde a 0.374); a **faixa dos aplicativos** (`LogoLoop`, logos em roda que param com o mouse e ganham
+  só no site: é o destaque dos títulos, `Accent`/`.st-accent`), e a barra de criar (sem selo da IA, sem frase de apoio e sem celulares desde a 0.374; sem as
+  três garantias e sem a vitrine do notebook com os avisos desde a 0.378.1, pedido do David); a **faixa dos aplicativos** (`LogoLoop`, logos em roda que param com o mouse e ganham
   cor); **Recursos** (`#modulos`, `Squares`, 0.374: quadrados de cor bem clarinha, cada um falando
   uma coisa, sem foto; a lista sai de `squaresOf`: os números 1 login, 6 apps, 3 telas e Offline
   na diagonal, que rolam como odômetro, a base PDV, salão e caixa sempre, cada parte da assinatura
@@ -56,9 +54,8 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
   largo quando a conta é ímpar); a seção **Telas** saiu na 0.374; **Aplicativos** (`#aplicativos`,
   `AppsQueue`: texto e o que dá para fazer de um lado, a fila do lado, como na 0.357); o **cardápio
   social** (`Social`: posts que trocam numa pilha a cada 3,8 s e o coração que pula ao curtir; some
-  sem a parte `store`); **perguntas** (sanfona com a linha da grade 0fr → 1fr); a **chamada final**
-  laranja (`FinalCta`: anéis saindo do centro; com o link escrito vai direto para `/criar` pelo
-  `handOff`, vazio chama a barra) e o rodapé com "comandou" grande em contorno que enche de laranja
+  sem a parte `store`); **perguntas** (sanfona com a linha da grade 0fr → 1fr) e o rodapé (a chamada final laranja
+  "Cole o link do seu cardápio" saiu na 0.378.1, pedido do David) com "comandou" grande em contorno que enche de laranja
   com o mouse. No celular, `MobileCta` prende "Ver o sistema" e "Testar grátis" embaixo depois que a
   barra sai da tela (e o "Testar grátis" do menu some enquanto isso). **O preço não fica na
   landing** (pedido do David): só na `/precos`, que lê o valor da API. Em laço, só transform (e a

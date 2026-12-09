@@ -1,6 +1,5 @@
 import { landingModules, type PlanModule } from '@comandou/shared';
 import {
-  ArrowRight,
   BadgeCheck,
   Bell,
   Bookmark,
@@ -18,7 +17,6 @@ import {
   Send,
   Sparkles,
   Wallet,
-  WifiOff,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -27,7 +25,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -47,8 +44,8 @@ import {
  * elementos diferentes e bonitos", com um efeito do React Bits ou do Uiverse por seção, aprovado no
  * mockup do canvas). Cada peça diz de onde veio a ideia do efeito; tudo feito aqui, sem biblioteca,
  * com os tokens do sistema. Em laço, só transform (nada de opacidade); com "reduzir movimento",
- * tudo parado no estado final. Estilos em landing.css (`st-show`, `st-loop`, `st-sq`, `st-queue`,
- * `st-social`, `st-acc`, `st-final`, `st-wm`, `st-mcta`).
+ * tudo parado no estado final. Estilos em landing.css (`st-loop`, `st-sq`, `st-queue`,
+ * `st-social`, `st-acc`, `st-wm`, `st-mcta`).
  */
 
 /** Chama `fn` só enquanto o elemento está na tela (e nunca com "reduzir movimento"). */
@@ -112,137 +109,6 @@ export function Head({
 }
 
 /* ------------------------------------------------------------------ topo */
-
-/** Três garantias embaixo da barra; o visto se desenha um depois do outro. */
-export function HeroTicks() {
-  return (
-    <ul className="st-ticks">
-      {[
-        'Teste grátis, sem cartão',
-        'Você confere antes de publicar',
-        'Computador, tablet e celular',
-      ].map((t, i) => (
-        <li key={t} style={{ '--k': i } as CSSProperties}>
-          <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden focusable="false">
-            <path d="M20 6 9 17l-5-5" pathLength={1} />
-          </svg>
-          {t}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Aviso que flutua em volta do notebook (Animated List: entram um a um, com mola). */
-function Chip({
-  k,
-  className,
-  icon,
-  title,
-  sub,
-}: {
-  k: number;
-  className: string;
-  icon: ReactNode;
-  title: string;
-  sub: string;
-}) {
-  return (
-    <div className={`st-chip-f ${className}`} style={{ '--k': k } as CSSProperties}>
-      <div className="st-chip-f__in">
-        {icon}
-        <span>
-          <strong>{title}</strong>
-          <small>{sub}</small>
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Vitrine do topo (Tilted Card): só o notebook com o PDV de verdade (os dois celulares saíram a
- * pedido do David, 09/12), que inclina de leve com o mouse, com os avisos flutuando. No toque fica
- * parada na inclinação inicial.
- */
-export function Showcase({ off }: { off: readonly PlanModule[] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const move = (e: PointerEvent<HTMLDivElement>) => {
-    const el = ref.current;
-    if (!el || e.pointerType !== 'mouse' || calmMotion()) return;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.setProperty('--ry', `${(x * 7).toFixed(2)}deg`);
-    el.style.setProperty('--rx', `${(9 - y * 6).toFixed(2)}deg`);
-  };
-  const rest = () => {
-    ref.current?.style.removeProperty('--ry');
-    ref.current?.style.removeProperty('--rx');
-  };
-  return (
-    <div className="st-show" ref={ref} onPointerMove={move} onPointerLeave={rest}>
-      <div className="st-show__tilt">
-        <div className="st-show__lid">
-          <img
-            src="/site/pdv-light.webp"
-            alt="PDV do Comandou: o salão em cima e os pedidos por etapa embaixo"
-            width={1600}
-            height={1000}
-            fetchPriority="high"
-          />
-        </div>
-        <div className="st-show__base" aria-hidden />
-      </div>
-      <div aria-hidden>
-        {!off.includes('channels') && (
-          <Chip
-            k={0}
-            className="st-chip-f--a"
-            icon={<AppLogo channel="ifood" size={36} />}
-            title="Novo pedido #7421"
-            sub="2× Smash duplo · R$ 71,80"
-          />
-        )}
-        <Chip
-          k={1}
-          className="st-chip-f--b"
-          icon={
-            <i className="st-chip-f__ic" data-tone="warn">
-              <Bell size={18} className="st-bell" />
-            </i>
-          }
-          title="Mesa 7 pediu a conta"
-          sub="há 1 min"
-        />
-        {!off.includes('fiscal') && (
-          <Chip
-            k={2}
-            className="st-chip-f--c"
-            icon={
-              <i className="st-chip-f__ic" data-tone="ok">
-                <Check size={18} />
-              </i>
-            }
-            title="NFC-e emitida"
-            sub="Pedido #18575 · Pix"
-          />
-        )}
-        <Chip
-          k={3}
-          className="st-chip-f--d"
-          icon={
-            <i className="st-chip-f__ic" data-tone="dark">
-              <WifiOff size={18} />
-            </i>
-          }
-          title="Caiu a internet?"
-          sub="O caixa continua vendendo"
-        />
-      </div>
-    </div>
-  );
-}
 
 /* ------------------------------------------------------------------ faixa dos aplicativos */
 
@@ -741,59 +607,6 @@ export function Faq() {
           </div>
         );
       })}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ chamada final */
-
-/**
- * Chamada final (Magic Rings): o painel laranja com anéis saindo do centro, um atrás do outro (só
- * transform e a cor da borda, que vai até transparente). Com o link escrito, vai direto para a
- * conversa de criar; vazio, volta para a barra do topo.
- */
-export function FinalCta({ onSend }: { onSend: (text: string) => void }) {
-  const [text, setText] = useState('');
-  const ref = useRef<HTMLDivElement>(null);
-  const [live, setLive] = useState(false);
-  useWhileVisible(ref, () => {
-    setLive(true);
-    return () => setLive(false);
-  });
-  return (
-    <div className="st-final st-reveal" ref={ref} data-live={live || undefined}>
-      <i className="st-final__ring" aria-hidden />
-      <i className="st-final__ring" aria-hidden />
-      <i className="st-final__ring" aria-hidden />
-      <i className="st-final__dash" aria-hidden />
-      <div className="st-final__in">
-        <h2>
-          Cole o link do seu cardápio. <Accent>O resto é com a gente.</Accent>
-        </h2>
-        <p>Em poucos minutos você tem a loja, o PDV e a cozinha prontos para conferir.</p>
-        <form
-          className="st-final__form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSend(text.trim());
-          }}
-        >
-          <input
-            className="st-final__field"
-            aria-label="Link do seu site ou cardápio"
-            placeholder="seurestaurante.com.br"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <button type="submit" className="st-final__go st-arrow">
-            Criar grátis
-            <ArrowRight size={18} aria-hidden className="st-arrow__i" />
-          </button>
-        </form>
-      </div>
     </div>
   );
 }

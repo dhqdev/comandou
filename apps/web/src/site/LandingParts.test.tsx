@@ -38,16 +38,8 @@ describe('Landing 0.367', () => {
   afterEach(cleanup);
 
   it('em laço, nada anima opacidade (o Safari do iPhone esmaecia a tela)', () => {
-    // Faixa dos apps, brilho do botão, avisos flutuando, ponto ao vivo e anéis finais.
-    for (const name of [
-      'st-loop',
-      'st-sweep',
-      'st-float',
-      'st-ring-out',
-      'st-magic-ring',
-      'st-spin',
-      'st-pulse',
-    ]) {
+    // Faixa dos apps, brilho do botão, avisos flutuando, ponto ao vivo.
+    for (const name of ['st-loop', 'st-sweep', 'st-float', 'st-ring-out', 'st-pulse']) {
       const body = keyframes(name);
       expect(body, name).not.toBe('');
       const props = [...body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);

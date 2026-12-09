@@ -5,21 +5,17 @@ import { lazyPage } from '../lib/lazy-page';
 import { contactHref, type PublicPlan } from '../pages/pricing/pricing-data';
 import { modulesOffOf } from '@comandou/shared';
 import { askCompose, Builder } from './Builder';
-import { handOff } from './create/handoff';
 import { PrivacyPage } from './PrivacyPage';
-import { goTo, HeroTitle, SiteLink, useSitePath } from './fx';
+import { HeroTitle, SiteLink, useSitePath } from './fx';
 import { loadSiteConfig, type SiteConfig } from './host';
 import { scrollToSection, useReadingBar, useSmoothScroll } from './motion';
 import JellyRadio from './JellyRadio';
 import {
   AppsQueue,
   Faq,
-  FinalCta,
   Head,
-  HeroTicks,
   LogoLoop,
   MobileCta,
-  Showcase,
   Squares,
   Social,
   Wordmark,
@@ -253,12 +249,12 @@ function NavLink({ href, label, onPick }: { href: string; label: string; onPick?
 
 /**
  * A landing (0.367, refeita a pedido do David a partir do mockup aprovado no canvas): menu em
- * pílula, topo com a frase, a barra de criar e a vitrine (só o notebook com o PDV), faixa dos
+ * pílula, topo com a frase e a barra de criar (sem vitrine desde a 0.378.1), faixa dos
  * aplicativos, recursos em quadrados de cores clarinhas (com os números no meio), a fila dos
- * aplicativos, o cardápio social, perguntas, a chamada final laranja e o rodapé com a marca grande.
+ * aplicativos, o cardápio social, perguntas e o rodapé com a marca grande.
  * O preço fica só na página /precos (pedido do David), que lê o valor da API. Ajustes do David em
  * 09/12: sem o selo da IA, sem a frase de apoio do topo, sem os celulares da vitrine e sem a seção
- * das telas de cada aparelho.
+ * das telas de cada aparelho. Na 0.378.1 saíram o notebook com os avisos, as três garantias e a chamada final laranja.
  */
 function Landing() {
   const [config, setConfig] = useState<SiteConfig | null>(null);
@@ -304,12 +300,6 @@ function Landing() {
     setMenu(false);
     scrollToSection('#topo');
     askCompose();
-  };
-  /** Chamada final: com o link escrito, vai direto para a conversa de criar; vazio, para a barra. */
-  const sendFinal = (text: string) => {
-    if (!text || (config && !config.signup)) return toBuilder();
-    handOff({ text, files: [] });
-    goTo('/criar');
   };
   // Só as partes que o Super Admin deixou na assinatura (Super Admin › Preço, quadrados).
   const off = plan ? modulesOffOf(plan) : [];
@@ -381,15 +371,13 @@ function Landing() {
       </header>
 
       <main id="topo">
-        {/* Topo: a frase (HeroTitle), a barra de criar e a vitrine. */}
+        {/* Topo: a frase (HeroTitle) e a barra de criar (sem a vitrine do notebook desde a 0.378.1). */}
         <section className="st-hero">
           <span className="st-hero__dots" aria-hidden />
           <h1 className="st-h1 st-h1--hero">
             <HeroTitle />
           </h1>
           <Builder config={config} />
-          <HeroTicks />
-          <Showcase off={off} />
         </section>
 
         {!off.includes('channels') && <LogoLoop />}
@@ -424,10 +412,6 @@ function Landing() {
             </div>
             <Faq />
           </div>
-        </section>
-
-        <section className="st-sec" aria-label="Comece agora">
-          <FinalCta onSend={sendFinal} />
         </section>
       </main>
 

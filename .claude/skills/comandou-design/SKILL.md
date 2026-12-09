@@ -508,16 +508,15 @@ exceções, só no site:
   todos em CSS, sem biblioteca. Exceções aprovadas, só na landing: destaque dos títulos em
   **Instrument Serif itálico** (`Accent`/`.st-accent`, cinza `--cm-gray-500` ou laranja
   `--cm-brand-600`; fonte `@fontsource/instrument-serif`, só latim itálico; o resto é Inter);
-  **vitrine** embaixo da barra (só o notebook que inclina com o mouse e os avisos flutuando; os
-  celulares saíram na 0.374); o "Testar grátis" do menu com um **brilho que passa** (`st-sweep`,
+  sem vitrine embaixo da barra desde a 0.378.1 (pedido do David: saíram o notebook com os avisos
+  flutuando e os três vistos "Teste grátis, sem cartão"… ; não traga de volta sem pedido); o "Testar grátis" do menu com um **brilho que passa** (`st-sweep`,
   só transform); **faixa de logos que passa sozinha** (`st-loop`, para com o mouse);
   **quadrados de cor clarinha** nos Recursos (0.374, pedido do David: "cards com um quadrado de
   cores bem clarinhas de fundo… cada um falando uma coisa"; `Squares`, `.st-sq`, tons pelo
   `data-tone` com `color-mix` dos tokens no branco, ícone solto na cor forte, sem foto, sem sombra
   e sem subir no hover; os números 1 login, 6 apps, 3 telas e Offline entram na diagonal);
-  **painel final laranja** (`--cm-brand-600`) com
-  anéis por `border-color` até transparente; pontinhos atrás do título (`radial-gradient` bem
-  leve com máscara). Em laço, só transform (e `border-color` nos anéis): o teste
+  sem o painel final laranja desde a 0.378.1 (pedido do David); pontinhos atrás do título (`radial-gradient` bem
+  leve com máscara). Em laço, só transform (e `border-color`): o teste
   `LandingParts.test.tsx` confere os `@keyframes`. Seletor das Telas, sanfona e botões seguem até
   300 ms; só as vitrines (odômetro, entrada dos quadrados, troca dos posts, fila) passam disso. **Sem preço na landing**
   (pedido do David): fica só na `/precos`. Abaixo de 1280px o "Ver o sistema" sai do menu de cima
@@ -586,7 +585,7 @@ exceções, só no site:
   pelas outras; **Preço abre a página `/precos`** desde a 0.357, sem seção de preço na landing) e
   **PixelCard** (`PixelCard.tsx`, pixels laranja num canvas, `fade` para o preço ficar legível),
   que desde a 0.357 mora no cartão da página `/precos`. Na 0.348 o topo ficou só com a frase e a barra; na 0.367 voltaram o selo, a frase
-  de apoio, os três vistos e a vitrine embaixo; o `h1` continua com "Seu restaurante no ar…" (o e2e
+  de apoio, os três vistos e a vitrine embaixo (os vistos e a vitrine saíram de novo na 0.378.1); o `h1` continua com "Seu restaurante no ar…" (o e2e
   lê). Cores do canvas aceitam `var(--cm-*)` (lidas na hora); nunca escreva hex nesses usos.
 - **Sem fundo escuro no site**: o estúdio escuro do Prato em 3D saiu na 0.272; o site segue
   claro, sem tema escuro.

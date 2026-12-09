@@ -51,8 +51,7 @@ html.lenis {
 }
 .st-h h2,
 .st-apps2__tx h2,
-.st-social__tx h2,
-.st-final h2 {
+.st-social__tx h2 {
   max-width: 760px;
   font-size: clamp(2.125rem, 4.4vw, 3.75rem);
   font-weight: 700;
@@ -649,230 +648,6 @@ html.lenis {
 .st-h1.st-h1--hero {
   margin: 0;
 }
-/* Garantias embaixo da barra: o visto se desenha um depois do outro. */
-.st-ticks {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 22px;
-  margin: 20px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--cm-text-sm);
-  color: var(--cm-text-muted);
-}
-.st-ticks li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.st-ticks svg {
-  flex: none;
-  fill: none;
-  stroke: var(--cm-success);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.st-ticks path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: st-ht-draw 0.5s ease calc(1s + var(--k, 0) * 150ms) forwards;
-}
-
-/* Vitrine (Tilted Card): só o notebook, que inclina com o mouse; os avisos flutuam. */
-.st-show {
-  --rx: 9deg;
-  --ry: 0deg;
-  position: relative;
-  width: min(100%, 1120px);
-  margin-top: clamp(44px, 5.5vw, 72px);
-  padding: 0 clamp(8px, 4vw, 64px);
-  animation: st-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.55s backwards;
-}
-.st-show__tilt {
-  transform: perspective(2200px) rotateX(var(--rx)) rotateY(var(--ry));
-  transform-origin: 50% 100%;
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.st-show__lid {
-  position: relative;
-  padding: clamp(6px, 0.9vw, 12px);
-  border-radius: 20px 20px 6px 6px;
-  background: var(--cm-gray-900);
-  box-shadow: 0 60px 110px -44px rgb(24 24 27 / 50%);
-}
-.st-show__lid::before {
-  content: '';
-  position: absolute;
-  top: clamp(2px, 0.35vw, 4px);
-  left: 50%;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
-  border-radius: 50%;
-  background: var(--cm-gray-700);
-}
-.st-show__lid img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: top left;
-  border-radius: 12px 12px 4px 4px;
-}
-.st-show__base {
-  position: relative;
-  height: clamp(10px, 1.3vw, 18px);
-  margin: 0 -4%;
-  border-radius: 0 0 18px 18px;
-  background: var(--cm-gray-200);
-  box-shadow: inset 0 2px 0 var(--cm-gray-100);
-}
-.st-show__base::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 43%;
-  width: 14%;
-  height: 40%;
-  border-radius: 0 0 8px 8px;
-  background: var(--cm-gray-300);
-}
-/* Avisos (Animated List): entram um a um com mola e depois flutuam. */
-.st-chip-f {
-  position: absolute;
-  z-index: 2;
-  animation: st-chip-in 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) calc(0.9s + var(--k, 0) * 0.25s)
-    backwards;
-}
-.st-chip-f__in {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px 10px 10px;
-  border: 1px solid var(--cm-border);
-  border-radius: 16px;
-  background: var(--cm-surface);
-  box-shadow: 0 18px 40px -16px rgb(24 24 27 / 32%);
-  text-align: left;
-  animation: st-float calc(6s + var(--k, 0) * 0.8s) ease-in-out calc(var(--k, 0) * -1.5s) infinite;
-}
-.st-chip-f__in strong,
-.st-chip-f__in small {
-  display: block;
-  white-space: nowrap;
-}
-.st-chip-f__in strong {
-  font-size: var(--cm-text-sm);
-  font-weight: 600;
-}
-.st-chip-f__in small {
-  font-size: 0.8125rem;
-  color: var(--cm-text-muted);
-}
-.st-chip-f .app-logo {
-  flex: none;
-  border-radius: 9px;
-}
-.st-chip-f__ic {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-style: normal;
-}
-.st-chip-f__ic[data-tone='warn'] {
-  background: var(--cm-warning-bg);
-  color: var(--cm-warning);
-}
-.st-chip-f__ic[data-tone='ok'] {
-  background: var(--cm-success-bg);
-  color: var(--cm-success);
-}
-.st-chip-f__ic[data-tone='dark'] {
-  background: rgb(255 255 255 / 12%);
-  color: var(--cm-gray-0);
-}
-.st-chip-f--d .st-chip-f__in {
-  border-color: transparent;
-  background: var(--cm-gray-900);
-  color: var(--cm-gray-0);
-}
-.st-chip-f--d .st-chip-f__in small {
-  color: var(--cm-gray-300);
-}
-.st-chip-f--a {
-  left: clamp(0px, 6vw, 90px);
-  top: 8%;
-}
-.st-chip-f--b {
-  right: clamp(0px, 4vw, 60px);
-  top: 4%;
-}
-.st-chip-f--c {
-  right: clamp(0px, 14vw, 220px);
-  bottom: 22%;
-}
-.st-chip-f--d {
-  left: clamp(0px, 22vw, 300px);
-  bottom: 16%;
-}
-.st-bell {
-  transform-origin: 50% 10%;
-  animation: st-bell 0.8s ease 1.6s both;
-}
-@keyframes st-chip-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.9);
-  }
-}
-@keyframes st-bell {
-  20% {
-    transform: rotate(16deg);
-  }
-  40% {
-    transform: rotate(-12deg);
-  }
-  60% {
-    transform: rotate(8deg);
-  }
-  80% {
-    transform: rotate(-4deg);
-  }
-}
-@media (max-width: 860px) {
-  .st-chip-f--c,
-  .st-chip-f--d {
-    display: none;
-  }
-}
-@media (max-width: 620px) {
-  .st-ticks {
-    gap: 6px 16px;
-    font-size: 0.8125rem;
-  }
-  .st-show {
-    padding: 0;
-  }
-  .st-chip-f--b {
-    display: none;
-  }
-  .st-chip-f--a {
-    left: -4px;
-    top: -14%;
-  }
-  .st-chip-f__in {
-    gap: 10px;
-    padding: 8px 12px 8px 8px;
-    border-radius: 14px;
-  }
-}
-
 /* ---------------------------------------------------------------- faixa dos aplicativos */
 /* Logo Loop: os logos passam em roda; com o mouse em cima a fila para e o logo ganha cor. */
 .st-loop {
@@ -1720,151 +1495,6 @@ html.lenis {
   }
 }
 
-/* ---------------------------------------------------------------- chamada final */
-/* Magic Rings: anéis saem do centro do painel, um atrás do outro (transform e cor da borda). */
-.st-final {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(40px, 7vw, 88px) clamp(24px, 5vw, 64px);
-  border-radius: 36px;
-  background: var(--cm-brand-600);
-  color: var(--cm-on-brand);
-  text-align: center;
-}
-.st-final h2 {
-  max-width: 760px;
-  margin: 0 auto;
-  color: inherit;
-  font-size: clamp(2.125rem, 5vw, 4rem);
-}
-.st-final__in {
-  position: relative;
-  z-index: 1;
-}
-.st-final__in > p {
-  max-width: 520px;
-  margin: 16px auto 0;
-  font-size: var(--cm-text-lg);
-  line-height: 1.55;
-  color: color-mix(in oklab, var(--cm-on-brand) 92%, transparent);
-}
-.st-final__ring,
-.st-final__dash {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.st-final__ring {
-  width: 760px;
-  height: 760px;
-  margin: -380px 0 0 -380px;
-  border: 1.5px solid transparent;
-  transform: scale(0.5);
-}
-.st-final[data-live] .st-final__ring {
-  animation: st-magic-ring 4.5s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
-}
-.st-final[data-live] .st-final__ring:nth-of-type(2) {
-  animation-delay: 1.5s;
-}
-.st-final[data-live] .st-final__ring:nth-of-type(3) {
-  animation-delay: 3s;
-}
-@keyframes st-magic-ring {
-  from {
-    transform: scale(0.5);
-    border-color: color-mix(in oklab, var(--cm-on-brand) 40%, transparent);
-  }
-  to {
-    transform: scale(1.35);
-    border-color: transparent;
-  }
-}
-.st-final__dash {
-  width: 1000px;
-  height: 1000px;
-  margin: -500px 0 0 -500px;
-  border: 1px dashed color-mix(in oklab, var(--cm-on-brand) 22%, transparent);
-}
-.st-final[data-live] .st-final__dash {
-  animation: st-spin 40s linear infinite;
-}
-@keyframes st-spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-.st-final__form {
-  display: flex;
-  gap: 8px;
-  max-width: 620px;
-  margin: 32px auto 0;
-  padding: 8px;
-  border-radius: 20px;
-  background: var(--cm-surface);
-  box-shadow: 0 24px 50px -20px rgb(80 20 0 / 50%);
-  transition: box-shadow 0.2s ease;
-}
-.st-final__form:focus-within {
-  box-shadow:
-    0 24px 50px -20px rgb(80 20 0 / 50%),
-    0 0 0 4px color-mix(in oklab, var(--cm-on-brand) 45%, transparent);
-}
-.st-final__field {
-  flex: 1;
-  min-width: 0;
-  height: 52px;
-  padding: 0 14px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--cm-text);
-  font: inherit;
-  font-size: var(--cm-text-lg);
-}
-.st-final__go {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 52px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--cm-gray-900);
-  color: var(--cm-gray-0);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    transform 180ms var(--cm-spring-snappy),
-    background-color 0.15s ease;
-}
-.st-final__go:hover {
-  background: var(--cm-ink);
-}
-.st-final__go:active {
-  transform: scale(0.97);
-}
-.st-final__go:focus-visible {
-  outline: none;
-  box-shadow: var(--cm-focus);
-}
-@media (max-width: 620px) {
-  .st-final {
-    border-radius: 28px;
-  }
-  .st-final__form {
-    flex-direction: column;
-  }
-  .st-final__go {
-    width: 100%;
-  }
-}
-
 /* ---------------------------------------------------------------- rodapé */
 .st-foot {
   width: min(100% - 2 * var(--st-pad), var(--st-max));
@@ -2008,28 +1638,20 @@ html.lenis {
   .st-live-dot i,
   .st-build[data-call] .st-build__frame,
   .st .cm-btn--primary.st-shine::after,
-  .st-ticks path,
-  .st-show,
-  .st-chip-f,
-  .st-chip-f__in,
-  .st-bell,
   .st-loop__row,
   .st-sq__live::after,
   .st-queue__float span,
   .st-queue__bell,
   .st-queue__list li,
   .st-post__like[data-on] svg,
-  .st-post__ring,
-  .st-final[data-live] .st-final__ring,
-  .st-final[data-live] .st-final__dash {
+  .st-post__ring {
     animation: none;
   }
   .st .cm-btn--primary.st-shine::after,
   .st-post__ring {
     display: none;
   }
-  .st-ht__swash path,
-  .st-ticks path {
+  .st-ht__swash path {
     stroke-dashoffset: 0;
   }
   .st-ht__live {
@@ -2040,7 +1662,6 @@ html.lenis {
   .st-build__beam,
   .st-build__spot,
   .st-build__in::before,
-  .st-show__tilt,
   .st-queue__list li,
   .st-post,
   .st-acc__a,

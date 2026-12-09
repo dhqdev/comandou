@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.378.1',
+    date: '2026-12-09',
+    title: 'Landing mais limpa',
+    summary:
+      'O topo do site agora tem só a frase e a barra de criar o restaurante: saíram o notebook com o sistema, os avisos que flutuavam em volta dele e as três frases embaixo da barra. O painel laranja do fim da página também saiu.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Saiu a vitrine do notebook com o PDV e os avisos em volta (Novo pedido, Mesa 7 pediu a conta, NFC-e emitida, Caiu a internet?).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Saíram as frases "Teste grátis, sem cartão", "Você confere antes de publicar" e "Computador, tablet e celular" embaixo da barra de criar.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Saiu o painel laranja "Cole o link do seu cardápio. O resto é com a gente." entre as Perguntas e o rodapé.',
+      },
+    ],
+  },
+  {
     version: '0.378.0',
     date: '2026-12-09',
     title: 'Guia completo do emissor fiscal do Comandou',
