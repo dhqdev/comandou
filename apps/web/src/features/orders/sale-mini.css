@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(420px, calc(100vw - 24px));
+  max-width: min(460px, calc(100vw - 24px));
   padding: 8px 8px 8px 4px;
   border: 1px solid var(--cm-border-strong);
   border-radius: var(--cm-radius-lg);
@@ -64,6 +64,7 @@
   color: var(--cm-text-muted);
 }
 .cm-salemini__text {
+  flex: 1;
   display: grid;
   min-width: 0;
   line-height: 1.25;
@@ -75,9 +76,11 @@
   text-overflow: ellipsis;
 }
 .cm-salemini__text small {
+  overflow: hidden;
   color: var(--cm-text-muted);
   font-size: var(--cm-text-xs);
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .cm-salemini__resume {
   display: inline-flex;

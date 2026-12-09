@@ -18,7 +18,9 @@ import { api } from '../../lib/api';
 import { NOTICE_KEYS, NoticeKey } from '../../lib/types';
 import type { MessagingSettings, OutboxMessage, WhatsAppSession } from '../../lib/types';
 import { SlideTabs } from '../../features/ui/SlideTabs';
-import { InboxState, WaInbox } from './WaInbox';
+import { useAuth } from '../../app/auth';
+import { InboxState, WaInbox, WaInboxSkeleton } from './WaInbox';
+import { keepWa, readWa } from './wa-cache';
 import { phoneText } from './wa-util';
 import '../../app/home.css';
 import './whatsapp.css';
@@ -74,10 +76,16 @@ const fillSample = (t: string) =>
  */
 export function WhatsAppPage() {
   const toast = useToast();
-  const [s, setS] = useState<MessagingSettings | null>(null);
+  const uid = useAuth().me?.user.id;
+  // Voltando para a tela: o que já se sabia aparece na hora e a leitura nova troca por cima.
+  const [s, setS] = useState<MessagingSettings | null>(
+    () => readWa<MessagingSettings>(uid, 'settings') ?? null,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [inbox, setInbox] = useState<InboxState | null>(null);
+  const [inbox, setInbox] = useState<InboxState | null>(
+    () => readWa<InboxState>(uid, 'inbox') ?? null,
+  );
   const [params, setParams] = useSearchParams();
   // Aba no endereço (?aba=conexao): o "voltar" e o link direto caem na aba certa.
   const [dealSlot, setDealSlot] = useState<HTMLDivElement | null>(null);
@@ -92,17 +100,25 @@ export function WhatsAppPage() {
 
   useEffect(() => {
     api<MessagingSettings>('/messaging/settings')
-      .then(setS)
+      .then((v) => {
+        keepWa(uid, 'settings', v);
+        setS(v);
+      })
       .catch((e: Error) => setError(e.message));
     api<InboxState>('/messaging/inbox/state')
-      .then(setInbox)
+      .then((v) => {
+        keepWa(uid, 'inbox', v);
+        setInbox(v);
+      })
       .catch(() => setInbox({ available: false, enabled: false, ai: false, agentName: null }));
-  }, []);
+  }, [uid]);
 
   async function save(json: Record<string, unknown>, ok = 'Configuração salva') {
     setBusy(true);
     try {
-      setS(await api<MessagingSettings>('/messaging/settings', { method: 'PUT', json }));
+      const v = await api<MessagingSettings>('/messaging/settings', { method: 'PUT', json });
+      keepWa(uid, 'settings', v);
+      setS(v);
       setError(null);
       toast(ok, 'success');
       return true;
@@ -114,12 +130,12 @@ export function WhatsAppPage() {
     }
   }
 
-  if (!s) return error ? <Alert tone="danger">{error}</Alert> : <Skeleton variant="detail" />;
+  if (!s && error) return <Alert tone="danger">{error}</Alert>;
   // Conversas: a tela inteira cabe na janela (só a lista e as mensagens rolam por dentro).
   return (
     <div className="wa-shell" data-tab={tab}>
       <h1 className="page-title cm-sr-only">WhatsApp</h1>
-      {s.provider !== 'baileys' && (
+      {s && s.provider !== 'baileys' && (
         <Alert tone="warning">
           Este restaurante ainda está na conexão antiga pela API oficial da Meta, que não é mais
           oferecida.{' '}
@@ -148,11 +164,14 @@ export function WhatsAppPage() {
         <div className="wa-bar__deal" ref={setDealSlot} />
       </div>
       {tab === 'conversas' ? (
+        // Ainda chegando: o esqueleto já no formato da caixa (lista e conversa), sem pular.
         inbox ? (
           <WaInbox state={inbox} dealSlot={dealSlot} />
         ) : (
-          <Skeleton variant="detail" />
+          <WaInboxSkeleton />
         )
+      ) : !s ? (
+        <Skeleton variant="detail" />
       ) : (
         // Tablet (redesenho de 30/11): a conexão e os avisos lado a lado; no notebook e no
         // celular, uma coluna. As mensagens recentes saíram (0.303): agora está tudo na conversa.

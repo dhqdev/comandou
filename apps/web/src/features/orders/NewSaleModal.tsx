@@ -80,6 +80,22 @@ interface CartLine {
 
 let nextLineId = 1;
 
+/**
+ * Tudo o que a venda tem escolhido (0.383.1): a venda começada pela conversa do WhatsApp fica
+ * guardada no aparelho e volta igual mesmo depois de trocar de tela ou recarregar o app.
+ */
+export interface SaleSnapshot {
+  cart: CartLine[];
+  channel: OrderChannel;
+  tableId: string;
+  customer: OrderCustomer;
+  address: string;
+  deliveryFee: string;
+  notes: string;
+  fiado: FiadoDraft | null;
+  idemKey: string;
+}
+
 const CHANNEL_ICON: Record<OrderChannel, ReactNode> = {
   counter: <Store size={20} />,
   table: <Utensils size={20} />,
@@ -143,6 +159,8 @@ export function NewSaleModal({
   preset,
   onMinimize,
   onDraft,
+  initial,
+  onSnapshot,
 }: {
   open: boolean;
   onClose(): void;
@@ -162,6 +180,10 @@ export function NewSaleModal({
   onMinimize?(): void;
   /** Itens e total da venda a cada mudança, para a caixinha minimizada. */
   onDraft?(d: { items: number; total: number }): void;
+  /** Venda guardada que volta como estava (só na montagem). */
+  initial?: SaleSnapshot | null;
+  /** Tudo o que está escolhido, a cada mudança, para guardar no aparelho. */
+  onSnapshot?(s: SaleSnapshot): void;
 }) {
   const toast = useToast();
   const titleId = useId();
@@ -238,7 +260,12 @@ export function NewSaleModal({
   /** null = todas as categorias. */
   const [cat, setCat] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cart, setCart] = useState<CartLine[]>(() => {
+    const lines = initial?.cart ?? [];
+    // Linhas que voltaram do aparelho: a numeração das novas continua depois delas.
+    for (const l of lines) nextLineId = Math.max(nextLineId, l.uid + 1);
+    return lines;
+  });
   // Tirou o último item estando em Cliente e atendimento: volta para os produtos.
   const emptyCart = cart.length === 0;
   useEffect(() => {
@@ -261,26 +288,30 @@ export function NewSaleModal({
     notes?: string;
     line?: CartLine;
   } | null>(null);
-  const [channel, setChannel] = useState<OrderChannel>(preset?.channel ?? 'counter');
-  const [tableId, setTableId] = useState(preset?.tableId ?? '');
-  const [customer, setCustomerState] = useState<OrderCustomer>({ id: null, name: '', phone: '' });
+  const [channel, setChannel] = useState<OrderChannel>(
+    initial?.channel ?? preset?.channel ?? 'counter',
+  );
+  const [tableId, setTableId] = useState(initial?.tableId ?? preset?.tableId ?? '');
+  const [customer, setCustomerState] = useState<OrderCustomer>(
+    initial?.customer ?? { id: null, name: '', phone: '' },
+  );
   // Desconto, recompensa dos pontos e cupom saíram da Nova venda (01/12, pedido do David): ficam
   // no Fechar conta, com o cliente escolhido. Aqui o cliente ainda mostra PIN, nível e saldo.
   // Pontos e cupons só com Fidelidade e cupons na assinatura (Super Admin › Preço).
   const loyaltyOn = useModuleOn('loyalty');
   const canPerks = useCan('orders:manage') && loyaltyOn;
   const setCustomer = setCustomerState;
-  const [address, setAddress] = useState('');
-  const [deliveryFee, setDeliveryFee] = useState('');
-  const [notes, setNotes] = useState('');
+  const [address, setAddress] = useState(initial?.address ?? '');
+  const [deliveryFee, setDeliveryFee] = useState(initial?.deliveryFee ?? '');
+  const [notes, setNotes] = useState(initial?.notes ?? '');
   /** Fiado (quinta opção do atendimento): lança no balcão e cobra no dia pelo WhatsApp. */
   const canFiado = useCan('orders:cancel');
-  const [fiado, setFiado] = useState<FiadoDraft | null>(null);
+  const [fiado, setFiado] = useState<FiadoDraft | null>(initial?.fiado ?? null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const [error, setError] = useState<string | null>(null);
   // Uma chave por venda: reenvios após falha de rede não duplicam o pedido.
-  const [idemKey, setIdemKey] = useState(newIdempotencyKey);
+  const [idemKey, setIdemKey] = useState(() => initial?.idemKey || newIdempotencyKey());
 
   useEffect(() => {
     const d = ref.current;
@@ -292,7 +323,7 @@ export function NewSaleModal({
   const downOutside = useRef(false);
 
   /** Venda já começada que volta da caixinha minimizada: nada é refeito ao reabrir. */
-  const started = useRef(false);
+  const started = useRef(!!initial);
   useEffect(() => {
     if (!open) return;
     if (!(onMinimize && started.current)) {
@@ -416,6 +447,21 @@ export function NewSaleModal({
   useEffect(() => {
     draft.current?.({ items: itemCount, total });
   }, [itemCount, total]);
+  const snapshot = useRef(onSnapshot);
+  snapshot.current = onSnapshot;
+  useEffect(() => {
+    snapshot.current?.({
+      cart,
+      channel,
+      tableId,
+      customer,
+      address,
+      deliveryFee,
+      notes,
+      fiado,
+      idemKey,
+    });
+  }, [cart, channel, tableId, customer, address, deliveryFee, notes, fiado, idemKey]);
 
   function reset() {
     started.current = false;

@@ -306,9 +306,9 @@
   gap: 8px;
 }
 .wa-bar .wab__deal .cm-btn {
-  min-height: 38px;
-  padding: 0 14px;
-  font-size: var(--cm-text-sm);
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: var(--cm-text-md);
 }
 @media (max-width: 640px) {
   .wa-bar > .wa-tabs {

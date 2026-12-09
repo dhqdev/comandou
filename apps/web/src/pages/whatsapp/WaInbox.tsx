@@ -20,10 +20,18 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import { useAuth, useCan } from '../../app/auth';
-import { Alert, Button, Modal, Skeleton, TABLET_MQ, useMedia, useToast } from '../../design-system';
+import {
+  Alert,
+  Bone,
+  Button,
+  Modal,
+  Skeleton,
+  TABLET_MQ,
+  useMedia,
+  useToast,
+} from '../../design-system';
 import type { OrderCustomer } from '../../features/customers/CustomerPicker';
-import { NewSaleModal } from '../../features/orders/NewSaleModal';
-import { SaleMini } from '../../features/orders/SaleMini';
+import { useChatSale } from '../../features/orders/chat-sale';
 import {
   ChatMessage,
   ChatPane,
@@ -37,6 +45,7 @@ import { useRealtime } from '../../lib/realtime';
 import { playSound } from '../../lib/sounds';
 import type { DiningTable } from '../../lib/types';
 import { WaAvatar } from './wa-avatar';
+import { keepWa, readWa } from './wa-cache';
 import { ContactsModal, NewChatModal } from './wa-contacts';
 import { billBalance, billLabel, OrderStrip, type ChatCustomer, type OpenBill } from './wa-order';
 import { QuickRepliesModal } from './wa-quick';
@@ -106,18 +115,6 @@ export interface InboxMessage {
 }
 
 type Filter = 'all' | 'unread' | 'team' | 'ai';
-
-/** Venda começada pela conversa (0.383): de quem é e como está, para a caixinha minimizada. */
-interface ChatSale {
-  chatId: string;
-  /** Nova venda = componente novo (o carrinho da anterior não vaza). */
-  key: number;
-  name: string;
-  customer: OrderCustomer;
-  open: boolean;
-  items: number;
-  total: number;
-}
 
 /** Só os dígitos do número, sem o 55 do Brasil (como o campo Cliente da venda guarda). */
 function localPhone(phone: string | null) {
@@ -269,18 +266,29 @@ function Conversation({
   dealSlot?: HTMLElement | null;
 }) {
   const toast = useToast();
-  const myName = useAuth().me?.user.name ?? null;
-  const [chat, setChat] = useState<InboxChat | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[] | null>(null);
-  const [more, setMore] = useState(false);
+  const me = useAuth().me;
+  const myName = me?.user.name ?? null;
+  const uid = me?.user.id;
+  /** Conversa já aberta nesta visita: volta na hora como estava e a leitura nova junta por cima. */
+  const [cached] = useState(() =>
+    readWa<{
+      chat: InboxChat;
+      messages: ChatMessage[];
+      more: boolean;
+      customer: ChatCustomer | null;
+    }>(uid, `conv:${id}`),
+  );
+  const [chat, setChat] = useState<InboxChat | null>(cached?.chat ?? null);
+  const [messages, setMessages] = useState<ChatMessage[] | null>(cached?.messages ?? null);
+  const [more, setMore] = useState(cached?.more ?? false);
   const [busy, setBusy] = useState(false);
   const changed = useRef(onChanged);
   changed.current = onChanged;
-  const loaded = useRef(false);
+  const loaded = useRef(!!cached);
   const agent = state.agentName;
   const head = useRef<HTMLElement>(null);
   const canOrders = useCan('orders:read');
-  const [customer, setCustomer] = useState<ChatCustomer | null>(null);
+  const [customer, setCustomer] = useState<ChatCustomer | null>(cached?.customer ?? null);
   const [orderId, setOrderId] = useState<string | null>(null);
   const canCustomers = useCan('customers:read');
   const [profileId, setProfileId] = useState<string | null>(null);
@@ -321,7 +329,6 @@ function Conversation({
     [id],
   );
   useEffect(() => {
-    setCustomer(null);
     loadCustomer();
   }, [loadCustomer]);
   const orderTimer = useRef<number | undefined>(undefined);
@@ -358,10 +365,8 @@ function Conversation({
   }, [id, agent, loadChat, toast]);
 
   useEffect(() => {
-    loaded.current = false;
-    setChat(null);
-    setMessages(null);
-  }, [id]);
+    if (chat && messages) keepWa(uid, `conv:${id}`, { chat, messages, more, customer });
+  }, [uid, id, chat, messages, more, customer]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -486,8 +491,7 @@ function Conversation({
         {canSell && (
           <Button
             variant="secondary"
-            size="sm"
-            className="wab__deal-btn"
+            className="wab__deal-btn wab__deal-btn--new"
             title={
               sale === 'here'
                 ? 'Voltar para a venda minimizada (F2)'
@@ -495,7 +499,7 @@ function Conversation({
             }
             onClick={startSale}
           >
-            <ShoppingBag size={16} aria-hidden />
+            <ShoppingBag size={18} aria-hidden />
             <span className="wab__deal-text">
               {sale === 'here' ? 'Retomar pedido' : 'Novo pedido'}
             </span>
@@ -503,9 +507,8 @@ function Conversation({
         )}
         {canPay && (
           <Button
-            variant="secondary"
-            size="sm"
-            className="wab__deal-btn"
+            variant="primary"
+            className="wab__deal-btn wab__deal-btn--close"
             disabled={!customer}
             aria-label={
               one
@@ -521,7 +524,7 @@ function Conversation({
             }
             onClick={closeAccount}
           >
-            <Wallet size={16} aria-hidden />
+            <Wallet size={18} aria-hidden />
             <span className="wab__deal-text">Fechar conta</span>
             {one && <span className="wab__deal-sum cm-num">{billBalance(one)}</span>}
             {bills.length > 1 && <span className="wab__deal-count">{bills.length}</span>}
@@ -799,6 +802,30 @@ function Conversation({
 
 /* ------------------------------------------------------------------ caixa */
 
+/**
+ * Caixa ainda chegando (primeira visita): o esqueleto já no formato final, a lista com a busca e
+ * os filtros e a conversa ao lado, para a tela não passar por outro formato antes (0.383.1).
+ */
+export function WaInboxSkeleton() {
+  const narrow = useMedia('(max-width: 760px)');
+  const tablet = useMedia(TABLET_MQ);
+  const stack = narrow || tablet;
+  return (
+    <div className="wab" data-stack={stack || undefined} aria-busy="true">
+      <aside className="wab__list" aria-label="Conversas">
+        <div className="wab__tools">
+          <Bone h={40} r="full" />
+          <Bone h={34} r={10} />
+        </div>
+        <div className="wab__empty">
+          <Skeleton />
+        </div>
+      </aside>
+      <section className="wab__main" />
+    </div>
+  );
+}
+
 const PREFIX: Partial<Record<Author, string>> = {
   staff: 'Você: ',
   ai: 'IA: ',
@@ -816,59 +843,19 @@ export function WaInbox({ state, dealSlot }: { state: InboxState; dealSlot?: HTM
   const current = params.get('c');
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
-  const [list, setList] = useState<InboxChat[] | null>(null);
-  const [quick, setQuick] = useState<QuickReply[]>([]);
+  const uid = useAuth().me?.user.id;
+  const [list, setList] = useState<InboxChat[] | null>(
+    () => readWa<InboxChat[]>(uid, 'list') ?? null,
+  );
+  const [quick, setQuick] = useState<QuickReply[]>(() => readWa<QuickReply[]>(uid, 'quick') ?? []);
   const [editQuick, setEditQuick] = useState(false);
   const [newChat, setNewChat] = useState<{ phone: string } | null>(null);
   const [contacts, setContacts] = useState(false);
   const seenUnread = useRef<number | null>(null);
   const connected = state.available && state.enabled;
-  const toast = useToast();
 
-  /**
-   * Venda aberta pela conversa (0.383, pedido do David): a mesma Nova venda do PDV, já com o
-   * cliente da conversa. Minimizar tira a janela da frente e mostra a caixinha que arrasta pela
-   * tela; o componente segue montado, então Retomar volta com tudo o que estava escolhido.
-   */
-  const [sale, setSaleState] = useState<ChatSale | null>(null);
-  const saleRef = useRef<ChatSale | null>(null);
-  const setSale = (next: ChatSale | null | ((s: ChatSale | null) => ChatSale | null)) => {
-    const v = typeof next === 'function' ? next(saleRef.current) : next;
-    saleRef.current = v;
-    setSaleState(v);
-  };
-  function startSale(chatId: string, name: string, customer: OrderCustomer) {
-    const s = saleRef.current;
-    if (s?.chatId === chatId) {
-      setSale({ ...s, open: true });
-      return;
-    }
-    if (
-      s &&
-      s.items > 0 &&
-      !window.confirm(
-        `O pedido de ${s.name} está minimizado com ${s.items} ${s.items === 1 ? 'item' : 'itens'}. Descartar e começar o de ${name}?`,
-      )
-    )
-      return;
-    setSale({ chatId, key: Date.now(), name, customer, open: true, items: 0, total: 0 });
-  }
-  function resumeSale() {
-    const s = saleRef.current;
-    if (!s) return;
-    if (current !== s.chatId) open(s.chatId);
-    setSale({ ...s, open: true });
-  }
-  function discardSale() {
-    const s = saleRef.current;
-    if (!s) return;
-    if (
-      s.items > 0 &&
-      !window.confirm(`Descartar o pedido de ${s.name}? Os itens escolhidos saem.`)
-    )
-      return;
-    setSale(null);
-  }
+  /** Venda da conversa (0.383): mora no topo do app (`ChatSaleProvider`), vale em qualquer tela. */
+  const { sale, start: startSale } = useChatSale();
 
   const open = useCallback(
     (id: string | null) => {
@@ -908,6 +895,7 @@ export function WaInbox({ state, dealSlot }: { state: InboxState; dealSlot?: HTM
     if (filter !== 'all') qs.set('filter', filter);
     void api<InboxChat[]>(`/messaging/inbox/chats?${qs}`)
       .then((l) => {
+        if (!q.trim() && filter === 'all') keepWa(uid, 'list', l);
         setList(l);
         // Cliente escreveu e a aba está em outro lugar: um toque curto.
         const total = l.reduce((a, c) => a + c.unread, 0);
@@ -915,7 +903,7 @@ export function WaInbox({ state, dealSlot }: { state: InboxState; dealSlot?: HTM
         seenUnread.current = total;
       })
       .catch(() => setList((x) => x ?? []));
-  }, [q, filter]);
+  }, [q, filter, uid]);
 
   useEffect(() => {
     const t = window.setTimeout(load, q ? 250 : 0);
@@ -946,7 +934,10 @@ export function WaInbox({ state, dealSlot }: { state: InboxState; dealSlot?: HTM
   }, [q]);
   useEffect(() => {
     void api<QuickReply[]>('/messaging/quick-replies')
-      .then(setQuick)
+      .then((r) => {
+        keepWa(uid, 'quick', r);
+        setQuick(r);
+      })
       .catch(() => undefined);
   }, []);
 
@@ -1197,35 +1188,6 @@ export function WaInbox({ state, dealSlot }: { state: InboxState; dealSlot?: HTM
         onClose={() => setNewChat(null)}
         onStarted={(id) => open(id)}
       />
-      {sale && (
-        <NewSaleModal
-          key={sale.key}
-          open={sale.open}
-          preset={{ customer: sale.customer, label: sale.name }}
-          onMinimize={() => setSale((s) => (s ? { ...s, open: false } : s))}
-          onDraft={(d) => setSale((s) => (s ? { ...s, ...d } : s))}
-          onClose={() => {
-            // Esc, Cancelar e o X com itens escolhidos minimizam (nada se perde sem querer);
-            // sem itens, a venda some.
-            const s = saleRef.current;
-            if (!s) return;
-            if (s.items > 0) {
-              setSale({ ...s, open: false });
-              toast('A venda ficou minimizada. Para descartar, use o X da caixinha.');
-            } else setSale(null);
-          }}
-          onCreated={() => setSale(null)}
-        />
-      )}
-      {sale && !sale.open && (
-        <SaleMini
-          name={sale.name}
-          items={sale.items}
-          total={sale.total}
-          onResume={resumeSale}
-          onDiscard={discardSale}
-        />
-      )}
     </div>
   );
 }

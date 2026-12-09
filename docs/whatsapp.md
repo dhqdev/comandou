@@ -214,6 +214,15 @@ menu** (`ai_agent_settings.menu_mode`, padrão ligado; migração 0132).
   à tela (`clampPos`), lugar guardado em `cm.saleMini.pos`, setas na alça. Esc/Cancelar com itens
   minimizam; o X da caixinha descarta (confirma com itens). Começar pedido de outra conversa com
   uma venda minimizada pede para descartar a anterior.
+- **Em qualquer tela (0.383.1):** a venda mora no `ChatSaleProvider` (`features/orders/chat-sale.tsx`,
+  montado no `AppShell`), não na tela do WhatsApp, e tudo o que está escolhido (`SaleSnapshot` da
+  `NewSaleModal`: carrinho, cliente, tipo, endereço, observações, fiado e a chave de envio) fica em
+  `cm.chatSale:<restaurante>:<pessoa>` no aparelho. Trocar de tela ou recarregar mantém a caixinha;
+  fora da conversa ela ganha o botão de voltar à conversa. Só sai ao lançar ou no X.
+- **Entrada sem tremer (0.383.1):** `wa-cache.ts` guarda na memória da aba a situação, a lista e as
+  conversas abertas; voltar à tela mostra tudo na hora e a leitura nova troca por cima. Na primeira
+  visita o esqueleto já tem o formato da caixa (`WaInboxSkeleton`). A conversa só desliza no tablet
+  e no celular.
 - **Fechar conta** (`payments:create`): `GET /messaging/inbox/chats/:id/customer` devolve `open`
   (`OpenBill[]`): comandas abertas com pedido do número (pelo `app_phone_key`) ou do cadastro, e
   pedidos soltos não pagos dos últimos 7 dias. Uma conta: pedido abre o `OrderDetailModal` com

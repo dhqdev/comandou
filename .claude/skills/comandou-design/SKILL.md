@@ -247,6 +247,7 @@ Não volte com nome e preço embaixo da foto. **Venda pela conversa do WhatsApp:
 (`sale-mini.css`, camada solta com sombra, z-index acima da conversa em tela cheia, arrasta só com
 `transform`). No notebook o Novo pedido e o Fechar conta ficam na linha das abas do WhatsApp
 (`.wa-bar`, pedido do David); no tablet e no celular, no topo da conversa (`.wab__deal`).
+Desde a 0.383.1 os dois são coloridos e maiores (pedido do David): Novo pedido verde (`--cm-go`/`--cm-on-go`, tokens novos) e Fechar conta `primary` (cor do restaurante). A caixinha vale no app inteiro (`ChatSaleProvider`). Tela do WhatsApp: nada de esqueleto de outro formato nem deslize da conversa no notebook (`wa-cache.ts` + `WaInboxSkeleton`).
 
 `features/orders/NewSaleModal.tsx` + `features/orders/sale-extras.css` (prefixo `nsale`; 0.254.1, pedido do
 David): a janela ocupa quase a tela toda (`calc(100vw - 24px)`, só uma margem fina). Na coluna da

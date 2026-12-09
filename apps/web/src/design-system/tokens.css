@@ -197,6 +197,10 @@
   --cm-photo-pill: rgb(14 17 23 / 0.8);
   --cm-photo-scrim: rgb(14 17 23 / 0.58);
   --cm-on-photo: #fff;
+  /* Botão verde de começar algo (Novo pedido da conversa do WhatsApp, 0.383.1): texto branco
+     4,7:1; igual nos dois temas. */
+  --cm-go: #1f8a3e;
+  --cm-on-go: #fff;
 }
 html.cm-kb-open {
   --cm-sab: 0px;
@@ -374,6 +378,8 @@ html.cm-kb-open {
   --cm-photo-blend: normal;
   --cm-photo-pill: rgb(10 13 19 / 0.84);
   --cm-photo-scrim: rgb(10 13 19 / 0.62);
+  --cm-go: #1f8a3e;
+  --cm-on-go: #fff;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -465,6 +471,8 @@ html.cm-kb-open {
     --cm-photo-blend: normal;
     --cm-photo-pill: rgb(10 13 19 / 0.84);
     --cm-photo-scrim: rgb(10 13 19 / 0.62);
+    --cm-go: #1f8a3e;
+    --cm-on-go: #fff;
     color-scheme: dark;
   }
 }

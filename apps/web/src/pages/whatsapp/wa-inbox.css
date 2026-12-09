@@ -299,17 +299,13 @@
 .wab__main > .cm-alert {
   margin: 10px;
 }
+/* No notebook a conversa aparece parada no lugar (0.383.1, pedido do David: entrar na tela dava
+   uma tremida); o deslize fica só no celular e no tablet, onde ela entra por cima da lista. */
 .wab__conv {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  animation: wab-in 0.22s var(--cm-ease) both;
-}
-@keyframes wab-in {
-  from {
-    transform: translateX(14px);
-  }
 }
 .wab__head {
   position: relative;
@@ -663,8 +659,7 @@ html.cm-kb-open .wab[data-stack][data-open] .scx {
   --scx-safe: 0px;
 }
 .wab[data-stack][data-open] .wab__conv {
-  animation-name: wab-in-phone;
-  animation-duration: 0.26s;
+  animation: wab-in-phone 0.26s var(--cm-ease) both;
 }
 @keyframes wab-in-phone {
   from {
@@ -1155,21 +1150,51 @@ html.cm-kb-open .wab[data-stack][data-open] .scx {
 .wab__deal .cm-btn {
   gap: 6px;
 }
-.wab__deal-sum {
-  padding-left: 6px;
-  border-left: 1px solid var(--cm-border-strong);
-  color: var(--cm-text);
+/* Cores do sistema (0.383.1, pedido do David): Novo pedido em verde e Fechar conta na cor do
+   restaurante; maiores que os botões comuns do topo. */
+.wab__deal .cm-btn {
+  min-height: 42px;
+  padding: 0 16px;
+  font-size: var(--cm-text-sm);
   font-weight: 650;
+}
+.wab__deal-btn--new {
+  border-color: transparent;
+  background: var(--cm-go);
+  box-shadow: none;
+  color: var(--cm-on-go);
+}
+.wab__deal-btn--new:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--cm-go) 88%, black);
+}
+.wab__deal-btn--new:active:not(:disabled) {
+  background: color-mix(in oklab, var(--cm-go) 82%, black);
+}
+.wab__deal-btn--new:focus-visible,
+.wab__deal-btn--close:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .wab__deal .cm-btn {
+    min-height: 46px;
+  }
+}
+.wab__deal-sum {
+  padding-left: 8px;
+  border-left: 1px solid color-mix(in oklab, currentColor 40%, transparent);
+  color: inherit;
+  font-weight: 750;
 }
 .wab__deal-count {
   display: inline-grid;
   place-items: center;
-  min-width: 20px;
-  height: 20px;
+  min-width: 22px;
+  height: 22px;
   padding: 0 6px;
   border-radius: var(--cm-radius-full);
-  background: var(--cm-surface-sunken);
-  color: var(--cm-text);
+  background: color-mix(in oklab, currentColor 22%, transparent);
+  color: inherit;
   font-size: var(--cm-text-xs);
   font-weight: 650;
   font-variant-numeric: tabular-nums;

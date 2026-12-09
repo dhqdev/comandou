@@ -1,4 +1,4 @@
-import { GripVertical, Maximize2, ReceiptText, X } from 'lucide-react';
+import { GripVertical, Maximize2, MessageCircle, ReceiptText, X } from 'lucide-react';
 import {
   type PointerEvent as ReactPointerEvent,
   useEffect,
@@ -50,6 +50,7 @@ export function SaleMini({
   total,
   onResume,
   onDiscard,
+  onOpenChat,
 }: {
   name: string;
   items: number;
@@ -57,6 +58,8 @@ export function SaleMini({
   total: number;
   onResume(): void;
   onDiscard(): void;
+  /** Fora da conversa do cliente: volta para ela (a venda segue minimizada). */
+  onOpenChat?(): void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<Pos | null>(null);
@@ -83,9 +86,13 @@ export function SaleMini({
     const fit = () => setPos((p) => (p ? clampPos(p, boxOf(), view()) : p));
     window.addEventListener('resize', fit);
     window.visualViewport?.addEventListener('resize', fit);
+    // A caixinha mudou de largura (apareceu o botão da conversa, o total cresceu): segue na tela.
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    if (ref.current) ro?.observe(ref.current);
     return () => {
       window.removeEventListener('resize', fit);
       window.visualViewport?.removeEventListener('resize', fit);
+      ro?.disconnect();
     };
   }, []);
 
@@ -175,6 +182,17 @@ export function SaleMini({
           <span className="cm-num">{formatBRL(Math.max(0, total))}</span>
         </small>
       </span>
+      {onOpenChat && (
+        <button
+          type="button"
+          className="cm-salemini__x"
+          aria-label={`Abrir a conversa de ${name}`}
+          title="Abrir a conversa do WhatsApp"
+          onClick={onOpenChat}
+        >
+          <MessageCircle size={17} />
+        </button>
+      )}
       <button
         type="button"
         className="cm-salemini__resume"

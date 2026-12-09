@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.383.1',
+    date: '2026-12-09',
+    title: 'Pedido do WhatsApp que não some e tela sem tremer',
+    summary:
+      'A venda começada pela conversa do WhatsApp agora fica guardada em qualquer tela do sistema, e até depois de recarregar o app, até ser lançada ou descartada. Os botões Novo pedido e Fechar conta ficaram coloridos e maiores, e a tela do WhatsApp abre sem dar a tremida.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Venda da conversa do WhatsApp: a caixinha minimizada segue em qualquer tela (PDV, Pedidos, Agenda…) e volta igual depois de recarregar o app. Fora da conversa, um botão leva de volta a ela. Só sai quando o pedido é lançado ou descartado no X.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Novo pedido em verde e Fechar conta na cor do restaurante, maiores, no notebook, no tablet e no celular.',
+      },
+      {
+        tag: 'correção',
+        text: 'Tela do WhatsApp no notebook sem a tremida ao entrar: ela já nasce no formato final, volta na hora com o que já tinha carregado (lista e conversas) e a conversa não desliza mais ao abrir.',
+      },
+    ],
+  },
+  {
     version: '0.383.0',
     date: '2026-12-09',
     title: 'Pedido e conta direto da conversa do WhatsApp',

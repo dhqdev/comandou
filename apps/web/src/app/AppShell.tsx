@@ -69,6 +69,7 @@ import {
 import { markTourSeen, tourSeen } from '../features/tour/tour-seen';
 import { markOnboardingSeen, onboardingSeen } from '../features/onboarding/onboarding-seen';
 import { api } from '../lib/api';
+import { ChatSaleProvider } from '../features/orders/chat-sale';
 import { PageTourHost } from '../features/tour/PageTour';
 import { useSearchSpotlight } from '../lib/deep-link';
 import { rememberStaffApp } from '../lib/staff-app';
@@ -560,7 +561,7 @@ export function AppShell() {
   const tourItems = [...main, ...groups, accountItem];
 
   return (
-    <>
+    <ChatSaleProvider>
       <AppFrame
         brand={<StoreBrand name={me?.tenant.name ?? 'Comandou'} />}
         brandCompact={<StoreBrand name={me?.tenant.name ?? 'Comandou'} compact />}
@@ -799,6 +800,6 @@ export function AppShell() {
           if (a === 'logout') void logout();
         }}
       />
-    </>
+    </ChatSaleProvider>
   );
 }
