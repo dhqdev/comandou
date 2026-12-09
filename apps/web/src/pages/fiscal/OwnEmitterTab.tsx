@@ -3,6 +3,7 @@ import { FormEvent, useRef, useState } from 'react';
 import { Alert, Button, HelpLabel, TextField, useToast } from '../../design-system';
 import { FiscalCompanySetup } from '../../features/fiscal/FiscalCompanySetup';
 import { api } from '../../lib/api';
+import { NOT_LOGIN_FIELD, SECRET_FIELD } from '../../lib/secret-field';
 import type { FiscalSettings } from '../../lib/types';
 
 type Env = 'homologacao' | 'producao';
@@ -268,8 +269,7 @@ function CertificateBlock({
         <TextField
           label="Senha do certificado"
           wrapClass="fi-w2"
-          type="password"
-          autoComplete="off"
+          {...SECRET_FIELD}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           hint="Guardada protegida; ninguém vê depois de salvar"
@@ -364,6 +364,7 @@ function CscEnv({
     >
       <TextField
         label={`Id do CSC de ${ENV_NAME[env]}`}
+        {...NOT_LOGIN_FIELD}
         inputMode="numeric"
         value={id}
         onChange={(e) => setId(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -371,8 +372,7 @@ function CscEnv({
       />
       <TextField
         label={`CSC de ${ENV_NAME[env]}`}
-        type="password"
-        autoComplete="off"
+        {...SECRET_FIELD}
         value={code}
         onChange={(e) => setCode(e.target.value.trim())}
         error={code && !codeOk ? 'De 16 a 36 letras e números' : undefined}

@@ -50,7 +50,9 @@ O caminho de uma NFC-e pelo emissor do Comandou:
    responsável técnico (o Comandou) e, onde o estado exige, o CSRT.
 4. **Assinatura** com o certificado A1 do restaurante (`assinatura.ts`): o `.pfx` e a senha são
    abertos só na memória, naquele instante, e nunca gravados abertos.
-5. **QR Code** (`qrcode.ts`): versão 3 na emissão normal; versão 2 com o CSC na contingência.
+5. **QR Code** (`qrcode.ts`): a versão que o estado pede em cada ambiente (a 3, sem CSC, onde o
+   estado já mudou; a 2, com o CSC, onde ele ainda usa) e a 2 com o CSC na contingência. A aba
+   Estados mostra a versão de cada ambiente.
 6. **Envio** (`soap.ts` + `transporte.ts`): SOAP 1.2 com o certificado na conexão (TLS mútuo),
    um lote síncrono de uma nota (`indSinc=1`), até 20 segundos, para o endereço do estado
    (tabela `sefaz-enderecos.ts`, gerada do nfephp). Nunca desliga a conferência do certificado da
@@ -88,9 +90,10 @@ Mudou a data em Super Admin › Emissor fiscal › Atualizações, o emissor seg
 | `nfe-xml.ts` | XML 4.00 da NFC-e e da NF-e: emitente, destinatário, itens, ICMS, PIS, COFINS, IPI, IBS/CBS, totais, pagamento, intermediador, responsável técnico e CSRT. Em homologação, o texto obrigatório de "sem valor fiscal". |
 | `xml.ts` / `formatos.ts` | Montagem segura do XML (escape) e formatos de número e data. |
 | `assinatura.ts` | Abre o `.pfx` (também os antigos em 3DES) na memória e assina (XMLDSig, RSA-SHA1). |
-| `qrcode.ts` / `nfe.ts` | QR Code v3 (normal) e v2 com CSC (contingência); lote síncrono e o `nfeProc` para guardar. |
+| `qrcode.ts` / `nfe.ts` | QR Code na versão do estado (v3, ou v2 com CSC) e v2 com CSC na contingência; lote síncrono e o `nfeProc` para guardar. |
 | `mensagens.ts` | Consulta, status do serviço, cancelamento, substituição, carta de correção e inutilização. |
-| `soap.ts` / `transporte.ts` | SOAP 1.2 e a conexão com TLS mútuo; separa "não chegou" de "chegou e não respondeu". |
+| `soap.ts` / `transporte.ts` | SOAP 1.2 e a conexão com TLS mútuo; separa "não chegou" de "chegou e não respondeu" e diz o motivo da conexão que falhou (`common/net-problem.ts`). |
+| `icp-brasil.ts` + `apps/api/assets/fiscal/icp-brasil.pem` | Cadeia da ICP-Brasil que vai junto com o Comandou (raízes v5, v10, v11, v12 e as autoridades SSL do SERPRO, Soluti e Certisign), somada às autoridades de sempre só na conexão com a SEFAZ e na leitura das páginas oficiais. Só vale o certificado cuja impressão digital está na lista do código (o teste confere). |
 | `retorno.ts` | Lê a resposta (cStat, motivo, protocolo). |
 | `contingencia.ts` | NFC-e off-line (tpEmis 9) e NF-e pela SVC (tpEmis 6/7); o que fazer quando não há resposta. |
 | `guarda.ts` | Numeração própria com trava no banco e a guarda do XML por 5 anos (`fiscal_xml`). |
@@ -108,7 +111,7 @@ Mudou a data em Super Admin › Emissor fiscal › Atualizações, o emissor seg
 | `fiscal/fiscal-extra.service.ts` | Inutilizações (série do emissor do Comandou) e exportação de XMLs. |
 | `platform/platform-fiscal.service.ts` + `platform-fiscal.controller.ts` | Super Admin: configuração e troca de emissor por restaurante. |
 | `platform/platform-fiscal-panel.service.ts` + `fiscal-panel.ts` | O painel (Visão geral, Restaurantes, Recusas, Estados, Certificados, calendário). |
-| `platform/fiscal-ai/` | Leitura diária das 7h e Pergunte à IA ([abaixo](#leitura-diária-e-pergunte-à-ia)). |
+| `platform/fiscal-ai/` | Leitura diária das 7h e Pergunte à IA ([abaixo](#leitura-diária-e-pergunte-à-ia)). As páginas oficiais são lidas por `source-reader.ts` (`readOfficialPage`: `safeFetch` com a cadeia da ICP-Brasil e o motivo de cada falha). |
 | `platform-whatsapp/admin-checks.service.ts` | Avisos urgentes do emissor no WhatsApp do Super Admin (`fiscalIssues`). |
 | `assets/ai/emissor/*.md` | O que a IA do emissor faz (leitura diária e Pergunte à IA). |
 
@@ -244,8 +247,9 @@ sem valor fiscal. É a passagem obrigatória antes de produção. Roteiro:
    CscNFCe.
 5. **Paraná:** o Comandou precisa estar cadastrado como responsável técnico na SEFAZ-PR e ter o
    **CSRT** (id e código) cadastrado em Configuração. Sem ele a SEFAZ-PR recusa a nota.
-6. Servidor de produção com a `INTEGRATIONS_KEY` e, se a SEFAZ do estado usar a cadeia da
-   ICP-Brasil no servidor dela, o arquivo `SEFAZ_CA_FILE` (veja [Pendências](#pendências)).
+6. Servidor de produção com a `INTEGRATIONS_KEY`. A cadeia da ICP-Brasil, que várias SEFAZ usam
+   no servidor delas, já vai junto com o Comandou (0.380); o `SEFAZ_CA_FILE` só é preciso se uma
+   SEFAZ trocar para uma autoridade nova antes da próxima versão.
 
 ### Passo a passo da homologação
 
@@ -415,6 +419,21 @@ Detalhe completo em [fiscal-guia.md](fiscal-guia.md#ia-do-emissor-fiscal-0377). 
   na internet e mostra os links. Até 20 perguntas por hora por pessoa.
 - Nunca vão para a IA: certificado, senha, token, CSC, CSRT, CPF ou e-mail (o retrato não tem nem o
   CNPJ; da pergunta saem CPF, e-mail e telefone).
+- A resposta é texto puro: o servidor tira negrito, título e crase que o modelo escreva
+  (`plainAnswer`), e o `pergunte.md` traz os nomes reais das abas e botões, para a IA não citar
+  botão que não existe.
+
+### Página que "não abriu"
+
+Desde a 0.380 a aba Atualizações diz o motivo de cada página que não abriu:
+
+| Motivo na tela | O que é | O que fazer |
+| --- | --- | --- |
+| "certificado de segurança do site é de uma autoridade que o servidor não conhece" | o site usa uma autoridade fora da cadeia da ICP-Brasil que vai junto | troque o `icp-brasil.pem` (veja [Pendências](#pendências)) |
+| "fechou a conexão no meio" ou "recusou o acesso (erro 403)" | bloqueio do site (muitas vezes de servidor fora do Brasil, ou de robô) | se continuar, veja "Servidor fora do Brasil" nas [Pendências](#pendências) |
+| "não achou o endereço do site (DNS)" | o servidor não acha o nome do site | confira o DNS da VM (Infraestrutura) ou se o site mudou de endereço |
+| "não respondeu a tempo" | o site demorou mais de 25 segundos | costuma passar sozinho no dia seguinte |
+| "a página não existe mais (erro 404)" | o endereço mudou | atualize a lista em `platform/fiscal-ai/sources.ts` |
 
 ## Segurança
 
@@ -460,7 +479,7 @@ notas em nome dele (veja [Pendências](#pendências)).
 | --- | --- | --- |
 | `INTEGRATIONS_KEY` | (obrigatória para o emissor) | cifra do certificado, senha, CSC e CSRT |
 | `SEFAZ_SIMULADA_URL` | vazia | manda tudo para a SEFAZ simulada; **a API não sobe com ela em produção** |
-| `SEFAZ_CA_FILE` | vazia | arquivo PEM com a cadeia da ICP-Brasil, somada às autoridades de sempre |
+| `SEFAZ_CA_FILE` | vazia | arquivo PEM com autoridades a mais para a SEFAZ (a cadeia da ICP-Brasil já vai junto desde a 0.380; use só para uma autoridade nova) |
 | `SEFAZ_TIMEOUT_MS` | 20000 | tempo máximo de uma chamada à SEFAZ |
 | `FISCAL_SWEEP_INTERVAL_SECONDS` | 300 | varredura: contingência, chaves perdidas, fila |
 | `SEFAZ_STATUS_INTERVAL_SECONDS` | 300 | situação da SEFAZ dos estados em uso |
@@ -483,6 +502,7 @@ O plano do emissor foi feito em 8 etapas, cada uma uma versão testada e enviada
 | 6. Painel do Super Admin | 0.376.0 | Emissor fiscal com 8 abas e os avisos pelo WhatsApp |
 | 7. IA do emissor | 0.377.0 | leitura diária das 7h e Pergunte à IA |
 | 8. Documentação | 0.378.0 | este guia, as pendências e a política de privacidade com o Comandou transmitindo à SEFAZ |
+| Ajustes depois da primeira olhada em produção | 0.380.0 | cadeia da ICP-Brasil junto com o Comandou, motivo de cada página que não abriu, Pergunte à IA em texto puro e sem botão inventado, campos de segredo que o navegador não preenche e textos da aba Estados e da Configuração |
 
 ## Pendências
 
@@ -521,7 +541,8 @@ Sempre em dia. **O que depende do David** vem primeiro; depois, o que falta no c
 
 | Pendência | Por quê | Impede? |
 | --- | --- | --- |
-| Cadeia da ICP-Brasil no servidor (`SEFAZ_CA_FILE`) | algumas SEFAZ usam no servidor um certificado da ICP-Brasil, que o Node não conhece de fábrica; basta baixar a cadeia oficial e apontar a variável para o arquivo | pode impedir a conexão: aparece no "Conferir agora" da homologação |
+| Cadeia da ICP-Brasil nova | a cadeia vai junto desde a 0.380 (coletada do ITI em 25/09/2026); se uma SEFAZ passar a usar uma autoridade que não está no arquivo, a aba Estados e a leitura diária mostram "autoridade que o servidor não conhece": troque o arquivo `assets/fiscal/icp-brasil.pem` e a lista do `icp-brasil.ts` (ou, na hora, aponte o `SEFAZ_CA_FILE`) | só se acontecer |
+| Servidor fora do Brasil | algumas SEFAZ e portais recusam conexões de fora do Brasil; a leitura diária mostra "fechou a conexão no meio" ou "erro 403" quando isso acontece. Se aparecer, o servidor de produção precisa de uma saída pelo Brasil (região São Paulo ou Vinhedo) | pode impedir a emissão: confira na homologação |
 | Pacote de schemas PL_010i nos testes | os testes validam contra o PL_010h; o PL_010i (homologação desde 07/12/2026) traz os grupos novos da reforma | não |
 | `Id` dos eventos com CNPJ com letras | o XSD de hoje só aceita números no `Id` do evento; aguarda o schema novo da SEFAZ | só para restaurante com CNPJ de letras (CNPJ aberto desde 07/2026) |
 | Validação do XSD em produção | os testes conferem cada formato contra o XSD oficial, mas em produção a nota não passa pelo XSD antes de sair (o `xmllint` não vai na imagem): quem recusa é a SEFAZ | não |

@@ -4,6 +4,7 @@ import {
   cleanCitations,
   maskPersonal,
   needsWeb,
+  plainAnswer,
   readAnswer,
   rulesLines,
   snapshotText,
@@ -466,6 +467,16 @@ describe('Pergunte à IA', () => {
       'A SEFAZ de SP está no ar.\n\nConsultada às 10h.',
     );
     expect(readAnswer('   ')).toBeNull();
+    // 0.380: a resposta apareceu com "**Estados**" na tela, que não formata markdown.
+    expect(
+      readAnswer(
+        '## Situação\nNão há consulta de SP. Veja a aba **Estados**.\n* passo *um*\n+ passo `dois`\n|---|---|\nFonte: [MOC](https://moc.sped.fazenda.pr.gov.br/x)',
+      ),
+    ).toBe(
+      'Situação\nNão há consulta de SP. Veja a aba Estados.\n- passo um\n- passo dois\n\nFonte: MOC (https://moc.sped.fazenda.pr.gov.br/x)',
+    );
+    // Multiplicação e asterisco solto ficam.
+    expect(plainAnswer('2 * 3 notas e 5*2')).toBe('2 * 3 notas e 5*2');
     expect(
       cleanCitations([
         'https://www.nfe.fazenda.gov.br/portal/x',

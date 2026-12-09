@@ -106,8 +106,9 @@ Os testes conferem cada nota, evento e inutilização contra o XSD oficial (`xml
 PL_010h em `apps/api/test/fixtures/nfe-xsd/`) e a assinatura com uma ferramenta independente
 (`xmlsec1`), com um certificado de teste gerado na hora. Pendências desta parte: o pacote PL_010i,
 o `Id` de evento com CNPJ com letras (o XSD de hoje só aceita números), a validação do XSD em
-produção, a cadeia da ICP-Brasil (`SEFAZ_CA_FILE`), o QR Code 3 da contingência e a comissão do
-aplicativo fora da base do IBS/CBS (falta o dado).
+produção, o QR Code 3 da contingência e a comissão do aplicativo fora da base do IBS/CBS (falta
+o dado). A cadeia da ICP-Brasil vai junto com o Comandou desde a 0.380 (`fiscal/emissor/icp-brasil.ts`);
+o `SEFAZ_CA_FILE` ficou só para uma autoridade nova.
 
 ## Emissor próprio ligado ao sistema (0.371)
 

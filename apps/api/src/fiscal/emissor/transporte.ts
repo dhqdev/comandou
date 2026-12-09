@@ -2,6 +2,7 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest, type RequestOptions } from 'node:https';
 import { rootCertificates } from 'node:tls';
 import type { SefazEndereco } from '@comandou/shared/sefaz';
+import { netProblem } from '../../common/net-problem';
 import type { Certificado } from './assinatura';
 import { envelope, soapContentType } from './soap';
 
@@ -11,8 +12,8 @@ import { envelope, soapContentType } from './soap';
  * `pfx` direto no Node falha com os arquivos antigos (RC2) que as certificadoras ainda entregam.
  *
  * A verificação do certificado do servidor nunca é desligada. Várias SEFAZ usam a cadeia da
- * ICP-Brasil, que não vem no Node: ela entra pelo `ca` (arquivo do `SEFAZ_CA_FILE`), somada às
- * autoridades de sempre.
+ * ICP-Brasil, que não vem no Node: ela entra pelo `ca` (`icpBrasilCa()`, que vai junto com o
+ * Comandou, mais o arquivo do `SEFAZ_CA_FILE` quando houver), somada às autoridades de sempre.
  */
 
 /** A SEFAZ não respondeu depois que a nota saiu: pode ter autorizado. Consulte antes de reenviar. */
@@ -136,13 +137,20 @@ export class TransporteHttps implements TransporteSefaz {
       }, timeout);
       req.on('close', () => clearTimeout(timer));
       req.on('timeout', () => req.destroy(new Error('timeout')));
-      req.on('error', () =>
+      req.on('error', (err) => {
+        // O motivo (certificado, DNS, recusa) vai na mensagem: ela aparece no Super Admin ›
+        // Emissor fiscal › Estados; o restaurante vê os textos fixos do emissor.
+        const motivo = netProblem(err);
         falhar(
           enviado
             ? new SefazSemResposta('A conexão com a SEFAZ caiu depois do envio')
-            : new SefazForaDoAr('Não foi possível conectar na SEFAZ'),
-        ),
-      );
+            : new SefazForaDoAr(
+                motivo
+                  ? `Não foi possível conectar na SEFAZ: ${motivo}`
+                  : 'Não foi possível conectar na SEFAZ',
+              ),
+        );
+      });
       req.end(body);
     });
   }

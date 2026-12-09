@@ -222,14 +222,38 @@ PERGUNTA>>>`;
 
 /** Resposta da IA como texto da tela: sem controle, sem cerca de código, no tamanho máximo. */
 export function readAnswer(raw: string): string | null {
-  const s = raw
-    .replace(/^```[a-z]*\s*/i, '')
-    .replace(/\s*```$/, '')
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '')
+  const s = plainAnswer(
+    raw
+      .replace(/^```[a-z]*\s*/i, '')
+      .replace(/\s*```$/, '')
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ''),
+  );
+  return s ? s.slice(0, ANSWER_MAX) : null;
+}
+
+/**
+ * A tela mostra a resposta como texto: marcas de markdown que o modelo escreve mesmo pedindo que
+ * não (0.380: "**Estados**" apareceu com os asteriscos) saem aqui. Fica a lista com "- ".
+ */
+export function plainAnswer(text: string): string {
+  return text
+    .split('\n')
+    .map((line) =>
+      line
+        .replace(/^\s{0,3}#{1,6}\s+/, '')
+        .replace(/^(\s*)[*+]\s+/, '$1- ')
+        .replace(/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/, '')
+        .replace(/\*\*(.+?)\*\*/g, '$1')
+        .replace(/__(.+?)__/g, '$1')
+        .replace(/(^|[\s(])\*(?!\s)([^*\n]+?)\*(?=[\s).,;:!?]|$)/g, '$1$2')
+        .replace(/`([^`\n]+)`/g, '$1')
+        .replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1 ($2)')
+        .replace(/\s+$/, ''),
+    )
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return s ? s.slice(0, ANSWER_MAX) : null;
 }
 
 /** Fontes da pesquisa na internet: só https, sem repetir, no máximo 8. */

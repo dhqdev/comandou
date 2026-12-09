@@ -19,6 +19,7 @@ import {
   type AskSnapshot,
   askUserTurn,
   cleanCitations,
+  plainAnswer,
   maskPersonal,
   needsWeb,
   readAnswer,
@@ -46,7 +47,8 @@ interface QuestionRow {
 const view = (r: QuestionRow) => ({
   id: r.id,
   question: r.question,
-  answer: r.answer,
+  // As perguntas antigas foram gravadas antes da limpeza (0.380).
+  answer: r.answer && plainAnswer(r.answer),
   citations: r.citations,
   web: r.web,
   error: r.error,

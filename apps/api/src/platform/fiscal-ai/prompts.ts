@@ -18,7 +18,7 @@ export const EMITTER_DOES = [
   'grupos do IBS e da CBS (reforma tributária) com cClassTrib, inclusive os campos do Simples Nacional',
   'CNPJ com letras e números',
   'intermediador (pedido do iFood e de outros aplicativos)',
-  'QR Code da NFC-e na versão 3 (a versão 2 com CSC só na contingência off-line)',
+  'QR Code da NFC-e na versão que o estado pede em cada ambiente (3 sem CSC; 2 com CSC onde o estado ainda usa e na contingência off-line)',
   'responsável técnico (infRespTec) e CSRT onde o estado exige',
 ].join('; ');
 

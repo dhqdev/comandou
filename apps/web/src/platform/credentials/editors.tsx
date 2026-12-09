@@ -6,6 +6,7 @@ import { SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
 import type { AiOverview } from '../AiPage';
+import { SECRET_FIELD } from '../../lib/secret-field';
 import { useLoad } from '../OverviewPages';
 import type { PipelineSettings } from '../TicketsBoard';
 import type { BackupSettings, BackupTestResult } from '../types';
@@ -983,8 +984,7 @@ export function GithubEditor({ onSaved }: { onSaved(): void }) {
             <div className="adm-backup-grid">
               <TextField
                 label={s.hasGithubToken ? 'Trocar o token' : 'Token do GitHub'}
-                type="password"
-                autoComplete="off"
+                {...SECRET_FIELD}
                 value={token}
                 placeholder={s.hasGithubToken ? SAVED : 'github_pat_…'}
                 onChange={(e) => setToken(e.target.value.trim())}

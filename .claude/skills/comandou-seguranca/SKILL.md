@@ -164,6 +164,13 @@ cookie, CSRF, corpo gigante e Host estranho.
   portas fora de 80/443, e mede o corpo depois de descompactar. Nunca `fetch(url)` direto com
   URL vinda de usuário, restaurante ou página externa.
 - `fetch` direto só para endereço fixo do `env` (Asaas, PagBank, Focus, OpenRouter, gateway).
+- Autoridade a mais no TLS (`safeFetch` com `ca`, `TransporteHttps` com `ca`) só para endereço fixo
+  do código (SEFAZ e as páginas oficiais da leitura diária), sempre **somada** a
+  `tls.rootCertificates` e nunca `rejectUnauthorized: false`. A cadeia da ICP-Brasil (0.380) é
+  `icpBrasilCa()` (`fiscal/emissor/icp-brasil.ts`): só passa certificado com a impressão digital
+  da lista `ICP_BRASIL_SHA256`; trocar o `.pem` sem mudar a lista não muda em quem o servidor
+  confia. Erro de conexão para a tela: `netProblem`/`httpProblem` (`common/net-problem.ts`),
+  texto fixo + código do Node, nunca a mensagem da biblioteca.
 
 ### Senha, sessão e cookie (A07 Autenticação, ASVS V6/V7)
 - Senha nova: `newPassword()` (8; painel `newPassword(10)`) de `common/schemas.ts`; com e-mail,
@@ -230,7 +237,7 @@ cookie, CSRF, corpo gigante e Host estranho.
   memória, como a nota. O calendário (`platform_fiscal_calendar`) nunca guarda código nem
   configuração: só datas, textos e o chamado; o emissor lê dele só a data de produção.
 - IA do Emissor fiscal (0.377, `platform/fiscal-ai/`): leitura diária e Pergunte à IA só pela chave
-  do sistema e só no painel. Página oficial só por `FiscalSourceReader` (`safeFetch`), virada texto
+  do sistema e só no painel. Página oficial só por `FiscalSourceReader` (`readOfficialPage`: `safeFetch` com a cadeia da ICP-Brasil), virada texto
   e mandada entre marcas como dado (`cleanLine` tira `<<<`/`>>>` e controle). O retrato do Pergunte
   à IA nunca leva certificado, senha, token, CSC, CSRT, CNPJ, CPF ou e-mail: dado novo nele sai das
   leituras do painel (contagem, nome, código, texto padrão) e a pergunta passa por `maskPersonal`.
@@ -248,6 +255,11 @@ cookie, CSRF, corpo gigante e Host estranho.
   Ideia nova que olhe o que a pessoa digita segue a mesma regra. HTML de terceiros (e-mail) só em
   `<iframe sandbox="">`.
 - Link vindo de dado: só `https?://` (`linkify`/`Linkified`), com `rel="noopener noreferrer"`.
+- Campo de segredo que não é login (CSRT, CSC, senha do certificado, token, chave): `{...SECRET_FIELD}`
+  de `lib/secret-field.ts` (`new-password` + marcas para os gerenciadores de senha) e os campos de
+  texto ao lado com `{...NOT_LOGIN_FIELD}`. Nunca `type="password"` com `autoComplete="off"`: o
+  Chrome ignora e cola a senha do painel (0.380, CSRT do Emissor fiscal); o teste
+  `secret-field.test.ts` falha se voltar.
 - CSP do Nginx em `infrastructure/nginx/security-headers*.conf`: host novo de script ou conexão
   entra lá (e na `-frame-self`).
 

@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.380.0',
+    date: '2026-12-09',
+    title: 'Emissor fiscal: ajustes depois da primeira olhada em produção',
+    summary:
+      'A leitura diária passa a abrir as páginas oficiais da SEFAZ (a cadeia de certificados da ICP-Brasil vai junto com o Comandou) e diz o motivo quando uma não abre. O Pergunte à IA responde em texto limpo e só cita botões que existem, e os campos de CSRT, CSC e senhas não são mais preenchidos pelo navegador.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Cadeia de certificados da ICP-Brasil junto com o Comandou: o Portal SVRS, o Portal Nacional e as SEFAZ que usam certificado do governo passam a abrir na leitura diária e na emissão, sem precisar instalar nada no servidor.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Atualizações: página que não abriu mostra o motivo de verdade (certificado, bloqueio, endereço não achado, demora ou página que mudou) em vez de "não respondeu".',
+      },
+      {
+        tag: 'correção',
+        text: 'Pergunte à IA: a resposta não mostra mais asteriscos de formatação e não inventa botão (ela conhece as abas e os botões que existem no painel).',
+      },
+      {
+        tag: 'segurança',
+        text: 'Campos de segredo (CSRT, CSC, senha do certificado e tokens) não são mais preenchidos pelo navegador com a senha do painel.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Estados: explica por que todos ficam "sem consulta" enquanto nenhum restaurante usa o emissor do Comandou, o "Conferir agora" só liga quando há o que consultar e o QR Code mostra a versão de produção e de homologação.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Configuração: o Token Master da Focus diz para que serve e "não cadastrado" quando falta, e o texto do "Emissor do Comandou ligado" acompanha a caixa (antes dizia "Desligado" com ela marcada).',
+      },
+    ],
+  },
+  {
     version: '0.379.0',
     date: '2026-12-09',
     title: 'Faixa dos aplicativos maior e colorida',

@@ -2,6 +2,7 @@ import { lookup } from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
 import { isIP, type LookupFunction } from 'node:net';
+import { rootCertificates } from 'node:tls';
 import type { Readable } from 'node:stream';
 import zlib from 'node:zlib';
 
@@ -15,6 +16,7 @@ import zlib from 'node:zlib';
  * ("DNS rebinding") não chega na rede interna.
  */
 
+/** Erro com texto para a pessoa; o motivo técnico (código do Node) fica no `cause`. */
 export class SafeFetchError extends Error {}
 
 /** IPv4 em 4 números, ou null. */
@@ -144,9 +146,11 @@ const guardedLookup: LookupFunction = (hostname, options, cb) => {
       if (options.all) return (cb as (e: null, a: typeof list) => void)(null, list);
       cb(null, list[0]!.address, list[0]!.family);
     },
-    () =>
+    (e: unknown) =>
       cb(
-        new SafeFetchError('Não encontrei esse endereço. Confira o link.') as NodeJS.ErrnoException,
+        new SafeFetchError('Não encontrei esse endereço. Confira o link.', {
+          cause: e,
+        }) as NodeJS.ErrnoException,
         '',
         0,
       ),
@@ -159,12 +163,24 @@ interface Raw {
   body: Readable;
 }
 
-function request(u: URL, headers: Record<string, string>, signal: AbortSignal): Promise<Raw> {
+function request(
+  u: URL,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  ca?: string[],
+): Promise<Raw> {
   const mod = u.protocol === 'https:' ? https : http;
   return new Promise((resolve, reject) => {
     const req = mod.request(
       u,
-      { method: 'GET', headers, signal, lookup: guardedLookup, agent: false },
+      {
+        method: 'GET',
+        headers,
+        signal,
+        lookup: guardedLookup,
+        agent: false,
+        ...(ca?.length && u.protocol === 'https:' ? { ca: [...rootCertificates, ...ca] } : {}),
+      },
       (res) => {
         const enc = String(res.headers['content-encoding'] ?? '').toLowerCase();
         const body: Readable =
@@ -204,6 +220,11 @@ export async function safeFetch(
     accept?: string;
     timeoutMs?: number;
     maxRedirects?: number;
+    /**
+     * Autoridades a mais (PEM), somadas às de sempre. Só para endereço fixo do código, como as
+     * páginas oficiais da SEFAZ com a cadeia da ICP-Brasil; nunca para link vindo de fora.
+     */
+    ca?: string[];
   },
 ): Promise<Fetched> {
   const first = typeof raw === 'string' ? normalizeUrl(raw) : raw;
@@ -223,10 +244,13 @@ export async function safeFetch(
           'Accept-Encoding': 'gzip, deflate, br',
         },
         deadline,
+        opts.ca,
       );
     } catch (e) {
       if (e instanceof SafeFetchError) throw e;
-      throw new SafeFetchError('O site não respondeu. Confira o link ou mande fotos do cardápio.');
+      throw new SafeFetchError('O site não respondeu. Confira o link ou mande fotos do cardápio.', {
+        cause: e,
+      });
     }
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.location;
@@ -263,7 +287,7 @@ export async function safeFetch(
       }
     } catch (e) {
       if (e instanceof SafeFetchError) throw e;
-      throw new SafeFetchError('O site demorou demais para responder');
+      throw new SafeFetchError('O site demorou demais para responder', { cause: e });
     }
     return {
       url: u.toString(),

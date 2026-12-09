@@ -118,16 +118,32 @@ export function StatesTab() {
 
   if (load.error && !r) return <Alert tone="danger">{load.error}</Alert>;
   if (!r) return <Skeleton variant="table" />;
+  const inUse = r.states.some((s) => s.tenants.own > 0);
   return (
     <Section
       title="Estados"
       sub={statesSub(r)}
       actions={
-        <Button size="sm" variant="secondary" loading={busy} onClick={() => void check()}>
+        <Button
+          size="sm"
+          variant="secondary"
+          loading={busy}
+          disabled={!inUse}
+          title={inUse ? undefined : 'Precisa de um restaurante no emissor do Comandou'}
+          onClick={() => void check()}
+        >
           Conferir agora
         </Button>
       }
     >
+      {!inUse && (
+        <Alert tone="info">
+          A SEFAZ de cada estado é consultada com o certificado de um restaurante que emite pelo
+          Comandou ali. Enquanto nenhum restaurante usa o emissor do Comandou, todos ficam "sem
+          consulta": é o esperado. "A conferir" é regra do estado que ainda não foi confirmada no
+          documento oficial; confira antes de ligar o primeiro restaurante daquele estado.
+        </Alert>
+      )}
       <div className="adm-panel" style={{ overflowX: 'auto' }}>
         <table className="cm-table cm-table--click">
           <thead>
@@ -234,7 +250,13 @@ function StateDetail({ s }: { s: StateRow }) {
           NFC-e {s.autorizadorNfce} · NF-e {s.autorizadorNfe} · contingência {s.svc}
         </dd>
         <dt>QR Code</dt>
-        <dd>versão {s.qr.producao.versao}</dd>
+        <dd>
+          produção na versão {s.qr.producao.versao} · homologação na versão{' '}
+          {s.qr.homologacao.versao}
+          <span className="adm-emitter-rule-note cm-hint">
+            O emissor usa a versão que o estado pede em cada ambiente (a 2 leva o CSC; a 3 não).
+          </span>
+        </dd>
         {rules(s.regras).map(([label, rule, text]) => (
           <Fragment key={label}>
             <dt>{label}</dt>

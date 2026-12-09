@@ -44,11 +44,14 @@ function loadItems(): Promise<CredentialItem[]> {
 export function KeyInUse({
   ids,
   label = 'Chave em uso',
+  empty = 'nenhuma',
   extra,
   extraLevel,
 }: {
   ids: string[];
   label?: string;
+  /** Texto quando nada foi salvo (concorda com o rótulo: "nenhuma" chave, "não cadastrado"). */
+  empty?: string;
   /** Um dado a mais da tela (ex.: a conta conectada, o webhook). */
   extra?: ReactNode;
   extraLevel?: Level;
@@ -76,7 +79,7 @@ export function KeyInUse({
       <p className="adm-keyuse">
         <Dot level={byId.get(first)?.required ? 'bad' : 'off'} />
         <span className="adm-keyuse__label">{label}:</span>
-        <span>nenhuma</span>
+        <span>{empty}</span>
         <Link to={`/credenciais#cred-${first}`} className="adm-keyuse__go">
           Cadastrar em Credenciais
         </Link>

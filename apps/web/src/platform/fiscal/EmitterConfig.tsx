@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { Alert, Button, Card, Skeleton, TextField, useToast } from '../../design-system';
 import { SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
+import { NOT_LOGIN_FIELD, SECRET_FIELD } from '../../lib/secret-field';
 import { KeyInUse } from '../credentials/KeyInUse';
 import { useLoad } from '../OverviewPages';
 import { ago, Section, Tag } from '../ui';
@@ -35,10 +36,12 @@ export function EmitterConfigTab() {
       <Section title="Focus NFe">
         <div className="adm-panel adm-panel__body adm-stack">
           <p className="adm-sub adm-emitter-wrap">
-            Quem emite pela Focus segue com ela até você trocar na aba Restaurantes. O token master
-            da revenda fica em Credenciais.
+            Quem emite pela Focus segue com ela até você trocar na aba Restaurantes. O Token Master
+            da revenda (Credenciais) só é preciso para o Comandou cadastrar ou atualizar a empresa
+            do restaurante na Focus (certificado novo, por exemplo); quem já tem os tokens da Focus
+            salvos continua emitindo sem ele.
           </p>
-          <KeyInUse ids={['focus_master']} label="Token da Focus" />
+          <KeyInUse ids={['focus_master']} label="Token Master da Focus" empty="não cadastrado" />
         </div>
       </Section>
     </div>
@@ -97,7 +100,9 @@ function ConfigForm({ c, onSaved }: { c: Config; onSaved(c: Config): void }) {
             <span>
               <strong>Emissor do Comandou ligado</strong>
               <span className="adm-sub">
-                Desligado, ninguém passa para ele. Quem já emite pelo Comandou continua emitindo.
+                {enabled
+                  ? 'Ligado: dá para passar um restaurante para ele na aba Restaurantes.'
+                  : 'Desligado: ninguém passa para ele. Quem já emite pelo Comandou continua emitindo.'}
               </span>
             </span>
           </label>
@@ -259,20 +264,21 @@ function CsrtList({ c, onSaved }: { c: Config; onSaved(c: Config): void }) {
         <form onSubmit={save} className="adm-two">
           <TextField
             label="Estado"
+            {...NOT_LOGIN_FIELD}
             value={uf}
             maxLength={2}
             onChange={(e) => setUf(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
           />
           <TextField
             label="Id do CSRT"
+            {...NOT_LOGIN_FIELD}
             inputMode="numeric"
             value={id}
             onChange={(e) => setId(e.target.value.replace(/\D/g, '').slice(0, 2))}
           />
           <TextField
             label="CSRT"
-            type="password"
-            autoComplete="off"
+            {...SECRET_FIELD}
             value={code}
             onChange={(e) => setCode(e.target.value.trim())}
             error={code && !codeOk ? 'De 16 a 64 letras e números' : undefined}

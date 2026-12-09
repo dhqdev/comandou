@@ -63,6 +63,7 @@ import {
   type RetornoStatus,
 } from './retorno';
 import { type ConfigVisivel, pendenciasDoEmissor } from './pendencias';
+import { icpBrasilCa } from './icp-brasil';
 import { EmissorDaPlataforma } from './plataforma';
 import { type CscGuardado, SEGREDO } from './segredos';
 import { SoapFault } from './soap';
@@ -226,14 +227,17 @@ export class EmissorProprioService {
     private readonly cep: CepService,
     private readonly plataforma: EmissorDaPlataforma,
   ) {
-    let ca: string[] | undefined;
+    // Cadeia da ICP-Brasil que vai junto (assets/fiscal) e, se houver, o arquivo do servidor
+    // (para uma autoridade nova antes da próxima versão do Comandou).
+    const ca = [...icpBrasilCa()];
     if (env.SEFAZ_CA_FILE) {
       try {
-        ca = [readFileSync(env.SEFAZ_CA_FILE, 'utf8')];
+        ca.push(readFileSync(env.SEFAZ_CA_FILE, 'utf8'));
       } catch (err) {
         this.logger.error(`SEFAZ_CA_FILE não abriu: ${(err as Error).message}`);
       }
     }
+    if (!ca.length) this.logger.warn('Cadeia da ICP-Brasil não encontrada (assets/fiscal)');
     this.transporte = new TransporteHttps({
       timeoutMs: env.SEFAZ_TIMEOUT_MS,
       ca,

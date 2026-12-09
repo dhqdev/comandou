@@ -10,6 +10,7 @@ import { Alert, Button, HelpLabel, TextField, useToast } from '../../design-syst
 import { api } from '../../lib/api';
 import { DOCUMENT_KEYBOARD, maskCnpj, maskDocument } from '../../lib/br-format';
 import { maskCep, useCepAutofill } from '../../lib/cep';
+import { SECRET_FIELD } from '../../lib/secret-field';
 import type { FiscalCompany, FiscalSettings } from '../../lib/types';
 import { SelectField } from '../ui/forms';
 import { StreetHits } from '../address/StreetHits';
@@ -354,8 +355,7 @@ export function FiscalCompanySetup({
             <TextField
               label="Senha do certificado"
               wrapClass="fi-w2"
-              type="password"
-              autoComplete="off"
+              {...SECRET_FIELD}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               hint="Vai direto para a Focus, não fica salva"

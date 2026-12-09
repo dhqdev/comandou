@@ -23,6 +23,7 @@ import {
 import { CheckField, Tabs } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
+import { SECRET_FIELD } from '../../lib/secret-field';
 import type { FiscalRulesResponse, FiscalSettings } from '../../lib/types';
 import { FiscalHead } from './common';
 import { OwnEmitterTab } from './OwnEmitterTab';
@@ -424,16 +425,14 @@ function OwnTokenForm({ s, busy, save }: { s: FiscalSettings; busy: boolean; sav
         />
         <TextField
           label="Token de homologação"
-          type="password"
-          autoComplete="off"
+          {...SECRET_FIELD}
           value={hom}
           onChange={(e) => setHom(e.target.value)}
           hint={saved(s.hasHomologToken) ?? 'Para notas de teste'}
         />
         <TextField
           label="Token de produção"
-          type="password"
-          autoComplete="off"
+          {...SECRET_FIELD}
           value={prod}
           onChange={(e) => setProd(e.target.value)}
           hint={saved(s.hasProdToken) ?? 'Para notas que valem'}
