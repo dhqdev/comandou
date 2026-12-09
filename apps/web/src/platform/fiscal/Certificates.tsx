@@ -1,4 +1,4 @@
-import { Alert, Button, Skeleton } from '../../design-system';
+import { Alert, Button, HelpTip, Skeleton } from '../../design-system';
 import { ago, Level, Section, Tag } from '../ui';
 import { type PanelTab, useAlertAction } from './Overview';
 import type { FiscalPanel, PanelCert } from './types';
@@ -53,11 +53,21 @@ export function CertificatesTab({
           <table className="cm-table">
             <thead>
               <tr>
-                <th>Restaurante</th>
-                <th>Onde</th>
-                <th>Validade</th>
-                <th>Faltam</th>
-                <th>Último aviso</th>
+                <th>
+                  Restaurante <HelpTip label="Restaurante" />
+                </th>
+                <th>
+                  Onde <HelpTip label="Onde" />
+                </th>
+                <th>
+                  Validade <HelpTip label="Validade" />
+                </th>
+                <th>
+                  Faltam <HelpTip label="Faltam" />
+                </th>
+                <th>
+                  Último aviso <HelpTip label="Último aviso" />
+                </th>
                 <th />
               </tr>
             </thead>

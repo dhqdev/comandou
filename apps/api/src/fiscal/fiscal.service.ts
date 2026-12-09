@@ -42,6 +42,7 @@ import {
 } from './emissor/emissor.service';
 import { lerEventos, lerXml } from './emissor/guarda';
 import { EmissorDaPlataforma } from './emissor/plataforma';
+import { CnpjService } from '../cnpj/cnpj.service';
 import { MailService } from '../mail/mail.service';
 import { ownNoteEmail } from '../mail/templates/emails';
 import { siteUrlOf } from '../mail/templates/urls';
@@ -346,6 +347,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     private readonly emissor: EmissorProprioService,
     private readonly mail: MailService,
     private readonly plataforma: EmissorDaPlataforma,
+    private readonly cnpjs: CnpjService,
   ) {}
 
   onModuleInit() {
@@ -546,6 +548,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         cscProd: !!s?.own_csc_prod_set,
         pausedUntil: s?.own_paused_until ?? null,
         missing: this.emissor.pendencias(s ?? null),
+        missingItems: this.emissor.pendenciasComLugar(s ?? null),
         simulated: this.emissor.simulada,
       },
     };
@@ -768,7 +771,45 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
   }
 
   /** Busca razão social e endereço pelo CNPJ (consulta pública da Focus) para preencher o cadastro. */
-  async lookupCnpj(cnpj: string): Promise<Partial<FiscalCompany> & { simples: boolean | null }> {
+  /**
+   * Dados da empresa pelo CNPJ para o cadastro da nota (0.381): pelo CNPJá (com a inscrição
+   * estadual, o telefone, o e-mail e o código IBGE); se o CNPJá não responder, pela Focus (só com
+   * o Token Master). 404 se a Receita não conhece o CNPJ.
+   */
+  async lookupCnpj(cnpj: string): Promise<
+    Partial<FiscalCompany> & {
+      simples: boolean | null;
+      ibge?: string | null;
+      situacao?: string | null;
+      ativa?: boolean;
+    }
+  > {
+    try {
+      const r = await this.cnpjs.lookup(cnpj, 'restaurante');
+      return {
+        nome: r.razaoSocial,
+        nomeFantasia: r.nomeFantasia,
+        inscricaoEstadual: r.inscricaoEstadual ?? undefined,
+        logradouro: r.endereco.logradouro,
+        numero: r.endereco.numero,
+        complemento: r.endereco.complemento,
+        bairro: r.endereco.bairro,
+        municipio: r.endereco.municipio,
+        uf: r.endereco.uf,
+        cep: r.endereco.cep,
+        email: r.email,
+        telefone: r.telefone,
+        regimeTributario: r.regimeTributario,
+        simples: r.simples,
+        ibge: r.endereco.ibge,
+        situacao: r.situacao,
+        ativa: r.ativa,
+      };
+    } catch (e) {
+      // A Receita não conhece o CNPJ: a resposta é essa. Fora do ar (ou o CNPJá recusou): a
+      // Focus tenta, se o Comandou tem o Token Master.
+      if (e instanceof NotFoundException || !(await this.focus.hasMaster())) throw e;
+    }
     await this.assertManaged();
     let r: { http: number; body: FocusCompanyBody };
     try {
@@ -837,7 +878,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       habilita_manifestacao: true,
       enviar_email_destinatario: false,
       // SEFAZ fora do ar: a Focus emite a NFC-e em contingência e transmite sozinha quando voltar.
-      // Santa Catarina não aceita NFC-e em contingência offline (rejeição 702).
+      // Santa Catarina não aceita NFC-e em contingência offline (rejeição 712).
       habilita_contingencia_offline_nfce: (cur?.contingency_offline ?? true) && c.uf !== 'SC',
       reaproveita_numero_nfce_contingencia: true,
       ...(n.nfceSerie ? { serie_nfce_producao: String(n.nfceSerie) } : {}),

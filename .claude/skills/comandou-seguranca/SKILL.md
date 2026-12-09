@@ -87,6 +87,17 @@ cookie, CSRF, corpo gigante e Host estranho.
   fiscal, LGPD, suporte, fotos, cardápio público e impressoras dão 403 `demo_blocked`. Rota nova
   de gravação que gasta dinheiro, fala com alguém de fora, tranca a conta ou muda o que o cliente
   vê entra na `RULES` (e no `demo-visitor.test.ts`), senão o visitante consegue usar.
+- Consulta de CNPJ (0.381, `apps/api/src/cnpj/`): três rotas. `GET /cnpj/:cnpj` (restaurante,
+  `@RequirePermission` de nota, cliente ou ajustes, 20/min), `GET /platform/cnpj/:cnpj` (guardas do
+  painel, 30/min) e a pública `GET /public/site/cnpj/:cnpj` (6/min, na lista da varredura, devolve
+  só razão social, endereço e regime: nunca telefone, e-mail nem inscrições). O CNPJ é conferido
+  pelo dígito antes de sair (422), o servidor só chama os endereços fixos do CNPJá
+  (`CNPJA_API_URL`/`CNPJA_OPEN_URL`, `redirect: 'error'`, 12 s, resposta até 512 KB) e a chave
+  paga fica cifrada em `platform_credentials` (`cnpja`), aberta só no servidor; o site e o
+  visitante da demonstração gastam a chave só até 200 consultas por dia.
+- Entrada do suporte com destino (`/suporte#token?ir=...`, 0.381): o caminho passa pelo
+  `supportTarget` (`apps/web/src/lib/support-target.ts`): só caminho interno que começa com uma
+  barra (nada de `//`, `\\`, `..`, esquema ou mais de 300 letras); o resto cai no início.
 - `@SkipTenant()` desliga a sessão também: só com `PlatformHostGuard` + `PlatformSessionGuard`
   (painel) ou token próprio conferido **antes** de ler o corpo (`bearerMatches`, tempo constante).
 - `@SkipCsrf()` só para webhook de terceiro com token ou assinatura.

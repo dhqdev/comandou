@@ -303,7 +303,8 @@ function Landing() {
   };
   // Só as partes que o Super Admin deixou na assinatura (Super Admin › Preço, quadrados).
   const off = plan ? modulesOffOf(plan) : [];
-  // "Ver o sistema": entra na Fumaça de verdade como visitante (sem senha, com travas, 0.357).
+  // "Ver o sistema": entra no Bendito Lanche (demonstração) como visitante, sem senha e com
+  // travas (0.357; restaurante de lanches desde a 0.381, a Fumaça fica só para os testes).
   const system = config?.demoSystemUrl ?? null;
 
   return (
@@ -443,7 +444,7 @@ function Landing() {
                 Falar com a gente
               </a>
             )}
-            {config?.demoUrl && <a href={config.demoUrl}>Cardápio da Fumaça no ar</a>}
+            {config?.demoUrl && <a href={config.demoUrl}>Cardápio de exemplo no ar</a>}
             <button type="button" onClick={() => setEnter(true)}>
               Entrar no meu restaurante
             </button>

@@ -28,6 +28,9 @@ export function testEnv(overrides: Partial<Record<string, string>> = {}): Env {
     PLATFORM_WA_ALERTS_SECONDS: '0',
     // Leitura diária do emissor fiscal só quando o teste chama.
     FISCAL_DAILY_INTERVAL_SECONDS: '0',
+    // Consulta de CNPJ nunca vai à internet nos testes (porta fechada; quem testa sobe um falso).
+    CNPJA_API_URL: 'http://127.0.0.1:9',
+    CNPJA_OPEN_URL: 'http://127.0.0.1:9',
     ...overrides,
   });
 }

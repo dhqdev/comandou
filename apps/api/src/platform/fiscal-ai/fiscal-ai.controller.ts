@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { z } from 'zod';
@@ -17,7 +27,9 @@ const AskBody = z.object({
     .string()
     .trim()
     .min(3, 'Escreva a pergunta')
-    .max(QUESTION_MAX, `Pergunta longa demais (até ${QUESTION_MAX} letras)`),
+    .max(QUESTION_MAX, `Mensagem longa demais (até ${QUESTION_MAX} letras)`),
+  /** Conversa que continua; sem ela, começa uma nova. */
+  chatId: z.string().uuid().nullish(),
 });
 
 /**
@@ -48,15 +60,29 @@ export class PlatformFiscalAiController {
     return this.daily.runNow(actor(req));
   }
 
+  /** Conversas do Pergunte à IA desta pessoa e o limite da hora. */
   @Get('ask')
-  questions(@Req() req: Request) {
+  chats(@Req() req: Request) {
     return this.asks.list(actor(req));
   }
 
+  @Get('ask/chats/:id')
+  chat(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.asks.chat(id, actor(req));
+  }
+
+  @Post('ask/chats/:id/remove')
+  @HttpCode(200)
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.asks.archive(id, actor(req));
+  }
+
+  /** Mensagem nova: continua a conversa `chatId` ou começa outra. */
   @Post('ask')
   @HttpCode(200)
-  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  // O limite que vale é o da hora (ASK_PER_HOUR); este só segura rajada.
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
   ask(@Body(new ZodPipe(AskBody)) b: z.infer<typeof AskBody>, @Req() req: Request) {
-    return this.asks.ask(b.question, actor(req));
+    return this.asks.ask(b.question, actor(req), b.chatId ?? null);
   }
 }

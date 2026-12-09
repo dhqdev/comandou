@@ -51,7 +51,13 @@ import {
   TP_EVENTO,
 } from './mensagens';
 import { enviNFe, idLoteAgora, nfeProc, type NotaAssinada, notaAssinada } from './nfe';
-import { type EmitenteXml, NotaInvalida, type NotaXmlInput, SIMPLES_RTC_PADRAO } from './nfe-xml';
+import {
+  type EmitenteXml,
+  nfceDeEntrega,
+  NotaInvalida,
+  type NotaXmlInput,
+  SIMPLES_RTC_PADRAO,
+} from './nfe-xml';
 import {
   lerAutorizacao,
   lerConsulta,
@@ -62,7 +68,7 @@ import {
   type RetornoConsulta,
   type RetornoStatus,
 } from './retorno';
-import { type ConfigVisivel, pendenciasDoEmissor } from './pendencias';
+import { type ConfigVisivel, listaDePendencias, pendenciasDoEmissor } from './pendencias';
 import { icpBrasilCa } from './icp-brasil';
 import { EmissorDaPlataforma } from './plataforma';
 import { type CscGuardado, SEGREDO } from './segredos';
@@ -277,6 +283,11 @@ export class EmissorProprioService {
     return pendenciasDoEmissor(s, !!this.env.INTEGRATIONS_KEY);
   }
 
+  /** As mesmas pendências, com o campo da tela onde cada uma se arruma. */
+  pendenciasComLugar(s: ConfigVisivel | null | undefined) {
+    return listaDePendencias(s, !!this.env.INTEGRATIONS_KEY);
+  }
+
   /** Abre o emitente (certificado só na memória). Lança `EmissorNaoConfigurado` com o motivo. */
   private abrir(tenantId: string, s: ConfigRow | undefined, kind: Modelo): Emissor {
     const falta = this.pendencias(s);
@@ -363,6 +374,24 @@ export class EmissorProprioService {
     return { ...end, url: `${base}/sefaz/${end.autorizador}/${end.operation}` };
   }
 
+  /**
+   * Código IBGE do município do cliente: pelo CEP do endereço e, sem CEP (ou sem resposta dos
+   * serviços de CEP), o do próprio restaurante quando o cliente é da mesma cidade e estado (o
+   * caso comum do delivery). Null = não deu para saber; a montagem da nota diz o que falta.
+   */
+  private async municipioDoCliente(e: Emissor, c: Record<string, unknown>): Promise<string | null> {
+    const cep = String(c.cep_destinatario ?? '');
+    if (cep) {
+      const porCep = await this.cep.ibgeOf(cep).catch(() => null);
+      if (porCep) return porCep;
+    }
+    const end = e.emitente.endereco;
+    const mesmaUf = String(c.uf_destinatario ?? '').toUpperCase() === end.uf;
+    return mesmaUf && mesmoNome(String(c.municipio_destinatario ?? ''), end.municipio)
+      ? end.cMun
+      : null;
+  }
+
   /** QR Code e consulta da NFC-e (na simulação, a página de consulta dela). */
   private qr(e: Emissor) {
     const base = this.env.SEFAZ_SIMULADA_URL?.replace(/\/$/, '');
@@ -370,7 +399,8 @@ export class EmissorProprioService {
     return {
       url: base ? `${base}/sefaz/consulta` : oficial.url,
       urlChave: base ? `${base}/sefaz/consulta` : urlChaveNfce(e.uf, e.ambiente),
-      versao: (oficial.versao === 2 ? 2 : 3) as 2 | 3,
+      // Versão 3 nos dois ambientes (sem CSC); a contingência off-line sai na 2, com o CSC.
+      versao: oficial.versao,
       csc: e.csc,
     };
   }
@@ -497,9 +527,11 @@ export class EmissorProprioService {
   ): Promise<NotaAssinada> {
     const modelo = modeloDe(d.kind);
     const c = d.request_payload;
+    // Código do município do cliente: obrigatório no endereço da NF-e e da NFC-e de entrega
+    // (sem ele a NFC-e de delivery voltava recusada, rejeição 788).
     let destCMun: string | null = null;
-    if (modelo === '55' && c.logradouro_destinatario && c.cep_destinatario)
-      destCMun = await this.cep.ibgeOf(String(c.cep_destinatario)).catch(() => null);
+    if ((modelo === '55' || nfceDeEntrega({ modelo, conteudo: c })) && c.logradouro_destinatario)
+      destCMun = await this.municipioDoCliente(e, c);
     // Responsável técnico (e o CSRT do estado) da configuração da plataforma.
     const respTec = await this.plataforma.respTec(e.uf);
     // Datas das mudanças do leiaute saem do calendário fiscal (a daily mantém em dia).
@@ -1470,4 +1502,16 @@ function consultar(): ResultadoEnvio {
     tipo: 'consultar',
     mensagem: 'A SEFAZ não respondeu: o Comandou consulta a nota antes de enviar de novo.',
   };
+}
+
+/** Mesmo nome de cidade, sem olhar acento, caixa e espaços ("São Paulo" = "sao  paulo"). */
+function mesmoNome(a: string, b: string): boolean {
+  const norm = (v: string) =>
+    v
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  return !!norm(a) && norm(a) === norm(b);
 }

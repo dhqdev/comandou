@@ -63,7 +63,7 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
   `JellyRadio` do React Bits (`JellyRadio.tsx`, sem a biblioteca `motion`): o escolhido incha, os
   vizinhos abrem espaço e ele acompanha a seção na tela; tocar rola até ela (`scrollToSection` de
   `motion.ts`). **Preço** abre a página `/precos`. Ao lado: **Entrar**, **Ver o sistema** (entra
-  na Fumaça de verdade como visitante, seção abaixo; abaixo de 1280px fica só no menu e no rodapé)
+  no Bendito Lanche de verdade como visitante, seção abaixo; abaixo de 1280px fica só no menu e no rodapé)
   e **Testar grátis** (com um brilho que passa), que rola ao topo e chama
   a barra de criar (`askCompose()`: a moldura chacoalha, o contorno acende e o cursor vai para o
   campo). Barra vazia não manda: o Enter não faz nada e o botão só chama a atenção.
@@ -73,13 +73,16 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
   item, três "sem surpresa" (sem limite, pague como quiser, nada é apagado) e as perguntas. O
   "Testar grátis" de lá vai para `/#comecar`, que abre o site já chamando a barra.
 
-## Ver o sistema (visitante na Fumaça, 0.357)
+## Ver o sistema (visitante no Bendito Lanche, 0.357 e 0.381)
 
-O botão **Ver o sistema** leva a `https://fumaca.<domínio>/visitar` (o `demoSystemUrl` do
+Desde a 0.381 o site mostra o **Bendito Lanche** (`bendito.<domínio>`, lanchonete de
+demonstração completa, catálogo em `apps/api/src/demo/lanches.ts`, endereço fixo em
+`LANDING_DEMO_SLUG`); a Fumaça Burger continua subindo, mas só para os testes, e não aparece mais
+no site. O botão **Ver o sistema** leva a `https://bendito.<domínio>/visitar` (o `demoSystemUrl` do
 `GET /public/site`; sem a demonstração, o botão não aparece). A tela `/visitar` chama
 `POST /auth/demo`, que abre uma sessão de **visitante** na conta do gerente da demonstração, sem
 senha: a pessoa mexe à vontade (pedidos, mesas, caixa, cozinha, entregas, estoque, reservas,
-financeiro), com a faixa "Sistema de exemplo da Fumaça Burger" no topo e o link para criar o
+financeiro), com a faixa "Sistema de exemplo do Bendito Lanche" no topo e o link para criar o
 próprio restaurante. A API recusa com 403 `demo_blocked` o que trancaria a demonstração para os
 próximos, gastaria dinheiro ou falaria com gente de verdade: senha, e-mail, equipe, assinatura,
 WhatsApp, IA, aplicativos, pagamentos, nota fiscal, LGPD, suporte, fotos, cardápio e loja online e

@@ -7,7 +7,7 @@ import { clean } from './xml';
  * NFC-e (modelo 65): off-line, `tpEmis` 9. A nota é assinada e impressa na hora (o cupom diz
  * "EMITIDA EM CONTINGÊNCIA"), e o emissor transmite a MESMA nota (mesma série, número, chave e
  * cNF) assim que a SEFAZ volta, em até 24 horas. Antes de autorizada ela não pode ser cancelada:
- * o cancelamento espera a autorização. Estados que recusam a off-line (rejeição 702, hoje SC)
+ * o cancelamento espera a autorização. Estados que recusam a off-line (rejeição 712, hoje SC)
  * ficam sem ela: a nota espera a SEFAZ voltar.
  *
  * NF-e (modelo 55): SVC, a SEFAZ virtual de contingência do estado (SVC-AN = `tpEmis` 6,

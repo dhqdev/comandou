@@ -1235,6 +1235,8 @@ export interface FiscalOwnState {
   pausedUntil: string | null;
   /** O que falta para emitir pelo emissor do Comandou, em palavras simples. */
   missing: string[];
+  /** O mesmo, com o campo desta tela onde cada um se arruma (`focus` = data-search-id). */
+  missingItems?: { key: string; text: string; focus: string | null }[];
   /** Apontado para a SEFAZ simulada (desenvolvimento). */
   simulated: boolean;
 }

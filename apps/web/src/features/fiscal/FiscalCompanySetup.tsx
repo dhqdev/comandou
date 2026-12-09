@@ -4,7 +4,7 @@ import {
   DOCUMENT_PATTERN,
   normalizeDocument,
 } from '@comandou/shared';
-import { Search, ShieldCheck } from 'lucide-react';
+import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Alert, Button, HelpLabel, TextField, useToast } from '../../design-system';
 import { api } from '../../lib/api';
@@ -13,6 +13,7 @@ import { maskCep, useCepAutofill } from '../../lib/cep';
 import { SECRET_FIELD } from '../../lib/secret-field';
 import type { FiscalCompany, FiscalSettings } from '../../lib/types';
 import { SelectField } from '../ui/forms';
+import { useCnpjAutofill, type CnpjFound } from '../cnpj/cnpj-lookup';
 import { StreetHits } from '../address/StreetHits';
 
 const EMPTY: FiscalCompany = {
@@ -83,7 +84,8 @@ export function FiscalCompanySetup({
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [looking, setLooking] = useState(false);
+  // Código IBGE que veio do CNPJ: no emissor do Comandou, vai junto ao salvar.
+  const [ibge, setIbge] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -121,22 +123,33 @@ export function FiscalCompanySetup({
     (!acc || DOCUMENT_PATTERN.test(acc));
   const certOk = own || (s.focusRegistered ? !file || !!password : !!file && !!password);
 
-  async function lookup() {
-    setLooking(true);
-    setError(null);
-    try {
-      const r = await api<Partial<FiscalCompany>>(`/fiscal/cnpj/${encodeURIComponent(digits)}`);
-      setC((x) => ({
-        ...x,
-        ...Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== '')),
-      }));
-      toast('Dados do CNPJ preenchidos. Confira e informe a inscrição estadual.', 'success');
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setLooking(false);
-    }
-  }
+  // CNPJ completo e válido: busca no CNPJá e preenche a empresa inteira.
+  const found = useCnpjAutofill('app', cnpj, (r: CnpjFound) => {
+    const e = r.endereco;
+    setC((x) => ({
+      ...x,
+      nome: r.razaoSocial || x.nome,
+      nomeFantasia: r.nomeFantasia || x.nomeFantasia,
+      inscricaoEstadual: r.inscricaoEstadual?.replace(/\D/g, '') || x.inscricaoEstadual,
+      regimeTributario: (r.regimeTributario ?? x.regimeTributario) as 1 | 2 | 3 | 4,
+      logradouro: e.logradouro || x.logradouro,
+      numero: e.numero || x.numero,
+      complemento: e.complemento ?? x.complemento,
+      bairro: e.bairro || x.bairro,
+      municipio: e.municipio || x.municipio,
+      uf: e.uf || x.uf,
+      cep: e.cep ? maskCep(e.cep) : x.cep,
+      email: x.email || r.email || '',
+      telefone: x.telefone || r.telefone || '',
+    }));
+    setIbge(e.ibge ?? null);
+    toast(
+      r.inscricaoEstadual
+        ? 'Dados da empresa preenchidos pelo CNPJ. Confira antes de salvar.'
+        : 'Dados da empresa preenchidos. Falta a inscrição estadual: ela não veio da Receita.',
+      r.ativa ? 'success' : 'danger',
+    );
+  });
 
   async function submit() {
     setBusy(true);
@@ -152,6 +165,11 @@ export function FiscalCompanySetup({
             },
           }),
         );
+        // O município (IBGE) veio do CNPJ: grava junto, se ainda não tem.
+        if (ibge && !s.own?.ibgeCode)
+          await api<FiscalSettings>('/fiscal/own/ibge', { method: 'PUT', json: { code: ibge } })
+            .then(onSaved)
+            .catch(() => undefined);
         toast('Dados da empresa salvos', 'success');
         return;
       }
@@ -190,6 +208,11 @@ export function FiscalCompanySetup({
       )}
 
       <h3 className="fi-sub">Dados da empresa</h3>
+      {found.inactive && (
+        <Alert tone="warning">
+          Este CNPJ não está ativo na Receita. A SEFAZ recusa nota de empresa que não está ativa.
+        </Alert>
+      )}
       <div className="fi-fields">
         <div className="fi-cnpj fi-w2">
           <TextField
@@ -198,18 +221,19 @@ export function FiscalCompanySetup({
             value={cnpj}
             onChange={(e) => setCnpj(fmtCnpj(e.target.value))}
             error={cnpjShapeProblem(digits)}
-            hint="De quem emite a nota"
+            hint={found.hint ?? 'De quem emite a nota. Os dados da empresa vêm sozinhos.'}
           />
           <Button
             type="button"
             variant="secondary"
             size="sm"
-            icon={<Search size={14} />}
-            loading={looking}
+            icon={<RefreshCw size={14} />}
+            loading={found.looking}
             disabled={!cnpjOk}
-            onClick={lookup}
+            onClick={found.retry}
+            title="Buscar os dados da empresa de novo pelo CNPJ"
           >
-            Buscar
+            Buscar de novo
           </Button>
         </div>
         <TextField

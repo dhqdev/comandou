@@ -29,6 +29,7 @@ import { brl, parseBrlInput } from '../lib/money';
 import { useLoad } from './OverviewPages';
 import { ContractSettingsModal } from './TenantContracts';
 import { PageHead, Section } from './ui';
+import { cnpjPhone, useCnpjAutofill } from '../features/cnpj/cnpj-lookup';
 
 interface ExtraCost {
   label: string;
@@ -201,6 +202,16 @@ function QuoteForm({ data, onCreated }: { data: QuoteOverview; onCreated(): void
   // CPF ou CNPJ; o CNPJ novo (desde 07/2026) pode ter letras.
   const docNorm = normalizeDocument(f.clientDocument);
   const docOk = !docNorm || DOCUMENT_PATTERN.test(docNorm);
+  // CNPJ do cliente: nome, cidade e contato vêm da Receita (pelo CNPJá).
+  const found = useCnpjAutofill('platform', f.clientDocument, (r) =>
+    setF((x) => ({
+      ...x,
+      clientName: x.clientName || r.nomeFantasia || r.razaoSocial,
+      city: [r.endereco.municipio, r.endereco.uf].filter(Boolean).join('/') || x.city,
+      email: x.email || r.email || '',
+      phone: x.phone || cnpjPhone(r),
+    })),
+  );
   const trialDays = Number(f.trial || 0);
   const valid =
     !!f.clientName.trim() &&
@@ -269,6 +280,7 @@ function QuoteForm({ data, onCreated }: { data: QuoteOverview; onCreated(): void
             value={f.clientDocument}
             onChange={(e) => set('clientDocument')(e.target.value)}
             error={docOk ? undefined : 'CPF tem 11 dígitos e CNPJ 14'}
+            hint={found.hint}
           />
           <TextField
             label="Responsável"

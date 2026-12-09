@@ -50,9 +50,11 @@ O caminho de uma NFC-e pelo emissor do Comandou:
    responsável técnico (o Comandou) e, onde o estado exige, o CSRT.
 4. **Assinatura** com o certificado A1 do restaurante (`assinatura.ts`): o `.pfx` e a senha são
    abertos só na memória, naquele instante, e nunca gravados abertos.
-5. **QR Code** (`qrcode.ts`): a versão que o estado pede em cada ambiente (a 3, sem CSC, onde o
-   estado já mudou; a 2, com o CSC, onde ele ainda usa) e a 2 com o CSC na contingência. A aba
-   Estados mostra a versão de cada ambiente.
+5. **QR Code** (`qrcode.ts`): a **versão 3**, sem CSC, em homologação e em produção nos 27
+   estados (NT 2025.001); a versão 2, com o CSC, só na contingência off-line. O CSC só é
+   preciso para a nota sem internet. A aba Estados mostra a versão de cada ambiente.
+   **NFC-e de entrega** (delivery, `indPres` 4): leva o CPF ou CNPJ e o endereço do cliente
+   (rua, número, bairro, cidade e CEP), senão a SEFAZ recusa (788/1004); a nota diz o que falta.
 6. **Envio** (`soap.ts` + `transporte.ts`): SOAP 1.2 com o certificado na conexão (TLS mútuo),
    um lote síncrono de uma nota (`indSinc=1`), até 20 segundos, para o endereço do estado
    (tabela `sefaz-enderecos.ts`, gerada do nfephp). Nunca desliga a conferência do certificado da
@@ -64,15 +66,16 @@ O caminho de uma NFC-e pelo emissor do Comandou:
      próxima nota se a SEFAZ não o registrou;
    - **não respondeu:** consulta a chave antes de reenviar (nunca duas notas com o mesmo número);
    - **SEFAZ parada ou fora do ar (108/109 ou sem conexão):** a NFC-e sai em **contingência
-     off-line** com o mesmo número (precisa do CSC; Santa Catarina não aceita) e é transmitida
+     off-line** com o mesmo número (precisa do CSC; Santa Catarina não aceita, rejeição 712) e é transmitida
      sozinha quando a SEFAZ volta, em até 24 horas; a NF-e vai pela SEFAZ de reserva (SVC);
    - **consumo indevido (656):** para de enviar daquele restaurante por 1 hora.
 8. **Varredura** (`FISCAL_SWEEP_INTERVAL_SECONDS`, a cada 5 minutos): transmite a contingência,
    resolve número perdido (`fiscal_key_checks`) e reenfileira o que ficou para trás.
 
 Cancelamento (110111), cancelamento por substituição (110112), carta de correção (110110, só NF-e)
-e inutilização usam o mesmo caminho (`mensagens.ts`). Nos estados sem o serviço de inutilização
-(AC, BA e SP) o número pulado fica registrado e o Comandou não tenta inutilizar.
+e inutilização usam o mesmo caminho (`mensagens.ts`). Na Bahia, em São Paulo e no Acre o número
+pulado não precisa mais ser inutilizado desde 01/11/2026 (Ajustes SINIEF 38 e 40/2026) e a SEFAZ
+desligou o serviço em 11/11/2026: o número fica registrado e o Comandou não tenta inutilizar.
 
 **Datas nunca fixas no código.** Regra que começa num dia (ex.: os campos do Simples da
 NT 2026.005, em produção a partir de 14/12/2026) é lida do **calendário fiscal**
@@ -156,6 +159,8 @@ Mudou a data em Super Admin › Emissor fiscal › Atualizações, o emissor seg
 | 0171 | Configuração da plataforma (`platform_fiscal_emitter`, `platform_fiscal_csrt`) e a série do restaurante (`own_series`) |
 | 0172 | Situação da SEFAZ (`platform_sefaz_status`), calendário fiscal (`platform_fiscal_calendar`) e avisos de certificado |
 | 0173 | Leitura diária (`platform_fiscal_sources`, `platform_fiscal_dailies`), perguntas (`platform_fiscal_questions`) e chamados sem restaurante |
+| 0174 | Calendário fiscal revisado (datas e fontes conferidas, a AIA da reforma tributária) |
+| 0175 | Conversas do Pergunte à IA (`platform_fiscal_chats`, `platform_fiscal_questions.chat_id`; pergunta de até 1500 letras) |
 
 ## Como ligar um restaurante
 
@@ -280,8 +285,8 @@ primeiras notas na Visão geral.
 | --- | --- |
 | **PR** | Responsável técnico **e CSRT** obrigatórios (sem o CSRT, recusa). NF-e cancela em até 7 dias. |
 | **AL, AM, MS, PE, SC, TO** | Responsável técnico obrigatório (o CNPJ do Comandou tem de estar na Configuração). |
-| **SC** | Sem contingência off-line da NFC-e (rejeição 702): com a SEFAZ fora, a nota espera e sai quando ela voltar. |
-| **AC, BA, SP** | Sem serviço de inutilização desde 01/11/2026: o número pulado fica registrado, sem inutilizar. |
+| **SC** | Sem contingência off-line da NFC-e (rejeição 712): com a SEFAZ fora, a nota espera e sai quando ela voltar. |
+| **AC, BA, SP** | Número pulado não precisa ser inutilizado desde 01/11/2026 e o serviço saiu do ar em 11/11/2026: o número fica registrado, sem inutilizar. |
 | **MT** | NF-e cancela só até 8 horas. |
 | **RS, PR** | NF-e cancela em até 7 dias; **RO** 30 dias; **PI** 60 dias. |
 | **AM, GO** | O CSC também sai pelo serviço CscNFCe, com o certificado do restaurante. |
@@ -337,6 +342,7 @@ emissor faz com cada código, de `sefazOutcome`. "Onde corrigir" é o que o pain
 | 108 | SEFAZ parada por alguns minutos | O serviço da SEFAZ do estado parou agora. A NFC-e sai em contingência e é transmitida sozinha quando a SEFAZ voltar. | Na nota: Atualizar ou emitir de novo | NFC-e em contingência off-line com o mesmo número; NF-e pela SVC |
 | 109 | SEFAZ parada sem previsão de volta | O serviço da SEFAZ do estado está parado. A NFC-e sai em contingência e a NF-e vai pela SEFAZ de reserva (SVC). | Na nota: Atualizar ou emitir de novo | NFC-e em contingência off-line com o mesmo número; NF-e pela SVC |
 | 110 | Uso denegado | A SEFAZ negou a nota por irregularidade de cadastro. O número foi consumido; fale com a contabilidade antes de emitir de novo. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | denegada: a nota não vale e o número fica usado |
+| 114 | SEFAZ de reserva (SVC) não está ligada | A NF-e foi para a SEFAZ de reserva, mas o estado não ligou a reserva agora (ela só funciona quando a SEFAZ do estado avisa que caiu). Espere a SEFAZ do estado voltar e reemita. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
 | 129 | Envio em lote não aceito | A SEFAZ só aceita uma nota por vez, com a resposta na hora. Tente de novo; se continuar, fale com o suporte do Comandou. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
 | 204 | Nota já enviada antes | A SEFAZ já tem uma nota com este número (duplicidade). Use "Atualizar" para buscar a situação real antes de reenviar. | Na nota: Atualizar ou emitir de novo | consulta a chave antes de qualquer reenvio |
 | 206 | Número inutilizado | Este número de nota foi inutilizado e não pode mais ser usado. Reemita para gerar com o próximo número. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
@@ -359,16 +365,24 @@ emissor faz com cada código, de `sefazOutcome`. "Onde corrigir" é o que o pain
 | 590 | CST usado em empresa do Simples Nacional | Quem é do Simples usa CSOSN (3 dígitos, ex.: 102), não CST. Corrija o padrão fiscal dos itens. | Fiscal › Padrões: CST/CSOSN, CFOP e IBS/CBS | mostra o motivo e não reenvia sozinho |
 | 591 | CSOSN usado em empresa fora do Simples | No regime normal o ICMS usa CST (2 dígitos, ex.: 00), não CSOSN. Corrija o padrão fiscal dos itens ou o regime em Fiscal > Configuração. | Fiscal › Padrões: CST/CSOSN, CFOP e IBS/CBS | mostra o motivo e não reenvia sozinho |
 | 656 | SEFAZ bloqueou envios por uma hora | A SEFAZ entendeu que houve tentativas demais iguais (consumo indevido) e bloqueou este CNPJ por um tempo. O Comandou espera 1 hora antes de tentar de novo, sozinho. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | para de enviar daquele restaurante por 1 hora (Tirar a pausa no painel) |
-| 702 | Estado não aceita NFC-e em contingência | A SEFAZ do estado recusa a NFC-e emitida sem internet. Espere a SEFAZ voltar e reemita. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
+| 702 | Estado não aceita NFC-e neste caso | A SEFAZ do estado não aceita NFC-e para esta venda (o estado ou o tipo de operação não usa NFC-e). Confira com a contabilidade se a venda deve sair em NF-e. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
 | 703 | Data de emissão no futuro | O relógio do servidor está adiantado em relação à SEFAZ. Aguarde alguns minutos e reemita. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
 | 704 | NFC-e com data de emissão atrasada | A NFC-e só pode ser enviada em até alguns minutos depois da emissão. Reemita: a nota sai com a hora atual. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
+| 712 | Estado não aceita NFC-e em contingência | A SEFAZ do estado não aceita a NFC-e emitida sem internet (contingência off-line). Espere a SEFAZ voltar e reemita. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
 | 778 | NCM inexistente | Um dos itens tem um NCM que não existe na tabela da Receita. Corrija o NCM do item no cadastro do cardápio. | No cardápio: dados fiscais dos itens (NCM, unidade) | mostra o motivo e não reenvia sozinho |
 | 787 | Falta o CPF ou CNPJ do cliente | Venda de delivery é entrega a domicílio, e a SEFAZ exige a identificação do destinatário nesse caso. | No pedido: dados do cliente (CPF/CNPJ, nome, endereço) | mostra o motivo e não reenvia sozinho |
+| 788 | Falta o endereço do cliente na entrega | Venda de delivery é entrega a domicílio, e a SEFAZ exige o endereço do cliente na NFC-e (rua, número, bairro, cidade e CEP). Complete o endereço do pedido e reemita. | No pedido: dados do cliente (CPF/CNPJ, nome, endereço) | mostra o motivo e não reenvia sozinho |
 | 865 | Pagamentos menores que o total | A soma das formas de pagamento não fecha com o valor da nota. Confira os pagamentos do pedido. | No pedido: formas de pagamento | mostra o motivo e não reenvia sozinho |
 | 869 | Troco calculado errado | O troco informado não confere com os pagamentos. Confira os pagamentos do pedido. | No pedido: formas de pagamento | mostra o motivo e não reenvia sozinho |
 | 972 | Falta o responsável técnico na nota | O estado exige os dados do responsável técnico (o Comandou) na nota. O suporte do Comandou já foi avisado; tente de novo mais tarde. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
+| 974 | CNPJ do responsável técnico diferente do cadastrado | O CNPJ do responsável técnico (o Comandou) na nota não é o que o estado tem cadastrado. O suporte do Comandou já foi avisado; tente de novo mais tarde. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
+| 975 | Falta o código CSRT do responsável técnico | O estado exige o código de segurança do responsável técnico (CSRT) na nota. O suporte do Comandou cadastra o CSRT do estado; tente de novo mais tarde. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
+| 976 | Código CSRT não cadastrado no estado | O identificador do CSRT da nota não existe no cadastro da SEFAZ do estado. O suporte do Comandou confere o CSRT; tente de novo mais tarde. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
+| 977 | Código CSRT revogado | O CSRT usado na nota foi revogado pela SEFAZ do estado. O suporte do Comandou cadastra um novo; tente de novo mais tarde. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
+| 978 | Código CSRT não confere | O código de conferência do CSRT (hashCSRT) não bate com o que a SEFAZ calculou: o CSRT cadastrado no Comandou é diferente do da SEFAZ. O suporte do Comandou confere; tente de novo mais tarde. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
 | 998 | Serviço da SEFAZ desativado | A SEFAZ desligou o serviço usado para esta nota. O suporte do Comandou foi avisado; enquanto isso, a nota pode ser emitida pela Focus. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | avisa: o serviço não existe no estado |
-| 1115 | Falta o IBS/CBS nos itens | Desde a reforma tributária a SEFAZ exige o grupo do IBS/CBS (CST e classificação tributária) nos itens. Preencha o IBS/CBS no padrão fiscal e reemita. | Fiscal › Padrões: CST/CSOSN, CFOP e IBS/CBS | mostra o motivo e não reenvia sozinho |
+| 1004 | Falta o endereço do cliente na entrega | Venda de delivery é entrega a domicílio, e a SEFAZ exige o endereço do cliente na NFC-e (rua, número, bairro, cidade e CEP). Complete o endereço do pedido e reemita. | No pedido: dados do cliente (CPF/CNPJ, nome, endereço) | mostra o motivo e não reenvia sozinho |
+| 1115 | Falta o IBS/CBS nos itens | A SEFAZ pediu o grupo do IBS/CBS (CST e classificação tributária) nos itens. Essa regra da reforma tributária estava suspensa na maioria dos estados; se ela apareceu, preencha o IBS/CBS no padrão fiscal e reemita. | Fiscal › Padrões: CST/CSOSN, CFOP e IBS/CBS | mostra o motivo e não reenvia sozinho |
 
 Código que não está na tabela aparece como **"A SEFAZ recusou a nota"** com o texto que a SEFAZ
 mandou e, no painel de Recusas, como **"Sem explicação ainda"**. Recusa nova que se repete vira
@@ -396,8 +410,18 @@ Tela `/emissor-fiscal`, uma aba por assunto (detalhes em
 | Estados | os 27 estados, a situação da SEFAZ (consultada a cada 5 minutos onde há restaurante) e as regras com a fonte |
 | Certificados | todos os certificados por validade e o **Avisar o restaurante** |
 | Atualizações | a leitura diária e o calendário fiscal que o emissor lê |
-| Pergunte à IA | perguntas livres sobre o emissor |
+| Pergunte à IA | conversa (chat) com a IA para configurar e entender o emissor; as conversas ficam guardadas e podem ser apagadas |
 | Configuração | liga e desliga, emissor dos restaurantes novos, série, responsável técnico, CSRT |
+
+**Explicação de cada campo (0.381):** todo termo, coluna e quadro do painel tem o (?) com a
+explicação em português simples (`platform/fiscal/help.tsx`: `EMITTER_HELP` e o "O que é esta
+aba?" de cada aba, `TAB_GUIDE`). Termo novo na tela: uma linha no `EMITTER_HELP`.
+
+**O que falta, com link (0.381):** a pendência do emissor vem com o lugar que resolve
+(`listaDePendencias` em `emissor/pendencias.ts`, campo `missingItems` nas respostas, com o
+`focus` = `data-search-id` do campo). No Super Admin o botão **Arrumar no restaurante** entra no
+restaurante pelo suporte (`/suporte#token` com `?ir=/fiscal/configuracao?foco=...`, aceito só por
+`supportTarget`) e o campo pisca; a chave do servidor leva a Credenciais.
 
 Os alertas urgentes (SEFAZ fora, recusas acima do normal, certificado vencendo, contingência perto
 das 24 horas, estado sem responsável técnico ou CSRT) também chegam pelo WhatsApp do Super Admin.
@@ -415,8 +439,13 @@ Detalhe completo em [fiscal-guia.md](fiscal-guia.md#ia-do-emissor-fiscal-0377). 
 - As datas que encontrar atualizam o **calendário fiscal**, só se estiverem escritas numa página
   oficial e nunca por cima de uma data corrigida no painel. **A leitura nunca muda código nem
   configuração sozinha.**
-- **Pergunte à IA** responde com o retrato do emissor daquela hora; pergunta sobre norma pesquisa
-  na internet e mostra os links. Até 20 perguntas por hora por pessoa.
+- **Pergunte à IA** é uma conversa (0.381, migração 0175: `platform_fiscal_chats` e
+  `platform_fiscal_questions.chat_id`): a IA recebe as últimas 6 trocas da conversa
+  (`chatMessages`) e o retrato do emissor daquela hora, e responde com links para a aba, o
+  restaurante (`?r=<id>`) ou o cartão de Credenciais que resolve. Pergunta sobre norma pesquisa
+  na internet e mostra os links. Até 20 perguntas por hora por pessoa (apagar a conversa não
+  devolve a cota). Rotas: `GET ask` (conversas), `GET ask/chats/:id`, `POST ask` (com `chatId`)
+  e `POST ask/chats/:id/remove`.
 - Nunca vão para a IA: certificado, senha, token, CSC, CSRT, CPF ou e-mail (o retrato não tem nem o
   CNPJ; da pergunta saem CPF, e-mail e telefone).
 - A resposta é texto puro: o servidor tira negrito, título e crase que o modelo escreva

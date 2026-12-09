@@ -1,0 +1,375 @@
+{
+  "x-bendito": {
+    "author": "Fidel Fernando",
+    "title": "plate of hamburger",
+    "source": "https://images.unsplash.com/photo-1575980726530-4e673bfa0ad8",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-fumaca-2.webp"
+  },
+  "x-bendito-2": {
+    "author": "Emanuel Ekström",
+    "title": "burger and fries on white ceramic plate",
+    "source": "https://images.unsplash.com/photo-1600688640154-9619e002df30",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-fumaca.webp"
+  },
+  "x-burger": {
+    "author": "Israel Albornoz",
+    "title": "burger on brown wooden table",
+    "source": "https://images.unsplash.com/photo-1625683257212-116d74981941",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-cheese.webp"
+  },
+  "x-salada": {
+    "author": "David Foodphototasty",
+    "title": "burger with lettuce and tomato",
+    "source": "https://images.unsplash.com/photo-1603064752734-4c48eff53d05",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-salad.webp"
+  },
+  "x-bacon": {
+    "author": "David Foodphototasty",
+    "title": "burger with lettuce and tomato",
+    "source": "https://images.unsplash.com/photo-1586190848861-99aa4a171e90",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-classico-2.webp"
+  },
+  "x-bacon-2": {
+    "author": "Ilya Mashkov",
+    "title": "A cheeseburger with lettuce, tomato, and onion on a dark wooden surface",
+    "source": "https://images.unsplash.com/photo-1571091718767-18b5b1457add",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-classico.webp"
+  },
+  "x-egg": {
+    "author": "Zoran Borojevic",
+    "title": "burger on white ceramic plate",
+    "source": "https://images.unsplash.com/photo-1601894087104-0c18bc34dbd6",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-egg.webp"
+  },
+  "x-tudo": {
+    "author": "Sol Ingrao",
+    "title": "hamburger with cheese",
+    "source": "https://images.unsplash.com/photo-1564362411991-472954b39f56",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-triplo.webp"
+  },
+  "smash": {
+    "author": "Arvid Skywalker",
+    "title": "a cheeseburger on a black plate on a grill",
+    "source": "https://images.unsplash.com/photo-1678110707289-ab14382a1625",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-smash-2.webp"
+  },
+  "smash-2": {
+    "author": "Eiliv Aceron",
+    "title": "A double cheeseburger with pickles on a dark surface",
+    "source": "https://images.unsplash.com/photo-1607013251379-e6eecfffe234",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-smash.webp"
+  },
+  "x-frango": {
+    "author": "Sultan Abdulrazzaq",
+    "title": "a fried chicken sandwich on a wooden table",
+    "source": "https://images.unsplash.com/photo-1637710847214-f91d99669e18",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-crispy.webp"
+  },
+  "veggie": {
+    "author": "Deryn Macey",
+    "title": "shallow focus photo of hamburger",
+    "source": "https://images.unsplash.com/photo-1525059696034-4967a8e1dca2",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-veggie-2.webp"
+  },
+  "x-picanha": {
+    "author": "Lefteris kallergis",
+    "title": "selective focus photography of hamburger with sliced tomatoes and vegetables",
+    "source": "https://images.unsplash.com/photo-1520072959219-c595dc870360",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-picanha-2.webp"
+  },
+  "x-costela": {
+    "author": "Fábio Alves",
+    "title": "a large cheeseburger sitting on top of a wooden cutting board",
+    "source": "https://images.unsplash.com/photo-1688246780164-00c01647e78c",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-costela.webp"
+  },
+  "mini": {
+    "author": "Niklas Rhöse",
+    "title": "low-angle of burgers",
+    "source": "https://images.unsplash.com/photo-1428660386617-8d277e7deaf2",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/burger-sliders.webp"
+  },
+  "combo-bendito": {
+    "author": "sk",
+    "title": "hamburger beside fries and ketchup",
+    "source": "https://images.unsplash.com/photo-1551782450-17144efb9c50",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/combo-fumaca.webp"
+  },
+  "combo-smash": {
+    "author": "Jonathan Borba",
+    "title": "burger with fries",
+    "source": "https://images.unsplash.com/photo-1561758033-d89a9ad46330",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/combo-smash.webp"
+  },
+  "combo-salada": {
+    "author": "sk",
+    "title": "hamburger by french fries on board",
+    "source": "https://images.unsplash.com/photo-1551782450-a2132b4ba21d",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/combo-classico.webp"
+  },
+  "batata": {
+    "author": "Joyce Panda",
+    "title": "french fries on white ceramic plate",
+    "source": "https://images.unsplash.com/photo-1585109649139-366815a0d713",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/porcao-batata-2.webp"
+  },
+  "batata-2": {
+    "author": "Mitchell Luo",
+    "title": "a basket of french fries sitting on top of a wooden table",
+    "source": "https://images.unsplash.com/photo-1630384060421-cb20d0e0649d",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/porcao-batata.webp"
+  },
+  "batata-cheddar": {
+    "author": "fellipe teixeira",
+    "title": "Fries topped with cheese and bacon, served with sauces",
+    "source": "https://images.unsplash.com/photo-1743193711514-4f7bc5d78d4d",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/porcao-cheddar-bacon.webp"
+  },
+  "rustica": {
+    "author": "Markus Winkler",
+    "title": "a white plate topped with potatoes and parsley",
+    "source": "https://images.unsplash.com/photo-1633959639799-6d3f66e05710",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/porcao-rustica.webp"
+  },
+  "aneis": {
+    "author": "Raphael Dalagnol",
+    "title": "Onion rings and dip on a wooden table",
+    "source": "https://images.unsplash.com/photo-1750680230010-7b2f15ff7a59",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/porcao-onion.webp"
+  },
+  "iscas": {
+    "author": "Samuel Isaacs",
+    "title": "a plate of fried food next to a cup of sauce",
+    "source": "https://images.unsplash.com/photo-1647724394693-2c93af726785",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/porcao-iscas.webp"
+  },
+  "asinhas": {
+    "author": "Chad Montano",
+    "title": "Buffalo chicken wings with green onions and a side of ranch dressing",
+    "source": "https://images.unsplash.com/photo-1567620832903-9fc6debc209f",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/porcao-asinhas.webp"
+  },
+  "shake-chocolate": {
+    "author": "Knight Duong",
+    "title": "chocolate ice cream on brown wooden coaster",
+    "source": "https://images.unsplash.com/photo-1624781748172-7151704a42b5",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/shake-chocolate.webp"
+  },
+  "shake-morango": {
+    "author": "Sebastian Coman Photography",
+    "title": "strawberry shake in clear drinking glass",
+    "source": "https://images.unsplash.com/photo-1579954115545-a95591f28bfc",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/shake-morango.webp"
+  },
+  "shake-doce-leite": {
+    "author": "César O'neill",
+    "title": "A milkshake with syrup drizzle and a black straw",
+    "source": "https://images.unsplash.com/photo-1786052598262-9c649b0d825f",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/shake-doce-leite.webp"
+  },
+  "shake-baunilha": {
+    "author": "Louis Hansel",
+    "title": "full-filled footed bowl",
+    "source": "https://images.unsplash.com/photo-1568901839119-631418a3910d",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/shake-baunilha.webp"
+  },
+  "limonada": {
+    "author": "Francesca Hotchin",
+    "title": "lime juice on drinking glass beside sliced limes",
+    "source": "https://images.unsplash.com/photo-1507281549113-040fcfef650e",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/bebida-limonada.webp"
+  },
+  "limonada-suica": {
+    "author": "Laura Chouette",
+    "title": "clear drinking glass with lemon juice",
+    "source": "https://images.unsplash.com/photo-1623084918757-56d74eb2c650",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/bebida-limonada-suica.webp"
+  },
+  "agua-gas": {
+    "author": "engin akyurt",
+    "title": "a close up of a drink with a slice of lemon",
+    "source": "https://images.unsplash.com/photo-1634976245495-443328555f70",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/bebida-agua-gas.webp"
+  },
+  "chopp": {
+    "author": "Engin Akyurt",
+    "title": "clear glass beer mug with beer",
+    "source": "https://images.unsplash.com/photo-1608270586620-248524c67de9",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/bebida-chopp.webp"
+  },
+  "cerveja": {
+    "author": "Giovanna Gomes",
+    "title": "clear drinking glass with beer",
+    "source": "https://images.unsplash.com/photo-1618183479302-1e0aa382c36b",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/bebida-ipa.webp"
+  },
+  "brownie": {
+    "author": "David Foodphototasty",
+    "title": "sliced chocolate cake on white ceramic plate",
+    "source": "https://images.unsplash.com/photo-1581636624927-f0dbc1f3b0a3",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/sobremesa-brownie.webp"
+  },
+  "brownie-sorvete": {
+    "author": "ABHISHEK HAJARE",
+    "title": "a piece of chocolate cake with ice cream on top",
+    "source": "https://images.unsplash.com/photo-1654796605330-8a1248a2cb07",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/sobremesa-brownie-sorvete.webp"
+  },
+  "sundae": {
+    "author": "1.33X MotionPicture",
+    "title": "a cup of ice cream with a cherry on top",
+    "source": "https://images.unsplash.com/photo-1710683994911-c59ddf25c5c0",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/sobremesa-sundae.webp"
+  },
+  "sundae-morango": {
+    "author": "Carlos Lugo",
+    "title": "A cup of ice cream with strawberries on the side",
+    "source": "https://images.unsplash.com/photo-1724805053611-54c999f9c70c",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/sobremesa-sundae-morango.webp"
+  },
+  "banner-combo": {
+    "author": "Theo Crazzolara",
+    "title": "a burger with fries",
+    "source": "https://images.unsplash.com/photo-1661529515642-fef696c86f64",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/banner-combo.webp"
+  },
+  "banner-smash": {
+    "author": "amirali mirhashemian",
+    "title": "closeup photo of burger on brown surface",
+    "source": "https://images.unsplash.com/photo-1553979459-d2229ba7433b",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/banner-smash.webp"
+  },
+  "banner-shake": {
+    "author": "Fatima Akram",
+    "title": "ice cream mug on table",
+    "source": "https://images.unsplash.com/photo-1541658016709-82535e94bc69",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "dataset": "Unsplash",
+    "note": "espelhada e recortada de db/demo/fumaca/banner-shake.webp"
+  },
+  "capa": {
+    "note": "montagem de x-bendito, batata, shake-chocolate",
+    "license": "Unsplash License"
+  }
+}

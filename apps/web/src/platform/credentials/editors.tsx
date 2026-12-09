@@ -183,6 +183,117 @@ export function FocusEditor({
   );
 }
 
+// ------------------------------------------------------------------ CNPJá
+
+export interface CnpjaState {
+  saved: boolean;
+  last4: string | null;
+  updatedAt: string | null;
+}
+
+/** Chave do CNPJá (consulta de CNPJ). Sem ela, o Comandou usa a consulta aberta. */
+export function CnpjaEditor({
+  state,
+  keyConfigured,
+  onSaved,
+}: {
+  state: CnpjaState;
+  keyConfigured: boolean;
+  onSaved(): void;
+}) {
+  const [token, setToken] = useState('');
+  const [test, setTest] = useState<{ ok: boolean; name?: string; error?: string }>();
+  const { busy, error, run } = useBusy();
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const r = await run(
+      'save',
+      () => api('/platform/credentials/cnpja', { method: 'PUT', json: { token } }),
+      'Chave do CNPJá salva',
+    );
+    if (r) {
+      setToken('');
+      setTest(undefined);
+      onSaved();
+    }
+  }
+
+  return (
+    <form className="adm-cred__form" onSubmit={save}>
+      <NoKey show={!keyConfigured} />
+      {!state.saved && (
+        <Alert tone="info">
+          Sem a chave, a busca do CNPJ usa a consulta aberta do CNPJá: funciona, mas com poucas
+          consultas por minuto e sem o Simples Nacional e a inscrição estadual.
+        </Alert>
+      )}
+      <div className="adm-backup-grid">
+        <TextField
+          label={state.saved ? 'Trocar a chave' : 'Chave da API'}
+          {...SECRET_FIELD}
+          value={token}
+          placeholder={state.saved ? `•••••••• termina em ${state.last4}` : 'Cole a chave do CNPJá'}
+          onChange={(e) => setToken(e.target.value.trim())}
+          hint="CNPJá › Conta › Chaves de API."
+        />
+      </div>
+      {test && (
+        <Result ok={test.ok}>
+          {test.ok
+            ? `O CNPJá aceitou a chave${test.name ? ` · consultou ${test.name}` : ''}.`
+            : `Não funcionou: ${test.error}`}
+        </Result>
+      )}
+      {error && <Alert tone="danger">{error}</Alert>}
+      <Actions>
+        {state.saved && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            loading={busy === 'remove'}
+            disabled={!!busy}
+            onClick={async () => {
+              if (
+                await run(
+                  'remove',
+                  () => api('/platform/credentials/cnpja/remove', { method: 'POST' }),
+                  'Chave do CNPJá apagada',
+                )
+              )
+                onSaved();
+            }}
+          >
+            Apagar
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          loading={busy === 'test'}
+          disabled={!!busy || (!token && !state.saved)}
+          onClick={async () => {
+            const r = await run('test', () =>
+              api<{ ok: boolean; name?: string; error?: string }>(
+                '/platform/credentials/cnpja/test',
+                { method: 'POST', json: { token: token || undefined } },
+              ),
+            );
+            if (r) setTest(r);
+          }}
+        >
+          Testar
+        </Button>
+        <Button type="submit" size="sm" loading={busy === 'save'} disabled={!!busy || !token}>
+          Salvar
+        </Button>
+      </Actions>
+    </form>
+  );
+}
+
 // ------------------------------------------------------------------ OpenRouter
 
 interface AiTest {

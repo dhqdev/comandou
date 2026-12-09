@@ -62,6 +62,7 @@ import {
   StatusBadge,
 } from './common';
 import { DOC_HELP } from '../../features/help/fiscal-help';
+import { useCnpjAutofill } from '../../features/cnpj/cnpj-lookup';
 
 // O pedido da nota abre aqui mesmo, por cima da nota (05/12, pedido do David): antes o link ia
 // para Pedidos e, no tablet e no celular, o pedido não abria.
@@ -164,6 +165,36 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
       setDirty(true);
       if (a.street) recNumber.current?.focus();
     },
+  );
+
+  // CNPJ do destinatário digitado: nome, inscrição estadual e endereço vêm da Receita (CNPJá).
+  const cut = (v: string | null | undefined) => (v ? v.slice(0, 60) : null);
+  const found = useCnpjAutofill(
+    'app',
+    rec.cnpj ?? '',
+    (r) => {
+      const e = r.endereco;
+      setRec((x) => ({
+        ...x,
+        name: cut(r.razaoSocial) ?? x.name ?? null,
+        ...(r.inscricaoEstadual
+          ? { ie: r.inscricaoEstadual, ieIndicator: 1 as const }
+          : x.ieIndicator === 1 && !x.ie
+            ? { ieIndicator: 9 as const }
+            : {}),
+        email: x.email || r.email || null,
+        phone: x.phone || r.telefone || null,
+        street: cut(e.logradouro) ?? x.street ?? null,
+        number: cut(e.numero) ?? x.number ?? null,
+        complement: cut(e.complemento) ?? x.complement ?? null,
+        district: cut(e.bairro) ?? x.district ?? null,
+        city: cut(e.municipio) ?? x.city ?? null,
+        state: e.uf || x.state || null,
+        cep: e.cep || x.cep || null,
+      }));
+      setDirty(true);
+    },
+    { enabled: editable, saved: doc?.recipient?.cnpj },
   );
 
   const patchBody = useMemo(() => {
@@ -608,6 +639,7 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
               value={rec.cnpj ? formatDocument(rec.cnpj) : ''}
               disabled={!editable || !!rec.cpf}
               onChange={(e) => setR('cnpj', normalizeDocument(e.target.value).slice(0, 14))}
+              hint={editable ? found.hint : undefined}
             />
             {isNfe && (
               <SelectField

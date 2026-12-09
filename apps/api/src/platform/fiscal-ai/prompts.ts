@@ -15,10 +15,11 @@ export const EMITTER_DOES = [
   'envio síncrono (uma nota por lote, indSinc=1)',
   'contingência off-line da NFC-e (tpEmis 9) com transmissão depois',
   'cancelamento, carta de correção (NF-e) e inutilização onde o estado tem o serviço',
+  'NFC-e de entrega a domicílio (indPres 4) com o CPF ou CNPJ e o endereço do cliente',
   'grupos do IBS e da CBS (reforma tributária) com cClassTrib, inclusive os campos do Simples Nacional',
   'CNPJ com letras e números',
   'intermediador (pedido do iFood e de outros aplicativos)',
-  'QR Code da NFC-e na versão que o estado pede em cada ambiente (3 sem CSC; 2 com CSC onde o estado ainda usa e na contingência off-line)',
+  'QR Code da NFC-e na versão 3 (sem CSC) em homologação e produção; versão 2 com CSC só na contingência off-line',
   'responsável técnico (infRespTec) e CSRT onde o estado exige',
 ].join('; ');
 

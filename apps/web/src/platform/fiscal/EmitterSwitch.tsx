@@ -3,6 +3,7 @@ import { Alert, Button, Modal, Skeleton, useToast } from '../../design-system';
 import { api } from '../../lib/api';
 import { useLoad } from '../OverviewPages';
 import { Dot, Section } from '../ui';
+import { MissingLinks } from './MissingLinks';
 import type { EmitterKind, EmitterProvider, EmitterTenantState } from './types';
 
 const KIND_LABEL: Record<EmitterKind, string> = { nfce: 'NFC-e', nfe: 'NF-e' };
@@ -176,7 +177,9 @@ export function EmitterSwitch({
               {s.own.cscProd ? 'enviado' : 'não enviado'}
             </dd>
             <dt>Falta</dt>
-            <dd>{s.own.missing.length ? s.own.missing.join(', ') : 'Nada'}</dd>
+            <dd>
+              <MissingLinks tenantId={tenantId} items={s.own.missingItems ?? []} />
+            </dd>
           </dl>
         </div>
       </Section>

@@ -19,6 +19,7 @@ import { Alert, Button, Modal, TextField, useToast, Skeleton } from '../design-s
 import { dateTime } from '../features/ui/format';
 import { api } from '../lib/api';
 import { addressLine, CepField } from '../features/address/CepField';
+import { cnpjAddressLine, useCnpjAutofill } from '../features/cnpj/cnpj-lookup';
 import { brl, parseBrlInput } from '../lib/money';
 import { useLoad } from './OverviewPages';
 import { askGeo, SignaturePad } from './ContractSign';
@@ -964,6 +965,25 @@ export function ContractSettingsModal({
             : e.target.value,
     });
   const n = (v: string) => Number(v.replace(',', '.'));
+  // CNPJ novo da contratada: razão social, endereço, e-mail e foro vêm da Receita.
+  const found = useCnpjAutofill(
+    'platform',
+    form?.providerDocument ?? '',
+    (r) =>
+      setF((cur) => {
+        const x = cur ?? form;
+        if (!x) return cur;
+        const place = [r.endereco.municipio, r.endereco.uf].filter(Boolean).join('/');
+        return {
+          ...x,
+          providerName: r.razaoSocial || x.providerName,
+          providerAddress: cnpjAddressLine(r.endereco) || x.providerAddress,
+          providerEmail: x.providerEmail || r.email || '',
+          forumCity: x.forumCity || place,
+        };
+      }),
+    { enabled: !!form, saved: s?.providerDocument },
+  );
 
   async function save(e?: FormEvent) {
     e?.preventDefault();
@@ -1023,6 +1043,7 @@ export function ContractSettingsModal({
                 {...DOCUMENT_KEYBOARD}
                 value={form.providerDocument}
                 onChange={set('providerDocument')}
+                hint={found.hint}
                 wrapClass="span-2"
               />
               <CepField

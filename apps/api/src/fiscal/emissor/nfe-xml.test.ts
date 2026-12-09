@@ -112,6 +112,64 @@ describe('XML 4.00 da NFC-e e da NF-e', () => {
     expect(textIn(findEl(r.el, 'ICMSTot'), 'vOutro')).toBe('7.00');
   });
 
+  it('delivery sem o código do município: para antes de enviar (a SEFAZ recusaria, 788)', () => {
+    const payload = compose({
+      order: { channel: 'delivery' },
+      recipient: {
+        cpf: '52998224725',
+        street: 'Rua A',
+        number: '1',
+        district: 'Centro',
+        city: 'São Paulo',
+        state: 'SP',
+      },
+    });
+    expect(payload.presenca_comprador).toBe('4');
+    expect(() => montarInfNFe(nota(payload))).toThrow(NotaInvalida);
+    expect(() => montarInfNFe(nota(payload))).toThrow(/código do município/);
+  });
+
+  it('delivery sem endereço ou sem CPF: para com a rejeição que a SEFAZ daria', () => {
+    const semEndereco = { ...compose({ order: { channel: 'delivery' } }, false) };
+    semEndereco.cpf_destinatario = '52998224725';
+    expect(() => montarInfNFe(nota(semEndereco, { destCMun: '3550308' }))).toThrow(/788/);
+    const semCpf = { ...compose({ order: { channel: 'delivery' } }, false) };
+    expect(() => montarInfNFe(nota(semCpf, { destCMun: '3550308' }))).toThrow(/787/);
+  });
+
+  it('delivery sem número na casa: o endereço vai com "S/N"', () => {
+    const payload = {
+      ...compose({ order: { channel: 'delivery' } }, false),
+      cpf_destinatario: '52998224725',
+      logradouro_destinatario: 'Estrada do Sítio',
+      numero_destinatario: '',
+      bairro_destinatario: 'Zona Rural',
+      municipio_destinatario: 'São Paulo',
+      uf_destinatario: 'SP',
+    };
+    const r = emitida(nota(payload, { destCMun: '3550308' }));
+    const end = findEl(r.el, 'enderDest')!;
+    expect(textIn(end, 'nro')).toBe('S/N');
+    expect(textIn(end, 'cMun')).toBe('3550308');
+  });
+
+  it('balcão com CPF e endereço sem código do município: sai sem o endereço (é opcional)', () => {
+    const payload = compose({
+      recipient: {
+        cpf: '52998224725',
+        street: 'Rua A',
+        number: '1',
+        district: 'Centro',
+        city: 'São Paulo',
+        state: 'SP',
+      },
+    });
+    expect(payload.presenca_comprador).toBe('1');
+    const r = emitida(nota(payload));
+    expect(findEl(r.el, 'enderDest')).toBeFalsy();
+    expect(textIn(findEl(r.el, 'dest')!, 'CPF')).toBe('52998224725');
+  });
+
   it('pedido do iFood: grupo do intermediador', () => {
     const payload = compose({
       order: { channel: 'delivery', source: 'app' },

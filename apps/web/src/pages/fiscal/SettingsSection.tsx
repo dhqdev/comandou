@@ -36,7 +36,8 @@ function tabFromUrl(): Tab {
   const f = new URLSearchParams(window.location.search).get('foco') ?? '';
   if (f === 'secao-saida') return 'geral';
   if (f === 'campo-csc') return 'nfce';
-  if (f === 'secao-emissor-proprio') return 'proprio';
+  // Campos da aba Emissor do Comandou (links das pendências no Super Admin).
+  if (f === 'secao-emissor-proprio' || f.endsWith('-proprio')) return 'proprio';
   return 'empresa';
 }
 

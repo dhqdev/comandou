@@ -75,6 +75,9 @@ const schema = z.object({
       .refine((v) => Buffer.from(v, 'base64').length === 32, '32 bytes em base64')
       .optional(),
   ),
+  /** Consulta de CNPJ (CNPJá): comercial (com a chave de Super Admin › Credenciais) e aberta. */
+  CNPJA_API_URL: z.string().url().default('https://api.cnpja.com'),
+  CNPJA_OPEN_URL: z.string().url().default('https://open.cnpja.com'),
   FOCUS_NFE_URL_HOMOLOGACAO: z.string().url().default('https://homologacao.focusnfe.com.br'),
   FOCUS_NFE_URL_PRODUCAO: z.string().url().default('https://api.focusnfe.com.br'),
   /**

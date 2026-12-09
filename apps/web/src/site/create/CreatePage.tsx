@@ -86,6 +86,7 @@ import {
 } from './MenuEditor';
 import { TABLES_DEFAULT, TablesCard, tablesLine, type TableSetup } from './TablesCard';
 import { WhatsQr } from './WhatsQr';
+import { useCnpjAutofill } from '../../features/cnpj/cnpj-lookup';
 import './create.css';
 
 // O mapa (Leaflet) só carrega quando a conversa chega no endereço.
@@ -384,6 +385,10 @@ export function CreatePage() {
     document: '',
     legalName: '',
     company: '',
+  });
+  // CNPJ completo: a razão social vem da Receita (pelo CNPJá), sem a pessoa digitar.
+  const cnpjFound = useCnpjAutofill('site', owner.document, (r) => {
+    if (r.razaoSocial) setOwner((o) => ({ ...o, legalName: r.razaoSocial }));
   });
   const [place, setPlace] = useState<{ city: string | null; state: string | null }>({
     city: null,
@@ -2195,7 +2200,7 @@ export function CreatePage() {
                   name="document"
                   {...DOCUMENT_KEYBOARD}
                   maxLength={18}
-                  hint="Para o contrato do teste, que você assina pelo celular."
+                  hint={cnpjFound.hint ?? 'Para o contrato do teste, que você assina pelo celular.'}
                   value={owner.document}
                   error={show('document')}
                   onChange={(e) => setOwner({ ...owner, document: maskDocument(e.target.value) })}

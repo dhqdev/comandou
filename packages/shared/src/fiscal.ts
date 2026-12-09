@@ -551,6 +551,18 @@ const BY_CODE: Record<string, Omit<FiscalIssue, 'code'>> = {
       'Venda de delivery é entrega a domicílio, e a SEFAZ exige a identificação do destinatário nesse caso.',
     fix: 'recipient',
   },
+  '788': {
+    title: 'Falta o endereço do cliente na entrega',
+    detail:
+      'Venda de delivery é entrega a domicílio, e a SEFAZ exige o endereço do cliente na NFC-e (rua, número, bairro, cidade e CEP). Complete o endereço do pedido e reemita.',
+    fix: 'recipient',
+  },
+  '1004': {
+    title: 'Falta o endereço do cliente na entrega',
+    detail:
+      'Venda de delivery é entrega a domicílio, e a SEFAZ exige o endereço do cliente na NFC-e (rua, número, bairro, cidade e CEP). Complete o endereço do pedido e reemita.',
+    fix: 'recipient',
+  },
   '865': {
     title: 'Pagamentos menores que o total',
     detail:
@@ -616,16 +628,58 @@ const BY_CODE: Record<string, Omit<FiscalIssue, 'code'>> = {
       'A SEFAZ entendeu que houve tentativas demais iguais (consumo indevido) e bloqueou este CNPJ por um tempo. O Comandou espera 1 hora antes de tentar de novo, sozinho.',
     fix: 'none',
   },
+  '114': {
+    title: 'SEFAZ de reserva (SVC) não está ligada',
+    detail:
+      'A NF-e foi para a SEFAZ de reserva, mas o estado não ligou a reserva agora (ela só funciona quando a SEFAZ do estado avisa que caiu). Espere a SEFAZ do estado voltar e reemita.',
+    fix: 'retry',
+  },
   '702': {
+    title: 'Estado não aceita NFC-e neste caso',
+    detail:
+      'A SEFAZ do estado não aceita NFC-e para esta venda (o estado ou o tipo de operação não usa NFC-e). Confira com a contabilidade se a venda deve sair em NF-e.',
+    fix: 'none',
+  },
+  '712': {
     title: 'Estado não aceita NFC-e em contingência',
     detail:
-      'A SEFAZ do estado recusa a NFC-e emitida sem internet. Espere a SEFAZ voltar e reemita.',
+      'A SEFAZ do estado não aceita a NFC-e emitida sem internet (contingência off-line). Espere a SEFAZ voltar e reemita.',
     fix: 'retry',
   },
   '972': {
     title: 'Falta o responsável técnico na nota',
     detail:
       'O estado exige os dados do responsável técnico (o Comandou) na nota. O suporte do Comandou já foi avisado; tente de novo mais tarde.',
+    fix: 'none',
+  },
+  '974': {
+    title: 'CNPJ do responsável técnico diferente do cadastrado',
+    detail:
+      'O CNPJ do responsável técnico (o Comandou) na nota não é o que o estado tem cadastrado. O suporte do Comandou já foi avisado; tente de novo mais tarde.',
+    fix: 'none',
+  },
+  '975': {
+    title: 'Falta o código CSRT do responsável técnico',
+    detail:
+      'O estado exige o código de segurança do responsável técnico (CSRT) na nota. O suporte do Comandou cadastra o CSRT do estado; tente de novo mais tarde.',
+    fix: 'none',
+  },
+  '976': {
+    title: 'Código CSRT não cadastrado no estado',
+    detail:
+      'O identificador do CSRT da nota não existe no cadastro da SEFAZ do estado. O suporte do Comandou confere o CSRT; tente de novo mais tarde.',
+    fix: 'none',
+  },
+  '977': {
+    title: 'Código CSRT revogado',
+    detail:
+      'O CSRT usado na nota foi revogado pela SEFAZ do estado. O suporte do Comandou cadastra um novo; tente de novo mais tarde.',
+    fix: 'none',
+  },
+  '978': {
+    title: 'Código CSRT não confere',
+    detail:
+      'O código de conferência do CSRT (hashCSRT) não bate com o que a SEFAZ calculou: o CSRT cadastrado no Comandou é diferente do da SEFAZ. O suporte do Comandou confere; tente de novo mais tarde.',
     fix: 'none',
   },
   '998': {
@@ -637,7 +691,7 @@ const BY_CODE: Record<string, Omit<FiscalIssue, 'code'>> = {
   '1115': {
     title: 'Falta o IBS/CBS nos itens',
     detail:
-      'Desde a reforma tributária a SEFAZ exige o grupo do IBS/CBS (CST e classificação tributária) nos itens. Preencha o IBS/CBS no padrão fiscal e reemita.',
+      'A SEFAZ pediu o grupo do IBS/CBS (CST e classificação tributária) nos itens. Essa regra da reforma tributária estava suspensa na maioria dos estados; se ela apareceu, preencha o IBS/CBS no padrão fiscal e reemita.',
     fix: 'rules',
   },
 };

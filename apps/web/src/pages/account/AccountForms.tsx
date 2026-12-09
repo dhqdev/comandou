@@ -1,4 +1,5 @@
 import { DOCUMENT_PATTERN, normalizeDocument } from '@comandou/shared';
+import { cnpjPhone, useCnpjAutofill } from '../../features/cnpj/cnpj-lookup';
 import { FormEvent, useEffect, useState } from 'react';
 import { useAuth } from '../../app/auth';
 import { Alert, Button, Modal, Select, TextField, useToast, Skeleton } from '../../design-system';
@@ -147,6 +148,7 @@ export function RestaurantDataModal({ open, onClose }: { open: boolean; onClose:
   const { refresh } = useAuth();
   const toast = useToast();
   const [form, setForm] = useState<Form | null>(null);
+  const [savedDoc, setSavedDoc] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -157,8 +159,10 @@ export function RestaurantDataModal({ open, onClose }: { open: boolean; onClose:
     loadAccount()
       .then((a) => {
         if (!alive) return;
-        if (a.restaurant) setForm(toForm(a.restaurant));
-        else setError('Só o administrador do restaurante altera estes dados.');
+        if (a.restaurant) {
+          setSavedDoc(a.restaurant.document ?? null);
+          setForm(toForm(a.restaurant));
+        } else setError('Só o administrador do restaurante altera estes dados.');
       })
       .catch((e: Error) => alive && setError(e.message));
     return () => {
@@ -175,6 +179,24 @@ export function RestaurantDataModal({ open, onClose }: { open: boolean; onClose:
       : undefined;
   const phone = form ? onlyDigits(form.phone) : '';
   const phoneError = phone && phone.length < 10 ? 'Telefone com DDD' : undefined;
+  // CNPJ novo digitado: razão social, cidade e contato vêm da Receita (pelo CNPJá).
+  const found = useCnpjAutofill(
+    'app',
+    form?.document ?? '',
+    (r) =>
+      setForm(
+        (f) =>
+          f && {
+            ...f,
+            legalName: r.razaoSocial || f.legalName,
+            city: r.endereco.municipio || f.city,
+            state: r.endereco.uf || f.state,
+            phone: f.phone || cnpjPhone(r),
+            billingEmail: f.billingEmail || r.email || '',
+          },
+      ),
+    { enabled: !!form, saved: savedDoc },
+  );
   const valid = !!form && form.name.trim().length > 0 && !docError && !phoneError;
 
   async function save(e?: FormEvent) {
@@ -241,6 +263,7 @@ export function RestaurantDataModal({ open, onClose }: { open: boolean; onClose:
             {...DOCUMENT_KEYBOARD}
             autoComplete="off"
             error={docError}
+            hint={found.hint ?? 'Com o CNPJ, a razão social e a cidade vêm sozinhas.'}
             value={form.document}
             onChange={(e) => set('document')(maskDocument(e.target.value))}
           />

@@ -93,7 +93,7 @@ describe('tabela dos 27 estados', () => {
     for (const uf of UFS)
       for (const ambiente of AMBIENTES) {
         expect(qrCodeNfce(uf, ambiente).url).toMatch(/^https?:\/\//);
-        expect([2, 3]).toContain(qrCodeNfce(uf, ambiente).versao);
+        expect(qrCodeNfce(uf, ambiente).versao).toBe(3);
         expect(urlChaveNfce(uf, ambiente).length).toBeGreaterThan(8);
       }
     expect(Object.keys(NFCE_QR)).toHaveLength(27);

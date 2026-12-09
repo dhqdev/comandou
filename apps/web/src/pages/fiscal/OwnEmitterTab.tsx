@@ -1,8 +1,9 @@
-import { Check, Circle, MapPin, ShieldCheck, Trash2 } from 'lucide-react';
+import { ArrowDown, Check, Circle, MapPin, ShieldCheck, Trash2 } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
 import { Alert, Button, HelpLabel, TextField, useToast } from '../../design-system';
 import { FiscalCompanySetup } from '../../features/fiscal/FiscalCompanySetup';
 import { api } from '../../lib/api';
+import { spotlight } from '../../lib/deep-link';
 import { NOT_LOGIN_FIELD, SECRET_FIELD } from '../../lib/secret-field';
 import type { FiscalSettings } from '../../lib/types';
 
@@ -16,6 +17,12 @@ function fileToBase64(f: File) {
     r.onerror = () => reject(new Error('Não foi possível ler o arquivo'));
     r.readAsDataURL(f);
   });
+}
+
+/** Rola até o campo da pendência e faz ele piscar (o mesmo do "?foco=" da busca). */
+function goTo(focus: string) {
+  const el = document.querySelector<HTMLElement>(`[data-search-id="${CSS.escape(focus)}"]`);
+  if (el) spotlight(el);
 }
 
 function daysUntil(iso: string) {
@@ -75,27 +82,40 @@ export function OwnEmitterTab({
             </span>
           </li>
         ) : (
-          own.missing.map((m) => (
-            <li key={m}>
-              <span className="fi-step">
-                <Circle size={12} /> Falta {m}
-              </span>
-            </li>
-          ))
+          (own.missingItems ?? own.missing.map((text) => ({ key: text, text, focus: null }))).map(
+            (m) => (
+              <li key={m.key}>
+                {m.focus ? (
+                  // Leva ao campo que resolve e faz ele piscar.
+                  <button type="button" className="fi-step" onClick={() => goTo(m.focus!)}>
+                    <Circle size={12} /> Falta {m.text}
+                    <ArrowDown size={13} aria-hidden />
+                  </button>
+                ) : (
+                  <span className="fi-step">
+                    <Circle size={12} /> Falta {m.text}
+                    {m.key === 'chave' && ' (o suporte do Comandou resolve)'}
+                  </span>
+                )}
+              </li>
+            ),
+          )
         )}
       </ul>
 
-      {companyFromFocus ? (
-        <>
-          <h3 className="fi-sub">Dados da empresa</h3>
-          <p className="fi-ok">
-            <ShieldCheck size={16} /> Os mesmos do cadastro na aba Empresa.
-          </p>
-        </>
-      ) : (
-        // O formulário já traz o título "Dados da empresa".
-        <FiscalCompanySetup settings={s} onSaved={onSaved} target="own" />
-      )}
+      <div data-search-id="secao-empresa-proprio">
+        {companyFromFocus ? (
+          <>
+            <h3 className="fi-sub">Dados da empresa</h3>
+            <p className="fi-ok">
+              <ShieldCheck size={16} /> Os mesmos do cadastro na aba Empresa.
+            </p>
+          </>
+        ) : (
+          // O formulário já traz o título "Dados da empresa".
+          <FiscalCompanySetup settings={s} onSaved={onSaved} target="own" />
+        )}
+      </div>
 
       <IbgeBlock s={s} onSaved={onSaved} />
       <CertificateBlock s={s} onSaved={onSaved} />
@@ -128,7 +148,9 @@ function IbgeBlock({ s, onSaved }: { s: FiscalSettings; onSaved: (s: FiscalSetti
 
   return (
     <>
-      <h3 className="fi-sub">Município</h3>
+      <h3 className="fi-sub" data-search-id="campo-ibge-proprio">
+        Município
+      </h3>
       {has && (
         <p className="fi-ok">
           <MapPin size={16} /> Código IBGE <strong>{has}</strong>
@@ -237,7 +259,9 @@ function CertificateBlock({
 
   return (
     <>
-      <h3 className="fi-sub">Certificado digital A1</h3>
+      <h3 className="fi-sub" data-search-id="campo-certificado-proprio">
+        Certificado digital A1
+      </h3>
       {days !== null && days <= 30 && (
         <Alert tone={days < 0 ? 'danger' : 'warning'}>
           {days < 0
@@ -307,7 +331,9 @@ function CertificateBlock({
 function CscBlock({ s, onSaved }: { s: FiscalSettings; onSaved: (s: FiscalSettings) => void }) {
   return (
     <>
-      <h3 className="fi-sub">CSC da NFC-e</h3>
+      <h3 className="fi-sub" data-search-id="campo-csc-proprio">
+        CSC da NFC-e
+      </h3>
       <p className="cm-hint" style={{ margin: 0 }}>
         O código que a SEFAZ do estado dá para o QR Code do cupom. Pegue no site da SEFAZ ou com a
         contabilidade.

@@ -1,6 +1,6 @@
 import { MoreHorizontal } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { useGlider } from '../design-system';
+import { HelpTip, useGlider } from '../design-system';
 
 /** Peças visuais do painel Super Admin (ver admin.css). */
 
@@ -48,7 +48,11 @@ export function Tile({
 }) {
   const body = (
     <>
-      <span className="adm-label">{label}</span>
+      <span className="adm-label">
+        {label}
+        {/* Botão dentro de botão não pode: no quadro que abre outra tela, sem o "?". */}
+        {!onClick && <HelpTip label={label} />}
+      </span>
       <span className={`adm-value ${level && level !== 'off' ? `adm-value--${level}` : ''}`}>
         {value}
       </span>

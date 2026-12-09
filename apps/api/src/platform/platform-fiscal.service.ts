@@ -11,7 +11,7 @@ import type { PoolClient } from 'pg';
 import { seal } from '../common/secret-box';
 import { ENV, type Env } from '../config/env';
 import { EmissorDaPlataforma } from '../fiscal/emissor/plataforma';
-import { pendenciasDoEmissor } from '../fiscal/emissor/pendencias';
+import { listaDePendencias } from '../fiscal/emissor/pendencias';
 import { SEGREDO } from '../fiscal/emissor/segredos';
 import { PlatformDb, platformAudit } from './platform-db.service';
 import type { Actor } from './platform.service';
@@ -232,7 +232,8 @@ export class PlatformFiscalService {
     const ufRaw = String(company?.uf ?? '').toUpperCase();
     const uf = isUf(ufRaw) ? (ufRaw as Uf) : null;
     const env = s?.environment ?? 'homologacao';
-    const missing = pendenciasDoEmissor(s ?? null, !!this.env.INTEGRATIONS_KEY);
+    const missingItems = listaDePendencias(s ?? null, !!this.env.INTEGRATIONS_KEY);
+    const missing = missingItems.map((p) => p.text);
     const certExpired = !!s?.own_cert_valid_until && s.own_cert_valid_until.getTime() < Date.now();
     const numeracao = (company?.numeracao ?? {}) as Record<string, unknown>;
 
@@ -333,6 +334,7 @@ export class PlatformFiscalService {
         ibgeCode: s?.ibge_code ?? null,
         pausedUntil: s?.own_paused_until ?? null,
         missing,
+        missingItems,
       },
       platformEnabled: plat.enabled,
       kinds,

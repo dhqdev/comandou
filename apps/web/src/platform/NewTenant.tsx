@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { Alert, Button, Select, TextField, useToast } from '../design-system';
 import { api } from '../lib/api';
 import { CepField } from '../features/address/CepField';
+import { cnpjPhone, useCnpjAutofill } from '../features/cnpj/cnpj-lookup';
 import { useLoad } from './OverviewPages';
 import { DOCUMENT_KEYBOARD, UFS, maskDocument, maskPhone, onlyDigits } from '../lib/br-format';
 
@@ -141,6 +142,14 @@ export function ProfileFields({
   withCity?: boolean;
 }) {
   const notesId = useId();
+  // CNPJ novo digitado: razão social, cidade e contato vêm da Receita (pelo CNPJá).
+  const found = useCnpjAutofill('platform', f.document, (r) => {
+    if (r.razaoSocial) set('legalName', r.razaoSocial);
+    if (r.endereco.municipio) set('city', r.endereco.municipio);
+    if (r.endereco.uf) set('state', r.endereco.uf);
+    if (!f.phone && r.telefone) set('phone', cnpjPhone(r));
+    if (!f.billingEmail && r.email) set('billingEmail', r.email);
+  });
   return (
     <>
       <TextField
@@ -156,6 +165,7 @@ export function ProfileFields({
         value={f.document}
         onChange={(e) => set('document', maskDocument(e.target.value))}
         error={errors.document}
+        hint={found.hint}
         wrapClass="span-2"
       />
       <TextField

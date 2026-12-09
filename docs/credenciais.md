@@ -38,6 +38,7 @@ nem mandar nada a ninguém, e marca no cartão "funcionando" ou "recusada" com o
 | Backblaze B2 | grava, lê, lista e apaga um arquivo de teste no bucket |
 | GitHub da esteira | o mesmo teste do cartão (repositório, push, branch base, Actions) |
 | GitHub das atualizações | lê a última versão publicada |
+| CNPJá | consulta um CNPJ público (gasta no máximo 1 crédito; o mesmo CNPJ dentro de 30 dias não gasta) |
 
 Os aplicativos de delivery não entram: o teste de cada um é ligar a primeira loja.
 
@@ -48,7 +49,7 @@ Os aplicativos de delivery não entram: o teste de cada um é ligar a primeira l
    WhatsApp, Traefik, métricas, agente) e o seu acesso ao Super Admin.
 3. **Guarde a chave mestra** fora do servidor (comando abaixo).
 4. No painel, em **Credenciais**: Focus NFe, OpenRouter, Resend e Asaas (as necessárias); PagBank,
-   Backblaze B2 e GitHub, se for usar.
+   Backblaze B2, GitHub e CNPJá, se for usar.
 
 ## Cadastradas pelo painel
 
@@ -63,6 +64,7 @@ Os aplicativos de delivery não entram: o teste de cada um é ligar a primeira l
 | Backblaze B2 · bucket | recomendado | [Buckets](https://secure.backblaze.com/b2_buckets.htm) (privado) e [Application Keys](https://secure.backblaze.com/app_keys.htm) (Read and Write, só o bucket) |
 | iFood, Keeta, 99Food, Rappi, aiqfome, Open Delivery · aplicativo do Comandou | não | Client ID e Client Secret de cada aplicativo: iFood no [Portal do Desenvolvedor](https://developer.ifood.com.br) (modo centralizado ou distribuído), 99Food na [Plataforma Aberta](https://developer-food.99app.com/pt-BR/openapi), Keeta no [portal da Keeta](https://api-docs.mykeeta.com/apis/opendelivery), Rappi no [Rappi Developers](https://dev-portal.rappi.com/) (mais o segredo do webhook), aiqfome no [portal do desenvolvedor](https://developer.aiqfome.com/) (mais a Redirect URI). Guia de cada um em [delivery-apps.md](delivery-apps.md) |
 | Outros aplicativos Open Delivery | não | nome, endereço HTTPS da API, Client ID e Client Secret que o aplicativo deu ao Comandou (Software Service, Open Delivery V1); cada um vira um canal `od-<nome>` |
+| CNPJá · consulta de CNPJ | não (sem ela, a consulta aberta do CNPJá: grátis, poucas por minuto, sem Simples nem inscrição estadual) | [cnpja.com](https://cnpja.com) › Conta › Chaves de API, com créditos. Preenche sozinho a empresa em todo campo de CNPJ (nota fiscal, dados do restaurante, cliente, destinatário da nota, cadastro e contrato no painel, orçamento, criação pelo site). Detalhes abaixo |
 | GitHub · token da esteira | não | [fine-grained token](https://github.com/settings/personal-access-tokens/new): Contents e Pull requests *Read and write*, Actions *Read-only* |
 
 ### Focus NFe: o que é seu e o que é do restaurante
@@ -76,6 +78,26 @@ produção dela, cifrados. Os endereços da Focus já vêm prontos.
 O token salvo no painel (tabela `platform_credentials`, migração 0082) vale na hora em todas as
 réplicas (cache de 30 s). Sem ele, a API usa a variável antiga `FOCUS_NFE_MASTER_TOKEN`, então uma
 instalação que já usava a variável continua funcionando sem fazer nada.
+
+### CNPJá: consulta de CNPJ
+
+Todo campo de CNPJ do Comandou busca a empresa sozinho quando o CNPJ fica completo e válido
+(`features/cnpj/cnpj-lookup.ts`, `useCnpjAutofill`) e preenche o que o formulário tem: razão social,
+nome fantasia, endereço, inscrição estadual do estado da empresa, Simples/MEI (regime), telefone e
+e-mail. A API é o `CnpjService` (`apps/api/src/cnpj/`), com três rotas:
+
+| Rota | Quem | Limite |
+| --- | --- | --- |
+| `GET /api/v1/cnpj/:cnpj` | restaurante (quem mexe em nota, cliente ou ajustes) | 20 por minuto |
+| `GET /api/v1/platform/cnpj/:cnpj` | Super Admin | 30 por minuto |
+| `GET /api/v1/public/site/cnpj/:cnpj` | site (criar o restaurante); volta só razão social, endereço e regime | 6 por minuto |
+
+Com a chave salva (`platform_credentials`, nome `cnpja`, cifrada) usa a API comercial
+(`api.cnpja.com/office/:cnpj?simples=true&registrations=BR&maxAge=30`, que aceita o dado de até 30
+dias sem gastar crédito); sem ela, ou se a comercial falhar, a aberta (`open.cnpja.com`). Cada CNPJ
+fica 30 minutos na memória. O site e o visitante da demonstração gastam a chave paga só até 200
+consultas por dia; depois disso, a aberta. Endereços trocáveis por `CNPJA_API_URL` e
+`CNPJA_OPEN_URL` (os testes apontam para um CNPJá falso).
 
 ### Aplicativos de delivery
 

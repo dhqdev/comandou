@@ -129,9 +129,18 @@ export function enderecoSefaz(p: {
   return s ? { ...s, autorizador } : null;
 }
 
-/** Endereço do QR Code da NFC-e e a versão que o estado anuncia para o ambiente. */
+/**
+ * Versão do QR Code que o emissor usa nos dois ambientes: a 3 da NT 2025.001 (em produção desde
+ * 01/09/2025), que não precisa do CSC na emissão normal. A tabela do nfephp marca "200" em
+ * produção e "300" em homologação, mas isso é da biblioteca, não do estado: com a 2 em produção
+ * o restaurante passava a homologação sem CSC e a primeira nota de verdade parava (0.381). O CSC
+ * segue usado na contingência off-line, que sai na versão 2.
+ */
+export const QR_VERSAO = 3 as const;
+
+/** Endereço do QR Code da NFC-e no ambiente e a versão que o emissor usa nele. */
 export function qrCodeNfce(uf: Uf, ambiente: SefazAmbiente) {
-  return NFCE_QR[uf]![ambiente];
+  return { url: NFCE_QR[uf]![ambiente].url, versao: QR_VERSAO };
 }
 
 /** Endereço da consulta pela chave (`urlChave`), como o estado publica. */
@@ -195,26 +204,48 @@ const PESQUISA = {
   situacao: 'conferido',
 } as const;
 
-/** Prazo de cancelamento da NF-e diferente das 24 horas (pesquisa de 08/12/2026). */
-const NFE_CANCEL_HORAS: Partial<Record<Uf, number>> = {
-  MT: 8,
-  PR: 168,
-  RS: 168,
-  RO: 720,
-  PI: 1440,
+/**
+ * Prazo de cancelamento da NF-e diferente das 24 horas (pesquisa de 08/12/2026). PR e RS batem
+ * com outras fontes; MT, RO e PI não têm fonte firme (revisão de 09/12/2026) e seguem
+ * "a conferir": o prazo só aparece na tela e na IA, e a SEFAZ recusa sozinha fora do prazo.
+ */
+const NFE_CANCEL_HORAS: Partial<Record<Uf, { horas: number; conferido: boolean }>> = {
+  MT: { horas: 8, conferido: false },
+  PR: { horas: 168, conferido: true },
+  RS: { horas: 168, conferido: true },
+  RO: { horas: 720, conferido: false },
+  PI: { horas: 1440, conferido: false },
 };
-/** Estados sem o serviço de inutilização desde 01/11/2026 (pesquisa de 08/12/2026). */
+/**
+ * Estados sem o serviço de inutilização (NT 2023.002 v1.02, Ajustes SINIEF 38 e 40/2026): desde
+ * 01/11/2026 o número pulado não precisa mais ser inutilizado e desde 11/11/2026 a SEFAZ desligou
+ * o serviço (responde 404 ou rejeição 998).
+ */
 const SEM_INUTILIZACAO = new Set<Uf>(['AC', 'BA', 'SP']);
-/** Estados que exigem o grupo do responsável técnico (pesquisa de 08/12/2026). */
+const INUTILIZACAO_FIM = {
+  fonte: 'NT 2023.002 v1.02 e Ajustes SINIEF 38 e 40/2026 (comunicado da SEFAZ-BA)',
+  link: 'https://www.sefaz.ba.gov.br/info-sefaz/fim-da-exigencia-de-inutilizacao-de-numeros-da-nf-e-e-da-nfc-e/',
+  conferidoEm: '2026-12-09',
+  situacao: 'conferido',
+} as const;
+/**
+ * Estados que exigem o grupo do responsável técnico (pesquisa de 08/12/2026). Não há lista
+ * oficial reunida: segue "a conferir". O emissor manda o grupo sempre, então a lista só muda o
+ * que a tela mostra.
+ */
 const RESP_TEC_EXIGIDO = new Set<Uf>(['AL', 'AM', 'MS', 'PE', 'PR', 'SC', 'TO']);
-/** Estados que exigem o CSRT (pesquisa de 08/12/2026). */
+/** Estados que exigem o CSRT (pesquisa de 08/12/2026; PR obrigatório desde abril de 2026). */
 const CSRT_EXIGIDO = new Set<Uf>(['PR']);
-/** Estados que recusam a NFC-e em contingência off-line (rejeição 702). */
+/**
+ * Estados que recusam a NFC-e em contingência off-line (rejeição 712). SC: a Focus também
+ * desliga a off-line lá; a regra do estado está no Ato DIAT 38/2020 da SEF/SC (a conferir).
+ */
 const SEM_OFFLINE = new Set<Uf>(['SC']);
 
 function padrao(uf: Uf): RegrasDoEstado {
   const porServico = cscPorServico(uf);
-  const nfeHoras = NFE_CANCEL_HORAS[uf] ?? 24;
+  const prazoNfe = NFE_CANCEL_HORAS[uf];
+  const nfeHoras = prazoNfe?.horas ?? 24;
   return {
     cancelarNfceMinutos: {
       valor: 30,
@@ -223,11 +254,14 @@ function padrao(uf: Uf): RegrasDoEstado {
     },
     cancelarNfeHoras: {
       valor: nfeHoras,
-      ...PESQUISA,
-      nota:
-        nfeHoras === 24
-          ? 'Regra nacional. Depois do prazo, só com pedido de cancelamento extemporâneo na SEFAZ.'
-          : `Prazo próprio do estado (${nfeHoras} horas), no lugar das 24 horas da regra nacional.`,
+      ...(prazoNfe && !prazoNfe.conferido
+        ? { fonte: PESQUISA.fonte, link: PESQUISA.link, ...A_CONFERIR }
+        : PESQUISA),
+      nota: !prazoNfe
+        ? 'Regra nacional. Depois do prazo, só com pedido de cancelamento extemporâneo na SEFAZ.'
+        : prazoNfe.conferido
+          ? `Prazo próprio do estado (${nfeHoras} horas), no lugar das 24 horas da regra nacional.`
+          : `Prazo próprio do estado (${nfeHoras} horas) sem fonte oficial firme: confira no site da SEFAZ. Só a tela e a IA usam este prazo; a SEFAZ recusa sozinha o cancelamento fora do prazo.`,
     },
     cancelamentoPorSubstituicao: {
       valor: null,
@@ -237,9 +271,9 @@ function padrao(uf: Uf): RegrasDoEstado {
     },
     inutilizacao: {
       valor: !SEM_INUTILIZACAO.has(uf),
-      ...PESQUISA,
+      ...(SEM_INUTILIZACAO.has(uf) ? INUTILIZACAO_FIM : PESQUISA),
       nota: SEM_INUTILIZACAO.has(uf)
-        ? 'O estado tirou o serviço em 01/11/2026: número pulado fica sem inutilizar e o Comandou não tenta.'
+        ? 'Desde 01/11/2026 o número pulado não precisa mais ser inutilizado e desde 11/11/2026 a SEFAZ desligou o serviço: o número fica registrado e o Comandou não tenta.'
         : 'Número pulado na sequência é inutilizado pelo emissor.',
     },
     inutilizarAte: {
@@ -249,7 +283,9 @@ function padrao(uf: Uf): RegrasDoEstado {
     },
     responsavelTecnico: {
       valor: RESP_TEC_EXIGIDO.has(uf) ? 'exigido' : 'aceito',
-      ...PESQUISA,
+      fonte: `${PESQUISA.fonte}; não há lista oficial reunida dos estados que exigem`,
+      link: PESQUISA.link,
+      ...A_CONFERIR,
       nota: 'O Comandou manda o grupo sempre (com o CNPJ do Comandou): onde não é exigido, é aceito.',
     },
     csrt: {
@@ -262,7 +298,7 @@ function padrao(uf: Uf): RegrasDoEstado {
     contingenciaOffline: {
       valor: { permitida: !SEM_OFFLINE.has(uf), transmitirEmHoras: 24 },
       fonte: SEM_OFFLINE.has(uf)
-        ? 'Código do Comandou de antes do emissor próprio (rejeição 702 da SEFAZ-SC)'
+        ? 'Ato DIAT 38/2020 da SEF/SC (manual da NFC-e de SC) e a Focus, que também desliga a off-line em SC (rejeição 712)'
         : 'Ajuste SINIEF 19/2016 e MOC NFC-e (contingência off-line, tpEmis 9); prazo de 24 horas pela pesquisa de 08/12/2026',
       ...A_CONFERIR,
       nota: SEM_OFFLINE.has(uf)
@@ -322,7 +358,7 @@ export function resumoDoEstado(uf: Uf): EstadoResumo {
     autorizadorNfce: autorizadorDe(uf, '65'),
     autorizadorNfe: autorizadorDe(uf, '55'),
     svc: SEFAZ_SVC[uf]!,
-    qr: NFCE_QR[uf]!,
+    qr: { producao: qrCodeNfce(uf, 'producao'), homologacao: qrCodeNfce(uf, 'homologacao') },
     urlChave: NFCE_URL_CHAVE[uf]!,
     regras,
     aConferir: Object.values(regras).filter((r) => r.situacao === 'a_conferir').length,

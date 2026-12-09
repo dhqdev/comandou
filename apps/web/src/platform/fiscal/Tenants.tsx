@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Alert, Skeleton } from '../../design-system';
+import { Alert, HelpTip, Skeleton } from '../../design-system';
 import { SidePanel } from '../../features/ui/SidePanel';
 import { ago, daysUntil, Dot, Level, Tag } from '../ui';
 import { EmitterSwitch } from './EmitterSwitch';
+import { MissingLinks } from './MissingLinks';
 import { plural } from './text';
 import type { EmitterProvider, FiscalPanel, PanelTenant } from './types';
 
@@ -91,14 +92,30 @@ export function TenantsTab({
           <table className="cm-table cm-table--click">
             <thead>
               <tr>
-                <th>Restaurante</th>
-                <th>Estado</th>
-                <th>NFC-e</th>
-                <th>NF-e</th>
-                <th>Certificado</th>
-                <th>CSC</th>
-                <th>Última nota</th>
-                <th>Último erro</th>
+                <th>
+                  Restaurante <HelpTip label="Restaurante" />
+                </th>
+                <th>
+                  Estado <HelpTip label="Estado" />
+                </th>
+                <th>
+                  NFC-e <HelpTip label="NFC-e" />
+                </th>
+                <th>
+                  NF-e <HelpTip label="NF-e" />
+                </th>
+                <th>
+                  Certificado <HelpTip label="Certificado" />
+                </th>
+                <th>
+                  CSC <HelpTip label="CSC" />
+                </th>
+                <th>
+                  Última nota <HelpTip label="Última nota" />
+                </th>
+                <th>
+                  Último erro <HelpTip label="Último erro" />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -204,6 +221,12 @@ function TenantDetail({ t, onChanged }: { t: PanelTenant; onChanged(): void }) {
           A SEFAZ pediu para esperar (consumo indevido, 656). Nada sai pelo emissor do Comandou até{' '}
           {new Date(t.own.pausedUntil!).toLocaleString('pt-BR')}. Tire a pausa na Visão geral.
         </Alert>
+      )}
+      {t.own.missingItems.length > 0 && (
+        <div className="adm-stack" style={{ gap: 6 }}>
+          <strong>Para emitir pelo Comandou</strong>
+          <MissingLinks tenantId={t.tenantId} items={t.own.missingItems} />
+        </div>
       )}
       <EmitterSwitch tenantId={t.tenantId} onChanged={onChanged} />
       <Link className="adm-emitter-link" to={`/restaurantes/${t.tenantId}?aba=nota-fiscal`}>

@@ -229,6 +229,12 @@ describe('emissor do Comandou por restaurante', () => {
     expect(s0.provider).toEqual({ nfce: 'focus', nfe: 'focus' });
     expect(s0.own).toMatchObject({ available: true, series: 2, certificate: false });
     expect(s0.own.missing).toContain('o certificado digital A1');
+    // Cada pendência leva ao campo que resolve no sistema do restaurante.
+    expect(s0.own.missingItems).toContainEqual({
+      key: 'certificado',
+      text: 'o certificado digital A1',
+      focus: 'campo-certificado-proprio',
+    });
 
     const s1 = (
       await a().send('put', '/fiscal/own/company', { cnpj: CNPJ, company: COMPANY }).expect(200)

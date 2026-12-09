@@ -1,9 +1,11 @@
 import { useSearchParams } from 'react-router';
+import { HelpScope } from '../../design-system';
 import { useAutoReload, useLoad } from '../OverviewPages';
 import { Tabs } from '../ui';
 import { AskTab } from './Ask';
 import { CertificatesTab } from './Certificates';
 import { EmitterConfigTab } from './EmitterConfig';
+import { EMITTER_HELP, TAB_GUIDE } from './help';
 import { OverviewTab, type PanelTab } from './Overview';
 import { RejectionsTab } from './Rejections';
 import { StatesTab } from './States';
@@ -44,28 +46,35 @@ export function EmitterPage() {
   };
 
   return (
-    <div className="adm-stack">
-      <Tabs<PanelTab> value={tab} onChange={(t) => go(t)} items={TABS} />
-      {tab === 'geral' && (
-        <OverviewTab data={panel.data} error={panel.error} reload={panel.reload} go={go} />
-      )}
-      {tab === 'restaurantes' && (
-        <TenantsTab
-          data={panel.data}
-          error={panel.error}
-          openId={openId}
-          onOpen={(id) => go('restaurantes', id ?? undefined)}
-          onChanged={panel.reload}
-        />
-      )}
-      {tab === 'recusas' && <RejectionsTab onTenant={(id) => go('restaurantes', id)} />}
-      {tab === 'estados' && <StatesTab />}
-      {tab === 'certificados' && (
-        <CertificatesTab data={panel.data} error={panel.error} reload={panel.reload} go={go} />
-      )}
-      {tab === 'atualizacoes' && <UpdatesTab />}
-      {tab === 'ia' && <AskTab />}
-      {tab === 'config' && <EmitterConfigTab />}
-    </div>
+    <HelpScope dict={EMITTER_HELP}>
+      <div className="adm-stack">
+        <Tabs<PanelTab> value={tab} onChange={(t) => go(t)} items={TABS} />
+        {/* "O que é esta aba?": fechado até tocar (key: abre fechado ao trocar de aba). */}
+        <details key={tab} className="adm-guide">
+          <summary>O que é esta aba?</summary>
+          <div className="adm-guide__body">{TAB_GUIDE[tab]}</div>
+        </details>
+        {tab === 'geral' && (
+          <OverviewTab data={panel.data} error={panel.error} reload={panel.reload} go={go} />
+        )}
+        {tab === 'restaurantes' && (
+          <TenantsTab
+            data={panel.data}
+            error={panel.error}
+            openId={openId}
+            onOpen={(id) => go('restaurantes', id ?? undefined)}
+            onChanged={panel.reload}
+          />
+        )}
+        {tab === 'recusas' && <RejectionsTab onTenant={(id) => go('restaurantes', id)} />}
+        {tab === 'estados' && <StatesTab />}
+        {tab === 'certificados' && (
+          <CertificatesTab data={panel.data} error={panel.error} reload={panel.reload} go={go} />
+        )}
+        {tab === 'atualizacoes' && <UpdatesTab />}
+        {tab === 'ia' && <AskTab />}
+        {tab === 'config' && <EmitterConfigTab />}
+      </div>
+    </HelpScope>
   );
 }

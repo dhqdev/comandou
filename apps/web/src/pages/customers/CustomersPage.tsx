@@ -68,6 +68,7 @@ import { CustomerPrivacy, PrivacyRequestModal } from './PrivacyTools';
 import './customers.css';
 import './birthdays.css';
 import '../online-store/online-store.css';
+import { useCnpjAutofill } from '../../features/cnpj/cnpj-lookup';
 
 const fmtPhone = (d: string) =>
   d.length === 11
@@ -878,6 +879,17 @@ function TaxData({
   const digits = normalizeDocument(doc);
   const docError = documentProblem(digits);
   const company = documentKind(digits) === 'cnpj';
+  // CNPJ novo: a inscrição estadual vem da Receita (pelo CNPJá), quando a empresa tem.
+  const found = useCnpjAutofill(
+    'app',
+    doc,
+    (r) => {
+      if (!r.inscricaoEstadual) return;
+      setIe((x) => x || r.inscricaoEstadual!);
+      setInd((x) => x || '1');
+    },
+    { enabled: canManage, saved: c.document },
+  );
   const dirty =
     digits !== (c.document ?? '') ||
     (ie.trim() || null) !== (c.stateRegistration ?? null) ||
@@ -896,6 +908,7 @@ function TaxData({
           disabled={!canManage}
           onChange={(e) => setDoc(e.target.value)}
           error={docError}
+          hint={found.hint}
         />
         {company && (
           <>

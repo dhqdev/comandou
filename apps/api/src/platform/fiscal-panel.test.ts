@@ -37,6 +37,7 @@ function tenant(over: Partial<PanelTenant> = {}): PanelTenant {
       cscProd: false,
       pausedUntil: null,
       missing: [],
+      missingItems: [],
     },
     focus: { certUntil: null, cscHomolog: false, cscProd: false },
     docs: {

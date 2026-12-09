@@ -107,6 +107,53 @@ export const CREDENTIALS: CredDef[] = [
     ],
   },
   {
+    id: 'cnpja',
+    title: 'CNPJá · consulta de CNPJ',
+    group: 'painel',
+    purpose:
+      'Preenche sozinho os dados da empresa quando alguém digita um CNPJ (nota fiscal, dados do restaurante, cliente, contrato e a criação pelo site): razão social, nome fantasia, endereço, inscrição estadual, Simples ou MEI, telefone e e-mail.',
+    fields: [
+      {
+        name: 'Chave da API',
+        text: (
+          <>
+            a chave da sua conta no CNPJá, em <strong>Conta › Chaves de API</strong>. Ela é cobrada
+            por crédito: o Comandou guarda cada consulta por 30 minutos e pede ao CNPJá que use o
+            dado de até 30 dias, que não gasta crédito.
+          </>
+        ),
+      },
+    ],
+    check: (
+      <>
+        O <strong>Testar</strong> consulta um CNPJ público e mostra a razão social. Sem a chave, o
+        Comandou usa a consulta aberta do CNPJá (grátis, poucas por minuto, sem Simples nem
+        inscrição estadual). O site público gasta a chave só até 200 consultas por dia.
+      </>
+    ),
+    steps: [
+      <>
+        Crie a conta em{' '}
+        <a href="https://cnpja.com" target="_blank" rel="noreferrer">
+          cnpja.com
+        </a>{' '}
+        e compre créditos (cada consulta nova da Receita gasta crédito; a mesma empresa de novo,
+        dentro de 30 dias, não).
+      </>,
+      <>
+        Em <strong>Conta › Chaves de API</strong>, crie uma chave e copie.
+      </>,
+      <>
+        Cole abaixo, clique em <strong>Testar</strong> e depois em <strong>Salvar</strong>. Vale na
+        hora para todos os restaurantes, sem reiniciar nada.
+      </>,
+    ],
+    links: [
+      { label: 'Site do CNPJá', href: 'https://cnpja.com' },
+      { label: 'Documentação da API', href: 'https://cnpja.com/docs' },
+    ],
+  },
+  {
     id: 'channel_ifood',
     title: 'iFood · aplicativo do Comandou',
     group: 'painel',

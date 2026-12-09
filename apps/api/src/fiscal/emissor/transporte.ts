@@ -2,7 +2,8 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest, type RequestOptions } from 'node:https';
 import { rootCertificates } from 'node:tls';
 import type { SefazEndereco } from '@comandou/shared/sefaz';
-import { netProblem } from '../../common/net-problem';
+import { netCode, netProblem, UNKNOWN_CA_CODES } from '../../common/net-problem';
+import { intermediateFor } from '../../common/safe-fetch';
 import type { Certificado } from './assinatura';
 import { envelope, soapContentType } from './soap';
 
@@ -53,10 +54,37 @@ const MAX_RESPOSTA = 5 * 1024 * 1024;
 export class TransporteHttps implements TransporteSefaz {
   constructor(private readonly opts: OpcoesTransporte = {}) {}
 
-  enviar(
+  /**
+   * Envia; se a conexão parar em "autoridade desconhecida" (a SEFAZ não mandou o certificado
+   * intermediário), busca a intermediária pelo AIA e tenta uma vez mais. A falha de certificado
+   * acontece antes de qualquer byte da nota sair, então tentar de novo não duplica nada.
+   */
+  async enviar(
     endereco: Pick<SefazEndereco, 'url' | 'operation' | 'method'>,
     mensagem: string,
     cert: Pick<Certificado, 'certPem' | 'chavePem'>,
+  ): Promise<RespostaSefaz> {
+    try {
+      return await this.uma(endereco, mensagem, cert, []);
+    } catch (e) {
+      const ca = this.opts.ca ?? [];
+      const codigo = (e as { codigoRede?: string }).codigoRede;
+      if (!(e instanceof SefazForaDoAr) || !ca.length || !UNKNOWN_CA_CODES.has(codigo ?? ''))
+        throw e;
+      const extra = await intermediateFor(new URL(endereco.url), [
+        ...rootCertificates,
+        ...ca,
+      ]).catch(() => null);
+      if (!extra) throw e;
+      return this.uma(endereco, mensagem, cert, [extra]);
+    }
+  }
+
+  private uma(
+    endereco: Pick<SefazEndereco, 'url' | 'operation' | 'method'>,
+    mensagem: string,
+    cert: Pick<Certificado, 'certPem' | 'chavePem'>,
+    extraCa: string[],
   ): Promise<RespostaSefaz> {
     const url = new URL(endereco.url);
     const http = url.protocol === 'http:';
@@ -79,7 +107,9 @@ export class TransporteHttps implements TransporteSefaz {
         : {
             key: cert.chavePem,
             cert: cert.certPem,
-            ca: this.opts.ca?.length ? [...rootCertificates, ...this.opts.ca] : undefined,
+            ca: this.opts.ca?.length
+              ? [...rootCertificates, ...this.opts.ca, ...extraCa]
+              : undefined,
             rejectUnauthorized: true,
             minVersion: 'TLSv1.2',
           }),
@@ -141,15 +171,14 @@ export class TransporteHttps implements TransporteSefaz {
         // O motivo (certificado, DNS, recusa) vai na mensagem: ela aparece no Super Admin ›
         // Emissor fiscal › Estados; o restaurante vê os textos fixos do emissor.
         const motivo = netProblem(err);
-        falhar(
-          enviado
-            ? new SefazSemResposta('A conexão com a SEFAZ caiu depois do envio')
-            : new SefazForaDoAr(
-                motivo
-                  ? `Não foi possível conectar na SEFAZ: ${motivo}`
-                  : 'Não foi possível conectar na SEFAZ',
-              ),
+        if (enviado)
+          return falhar(new SefazSemResposta('A conexão com a SEFAZ caiu depois do envio'));
+        const fora = new SefazForaDoAr(
+          motivo
+            ? `Não foi possível conectar na SEFAZ: ${motivo}`
+            : 'Não foi possível conectar na SEFAZ',
         );
+        falhar(Object.assign(fora, { codigoRede: netCode(err) ?? undefined }));
       });
       req.end(body);
     });

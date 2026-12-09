@@ -1,5 +1,15 @@
 /** Tipos do Super Admin › Emissor fiscal (respostas de /platform/fiscal-emitter). */
 
+/**
+ * O que falta para o emissor do Comandou, com o lugar onde arrumar: `focus` é o campo em
+ * Fiscal › Configuração do restaurante; `null` é coisa do servidor (Credenciais).
+ */
+export interface MissingItem {
+  key: 'cnpj' | 'empresa' | 'uf' | 'ibge' | 'certificado' | 'chave';
+  text: string;
+  focus: string | null;
+}
+
 export type EmitterProvider = 'focus' | 'comandou';
 export type EmitterKind = 'nfce' | 'nfe';
 
@@ -47,6 +57,7 @@ export interface EmitterTenantState {
     ibgeCode: string | null;
     pausedUntil: string | null;
     missing: string[];
+    missingItems: MissingItem[];
   };
   platformEnabled: boolean;
   kinds: Record<EmitterKind, EmitterKindState>;
@@ -94,6 +105,7 @@ export interface PanelTenant {
     cscProd: boolean;
     pausedUntil: string | null;
     missing: string[];
+    missingItems: MissingItem[];
   };
   focus: { certUntil: string | null; cscHomolog: boolean; cscProd: boolean };
   docs: {
@@ -325,6 +337,7 @@ export interface DailyHistory {
 /** Uma pergunta do Pergunte à IA. */
 export interface AskItem {
   id: string;
+  chatId: string | null;
   question: string;
   answer: string | null;
   citations: string[];
@@ -333,9 +346,25 @@ export interface AskItem {
   at: string;
 }
 
-export interface AskList {
-  items: AskItem[];
+/** Uma conversa do Pergunte à IA (o título é a primeira mensagem). */
+export interface AskChat {
+  id: string;
+  title: string;
+  at: string;
+  count: number;
+}
+
+export interface AskQuota {
   limit: number;
   remaining: number;
   nextAt: string | null;
+}
+
+export interface AskList extends AskQuota {
+  chats: AskChat[];
+}
+
+export interface AskThread {
+  chat: AskChat;
+  items: AskItem[];
 }

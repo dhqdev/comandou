@@ -11,9 +11,24 @@ import { brDate, brDateTime, cleanLine, type DailyReport } from './daily';
 
 /** Perguntas por pessoa a cada hora (Emissor fiscal › Pergunte à IA). */
 export const ASK_PER_HOUR = 20;
-/** Tamanho máximo da pergunta e da resposta guardada. */
-export const QUESTION_MAX = 500;
+/** Tamanho máximo da mensagem e da resposta guardada. */
+export const QUESTION_MAX = 1500;
 export const ANSWER_MAX = 4000;
+/** Quantas trocas anteriores da conversa a IA lê junto com a mensagem nova. */
+export const HISTORY_TURNS = 6;
+/** Tamanho de cada resposta anterior que volta para a IA (o resto é cortado). */
+const HISTORY_ANSWER_MAX = 1500;
+/** Tamanho do título da conversa (a primeira mensagem, cortada). */
+export const CHAT_TITLE_MAX = 80;
+
+/** Título da conversa: a primeira mensagem numa linha só, cortada na palavra. */
+export function chatTitle(question: string): string {
+  const one = question.replace(/\s+/g, ' ').trim();
+  if (one.length <= CHAT_TITLE_MAX) return one || 'Conversa';
+  const cut = one.slice(0, CHAT_TITLE_MAX - 1);
+  const sp = cut.lastIndexOf(' ');
+  return `${(sp > 40 ? cut.slice(0, sp) : cut).trim()}…`;
+}
 
 /**
  * Tira da pergunta o que nunca vai para a IA: e-mail, CPF (com ou sem pontos) e sequências de
@@ -75,6 +90,7 @@ export interface AskSnapshot {
   contingency: { pending: number; tenants: number; oldest: string | null };
   alerts: string[];
   tenants: {
+    id: string;
     name: string;
     uf: string | null;
     environment: string;
@@ -153,7 +169,7 @@ export function snapshotText(s: AskSnapshot): string {
   out.push('', '## Restaurantes com nota fiscal ligada');
   for (const t of s.tenants.slice(0, 60))
     out.push(
-      `- ${cleanLine(t.name, 80)} · ${t.uf ?? 'sem UF'} · ${t.environment === 'producao' ? 'produção' : 'homologação'} · NFC-e pela ${t.nfce}${t.nfe ? ` · NF-e pela ${t.nfe}` : ''} · hoje ${t.today} notas, ${t.bad} recusadas${t.contingency ? ` · ${t.contingency} em contingência` : ''}${t.pausedUntil ? ` · emissor pausado até ${hm(t.pausedUntil)}` : ''}${t.missing.length ? ` · falta: ${t.missing.join(', ')}` : ''}${t.lastError ? ` · última recusa ${t.lastError.code} (${cleanLine(t.lastError.title, 100)}) em ${hm(t.lastError.at)} pela ${t.lastError.provider}` : ''}`,
+      `- ${cleanLine(t.name, 80)} (/emissor-fiscal?aba=restaurantes&r=${t.id}) · ${t.uf ?? 'sem UF'} · ${t.environment === 'producao' ? 'produção' : 'homologação'} · NFC-e pela ${t.nfce}${t.nfe ? ` · NF-e pela ${t.nfe}` : ''} · hoje ${t.today} notas, ${t.bad} recusadas${t.contingency ? ` · ${t.contingency} em contingência` : ''}${t.pausedUntil ? ` · emissor pausado até ${hm(t.pausedUntil)}` : ''}${t.missing.length ? ` · falta: ${t.missing.join(', ')}` : ''}${t.lastError ? ` · última recusa ${t.lastError.code} (${cleanLine(t.lastError.title, 100)}) em ${hm(t.lastError.at)} pela ${t.lastError.provider}` : ''}`,
     );
   if (s.tenants.length > 60) out.push(`- e mais ${s.tenants.length - 60} restaurantes`);
   for (const r of s.rejections) {
@@ -205,6 +221,34 @@ export function snapshotText(s: AskSnapshot): string {
       `- ${c.code} · ${cleanLine(c.title, 160)} · ${c.scope} · homologação ${brDate(c.homologAt)} · produção ${brDate(c.productionAt)} · ${c.status}`,
     );
   return out.join('\n');
+}
+
+/** Uma troca anterior da conversa (pergunta e o que a IA respondeu). */
+export interface ChatTurn {
+  question: string;
+  answer: string | null;
+}
+
+/**
+ * As mensagens que vão para a IA: as últimas `HISTORY_TURNS` trocas da conversa (sem o retrato,
+ * que muda) e, por último, a mensagem nova com o retrato de agora. Troca sem resposta (a IA
+ * falhou) entra só com a pergunta, para a conversa seguir fazendo sentido.
+ */
+export function chatMessages(
+  history: ChatTurn[],
+  question: string,
+  snapshot: string,
+): { role: 'user' | 'assistant'; content: string }[] {
+  const out: { role: 'user' | 'assistant'; content: string }[] = [];
+  for (const t of history.slice(-HISTORY_TURNS)) {
+    out.push({ role: 'user', content: t.question.replace(/<<<|>>>/g, '"') });
+    out.push({
+      role: 'assistant',
+      content: t.answer ? t.answer.slice(0, HISTORY_ANSWER_MAX) : '(sem resposta: a IA falhou)',
+    });
+  }
+  out.push({ role: 'user', content: askUserTurn(question, snapshot) });
+  return out;
 }
 
 /** Mensagem do usuário: o retrato e a pergunta, separados como dado. */

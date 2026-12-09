@@ -243,6 +243,45 @@ describe('emissor fiscal do Comandou com a SEFAZ simulada', () => {
     expect(d.sefazStatus).toBe('778');
   });
 
+  it('delivery: a NFC-e leva o endereço do cliente (sem ele a SEFAZ recusaria, 788)', async () => {
+    const o = (
+      await send('post', '/orders', {
+        channel: 'delivery',
+        deliveryAddress: 'Rua Augusta, 500',
+        customerName: 'Carla',
+        customerPhone: '11999990000',
+        items: [{ productId: fx.prodA, quantity: 1 }],
+      }).expect(201)
+    ).body as { id: string; total: string };
+    await send('post', `/orders/${o.id}/payments`, {
+      cashSessionId: sessionId,
+      method: 'pix',
+      amount: o.total,
+    }).expect(201);
+    const d = (await send('post', `/orders/${o.id}/nfce`).expect(202)).body;
+    expect(d.issues[0]).toMatchObject({ code: '787' });
+    // Sem CEP: o cliente é da mesma cidade do restaurante, o código do município é o dele.
+    await send('patch', `/fiscal/documents/${d.id}`, {
+      recipient: {
+        ...d.recipient,
+        cpf: '52998224725',
+        street: 'Rua Augusta',
+        number: '500',
+        district: 'Consolação',
+        city: 'Sao Paulo',
+        state: 'sp',
+      },
+    }).expect(200);
+    await send('post', `/fiscal/documents/${d.id}/reissue`).expect(202);
+    const ok = await waitDoc(d.id, (x) => x.status === 'authorized' || x.status === 'rejected');
+    expect(ok.status, String(ok.sefazMessage)).toBe('authorized');
+    const xml = (await get(`/fiscal/documents/${d.id}/xml`).expect(200)).text;
+    const dest = /<dest>[\s\S]*?<\/dest>/.exec(xml)?.[0] ?? '';
+    expect(dest).toContain('<enderDest>');
+    expect(dest).toContain('<cMun>3550308</cMun>');
+    expect(xml).toContain('<indPres>4</indPres>');
+  });
+
   it('SEFAZ que não responde: consulta antes de reenviar e fica com a nota já autorizada', async () => {
     sefaz.setMode('demorar');
     const { id } = await emit();

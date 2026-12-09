@@ -75,6 +75,7 @@ import {
 } from './platform-ai.service';
 import { PlatformDatabasesService } from './platform-databases.service';
 import {
+  CnpjaBody,
   FocusMasterBody,
   FocusMasterTest,
   PlatformCredentialsService,
@@ -1099,6 +1100,25 @@ export class PlatformCredentialsController {
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   testFocus(@Body(new ZodPipe(FocusMasterTest)) b: z.infer<typeof FocusMasterTest>) {
     return this.svc.testFocusMaster(b.token);
+  }
+
+  /** CNPJá: chave da consulta de CNPJ (sem ela, a consulta aberta). */
+  @Put('cnpja')
+  saveCnpja(@Body(new ZodPipe(CnpjaBody)) b: z.infer<typeof CnpjaBody>, @Req() req: Request) {
+    return this.svc.saveCnpja(b.token, actor(req));
+  }
+
+  @Post('cnpja/remove')
+  @HttpCode(200)
+  removeCnpja(@Req() req: Request) {
+    return this.svc.removeCnpja(actor(req));
+  }
+
+  @Post('cnpja/test')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  testCnpja(@Body(new ZodPipe(FocusMasterTest)) b: z.infer<typeof FocusMasterTest>) {
+    return this.svc.testCnpja(b.token);
   }
 
   /** Aplicativos de delivery: client id e secret do aplicativo do Comandou em cada canal. */

@@ -11,10 +11,10 @@ const env = (op, inner) =>
   `<soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"><soap12:Body><nfeDadosMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/${op}">${inner}</nfeDadosMsg></soap12:Body></soap12:Envelope>`;
 const SIG =
   '<Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo/><SignatureValue>abc=</SignatureValue></Signature>';
-const nota = (k, { vNF = '30.00', tpAmb = '2', sig = SIG } = {}) =>
+const nota = (k, { vNF = '30.00', tpAmb = '2', sig = SIG, indPres = '1', dest = '' } = {}) =>
   env(
     'NFeAutorizacao4',
-    `<enviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><idLote>1</idLote><indSinc>1</indSinc><NFe><infNFe Id="NFe${k}" versao="4.00"><ide><tpAmb>${tpAmb}</tpAmb></ide><total><ICMSTot><vNF>${vNF}</vNF></ICMSTot></total></infNFe>${sig.replace('<SignedInfo/>', '<SignedInfo/><DigestValue>ZGln</DigestValue>')}</NFe></enviNFe>`,
+    `<enviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><idLote>1</idLote><indSinc>1</indSinc><NFe><infNFe Id="NFe${k}" versao="4.00"><ide><tpAmb>${tpAmb}</tpAmb><indPres>${indPres}</indPres></ide>${dest}<total><ICMSTot><vNF>${vNF}</vNF></ICMSTot></total></infNFe>${sig.replace('<SignedInfo/>', '<SignedInfo/><DigestValue>ZGln</DigestValue>')}</NFe></enviNFe>`,
   );
 const autorizar = (s, k, o) => s.handle({ operation: 'NFeAutorizacao4', body: nota(k, o) });
 const cStatProt = (r) => /<protNFe[\s\S]*?<cStat>(\d+)<\/cStat>/.exec(r.body)?.[1];
@@ -52,6 +52,23 @@ test('confere assinatura, dígito da chave e ambiente', () => {
   assert.equal(cStatLote(autorizar(s, chave({ numero: 2 }), { tpAmb: '1' })), '252');
   // CNPJ com letras na chave.
   assert.equal(cStatProt(autorizar(s, chave({ numero: 3, cnpj: '12ABC34501DE35' }))), '100');
+});
+
+test('NFC-e de entrega (indPres 4): sem CPF/CNPJ é 787, sem endereço é 788', () => {
+  const s = new SefazSim();
+  assert.equal(cStatProt(autorizar(s, chave({ numero: 1 }), { indPres: '4' })), '787');
+  const cpf = '<dest><CPF>52998224725</CPF><xNome>Cliente</xNome><indIEDest>9</indIEDest></dest>';
+  assert.equal(cStatProt(autorizar(s, chave({ numero: 2 }), { indPres: '4', dest: cpf })), '788');
+  const comEndereco = cpf.replace(
+    '<indIEDest>',
+    '<enderDest><xLgr>Rua A</xLgr><nro>1</nro></enderDest><indIEDest>',
+  );
+  assert.equal(
+    cStatProt(autorizar(s, chave({ numero: 3 }), { indPres: '4', dest: comEndereco })),
+    '100',
+  );
+  // Balcão sem cliente segue autorizando.
+  assert.equal(cStatProt(autorizar(s, chave({ numero: 4 }))), '100');
 });
 
 test('centavos: ,91 recusa (778), ,93 parada (108) até a SEFAZ voltar, ,94 cai duas vezes', () => {

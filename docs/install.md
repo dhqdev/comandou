@@ -94,7 +94,7 @@ scripts/install.sh
 | `COMANDOU_CROWDSEC=1` | inclui o bloqueio do CrowdSec (gravado por `scripts/crowdsec.sh`; ver [crowdsec.md](crowdsec.md)) |
 | `CROWDSEC_TRUSTED_IPS` | IPs que o CrowdSec nunca bloqueia, separados por vírgula |
 | `COMANDOU_DEMO` | restaurante de demonstração: `true` (padrão, cria uma vez), `reset` (recria a cada subida) ou `false` |
-| `COMANDOU_DEMO_SLUG` | endereço da Fumaça Burger (padrão `fumaca` → `fumaca.domínio`) |
+| `COMANDOU_DEMO_SLUG` | endereço da Fumaça Burger, a demonstração dos testes (padrão `fumaca` → `fumaca.domínio`); o Bendito Lanche, que o site mostra, fica sempre em `bendito.domínio` |
 
 **Portainer / `docker stack deploy` na mão:** crie os Docker secrets de
 [deploy.md](deploy.md#secrets) (inclui os dois do Super Admin, abaixo), defina as variáveis da
@@ -104,7 +104,17 @@ Super Admin no primeiro deploy.
 
 ## Restaurante de demonstração
 
-Junto com o sistema sobe a **Fumaça Burger & Co.** (`https://fumaca.<domínio>`), uma hamburgueria
+Junto com o sistema sobem **dois** restaurantes de demonstração (0.381):
+
+- **Bendito Lanche** (`https://bendito.<domínio>`): lanchonete fictícia em Perdizes, com um ano de
+  uso e tudo preenchido como a Fumaça (cardápio de lanches com fotos e logo própria, equipe,
+  estoque, financeiro, fidelidade, reservas, WhatsApp com o atendente "Bené" e o painel). É a que o
+  site mostra no **Ver o sistema** e no "Cardápio de exemplo no ar". Fotos em
+  `apps/api/db/demo/lanches` (`tools/demo-images/lanches/build.py` e `logo.mjs`). Mesmas senhas e
+  e-mails (`dono@`, Rogério Batista; `gerente@`...), com o domínio `bendito.<domínio>`.
+- **Fumaça Burger & Co.**, só para os testes (não aparece no site), descrita abaixo.
+
+A **Fumaça Burger & Co.** (`https://fumaca.<domínio>`) é uma hamburgueria
 artesanal fictícia na Vila Mariana que usa o sistema **há um ano**, com **fotos reais** em todos os
 itens e logo própria. Tem tudo preenchido: 35 itens em 6 categorias com adicionais, ficha técnica,
 galeria de fotos e avaliações dos clientes; ~18 mil pedidos em 12 meses (mesa, balcão, entrega e
@@ -122,8 +132,9 @@ equipe e da loja online; entregadores com repasse e GPS; regras fiscais e notas 
   que você mexeu. Para começar do zero, suba uma vez com `COMANDOU_DEMO=reset`.
 - As demonstrações antigas (Casa Brasa em `exemplo.` e Aurora em `aurora.`) são removidas na
   subida. Um restaurante de verdade com o mesmo endereço nunca é tocado.
-- **Ver o sistema** (0.357): o botão do site entra na Fumaça como visitante pela conta do primeiro
-  gerente ativo (`gerente@`), sem senha, em `https://fumaca.<domínio>/visitar`. O visitante mexe na
+- **Ver o sistema** (0.357): o botão do site entra no Bendito Lanche (até a 0.380, na Fumaça) como
+  visitante pela conta do primeiro gerente ativo (`gerente@`), sem senha, em
+  `https://bendito.<domínio>/visitar`. O visitante mexe na
   operação, mas não troca senha, e-mail, equipe, assinatura, WhatsApp, IA, credenciais, nota fiscal
   nem o cardápio público, e a sessão dura no máximo 2 horas. Só vale para a demonstração criada
   pela subida; com `COMANDOU_DEMO=false` o botão some. Para zerar o que os visitantes mexeram, suba

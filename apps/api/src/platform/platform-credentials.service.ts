@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { SECRET_CONTEXT as BACKUP_CONTEXT } from '../backup/backup-settings';
 import { BillingService, KEY_CONTEXT as ASAAS_CONTEXT } from '../billing/billing.service';
 import { open, seal } from '../common/secret-box';
+import { CnpjService } from '../cnpj/cnpj.service';
 import { ENV, Env } from '../config/env';
 import { FOCUS_MASTER_CONTEXT, FocusClient } from '../fiscal/focus.client';
 import { MAIL_SECRET, MailService } from '../mail/mail.service';
@@ -24,6 +25,7 @@ import { ReleaseFeed } from './server-agent.service';
 
 export const FocusMasterBody = z.object({ token: z.string().trim().min(8).max(300) });
 export const FocusMasterTest = z.object({ token: z.string().trim().max(300).optional() });
+export const CnpjaBody = z.object({ token: z.string().trim().min(8).max(300) });
 
 /**
  * Situação de uma credencial. `configured: null` = não dá para conferir daqui (fica em outro
@@ -80,6 +82,7 @@ export class PlatformCredentialsService {
     private readonly mail: MailService,
     private readonly billing: BillingService,
     private readonly moduleRef: ModuleRef,
+    private readonly cnpj: CnpjService,
   ) {}
 
   /**
@@ -109,6 +112,7 @@ export class PlatformCredentialsService {
     const channels = await this.channels.status(KNOWN_CHANNELS);
     // Outros aplicativos Open Delivery cadastrados aqui (`od-<nome>`): nome, servidor e final.
     const customOd = await this.channels.customOd();
+    const cnpja = await this.cnpj.status();
     const [ai, billing, pay, mail, backup, pipeline, focus] = await Promise.all([
       this.one<{ owner: Sealed; clients: Sealed; admin: Sealed }>(
         `SELECT owner_api_key_enc AS owner, api_key_enc AS clients, admin_api_key_enc AS admin
@@ -172,6 +176,14 @@ export class PlatformCredentialsService {
         required: true,
         last4: focus?.last4 ?? undefined,
         detail: !focus && e.FOCUS_NFE_MASTER_TOKEN ? 'vindo do servidor' : undefined,
+      },
+      // Consulta de CNPJ: sem a chave, a consulta aberta do CNPJá (sem Simples nem inscrição).
+      {
+        id: 'cnpja',
+        configured: !!cnpja,
+        required: false,
+        last4: cnpja?.last4 || undefined,
+        detail: cnpja ? undefined : 'usando a consulta aberta',
       },
       // Aplicativos de delivery (o iFood ainda aceita o .env do servidor como reserva).
       ...KNOWN_CHANNELS.map((c) => {
@@ -246,6 +258,7 @@ export class PlatformCredentialsService {
     return {
       keyConfigured: !!e.INTEGRATIONS_KEY,
       baseDomain: e.COMANDOU_BASE_DOMAIN,
+      cnpja: { saved: !!cnpja, last4: cnpja?.last4 ?? null, updatedAt: cnpja?.at ?? null },
       focus: {
         saved: !!focus,
         fromServer: !focus && !!e.FOCUS_NFE_MASTER_TOKEN,
@@ -303,6 +316,14 @@ export class PlatformCredentialsService {
                     : `token aceito · ${r.companies} empresa(s) na conta`,
               }
             : { ok: false, detail: r.error ?? 'a Focus recusou o token' };
+        }),
+        run('cnpja', async () => {
+          if (!(await this.cnpj.apiKey()))
+            return { ok: null, detail: 'sem chave: usando a consulta aberta do CNPJá' };
+          const r = await this.cnpj.test();
+          return r.ok
+            ? { ok: true, detail: `chave aceita · ${r.name ?? 'consulta feita'}` }
+            : { ok: false, detail: r.error ?? 'o CNPJá recusou a chave' };
         }),
         run('openrouter_clients', () => this.ai.checkKey('clients')),
         run('openrouter_owner', () => this.ai.checkKey('owner')),
@@ -480,5 +501,20 @@ export class PlatformCredentialsService {
 
   testFocusMaster(token?: string) {
     return this.focus.testMaster(token);
+  }
+
+  /** CNPJá: chave da consulta de CNPJ (cifrada, vale na hora). */
+  async saveCnpja(token: string, a: Actor) {
+    await this.cnpj.save(token, a);
+    return this.status();
+  }
+
+  async removeCnpja(a: Actor) {
+    await this.cnpj.remove(a);
+    return this.status();
+  }
+
+  testCnpja(token?: string) {
+    return this.cnpj.test(token);
   }
 }

@@ -20,6 +20,51 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.381.0',
+    date: '2026-12-09',
+    title: 'Emissor fiscal revisado, CNPJ que preenche sozinho e o Bendito Lanche no site',
+    summary:
+      'O emissor do Comandou corrige a NFC-e de entrega, usa o QR Code novo nos dois ambientes e explica mais recusas. O Pergunte à IA virou uma conversa, cada pendência leva direto ao campo que resolve e todo campo do painel fiscal tem explicação. Todo campo de CNPJ busca a empresa no CNPJá e preenche o resto. A landing mostra o Bendito Lanche, uma lanchonete de demonstração completa.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'NFC-e de delivery vai com o CPF ou CNPJ e o endereço do cliente, como a SEFAZ exige na entrega a domicílio (antes podia ser recusada com o erro 788).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'QR Code da NFC-e na versão 3 (sem CSC) em homologação e produção; o CSC só é usado na nota emitida sem internet.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Mais recusas da SEFAZ explicadas em português, com o que fazer: 712 (Santa Catarina sem contingência), 788 e 1004 (endereço da entrega), 974 a 978 (responsável técnico e CSRT) e 114 (SEFAZ de reserva).',
+      },
+      {
+        tag: 'correção',
+        text: 'Regras dos estados e calendário fiscal revisados: inutilização dispensada em BA, SP e AC desde 01/11/2026 (serviço desligado em 11/11) e datas da reforma tributária conferidas nas fontes.',
+      },
+      {
+        tag: 'novo',
+        text: 'Pergunte à IA virou uma conversa de verdade: ela lembra o que já foi dito, ajuda a configurar o emissor passo a passo e responde com links para a aba, o restaurante ou o cartão de Credenciais. As conversas ficam guardadas e podem ser apagadas.',
+      },
+      {
+        tag: 'novo',
+        text: 'O que falta para emitir aparece com link: no Super Admin, Arrumar no restaurante abre a tela certa do restaurante com o campo piscando; no restaurante, cada pendência leva ao campo.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Super Admin › Emissor fiscal explica cada termo, coluna e quadro (o ? ao lado) e cada aba tem um "O que é esta aba?".',
+      },
+      {
+        tag: 'novo',
+        text: 'CNPJ pelo CNPJá: ao digitar um CNPJ (nota fiscal, dados do restaurante, cliente, destinatário da nota, cadastro, contrato e orçamento no painel, criação pelo site) os dados da empresa vêm sozinhos: razão social, endereço, inscrição estadual, regime, telefone e e-mail. A chave do CNPJá fica em Super Admin › Credenciais; sem ela, usa a consulta aberta.',
+      },
+      {
+        tag: 'novo',
+        text: 'Bendito Lanche: lanchonete de demonstração com um ano de uso (cardápio, equipe, estoque, financeiro, fidelidade, reservas, WhatsApp e painel), que o site mostra no "Ver o sistema" e no cardápio no ar. A Fumaça Burger fica só para os testes.',
+      },
+    ],
+  },
+  {
     version: '0.380.0',
     date: '2026-12-09',
     title: 'Emissor fiscal: ajustes depois da primeira olhada em produção',

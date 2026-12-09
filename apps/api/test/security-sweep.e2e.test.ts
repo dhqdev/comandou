@@ -228,6 +228,7 @@ const OPEN_WITHOUT_TENANT = [
   'GET /api/v1/public/site',
   'POST /api/v1/public/site/ai',
   'GET /api/v1/public/site/cep/:cep', // endereço pelo CEP na conversa de criar (30 por minuto)
+  'GET /api/v1/public/site/cnpj/:cnpj', // razão social e endereço pelo CNPJ na criação (6 por minuto, chave paga até 200 por dia)
   'POST /api/v1/public/site/compose', // campo único: limite por IP, tokens do site com IA e rascunho de 3 h
   'POST /api/v1/public/site/compose/file', // foto ou PDF do campo único (3 MB, assinatura conferida)
   'POST /api/v1/public/site/compose/enhance', // foto do item refeita pela IA (600 KB, assinatura conferida, 40 por rascunho)

@@ -36,6 +36,7 @@ import { GatewayClient } from '../../messaging/gateway.client';
 import { creationReport } from './creation-ai';
 import { MailService } from '../../mail/mail.service';
 import { resetEmail } from '../../store/reset-email';
+import { LANDING_DEMO_SLUG } from '../../demo/lanches';
 
 const SECRET_CONTEXT = 'site:trial';
 /** Começo do mês no relógio de Brasília (a mesma conta do uso de IA). */
@@ -165,7 +166,8 @@ export class SiteService implements OnApplicationBootstrap, OnModuleDestroy {
     const signup = s.signup_enabled && (plan?.trial_days ?? 0) > 0;
     const [demo] = await this.db.query<{ slug: string }>(
       `SELECT slug FROM tenants WHERE slug = $1 AND status = 'provisioned'`,
-      [(process.env.COMANDOU_DEMO_SLUG ?? '').trim().toLowerCase() || 'fumaca'],
+      // O Bendito Lanche (0.381): a Fumaça fica só para os testes e não aparece no site.
+      [LANDING_DEMO_SLUG],
     );
     const [b] = await this.db.query<{ sales_contact: string }>(
       `SELECT sales_contact FROM platform_billing_settings WHERE id`,

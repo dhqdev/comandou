@@ -30,6 +30,7 @@ import { ChannelsModule } from './integrations/channels/channels.module';
 import { MailModule } from './mail/mail.module';
 import { MaintenanceModule } from './maintenance/maintenance.service';
 import { PlansModule } from './plans/plans.module';
+import { CnpjModule } from './cnpj/cnpj.module';
 import { FiscalAiModule } from './platform/fiscal-ai/fiscal-ai.module';
 import { PlatformModule } from './platform/platform.module';
 import { PlatformDbModule } from './platform/platform-db.module';
@@ -108,6 +109,7 @@ export class AppModule {
         PlatformWhatsAppModule,
         TicketsModule,
         FiscalAiModule,
+        CnpjModule,
         MaintenanceModule,
       ],
       providers: [

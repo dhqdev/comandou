@@ -2,9 +2,11 @@ import { lookup } from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
 import { isIP, type LookupFunction } from 'node:net';
-import { rootCertificates } from 'node:tls';
+import { connect as tlsConnect, type DetailedPeerCertificate, rootCertificates } from 'node:tls';
 import type { Readable } from 'node:stream';
 import zlib from 'node:zlib';
+import { netCode, UNKNOWN_CA_CODES } from './net-problem';
+import { caIssuerUrls, chooseIntermediate } from './tls-intermediate';
 
 /**
  * Busca uma URL pública informada por quem usa o sistema (link do cardápio, logo, foto do item)
@@ -200,6 +202,118 @@ function request(
   });
 }
 
+/**
+ * Pedido com a cadeia oficial (`ca`) que parou em "autoridade desconhecida": o site pode ter
+ * esquecido de mandar o certificado intermediário (o Portal Nacional da NF-e faz isso). Busca a
+ * intermediária pelo AIA, como o navegador, e tenta uma vez mais com ela (`chooseIntermediate`
+ * só aceita a que fecha a cadeia até uma autoridade em que já confiamos). Só para pedidos que já
+ * vêm com `ca`, ou seja, endereços fixos do código.
+ */
+async function requestWithChain(
+  u: URL,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  ca?: string[],
+): Promise<Raw> {
+  try {
+    return await request(u, headers, signal, ca);
+  } catch (e) {
+    if (!ca?.length || u.protocol !== 'https:' || !UNKNOWN_CA_CODES.has(netCode(e) ?? '')) throw e;
+    const extra = await missingIntermediate(u, [...rootCertificates, ...ca], signal).catch(
+      () => null,
+    );
+    if (!extra) throw e;
+    return request(u, headers, signal, [...ca, extra]);
+  }
+}
+
+/**
+ * A intermediária que falta para um endereço fixo do código (a conexão do emissor com a SEFAZ
+ * também usa): null quando o site não aponta uma, ou quando a que aponta não fecha a cadeia.
+ */
+export function intermediateFor(u: URL, trusted: string[]): Promise<string | null> {
+  return missingIntermediate(u, trusted, AbortSignal.timeout(15_000));
+}
+
+/** Intermediárias já achadas, por site (12 horas). */
+const intermediates = new Map<string, { pem: string; at: number }>();
+const INTERMEDIATE_TTL_MS = 12 * 60 * 60 * 1000;
+
+async function missingIntermediate(
+  u: URL,
+  trusted: string[],
+  signal: AbortSignal,
+): Promise<string | null> {
+  const key = `${u.hostname}:${u.port || '443'}`;
+  const hit = intermediates.get(key);
+  if (hit && Date.now() - hit.at < INTERMEDIATE_TTL_MS) return hit.pem;
+  const peer = await peerCertificate(u);
+  if (!peer) return null;
+  // O último certificado que o site mandou é o que precisa da autoridade que falta.
+  let last: DetailedPeerCertificate = peer;
+  for (let i = 0; i < 5 && last.issuerCertificate && last.issuerCertificate !== last; i++)
+    last = last.issuerCertificate;
+  for (const link of caIssuerUrls(last.infoAccess)) {
+    const target = normalizeUrl(link);
+    if (!target) continue;
+    try {
+      assertLiteral(target);
+      const res = await request(target, { 'User-Agent': UA, Accept: '*/*' }, signal);
+      if (res.status !== 200) {
+        res.body.destroy();
+        continue;
+      }
+      const pem = chooseIntermediate(last.raw, await readLimited(res.body, 64 * 1024), trusted);
+      if (pem) {
+        intermediates.set(key, { pem, at: Date.now() });
+        return pem;
+      }
+    } catch {
+      // Endereço do AIA fora do ar ou recusado: tenta o próximo.
+    }
+  }
+  return null;
+}
+
+/** Só lê o certificado que o site apresenta (nada é enviado ao site); null se não der. */
+function peerCertificate(u: URL): Promise<DetailedPeerCertificate | null> {
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  return new Promise((resolve) => {
+    const sock = tlsConnect({
+      host,
+      port: Number(u.port || 443),
+      ...(isIP(host) ? {} : { servername: host }),
+      lookup: guardedLookup,
+      // Só para ler a cadeia: a conexão fecha aqui e o pedido de verdade confere tudo.
+      rejectUnauthorized: false,
+    });
+    const done = (c: DetailedPeerCertificate | null) => {
+      sock.destroy();
+      resolve(c);
+    };
+    sock.setTimeout(10_000, () => done(null));
+    sock.once('secureConnect', () => {
+      const c = sock.getPeerCertificate(true);
+      done(c && c.raw ? c : null);
+    });
+    sock.once('error', () => done(null));
+  });
+}
+
+async function readLimited(body: Readable, max: number): Promise<Buffer> {
+  const parts: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of body) {
+    size += (chunk as Buffer).length;
+    if (size > max) {
+      body.destroy();
+      break;
+    }
+    parts.push(chunk as Buffer);
+  }
+  return Buffer.concat(parts);
+}
+
 /** Navegador comum: muitos cardápios digitais recusam quem não parece um. */
 const UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
@@ -235,7 +349,7 @@ export async function safeFetch(
     assertLiteral(u);
     let res: Raw;
     try {
-      res = await request(
+      res = await requestWithChain(
         u,
         {
           'User-Agent': UA,

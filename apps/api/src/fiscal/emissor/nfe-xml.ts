@@ -373,21 +373,40 @@ function ibsCbs(
   return tag('IBSCBS', join(val('CST', cst), val('cClassTrib', cClass), grupo, sn));
 }
 
+/** A NFC-e é de entrega a domicílio (`indPres` 4)? Aí o cliente e o endereço são obrigatórios. */
+export function nfceDeEntrega(n: Pick<NotaXmlInput, 'modelo' | 'conteudo'>): boolean {
+  return n.modelo === '65' && s(n.conteudo.presenca_comprador) === '4';
+}
+
 /** Destinatário (cliente). Na homologação o nome é o texto fixo que a SEFAZ exige. */
 function dest(n: NotaXmlInput): string {
   const c = n.conteudo;
   const cnpj = s(c.cnpj_destinatario);
   const cpf = s(c.cpf_destinatario);
   const nome = s(c.nome_destinatario);
+  // NFC-e de entrega sem cliente: a SEFAZ recusa (787). Para aqui, antes de gastar o envio.
+  const entrega = nfceDeEntrega(n);
+  if (entrega && !cnpj && !cpf)
+    throw new NotaInvalida(
+      'NFC-e de entrega precisa do CPF ou CNPJ do cliente (a SEFAZ recusa sem ele, rejeição 787).',
+    );
   if (!cnpj && !cpf && !nome) return '';
   if (!cnpj && !cpf && n.modelo === '65') return '';
   const id = cnpj ? val('CNPJ', cnpj) : cpf ? val('CPF', cpf) : '';
   if (!id) throw new NotaInvalida('O destinatário precisa de CPF ou CNPJ.');
-  const temEnd = !!(c.logradouro_destinatario && c.numero_destinatario && c.municipio_destinatario);
+  // Número vazio vira "S/N": endereço sem número continua sendo endereço.
+  const temEnd = !!(c.logradouro_destinatario && c.municipio_destinatario);
+  // Entrega a domicílio sem o endereço do cliente: a SEFAZ recusa (788, regra E05-20).
+  if (entrega && !temEnd)
+    throw new NotaInvalida(
+      'NFC-e de entrega precisa do endereço do cliente (rua e cidade). A SEFAZ recusa sem ele (rejeição 788).',
+    );
   let end = '';
   if (temEnd) {
     if (!n.destCMun) {
-      if (n.modelo === '55')
+      // Na NF-e e na NFC-e de entrega o endereço é obrigatório: sem o código do município
+      // (que sai do CEP) a nota voltaria recusada. Na NFC-e de balcão o endereço é opcional.
+      if (n.modelo === '55' || entrega)
         throw new NotaInvalida(
           'Falta o código do município do cliente: confira o CEP do endereço.',
         );
@@ -397,7 +416,7 @@ function dest(n: NotaXmlInput): string {
         'enderDest',
         join(
           val('xLgr', clean(c.logradouro_destinatario, 60)),
-          val('nro', clean(c.numero_destinatario, 60)),
+          val('nro', clean(c.numero_destinatario, 60) || 'S/N'),
           val('xCpl', clean(c.complemento_destinatario, 60)),
           val('xBairro', clean(c.bairro_destinatario, 60) || 'Centro'),
           val('cMun', n.destCMun),

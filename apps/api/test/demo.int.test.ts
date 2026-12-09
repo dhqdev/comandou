@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { purgeTenantRows } from '../src/backup/tenant-copy';
 import { demoMode, ensureDemoRestaurant, removeDemoRestaurant } from '../src/demo/demo';
 import { FUMACA } from '../src/demo/fumaca';
+import { BENDITO } from '../src/demo/lanches';
 import { refreshDemoAssets } from '../src/demo/refresh';
 import { OWNER_URL } from './env';
 import { ownerQuery } from './fixtures';
@@ -107,6 +108,51 @@ describe('Restaurante de demonstração', () => {
       await ownerQuery(`DELETE FROM tenants WHERE slug = 'nao-demo'`);
     }
   }, 120_000);
+
+  it('Bendito Lanche (landing): um ano de uso, tudo preenchido e sem item sem foto', async () => {
+    const o = { ...opts, slug: 'bendito-teste', emailDomain: 'bendito-teste.comandou.test' };
+    try {
+      expect(
+        await ensureDemoRestaurant({
+          ...o,
+          mode: 'reset',
+          catalog: BENDITO,
+          baseDomain: 'comandou.test',
+        }),
+      ).toBe('created');
+      const [t] = await ownerQuery<{ id: string; name: string }>(
+        `SELECT id, name FROM tenants WHERE slug = 'bendito-teste'`,
+      );
+      expect(t!.name).toBe('Bendito Lanche');
+      const [n] = await ownerQuery<Record<string, number>>(
+        `SELECT (SELECT count(*)::int FROM orders WHERE tenant_id = $1) AS orders,
+                (SELECT count(*)::int FROM products WHERE tenant_id = $1) AS products,
+                (SELECT count(*)::int FROM products WHERE tenant_id = $1 AND image_id IS NULL) AS no_photo,
+                (SELECT count(*)::int FROM stock_items WHERE tenant_id = $1 AND quantity < min_quantity) AS low,
+                (SELECT count(*)::int FROM stock_items WHERE tenant_id = $1 AND quantity < 0) AS negative,
+                (SELECT count(*)::int FROM orders WHERE tenant_id = $1 AND status = 'completed' AND paid_amount <> total) AS unpaid,
+                (SELECT count(*)::int FROM reservations WHERE tenant_id = $1) AS reservations,
+                (SELECT count(*)::int FROM billing_invoices WHERE tenant_id = $1 AND status = 'paid') AS invoices,
+                (SELECT count(*)::int FROM platform_audit_log WHERE tenant_id = $1 AND action = 'platform.demo_created') AS demo`,
+        [t!.id],
+      );
+      expect(n!.orders).toBeGreaterThan(10000);
+      expect(n!.products).toBe(BENDITO.products.length);
+      expect(n!.no_photo).toBe(0);
+      expect(n!.low).toBe(BENDITO.lowStock.length);
+      expect(n!.negative).toBe(0);
+      expect(n!.unpaid).toBe(0);
+      expect(n!.reservations).toBeGreaterThan(0);
+      expect(n!.invoices).toBe(12);
+      expect(n!.demo).toBe(1); // é o que libera o "Ver o sistema" (visitante sem senha)
+    } finally {
+      await removeDemoRestaurant({
+        ownerUrl: OWNER_URL,
+        slug: 'bendito-teste',
+        log: () => undefined,
+      });
+    }
+  }, 600_000);
 
   it('Fumaça Burger: um ano de uso com tudo preenchido, WhatsApp ligado e sem item sem foto', async () => {
     const o = { ...opts, slug: 'fumaca-teste', emailDomain: 'fumaca-teste.comandou.test' };

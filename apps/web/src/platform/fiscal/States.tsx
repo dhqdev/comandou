@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Alert, Button, Skeleton, useToast } from '../../design-system';
+import { Alert, Button, HelpTip, Skeleton, useToast } from '../../design-system';
 import { api } from '../../lib/api';
 import { useAutoReload, useLoad } from '../OverviewPages';
 import { ago, Dot, Level, Section, Tag } from '../ui';
@@ -148,11 +148,21 @@ export function StatesTab() {
         <table className="cm-table cm-table--click">
           <thead>
             <tr>
-              <th>Estado</th>
-              <th>SEFAZ</th>
-              <th>Resposta</th>
-              <th>Restaurantes</th>
-              <th>Regras</th>
+              <th>
+                Estado <HelpTip label="Estado" />
+              </th>
+              <th>
+                SEFAZ <HelpTip label="SEFAZ" />
+              </th>
+              <th>
+                Resposta <HelpTip label="Resposta" />
+              </th>
+              <th>
+                Restaurantes <HelpTip label="Restaurantes" />
+              </th>
+              <th>
+                Regras <HelpTip label="Regras" />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -245,21 +255,28 @@ function StateDetail({ s }: { s: StateRow }) {
         </ul>
       )}
       <dl className="adm-kv">
-        <dt>Autorizador</dt>
+        <dt>
+          Autorizador <HelpTip label="Autorizador" />
+        </dt>
         <dd>
           NFC-e {s.autorizadorNfce} · NF-e {s.autorizadorNfe} · contingência {s.svc}
         </dd>
-        <dt>QR Code</dt>
+        <dt>
+          QR Code <HelpTip label="QR Code" />
+        </dt>
         <dd>
           produção na versão {s.qr.producao.versao} · homologação na versão{' '}
           {s.qr.homologacao.versao}
           <span className="adm-emitter-rule-note cm-hint">
-            O emissor usa a versão que o estado pede em cada ambiente (a 2 leva o CSC; a 3 não).
+            O emissor usa a versão 3 (sem CSC) nos dois ambientes; a 2, com o CSC, só na nota sem
+            internet (contingência off-line).
           </span>
         </dd>
         {rules(s.regras).map(([label, rule, text]) => (
           <Fragment key={label}>
-            <dt>{label}</dt>
+            <dt>
+              {label} <HelpTip label={label} />
+            </dt>
             <dd>
               {text}{' '}
               {rule.situacao === 'a_conferir' ? (

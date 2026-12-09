@@ -71,6 +71,7 @@ const reads: string[] = [];
 interface AiCall {
   system: string;
   user: string;
+  messages: { role: string; content: string }[];
   raw: string;
   web: boolean;
   auth: string;
@@ -140,7 +141,8 @@ function openRouter(req: IncomingMessage, res: ServerResponse, raw: string) {
   const system = body.messages[0]!.content;
   calls.push({
     system,
-    user: body.messages[1]!.content,
+    user: body.messages.at(-1)!.content,
+    messages: body.messages,
     raw,
     web: !!body.plugins?.some((x) => x.id === 'web'),
     auth: String(req.headers.authorization ?? ''),
@@ -604,6 +606,10 @@ describe('Emissor fiscal › Pergunte à IA', () => {
     expect(r.body.item.citations).toEqual(['https://www.nfe.fazenda.gov.br/x']);
     expect(r.body.limit).toBe(20);
     expect(r.body.remaining).toBe(19);
+    // Começou uma conversa nova, com a mensagem no título (já sem o CPF).
+    expect(r.body.chat.id).toBe(r.body.item.chatId);
+    expect(r.body.chat.title).toMatch(/^O cliente \[CPF\]/);
+    expect(r.body.chat.count).toBe(1);
 
     const [use] = await ownerQuery<{ n: number }>(
       `SELECT count(*)::int AS n FROM platform_ai_usage
@@ -626,14 +632,52 @@ describe('Emissor fiscal › Pergunte à IA', () => {
     expect(r.body.message).toMatch(/Credenciais/);
     await setKey(true);
     const list = (await panel.get('/ask').expect(200)).body;
-    expect(list.items).toHaveLength(2);
+    expect(list.chats).toHaveLength(2);
     expect(list.remaining).toBe(18);
+  });
+
+  it('conversa: a IA lê as mensagens anteriores, e apagar só esconde', async () => {
+    const first = (
+      await panel.post('/ask', { question: 'Como está a SEFAZ de São Paulo?' }).expect(200)
+    ).body;
+    const chatId = first.chat.id as string;
+    const next = (
+      await panel.post('/ask', { question: 'E o que eu faço agora?', chatId }).expect(200)
+    ).body;
+    expect(next.chat.id).toBe(chatId);
+    expect(next.chat.count).toBe(2);
+    expect(next.chat.title).toBe('Como está a SEFAZ de São Paulo?');
+    const c = calls.at(-1)!;
+    // Sistema, a troca anterior (pergunta e resposta) e a mensagem nova com o retrato.
+    expect(c.messages.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
+    expect(c.messages[1]!.content).toBe('Como está a SEFAZ de São Paulo?');
+    expect(c.messages[1]!.content).not.toContain('RETRATO');
+    expect(c.messages[2]!.content).toContain('NT 2026.005');
+    expect(c.user).toContain('E o que eu faço agora?');
+    // O estado citado antes na conversa entra nas regras do retrato.
+    expect(c.user).toContain('SP · São Paulo:');
+
+    const open = (await panel.get(`/ask/chats/${chatId}`).expect(200)).body;
+    expect(open.items.map((i: { question: string }) => i.question)).toEqual([
+      'Como está a SEFAZ de São Paulo?',
+      'E o que eu faço agora?',
+    ]);
+    const list = (await panel.get('/ask').expect(200)).body;
+    expect(list.chats[0].id).toBe(chatId); // a mais recente primeiro
+
+    await panel.post(`/ask/chats/${chatId}/remove`, {}).expect(200);
+    const after = (await panel.get('/ask').expect(200)).body;
+    expect(after.chats.some((x: { id: string }) => x.id === chatId)).toBe(false);
+    expect(after.remaining).toBe(list.remaining); // apagar não devolve a pergunta
+    await panel.get(`/ask/chats/${chatId}`).expect(404);
+    await panel.post('/ask', { question: 'continua?', chatId }).expect(404);
+    await panel.get('/ask/chats/nao-e-id').expect(400);
   });
 
   it('limite de 20 perguntas por hora por pessoa', async () => {
     await ownerQuery(
       `INSERT INTO platform_fiscal_questions (admin_id, question, answer)
-       SELECT $1, 'pergunta antiga ' || g, 'ok' FROM generate_series(1, 17) g`,
+       SELECT $1, 'pergunta antiga ' || g, 'ok' FROM generate_series(1, 15) g`,
       [adminId],
     );
     await panel.post('/ask', { question: 'Qual a última leitura diária?' }).expect(200);
@@ -646,7 +690,7 @@ describe('Emissor fiscal › Pergunte à IA', () => {
     expect(list.nextAt).toBeTruthy();
     // Pergunta vazia ou longa demais é recusada antes de tudo.
     await panel.post('/ask', { question: 'x' }).expect(400);
-    await panel.post('/ask', { question: 'x'.repeat(501) }).expect(400);
+    await panel.post('/ask', { question: 'x'.repeat(1501) }).expect(400);
   });
 
   it('só o painel: 404 no endereço do restaurante e 401 sem a sessão do Super Admin', async () => {

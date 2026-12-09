@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#FFF4E0"/>
+  <circle cx="256" cy="186" r="104" fill="#D93A2B"/>
+  <!-- lanche: pão de cima, alface, carne, queijo, pão de baixo -->
+  <path d="M176 182 C 176 128, 336 128, 336 182 Z" fill="#F5B841"/>
+  <g fill="#FFF4E0">
+    <ellipse cx="226" cy="156" rx="5" ry="3"/><ellipse cx="256" cy="146" rx="5" ry="3"/>
+    <ellipse cx="286" cy="156" rx="5" ry="3"/><ellipse cx="241" cy="168" rx="4" ry="2.5"/>
+    <ellipse cx="272" cy="168" rx="4" ry="2.5"/>
+  </g>
+  <path d="M170 190 q 14 -10 28 0 t 28 0 t 28 0 t 28 0 t 28 0 t 28 0 l 0 8 l -168 0 Z" fill="#6CC04A"/>
+  <rect x="172" y="200" width="168" height="22" rx="11" fill="#5A2E1C"/>
+  <path d="M176 222 l 160 0 l -20 16 l -20 -16 l -100 0 Z" fill="#FFC53D"/>
+  <rect x="178" y="228" width="156" height="22" rx="11" fill="#F5B841"/>
+  <text x="256" y="372" text-anchor="middle" font-family="Anton" font-size="84" letter-spacing="4" fill="#2B1B14">BENDITO</text>
+  <text x="256" y="430" text-anchor="middle" font-family="Oswald" font-weight="600" font-size="38" letter-spacing="14" fill="#D93A2B">LANCHE</text>
+</svg>

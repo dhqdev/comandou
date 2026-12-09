@@ -1,0 +1,217 @@
+{
+  "x-bendito": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 60766
+  },
+  "x-bendito-2": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 66238
+  },
+  "x-burger": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 62288
+  },
+  "x-salada": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 66864
+  },
+  "x-bacon": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 89676
+  },
+  "x-bacon-2": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 74044
+  },
+  "x-egg": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 65866
+  },
+  "x-tudo": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 137040
+  },
+  "smash": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 70414
+  },
+  "smash-2": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 112622
+  },
+  "x-frango": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 114208
+  },
+  "veggie": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 54312
+  },
+  "x-picanha": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 46172
+  },
+  "x-costela": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 88462
+  },
+  "mini": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 58822
+  },
+  "combo-bendito": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 71164
+  },
+  "combo-smash": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 79690
+  },
+  "combo-salada": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 51788
+  },
+  "batata": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 33136
+  },
+  "batata-2": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 61882
+  },
+  "batata-cheddar": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 69438
+  },
+  "rustica": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 126972
+  },
+  "aneis": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 77398
+  },
+  "iscas": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 57426
+  },
+  "asinhas": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 83620
+  },
+  "shake-chocolate": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 73564
+  },
+  "shake-morango": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 32808
+  },
+  "shake-doce-leite": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 44472
+  },
+  "shake-baunilha": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 29992
+  },
+  "limonada": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 39752
+  },
+  "limonada-suica": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 23388
+  },
+  "agua-gas": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 76270
+  },
+  "chopp": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 53578
+  },
+  "cerveja": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 35220
+  },
+  "brownie": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 48490
+  },
+  "brownie-sorvete": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 40826
+  },
+  "sundae": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 34902
+  },
+  "sundae-morango": {
+    "width": 1080,
+    "height": 810,
+    "bytes": 56674
+  },
+  "banner-combo": {
+    "width": 1440,
+    "height": 630,
+    "bytes": 55548
+  },
+  "banner-smash": {
+    "width": 1440,
+    "height": 630,
+    "bytes": 78382
+  },
+  "banner-shake": {
+    "width": 1440,
+    "height": 630,
+    "bytes": 35678
+  },
+  "capa": {
+    "width": 1440,
+    "height": 630,
+    "bytes": 92012
+  },
+  "logo": {
+    "width": 512,
+    "height": 512,
+    "bytes": 11908
+  }
+}

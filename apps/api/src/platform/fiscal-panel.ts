@@ -1,3 +1,4 @@
+import type { Pendencia } from '../fiscal/emissor/pendencias';
 import { explainFiscalError, isKnownFiscalCode, type FiscalIssue } from '@comandou/shared';
 import { regrasDoEstado, UF_NOMES, type Uf } from '@comandou/shared/sefaz';
 
@@ -30,6 +31,8 @@ export interface PanelTenant {
     cscProd: boolean;
     pausedUntil: string | null;
     missing: string[];
+    /** O mesmo `missing`, com o campo onde se arruma (link na tela). */
+    missingItems: Pendencia[];
   };
   /** Certificado e CSC guardados na Focus NFe (validade quando o Comandou sabe). */
   focus: { certUntil: string | null; cscHomolog: boolean; cscProd: boolean };

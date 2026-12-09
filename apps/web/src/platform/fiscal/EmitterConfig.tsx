@@ -7,6 +7,7 @@ import { KeyInUse } from '../credentials/KeyInUse';
 import { useLoad } from '../OverviewPages';
 import { ago, Section, Tag } from '../ui';
 import type { EmitterConfig as Config, EmitterProvider } from './types';
+import { useCnpjAutofill } from '../../features/cnpj/cnpj-lookup';
 
 /**
  * Emissor fiscal › Configuração: liga o emissor do Comandou, escolhe o emissor dos restaurantes
@@ -60,6 +61,18 @@ function ConfigForm({ c, onSaved }: { c: Config; onSaved(c: Config): void }) {
   const seriesOk = Number.isInteger(seriesN) && seriesN >= 1 && seriesN <= 889;
   const anyResp = !!(resp.cnpj || resp.contact || resp.email || resp.phone);
   const setR = (k: keyof Config['respTec'], v: string) => setResp((x) => ({ ...x, [k]: v }));
+  // CNPJ do responsável técnico: e-mail e telefone da Receita entram se estiverem vazios.
+  const respFound = useCnpjAutofill(
+    'platform',
+    resp.cnpj,
+    (r) =>
+      setResp((x) => ({
+        ...x,
+        email: x.email || r.email || '',
+        phone: x.phone || (r.telefone ?? ''),
+      })),
+    { saved: c.respTec.cnpj },
+  );
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -141,6 +154,7 @@ function ConfigForm({ c, onSaved }: { c: Config; onSaved(c: Config): void }) {
               label="CNPJ do Comandou"
               value={resp.cnpj}
               onChange={(e) => setR('cnpj', e.target.value)}
+              hint={respFound.hint}
             />
             <TextField
               label="Nome do contato"

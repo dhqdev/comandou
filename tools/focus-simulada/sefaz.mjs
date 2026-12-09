@@ -238,6 +238,23 @@ export class SefazSim {
         }),
       );
 
+    // NFC-e de entrega a domicílio (indPres 4): cliente e endereço obrigatórios (787 e 788).
+    if (chave.slice(20, 22) === '65' && textOf(msg, 'indPres') === '4') {
+      const dest = msg.match(/<dest>[\s\S]*?<\/dest>/)?.[0] ?? '';
+      const regra = !/<(CPF|CNPJ)>/.test(dest)
+        ? {
+            cStat: '787',
+            xMotivo: 'Rejeicao: NFC-e de entrega a domicilio sem a identificacao do destinatario',
+          }
+        : !dest.includes('<enderDest>')
+          ? {
+              cStat: '788',
+              xMotivo: 'Rejeicao: NFC-e de entrega a domicilio sem o endereco do destinatario',
+            }
+          : null;
+      if (regra) return lote('104', 'Lote processado', this.protXml({ ...base, ...regra }));
+    }
+
     if (mode === 'recusar' || mode === 'recusar-cpf') {
       const r =
         mode === 'recusar'

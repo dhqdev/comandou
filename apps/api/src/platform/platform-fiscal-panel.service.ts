@@ -11,7 +11,7 @@ import { isUf, resumoDosEstados, type Uf } from '@comandou/shared/sefaz';
 import type { QueryResultRow } from 'pg';
 import { ENV, type Env as AppEnv } from '../config/env';
 import { EmissorDaPlataforma } from '../fiscal/emissor/plataforma';
-import { pendenciasDoEmissor } from '../fiscal/emissor/pendencias';
+import { listaDePendencias } from '../fiscal/emissor/pendencias';
 import { MailService } from '../mail/mail.service';
 import { certificateExpiryEmail } from '../mail/templates/emails';
 import { siteUrlOf, tenantUrlOf } from '../mail/templates/urls';
@@ -295,7 +295,8 @@ export class PlatformFiscalPanelService {
           cscHomolog: s.cscHomolog,
           cscProd: s.cscProd,
           pausedUntil: iso(s.pausedUntil),
-          missing: pendenciasDoEmissor(s, key),
+          missing: listaDePendencias(s, key).map((p) => p.text),
+          missingItems: listaDePendencias(s, key),
         },
         focus: {
           certUntil: iso(s.focusCertUntil),

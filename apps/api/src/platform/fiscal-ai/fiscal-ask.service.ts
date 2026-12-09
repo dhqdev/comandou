@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { isUf, type Uf } from '@comandou/shared/sefaz';
@@ -16,8 +17,11 @@ import { PlatformFiscalPanelService } from '../platform-fiscal-panel.service';
 import type { Actor } from '../platform.service';
 import {
   ASK_PER_HOUR,
+  HISTORY_TURNS,
+  QUESTION_MAX,
   type AskSnapshot,
-  askUserTurn,
+  chatMessages,
+  chatTitle,
   cleanCitations,
   plainAnswer,
   maskPersonal,
@@ -36,6 +40,7 @@ const RULES_UFS_MAX = 6;
 
 interface QuestionRow {
   id: string;
+  chat_id: string | null;
   question: string;
   answer: string | null;
   citations: string[];
@@ -44,8 +49,30 @@ interface QuestionRow {
   created_at: Date;
 }
 
+interface ChatRow {
+  id: string;
+  title: string;
+  updated_at: Date;
+  count: number;
+}
+
+const chatView = (r: ChatRow) => ({
+  id: r.id,
+  title: r.title,
+  at: r.updated_at.toISOString(),
+  count: r.count,
+});
+
+/** Conversas que a lista mostra (as mais recentes). */
+const CHATS_LISTED = 40;
+/** Mensagens de uma conversa que a tela abre (as últimas). */
+const MESSAGES_SHOWN = 100;
+
+const QUESTION_COLS = 'id, chat_id, question, answer, citations, web, error, created_at';
+
 const view = (r: QuestionRow) => ({
   id: r.id,
+  chatId: r.chat_id,
   question: r.question,
   // As perguntas antigas foram gravadas antes da limpeza (0.380).
   answer: r.answer && plainAnswer(r.answer),
@@ -77,16 +104,54 @@ export class FiscalAskService {
     if (!this.db.enabled) throw new ServiceUnavailableException('Servidor sem banco do painel');
   }
 
-  /** Perguntas desta pessoa (as últimas 20) e quantas ainda cabem nesta hora. */
+  /** Conversas desta pessoa (as mais recentes) e quantas mensagens ainda cabem nesta hora. */
   async list(a: Actor) {
     this.need();
-    const rows = await this.db.query<QuestionRow>(
-      `SELECT id, question, answer, citations, web, error, created_at
-         FROM platform_fiscal_questions WHERE admin_id = $1
-        ORDER BY created_at DESC LIMIT 20`,
+    const rows = await this.db.query<ChatRow>(
+      `SELECT c.id, c.title, c.updated_at,
+              (SELECT count(*)::int FROM platform_fiscal_questions q WHERE q.chat_id = c.id) AS count
+         FROM platform_fiscal_chats c
+        WHERE c.admin_id = $1 AND c.archived_at IS NULL
+        ORDER BY c.updated_at DESC LIMIT ${CHATS_LISTED}`,
       [a.admin.id],
     );
-    return { items: rows.map(view), ...(await this.quota(a.admin.id)) };
+    return { chats: rows.map(chatView), ...(await this.quota(a.admin.id)) };
+  }
+
+  /** Uma conversa desta pessoa com as mensagens, da mais antiga para a mais nova. */
+  async chat(id: string, a: Actor) {
+    this.need();
+    const chat = await this.ownChat(id, a);
+    const rows = await this.db.query<QuestionRow>(
+      `SELECT * FROM (
+         SELECT ${QUESTION_COLS} FROM platform_fiscal_questions
+          WHERE chat_id = $1 ORDER BY created_at DESC LIMIT ${MESSAGES_SHOWN}
+       ) x ORDER BY created_at`,
+      [chat.id],
+    );
+    return { chat: chatView(chat), items: rows.map(view) };
+  }
+
+  /** "Apagar conversa": some da lista; as mensagens seguem contando no limite da hora. */
+  async archive(id: string, a: Actor) {
+    this.need();
+    const chat = await this.ownChat(id, a);
+    await this.db.query(`UPDATE platform_fiscal_chats SET archived_at = now() WHERE id = $1`, [
+      chat.id,
+    ]);
+    return { ok: true };
+  }
+
+  private async ownChat(id: string, a: Actor): Promise<ChatRow> {
+    const [c] = await this.db.query<ChatRow>(
+      `SELECT c.id, c.title, c.updated_at,
+              (SELECT count(*)::int FROM platform_fiscal_questions q WHERE q.chat_id = c.id) AS count
+         FROM platform_fiscal_chats c
+        WHERE c.id = $1 AND c.admin_id = $2 AND c.archived_at IS NULL`,
+      [id, a.admin.id],
+    );
+    if (!c) throw new NotFoundException('Conversa não encontrada');
+    return c;
   }
 
   private async quota(adminId: string) {
@@ -150,6 +215,7 @@ export class FiscalAskService {
       tenants: panel.tenants
         .filter((t) => t.enabled)
         .map((t) => ({
+          id: t.tenantId,
           name: t.name,
           uf: t.uf,
           environment: t.environment,
@@ -191,9 +257,11 @@ export class FiscalAskService {
     };
   }
 
-  async ask(raw: string, a: Actor) {
+  async ask(raw: string, a: Actor, chatId: string | null = null) {
     this.need();
-    const question = maskPersonal(raw.trim()).slice(0, 500);
+    const question = maskPersonal(raw.trim()).slice(0, QUESTION_MAX);
+    // Conversa de outra pessoa ou apagada: 404 antes de gastar a pergunta.
+    const chat = chatId ? await this.ownChat(chatId, a) : null;
     const q = await this.quota(a.admin.id);
     if (q.remaining <= 0) {
       const at = q.nextAt ? new Date(q.nextAt) : null;
@@ -217,8 +285,20 @@ export class FiscalAskService {
       throw new ServiceUnavailableException(
         'Falta a chave do OpenRouter: cadastre em Super Admin › Credenciais.',
       );
+    const history = chat
+      ? await this.db.query<{ question: string; answer: string | null }>(
+          `SELECT question, answer FROM (
+             SELECT question, answer, created_at FROM platform_fiscal_questions
+              WHERE chat_id = $1 ORDER BY created_at DESC LIMIT ${HISTORY_TURNS}
+           ) x ORDER BY created_at`,
+          [chat.id],
+        )
+      : [];
+    // Na conversa, "e no Paraná?" depois de falar de SP: os estados das mensagens anteriores
+    // também entram nas regras do retrato.
+    const context = [...history.map((h) => h.question), question].join('\n');
     const web = needsWeb(question);
-    const snapshot = snapshotText(await this.snapshot(question));
+    const snapshot = snapshotText(await this.snapshot(context));
     const client = new OpenRouterClient(this.env.OPENROUTER_BASE_URL, key.key);
     let answer: string | null = null;
     let citations: string[] = [];
@@ -227,10 +307,7 @@ export class FiscalAskService {
     try {
       const res = await client.complete(
         k!.model,
-        [
-          { role: 'system', content: askPrompt() },
-          { role: 'user', content: askUserTurn(question, snapshot) },
-        ],
+        [{ role: 'system', content: askPrompt() }, ...chatMessages(history, question, snapshot)],
         {
           maxTokens: 1200,
           reasoning: false,
@@ -256,12 +333,29 @@ export class FiscalAskService {
       this.logger.warn(`Pergunte à IA: ${(e as Error).message}`);
       error = 'A IA não respondeu agora. Tente de novo em instantes.';
     }
-    const [row] = await this.db.query<QuestionRow>(
-      `INSERT INTO platform_fiscal_questions (admin_id, question, answer, citations, web, model, error)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id, question, answer, citations, web, error, created_at`,
-      [a.admin.id, question, answer, citations, web, model, error],
-    );
-    return { item: view(row!), ...(await this.quota(a.admin.id)) };
+    const saved = await this.db.tx(async (c) => {
+      let id = chat?.id;
+      if (id)
+        await c.query(`UPDATE platform_fiscal_chats SET updated_at = now() WHERE id = $1`, [id]);
+      else
+        id = (
+          await c.query<{ id: string }>(
+            `INSERT INTO platform_fiscal_chats (admin_id, title) VALUES ($1, $2) RETURNING id`,
+            [a.admin.id, chatTitle(question)],
+          )
+        ).rows[0]!.id;
+      const row = (
+        await c.query<QuestionRow>(
+          `INSERT INTO platform_fiscal_questions
+             (admin_id, chat_id, question, answer, citations, web, model, error)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           RETURNING ${QUESTION_COLS}`,
+          [a.admin.id, id, question, answer, citations, web, model, error],
+        )
+      ).rows[0]!;
+      return row;
+    });
+    const fresh = await this.ownChat(saved.chat_id!, a);
+    return { chat: chatView(fresh), item: view(saved), ...(await this.quota(a.admin.id)) };
   }
 }

@@ -26,6 +26,7 @@ import {
   Smartphone,
   Sparkles,
   UserCog,
+  Building2,
 } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -42,6 +43,8 @@ import {
   CustomOdEditor,
   type CustomOdApp,
   type ChannelCredState,
+  CnpjaEditor,
+  type CnpjaState,
   FocusEditor,
   FocusState,
   GithubEditor,
@@ -71,6 +74,7 @@ interface Overview {
   keyConfigured: boolean;
   baseDomain: string;
   focus: FocusState;
+  cnpja?: CnpjaState;
   channels: Record<string, ChannelCredState>;
   customOd?: CustomOdApp[];
   items: Status[];
@@ -103,6 +107,7 @@ const GROUPS: { id: CredGroup; title: string; sub: string }[] = [
 /** Ícone de cada cartão (solto, cinza: quem diz a situação é a bolinha). */
 const ICONS: Record<string, LucideIcon> = {
   focus_master: ReceiptText,
+  cnpja: Building2,
   channel_od_apps: Boxes,
   openrouter_clients: Sparkles,
   openrouter_owner: Bot,
@@ -331,6 +336,14 @@ export function CredentialsPage() {
     switch (id) {
       case 'focus_master':
         return <FocusEditor focus={o.focus} keyConfigured={o.keyConfigured} onSaved={reload} />;
+      case 'cnpja':
+        return (
+          <CnpjaEditor
+            state={o.cnpja ?? { saved: false, last4: null, updatedAt: null }}
+            keyConfigured={o.keyConfigured}
+            onSaved={reload}
+          />
+        );
       case 'openrouter_clients':
         return <OpenRouterEditor kind="clients" onSaved={reload} />;
       case 'openrouter_owner':
@@ -557,6 +570,7 @@ export function CredentialsPage() {
                 {jump('openrouter_owner', 'Chave do sistema no OpenRouter')}
                 {jump('github_pipeline', 'GitHub da esteira')}
                 {jump('channel_ifood', 'iFood')}
+                {jump('cnpja', 'CNPJá')}
               </div>
             </div>
           </li>

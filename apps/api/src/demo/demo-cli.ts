@@ -2,6 +2,7 @@ import '../config/one-shot';
 import { resolveFileSecrets } from '../config/env';
 import { demoMode, ensureDemoRestaurant, removeDemoRestaurant } from './demo';
 import { FUMACA } from './fumaca';
+import { BENDITO, LANDING_DEMO_SLUG } from './lanches';
 
 /**
  * Restaurante de demonstração (roda no serviço migrate, depois das migrações).
@@ -10,6 +11,8 @@ import { FUMACA } from './fumaca';
  *   COMANDOU_DEMO=reset       apaga e cria de novo a cada subida (datas sempre de hoje)
  *   COMANDOU_DEMO=false       desligado
  *   COMANDOU_DEMO_SLUG        endereço da Fumaça Burger (padrão: fumaca → fumaca.<domínio>)
+ * São dois restaurantes: o Bendito Lanche (bendito.<domínio>), que a landing mostra no "Ver o
+ * sistema" e no cardápio no ar, e a Fumaça Burger, só para os testes (não aparece no site).
  * As demonstrações antigas (Casa Brasa em "exemplo" e Aurora em "aurora") são removidas na
  * subida, mas só se foram criadas por aqui; um restaurante de verdade nesses endereços fica.
  * Nunca impede a subida do sistema: um erro aqui só aparece no log.
@@ -37,20 +40,26 @@ async function main() {
   }
   if (mode === 'off') return console.log('demonstração: desligada (COMANDOU_DEMO)');
   const base = process.env.COMANDOU_BASE_DOMAIN || 'comandou.com';
-  try {
-    const r = await ensureDemoRestaurant({
-      ownerUrl,
-      slug,
-      emailDomain: `${slug}.${base.replace(/\.localhost$/, '.local')}`,
-      mode,
-      databaseMode: process.env.TENANT_DATABASE_MODE === 'shared' ? 'shared' : 'dedicated',
-      log: (m) => console.log(m),
-      catalog: FUMACA,
-      baseDomain: base,
-    });
-    if (r === 'exists') console.log(`demonstração: ${slug} já existe (dados mantidos)`);
-  } catch (e) {
-    console.error(`demonstração: não foi possível criar ${slug} (${(e as Error).message})`);
+  const demos = [
+    { slug: LANDING_DEMO_SLUG, catalog: BENDITO },
+    { slug, catalog: FUMACA },
+  ].filter((d, i, all) => all.findIndex((x) => x.slug === d.slug) === i);
+  for (const d of demos) {
+    try {
+      const r = await ensureDemoRestaurant({
+        ownerUrl,
+        slug: d.slug,
+        emailDomain: `${d.slug}.${base.replace(/\.localhost$/, '.local')}`,
+        mode,
+        databaseMode: process.env.TENANT_DATABASE_MODE === 'shared' ? 'shared' : 'dedicated',
+        log: (m) => console.log(m),
+        catalog: d.catalog,
+        baseDomain: base,
+      });
+      if (r === 'exists') console.log(`demonstração: ${d.slug} já existe (dados mantidos)`);
+    } catch (e) {
+      console.error(`demonstração: não foi possível criar ${d.slug} (${(e as Error).message})`);
+    }
   }
 }
 
