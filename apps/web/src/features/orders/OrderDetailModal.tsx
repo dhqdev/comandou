@@ -144,11 +144,17 @@ export function OrderDetailModal({
   onClose,
   variant = 'panel',
   startWith,
+  openPay,
 }: {
   orderId: string | null;
   onClose(): void;
   /** Abre já no passo de despachar o entregador ou de recusar o pedido. */
   startWith?: 'dispatch' | 'reject';
+  /**
+   * Abre já com a conta à vista (Fechar conta da conversa do WhatsApp, 0.383), também na entrega
+   * que acertaria na porta.
+   */
+  openPay?: boolean;
   /** "panel" (padrão): desliza da direita, como uma gaveta. */
   variant?: 'modal' | 'panel';
 }) {
@@ -235,10 +241,10 @@ export function OrderDetailModal({
   useEffect(() => {
     setOrder(null);
     setMode(startWith ?? null);
-    setPayOpen(false);
+    setPayOpen(!!openPay);
     setCloseNote(null);
     void load();
-  }, [load, startWith]);
+  }, [load, startWith, openPay]);
   useRealtime((e) => {
     if (e.type === 'order.changed' && e.orderId === orderId) void load();
     if (e.type === 'kitchen.changed' && e.orderId === orderId) void load();

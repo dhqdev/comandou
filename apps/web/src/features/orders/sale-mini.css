@@ -1,0 +1,139 @@
+/*
+ * Venda minimizada (0.383): caixinha que flutua por cima da conversa do WhatsApp. É uma camada
+ * solta (sombra de camada), arrasta só com transform e afunda no toque.
+ */
+.cm-salemini {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 8px 8px 8px 4px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-lg);
+  color: var(--cm-text);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  will-change: transform;
+  animation: cm-salemini-in var(--cm-spring-dur) var(--cm-spring) both;
+}
+.cm-salemini[data-dragging] {
+  cursor: grabbing;
+}
+@keyframes cm-salemini-in {
+  from {
+    scale: 0.92;
+  }
+  to {
+    scale: 1;
+  }
+}
+.cm-salemini__grip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cm-radius-sm);
+  background: none;
+  color: var(--cm-text-subtle);
+  cursor: inherit;
+}
+.cm-salemini__grip:focus-visible,
+.cm-salemini__resume:focus-visible,
+.cm-salemini__x:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: 2px;
+}
+.cm-salemini__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+}
+.cm-salemini__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.cm-salemini__text strong {
+  overflow: hidden;
+  font-size: var(--cm-text-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cm-salemini__text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  white-space: nowrap;
+}
+.cm-salemini__resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 36px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--cm-radius-sm);
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.cm-salemini__x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cm-radius-sm);
+  background: none;
+  color: var(--cm-text-muted);
+  cursor: pointer;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.cm-salemini__x:hover {
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+}
+.cm-salemini__resume:active,
+.cm-salemini__x:active {
+  transform: scale(0.96);
+}
+/* Toque: alvos de 44px. */
+@media (pointer: coarse) {
+  .cm-salemini__resume,
+  .cm-salemini__x {
+    height: 44px;
+  }
+  .cm-salemini__x {
+    width: 44px;
+  }
+  .cm-salemini__grip {
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-salemini {
+    animation: none;
+  }
+}

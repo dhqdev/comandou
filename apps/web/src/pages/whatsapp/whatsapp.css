@@ -288,3 +288,30 @@
     align-items: start;
   }
 }
+
+/* Linha das abas (0.383): no notebook, o Novo pedido e o Fechar conta da conversa aberta à
+   direita, no tamanho das abas. */
+.wa-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cm-space-3);
+  min-width: 0;
+}
+.wa-bar__deal:empty {
+  display: none;
+}
+.wa-bar .wab__deal {
+  gap: 8px;
+}
+.wa-bar .wab__deal .cm-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: var(--cm-text-sm);
+}
+@media (max-width: 640px) {
+  .wa-bar > .wa-tabs {
+    flex: 1 1 100%;
+  }
+}

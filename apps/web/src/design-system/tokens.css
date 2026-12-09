@@ -192,6 +192,11 @@
      da foto vira o mesmo cinza do quadro em vez de um retângulo branco. No escuro, foto normal. */
   --cm-photo-bg: #f3f3f4;
   --cm-photo-blend: multiply;
+  /* Texto por cima da foto (cartão da Nova venda, 0.383): pílula do preço e faixa do nome, escuras
+     nos dois temas para o branco ler em qualquer foto. */
+  --cm-photo-pill: rgb(14 17 23 / 0.8);
+  --cm-photo-scrim: rgb(14 17 23 / 0.58);
+  --cm-on-photo: #fff;
 }
 html.cm-kb-open {
   --cm-sab: 0px;
@@ -367,6 +372,8 @@ html.cm-kb-open {
   --cm-mascot-rim: #64708a;
   --cm-photo-bg: var(--cm-surface-muted);
   --cm-photo-blend: normal;
+  --cm-photo-pill: rgb(10 13 19 / 0.84);
+  --cm-photo-scrim: rgb(10 13 19 / 0.62);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -456,6 +463,8 @@ html.cm-kb-open {
     --cm-mascot-rim: #64708a;
     --cm-photo-bg: var(--cm-surface-muted);
     --cm-photo-blend: normal;
+    --cm-photo-pill: rgb(10 13 19 / 0.84);
+    --cm-photo-scrim: rgb(10 13 19 / 0.62);
     color-scheme: dark;
   }
 }

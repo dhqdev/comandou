@@ -33,6 +33,7 @@ import {
   Utensils,
   X,
   Check as CheckIcon,
+  Minimize2,
 } from 'lucide-react';
 import { ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -140,11 +141,27 @@ export function NewSaleModal({
   onClose,
   onCreated,
   preset,
+  onMinimize,
+  onDraft,
 }: {
   open: boolean;
   onClose(): void;
   onCreated(o: Order): void;
-  preset?: { channel?: OrderChannel; tableId?: string; tabId?: string; label?: string };
+  preset?: {
+    channel?: OrderChannel;
+    tableId?: string;
+    tabId?: string;
+    label?: string;
+    /** Cliente já escolhido (venda aberta pela conversa do WhatsApp, 0.383). */
+    customer?: OrderCustomer;
+  };
+  /**
+   * Minimizar (venda aberta pela conversa do WhatsApp, 0.383): a janela sai da frente e a venda
+   * continua como estava (itens, cliente, tipo e página); quem abriu mostra a caixinha que volta.
+   */
+  onMinimize?(): void;
+  /** Itens e total da venda a cada mudança, para a caixinha minimizada. */
+  onDraft?(d: { items: number; total: number }): void;
 }) {
   const toast = useToast();
   const titleId = useId();
@@ -274,15 +291,22 @@ export function NewSaleModal({
   /** Clique fora (no fundo escurecido): começou e terminou fora dos cartões. */
   const downOutside = useRef(false);
 
+  /** Venda já começada que volta da caixinha minimizada: nada é refeito ao reabrir. */
+  const started = useRef(false);
   useEffect(() => {
     if (!open) return;
-    setChannel(preset?.channel ?? 'counter');
-    setTableId(preset?.tableId ?? '');
-    setFiado(null);
+    if (!(onMinimize && started.current)) {
+      setChannel(preset?.channel ?? 'counter');
+      setTableId(preset?.tableId ?? '');
+      setFiado(null);
+      if (preset?.customer) setCustomerState(preset.customer);
+    }
+    started.current = true;
     setError(null);
     api<DiningTable[]>('/tables')
       .then(setTables)
       .catch(() => setTables([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, preset?.channel, preset?.tableId]);
 
   // Cardápio mudou com a venda aberta (item esgotado, preço novo): lê de novo, sem mexer no resto.
@@ -387,7 +411,14 @@ export function NewSaleModal({
     });
   }
 
+  const draft = useRef(onDraft);
+  draft.current = onDraft;
+  useEffect(() => {
+    draft.current?.({ items: itemCount, total });
+  }, [itemCount, total]);
+
   function reset() {
+    started.current = false;
     setCart([]);
     setCustomerState({ id: null, name: '', phone: '' });
     setAddress('');
@@ -409,8 +440,10 @@ export function NewSaleModal({
       (n, l) => (l.product.id === id ? n + (l.product.soldByWeight ? 1 : l.quantity) : n),
       0,
     );
+  // O nome do preset só é o da mesa quando a venda veio de uma mesa (pela conversa é o cliente).
   const tableLabel =
-    preset?.label?.replace(/^Mesa /, '') ?? tables.find((t) => t.id === tableId)?.label;
+    (preset?.tableId || preset?.tabId ? preset.label?.replace(/^Mesa /, '') : undefined) ??
+    tables.find((t) => t.id === tableId)?.label;
   const sendLabel =
     channel === 'table' && tableLabel
       ? `Lançar na mesa ${tableLabel} · ${brl(fromCents(Math.max(0, total)))}`
@@ -1090,6 +1123,18 @@ export function NewSaleModal({
               </span>
             </button>
           )}
+          {onMinimize && (
+            <button
+              type="button"
+              className="nsale__min"
+              aria-label="Minimizar a venda"
+              title="Minimizar: a venda fica numa caixinha e volta como está"
+              onClick={onMinimize}
+            >
+              <Minimize2 size={18} aria-hidden />
+              <span className="nsale__min-text">Minimizar</span>
+            </button>
+          )}
           <button type="button" className="nsale__cancel" onClick={() => ref.current?.close()}>
             Cancelar <kbd className="kbd">Esc</kbd>
           </button>
@@ -1176,63 +1221,62 @@ export function NewSaleModal({
           ) : products.length === 0 ? (
             <p className="nsale__none">Nenhum produto encontrado.</p>
           ) : (
-            products.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className="nsale__tile"
-                data-in={inCart(p.id) > 0 || undefined}
-                disabled={p.soldOut}
-                onClick={() => choose(p)}
-              >
-                <span className="nsale__photo">
-                  {inCart(p.id) > 0 && (
-                    <span className="nsale__count" aria-label={`${inCart(p.id)} na sacola`}>
-                      {inCart(p.id)}
-                    </span>
-                  )}
-                  {!p.soldOut && p.points ? (
-                    <span className="nsale__pts nsale__pts--photo" aria-hidden>
-                      +{p.points.toLocaleString('pt-BR')} pts
-                    </span>
-                  ) : null}
-                  {p.imageId ? (
-                    <img src={mediaUrl(p.imageId, 640)!} alt="" loading="lazy" decoding="async" />
-                  ) : (
-                    <span className="nsale__initials" aria-hidden>
-                      {initials(p.name)}
-                    </span>
-                  )}
-                </span>
-                <span className="nsale__info">
-                  <span className="nsale__name">{p.name}</span>
-                  <span className="nsale__meta">
-                    <span className="nsale__price" data-out={p.soldOut || undefined}>
-                      {p.soldOut
-                        ? p.stockOut
-                          ? 'Sem estoque'
-                          : 'Esgotado'
-                        : `${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`}
-                    </span>
-                    {!p.soldOut && p.points ? (
-                      <span
-                        className="nsale__pts"
-                        title="Pontos de fidelidade que o cliente identificado ganha com este item"
-                      >
-                        <Gift size={12} aria-hidden />
-                        <span className="cm-num">+{p.points.toLocaleString('pt-BR')}</span>
-                        {p.points === 1 ? 'pt' : 'pts'}
-                      </span>
-                    ) : null}
-                    {!p.soldOut && (
-                      <span className="nsale__add" aria-hidden>
-                        <Plus size={20} />
+            products.map((p) => {
+              const n = inCart(p.id);
+              const price = p.soldOut
+                ? p.stockOut
+                  ? 'Sem estoque'
+                  : 'Esgotado'
+                : `${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`;
+              // Cartão no jeito do print do PedidoJá (0.383, pedido do David): a foto no cartão
+              // inteiro, o preço numa pílula no canto de cima e o nome embaixo, numa faixa escura
+              // por cima da foto. Sem foto: as iniciais grandes no meio, preço e nome no mesmo lugar.
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="nsale__tile"
+                  data-in={n > 0 || undefined}
+                  data-photo={p.imageId ? '' : undefined}
+                  disabled={p.soldOut}
+                  aria-label={`${p.name}, ${price}${n > 0 ? `, ${n} na sacola` : ''}`}
+                  onClick={() => choose(p)}
+                >
+                  <span className="nsale__photo">
+                    {p.imageId ? (
+                      <img src={mediaUrl(p.imageId, 640)!} alt="" loading="lazy" decoding="async" />
+                    ) : (
+                      <span className="nsale__initials" aria-hidden>
+                        {initials(p.name)}
                       </span>
                     )}
+                    <span className="nsale__corner" aria-hidden>
+                      <span className="nsale__price cm-num" data-out={p.soldOut || undefined}>
+                        {price}
+                      </span>
+                      {!p.soldOut && p.points ? (
+                        <span
+                          className="nsale__pts"
+                          title="Pontos de fidelidade que o cliente identificado ganha com este item"
+                        >
+                          <Gift size={11} aria-hidden />
+                          <span className="cm-num">+{p.points.toLocaleString('pt-BR')}</span>
+                          {p.points === 1 ? 'pt' : 'pts'}
+                        </span>
+                      ) : null}
+                    </span>
+                    {n > 0 && (
+                      <span className="nsale__count cm-num" aria-hidden>
+                        {n}
+                      </span>
+                    )}
+                    <span className="nsale__name" aria-hidden>
+                      {p.name}
+                    </span>
                   </span>
-                </span>
-              </button>
-            ))
+                </button>
+              );
+            })
           )}
         </div>
 

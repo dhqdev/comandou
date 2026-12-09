@@ -80,6 +80,7 @@ export function WhatsAppPage() {
   const [inbox, setInbox] = useState<InboxState | null>(null);
   const [params, setParams] = useSearchParams();
   // Aba no endereço (?aba=conexao): o "voltar" e o link direto caem na aba certa.
+  const [dealSlot, setDealSlot] = useState<HTMLDivElement | null>(null);
   const tab = params.get('aba') === 'conexao' ? 'conexao' : 'conversas';
   const setTab = (t: 'conversas' | 'conexao') => {
     const next = new URLSearchParams(params);
@@ -131,19 +132,24 @@ export function WhatsAppPage() {
           </Button>
         </Alert>
       )}
-      <SlideTabs
-        className="wa-tabs"
-        label="WhatsApp"
-        value={tab}
-        onChange={(v) => setTab(v as 'conversas' | 'conexao')}
-        tabs={[
-          { value: 'conversas', label: 'Conversas' },
-          { value: 'conexao', label: 'Conexão e avisos' },
-        ]}
-      />
+      {/* No notebook o Novo pedido e o Fechar conta da conversa aberta ficam nesta linha, à
+          direita das abas (0.383, pedido do David); no tablet e no celular, no topo da conversa. */}
+      <div className="wa-bar">
+        <SlideTabs
+          className="wa-tabs"
+          label="WhatsApp"
+          value={tab}
+          onChange={(v) => setTab(v as 'conversas' | 'conexao')}
+          tabs={[
+            { value: 'conversas', label: 'Conversas' },
+            { value: 'conexao', label: 'Conexão e avisos' },
+          ]}
+        />
+        <div className="wa-bar__deal" ref={setDealSlot} />
+      </div>
       {tab === 'conversas' ? (
         inbox ? (
-          <WaInbox state={inbox} />
+          <WaInbox state={inbox} dealSlot={dealSlot} />
         ) : (
           <Skeleton variant="detail" />
         )

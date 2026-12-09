@@ -199,6 +199,26 @@ menu** (`ai_agent_settings.menu_mode`, padrão ligado; migração 0132).
 - **Sem rolagem de fora**: a aba Conversas usa o mesmo encaixe do PDV
   (`.cm-frame__content:has(> .wa-shell[data-tab='conversas'])`); o E2E confere que o painel não rola.
 
+### Novo pedido, Fechar conta e venda minimizada (0.383)
+
+- **Onde ficam:** no notebook (tela larga, conversa ao lado da lista), na linha das abas Conversas e
+  Conexão e avisos (`.wa-bar`, por `createPortal` no `dealSlot` que o `WhatsAppPage` passa ao
+  `WaInbox`); no tablet e no celular (conversa na tela inteira), no topo da conversa, e numa linha
+  própria quando o topo fica estreito (`@container wab-head`). Atalhos F2 e F4 com a conversa aberta.
+- **Novo pedido** (`orders:write`): a mesma `NewSaleModal` do PDV com `preset.customer` (cadastro
+  ligado ao número, senão o nome do WhatsApp e o telefone sem o 55). A venda mora no `WaInbox`
+  (`ChatSale`), não na conversa: trocar de conversa ou voltar à lista no celular não perde nada.
+- **Minimizar:** botão `onMinimize` na venda; o pai passa `open={false}` e o componente segue
+  montado (o `started` da `NewSaleModal` impede que o reabrir apague o carrinho). A caixinha é a
+  `SaleMini` (`features/orders/SaleMini.tsx`): arrasta com Pointer Events só por `transform`, presa
+  à tela (`clampPos`), lugar guardado em `cm.saleMini.pos`, setas na alça. Esc/Cancelar com itens
+  minimizam; o X da caixinha descarta (confirma com itens). Começar pedido de outra conversa com
+  uma venda minimizada pede para descartar a anterior.
+- **Fechar conta** (`payments:create`): `GET /messaging/inbox/chats/:id/customer` devolve `open`
+  (`OpenBill[]`): comandas abertas com pedido do número (pelo `app_phone_key`) ou do cadastro, e
+  pedidos soltos não pagos dos últimos 7 dias. Uma conta: pedido abre o `OrderDetailModal` com
+  `openPay`, comanda abre o `TabModal` com `intent="close"`; mais de uma: lista para escolher.
+
 ### Vídeo e qualquer documento na caixa de conversas (0.351)
 
 - **Chegando:** o gateway baixa também `videoMessage` e `documentMessage` (até 16 MB; acima de 4 MB

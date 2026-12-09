@@ -1139,3 +1139,131 @@ html.cm-kb-open .wab[data-stack][data-open] .scx {
     padding: 8px 16px 10px;
   }
 }
+
+/* ---------------------------------------------------------------- pedido e conta (0.383) */
+/* Novo pedido e Fechar conta no topo da conversa. O topo mede a própria largura (container): com
+   espaço, os dois ficam ao lado do nome; estreito (celular, conversa apertada no notebook), descem
+   para uma linha só deles, cada um com metade. */
+.wab__head {
+  container: wab-head / inline-size;
+}
+.wab__deal {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+.wab__deal .cm-btn {
+  gap: 6px;
+}
+.wab__deal-sum {
+  padding-left: 6px;
+  border-left: 1px solid var(--cm-border-strong);
+  color: var(--cm-text);
+  font-weight: 650;
+}
+.wab__deal-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+  font-size: var(--cm-text-xs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+/* Pouco espaço ao lado do nome: o Assumir/Devolver da IA fica só com o ícone. */
+@container wab-head (max-width: 820px) {
+  .wab .wab__head .wab__actions .wab__btn-text {
+    display: none;
+  }
+}
+@container wab-head (max-width: 600px) {
+  .wab__head-row {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .wab__deal {
+    order: 10;
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+  .wab__deal .cm-btn {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+}
+/* Celular estreito: o valor da conta fica, o ícone sai para caber. */
+@container wab-head (max-width: 380px) {
+  .wab__deal .cm-btn > svg {
+    display: none;
+  }
+}
+
+/* Mais de uma conta aberta: a lista para escolher qual fechar. */
+.wab-bills {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  list-style: none;
+  overflow: hidden;
+}
+.wab-bills li + li {
+  border-top: 1px solid var(--cm-border);
+}
+.wab-bills__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px 10px 14px;
+  border: 0;
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--cm-dur-fast) var(--cm-ease);
+}
+.wab-bills__item:active {
+  background: var(--cm-surface-sunken);
+}
+@media (hover: hover) {
+  .wab-bills__item:hover {
+    background: var(--cm-surface-sunken);
+  }
+}
+.wab-bills__item:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: -2px;
+}
+.wab-bills__item > svg {
+  flex: none;
+  color: var(--cm-text-subtle);
+}
+.wab-bills__text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.wab-bills__text strong {
+  overflow: hidden;
+  font-size: var(--cm-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wab-bills__text small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+}
+.wab-bills__sum {
+  flex: none;
+  font-weight: 650;
+}

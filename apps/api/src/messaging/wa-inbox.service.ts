@@ -64,6 +64,23 @@ export interface ChatOrder {
   itemCount: number;
 }
 
+/**
+ * Conta em aberto do cliente da conversa (Fechar conta no topo, 0.383): comanda aberta em que ele
+ * tem pedido, ou pedido fora de comanda ainda sem pagar (nem concluído, nem cancelado).
+ */
+export interface OpenBill {
+  kind: 'tab' | 'order';
+  id: string;
+  number: number;
+  /** Pedido: o canal; comanda: a mesa (se tiver). */
+  channel: string | null;
+  table: string | null;
+  status: string | null;
+  /** O que falta pagar (comanda: a soma dos pedidos, sem a taxa de serviço). */
+  balance: string;
+  createdAt: string;
+}
+
 /** Quem é o cliente da conversa, para o topo: cadastro, pedido e quantos já fez. */
 export interface ChatCustomer {
   customerId: string | null;
@@ -71,6 +88,7 @@ export interface ChatCustomer {
   orders: number;
   since: string | null;
   order: ChatOrder | null;
+  open: OpenBill[];
 }
 
 /** Contato para começar uma conversa: agenda do celular da loja ou cliente do Comandou. */
@@ -987,7 +1005,8 @@ export class WaInboxService implements OnModuleInit {
         [chatId],
       );
       if (!c) throw new NotFoundException('Conversa não encontrada');
-      if (!c.phone) return { customerId: null, name: null, orders: 0, since: null, order: null };
+      if (!c.phone)
+        return { customerId: null, name: null, orders: 0, since: null, order: null, open: [] };
       const who = await one<{
         customerId: string | null;
         name: string | null;
@@ -1032,12 +1051,43 @@ export class WaInboxService implements OnModuleInit {
           itemCount: items.length,
         };
       }
+      // Do cliente = mesmo número (o jeito de sempre) ou o cadastro achado por ele.
+      const mine = `((o.customer_phone IS NOT NULL AND app_phone_key(o.customer_phone) = app_phone_key($1))
+                     OR ($2::uuid IS NOT NULL AND o.customer_id = $2::uuid))`;
+      const tabs = await q<OpenBill>(
+        tx,
+        `SELECT 'tab' AS kind, t.id, t.number, NULL AS channel, dt.label AS "table", NULL AS status,
+                COALESCE((SELECT sum(x.total - x.paid_amount) FROM orders x
+                           WHERE x.tab_id = t.id AND x.status <> 'cancelled'), 0)::text AS balance,
+                t.opened_at AS "createdAt"
+           FROM tabs t
+           LEFT JOIN dining_tables dt ON dt.id = t.table_id
+          WHERE t.status = 'open'
+            AND EXISTS (SELECT 1 FROM orders o WHERE o.tab_id = t.id AND o.status <> 'cancelled'
+                          AND ${mine})
+          ORDER BY t.opened_at DESC
+          LIMIT 5`,
+        [c.phone, who?.customerId ?? null],
+      );
+      const loose = await q<OpenBill>(
+        tx,
+        `SELECT 'order' AS kind, o.id, o.number, o.channel, NULL AS "table", o.status,
+                (o.total - o.paid_amount)::text AS balance, o.created_at AS "createdAt"
+           FROM orders o
+          WHERE o.tab_id IS NULL AND o.status NOT IN ('completed', 'cancelled')
+            AND o.payment_status <> 'paid' AND o.created_at > now() - interval '7 days'
+            AND ${mine}
+          ORDER BY o.created_at DESC
+          LIMIT 10`,
+        [c.phone, who?.customerId ?? null],
+      );
       return {
         customerId: who?.customerId ?? null,
         name: who?.name ?? null,
         orders: who?.orders ?? 0,
         since: who?.since ?? null,
         order: full,
+        open: [...tabs, ...loose].map((b) => ({ ...b, number: Number(b.number) })),
       };
     });
   }

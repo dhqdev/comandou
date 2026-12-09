@@ -233,6 +233,21 @@ iPhone SE (320px, sem rolar de lado), celular, iPad em pé e deitado.
 levam ao mínimo/máximo (tocar de novo volta a 1/3) e o tamanho fica no aparelho (`cm-nsale-split`).
 Some no celular (≤860px). O 2/3 e 1/3 abaixo é o ponto de partida.
 
+**Cartão do produto desde a 0.383 (pedido do David, print do PedidoJá só como ideia; vale sobre o
+texto antigo abaixo que fala da foto em cima e do nome/preço embaixo):** a foto ocupa o cartão
+inteiro (`.nsale__photo`, caixa por `padding-top` em `--nsale-tile-ratio`: 80% no notebook, 72% no
+notebook baixo, quadrado no tablet e no celular); o preço numa pílula escura no canto de cima à
+esquerda (`.nsale__price` em `--cm-photo-pill` + `--cm-on-photo`), os pontos numa pílula clara
+embaixo dele (`.nsale__corner`), o número na sacola no canto de cima à direita (`.nsale__count`,
+todos os aparelhos, com o contorno da marca no cartão) e o nome **inteiro** numa faixa escura
+translúcida embaixo (`.nsale__name` em `--cm-photo-scrim`, cresce para cima). Sem foto: iniciais
+grandes no meio (`--nsale-initials`) e o nome sem a faixa, na cor do texto. Sem o `+` do celular.
+Não volte com nome e preço embaixo da foto. **Venda pela conversa do WhatsApp:** `Minimizar`
+(`.nsale__min`) só aparece com `onMinimize`; a caixinha minimizada é a `SaleMini`
+(`sale-mini.css`, camada solta com sombra, z-index acima da conversa em tela cheia, arrasta só com
+`transform`). No notebook o Novo pedido e o Fechar conta ficam na linha das abas do WhatsApp
+(`.wa-bar`, pedido do David); no tablet e no celular, no topo da conversa (`.wab__deal`).
+
 `features/orders/NewSaleModal.tsx` + `features/orders/sale-extras.css` (prefixo `nsale`; 0.254.1, pedido do
 David): a janela ocupa quase a tela toda (`calc(100vw - 24px)`, só uma margem fina). Na coluna da
 esquerda a **grade de produtos fica com 2/3 da altura que sobra e os itens do pedido com 1/3**

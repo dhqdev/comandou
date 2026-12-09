@@ -3,20 +3,27 @@ import {
   ArrowLeft,
   BookUser,
   Bot,
+  ChevronRight,
   Hand,
   MessageCirclePlus,
   MessageSquareText,
   Phone,
   Search,
+  ShoppingBag,
   Sparkles,
   UserRound,
+  Wallet,
   X,
   Zap,
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import { useAuth, useCan } from '../../app/auth';
-import { Alert, Button, Skeleton, TABLET_MQ, useMedia, useToast } from '../../design-system';
+import { Alert, Button, Modal, Skeleton, TABLET_MQ, useMedia, useToast } from '../../design-system';
+import type { OrderCustomer } from '../../features/customers/CustomerPicker';
+import { NewSaleModal } from '../../features/orders/NewSaleModal';
+import { SaleMini } from '../../features/orders/SaleMini';
 import {
   ChatMessage,
   ChatPane,
@@ -28,15 +35,20 @@ import { SlideTabs } from '../../features/ui/SlideTabs';
 import { api } from '../../lib/api';
 import { useRealtime } from '../../lib/realtime';
 import { playSound } from '../../lib/sounds';
+import type { DiningTable } from '../../lib/types';
 import { WaAvatar } from './wa-avatar';
 import { ContactsModal, NewChatModal } from './wa-contacts';
-import { OrderStrip, type ChatCustomer } from './wa-order';
+import { billBalance, billLabel, OrderStrip, type ChatCustomer, type OpenBill } from './wa-order';
 import { QuickRepliesModal } from './wa-quick';
 import { phoneText } from './wa-util';
 import './wa-inbox.css';
 
 const OrderDetailModal = lazy(() =>
   import('../../features/orders/OrderDetailModal').then((m) => ({ default: m.OrderDetailModal })),
+);
+/** Fechar conta da comanda da mesa (a mesma janela do PDV e do Salão). */
+const TabModal = lazy(() =>
+  import('../../features/salon/TabModal').then((m) => ({ default: m.TabModal })),
 );
 /** Ficha do cliente (a mesma da tela Clientes), aberta pelo nome ou pela foto da conversa. */
 const CustomerPanel = lazy(() =>
@@ -94,6 +106,25 @@ export interface InboxMessage {
 }
 
 type Filter = 'all' | 'unread' | 'team' | 'ai';
+
+/** Venda começada pela conversa (0.383): de quem é e como está, para a caixinha minimizada. */
+interface ChatSale {
+  chatId: string;
+  /** Nova venda = componente novo (o carrinho da anterior não vaza). */
+  key: number;
+  name: string;
+  customer: OrderCustomer;
+  open: boolean;
+  items: number;
+  total: number;
+}
+
+/** Só os dígitos do número, sem o 55 do Brasil (como o campo Cliente da venda guarda). */
+function localPhone(phone: string | null) {
+  let d = (phone ?? '').replace(/\D/g, '');
+  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+  return d;
+}
 
 interface FoundContact {
   phone: string;
@@ -220,6 +251,9 @@ function Conversation({
   onEditQuick,
   onBack,
   onChanged,
+  sale,
+  onSale,
+  dealSlot,
 }: {
   id: string;
   state: InboxState;
@@ -227,6 +261,12 @@ function Conversation({
   onEditQuick(): void;
   onBack(): void;
   onChanged(): void;
+  /** Venda desta conversa minimizada: o botão vira "Retomar pedido". */
+  sale: 'none' | 'here';
+  /** Novo pedido para o cliente da conversa (abre a venda do PDV com ele escolhido). */
+  onSale(name: string, customer: OrderCustomer): void;
+  /** Notebook: lugar na linha das abas onde ficam o Novo pedido e o Fechar conta. */
+  dealSlot?: HTMLElement | null;
 }) {
   const toast = useToast();
   const myName = useAuth().me?.user.name ?? null;
@@ -244,6 +284,13 @@ function Conversation({
   const [orderId, setOrderId] = useState<string | null>(null);
   const canCustomers = useCan('customers:read');
   const [profileId, setProfileId] = useState<string | null>(null);
+  const canSell = useCan('orders:write');
+  const canPay = useCan('payments:create');
+  /** Fechar conta com mais de uma conta aberta: a lista para escolher. */
+  const [billsOpen, setBillsOpen] = useState(false);
+  const [payOrder, setPayOrder] = useState<string | null>(null);
+  const [tabId, setTabId] = useState<string | null>(null);
+  const [tables, setTables] = useState<DiningTable[]>([]);
 
   /**
    * Reagir com emoji (0.306): a reação aparece na hora no balão e vai pelo WhatsApp; se o
@@ -331,7 +378,7 @@ function Conversation({
           })
           .catch(() => undefined);
       else if (e.type === 'wa.chat' && e.chatId === id) void loadChat().catch(() => undefined);
-      else if (e.type === 'order.changed') {
+      else if (e.type === 'order.changed' || e.type === 'tab.changed') {
         window.clearTimeout(orderTimer.current);
         orderTimer.current = window.setTimeout(loadCustomer, 800);
       }
@@ -377,6 +424,34 @@ function Conversation({
     }
   }
 
+  const bills = customer?.open ?? [];
+  const actRef = useRef<{ sale(): void; close(): void }>({ sale() {}, close() {} });
+  // F2 = Novo pedido e F4 = Fechar conta (no computador), com a conversa aberta e nenhuma janela
+  // por cima.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== 'F2' && e.key !== 'F4') || e.repeat) return;
+      if (document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      if (e.key === 'F2') actRef.current.sale();
+      else actRef.current.close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  function closeBill(b: OpenBill) {
+    setBillsOpen(false);
+    if (b.kind === 'order') {
+      setPayOrder(b.id);
+      return;
+    }
+    setTabId(b.id);
+    void api<DiningTable[]>('/tables')
+      .then(setTables)
+      .catch(() => setTables([]));
+  }
+
   if (!chat || !messages)
     return (
       <div className="wab__empty">
@@ -384,6 +459,76 @@ function Conversation({
       </div>
     );
   const name = displayName(chat);
+  /** Cliente da venda: o cadastro ligado ao número, senão o nome do WhatsApp com o número. */
+  const saleCustomer: OrderCustomer = {
+    id: customer?.customerId ?? null,
+    name: (customer?.name || chat.customerName || chat.name || '').trim(),
+    phone: localPhone(chat.phone),
+  };
+  const startSale = () => {
+    if (canSell) onSale(name, saleCustomer);
+  };
+  const closeAccount = () => {
+    if (!canPay) return;
+    if (!customer) return;
+    if (bills.length === 0) {
+      toast(`${name} não tem conta em aberto agora.`);
+      return;
+    }
+    if (bills.length === 1) closeBill(bills[0]!);
+    else setBillsOpen(true);
+  };
+  actRef.current = { sale: startSale, close: closeAccount };
+  const one = bills.length === 1 ? bills[0]! : null;
+  const deal =
+    canSell || canPay ? (
+      <div className="wab__deal" role="group" aria-label="Pedido e conta do cliente">
+        {canSell && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="wab__deal-btn"
+            title={
+              sale === 'here'
+                ? 'Voltar para a venda minimizada (F2)'
+                : 'Novo pedido para este cliente (F2)'
+            }
+            onClick={startSale}
+          >
+            <ShoppingBag size={16} aria-hidden />
+            <span className="wab__deal-text">
+              {sale === 'here' ? 'Retomar pedido' : 'Novo pedido'}
+            </span>
+          </Button>
+        )}
+        {canPay && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="wab__deal-btn"
+            disabled={!customer}
+            aria-label={
+              one
+                ? `Fechar conta, ${billLabel(one)}, ${billBalance(one)}`
+                : bills.length > 1
+                  ? `Fechar conta, ${bills.length} contas abertas`
+                  : 'Fechar conta'
+            }
+            title={
+              bills.length === 0
+                ? 'Fechar conta (F4): nenhuma conta aberta deste número'
+                : 'Fechar conta deste cliente (F4)'
+            }
+            onClick={closeAccount}
+          >
+            <Wallet size={16} aria-hidden />
+            <span className="wab__deal-text">Fechar conta</span>
+            {one && <span className="wab__deal-sum cm-num">{billBalance(one)}</span>}
+            {bills.length > 1 && <span className="wab__deal-count">{bills.length}</span>}
+          </Button>
+        )}
+      </div>
+    ) : null;
   const until = chat.aiPausedUntil ? new Date(chat.aiPausedUntil) : null;
   const soon = until && until.getTime() - Date.now() < 24 * 3_600_000;
   const face = (
@@ -471,6 +616,7 @@ function Conversation({
                 ))}
             </small>
           </div>
+          {dealSlot ? deal && createPortal(deal, dealSlot) : deal}
           {state.ai && (
             <div className="wab__actions">
               {chat.aiPaused ? (
@@ -584,6 +730,60 @@ function Conversation({
           <OrderDetailModal orderId={orderId} onClose={() => setOrderId(null)} />
         </Suspense>
       )}
+      {payOrder && (
+        <Suspense fallback={null}>
+          <OrderDetailModal
+            orderId={payOrder}
+            openPay
+            onClose={() => {
+              setPayOrder(null);
+              loadCustomer();
+            }}
+          />
+        </Suspense>
+      )}
+      {tabId && (
+        <Suspense fallback={null}>
+          <TabModal
+            tabId={tabId}
+            tables={tables}
+            intent="close"
+            onClose={() => {
+              setTabId(null);
+              loadCustomer();
+            }}
+            onChanged={loadCustomer}
+            onBillRequested={() => undefined}
+          />
+        </Suspense>
+      )}
+      <Modal open={billsOpen} title={`Fechar conta de ${name}`} onClose={() => setBillsOpen(false)}>
+        <p className="wab__modal-hint">
+          Este número tem {bills.length} contas em aberto. Escolha qual fechar.
+        </p>
+        <ul className="wab-bills">
+          {bills.map((b) => (
+            <li key={`${b.kind}-${b.id}`}>
+              <button type="button" className="wab-bills__item" onClick={() => closeBill(b)}>
+                <span className="wab-bills__text">
+                  <strong>{billLabel(b)}</strong>
+                  <small>
+                    {b.kind === 'tab' ? 'Comanda da mesa' : 'Pedido'} · aberto{' '}
+                    {new Date(b.createdAt).toLocaleString('pt-BR', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </small>
+                </span>
+                <span className="wab-bills__sum cm-num">{billBalance(b)}</span>
+                <ChevronRight size={16} aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Modal>
       {profileId && (
         <Suspense fallback={null}>
           <CustomerPanel
@@ -611,7 +811,7 @@ const PREFIX: Partial<Record<Author, string>> = {
  * jeito do WhatsApp Web; no celular, uma coisa de cada vez (a conversa ocupa a tela). A conversa
  * aberta fica no endereço (?c=), então o "voltar" do celular volta para a lista.
  */
-export function WaInbox({ state }: { state: InboxState }) {
+export function WaInbox({ state, dealSlot }: { state: InboxState; dealSlot?: HTMLElement | null }) {
   const [params, setParams] = useSearchParams();
   const current = params.get('c');
   const [filter, setFilter] = useState<Filter>('all');
@@ -623,6 +823,52 @@ export function WaInbox({ state }: { state: InboxState }) {
   const [contacts, setContacts] = useState(false);
   const seenUnread = useRef<number | null>(null);
   const connected = state.available && state.enabled;
+  const toast = useToast();
+
+  /**
+   * Venda aberta pela conversa (0.383, pedido do David): a mesma Nova venda do PDV, já com o
+   * cliente da conversa. Minimizar tira a janela da frente e mostra a caixinha que arrasta pela
+   * tela; o componente segue montado, então Retomar volta com tudo o que estava escolhido.
+   */
+  const [sale, setSaleState] = useState<ChatSale | null>(null);
+  const saleRef = useRef<ChatSale | null>(null);
+  const setSale = (next: ChatSale | null | ((s: ChatSale | null) => ChatSale | null)) => {
+    const v = typeof next === 'function' ? next(saleRef.current) : next;
+    saleRef.current = v;
+    setSaleState(v);
+  };
+  function startSale(chatId: string, name: string, customer: OrderCustomer) {
+    const s = saleRef.current;
+    if (s?.chatId === chatId) {
+      setSale({ ...s, open: true });
+      return;
+    }
+    if (
+      s &&
+      s.items > 0 &&
+      !window.confirm(
+        `O pedido de ${s.name} está minimizado com ${s.items} ${s.items === 1 ? 'item' : 'itens'}. Descartar e começar o de ${name}?`,
+      )
+    )
+      return;
+    setSale({ chatId, key: Date.now(), name, customer, open: true, items: 0, total: 0 });
+  }
+  function resumeSale() {
+    const s = saleRef.current;
+    if (!s) return;
+    if (current !== s.chatId) open(s.chatId);
+    setSale({ ...s, open: true });
+  }
+  function discardSale() {
+    const s = saleRef.current;
+    if (!s) return;
+    if (
+      s.items > 0 &&
+      !window.confirm(`Descartar o pedido de ${s.name}? Os itens escolhidos saem.`)
+    )
+      return;
+    setSale(null);
+  }
 
   const open = useCallback(
     (id: string | null) => {
@@ -908,6 +1154,9 @@ export function WaInbox({ state }: { state: InboxState }) {
             onEditQuick={() => setEditQuick(true)}
             onBack={() => open(null)}
             onChanged={load}
+            sale={sale && !sale.open && sale.chatId === current ? 'here' : 'none'}
+            onSale={(name, customer) => startSale(current, name, customer)}
+            dealSlot={stack ? null : dealSlot}
           />
         ) : (
           <div className="wab__empty wab__empty--main">
@@ -948,6 +1197,35 @@ export function WaInbox({ state }: { state: InboxState }) {
         onClose={() => setNewChat(null)}
         onStarted={(id) => open(id)}
       />
+      {sale && (
+        <NewSaleModal
+          key={sale.key}
+          open={sale.open}
+          preset={{ customer: sale.customer, label: sale.name }}
+          onMinimize={() => setSale((s) => (s ? { ...s, open: false } : s))}
+          onDraft={(d) => setSale((s) => (s ? { ...s, ...d } : s))}
+          onClose={() => {
+            // Esc, Cancelar e o X com itens escolhidos minimizam (nada se perde sem querer);
+            // sem itens, a venda some.
+            const s = saleRef.current;
+            if (!s) return;
+            if (s.items > 0) {
+              setSale({ ...s, open: false });
+              toast('A venda ficou minimizada. Para descartar, use o X da caixinha.');
+            } else setSale(null);
+          }}
+          onCreated={() => setSale(null)}
+        />
+      )}
+      {sale && !sale.open && (
+        <SaleMini
+          name={sale.name}
+          items={sale.items}
+          total={sale.total}
+          onResume={resumeSale}
+          onDiscard={discardSale}
+        />
+      )}
     </div>
   );
 }

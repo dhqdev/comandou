@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.383.0',
+    date: '2026-12-09',
+    title: 'Pedido e conta direto da conversa do WhatsApp',
+    summary:
+      'Na conversa do WhatsApp, Novo pedido abre a venda do PDV já com o cliente da conversa, e Fechar conta acerta a conta aberta daquele número. A venda pode ser minimizada numa caixinha que arrasta pela tela e volta como estava. E os cartões dos produtos da venda mostram a foto inteira, com o preço numa pílula em cima e o nome embaixo.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'WhatsApp › Conversas: botões Novo pedido (F2) e Fechar conta (F4). No notebook ficam na linha das abas Conversas e Conexão e avisos; no tablet e no celular, no topo da conversa.',
+      },
+      {
+        tag: 'novo',
+        text: 'Novo pedido abre a Nova venda do PDV com o cliente já escolhido: o cadastro ligado ao número ou, sem cadastro, o nome do WhatsApp com o telefone.',
+      },
+      {
+        tag: 'novo',
+        text: 'Fechar conta procura pelo número da conversa: comanda de mesa com pedido dele ou pedido ainda não pago dos últimos 7 dias. Com uma conta, já abre o pagamento (o valor aparece no botão); com mais de uma, mostra a lista para escolher.',
+      },
+      {
+        tag: 'novo',
+        text: 'Minimizar na venda aberta pela conversa: a venda vira uma caixinha que arrasta pela tela (mouse ou dedo, e setas do teclado) e lembra o lugar. Retomar volta com os itens, o cliente e o tipo de atendimento como estavam; Esc ou Cancelar com itens também minimizam, e o X da caixinha descarta.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Nova venda: cartão do produto com a foto ocupando tudo, o preço numa pílula escura no canto de cima e o nome numa faixa escura embaixo; sem foto, as iniciais grandes no meio. O número de itens na sacola aparece no canto em todos os aparelhos.',
+      },
+    ],
+  },
+  {
     version: '0.382.1',
     date: '2026-12-09',
     title: 'Token do Telegram colado do celular',

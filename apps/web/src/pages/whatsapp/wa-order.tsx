@@ -21,6 +21,23 @@ export interface ChatOrder {
   itemCount: number;
 }
 
+/**
+ * Conta em aberto do número da conversa (0.383): comanda de mesa com pedido dele ou pedido solto
+ * ainda não pago. É o que o Fechar conta da conversa acerta.
+ */
+export interface OpenBill {
+  kind: 'tab' | 'order';
+  id: string;
+  number: number;
+  channel: string | null;
+  /** Nome da mesa, na comanda. */
+  table: string | null;
+  status: string | null;
+  /** Quanto falta pagar ("42.50"). */
+  balance: string;
+  createdAt: string;
+}
+
 /** Quem é o cliente da conversa: cadastro, quantos pedidos já fez e o pedido do topo. */
 export interface ChatCustomer {
   customerId: string | null;
@@ -28,6 +45,24 @@ export interface ChatCustomer {
   orders: number;
   since: string | null;
   order: ChatOrder | null;
+  /** Contas em aberto deste número (a mais nova primeiro). */
+  open?: OpenBill[];
+}
+
+/** "Mesa 4", "Pedido #61 · Entrega" para a lista do Fechar conta. */
+export function billLabel(b: OpenBill) {
+  if (b.kind === 'tab') return b.table ? `Mesa ${b.table}` : `Comanda #${b.number}`;
+  const ch = b.channel ? CHANNEL_LABELS[b.channel as OrderChannel] : null;
+  return `Pedido #${b.number}${ch ? ` · ${ch}` : ''}`;
+}
+
+/** Saldo em reais ("R$ 42,50"), sem quebrar com valor estranho. */
+export function billBalance(b: OpenBill) {
+  try {
+    return formatBRL(toCents(b.balance));
+  } catch {
+    return b.balance;
+  }
 }
 
 /** Cor de cada situação: esperando, na cozinha, pronto, a caminho, concluído, cancelado. */

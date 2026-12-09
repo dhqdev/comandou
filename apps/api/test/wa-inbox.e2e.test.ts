@@ -578,8 +578,12 @@ describe('caixa de conversas do WhatsApp', () => {
       [fx.tenantA, orderId, productId],
     );
     const cust = (await get('adminA', `/messaging/inbox/chats/${chatId}/customer`).expect(200))
-      .body as { orders: number; order: Record<string, unknown> };
+      .body as { orders: number; order: Record<string, unknown>; open: unknown[] };
     expect(cust.orders).toBe(1);
+    // Fechar conta no topo (0.383): o pedido sem pagar aparece como conta em aberto.
+    expect(cust.open).toEqual([
+      expect.objectContaining({ kind: 'order', id: orderId, number: 9001, channel: 'delivery' }),
+    ]);
     expect(cust.order).toMatchObject({
       id: orderId,
       number: 9001,
@@ -592,6 +596,9 @@ describe('caixa de conversas do WhatsApp', () => {
     await get('adminB', `/messaging/inbox/chats/${chatId}/customer`).expect(404);
     // Pedido terminado (a LGPD do fim não apaga cliente com pedido em andamento).
     await ownerQuery(`UPDATE orders SET status = 'completed' WHERE id = $1`, [orderId]);
+    const done = (await get('adminA', `/messaging/inbox/chats/${chatId}/customer`).expect(200))
+      .body as { open: unknown[] };
+    expect(done.open).toEqual([]);
 
     // A IA ouviu o áudio do cliente: o texto aparece embaixo do áudio.
     await app.get(WaInboxService).setTranscript(fx.tenantA, CUSTOMER, 'IN2', 'Quero uma pizza');

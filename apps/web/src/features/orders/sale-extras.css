@@ -169,6 +169,45 @@
 .nsale__x {
   display: none;
 }
+/* Minimizar (venda aberta pela conversa do WhatsApp, 0.383): ao lado do Cancelar; no tablet e
+   no celular só o ícone, antes do X. */
+.nsale__min {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-sm);
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.nsale__min:hover {
+  border-color: var(--cm-gray-300);
+}
+.nsale__min:active {
+  transform: scale(0.96);
+}
+@media (max-width: 1099px), (pointer: coarse) {
+  .nsale__min {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--cm-text-muted);
+  }
+  .nsale__min-text {
+    display: none;
+  }
+}
 
 /* Busca */
 .nsale__search {
@@ -244,8 +283,10 @@
   font-weight: 650;
 }
 
-/* Grade de produtos: cartão com a foto grande em cima e, embaixo, o nome (até duas linhas) e o
-   preço em destaque, com folga dos dois lados. Nada escrito por cima da foto. */
+/* Grade de produtos (0.383, pedido do David com o print do PedidoJá só como ideia): a foto ocupa
+   o cartão inteiro; o preço fica numa pílula escura no canto de cima e o nome embaixo, numa faixa
+   escura translúcida por cima da foto. Sem foto, as iniciais grandes no meio, com o preço e o nome
+   nos mesmos lugares. Na sacola: contorno da marca e o número no canto de cima à direita. */
 .nsale__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -265,14 +306,14 @@
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
 }
 .nsale__tile {
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  display: block;
   min-width: 0;
   overflow: hidden;
   padding: 0;
   border: 1px solid var(--cm-border-strong);
   border-radius: var(--cm-radius-lg);
-  background: var(--cm-surface);
+  background: var(--cm-photo-bg);
   color: var(--cm-text);
   font: inherit;
   text-align: left;
@@ -289,17 +330,23 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-/* Caixa 4:3 pela largura (padding em %), sem aspect-ratio: no Safari do iPhone e do Mac a
-   largura esticada do cartão flex não entrava na conta e a foto ficava com altura 0 (0.254.2). */
+.nsale__tile[data-in] {
+  border-color: var(--cm-brand-500);
+  box-shadow: 0 0 0 1px var(--cm-brand-500);
+}
+.nsale__tile:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: 2px;
+}
+/* Caixa pela largura (padding em %), sem aspect-ratio: no Safari do iPhone e do Mac a largura
+   esticada do cartão não entrava na conta e a foto ficava com altura 0 (0.254.2). */
 .nsale__photo {
   position: relative;
   display: block;
-  flex: none;
   width: 100%;
   height: 0;
-  padding-top: 75%;
+  padding-top: var(--nsale-tile-ratio, 80%);
   overflow: hidden;
-  border-bottom: 1px solid var(--cm-border);
   background: var(--cm-photo-bg);
 }
 .nsale__photo img {
@@ -309,68 +356,62 @@
   height: 100%;
   object-fit: cover;
 }
+/* Sem foto: as iniciais no meio do que sobra acima do nome. */
 .nsale__initials {
   position: absolute;
-  inset: 0;
+  inset: 0 0 22% 0;
   display: grid;
   place-items: center;
-  font-size: 1.75rem;
+  color: var(--cm-text-subtle);
+  font-size: var(--nsale-initials, 2.25rem);
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--cm-text-subtle);
+  line-height: 1;
 }
-/* Nome inteiro, sem corte (0.257, pedido do David): quebra em quantas linhas precisar e o cartão
-   cresce; a fileira acompanha o mais alto (grid-auto-rows: max-content + stretch) e a linha do
-   preço desce para o pé com margin-top: auto, então os preços da fileira ficam alinhados. */
-.nsale__info {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--cm-space-2);
-  width: 100%;
-  min-width: 0;
-  padding: 10px 12px 12px;
-}
-.nsale__name {
-  min-height: 2.6em; /* nome curto ainda ocupa duas linhas: o cartão não fica baixinho */
-  font-size: var(--cm-text-md);
-  font-weight: 600;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  hyphens: auto;
-  text-wrap: pretty;
-}
-.nsale__meta {
+/* Canto de cima à esquerda: o preço e, embaixo dele, os pontos do item. */
+.nsale__corner {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 8px;
-  margin-top: auto;
+  align-items: flex-start;
+  gap: 4px;
+}
+.nsale__tile[data-in] .nsale__corner {
+  right: 40px;
 }
 .nsale__price {
-  font-size: var(--cm-text-lg);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-photo-pill);
+  color: var(--cm-on-photo);
+  font-size: var(--cm-text-sm);
   font-weight: 700;
   letter-spacing: var(--cm-tracking-tight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .nsale__price[data-out] {
-  color: var(--cm-text-muted);
-  font-size: var(--cm-text-sm);
-  font-weight: 600;
+  font-size: var(--cm-text-xs);
+  font-weight: 650;
   letter-spacing: 0;
 }
-/* Pontos de fidelidade do item: pílula fraca no tom da marca (fundo 10%, contorno 26%). */
+/* Pontos de fidelidade do item: pílula clara com o número no tom da marca. */
 .nsale__pts {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   height: 22px;
   padding: 0 8px 0 6px;
-  border: 1px solid color-mix(in oklab, var(--cm-brand-500) 26%, transparent);
   border-radius: var(--cm-radius-full);
-  background: color-mix(in oklab, var(--cm-brand-500) 10%, transparent);
+  background: var(--cm-surface);
   color: var(--cm-brand-700);
   font-size: var(--cm-text-2xs);
   font-weight: 600;
@@ -381,6 +422,44 @@
 }
 .nsale__pts svg {
   flex: none;
+}
+.nsale__count {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+  font-size: var(--cm-text-sm);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  animation: nsale-pop var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+/* Nome inteiro, sem corte (0.257): a faixa cresce para cima em quantas linhas precisar. */
+.nsale__name {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 1;
+  padding: 7px 10px 8px;
+  background: var(--cm-photo-scrim);
+  color: var(--cm-on-photo);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-wrap: pretty;
+}
+/* Sem foto o fundo já é liso: o nome fica sem a faixa, na cor do texto. */
+.nsale__tile:not([data-photo]) .nsale__name {
+  background: none;
+  color: var(--cm-text);
 }
 .nsale__none {
   grid-column: 1 / -1;
@@ -1004,18 +1083,9 @@
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: 10px;
   }
-  .nsale__photo {
-    padding-top: 62.5%; /* 16:10 */
-  }
-  .nsale__info {
-    gap: 6px;
-    padding: 8px 10px 10px;
-  }
-  .nsale__name {
-    font-size: var(--cm-text-sm);
-  }
-  .nsale__price {
-    font-size: var(--cm-text-md);
+  .nsale__tile {
+    --nsale-tile-ratio: 72%;
+    --nsale-initials: 2rem;
   }
   .nsale__items-head {
     padding-block: 8px 6px;
@@ -1116,16 +1186,6 @@
   }
   .nsale__grid {
     max-height: min(560px, 62vh);
-  }
-  .nsale__info {
-    gap: 4px;
-    padding: 8px 10px 10px;
-  }
-  .nsale__name {
-    font-size: var(--cm-text-sm);
-  }
-  .nsale__price {
-    font-size: var(--cm-text-md);
   }
   .nsale__items {
     min-height: 0;
@@ -1307,80 +1367,35 @@
     max-height: none;
     overflow: visible;
   }
+  /* Celular: duas colunas de cartões quadrados, letra um pouco maior para o dedo e o olho. */
   .nsale__tile {
-    position: relative;
+    --nsale-tile-ratio: 100%;
+    --nsale-initials: 2.5rem;
     border-radius: 16px;
   }
-  .nsale__tile[data-in] {
-    border-color: var(--cm-brand-500);
-    box-shadow: 0 0 0 1px var(--cm-brand-500);
+  .nsale__corner {
+    top: 10px;
+    left: 10px;
+    right: 10px;
   }
-  .nsale__info {
-    padding: 10px 12px 12px;
-    gap: 6px;
-  }
-  .nsale__name {
-    font-size: var(--cm-text-md);
-    font-weight: 600;
-  }
-  .nsale__meta {
-    align-items: center;
+  .nsale__tile[data-in] .nsale__corner {
+    right: 46px;
   }
   .nsale__price {
-    font-size: var(--cm-text-lg);
-  }
-  /* Pontos: sobre a foto, no canto de baixo à esquerda (na linha do preço não cabe). */
-  .nsale__meta .nsale__pts {
-    display: none;
-  }
-  .nsale__pts--photo {
-    position: absolute;
-    left: 8px;
-    bottom: 8px;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    height: 24px;
-    padding: 0 9px;
-    border-radius: var(--cm-radius-full);
-    background: var(--cm-surface);
-    color: var(--cm-brand-700);
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
+    height: 28px;
+    padding: 0 11px;
+    font-size: var(--cm-text-md);
   }
   .nsale__count {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    z-index: 1;
-    display: grid;
-    place-items: center;
+    top: 10px;
+    right: 10px;
     min-width: 30px;
     height: 30px;
-    padding: 0 8px;
-    border-radius: var(--cm-radius-full);
-    background: var(--cm-brand-600);
-    color: var(--cm-on-brand);
     font-size: 15px;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-    animation: nsale-pop var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
   }
-  .nsale__add {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin: -6px -4px -6px auto;
-    border: 1px solid var(--cm-border-strong);
-    border-radius: 50%;
-    color: var(--cm-text);
-  }
-  .nsale__tile[data-in] .nsale__add {
-    border-color: var(--cm-brand-500);
-    color: var(--cm-brand-700);
+  .nsale__name {
+    padding: 8px 12px 10px;
+    font-size: var(--cm-text-md);
   }
 
   /* Barra "Ver sacola" presa embaixo. */
@@ -1674,18 +1689,18 @@
     gap: 10px;
     max-height: none;
   }
-  .nsale__photo {
-    padding-top: 62.5%;
-  }
-  .nsale__info {
-    gap: 6px;
-    padding: 8px 10px 10px;
-  }
-  .nsale__name {
-    font-size: var(--cm-text-sm);
+  /* Cartão quadrado: sem a parte de baixo, a fileira fica mais baixa que antes e cabe mais. */
+  .nsale__tile {
+    --nsale-tile-ratio: 100%;
+    --nsale-initials: 2rem;
   }
   .nsale__price {
-    font-size: var(--cm-text-md);
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .nsale__name {
+    padding: 6px 9px 7px;
+    font-size: 13px;
   }
   .nsale__icon,
   .nsale__title p,
@@ -1712,48 +1727,6 @@
     min-height: 56px;
   }
 }
-/* O + e os pontos sobre a foto são do celular; no resto o cartão fica como antes. */
-.nsale__add,
-.nsale__pts--photo,
-.nsale__count {
-  display: none;
-}
-@media (max-width: 640px) {
-  .nsale__add,
-  .nsale__pts--photo,
-  .nsale__count {
-    display: grid;
-  }
-  .nsale__pts--photo {
-    display: inline-flex;
-  }
-}
-/* Tablet: o número do produto na sacola aparece na foto, com a borda laranja. */
-@media (min-width: 641px) and (max-width: 1099px),
-  (min-width: 641px) and (max-width: 1400px) and (pointer: coarse) {
-  .nsale__count {
-    display: grid;
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    z-index: 1;
-    place-items: center;
-    min-width: 30px;
-    height: 30px;
-    padding: 0 8px;
-    border-radius: var(--cm-radius-full);
-    background: var(--cm-brand-600);
-    color: var(--cm-on-brand);
-    font-weight: 750;
-  }
-  .nsale__tile {
-    position: relative;
-  }
-  .nsale__tile[data-in] {
-    border-color: var(--cm-brand-500);
-    box-shadow: 0 0 0 1px var(--cm-brand-500);
-  }
-}
 /* Painel da direita sem os itens (0.318): cliente, atendimento e observações; quem rola é ele. */
 @media (min-width: 641px) {
   .nsale__side-body {
@@ -1776,11 +1749,6 @@
   .nsale__items {
     --nsale-pad: 18px;
     --nsale-qty: 132px;
-  }
-  /* O nome ocupa sempre três linhas: todas as fileiras têm a mesma altura e a alça e a rolagem
-     param certinho no fim de uma fileira (nome mais longo ainda aparece inteiro). */
-  .nsale__name {
-    min-height: 3.9em;
   }
   /* Vence o bloco de tela baixa (iPad deitado tem 820 px de altura), que apertava a tabela. */
   .nsale__items-head {
