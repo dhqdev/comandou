@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { Bento, Devices, Facts, Faq } from './LandingParts';
+import { Faq, Squares, squaresOf } from './LandingParts';
 
 beforeAll(() => {
   // O jsdom não tem matchMedia; "reduzir movimento" ligado deixa tudo parado.
@@ -38,12 +38,11 @@ describe('Landing 0.367', () => {
   afterEach(cleanup);
 
   it('em laço, nada anima opacidade (o Safari do iPhone esmaecia a tela)', () => {
-    // Faixa dos apps, brilho do selo, avisos flutuando, digitando, ponto ao vivo e anéis finais.
+    // Faixa dos apps, brilho do botão, avisos flutuando, ponto ao vivo e anéis finais.
     for (const name of [
       'st-loop',
       'st-sweep',
       'st-float',
-      'st-typing',
       'st-ring-out',
       'st-magic-ring',
       'st-spin',
@@ -59,29 +58,50 @@ describe('Landing 0.367', () => {
     }
   });
 
-  it('o bento mostra só as partes ligadas; as outras ligadas viram pílula e o "E mais" fecha a linha', () => {
-    const { container, rerender } = render(<Bento off={[]} />);
-    expect(screen.getByRole('heading', { name: 'Cardápio online e QR Code' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Atendimento com IA' })).toBeInTheDocument();
-    expect(screen.getByText('Reservas')).toBeInTheDocument();
-    // Base 4+1+1, partes 2+1+2+1+1+1 = 14: sobram 2 lugares na última linha de 4.
-    const grid = container.querySelector<HTMLElement>('.st-bento')!;
-    expect(grid.style.getPropertyValue('--more')).toBe('2');
+  it('os quadrados mostram só as partes ligadas, com os números na diagonal', () => {
+    const all = squaresOf([]);
+    // 4 números + PDV, salão, caixa + 6 partes com quadrado próprio.
+    expect(all.list.map((q) => q.key)).toEqual([
+      'login',
+      'pdv',
+      'store',
+      'salao',
+      'kitchen',
+      'apps',
+      'caixa',
+      'finance',
+      'ai',
+      'stock',
+      'telas',
+      'fiscal',
+      'offline',
+    ]);
+    expect(all.more).toContain('Reservas');
+    expect(all.more).toContain('Impressão');
 
-    rerender(<Bento off={['ai', 'reservations', 'store']} />);
-    expect(screen.queryByRole('heading', { name: 'Atendimento com IA' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Cardápio online e QR Code' })).toBeNull();
-    expect(screen.queryByText('Reservas')).toBeNull();
-    // 14 - 1 (IA) - 2 (cardápio) = 11: sobra 1 lugar.
-    expect(grid.style.getPropertyValue('--more')).toBe('1');
+    const few = squaresOf(['ai', 'reservations', 'store', 'channels']);
+    expect(few.list.map((q) => q.key)).not.toContain('ai');
+    expect(few.list.map((q) => q.key)).not.toContain('store');
+    expect(few.list.map((q) => q.key)).not.toContain('apps');
+    expect(few.more).not.toContain('Reservas');
   });
 
-  it('os fatos tiram os aplicativos quando a parte está desligada', () => {
-    const { rerender } = render(<Facts off={[]} />);
+  it('o "E mais" fecha a última linha em 4 e em 3 colunas; ímpar no celular abre com um largo', () => {
+    const { container, rerender } = render(<Squares off={[]} />);
+    expect(screen.getByRole('heading', { name: 'Cardápio online e QR Code' })).toBeInTheDocument();
     expect(screen.getByText(/iFood, 99Food, Keeta/)).toBeInTheDocument();
-    rerender(<Facts off={['channels']} />);
+    const grid = container.querySelector<HTMLElement>('.st-sq')!;
+    // 13 quadrados: sobram 3 lugares na linha de 4 e 2 na de 3.
+    expect(grid.style.getPropertyValue('--more4')).toBe('3');
+    expect(grid.style.getPropertyValue('--more3')).toBe('2');
+    expect(grid).toHaveAttribute('data-odd');
+
+    rerender(<Squares off={['channels']} />);
     expect(screen.queryByText(/iFood, 99Food, Keeta/)).toBeNull();
-    expect(screen.getByText(/Computador, tablet e celular/)).toBeInTheDocument();
+    // 12 quadrados: o "E mais" fica com a linha inteira.
+    expect(grid.style.getPropertyValue('--more4')).toBe('4');
+    expect(grid.style.getPropertyValue('--more3')).toBe('3');
+    expect(grid).not.toHaveAttribute('data-odd');
   });
 
   it('as perguntas abrem uma de cada vez', () => {
@@ -94,18 +114,5 @@ describe('Landing 0.367', () => {
     expect(first).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(card);
     expect(card).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('as telas trocam pelo clique e pelas setas do teclado', () => {
-    render(<Devices />);
-    expect(screen.getByRole('img', { name: 'Mapa do salão no notebook' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Tablet' }));
-    expect(screen.getByRole('tab', { name: 'Tablet' })).toHaveAttribute('aria-selected', 'true');
-    expect(
-      screen.getByRole('img', { name: 'App do garçom no tablet deitado' }),
-    ).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Tablet' }), { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: 'Celular' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('img', { name: 'Cozinha no celular' })).toBeInTheDocument();
   });
 });

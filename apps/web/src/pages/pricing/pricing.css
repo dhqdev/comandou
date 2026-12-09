@@ -593,13 +593,6 @@
   }
 }
 @media (max-width: 860px) {
-  /* Cinco links (Telas entrou na 0.367) não cabem com o botão: ficam a marca e o Testar grátis. */
-  .pr-nav__links {
-    display: none;
-  }
-  .pr-nav__cta {
-    margin-left: auto;
-  }
   .pr-card.pixel-card {
     grid-template-columns: 1fr;
   }

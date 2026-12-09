@@ -13,17 +13,14 @@ import { scrollToSection, useReadingBar, useSmoothScroll } from './motion';
 import JellyRadio from './JellyRadio';
 import {
   AppsQueue,
-  Bento,
-  Devices,
-  Facts,
   Faq,
   FinalCta,
   Head,
-  HeroBadge,
   HeroTicks,
   LogoLoop,
   MobileCta,
   Showcase,
+  Squares,
   Social,
   Wordmark,
 } from './LandingParts';
@@ -160,7 +157,6 @@ function EnterModal({ open, onClose }: { open: boolean; onClose: () => void }) {
 /** Seções da página no menu de cima e no rodapé. "Preço" é a página /precos (0.357). */
 const NAV: [string, string][] = [
   ['#modulos', 'Recursos'],
-  ['#telas', 'Telas'],
   ['#aplicativos', 'Aplicativos'],
   ['/precos', 'Preço'],
   ['#perguntas', 'Perguntas'],
@@ -257,10 +253,12 @@ function NavLink({ href, label, onPick }: { href: string; label: string; onPick?
 
 /**
  * A landing (0.367, refeita a pedido do David a partir do mockup aprovado no canvas): menu em
- * pílula, topo com o selo, a frase, a barra de criar e a vitrine (notebook com o PDV e dois
- * celulares), faixa dos aplicativos, fatos, recursos em bento, telas, a fila dos aplicativos, o
- * cardápio social, perguntas, a chamada final laranja e o rodapé com a marca grande. O preço fica
- * só na página /precos (pedido do David), que lê o valor da API.
+ * pílula, topo com a frase, a barra de criar e a vitrine (só o notebook com o PDV), faixa dos
+ * aplicativos, recursos em quadrados de cores clarinhas (com os números no meio), a fila dos
+ * aplicativos, o cardápio social, perguntas, a chamada final laranja e o rodapé com a marca grande.
+ * O preço fica só na página /precos (pedido do David), que lê o valor da API. Ajustes do David em
+ * 09/12: sem o selo da IA, sem a frase de apoio do topo, sem os celulares da vitrine e sem a seção
+ * das telas de cada aparelho.
  */
 function Landing() {
   const [config, setConfig] = useState<SiteConfig | null>(null);
@@ -383,24 +381,18 @@ function Landing() {
       </header>
 
       <main id="topo">
-        {/* Topo: selo, a frase (HeroTitle), a frase de apoio, a barra de criar e a vitrine. */}
+        {/* Topo: a frase (HeroTitle), a barra de criar e a vitrine. */}
         <section className="st-hero">
           <span className="st-hero__dots" aria-hidden />
-          {config?.ai && <HeroBadge onPick={toBuilder} />}
           <h1 className="st-h1 st-h1--hero">
             <HeroTitle />
           </h1>
-          <p className="st-hero__sub">
-            Cardápio online, PDV, salão, cozinha, caixa e os pedidos do iFood num lugar só. Mande o
-            cardápio do jeito que ele estiver e confira tudo antes de abrir.
-          </p>
           <Builder config={config} />
           <HeroTicks />
           <Showcase off={off} />
         </section>
 
         {!off.includes('channels') && <LogoLoop />}
-        <Facts off={off} />
 
         <section className="st-sec" id="modulos" aria-labelledby="modulos-titulo">
           <Head
@@ -409,18 +401,7 @@ function Landing() {
             accent="num lugar só."
             text="Um preço, um login, um cardápio. Mudou aqui, muda no PDV, no garçom, na loja e no iFood."
           />
-          <Bento off={off} />
-        </section>
-
-        <section className="st-sec" id="telas" aria-labelledby="telas-titulo">
-          <Head
-            id="telas-titulo"
-            center
-            title="Feito para cada tela"
-            accent="do seu balcão."
-            text="Instala como app no computador, no tablet e no celular. Cada um com o jeito certo de usar."
-          />
-          <Devices />
+          <Squares off={off} />
         </section>
 
         {!off.includes('channels') && (
@@ -465,7 +446,6 @@ function Landing() {
           <nav className="st-foot__col" aria-label="Produto">
             <h3>Produto</h3>
             <a href="#modulos">Recursos</a>
-            <a href="#telas">Telas</a>
             {!off.includes('channels') && <a href="#aplicativos">Aplicativos</a>}
             {system && <a href={system}>Ver o sistema</a>}
             <a href="/precos">Preço</a>

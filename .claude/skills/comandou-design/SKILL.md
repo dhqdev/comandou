@@ -493,19 +493,23 @@ exceções, só no site:
   todos em CSS, sem biblioteca. Exceções aprovadas, só na landing: destaque dos títulos em
   **Instrument Serif itálico** (`Accent`/`.st-accent`, cinza `--cm-gray-500` ou laranja
   `--cm-brand-600`; fonte `@fontsource/instrument-serif`, só latim itálico; o resto é Inter);
-  **vitrine** embaixo da barra (notebook que inclina com o mouse, dois celulares e avisos
-  flutuando, voltam celular e cartões perto do topo); selo "Novo" e o "Testar grátis" do menu com
-  um **brilho que passa** (`st-sweep`, só transform); **faixa de logos que passa sozinha**
-  (`st-loop`, para com o mouse); **contorno que acende perto do mouse** nos quadros do bento (só a
-  borda, por máscara; nunca o quadro inteiro); **painel final laranja** (`--cm-brand-600`) com
+  **vitrine** embaixo da barra (só o notebook que inclina com o mouse e os avisos flutuando; os
+  celulares saíram na 0.374); o "Testar grátis" do menu com um **brilho que passa** (`st-sweep`,
+  só transform); **faixa de logos que passa sozinha** (`st-loop`, para com o mouse);
+  **quadrados de cor clarinha** nos Recursos (0.374, pedido do David: "cards com um quadrado de
+  cores bem clarinhas de fundo… cada um falando uma coisa"; `Squares`, `.st-sq`, tons pelo
+  `data-tone` com `color-mix` dos tokens no branco, ícone solto na cor forte, sem foto, sem sombra
+  e sem subir no hover; os números 1 login, 6 apps, 3 telas e Offline entram na diagonal);
+  **painel final laranja** (`--cm-brand-600`) com
   anéis por `border-color` até transparente; pontinhos atrás do título (`radial-gradient` bem
   leve com máscara). Em laço, só transform (e `border-color` nos anéis): o teste
   `LandingParts.test.tsx` confere os `@keyframes`. Seletor das Telas, sanfona e botões seguem até
-  300 ms; só as vitrines (odômetro, troca dos posts, fila) passam disso. **Sem preço na landing**
+  300 ms; só as vitrines (odômetro, entrada dos quadrados, troca dos posts, fila) passam disso. **Sem preço na landing**
   (pedido do David): fica só na `/precos`. Abaixo de 1280px o "Ver o sistema" sai do menu de cima
-  (fica na folha e no rodapé); no celular, o `MobileCta` preso embaixo aparece quando a barra de
+  (fica na folha e no rodapé). Fora da landing desde a 0.374 (pedido do David): selo da IA no
+  topo, frase de apoio embaixo do título e a seção das telas de cada aparelho. No celular, o `MobileCta` preso embaixo aparece quando a barra de
   criar sai da tela e o "Testar grátis" do menu some enquanto isso (`:has`). Não use a classe
-  `st-phone` (o e2e confere que não existe; os celulares da vitrine são `st-show__cel` e `st-cel`).
+  `st-phone` (o e2e confere que não existe; a vitrine não tem mais celular).
 - **Menu solto.** `.st-nav` é uma pílula flutuante (sticky, afastada do topo e das laterais),
   compacta e com sombra depois de rolar (`is-scrolled`); abaixo de 1080 px vira o botão de menu com
   a folha `.st-nav__sheet`. É o único lugar do site com fundo translúcido.

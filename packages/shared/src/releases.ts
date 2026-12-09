@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.374.0',
+    date: '2026-12-09',
+    title: 'Site mais enxuto, com os recursos em quadrados coloridos',
+    summary:
+      'A página inicial do site ficou mais limpa: o topo mostra só a frase, a barra de criar e o sistema no notebook, e os recursos viraram um conjunto de quadrados com cores bem clarinhas, cada um falando uma coisa.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Topo sem o selo da IA e sem a frase de apoio; a vitrine mostra só o notebook com o PDV, sem os dois celulares.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Os números (1 login, 6 apps, 3 telas, offline) e os recursos com fotos viraram quadrados de cores clarinhas, que entram um depois do outro. As partes desligadas no plano continuam fora.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Saiu a parte das telas de cada aparelho (notebook, tablet e celular), com as imagens, e o link Telas do menu.',
+      },
+    ],
+  },
+  {
     version: '0.373.1',
     date: '2026-12-08',
     title: 'Cozinheiros do login mais caprichados e campos maiores',

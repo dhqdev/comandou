@@ -620,65 +620,6 @@ html.lenis {
   pointer-events: none;
 }
 
-/* Selo "Novo" (Shiny Text): um brilho passa pelo selo de tempos em tempos (só transform). */
-.st-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 28px;
-  padding: 5px 14px 5px 5px;
-  overflow: hidden;
-  isolation: isolate;
-  border: 1px solid var(--cm-border);
-  border-radius: 999px;
-  background: var(--cm-surface);
-  box-shadow: 0 2px 12px -4px rgb(24 24 27 / 14%);
-  color: var(--cm-brand-700);
-  font: inherit;
-  font-size: var(--cm-text-sm);
-  font-weight: 600;
-  cursor: pointer;
-  animation: st-rise 0.6s var(--cm-spring) both;
-  transition:
-    transform 180ms var(--cm-spring-snappy),
-    border-color 160ms ease;
-}
-.st-badge:hover {
-  border-color: var(--cm-border-strong);
-}
-.st-badge:active {
-  transform: scale(0.97);
-}
-.st-badge:focus-visible {
-  outline: none;
-  box-shadow: var(--cm-focus);
-}
-.st-badge::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 75%) 50%, transparent 70%);
-  transform: translateX(-120%);
-  animation: st-sweep 3.6s ease-in-out 1.4s infinite;
-  pointer-events: none;
-}
-.st-badge__new {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--cm-brand-50);
-  font-size: var(--cm-text-xs);
-}
-.st-badge__go {
-  color: var(--cm-text-muted);
-  transition: transform 220ms var(--cm-spring-snappy);
-}
-.st-badge:hover .st-badge__go {
-  transform: translateX(3px);
-}
 @keyframes st-sweep {
   0%,
   55% {
@@ -708,16 +649,6 @@ html.lenis {
 .st-h1.st-h1--hero {
   margin: 0;
 }
-.st .st-hero__sub {
-  max-width: 620px;
-  margin-top: clamp(28px, 3.4vw, 40px);
-  font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
-  line-height: 1.55;
-  color: var(--cm-text-muted);
-  text-wrap: pretty;
-  animation: st-rise 0.6s var(--cm-spring) 0.35s both;
-}
-
 /* Garantias embaixo da barra: o visto se desenha um depois do outro. */
 .st-ticks {
   display: flex;
@@ -749,7 +680,7 @@ html.lenis {
   animation: st-ht-draw 0.5s ease calc(1s + var(--k, 0) * 150ms) forwards;
 }
 
-/* Vitrine (Tilted Card): o notebook inclina com o mouse; os celulares e os avisos flutuam. */
+/* Vitrine (Tilted Card): só o notebook, que inclina com o mouse; os avisos flutuam. */
 .st-show {
   --rx: 9deg;
   --ry: 0deg;
@@ -808,43 +739,6 @@ html.lenis {
   height: 40%;
   border-radius: 0 0 8px 8px;
   background: var(--cm-gray-300);
-}
-.st-show__cel {
-  position: absolute;
-  margin: 0;
-  padding: clamp(4px, 0.6vw, 8px);
-  border-radius: clamp(18px, 3vw, 38px);
-  background: var(--cm-gray-900);
-  box-shadow: 0 40px 70px -30px rgb(24 24 27 / 55%);
-}
-.st-show__cel::before {
-  content: '';
-  position: absolute;
-  top: clamp(8px, 1.3vw, 18px);
-  left: 35%;
-  z-index: 1;
-  width: 30%;
-  height: clamp(5px, 0.8vw, 12px);
-  border-radius: 99px;
-  background: var(--cm-gray-900);
-}
-.st-show__cel img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: clamp(14px, 2.4vw, 30px);
-}
-.st-show__cel--l {
-  left: -1%;
-  bottom: -7%;
-  width: 21%;
-  animation: st-float 7s ease-in-out -2s infinite;
-}
-.st-show__cel--r {
-  right: 0;
-  bottom: -4%;
-  width: 18%;
-  animation: st-float 8s ease-in-out -4s infinite;
 }
 /* Avisos (Animated List): entram um a um com mola e depois flutuam. */
 .st-chip-f {
@@ -958,13 +852,6 @@ html.lenis {
   }
 }
 @media (max-width: 620px) {
-  .st-badge {
-    margin-bottom: 22px;
-    font-size: 0.8125rem;
-  }
-  .st .st-hero__sub {
-    margin-top: 30px;
-  }
   .st-ticks {
     gap: 6px 16px;
     font-size: 0.8125rem;
@@ -983,14 +870,6 @@ html.lenis {
     gap: 10px;
     padding: 8px 12px 8px 8px;
     border-radius: 14px;
-  }
-  .st-show__cel--l {
-    left: -2%;
-    width: 30%;
-  }
-  .st-show__cel--r {
-    right: -2%;
-    width: 27%;
   }
 }
 
@@ -1074,43 +953,119 @@ html.lenis {
   }
 }
 
-/* ---------------------------------------------------------------- fatos */
-.st-sec--tight {
-  padding-top: clamp(56px, 8vw, 104px);
-}
-/* Linhas finas pela grade: 1px de espaço sobre o fundo da linha, em qualquer número de colunas. */
-.st-facts {
+/* ---------------------------------------------------------------- recursos em quadrados */
+/*
+ * Pedido do David (09/12): no lugar da faixa de números e do bento com fotos, um conjunto de
+ * quadrados com fundo de cor bem clarinha, cada um falando uma coisa. As cores saem dos tokens
+ * misturados com o branco (`--st-tone`), e a tinta do ícone é a mesma cor mais forte (`--st-ink`).
+ * Notebook 4 colunas, tablet 3, celular 2 (sem o quadrado exato, a altura acompanha o texto).
+ */
+.st-sq {
   display: grid;
-  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
-  gap: 1px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 16px);
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--cm-border);
-  border-radius: 24px;
-  background: var(--cm-border);
   list-style: none;
 }
-.st-facts li {
-  padding: 28px;
-  background: var(--cm-surface);
-}
-.st-facts strong {
+.st-sq__it {
+  --st-tone: color-mix(in oklab, var(--st-ink) 9%, var(--cm-surface));
   display: flex;
-  align-items: center;
-  gap: 0.25em;
-  font-size: clamp(2rem, 3.4vw, 2.875rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.045em;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: clamp(20px, 2.1vw, 28px);
+  border-radius: clamp(20px, 2vw, 28px);
+  background: var(--st-tone);
 }
-.st-facts p {
+.st-sq__it[data-tone='peach'] {
+  --st-ink: var(--cm-brand-700);
+  --st-tone: color-mix(in oklab, var(--cm-brand-500) 10%, var(--cm-surface));
+}
+.st-sq__it[data-tone='sky'] {
+  --st-ink: var(--cm-info);
+}
+.st-sq__it[data-tone='mint'] {
+  --st-ink: var(--cm-success);
+}
+.st-sq__it[data-tone='butter'] {
+  --st-ink: var(--cm-warning);
+  --st-tone: color-mix(in oklab, var(--cm-accent-500) 16%, var(--cm-surface));
+}
+.st-sq__it[data-tone='lilac'] {
+  --st-ink: color-mix(in oklab, var(--cm-info) 55%, var(--cm-danger));
+}
+.st-sq__it[data-tone='teal'] {
+  --st-ink: color-mix(in oklab, var(--cm-info) 45%, var(--cm-success));
+}
+.st-sq__ic {
+  flex: none;
+  color: var(--st-ink);
+}
+.st-sq__it h3 {
+  margin: 0;
+  font-size: clamp(1.125rem, 1.55vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.st .st-sq__it p {
   margin-top: 8px;
   font-size: var(--cm-text-md);
   line-height: 1.5;
   color: var(--cm-text-muted);
+  text-wrap: pretty;
 }
-/* Counter: o número sobe como um odômetro quando a faixa aparece. */
+.st-sq__it .st-sq__big {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+.st-sq__it[data-fact] p {
+  margin-top: 0;
+}
+/* "E mais": fecha a última linha com as outras partes em pílulas brancas. */
+.st-sq__more {
+  grid-column: span var(--more4, 4);
+  aspect-ratio: auto;
+}
+.st-sq__more ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-sq__more li {
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--cm-surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+/* Entrada (Animated List): a grade em si não some; cada quadrado entra depois do anterior. */
+.st-js .st-sq.st-reveal {
+  opacity: 1;
+  transform: none;
+}
+.st-js .st-sq > .st-sq__it {
+  transition:
+    opacity 0.5s var(--cm-ease) calc(min(var(--k, 0), 12) * 55ms),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(min(var(--k, 0), 12) * 55ms);
+}
+.st-js .st-sq:not(.is-in) > .st-sq__it {
+  opacity: 0;
+  transform: translateY(22px) scale(0.96);
+}
+/* Counter: o número sobe como um odômetro quando a grade aparece. */
 .st-odo {
   display: inline-flex;
   height: 1.1em;
@@ -1123,20 +1078,21 @@ html.lenis {
   font-variant-numeric: tabular-nums;
   transform: translateY(calc(var(--n, 0) * -1.1em));
 }
-.st-js .st-facts .st-odo__col {
-  transition: transform 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s;
+.st-js .st-sq .st-odo__col {
+  transition: transform 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s;
 }
-.st-js .st-facts:not(.is-in) .st-odo__col {
+.st-js .st-sq:not(.is-in) .st-odo__col {
   transform: none;
 }
-.st-facts__live {
+.st-sq__live {
   position: relative;
+  flex: none;
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--cm-success);
 }
-.st-facts__live::after {
+.st-sq__live::after {
   content: '';
   position: absolute;
   inset: -1px;
@@ -1154,685 +1110,43 @@ html.lenis {
     border-color: transparent;
   }
 }
-@media (max-width: 860px) {
-  .st-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .st-facts li:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
-@media (max-width: 620px) {
-  .st-facts li {
-    padding: 20px 18px;
-  }
-  .st-facts strong {
-    font-size: 1.75rem;
-  }
-  .st-facts p {
-    font-size: var(--cm-text-sm);
-  }
-}
-
-/* ---------------------------------------------------------------- recursos (bento) */
-.st-bento {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 272px;
-  grid-auto-flow: dense;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.st-tile {
-  --mx: -600px;
-  --my: -600px;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  padding: 24px;
-  border: 1px solid var(--cm-border);
-  border-radius: 28px;
-  background: var(--cm-surface);
-}
-/* Border Glow: só o contorno acende perto do mouse (a máscara recorta o miolo). */
-.st-tile::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  z-index: 2;
-  padding: 1.5px;
-  border-radius: inherit;
-  background: radial-gradient(
-    260px circle at var(--mx) var(--my),
-    var(--cm-brand-500),
-    color-mix(in oklab, var(--cm-brand-500) 22%, transparent) 45%,
-    transparent 70%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
-}
-.st-tile:hover::after {
-  opacity: 1;
-}
-@media (hover: none) {
-  .st-tile::after {
-    display: none;
-  }
-}
-.st-tile h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 1.1875rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.st-tile h3 svg {
-  flex: none;
-  color: var(--cm-brand-600);
-}
-.st-tile > p {
-  margin-top: 6px;
-  font-size: 0.90625rem;
-  line-height: 1.5;
-  color: var(--cm-text-muted);
-}
-.st-tile__shot {
-  display: block;
-  flex: 1;
-  min-height: 0;
-  max-width: none;
-  height: auto;
-  margin-top: 24px;
-  object-fit: cover;
-  object-position: top left;
-  border: 1px solid var(--cm-border);
-}
-/* PDV: o quadro grande, com a tela saindo pela direita. */
-.st-tile--pdv {
-  grid-column: span 2;
-  grid-row: span 2;
-  padding: 28px 0 0 28px;
-  background: var(--cm-gray-50);
-}
-.st-tile--pdv h3,
-.st-tile--store h3 {
-  font-size: 1.375rem;
-}
-.st-tile--pdv > p {
-  max-width: 420px;
-  margin-right: 28px;
-  font-size: var(--cm-text-md);
-}
-.st-tile--pdv .st-tile__shot {
-  width: 118%;
-  border-radius: 14px 0 0 0;
-  box-shadow: 0 30px 60px -30px rgb(24 24 27 / 35%);
-}
-/* Cardápio: o celular subindo do pé do quadro. */
-.st-tile--store {
-  grid-row: span 2;
-  align-items: center;
-  padding: 28px 28px 0;
-  border-color: color-mix(in oklab, var(--cm-brand-500) 10%, transparent);
-  background: var(--cm-brand-50);
-  text-align: center;
-}
-.st-tile--store h3 {
-  justify-content: center;
-}
-.st-tile--store > p {
-  font-size: var(--cm-text-md);
-}
-.st-cel {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  padding: 7px 7px 0;
-  border-radius: 34px 34px 0 0;
-  background: var(--cm-gray-900);
-}
-.st-cel::before {
-  content: '';
-  position: absolute;
-  top: 16px;
-  left: 35%;
-  z-index: 1;
-  width: 30%;
-  height: 9px;
-  border-radius: 99px;
-  background: var(--cm-gray-900);
-}
-.st-cel img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 28px 28px 0 0;
-}
-.st-cel--tall {
-  flex: 1;
-  min-height: 0;
-  width: 78%;
-  margin-top: 24px;
-  box-shadow: 0 30px 60px -30px color-mix(in oklab, var(--cm-brand-600) 45%, transparent);
-}
-/* Cozinha: a fila saindo pelo canto e o aviso de atraso. */
-.st-tile--kitchen h3 {
-  padding-right: 76px;
-}
-.st-tile__late {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: var(--cm-warning-bg);
-  color: var(--cm-warning);
-  font-size: 0.78125rem;
-  font-weight: 600;
-}
-.st-tile__late i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: st-pulse 1.8s ease-in-out infinite;
-}
-.st-tile__shot--wide {
-  width: 180%;
-  margin-top: 16px;
-  border-radius: 10px;
-}
-/* Garçom: texto à esquerda, celular subindo à direita. */
-.st-tile--waiter {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 42%;
-  grid-template-rows: auto 1fr;
-  column-gap: 16px;
-  padding-bottom: 0;
-}
-.st-tile--waiter h3,
-.st-tile--waiter > p {
-  grid-column: 1;
-}
-.st-cel--side {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  align-self: end;
-  padding: 5px 5px 0;
-  border-radius: 24px 24px 0 0;
-}
-.st-cel--side::before {
-  top: 12px;
-  height: 7px;
-}
-.st-cel--side img {
-  border-radius: 20px 20px 0 0;
-}
-/* Caixa: o dia por forma de pagamento. */
-.st-tile__pay {
-  display: grid;
-  gap: 9px;
-  margin: auto 0 0;
-}
-.st-tile__pay div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--cm-text-sm);
-}
-.st-tile__pay dt::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 10px;
-  border-radius: 50%;
-  background: var(--dot);
-}
-.st-tile__pay dd {
-  margin: 0 0 0 auto;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.st-tile__pay [data-tone='pix'] {
-  --dot: var(--cm-success);
-}
-.st-tile__pay [data-tone='card'] {
-  --dot: var(--cm-info);
-}
-.st-tile__pay [data-tone='cash'] {
-  --dot: var(--cm-accent-500);
-}
-/* Financeiro: texto à esquerda e a visão geral ocupando o resto. */
-.st-tile--fin {
-  grid-column: span 2;
-  display: grid;
-  grid-template-columns: 38% minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  column-gap: 24px;
-  padding: 28px 0 0 28px;
-}
-.st-tile--fin h3 {
-  font-size: 1.375rem;
-}
-.st-tile--fin h3,
-.st-tile--fin > p {
-  grid-column: 1;
-}
-.st-tile--fin .st-tile__shot {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  border-radius: 12px 0 0 0;
-  box-shadow: 0 20px 50px -30px rgb(24 24 27 / 35%);
-}
-/* Atendimento com IA: a conversa no escuro. */
-.st-tile--ai {
-  border-color: transparent;
-  background: var(--cm-gray-900);
-  color: var(--cm-gray-0);
-}
-.st-tile--ai h3 svg {
-  color: var(--cm-brand-300);
-}
-.st-tile--ai > p {
-  display: none;
-}
-.st-tile__chat {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: auto;
-  font-size: 0.84375rem;
-  line-height: 1.4;
-}
-.st-tile__msg {
-  max-width: 88%;
-  padding: 8px 12px;
-}
-.st-tile__msg--in {
-  align-self: flex-end;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--cm-gray-800);
-}
-.st-tile__msg--out {
-  align-self: flex-start;
-  border-radius: 14px 14px 14px 4px;
-  background: var(--cm-gray-0);
-  color: var(--cm-gray-900);
-}
-.st-tile__typing {
-  display: flex;
-  align-self: flex-start;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--cm-gray-800);
-}
-.st-tile__typing i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--cm-gray-500);
-  animation: st-typing 1s ease-in-out infinite;
-}
-.st-tile__typing i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-.st-tile__typing i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-@keyframes st-typing {
-  30% {
-    transform: translateY(-4px);
-  }
-  60% {
-    transform: none;
-  }
-}
-/* Estoque: quanto cada item dura, a barra enche quando aparece. */
-.st-tile__bars {
-  display: grid;
-  gap: 12px;
-  margin-top: auto;
-}
-.st-tile__bars span {
-  display: flex;
-  font-size: 0.84375rem;
-}
-.st-tile__bars b {
-  margin-left: auto;
-  font-weight: 500;
-  color: var(--cm-text-muted);
-}
-.st-tile__bars [data-tone='low'] b {
-  font-weight: 600;
-  color: var(--cm-warning);
-}
-.st-tile__bars i {
-  position: relative;
-  display: block;
-  height: 6px;
-  margin-top: 6px;
-  overflow: hidden;
-  border-radius: 9px;
-  background: var(--cm-surface-sunken);
-}
-.st-tile__bars i::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--w);
-  border-radius: 9px;
-  background: var(--cm-gray-500);
-  transform-origin: 0 50%;
-  transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s;
-}
-.st-tile__bars [data-tone='low'] i::before {
-  background: var(--cm-accent-500);
-}
-.st-js .st-bento:not(.is-in) .st-tile__bars i::before {
-  transform: scaleX(0);
-}
-/* Nota fiscal: o cupom saindo da impressora. */
-.st-tile__nfce {
-  display: grid;
-  width: 74%;
-  margin: auto auto -24px;
-  padding: 12px 14px;
-  border: 1px dashed var(--cm-border-strong);
-  border-bottom: 0;
-  border-radius: 10px 10px 0 0;
-  background: var(--cm-gray-25);
-  color: var(--cm-gray-700);
-  font-family: var(--cm-font-mono);
-  font-size: 0.71875rem;
-  line-height: 1.6;
-}
-.st-tile__nfce strong {
-  text-align: center;
-}
-.st-tile__nfce span {
-  display: flex;
-}
-.st-tile__nfce b {
-  margin-left: auto;
-  font-weight: 400;
-}
-.st-tile__nfce .st-tile__nfce-sum,
-.st-tile__nfce .st-tile__nfce-sum b {
-  font-weight: 700;
-}
-/* E mais: as outras partes ligadas, em pílulas. Ocupa o resto da última linha (`--more`). */
-.st-tile--more {
-  grid-column: span var(--more, 2);
-  justify-content: center;
-  gap: 16px;
-  padding: 28px;
-  background: var(--cm-gray-50);
-}
-.st-tile--more ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.st-tile--more li {
-  padding: 8px 14px;
-  border: 1px solid var(--cm-border);
-  border-radius: 999px;
-  background: var(--cm-surface);
-  font-size: 0.90625rem;
-  font-weight: 500;
-}
 @media (max-width: 1079px) {
-  .st-bento {
+  .st-sq {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .st-sq__more {
+    grid-column: span var(--more3, 3);
+  }
+}
+@media (max-width: 620px) {
+  .st-sq {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .st-tile--pdv,
-  .st-tile--fin,
-  .st-tile--more {
-    grid-column: span 2;
+  .st-sq__it {
+    gap: 14px;
+    aspect-ratio: auto;
+    min-height: 168px;
+    padding: 18px 16px;
+    border-radius: 20px;
   }
-}
-@media (max-width: 620px) {
-  .st-bento {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: auto;
-    gap: 12px;
+  /* Número ímpar de quadrados: o primeiro ocupa a linha toda e o "E mais" fecha a última. */
+  .st-sq[data-odd] > .st-sq__it:first-child,
+  .st-sq__more {
+    grid-column: 1 / -1;
+    min-height: 0;
   }
-  .st-bento > .st-tile {
-    grid-column: auto;
-    grid-row: auto;
-    border-radius: 24px;
+  .st-sq__more {
+    justify-content: flex-start;
   }
-  .st-tile--pdv .st-tile__shot {
-    max-height: 240px;
+  .st-sq__it h3 {
+    font-size: 1.0625rem;
   }
-  .st-tile__pay,
-  .st-tile__chat,
-  .st-tile__bars {
-    margin-top: 22px;
-  }
-  .st-tile__nfce {
-    margin-top: 22px;
-  }
-  .st-cel--tall {
-    max-height: 320px;
-    width: 72%;
-  }
-  .st-tile__shot--wide {
-    max-height: 190px;
-  }
-  .st-tile--fin {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .st-tile--fin .st-tile__shot {
-    grid-column: 1;
-    grid-row: auto;
-    height: 200px;
-    margin-top: 20px;
-  }
-  .st-tile--fin > p {
-    padding-right: 28px;
-  }
-}
-
-/* ---------------------------------------------------------------- telas */
-/* Seletor do Uiverse: o fundo branco corre até o aparelho escolhido. */
-.st-devs {
-  text-align: center;
-}
-.st-devs__tabs {
-  position: relative;
-  display: inline-flex;
-  padding: 5px;
-  border: 1px solid var(--cm-border);
-  border-radius: 999px;
-  background: var(--cm-surface-sunken);
-}
-.st-devs__glider {
-  position: absolute;
-  top: 5px;
-  left: 5px;
-  width: calc((100% - 10px) / 3);
-  height: 44px;
-  border-radius: 999px;
-  background: var(--cm-surface);
-  box-shadow: 0 3px 10px -3px rgb(24 24 27 / 22%);
-  transform: translateX(calc(var(--at, 0) * 100%));
-  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
-}
-.st-devs__tabs button {
-  position: relative;
-  width: 118px;
-  height: 44px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--cm-text-muted);
-  font: inherit;
-  font-size: var(--cm-text-md);
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    color 0.2s ease,
-    transform 180ms var(--cm-spring-snappy);
-}
-.st-devs__tabs button[aria-selected='true'] {
-  color: var(--cm-text);
-}
-.st-devs__tabs button:active {
-  transform: scale(0.97);
-}
-.st-devs__tabs button:focus-visible {
-  outline: none;
-  box-shadow: var(--cm-focus);
-}
-.st-devs__stage {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: clamp(300px, 46vw, 600px);
-  margin-top: 32px;
-  padding: clamp(20px, 5vw, 64px) clamp(16px, 5vw, 64px) 0;
-  overflow: hidden;
-  border-radius: 32px;
-  background: var(--cm-gray-50);
-}
-.st-devs__note {
-  width: 100%;
-  max-width: 900px;
-  padding: clamp(6px, 0.9vw, 10px) clamp(6px, 0.9vw, 10px) 0;
-  border-radius: 18px 18px 0 0;
-  background: var(--cm-gray-900);
-}
-.st-devs__note img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: top left;
-  border-radius: 10px 10px 0 0;
-}
-.st-devs__tab {
-  width: 100%;
-  max-width: 760px;
-  padding: clamp(8px, 1.2vw, 14px) clamp(8px, 1.2vw, 14px) 0;
-  border-radius: 30px 30px 0 0;
-  background: var(--cm-gray-900);
-}
-.st-devs__tab img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 18px 18px 0 0;
-}
-.st-devs__cels {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: clamp(12px, 3vw, 32px);
-  width: 100%;
-}
-.st-devs__cels .st-cel {
-  width: min(42%, 280px);
-  border-radius: 36px 36px 0 0;
-}
-.st-devs__cels .st-cel img {
-  aspect-ratio: 640 / 980;
-  object-fit: cover;
-  object-position: top;
-  border-radius: 30px 30px 0 0;
-}
-.st-devs__cels .st-cel + .st-cel {
-  margin-bottom: -40px;
-  animation-delay: 0.1s;
-}
-/* Animated Content: a tela nova sobe no palco. */
-.st-swap {
-  animation: st-swap 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@keyframes st-swap {
-  from {
-    opacity: 0;
-    transform: translateY(28px) scale(0.98);
-  }
-}
-.st-devs__caps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0 24px;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--cm-border);
-  border-top: 0;
-  border-radius: 0 0 24px 24px;
-  background: var(--cm-surface);
-  list-style: none;
-  text-align: left;
-}
-.st-devs__caps li {
-  padding: 22px 24px;
-  animation: st-rise 0.5s var(--cm-spring) calc(var(--k, 0) * 60ms) both;
-}
-.st-devs__caps li + li {
-  border-left: 1px solid var(--cm-border);
-}
-.st-devs__caps strong {
-  display: block;
-  font-size: 0.96875rem;
-  font-weight: 600;
-}
-.st-devs__caps span {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.90625rem;
-  color: var(--cm-text-muted);
-}
-@media (max-width: 860px) {
-  .st-devs__caps {
-    grid-template-columns: minmax(0, 1fr);
-    margin: 0 12px;
-  }
-  .st-devs__caps li + li {
-    border-top: 1px solid var(--cm-border);
-    border-left: 0;
-  }
-}
-@media (max-width: 620px) {
-  .st-devs__tabs button {
-    width: 102px;
+  .st .st-sq__it p {
+    margin-top: 6px;
     font-size: var(--cm-text-sm);
   }
-  .st-devs__stage {
-    min-height: 0;
-    padding-top: 28px;
-    border-radius: 24px;
-  }
-  .st-devs__caps li {
-    padding: 16px 18px;
+  .st-sq__it .st-sq__big {
+    font-size: 2rem;
   }
 }
 
@@ -2693,23 +2007,14 @@ html.lenis {
   .st-build__spark,
   .st-live-dot i,
   .st-build[data-call] .st-build__frame,
-  .st-badge,
-  .st-badge::after,
   .st .cm-btn--primary.st-shine::after,
-  .st-hero__sub,
   .st-ticks path,
   .st-show,
-  .st-show__cel--l,
-  .st-show__cel--r,
   .st-chip-f,
   .st-chip-f__in,
   .st-bell,
   .st-loop__row,
-  .st-facts__live::after,
-  .st-tile__late i,
-  .st-tile__typing i,
-  .st-swap,
-  .st-devs__caps li,
+  .st-sq__live::after,
   .st-queue__float span,
   .st-queue__bell,
   .st-queue__list li,
@@ -2719,7 +2024,6 @@ html.lenis {
   .st-final[data-live] .st-final__dash {
     animation: none;
   }
-  .st-badge::after,
   .st .cm-btn--primary.st-shine::after,
   .st-post__ring {
     display: none;
@@ -2741,7 +2045,7 @@ html.lenis {
   .st-post,
   .st-acc__a,
   .st-acc button i,
-  .st-devs__glider,
+  .st-js .st-sq > .st-sq__it,
   .st-wm__fill,
   .st-mcta {
     transition: none;
@@ -2751,13 +2055,14 @@ html.lenis {
     transform: none;
     transition: none;
   }
-  .st-js .st-facts:not(.is-in) .st-odo__col,
-  .st-js .st-facts .st-odo__col {
+  .st-js .st-sq:not(.is-in) > .st-sq__it {
+    opacity: 1;
+    transform: none;
+  }
+  .st-js .st-sq:not(.is-in) .st-odo__col,
+  .st-js .st-sq .st-odo__col {
     transform: translateY(calc(var(--n, 0) * -1.1em));
     transition: none;
-  }
-  .st-js .st-bento:not(.is-in) .st-tile__bars i::before {
-    transform: none;
   }
   /* A faixa dos aplicativos fica parada, numa linha que quebra, sem a cópia. */
   .st-loop__row {

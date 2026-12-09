@@ -5,17 +5,21 @@ import {
   Bell,
   Bookmark,
   Check,
+  ChartLine,
   ChefHat,
+  HandPlatter,
   Heart,
   MessageCircle,
   Monitor,
   Package,
   Plus,
+  QrCode,
   Receipt,
   Send,
   Sparkles,
   Wallet,
   WifiOff,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   useEffect,
@@ -23,7 +27,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
@@ -44,8 +47,8 @@ import {
  * elementos diferentes e bonitos", com um efeito do React Bits ou do Uiverse por seção, aprovado no
  * mockup do canvas). Cada peça diz de onde veio a ideia do efeito; tudo feito aqui, sem biblioteca,
  * com os tokens do sistema. Em laço, só transform (nada de opacidade); com "reduzir movimento",
- * tudo parado no estado final. Estilos em landing.css (`st-show`, `st-loop`, `st-facts`,
- * `st-bento`, `st-devs`, `st-queue`, `st-social`, `st-acc`, `st-final`, `st-wm`, `st-mcta`).
+ * tudo parado no estado final. Estilos em landing.css (`st-show`, `st-loop`, `st-sq`, `st-queue`,
+ * `st-social`, `st-acc`, `st-final`, `st-wm`, `st-mcta`).
  */
 
 /** Chama `fn` só enquanto o elemento está na tela (e nunca com "reduzir movimento"). */
@@ -76,9 +79,6 @@ export function useWhileVisible(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
-
-/** Só com mouse ou trackpad: no toque, inclinar e acender a borda não fazem sentido. */
-const finePointer = () => !!window.matchMedia?.('(pointer: fine)').matches;
 
 /** Destaque do título em Instrument Serif itálico (só no site, aprovado no mockup). */
 export function Accent({ children, tone }: { children: ReactNode; tone?: 'brand' | 'muted' }) {
@@ -112,20 +112,6 @@ export function Head({
 }
 
 /* ------------------------------------------------------------------ topo */
-
-/** Selo "Novo" em cima do título (Shiny Text: um brilho passa pelo selo). Chama a barra. */
-export function HeroBadge({ onPick }: { onPick: () => void }) {
-  return (
-    <button type="button" className="st-badge" onClick={onPick}>
-      <span className="st-badge__new">
-        <Sparkles size={14} aria-hidden />
-        Novo
-      </span>
-      <span className="st-badge__tx">A IA monta sua loja sozinha</span>
-      <ArrowRight size={14} aria-hidden className="st-badge__go" />
-    </button>
-  );
-}
 
 /** Três garantias embaixo da barra; o visto se desenha um depois do outro. */
 export function HeroTicks() {
@@ -175,9 +161,9 @@ function Chip({
 }
 
 /**
- * Vitrine do topo (Tilted Card): o notebook com o PDV de verdade inclina de leve com o mouse e dois
- * celulares (cardápio do cliente e app do garçom) ficam na frente, com os avisos flutuando. No
- * toque fica parada na inclinação inicial.
+ * Vitrine do topo (Tilted Card): só o notebook com o PDV de verdade (os dois celulares saíram a
+ * pedido do David, 09/12), que inclina de leve com o mouse, com os avisos flutuando. No toque fica
+ * parada na inclinação inicial.
  */
 export function Showcase({ off }: { off: readonly PlanModule[] }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -208,24 +194,6 @@ export function Showcase({ off }: { off: readonly PlanModule[] }) {
         </div>
         <div className="st-show__base" aria-hidden />
       </div>
-      {!off.includes('store') && (
-        <figure className="st-show__cel st-show__cel--l">
-          <img
-            src="/site/celular-loja.webp"
-            alt="Cardápio online no celular do cliente"
-            width={640}
-            height={1089}
-          />
-        </figure>
-      )}
-      <figure className="st-show__cel st-show__cel--r">
-        <img
-          src="/site/celular-garcom.webp"
-          alt="App do garçom no celular"
-          width={640}
-          height={1089}
-        />
-      </figure>
       <div aria-hidden>
         {!off.includes('channels') && (
           <Chip
@@ -300,9 +268,9 @@ export function LogoLoop() {
   );
 }
 
-/* ------------------------------------------------------------------ fatos */
+/* ------------------------------------------------------------------ recursos em quadrados */
 
-/** Counter: os algarismos rolam como um odômetro até o número quando a faixa aparece. */
+/** Counter: os algarismos rolam como um odômetro até o número quando a grade aparece. */
 function Odometer({ n }: { n: number }) {
   return (
     <span className="st-odo" aria-hidden>
@@ -315,284 +283,173 @@ function Odometer({ n }: { n: number }) {
   );
 }
 
-export function Facts({ off }: { off: readonly PlanModule[] }) {
-  const facts: { n?: number; unit: string; text: string }[] = [
+/** Cores clarinhas dos quadrados, em roda: vizinhos nunca repetem em 2, 3 ou 4 colunas. */
+const TONES = ['peach', 'sky', 'mint', 'butter', 'lilac', 'teal'] as const;
+/** Partes que ganham quadrado próprio; as outras ligadas viram pílula no "E mais". */
+const SQUARE_PARTS: readonly PlanModule[] = [
+  'store',
+  'kitchen',
+  'finance',
+  'ai',
+  'stock',
+  'fiscal',
+];
+/** Ícone solto de cada quadrado de recurso. */
+const SQUARE_ICON: Record<string, LucideIcon> = {
+  pdv: Monitor,
+  salao: HandPlatter,
+  caixa: Wallet,
+  store: QrCode,
+  kitchen: ChefHat,
+  finance: ChartLine,
+  ai: Sparkles,
+  stock: Package,
+  fiscal: Receipt,
+};
+/** Onde os números entram no meio dos recursos: na diagonal da grade de 4 colunas. */
+const FACT_AT = [0, 5, 10, 15];
+
+export interface Square {
+  key: string;
+  title: string;
+  text: string;
+  /** Número que rola antes do título (1 login, 6 apps, 3 telas). */
+  n?: number;
+  /** Bolinha verde ao vivo (Offline). */
+  live?: boolean;
+}
+
+/**
+ * Os quadrados, na ordem da grade: os números (1 login, 6 apps, 3 telas, Offline) na diagonal e os
+ * recursos entre eles. A base vem sempre (PDV, salão, caixa); cada parte da assinatura só aparece
+ * se estiver ligada no Super Admin › Preço, com o texto do `landing` dela. `more` são as pílulas
+ * do "E mais" (equipe, impressão e as outras partes ligadas).
+ */
+export function squaresOf(off: readonly PlanModule[]) {
+  const on = new Map(landingModules(off).map((m) => [m.key as string, m]));
+  const base = new Map(MODULES.map((m) => [m.key, m]));
+  const facts: Square[] = [
     {
+      key: 'login',
       n: 1,
-      unit: 'login',
+      title: 'login',
       text: 'Salão, cozinha, caixa, entregas e loja online no mesmo sistema.',
     },
     ...(off.includes('channels')
       ? []
       : [
           {
+            key: 'apps',
             n: DELIVERY_APPS.length,
-            unit: 'apps',
+            title: 'apps',
             text: 'iFood, 99Food, Keeta, Rappi, aiqfome e Open Delivery numa fila só.',
           },
         ]),
-    { n: 3, unit: 'telas', text: 'Computador, tablet e celular. Instala como app, sem loja.' },
-    { unit: 'Offline', text: 'A internet caiu, a venda não para. Tudo sobe quando ela volta.' },
+    {
+      key: 'telas',
+      n: 3,
+      title: 'telas',
+      text: 'Computador, tablet e celular. Instala como app, sem loja.',
+    },
+    {
+      key: 'offline',
+      live: true,
+      title: 'Offline',
+      text: 'A internet caiu, a venda não para. Tudo sobe quando ela volta.',
+    },
   ];
-  return (
-    <section className="st-sec st-sec--tight" aria-label="O Comandou em números">
-      <ul className="st-facts st-reveal" style={{ '--cols': facts.length } as CSSProperties}>
-        {facts.map((f) => (
-          <li key={f.unit}>
-            <strong>
-              {f.n !== undefined ? (
-                <>
-                  <span className="cm-sr-only">{f.n}</span>
-                  <Odometer n={f.n} /> {f.unit}
-                </>
-              ) : (
-                <>
-                  {f.unit}
-                  <i className="st-facts__live" aria-hidden />
-                </>
-              )}
-            </strong>
-            <p>{f.text}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ recursos (bento) */
-
-/** Moldura escura de celular com o print dentro. */
-function Cel({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
-  return (
-    <span className={`st-cel ${className}`}>
-      <img src={src} alt={alt} width={640} height={1089} loading="lazy" />
-    </span>
-  );
-}
-
-/** Quadro do bento: título com o ícone solto, frase e o desenho de cada um. */
-function Tile({
-  className,
-  icon,
-  title,
-  text,
-  children,
-}: {
-  className: string;
-  icon?: ReactNode;
-  title: string;
-  text: string;
-  children?: ReactNode;
-}) {
-  return (
-    <li className={`st-tile ${className}`}>
-      <h3>
-        {icon}
-        {title}
-      </h3>
-      <p>{text}</p>
-      {children}
-    </li>
-  );
-}
-
-/** Partes que ganham quadro próprio; as outras ligadas viram pílula no "E mais". */
-const TILE_PARTS: readonly PlanModule[] = ['store', 'kitchen', 'finance', 'ai', 'stock', 'fiscal'];
-/** Quantos lugares da grade de 4 colunas cada quadro ocupa (para o "E mais" fechar a linha). */
-const TILE_AREA: Partial<Record<string, number>> = { pdv: 4, store: 2, finance: 2 };
-
-/**
- * Recursos em bento (Magic Bento, só o Border Glow: o contorno do quadro acende perto do mouse,
- * nunca o quadro inteiro). A base vem sempre (PDV, salão, caixa); cada parte da assinatura só
- * aparece se estiver ligada no Super Admin › Preço, com o texto do `landing` dela.
- */
-export function Bento({ off }: { off: readonly PlanModule[] }) {
-  const on = new Map(landingModules(off).map((m) => [m.key, m]));
-  const base = new Map(MODULES.map((m) => [m.key, m]));
-  const part = (k: PlanModule) => on.get(k);
-  const store = part('store');
-  const kitchen = part('kitchen');
-  const finance = part('finance');
-  const ai = part('ai');
-  const stock = part('stock');
-  const fiscal = part('fiscal');
-  const pdv = base.get('pdv')!;
-  const salao = base.get('salao')!;
-  const caixa = base.get('caixa')!;
+  const mods: Square[] = [
+    'pdv',
+    'store',
+    'salao',
+    'kitchen',
+    'caixa',
+    'finance',
+    'ai',
+    'stock',
+    'fiscal',
+  ]
+    .map((k) => base.get(k) ?? on.get(k))
+    .filter((m): m is NonNullable<typeof m> => !!m)
+    .map((m) => ({ key: m.key, title: m.title, text: m.text }));
+  const list: Square[] = [];
+  while (facts.length || mods.length) {
+    const fact = facts.length > 0 && (FACT_AT.includes(list.length) || !mods.length);
+    list.push((fact ? facts.shift() : mods.shift())!);
+  }
   const more = [
     ...['equipe', 'impressao'].map((k) => base.get(k)?.title).filter(Boolean),
     ...landingModules(off)
-      .filter((m) => !TILE_PARTS.includes(m.key))
+      .filter((m) => !SQUARE_PARTS.includes(m.key))
       .map((m) => m.title),
   ] as string[];
-  // O "E mais" ocupa o que sobra da última linha (4 colunas); linha cheia, ele fica com a linha.
-  const used = ['pdv', 'salao', 'caixa', ...TILE_PARTS.filter((k) => on.has(k))].reduce(
-    (s, k) => s + (TILE_AREA[k] ?? 1),
-    0,
-  );
-  const rest = (4 - (used % 4)) % 4 || 4;
+  return { list, more };
+}
 
-  const glow = (e: PointerEvent<HTMLUListElement>) => {
-    if (e.pointerType !== 'mouse') return;
-    const tile = (e.target as HTMLElement).closest<HTMLElement>('.st-tile');
-    if (!tile) return;
-    const r = tile.getBoundingClientRect();
-    tile.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    tile.style.setProperty('--my', `${e.clientY - r.top}px`);
-  };
+/** Quantos lugares o "E mais" ocupa para fechar a última linha de `cols` colunas. */
+const restOf = (n: number, cols: number) => (cols - (n % cols)) % cols || cols;
 
+/**
+ * Recursos em quadrados (pedido do David, 09/12: "cards com um quadrado de cores bem clarinhas de
+ * fundo, formando esse conjunto de quadrados e cada um falando uma coisa"), no lugar da faixa de
+ * números e do bento com fotos. Efeito: os quadrados entram um depois do outro (Animated List) e os
+ * números rolam como odômetro (Counter). Cores em landing.css (`data-tone`).
+ */
+export function Squares({ off }: { off: readonly PlanModule[] }) {
+  const { list, more } = squaresOf(off);
+  const n = list.length;
   return (
     <ul
-      className="st-bento st-reveal"
-      onPointerMove={finePointer() ? glow : undefined}
-      style={{ '--more': rest } as CSSProperties}
+      className="st-sq st-reveal"
+      data-odd={n % 2 === 1 || undefined}
+      style={
+        {
+          '--more4': restOf(n, 4),
+          '--more3': restOf(n, 3),
+        } as CSSProperties
+      }
     >
-      <Tile
-        className="st-tile--pdv"
-        icon={<Monitor size={20} aria-hidden />}
-        title={pdv.title}
-        text={pdv.text}
-      >
-        <img
-          className="st-tile__shot"
-          src="/site/pdv-light.webp"
-          alt="Tela do PDV"
-          width={1600}
-          height={1000}
-          loading="lazy"
-        />
-      </Tile>
-      {store && (
-        <Tile className="st-tile--store" title={store.title} text={store.text}>
-          <Cel
-            className="st-cel--tall"
-            src="/site/celular-loja.webp"
-            alt="Cardápio online no celular"
-          />
-        </Tile>
-      )}
-      {kitchen && (
-        <Tile
-          className="st-tile--kitchen"
-          icon={<ChefHat size={18} aria-hidden />}
-          title={kitchen.title}
-          text={kitchen.text}
-        >
-          <span className="st-tile__late" aria-hidden>
-            <i />
-            16 min
-          </span>
-          <img
-            className="st-tile__shot st-tile__shot--wide"
-            src="/site/cozinha-light.webp"
-            alt="Fila da cozinha"
-            width={1600}
-            height={1000}
-            loading="lazy"
-          />
-        </Tile>
-      )}
-      <Tile className="st-tile--waiter" title={salao.title} text={salao.text}>
-        <Cel className="st-cel--side" src="/site/celular-garcom.webp" alt="App do garçom" />
-      </Tile>
-      <Tile
-        className="st-tile--cash"
-        icon={<Wallet size={18} aria-hidden />}
-        title={caixa.title}
-        text={caixa.text}
-      >
-        <dl className="st-tile__pay" aria-label="Caixa do dia por forma de pagamento">
-          {[
-            ['Pix', 'R$ 1.284,50', 'pix'],
-            ['Crédito', 'R$ 932,00', 'card'],
-            ['Dinheiro', 'R$ 418,40', 'cash'],
-          ].map(([k, v, t]) => (
-            <div key={k} data-tone={t}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
+      {list.map((q, i) => {
+        const Icon = SQUARE_ICON[q.key];
+        const fact = q.n !== undefined || q.live;
+        return (
+          <li
+            key={q.key}
+            className="st-sq__it"
+            data-tone={TONES[i % TONES.length]}
+            data-fact={fact || undefined}
+            style={{ '--k': i } as CSSProperties}
+          >
+            {fact ? (
+              <h3 className="st-sq__big">
+                {q.n !== undefined ? (
+                  <>
+                    <span className="cm-sr-only">{q.n}</span>
+                    <Odometer n={q.n} /> {q.title}
+                  </>
+                ) : (
+                  <>
+                    {q.title}
+                    <i className="st-sq__live" aria-hidden />
+                  </>
+                )}
+              </h3>
+            ) : (
+              Icon && <Icon className="st-sq__ic" size={32} strokeWidth={1.75} aria-hidden />
+            )}
+            <div className="st-sq__tx">
+              {!fact && <h3>{q.title}</h3>}
+              <p>{q.text}</p>
             </div>
-          ))}
-        </dl>
-      </Tile>
-      {finance && (
-        <Tile className="st-tile--fin" title={finance.title} text={finance.text}>
-          <img
-            className="st-tile__shot"
-            src="/site/financeiro-light.webp"
-            alt="Visão geral do financeiro"
-            width={1600}
-            height={1000}
-            loading="lazy"
-          />
-        </Tile>
-      )}
-      {ai && (
-        <Tile
-          className="st-tile--ai"
-          icon={<Sparkles size={18} aria-hidden />}
-          title={ai.title}
-          text={ai.text}
-        >
-          <div className="st-tile__chat" aria-hidden>
-            <span className="st-tile__msg st-tile__msg--in">Tem mesa pra 4 hoje às 20h?</span>
-            <span className="st-tile__typing">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="st-tile__msg st-tile__msg--out">
-              Tem sim! Reservei a mesa 12 no seu nome.
-            </span>
-          </div>
-        </Tile>
-      )}
-      {stock && (
-        <Tile
-          className="st-tile--stock"
-          icon={<Package size={18} aria-hidden />}
-          title={stock.title}
-          text={stock.text}
-        >
-          <div className="st-tile__bars" aria-hidden>
-            {[
-              ['Pão brioche', 'dura ~2 dias', 22, 'low'],
-              ['Blend 160 g', 'dura ~6 dias', 64, 'ok'],
-            ].map(([n, d, w, t]) => (
-              <div key={n} data-tone={t}>
-                <span>
-                  {n}
-                  <b>{d}</b>
-                </span>
-                <i style={{ '--w': `${w}%` } as CSSProperties} />
-              </div>
-            ))}
-          </div>
-        </Tile>
-      )}
-      {fiscal && (
-        <Tile
-          className="st-tile--fiscal"
-          icon={<Receipt size={18} aria-hidden />}
-          title={fiscal.title}
-          text={fiscal.text}
-        >
-          <div className="st-tile__nfce" aria-hidden>
-            <strong>FUMAÇA BURGER</strong>
-            <span>
-              1 Smash duplo<b>38,90</b>
-            </span>
-            <span>
-              1 Batata<b>18,00</b>
-            </span>
-            <span className="st-tile__nfce-sum">
-              TOTAL<b>56,90</b>
-            </span>
-          </div>
-        </Tile>
-      )}
+          </li>
+        );
+      })}
       {more.length > 0 && (
-        <li className="st-tile st-tile--more">
+        <li
+          className="st-sq__it st-sq__more"
+          data-tone={TONES[n % TONES.length]}
+          style={{ '--k': n } as CSSProperties}
+        >
           <h3>E mais, sem pagar à parte por módulo</h3>
           <ul>
             {more.map((t) => (
@@ -602,134 +459,6 @@ export function Bento({ off }: { off: readonly PlanModule[] }) {
         </li>
       )}
     </ul>
-  );
-}
-
-/* ------------------------------------------------------------------ telas */
-
-const DEVICES = [
-  {
-    id: 'note',
-    label: 'Notebook',
-    caps: [
-      ['Menu ao lado', 'Tudo a um clique, com atalhos e a busca Ctrl K.'],
-      ['Janelas deitadas', 'Formulários largos, sem rolar à toa.'],
-      ['Salão e pedidos juntos', 'O mapa das mesas em cima, a fila embaixo.'],
-    ],
-  },
-  {
-    id: 'tab',
-    label: 'Tablet',
-    caps: [
-      ['Feito para o dedo', 'Botões grandes e o trilho de telas ao lado.'],
-      ['Lista e detalhe lado a lado', 'Abre o pedido sem sair da lista.'],
-      ['Em pé ou deitado', 'A tela se ajeita sozinha.'],
-    ],
-  },
-  {
-    id: 'cel',
-    label: 'Celular',
-    caps: [
-      ['Abas embaixo', 'Hoje, Vender e as suas abas favoritas.'],
-      ['Garçom e cozinha', 'Cada função com o app dela.'],
-      ['Instala como app', 'Sem loja de aplicativos, direto do navegador.'],
-    ],
-  },
-] as const;
-
-/**
- * Telas (seletor do Uiverse com o fundo que desliza + Animated Content do React Bits): o fundo
- * branco corre entre Notebook, Tablet e Celular e a tela escolhida sobe no palco.
- */
-export function Devices() {
-  const [at, setAt] = useState(0);
-  const uid = useId();
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const dev = DEVICES[at]!;
-  const key = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = (at + step + DEVICES.length) % DEVICES.length;
-    setAt(next);
-    tabs.current[next]?.focus();
-  };
-  return (
-    <div className="st-devs">
-      <div
-        className="st-devs__tabs"
-        role="tablist"
-        aria-label="Escolha o aparelho"
-        style={{ '--at': at } as CSSProperties}
-      >
-        <i className="st-devs__glider" aria-hidden />
-        {DEVICES.map((d, i) => (
-          <button
-            key={d.id}
-            ref={(el) => {
-              tabs.current[i] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`${uid}-${d.id}`}
-            aria-selected={i === at}
-            aria-controls={`${uid}-panel`}
-            tabIndex={i === at ? 0 : -1}
-            onClick={() => setAt(i)}
-            onKeyDown={key}
-          >
-            {d.label}
-          </button>
-        ))}
-      </div>
-      <div
-        className="st-devs__stage"
-        role="tabpanel"
-        id={`${uid}-panel`}
-        aria-labelledby={`${uid}-${dev.id}`}
-      >
-        {dev.id === 'note' && (
-          <div key="note" className="st-devs__note st-swap">
-            <img
-              src="/site/mesas-light.webp"
-              alt="Mapa do salão no notebook"
-              width={1600}
-              height={1000}
-              loading="lazy"
-            />
-          </div>
-        )}
-        {dev.id === 'tab' && (
-          <div key="tab" className="st-devs__tab st-swap">
-            <img
-              src="/site/tablet-garcom.webp"
-              alt="App do garçom no tablet deitado"
-              width={1194}
-              height={834}
-              loading="lazy"
-            />
-          </div>
-        )}
-        {dev.id === 'cel' && (
-          <div key="cel" className="st-devs__cels">
-            <Cel className="st-swap" src="/site/celular-garcom.webp" alt="Garçom no celular" />
-            <Cel
-              className="st-swap st-devs__cel2"
-              src="/site/celular-cozinha.webp"
-              alt="Cozinha no celular"
-            />
-          </div>
-        )}
-      </div>
-      <ul className="st-devs__caps" key={dev.id}>
-        {dev.caps.map(([t, d], i) => (
-          <li key={t} style={{ '--k': i } as CSSProperties}>
-            <strong>{t}</strong>
-            <span>{d}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
