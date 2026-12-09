@@ -1164,6 +1164,22 @@ ao tocar, a conversa por cima da tela. A grade de duas colunas do painel (`.adm-
 fica dentro de `@media (min-width: 761px)`; regra de painel mais específica que a do
 `support-inbox.css` sem esse `@media` deixava uma coluna vazia à direita no celular.
 
+## Super Admin › Telegram (0.382)
+
+`platform/TelegramPage.tsx` + `telegram-admin.css` (prefixo `tg-`), no lugar do WhatsApp no menu
+(seção Clientes, ícone `Send`; `/whatsapp` segue abrindo, fora do menu). Sem título em cima: começa
+pela linha do bot (`.tg-bot`: ícone em círculo cinza, nome com a bolinha da situação, @usuário e o
+estado em cinza; à direita **um** primário, Conectar ou Cadastrar o token, e o resto `secondary`/
+`ghost`), o `KeyInUse ids={['telegram']}` e os avisos (`Alert`). Embaixo, duas colunas (some para
+uma até 1100 px): à esquerda Quem recebe (lista com linhas finas, liga-desliga `.switch` do
+design-system em `.tg-toggle`, assuntos em pílulas `aria-pressed` cinzas, nada de cor), Avisos e
+resumo, o passo a passo do BotFather (números em círculo; o passo feito fica verde suave) e os
+comandos; à direita a **prévia do celular** (`.tg-phone`, presa no topo ao rolar) com a mensagem do
+menu e os botões como no Telegram, em tons do painel (sem o azul do Telegram). O texto da prévia
+vem da API em HTML do Telegram e é montado por `TgHtml` (só `<b>`, `<i>`, `<s>`, `<code>`; nunca
+`dangerouslySetInnerHTML`). Emoji só dentro da prévia (é o conteúdo do bot), nunca nos rótulos da
+tela. O QR Code de ligar o Telegram fica em fundo branco também no escuro (a câmera precisa).
+
 ## Super Admin › menu e histórico
 
 O `NAV` de `PlatformApp.tsx` tem `section` (Clientes, Vendas, Financeiro, Sistema): no computador

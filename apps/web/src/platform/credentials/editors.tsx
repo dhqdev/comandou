@@ -294,6 +294,134 @@ export function CnpjaEditor({
   );
 }
 
+// ------------------------------------------------------------------ Telegram
+
+export type TelegramState = CnpjaState;
+interface TelegramTest {
+  ok: boolean;
+  username?: string;
+  name?: string;
+  error?: string;
+}
+interface TelegramSave {
+  saved: boolean;
+  connected?: boolean;
+  bot?: { username?: string; name?: string };
+  error?: string;
+}
+
+/** Token do bot do Telegram do painel. Ao salvar, a API testa e já liga o webhook. */
+export function TelegramEditor({
+  state,
+  keyConfigured,
+  onSaved,
+}: {
+  state: TelegramState;
+  keyConfigured: boolean;
+  onSaved(): void;
+}) {
+  const [token, setToken] = useState('');
+  const [test, setTest] = useState<TelegramTest>();
+  const [saved, setSaved] = useState<TelegramSave>();
+  const { busy, error, run } = useBusy();
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setSaved(undefined);
+    const r = await run('save', () =>
+      api<TelegramSave>('/platform/credentials/telegram', { method: 'PUT', json: { token } }),
+    );
+    if (!r) return;
+    setSaved(r);
+    if (r.saved) {
+      setToken('');
+      setTest(undefined);
+      onSaved();
+    }
+  }
+
+  return (
+    <form className="adm-cred__form" onSubmit={save}>
+      <NoKey show={!keyConfigured} />
+      <div className="adm-backup-grid">
+        <TextField
+          label={state.saved ? 'Trocar o token' : 'Token do bot'}
+          {...SECRET_FIELD}
+          value={token}
+          placeholder={
+            state.saved ? `•••••••• termina em ${state.last4}` : '123456789:AAH… (do BotFather)'
+          }
+          onChange={(e) => setToken(e.target.value.trim())}
+          hint="O @BotFather manda depois do /newbot."
+        />
+      </div>
+      {test && (
+        <Result ok={test.ok}>
+          {test.ok
+            ? `O Telegram aceitou o token · bot @${test.username ?? '?'}${test.name ? ` (${test.name})` : ''}.`
+            : `Não funcionou: ${test.error}`}
+        </Result>
+      )}
+      {saved && (
+        <Result ok={saved.saved && !!saved.connected}>
+          {!saved.saved
+            ? `Não salvou: ${saved.error}`
+            : saved.connected
+              ? `Token salvo e bot @${saved.bot?.username ?? '?'} ligado ao painel. Agora ligue o seu Telegram em Super Admin › Telegram.`
+              : `Token salvo, mas o bot não ligou: ${saved.error}. Tente pelo botão Conectar em Super Admin › Telegram.`}
+        </Result>
+      )}
+      {error && <Alert tone="danger">{error}</Alert>}
+      <Actions>
+        {state.saved && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            loading={busy === 'remove'}
+            disabled={!!busy}
+            onClick={async () => {
+              if (!window.confirm('Apagar o token? O bot para de responder e os avisos param.'))
+                return;
+              if (
+                await run(
+                  'remove',
+                  () => api('/platform/credentials/telegram/remove', { method: 'POST' }),
+                  'Token do Telegram apagado',
+                )
+              )
+                onSaved();
+            }}
+          >
+            Apagar
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          loading={busy === 'test'}
+          disabled={!!busy || (!token && !state.saved)}
+          onClick={async () => {
+            const r = await run('test', () =>
+              api<TelegramTest>('/platform/credentials/telegram/test', {
+                method: 'POST',
+                json: { token: token || undefined },
+              }),
+            );
+            if (r) setTest(r);
+          }}
+        >
+          Testar
+        </Button>
+        <Button type="submit" size="sm" loading={busy === 'save'} disabled={!!busy || !token}>
+          Salvar
+        </Button>
+      </Actions>
+    </form>
+  );
+}
+
 // ------------------------------------------------------------------ OpenRouter
 
 interface AiTest {

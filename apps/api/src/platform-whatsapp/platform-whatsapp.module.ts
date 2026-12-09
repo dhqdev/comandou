@@ -25,5 +25,7 @@ import { PlatformWaOutbox } from './platform-wa-outbox.service';
     PlatformWaAlerts,
     PlatformWaMenuSettings,
   ],
+  // O bot do Telegram (platform-telegram) usa as mesmas leituras.
+  exports: [PlatformWaChecks],
 })
 export class PlatformWhatsAppModule {}

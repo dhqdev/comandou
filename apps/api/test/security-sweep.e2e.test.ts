@@ -255,6 +255,7 @@ const SKIP_CSRF_ROUTES = [
   'POST /api/v1/internal/whatsapp/inbound',
   'POST /api/v1/platform/billing/asaas/webhook',
   'POST /api/v1/platform/channels/webhooks/rappi/:hook',
+  'POST /api/v1/platform/telegram/webhook/:hook', // caminho sorteado + segredo do Telegram (só o hash)
   'POST /api/v1/store/pagbank/notify',
 ];
 
@@ -432,7 +433,7 @@ describe('Inventário de rotas', () => {
       (r) =>
         isPlatform(r) &&
         !r.guards.includes('PlatformSessionGuard') &&
-        !/^\/api\/v1\/(platform\/(auth|receive|sign|billing\/asaas|channels\/webhooks|channels\/oauth)|pagbank\/connect)\b/.test(
+        !/^\/api\/v1\/(platform\/(auth|receive|sign|billing\/asaas|channels\/webhooks|channels\/oauth|telegram\/webhook)|pagbank\/connect)\b/.test(
           r.path,
         ),
     );

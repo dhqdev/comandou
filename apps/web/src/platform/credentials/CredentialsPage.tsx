@@ -27,6 +27,7 @@ import {
   Sparkles,
   UserCog,
   Building2,
+  Send,
 } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -51,6 +52,8 @@ import {
   OpenRouterEditor,
   PagBankEditor,
   ResendEditor,
+  TelegramEditor,
+  type TelegramState,
 } from './editors';
 import type { CredentialItem } from './KeyInUse';
 import './credentials.css';
@@ -75,6 +78,7 @@ interface Overview {
   baseDomain: string;
   focus: FocusState;
   cnpja?: CnpjaState;
+  telegram?: TelegramState;
   channels: Record<string, ChannelCredState>;
   customOd?: CustomOdApp[];
   items: Status[];
@@ -108,6 +112,7 @@ const GROUPS: { id: CredGroup; title: string; sub: string }[] = [
 const ICONS: Record<string, LucideIcon> = {
   focus_master: ReceiptText,
   cnpja: Building2,
+  telegram: Send,
   channel_od_apps: Boxes,
   openrouter_clients: Sparkles,
   openrouter_owner: Bot,
@@ -344,6 +349,14 @@ export function CredentialsPage() {
             onSaved={reload}
           />
         );
+      case 'telegram':
+        return (
+          <TelegramEditor
+            state={o.telegram ?? { saved: false, last4: null, updatedAt: null }}
+            keyConfigured={o.keyConfigured}
+            onSaved={reload}
+          />
+        );
       case 'openrouter_clients':
         return <OpenRouterEditor kind="clients" onSaved={reload} />;
       case 'openrouter_owner':
@@ -571,6 +584,7 @@ export function CredentialsPage() {
                 {jump('github_pipeline', 'GitHub da esteira')}
                 {jump('channel_ifood', 'iFood')}
                 {jump('cnpja', 'CNPJá')}
+                {jump('telegram', 'Bot do Telegram')}
               </div>
             </div>
           </li>

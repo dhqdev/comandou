@@ -23,6 +23,7 @@ const NAMES: Record<string, string> = {
   pagbank: 'PagBank',
   backblaze: 'Backblaze B2',
   github_pipeline: 'GitHub · token da esteira',
+  telegram: 'Telegram · bot do painel',
 };
 
 // Uma tela com duas chaves (Tokens de IA) faz um pedido só.

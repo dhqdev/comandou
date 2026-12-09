@@ -42,6 +42,7 @@ import { QueueModule } from './queue/queue.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { SupportDeskModule } from './support-desk/support-desk.module';
 import { PlatformWhatsAppModule } from './platform-whatsapp/platform-whatsapp.module';
+import { PlatformTelegramModule } from './platform-telegram/platform-telegram.module';
 import { TenancyModule } from './tenancy/tenancy.module';
 import { TenantGuard } from './tenancy/tenant.guard';
 
@@ -107,6 +108,7 @@ export class AppModule {
         PlatformModule,
         SupportDeskModule,
         PlatformWhatsAppModule,
+        PlatformTelegramModule,
         TicketsModule,
         FiscalAiModule,
         CnpjModule,

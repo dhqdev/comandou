@@ -1,0 +1,460 @@
+/*
+ * Super Admin › Telegram (0.382): situação do bot, quem recebe, avisos, passo a passo e a prévia do
+ * menu num celular. Só tokens; nada de cor fora deles (a prévia é neutra, sem o azul do Telegram).
+ */
+.tg-page {
+  display: grid;
+  gap: var(--cm-space-5);
+  min-width: 0;
+}
+.tg-muted {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+
+/* Situação do bot: uma linha com o bot à esquerda e as ações à direita. */
+.tg-bot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cm-space-4);
+  padding: var(--cm-space-4) var(--cm-space-5);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+}
+.tg-bot__avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+}
+.tg-bot__who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tg-bot__who strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--cm-text-lg);
+}
+.tg-bot__who small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  overflow-wrap: anywhere;
+}
+.tg-bot__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cm-space-2);
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .tg-bot {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .tg-bot__actions {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+  .tg-bot__actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* Conteúdo e prévia lado a lado no computador. */
+.tg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--cm-space-6);
+  align-items: start;
+}
+.tg-col {
+  display: grid;
+  gap: var(--cm-space-5);
+  min-width: 0;
+}
+.tg-col--side {
+  position: sticky;
+  top: var(--cm-space-4);
+}
+@media (max-width: 1100px) {
+  .tg-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tg-col--side {
+    position: static;
+    justify-self: center;
+    width: min(100%, 360px);
+  }
+}
+
+/* Liga-desliga com o texto ao lado (o .switch do design-system). */
+.tg-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  font-size: var(--cm-text-md);
+  cursor: pointer;
+}
+
+/* Ligar meu Telegram */
+.tg-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cm-space-3);
+}
+.tg-empty p {
+  margin: 0;
+  color: var(--cm-text-muted);
+}
+.tg-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--cm-space-5);
+  align-items: center;
+}
+.tg-link__qr {
+  display: grid;
+  place-items: center;
+  width: 224px;
+  height: 224px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: #fff; /* o QR precisa de fundo claro para a câmera ler, também no modo escuro */
+}
+.tg-link__text {
+  display: grid;
+  gap: var(--cm-space-3);
+  min-width: 0;
+}
+.tg-link__text p {
+  margin: 0;
+}
+.tg-link__url {
+  font-family: var(--cm-font-mono);
+  font-size: var(--cm-text-sm);
+  overflow-wrap: anywhere;
+}
+.tg-link__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cm-space-2);
+}
+.tg-link__actions .cm-btn {
+  text-decoration: none;
+}
+@media (max-width: 640px) {
+  .tg-link {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
+/* Quem recebe */
+.tg-chats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+}
+.tg-chat {
+  display: grid;
+  gap: var(--cm-space-2);
+  padding: var(--cm-space-4);
+}
+.tg-chat + .tg-chat {
+  border-top: 1px solid var(--cm-border);
+}
+.tg-chat__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cm-space-3);
+}
+.tg-chat__avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  font-weight: 600;
+}
+.tg-chat__who {
+  display: grid;
+  min-width: 0;
+}
+.tg-chat__who strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tg-chat__who small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.tg-chat__actions {
+  display: flex;
+  gap: var(--cm-space-1);
+}
+.tg-chat__switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cm-space-2) var(--cm-space-5);
+  padding-left: calc(36px + var(--cm-space-3));
+}
+.tg-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: calc(36px + var(--cm-space-3));
+}
+.tg-topic {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-full);
+  background: transparent;
+  color: var(--cm-text-muted);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  cursor: pointer;
+  transition: transform var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.tg-topic:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.tg-topic[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+  font-weight: 600;
+}
+.tg-topic:focus-visible {
+  outline: 2px solid var(--cm-brand-500);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .tg-chat__switches,
+  .tg-topics {
+    padding-left: 0;
+  }
+}
+
+/* Avisos e resumo */
+.tg-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--cm-space-3) var(--cm-space-5);
+  margin-bottom: var(--cm-space-3);
+}
+.tg-settings .cm-field {
+  min-width: 240px;
+}
+
+/* Passo a passo */
+.tg-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--cm-space-3);
+}
+.tg-steps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--cm-space-3);
+  align-items: start;
+  line-height: 1.5;
+}
+.tg-steps__n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-full);
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tg-steps li[data-done] .tg-steps__n {
+  border-color: transparent;
+  background: var(--cm-success-bg);
+  color: var(--cm-success);
+}
+.tg-steps code,
+.tg-commands code {
+  font-family: var(--cm-font-mono);
+  font-size: 0.92em;
+}
+.tg-steps li.tg-steps__tip {
+  display: block;
+  padding-top: var(--cm-space-3);
+  border-top: 1px solid var(--cm-border);
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+
+/* Comandos */
+.tg-commands {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px var(--cm-space-4);
+  margin: 0 0 var(--cm-space-3);
+}
+.tg-commands dt,
+.tg-commands dd {
+  margin: 0;
+}
+.tg-commands dd {
+  color: var(--cm-text-muted);
+}
+
+/* Prévia: celular com a conversa do bot. */
+.tg-phone {
+  margin: 0;
+  display: grid;
+  gap: var(--cm-space-2);
+}
+.tg-phone__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--cm-border);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--cm-surface);
+}
+.tg-phone__avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text-muted);
+  font-weight: 700;
+}
+.tg-phone__who {
+  display: grid;
+  line-height: 1.2;
+}
+.tg-phone__who small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+}
+.tg-phone__chat {
+  display: grid;
+  gap: 6px;
+  padding: 14px 12px 16px;
+  border: 1px solid var(--cm-border);
+  border-top-color: transparent;
+  border-radius: 0 0 22px 22px;
+  margin-top: calc(var(--cm-space-2) * -1);
+  background: var(--cm-surface-sunken);
+}
+.tg-phone__me {
+  justify-self: end;
+  padding: 6px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--cm-surface);
+  font-size: var(--cm-text-sm);
+}
+.tg-phone__msg {
+  justify-self: start;
+  max-width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--cm-surface);
+  font-size: var(--cm-text-sm);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tg-phone__kb {
+  display: grid;
+  gap: 4px;
+}
+.tg-phone__row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.tg-phone__btn {
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--cm-text) 10%, transparent);
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tg-phone figcaption {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  text-align: center;
+}
+
+/* Registro */
+.tg-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+}
+.tg-log li {
+  display: grid;
+  grid-template-columns: auto 180px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cm-space-3);
+  padding: 8px var(--cm-space-4);
+  font-size: var(--cm-text-sm);
+}
+.tg-log li + li {
+  border-top: 1px solid var(--cm-border);
+}
+.tg-log__kind {
+  color: var(--cm-text-muted);
+}
+.tg-log__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tg-log time {
+  color: var(--cm-text-subtle);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .tg-log li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .tg-log__text {
+    grid-column: 2 / -1;
+    white-space: normal;
+  }
+}

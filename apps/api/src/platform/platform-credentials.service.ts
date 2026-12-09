@@ -22,6 +22,7 @@ import { PlatformAiService } from './platform-ai.service';
 import { PlatformBackupService } from './platform-backup.service';
 import { PlatformDb, platformAudit } from './platform-db.service';
 import { ReleaseFeed } from './server-agent.service';
+import { TelegramClient } from '../platform-telegram/telegram.client';
 
 export const FocusMasterBody = z.object({ token: z.string().trim().min(8).max(300) });
 export const FocusMasterTest = z.object({ token: z.string().trim().max(300).optional() });
@@ -100,6 +101,15 @@ export class PlatformCredentialsService {
     }
   }
 
+  /** O cliente do bot mora no módulo do Telegram (que importa este): achado na hora. */
+  private telegram(): TelegramClient | null {
+    try {
+      return this.moduleRef.get(TelegramClient, { strict: false });
+    } catch {
+      return null;
+    }
+  }
+
   private one<T extends QueryResultRow>(sql: string): Promise<T | undefined> {
     return this.db
       .query<T>(sql)
@@ -113,6 +123,9 @@ export class PlatformCredentialsService {
     // Outros aplicativos Open Delivery cadastrados aqui (`od-<nome>`): nome, servidor e final.
     const customOd = await this.channels.customOd();
     const cnpja = await this.cnpj.status();
+    const telegram = await this.telegram()
+      ?.status()
+      .catch(() => null);
     const [ai, billing, pay, mail, backup, pipeline, focus] = await Promise.all([
       this.one<{ owner: Sealed; clients: Sealed; admin: Sealed }>(
         `SELECT owner_api_key_enc AS owner, api_key_enc AS clients, admin_api_key_enc AS admin
@@ -184,6 +197,14 @@ export class PlatformCredentialsService {
         required: false,
         last4: cnpja?.last4 || undefined,
         detail: cnpja ? undefined : 'usando a consulta aberta',
+      },
+      // Bot do Telegram do Super Admin (avisos da VM e do sistema, Super Admin › Telegram).
+      {
+        id: 'telegram',
+        configured: !!telegram,
+        required: false,
+        last4: telegram?.last4 || undefined,
+        unreadable: telegram ? !telegram.readable : undefined,
       },
       // Aplicativos de delivery (o iFood ainda aceita o .env do servidor como reserva).
       ...KNOWN_CHANNELS.map((c) => {
@@ -259,6 +280,11 @@ export class PlatformCredentialsService {
       keyConfigured: !!e.INTEGRATIONS_KEY,
       baseDomain: e.COMANDOU_BASE_DOMAIN,
       cnpja: { saved: !!cnpja, last4: cnpja?.last4 ?? null, updatedAt: cnpja?.at ?? null },
+      telegram: {
+        saved: !!telegram,
+        last4: telegram?.last4 ?? null,
+        updatedAt: telegram?.at ?? null,
+      },
       focus: {
         saved: !!focus,
         fromServer: !focus && !!e.FOCUS_NFE_MASTER_TOKEN,
@@ -324,6 +350,12 @@ export class PlatformCredentialsService {
           return r.ok
             ? { ok: true, detail: `chave aceita · ${r.name ?? 'consulta feita'}` }
             : { ok: false, detail: r.error ?? 'o CNPJá recusou a chave' };
+        }),
+        run('telegram', async () => {
+          const r = await this.telegram()!.test();
+          return r.ok
+            ? { ok: true, detail: `token aceito · bot @${r.username ?? r.name}` }
+            : { ok: false, detail: r.error ?? 'o Telegram recusou o token' };
         }),
         run('openrouter_clients', () => this.ai.checkKey('clients')),
         run('openrouter_owner', () => this.ai.checkKey('owner')),

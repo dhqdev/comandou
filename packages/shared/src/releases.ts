@@ -20,6 +20,43 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.382.0',
+    date: '2026-12-09',
+    title: 'Bot do Telegram no Super Admin',
+    summary:
+      'A aba WhatsApp do Super Admin deu lugar à aba Telegram: um bot só seu, com um menu de botões e emojis, mostra a VM (CPU, memória, disco, serviços do Docker), os backups, os bancos, os restaurantes, a cobrança e os problemas do sistema, e avisa sozinho quando algo sai do normal. O passo a passo para criar o bot no BotFather está na tela, e o token fica em Credenciais.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Super Admin › Telegram (/telegram, no lugar do WhatsApp no menu): situação do bot, Conectar e Desconectar, o passo a passo do BotFather, a prévia do menu como aparece no celular e o registro do que o bot mandou e recebeu.',
+      },
+      {
+        tag: 'novo',
+        text: 'Menu do bot com botões: Resumo geral, Problemas agora, Servidor (VM), Serviços, Saúde do sistema, Bancos, Restaurantes (com busca e a ficha de cada um), Backups, Novos e testes, Cobrança, Meus avisos e Ajuda. A tela troca no mesmo balão, como um app, e os comandos /menu, /status, /vm e outros aparecem no "/" do Telegram.',
+      },
+      {
+        tag: 'novo',
+        text: 'Avisos na hora pelo Telegram: disco quase cheio, memória e carga da VM, serviço parado, agente do servidor sem resposta, backup, site fora do ar, restaurante novo, cobrança, suporte, nota fiscal e versão nova; quando resolve, chega o "voltou ao normal". Cada pessoa escolhe os assuntos, e o resumo do dia sai no horário escolhido.',
+      },
+      {
+        tag: 'novo',
+        text: 'Ações pelo bot com confirmação: backup agora, teste de restauração e limpar o cache de um restaurante (ficam no registro do painel).',
+      },
+      {
+        tag: 'novo',
+        text: 'Credenciais › Telegram: o token do bot é testado, salvo cifrado e, com https, já liga o bot ao painel.',
+      },
+      {
+        tag: 'segurança',
+        text: 'O bot só responde a quem foi ligado pelo painel com um código de uso único (15 minutos). O Telegram chama um endereço sorteado com um segredo no cabeçalho, guardado só como hash; atualização repetida é ignorada.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'As conversas do WhatsApp do painel saíram do menu, mas seguem abrindo em /whatsapp.',
+      },
+    ],
+  },
+  {
     version: '0.381.0',
     date: '2026-12-09',
     title: 'Emissor fiscal revisado, CNPJ que preenche sozinho e o Bendito Lanche no site',

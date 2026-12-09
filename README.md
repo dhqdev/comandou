@@ -157,7 +157,7 @@ As do painel se colam, testam e salvam ali mesmo, cifradas, e **Conferir todas a
 chave salva no fornecedor e mostra a que foi recusada. Lista completa em
 [docs/credenciais.md](docs/credenciais.md).
 
-**Painel de bolso pelo WhatsApp.** Os números cadastrados em **WhatsApp › Menu do admin** recebem
+**Painel de bolso pelo WhatsApp.** Os números cadastrados em **WhatsApp › Menu do admin** (fora do menu desde a 0.382, em `/whatsapp`) recebem
 um menu de opções ao escrever para o WhatsApp do painel: resumo do sistema, escolher um restaurante
 (visão geral, movimento, varredura completa, equipe, histórico, banco e backup, limpar cache),
 saúde do servidor, backups, bancos e servidores, restaurantes novos e cobrança. Os mesmos números
@@ -165,6 +165,16 @@ recebem avisos automáticos (site de um restaurante fora do ar, backup que falho
 serviço ou servidor de banco fora do ar, banco que não ficou pronto, WhatsApp de um restaurante
 desconectado, mensagem nova no Suporte, chamado novo ou esperando aprovação, restaurante novo,
 assinatura em atraso) e o resumo do dia. Guia em [docs/whatsapp.md](docs/whatsapp.md).
+
+**Painel de bolso pelo Telegram (0.382).** A aba **Telegram** do Super Admin (no lugar do WhatsApp
+no menu) liga um bot só seu, criado no BotFather com o passo a passo da própria tela; o token fica
+em Credenciais. O bot tem um menu de botões com emojis: resumo geral, problemas agora, servidor
+(CPU, memória, disco, rede e atualizações da VM), serviços do Docker, saúde do sistema, bancos,
+restaurantes (busca e a ficha de cada um), backups, novos e testes, cobrança e os seus avisos. Os
+avisos chegam sozinhos (VM, serviços, backups, sites, restaurantes novos, cobrança, suporte, nota
+fiscal, versão nova) com o "voltou ao normal", cada pessoa escolhe os assuntos e o resumo do dia
+sai no horário escolhido. Só responde a quem foi ligado pelo painel com um código de uso único.
+Guia em [docs/telegram.md](docs/telegram.md).
 
 **E-mail próprio, sem n8n.** Todo e-mail do sistema (boas-vindas do teste, login e senha do
 restaurante criado no painel, código de nova senha, avisos de fim do teste e de mensalidade,

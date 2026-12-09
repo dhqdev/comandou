@@ -105,7 +105,11 @@ cookie, CSRF, corpo gigante e Host estranho.
   `/api/v1/platform/channels/webhooks/`, `PlatformHostGuard`, limite por minuto, HMAC sobre
   `req.rawBody` em tempo constante com prazo de 10 minutos, segredo cifrado em Credenciais e
   recusa tudo sem segredo; grava antes de responder 200). Rota nova entra em `SKIP_CSRF_ROUTES`
-  da `security-sweep.e2e.test.ts`.
+  da `security-sweep.e2e.test.ts`. Webhook do bot do Telegram do painel (0.382,
+  `TelegramWebhookController`): pedaço sorteado no endereço + `X-Telegram-Bot-Api-Secret-Token`
+  guardado só em sha256 e comparado em tempo constante, `update_id` repetido ignorado, e o bot só
+  responde a conversa ligada pelo painel com código de uso único de 15 minutos (exceção da sessão
+  na regex `channels\/webhooks|…|telegram\/webhook` da varredura).
 - Autorização OAuth de terceiro (PagBank Connect, aiqfome pelo ID Magalu): `state` longo
   (`<restaurante>.randomBytes(32)`), guardado só em hash, de uso único, com prazo (15 minutos) e
   preso a quem começou (`user_id`). A volta fixa em admin.<base> (`@Public`, `PlatformHostGuard`,

@@ -338,6 +338,11 @@ const schema = z.object({
    * em quanto tempo confere. 0 desliga.
    */
   PLATFORM_WA_ALERTS_SECONDS: z.coerce.number().int().min(0).default(120),
+  /**
+   * Avisos automáticos e resumo do dia pelo bot do Telegram (Super Admin › Telegram): de quanto
+   * em quanto tempo confere a VM e o sistema. 0 desliga (as cópias de versões antigas rodam com 0).
+   */
+  PLATFORM_TG_ALERTS_SECONDS: z.coerce.number().int().min(0).default(120),
   /** Lembretes da Agenda pelo WhatsApp: de quanto em quanto tempo procura os que venceram. 0 desliga. */
   AGENDA_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(60),
   /**

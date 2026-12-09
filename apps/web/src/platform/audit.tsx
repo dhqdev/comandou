@@ -58,6 +58,13 @@ export const ACTIONS: Record<string, [string, Group]> = {
   'whatsapp.operator_updated': ['Mudou os avisos de um número do menu do admin', 'painel'],
   'whatsapp.operator_removed': ['Tirou um número do menu do admin', 'painel'],
   'whatsapp.menu_action': ['Ação pelo menu do admin no WhatsApp', 'painel'],
+  'telegram.connected': ['Conectou o bot do Telegram', 'painel'],
+  'telegram.disconnected': ['Desconectou o bot do Telegram', 'painel'],
+  'telegram.settings': ['Mudou os avisos do bot do Telegram', 'painel'],
+  'telegram.chat_linked': ['Ligou um Telegram ao bot do painel', 'painel'],
+  'telegram.chat_updated': ['Mudou os avisos de um Telegram', 'painel'],
+  'telegram.chat_removed': ['Desligou um Telegram do bot', 'painel'],
+  'telegram.menu_action': ['Ação pelo bot do Telegram', 'painel'],
   'platform.db_server.created': ['Servidor de banco cadastrado', 'painel'],
   'platform.db_server.updated': ['Servidor de banco alterado', 'painel'],
   'platform.db_server.removed': ['Servidor de banco removido', 'painel'],
@@ -284,6 +291,21 @@ export function describe(a: AuditRow, plans: Plan[] = []): string {
       };
       const notes = str('notes');
       return `${side(d.from)} → ${side(d.to)}${notes ? ` · ${notes}` : ''}`;
+    }
+    case 'telegram.connected':
+      return str('bot') ? `@${str('bot')}` : '';
+    case 'telegram.chat_linked':
+    case 'telegram.chat_removed':
+      return [str('name'), str('username') ? `@${str('username')}` : null]
+        .filter(Boolean)
+        .join(' · ');
+    case 'telegram.menu_action': {
+      const what: Record<string, string> = {
+        backup: 'Backup agora',
+        restore: 'Teste de restauração',
+        cache: 'Limpar o cache do restaurante',
+      };
+      return what[str('action') ?? ''] ?? '';
     }
     case 'platform.tenant.support_access':
       return str('as') ? `Entrou como ${str('as')}` : '';

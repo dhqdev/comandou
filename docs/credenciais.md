@@ -39,6 +39,7 @@ nem mandar nada a ninguém, e marca no cartão "funcionando" ou "recusada" com o
 | GitHub da esteira | o mesmo teste do cartão (repositório, push, branch base, Actions) |
 | GitHub das atualizações | lê a última versão publicada |
 | CNPJá | consulta um CNPJ público (gasta no máximo 1 crédito; o mesmo CNPJ dentro de 30 dias não gasta) |
+| Telegram | pergunta ao Telegram quem é o bot (`getMe`) e mostra o @usuário |
 
 Os aplicativos de delivery não entram: o teste de cada um é ligar a primeira loja.
 
@@ -49,7 +50,7 @@ Os aplicativos de delivery não entram: o teste de cada um é ligar a primeira l
    WhatsApp, Traefik, métricas, agente) e o seu acesso ao Super Admin.
 3. **Guarde a chave mestra** fora do servidor (comando abaixo).
 4. No painel, em **Credenciais**: Focus NFe, OpenRouter, Resend e Asaas (as necessárias); PagBank,
-   Backblaze B2, GitHub e CNPJá, se for usar.
+   Backblaze B2, GitHub, CNPJá e o bot do Telegram, se for usar.
 
 ## Cadastradas pelo painel
 
@@ -65,6 +66,7 @@ Os aplicativos de delivery não entram: o teste de cada um é ligar a primeira l
 | iFood, Keeta, 99Food, Rappi, aiqfome, Open Delivery · aplicativo do Comandou | não | Client ID e Client Secret de cada aplicativo: iFood no [Portal do Desenvolvedor](https://developer.ifood.com.br) (modo centralizado ou distribuído), 99Food na [Plataforma Aberta](https://developer-food.99app.com/pt-BR/openapi), Keeta no [portal da Keeta](https://api-docs.mykeeta.com/apis/opendelivery), Rappi no [Rappi Developers](https://dev-portal.rappi.com/) (mais o segredo do webhook), aiqfome no [portal do desenvolvedor](https://developer.aiqfome.com/) (mais a Redirect URI). Guia de cada um em [delivery-apps.md](delivery-apps.md) |
 | Outros aplicativos Open Delivery | não | nome, endereço HTTPS da API, Client ID e Client Secret que o aplicativo deu ao Comandou (Software Service, Open Delivery V1); cada um vira um canal `od-<nome>` |
 | CNPJá · consulta de CNPJ | não (sem ela, a consulta aberta do CNPJá: grátis, poucas por minuto, sem Simples nem inscrição estadual) | [cnpja.com](https://cnpja.com) › Conta › Chaves de API, com créditos. Preenche sozinho a empresa em todo campo de CNPJ (nota fiscal, dados do restaurante, cliente, destinatário da nota, cadastro e contrato no painel, orçamento, criação pelo site). Detalhes abaixo |
+| Telegram · bot do painel | não (sem ele, nada de avisos pelo Telegram) | [@BotFather](https://t.me/BotFather) › `/newbot` › nome e usuário terminando em `bot` › copie o token (`123456789:AAH…`). Ao salvar, o painel testa, guarda cifrado (`platform_credentials`, nome `telegram_bot`) e, com https, já liga o webhook. Depois ligue o seu Telegram em Super Admin › Telegram. Guia em [telegram.md](telegram.md) |
 | GitHub · token da esteira | não | [fine-grained token](https://github.com/settings/personal-access-tokens/new): Contents e Pull requests *Read and write*, Actions *Read-only* |
 
 ### Focus NFe: o que é seu e o que é do restaurante

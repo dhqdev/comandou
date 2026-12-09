@@ -154,6 +154,54 @@ export const CREDENTIALS: CredDef[] = [
     ],
   },
   {
+    id: 'telegram',
+    title: 'Telegram · bot do painel',
+    group: 'painel',
+    purpose:
+      'O bot que manda para o seu Telegram a situação da VM e do sistema, os avisos na hora e o resumo do dia, com um menu de botões para consultar tudo (Super Admin › Telegram).',
+    fields: [
+      {
+        name: 'Token do bot',
+        text: (
+          <>
+            o que o <strong>@BotFather</strong> responde depois do <code>/newbot</code>, no formato{' '}
+            <code>123456789:AAH…</code>. Ele fica cifrado e nunca volta para a tela.
+          </>
+        ),
+      },
+    ],
+    check: (
+      <>
+        O <strong>Testar</strong> pergunta ao Telegram quem é o bot e mostra o @usuário. Ao salvar,
+        o painel já liga o bot a este endereço (precisa de https) e cadastra os comandos do menu
+        “/”. Depois ligue o seu Telegram em <strong>Super Admin › Telegram</strong>.
+      </>
+    ),
+    steps: [
+      <>
+        No Telegram, abra o{' '}
+        <a href="https://t.me/BotFather" target="_blank" rel="noreferrer">
+          @BotFather
+        </a>{' '}
+        (o oficial tem o selo azul) e mande <code>/newbot</code>.
+      </>,
+      <>
+        Escolha o nome que aparece nas conversas (ex.: Comandou Painel) e o usuário, terminando em{' '}
+        <strong>bot</strong> (ex.: comandou_painel_bot).
+      </>,
+      <>Copie o token que ele responde e cole abaixo. Clique em Testar e depois em Salvar.</>,
+      <>
+        Se o token vazar, mande <code>/revoke</code> para o BotFather e cole o novo aqui: o antigo
+        para de funcionar na hora.
+      </>,
+    ],
+    links: [
+      { label: 'Abrir o BotFather', href: 'https://t.me/BotFather' },
+      { label: 'Bots do Telegram', href: 'https://core.telegram.org/bots' },
+      { label: 'API de bots', href: 'https://core.telegram.org/bots/api' },
+    ],
+  },
+  {
     id: 'channel_ifood',
     title: 'iFood · aplicativo do Comandou',
     group: 'painel',
