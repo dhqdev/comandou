@@ -545,7 +545,7 @@ export class PipelineService implements OnApplicationBootstrap, OnModuleDestroy 
       `${this.ticketText(t)}
 Dor (triagem): ${t.pain ?? ''}
 Triagem: ${JSON.stringify(t.analysis.inicio ?? {}).slice(0, 3000)}
-Cliente: ${client?.name} · plano ${client?.plan ?? 'sem plano'} · ${client?.status} · cliente há ${client?.days ?? 0} dias · ${client?.open ?? 0} chamado(s) aberto(s)
+${client ? `Cliente: ${client.name} · plano ${client.plan ?? 'sem plano'} · ${client.status} · cliente há ${client.days} dias · ${client.open} chamado(s) aberto(s)` : 'Sem restaurante: mudança do próprio Comandou (aberta pela leitura diária do emissor fiscal)'}
 Arquivos do repositório (${paths.length}):
 ${paths.slice(0, 1800).join('\n') || '(sem acesso ao GitHub)'}`,
       1800,
@@ -716,7 +716,7 @@ ${sources.map((f) => `=== ${f.path} ===\n${f.content}`).join('\n\n')}`,
     const bullets = (xs?: string[]) => (xs?.length ? xs.map((x) => `- ${x}`).join('\n') : '- —');
     return `# ${code(t.number)} · ${t.title}
 
-- Restaurante: ${t.tenant_id}
+- Restaurante: ${t.tenant_id ?? 'nenhum (leitura diária do emissor fiscal)'}
 - Aberto por: ${t.opened_by_name || '—'}
 - Tipo: ${kindLabel(t.kind)} · Prioridade: ${levelLabel(t.priority)}${pr.score != null ? ` (${pr.score}/100)` : ''}
 
@@ -836,7 +836,7 @@ ${bullets(notes)}
         base: s.github_base,
         body: `## Chamado ${code(t.number)}
 
-**Cliente:** ${tenant?.name ?? '—'} (${tenant?.slug ?? '—'}) · **Prioridade:** ${levelLabel(t.priority)}${t.priority_score != null ? ` (${t.priority_score}/100)` : ''}
+**Cliente:** ${tenant ? `${tenant.name} (${tenant.slug})` : t.source === 'emissor' ? 'nenhum: leitura diária do emissor fiscal' : '—'} · **Prioridade:** ${levelLabel(t.priority)}${t.priority_score != null ? ` (${t.priority_score}/100)` : ''}
 
 **Dor:** ${t.pain ?? t.title}
 

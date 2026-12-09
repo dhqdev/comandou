@@ -20,6 +20,7 @@ houve teste de invasão por terceiros; recomendamos um antes de abrir para muito
 | Certificado A1 vazado ou nota fiscal alterada depois de autorizada (emissor próprio) | `.pfx` e senha abertos só na memória ao assinar/conectar (`abrirPfx`, node-forge com versão fixa), nunca em log, resposta ou auditoria; conexão com a SEFAZ por TLS mútuo sem nunca desligar a conferência do servidor (http só para a SEFAZ simulada, com `permitirHttp`); erro da biblioteca nunca sai na resposta; XML guardado em `fiscal_xml` com SHA-256 e só SELECT/INSERT para o papel da API (0.370) | `assinatura.test.ts`, `transporte.test.ts`, `emissor-guarda.e2e.test.ts` |
 | Restaurante trocar o próprio emissor fiscal, ou certificado/CSC/CSRT vistos depois de salvos | provedor e série (`provider_*`, `own_series`) só pelo papel do painel (gatilho `tenant_fiscal_provider_guard` barra o `comandou_app`, 0.375); troca com trava da linha, recusada com nota em envio/contingência, série igual à da Focus ou exigência do estado, e gravada no histórico do painel antes do COMMIT; certificado conferido na memória (senha, CNPJ, validade) e guardado cifrado, CSC e CSRT cifrados com contexto; respostas e histórico só com "enviado", validade e id | `emissor-troca.e2e.test.ts` |
 | Painel do Emissor fiscal mostrar segredo ou dado de cliente, ou o aviso de certificado virar spam | o painel lê só colunas liberadas ao `comandou_platform` (contagens, códigos, validade, "salvo"); o texto da SEFAZ passa por `sefazText` (uma linha, sem CPF/CNPJ/e-mail, 240 caracteres) e os avisos do WhatsApp por `plainLine`; "Avisar o restaurante" só com a sessão do painel, `@Throttle`, uma vez a cada 6 h por restaurante e certificado, e o e-mail mascarado na resposta; "Tirar a pausa" e "Conferir agora" com `@Throttle` e histórico do painel; a consulta da SEFAZ usa o certificado aberto só na memória (0.376) | `emissor-painel.e2e.test.ts`, `fiscal-panel.test.ts` |
+| IA do Emissor fiscal receber segredo ou dado pessoal, obedecer a página oficial, ou mudar o sistema sozinha | leitura diária e Pergunte à IA pela chave do sistema, só no painel (host + sessão); páginas oficiais só pelo `safeFetch` e convertidas em texto (sem script), entre marcas `<<<...>>>` como dado; o retrato só tem contagens, nomes de restaurante e textos padrão (sem certificado, senha, token, CSC, CSRT, CNPJ, CPF ou e-mail) e a pergunta passa por `maskPersonal` antes de ir e de ser guardada; saída da IA conferida por Zod e mostrada como texto; links só `https` sem usuário e senha; a leitura só grava datas escritas numa página lida no dia, nunca por cima da correção do painel, e abre chamados que esperam a aprovação (nunca muda código nem configuração); 20 perguntas por hora por pessoa e `@Throttle` (0.377) | `emissor-ia.e2e.test.ts`, `fiscal-ai.test.ts` |
 | Arquivo nos outros chats (equipe, cliente do cardápio, Suporte) | mesmas regras da caixa do WhatsApp por `checkDocument`/`documentDisposition` (`common/chat-document.ts`); arquivo em tabela privada presa à conversa (`chat_files`, `store_chat_files`, `platform_support_files`), nunca na `media` pública; chat da equipe só para quem participa (404 aos outros), só quem subiu manda e o arquivo vale uma mensagem; tipo `application/vnd.comandou.file` só nos caminhos de `DOCUMENT_UPLOAD_PATH`; PDF só pela assinatura (nome `.pdf` sem `%PDF-` vira `application/octet-stream`) (0.353) | `chat-document.test.ts`, `store-chat.e2e.test.ts`, `support-desk.e2e.test.ts`, `chat.e2e.test.ts` |
 | Força bruta no login | limite por IP (compartilhado entre réplicas via Redis) e **bloqueio temporário por conta** (10 senhas erradas em 15 min, vale para qualquer IP); mesma resposta para conta inexistente | `security.e2e.test.ts`, `platform.e2e.test.ts` |
 | Robôs, varreduras e IPs de ataque | CrowdSec opcional no Traefik: lê o log de acesso, bloqueia por 4 h quem varre falhas ou força o login (mais de 15 erros seguidos), recebe a lista da comunidade; webhook do Asaas, status e métricas nunca são bloqueados; CrowdSec fora do ar não derruba os sites ([crowdsec.md](crowdsec.md)) | `internal.controller.test.ts` |
@@ -275,6 +276,25 @@ fatura aberta ou da mensalidade (nunca um valor vindo do navegador). O "Já pagu
 (`billing_pix_reports`, um pendente por restaurante); a baixa (30 dias) é sempre do Super Admin,
 auditada. Chave, nome e cidade só se cadastram no painel (`platform.billing_pix_updated`). Prova:
 `billing-pix.e2e.test.ts` e a varredura.
+
+## Revisão de 2026-12-09 (0.377, IA do Emissor fiscal)
+
+Rotas novas só do painel (`PlatformHostGuard` + `PlatformSessionGuard`, 404 no endereço do
+restaurante e 401 sem a sessão, conferido pela varredura): `GET /platform/fiscal-emitter/daily`,
+`POST daily/run` (2/min e no máximo a cada 10 minutos, gravado como `fiscal.daily_run`),
+`GET ask` e `POST ask` (10/min, 20 por hora por pessoa contadas no banco, pergunta de 3 a 500
+letras). As páginas oficiais chegam só pelo `safeFetch` (3 MB, cortadas, 25 s), viram texto sem
+script nem estilo e vão para a IA entre marcas, como dado; as marcas `<<<`/`>>>` e caracteres de
+controle são tirados antes. A IA não decide nada sozinha: a resposta passa por Zod, as datas só
+entram no calendário se estiverem escritas numa página lida no dia e nunca por cima de
+`updated_by = 'admin'`, e as ações viram chamados sem restaurante (`source = 'emissor'`, migração
+0173 com CHECK que só deixa chamado sem restaurante para essa fonte) que esperam a aprovação. O
+retrato do Pergunte à IA sai das leituras do painel (contagens, nomes, códigos e textos padrão) e
+nunca tem certificado, senha, token, CSC, CSRT, CNPJ, CPF ou e-mail; a pergunta passa por
+`maskPersonal` (CPF, e-mail, telefone e sequências de 11 dígitos) antes de ir e de ser guardada.
+Links da pesquisa na internet só `https`, sem usuário e senha, abertos com `noopener noreferrer`.
+Prova: `emissor-ia.e2e.test.ts` (confere no corpo enviado à IA falsa que nada disso aparece) e
+`fiscal-ai.test.ts`.
 
 ## Riscos que continuam
 

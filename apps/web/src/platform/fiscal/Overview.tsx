@@ -6,7 +6,14 @@ import { plural } from './text';
 import type { FiscalPanel, PanelAction, PanelLevel } from './types';
 
 export type PanelTab =
-  'geral' | 'restaurantes' | 'recusas' | 'estados' | 'certificados' | 'atualizacoes' | 'config';
+  | 'geral'
+  | 'restaurantes'
+  | 'recusas'
+  | 'estados'
+  | 'certificados'
+  | 'atualizacoes'
+  | 'ia'
+  | 'config';
 
 /** O que cada botão de alerta faz (mesmo botão na Visão geral, Restaurantes e Certificados). */
 export function useAlertAction(go: (tab: PanelTab, tenantId?: string) => void, done: () => void) {

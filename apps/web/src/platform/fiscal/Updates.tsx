@@ -5,6 +5,7 @@ import { SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
 import { useLoad } from '../OverviewPages';
 import { ago, Level, Section, Tag } from '../ui';
+import { DailySection } from './Daily';
 import type { CalendarItem, CalendarStatus } from './types';
 
 const STATUS: Record<CalendarStatus, [string, Level]> = {
@@ -37,77 +38,84 @@ export function UpdatesTab() {
   if (!load.data) return <Skeleton variant="list" />;
   const items = load.data.items;
   return (
-    <Section title="Calendário fiscal" sub={`${items.length} acompanhadas`}>
-      <ul className="adm-panel adm-rows">
-        {items.map((c) => {
-          const [st, level] = STATUS[c.status];
-          return (
-            <li key={c.id}>
-              <div className="adm-row adm-emitter-cal">
-                <span className="adm-row__main">
-                  <span className="adm-emitter-cal__head">
-                    <strong>{c.title}</strong>
-                    {c.code !== c.title && <span className="adm-emitter-cal__code">{c.code}</span>}
-                    <Tag level={level}>{st}</Tag>
-                  </span>
-                  <span className="adm-emitter-cal__dates">
-                    {SCOPE[c.scope]} ·{' '}
-                    {c.homologAt || c.productionAt
-                      ? `homologação ${br(c.homologAt)} · produção ${br(c.productionAt)}`
-                      : 'sem data ainda'}
-                    {c.daysToNext !== null && c.daysToNext >= 0 && (
-                      <Tag level={c.daysToNext <= 15 ? 'warn' : 'info'}>
-                        {c.daysToNext === 0 ? 'hoje' : `em ${c.daysToNext} dias`}
-                      </Tag>
-                    )}
-                  </span>
-                  {c.whatChanges && <span className="adm-emitter-cal__text">{c.whatChanges}</span>}
-                  {c.comandouChange && (
-                    <span className="adm-emitter-cal__text">
-                      <strong>No Comandou:</strong> {c.comandouChange}
+    <>
+      <DailySection onCalendarChanged={load.reload} />
+      <Section title="Calendário fiscal" sub={`${items.length} acompanhadas`}>
+        <ul className="adm-panel adm-rows">
+          {items.map((c) => {
+            const [st, level] = STATUS[c.status];
+            return (
+              <li key={c.id}>
+                <div className="adm-row adm-emitter-cal">
+                  <span className="adm-row__main">
+                    <span className="adm-emitter-cal__head">
+                      <strong>{c.title}</strong>
+                      {c.code !== c.title && (
+                        <span className="adm-emitter-cal__code">{c.code}</span>
+                      )}
+                      <Tag level={level}>{st}</Tag>
                     </span>
-                  )}
-                  <span className="adm-row__meta">
-                    {c.emitterKey ? 'O emissor usa esta data · ' : ''}
-                    atualizado {ago(c.updatedAt)} ({BY[c.updatedBy]})
-                    {c.ticket?.number ? (
-                      <>
-                        {' · '}
-                        <Link to={`/chamados?chamado=${c.ticket.id}`}>
-                          Chamado #CH-{String(c.ticket.number).padStart(4, '0')}
-                        </Link>
-                      </>
-                    ) : null}
-                    {c.sourceUrl ? (
-                      <>
-                        {' · '}
-                        <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer">
-                          Fonte oficial
-                        </a>
-                      </>
-                    ) : null}
+                    <span className="adm-emitter-cal__dates">
+                      {SCOPE[c.scope]} ·{' '}
+                      {c.homologAt || c.productionAt
+                        ? `homologação ${br(c.homologAt)} · produção ${br(c.productionAt)}`
+                        : 'sem data ainda'}
+                      {c.daysToNext !== null && c.daysToNext >= 0 && (
+                        <Tag level={c.daysToNext <= 15 ? 'warn' : 'info'}>
+                          {c.daysToNext === 0 ? 'hoje' : `em ${c.daysToNext} dias`}
+                        </Tag>
+                      )}
+                    </span>
+                    {c.whatChanges && (
+                      <span className="adm-emitter-cal__text">{c.whatChanges}</span>
+                    )}
+                    {c.comandouChange && (
+                      <span className="adm-emitter-cal__text">
+                        <strong>No Comandou:</strong> {c.comandouChange}
+                      </span>
+                    )}
+                    <span className="adm-row__meta">
+                      {c.emitterKey ? 'O emissor usa esta data · ' : ''}
+                      atualizado {ago(c.updatedAt)} ({BY[c.updatedBy]})
+                      {c.ticket?.number ? (
+                        <>
+                          {' · '}
+                          <Link to={`/chamados?chamado=${c.ticket.id}`}>
+                            Chamado #CH-{String(c.ticket.number).padStart(4, '0')}
+                          </Link>
+                        </>
+                      ) : null}
+                      {c.sourceUrl ? (
+                        <>
+                          {' · '}
+                          <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer">
+                            Fonte oficial
+                          </a>
+                        </>
+                      ) : null}
+                    </span>
                   </span>
-                </span>
-                <Button size="sm" variant="ghost" onClick={() => setEdit(c)}>
-                  Corrigir
-                </Button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {edit && (
-        <EditModal
-          key={edit.id}
-          item={edit}
-          onClose={() => setEdit(null)}
-          onSaved={() => {
-            setEdit(null);
-            load.reload();
-          }}
-        />
-      )}
-    </Section>
+                  <Button size="sm" variant="ghost" onClick={() => setEdit(c)}>
+                    Corrigir
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {edit && (
+          <EditModal
+            key={edit.id}
+            item={edit}
+            onClose={() => setEdit(null)}
+            onSaved={() => {
+              setEdit(null);
+              load.reload();
+            }}
+          />
+        )}
+      </Section>
+    </>
   );
 }
 

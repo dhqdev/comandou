@@ -638,8 +638,10 @@ export class PlatformWaChecks {
           ORDER BY k.created_at DESC LIMIT 10`,
       ),
       this.db.query<{ id: string; number: number; title: string; name: string }>(
-        `SELECT k.id::text, k.number, k.title, t.name
-           FROM platform_tickets k JOIN tenants t ON t.id = k.tenant_id
+        // Chamado sem restaurante = aberto pela leitura diária do emissor fiscal.
+        `SELECT k.id::text, k.number, k.title,
+                coalesce(t.name, 'Comandou (leitura diária do emissor fiscal)') AS name
+           FROM platform_tickets k LEFT JOIN tenants t ON t.id = k.tenant_id
           WHERE k.state = 'approval' ORDER BY k.updated_at DESC LIMIT 10`,
       ),
     ]);

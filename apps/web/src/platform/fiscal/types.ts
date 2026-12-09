@@ -250,3 +250,92 @@ export interface CalendarItem {
     tenantId: string | null;
   } | null;
 }
+
+/** Leitura diária do emissor fiscal (daily das 7h), como a API grava em `report`. */
+export interface DailyReport {
+  day: string;
+  summary: string[];
+  notes: {
+    code: string;
+    title: string;
+    scope: 'nfce' | 'nfe' | 'ambos' | 'nenhum';
+    whatChanges: string;
+    homologAt: string | null;
+    productionAt: string | null;
+    comandouChange: string;
+    source: { id: string; label: string; url: string } | null;
+  }[];
+  sources: {
+    id: string;
+    label: string;
+    url: string;
+    ok: boolean;
+    error: string | null;
+    changed: boolean;
+    firstRead: boolean;
+    news: number;
+    moc?: string | null;
+  }[];
+  numbers: string[];
+  calendar: {
+    code: string;
+    field: 'homologacao' | 'producao' | 'nova';
+    from: string | null;
+    to: string | null;
+  }[];
+  skipped: { code: string; field: 'homologacao' | 'producao'; value: string; reason: string }[];
+  tickets: { id: string; number: number; title: string; existing: boolean }[];
+  ai: {
+    used: boolean;
+    reason: string;
+    error: string | null;
+    model: string | null;
+    tokens: number;
+    costUsd: number;
+  };
+}
+
+export interface DailyDay {
+  day: string;
+  status: 'running' | 'done' | 'failed';
+  startedAt: string;
+  finishedAt: string | null;
+  trigger: 'agenda' | 'painel';
+  report: DailyReport | null;
+  error: string | null;
+}
+
+export interface DailyHistory {
+  hour: number;
+  scheduled: boolean;
+  days: DailyDay[];
+  sources: {
+    id: string;
+    label: string;
+    url: string;
+    optional: boolean;
+    ok: boolean | null;
+    error: string | null;
+    checkedAt: string | null;
+    changedAt: string | null;
+    moc?: string | null;
+  }[];
+}
+
+/** Uma pergunta do Pergunte à IA. */
+export interface AskItem {
+  id: string;
+  question: string;
+  answer: string | null;
+  citations: string[];
+  web: boolean;
+  error: string | null;
+  at: string;
+}
+
+export interface AskList {
+  items: AskItem[];
+  limit: number;
+  remaining: number;
+  nextAt: string | null;
+}

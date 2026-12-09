@@ -195,7 +195,7 @@ cookie, CSRF, corpo gigante e Host estranho.
   tentativas conta por `phone` ou `email` no `audit_log`; a resposta de erro não diz se a conta
   existe.
 
-### Emissor fiscal próprio (0.370 a 0.376)
+### Emissor fiscal próprio (0.370 a 0.377)
 - Certificado A1, senha e CSC só pelo formulário, cifrados com `INTEGRATIONS_KEY` (`seal`, contextos
   de `fiscal/emissor/segredos.ts`, com o restaurante) e abertos só na memória ao assinar
   (`EmissorProprioService.abrir`). Nunca em log, resposta, auditoria, e-mail ou prompt de IA; a
@@ -229,6 +229,17 @@ cookie, CSRF, corpo gigante e Host estranho.
   consulta da SEFAZ (`SefazStatusService`) usa o certificado de um restaurante aberto só na
   memória, como a nota. O calendário (`platform_fiscal_calendar`) nunca guarda código nem
   configuração: só datas, textos e o chamado; o emissor lê dele só a data de produção.
+- IA do Emissor fiscal (0.377, `platform/fiscal-ai/`): leitura diária e Pergunte à IA só pela chave
+  do sistema e só no painel. Página oficial só por `FiscalSourceReader` (`safeFetch`), virada texto
+  e mandada entre marcas como dado (`cleanLine` tira `<<<`/`>>>` e controle). O retrato do Pergunte
+  à IA nunca leva certificado, senha, token, CSC, CSRT, CNPJ, CPF ou e-mail: dado novo nele sai das
+  leituras do painel (contagem, nome, código, texto padrão) e a pergunta passa por `maskPersonal`.
+  A leitura nunca muda código nem configuração: só datas do calendário escritas numa página lida no
+  dia (`planCalendar`, nunca por cima de `updated_by = 'admin'`) e chamados `source = 'emissor'`
+  que esperam a aprovação (o CHECK da 0173 só deixa chamado sem restaurante para essa fonte; tela
+  de restaurante sempre filtra por `tenant_id`). Limites: `ASK_PER_HOUR` no banco e `@Throttle`.
+  O e2e `emissor-ia.e2e.test.ts` confere o corpo enviado à IA falsa: segredo novo do emissor entra
+  na lista `noSecrets` dele.
 
 ### Front (XSS, ASVS V3)
 - React escapa: não use `dangerouslySetInnerHTML`.

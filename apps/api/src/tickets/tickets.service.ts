@@ -101,11 +101,12 @@ export interface SettingsRow {
 export interface TicketRow {
   id: string;
   number: number;
-  tenant_id: string;
+  /** null = chamado do próprio Comandou (source 'emissor', aberto pela leitura diária fiscal). */
+  tenant_id: string | null;
   opened_by_id: string | null;
   opened_by_name: string;
   opened_by_email: string;
-  source: 'client' | 'admin';
+  source: 'client' | 'admin' | 'emissor';
   title: string;
   description: string;
   kind: string;
@@ -469,6 +470,46 @@ export class TicketsService {
     });
   }
 
+  /**
+   * Chamado do próprio Comandou, sem restaurante: a leitura diária do emissor fiscal abre um por
+   * ação. Espera a aprovação do Super Admin como o do cliente (nada muda sem ela) e nunca aparece
+   * para restaurante (as telas dele filtram por tenant_id).
+   */
+  async createInternal(b: z.infer<typeof NewTicketBody>, openedBy: string) {
+    this.need();
+    return this.db.tx(async (c) => {
+      const s = await this.settingsRow(c);
+      const r = await c.query<TicketRow>(
+        `INSERT INTO platform_tickets (tenant_id, opened_by_id, opened_by_name, opened_by_email, source,
+                                       title, description, kind, urgency, page, auto_advance, run_after)
+         VALUES (NULL, NULL, $1, '', 'emissor', $2, $3, $4, $5, $6, $7, now() + interval '15 seconds')
+         RETURNING *`,
+        [
+          openedBy.slice(0, 120),
+          b.title,
+          b.description,
+          b.kind,
+          b.urgency,
+          b.page ?? null,
+          s.auto_advance,
+        ],
+      );
+      const ticket = r.rows[0]!;
+      await addEvent(c, ticket.id, {
+        kind: 'status',
+        actor: 'system',
+        actorName: openedBy.slice(0, 120),
+        stage: 'inicio',
+        body: 'Chamado aberto pela leitura diária do emissor fiscal. Espera a sua aprovação.',
+        public: true,
+      });
+      await c.query(`UPDATE platform_tickets SET admin_unread = admin_unread + 1 WHERE id = $1`, [
+        ticket.id,
+      ]);
+      return ticket;
+    });
+  }
+
   async detailForTenant(tenantId: string, id: string) {
     this.need();
     return this.db.tx(async (c) => {
@@ -626,8 +667,8 @@ export class TicketsService {
   // ------------------------------------------------------------------ painel
   private boardView(
     t: TicketRow & {
-      tenant_name: string;
-      tenant_slug: string;
+      tenant_name: string | null;
+      tenant_slug: string | null;
       plan_name: string | null;
       files: number;
     },
@@ -653,7 +694,15 @@ export class TicketsService {
       unread: t.admin_unread,
       files: t.files,
       source: t.source,
-      tenant: { id: t.tenant_id, name: t.tenant_name, slug: t.tenant_slug, plan: t.plan_name },
+      // Chamado do próprio Comandou (leitura diária do emissor fiscal) não tem restaurante.
+      tenant: t.tenant_id
+        ? {
+            id: t.tenant_id,
+            name: t.tenant_name ?? '',
+            slug: t.tenant_slug ?? '',
+            plan: t.plan_name,
+          }
+        : null,
       openedBy: t.opened_by_name,
       createdAt: t.created_at,
       updatedAt: t.updated_at,
@@ -665,7 +714,7 @@ export class TicketsService {
     return `SELECT p.*, tn.name AS tenant_name, tn.slug AS tenant_slug, pl.name AS plan_name,
                    (SELECT count(*)::int FROM platform_ticket_files f WHERE f.ticket_id = p.id) AS files
               FROM platform_tickets p
-              JOIN tenants tn ON tn.id = p.tenant_id
+              LEFT JOIN tenants tn ON tn.id = p.tenant_id
               LEFT JOIN subscriptions s ON s.tenant_id = p.tenant_id AND s.status <> 'cancelled'
               LEFT JOIN plans pl ON pl.id = s.plan_id
              ${where}`;

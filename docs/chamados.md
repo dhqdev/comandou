@@ -49,6 +49,13 @@ O servidor só aceita chamado do mesmo restaurante; sem texto, a mensagem vira "
 - **Notas**: só para a equipe (o cliente não vê). Para falar com o cliente, **Conversar sobre este
   chamado** abre as Conversas com o chamado citado.
 - Demanda criada por você no painel (**Nova demanda**) já nasce aprovada.
+- **Chamados do próprio Comandou (0.377):** a leitura diária do Emissor fiscal abre um chamado por
+  ação que achou nas páginas oficiais (`TicketsService.createInternal`, `source = 'emissor'`, sem
+  restaurante: `tenant_id` vazio, migração 0173). Ele aparece no quadro como **Comandou · emissor
+  fiscal**, sem conversa com cliente e sem plano, e **espera a sua aprovação** como o do cliente (a
+  leitura nunca muda código nem configuração sozinha). As telas do restaurante filtram pelo
+  restaurante, então esse chamado nunca aparece para cliente. Guia da leitura em
+  [fiscal-guia.md](fiscal-guia.md#ia-do-emissor-fiscal-0377).
 - Erro numa etapa: tenta 3 vezes (1, 2 e 3 min depois) e então espera você, com o erro no cartão.
 
 ## Segurança

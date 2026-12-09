@@ -362,17 +362,19 @@ export interface RejectionRow {
   provider: Provider;
   kind: Kind;
   code: string;
-  /** Quantas nos últimos 30 dias, 7 dias e hoje. */
+  /** Quantas nos últimos 30 dias, 7 dias, 24 horas e hoje. */
   n30: number;
   n7: number;
+  n24: number;
   today: number;
   lastAt: string;
   message: string | null;
 }
 
-export type RejectionPeriod = 'hoje' | '7d' | '30d';
+export type RejectionPeriod = 'hoje' | '24h' | '7d' | '30d';
 const PERIOD_COUNT: Record<RejectionPeriod, (r: RejectionRow) => number> = {
   hoje: (r) => r.today,
+  '24h': (r) => r.n24,
   '7d': (r) => r.n7,
   '30d': (r) => r.n30,
 };

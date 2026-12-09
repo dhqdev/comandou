@@ -68,8 +68,9 @@ interface Card {
   lastError: string | null;
   unread: number;
   files: number;
-  source: 'client' | 'admin';
-  tenant: { id: string; name: string; slug: string; plan: string | null };
+  /** emissor = aberto pela leitura diária do emissor fiscal (sem restaurante). */
+  source: 'client' | 'admin' | 'emissor';
+  tenant: { id: string; name: string; slug: string; plan: string | null } | null;
   openedBy: string;
   createdAt: string;
   updatedAt: string;
@@ -240,7 +241,7 @@ export function TicketsBoardPage() {
     return all.filter(
       (t) =>
         t.title.toLowerCase().includes(term) ||
-        t.tenant.name.toLowerCase().includes(term) ||
+        clientName(t).toLowerCase().includes(term) ||
         t.code.toLowerCase().includes(term) ||
         String(t.number) === term.replace(/\D/g, ''),
     );
@@ -469,13 +470,19 @@ export function TicketsBoardPage() {
   );
 }
 
+/** Quem pediu: o restaurante ou, sem restaurante, a leitura diária do emissor fiscal. */
+function clientName(t: Pick<Card, 'tenant' | 'source'>) {
+  if (t.tenant) return t.tenant.name;
+  return t.source === 'emissor' ? 'Comandou · emissor fiscal' : 'Comandou';
+}
+
 function CardView({ c, onOpen }: { c: Card; onOpen: () => void }) {
   return (
     <button type="button" className="tk-card" data-state={c.state} onClick={onOpen}>
       <span className="tk-card__title">{c.title}</span>
       <span className="tk-card__client">
-        {c.tenant.name}
-        {c.tenant.plan ? ` · ${c.tenant.plan}` : ''}
+        {clientName(c)}
+        {c.tenant?.plan ? ` · ${c.tenant.plan}` : ''}
       </span>
       {c.pain && <span className="tk-card__pain">{c.pain}</span>}
       <span className="tk-card__row">
@@ -867,13 +874,19 @@ function StageTab({ t, onPatch }: { t: Detail; onPatch: (b: unknown) => void }) 
         <div className="tk-fact">
           <span>Cliente</span>
           <b>
-            <a href={`/restaurantes/${t.tenant.id}`}>{t.tenant.name}</a>
+            {t.tenant ? (
+              <a href={`/restaurantes/${t.tenant.id}`}>{t.tenant.name}</a>
+            ) : (
+              clientName(t)
+            )}
           </b>
         </div>
-        <div className="tk-fact">
-          <span>Plano</span>
-          <b>{t.tenant.plan ?? 'sem plano'}</b>
-        </div>
+        {t.tenant && (
+          <div className="tk-fact">
+            <span>Plano</span>
+            <b>{t.tenant.plan ?? 'sem plano'}</b>
+          </div>
+        )}
         <div className="tk-fact">
           <span>Aberto por</span>
           <b>{t.openedBy || '—'}</b>
@@ -883,7 +896,7 @@ function StageTab({ t, onPatch }: { t: Detail; onPatch: (b: unknown) => void }) 
           <b>{kindLabel(t.kind)}</b>
         </div>
         <div className="tk-fact">
-          <span>Urgência do cliente</span>
+          <span>{t.tenant ? 'Urgência do cliente' : 'Urgência'}</span>
           <b>{levelLabel(t.urgency)}</b>
         </div>
         <div className="tk-fact">
@@ -901,10 +914,12 @@ function StageTab({ t, onPatch }: { t: Detail; onPatch: (b: unknown) => void }) 
             ))}
           </Select>
         </div>
-        <div className="tk-fact">
-          <span>O cliente vê</span>
-          <b>{t.clientStatus.label}</b>
-        </div>
+        {t.tenant && (
+          <div className="tk-fact">
+            <span>O cliente vê</span>
+            <b>{t.clientStatus.label}</b>
+          </div>
+        )}
         <div className="tk-fact">
           <span>IA neste chamado</span>
           <b>
@@ -919,11 +934,11 @@ function StageTab({ t, onPatch }: { t: Detail; onPatch: (b: unknown) => void }) 
         )}
       </div>
       {t.pain && t.pain !== t.title && (
-        <Block label="Dor do cliente">
+        <Block label={t.tenant ? 'Dor do cliente' : 'O que precisa mudar'}>
           <p>{t.pain}</p>
         </Block>
       )}
-      <Block label="Descrição do cliente">
+      <Block label={t.tenant ? 'Descrição do cliente' : 'Descrição'}>
         <p>{t.description || '—'}</p>
       </Block>
       {asText(tri.summary) && (
@@ -1026,19 +1041,21 @@ function ConvoTab({ t, events, onSent }: { t: Detail; events: TicketEvent[]; onS
   return (
     <>
       {/* A conversa com o restaurante mora em Conversas: o chamado vai junto na mensagem. */}
-      <div className="tk-talk">
-        <p>
-          Para falar com {t.tenant.name}, use as Conversas. O chamado {t.code} vai junto na mensagem
-          e o restaurante abre ele por lá.
-        </p>
-        <Button
-          variant="secondary"
-          icon={<MessagesSquare size={15} />}
-          onClick={() => navigate(`/conversas?r=${t.tenant.id}&chamado=${t.id}`)}
-        >
-          Conversar sobre este chamado
-        </Button>
-      </div>
+      {t.tenant && (
+        <div className="tk-talk">
+          <p>
+            Para falar com {t.tenant.name}, use as Conversas. O chamado {t.code} vai junto na
+            mensagem e o restaurante abre ele por lá.
+          </p>
+          <Button
+            variant="secondary"
+            icon={<MessagesSquare size={15} />}
+            onClick={() => navigate(`/conversas?r=${t.tenant?.id}&chamado=${t.id}`)}
+          >
+            Conversar sobre este chamado
+          </Button>
+        </div>
+      )}
       {events.length === 0 && (
         <p className="adm-empty">Nenhuma nota ainda. Notas ficam só para a equipe.</p>
       )}

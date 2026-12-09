@@ -278,6 +278,7 @@ describe('recusas agrupadas', () => {
     code: '',
     n30: 1,
     n7: 1,
+    n24: 0,
     today: 0,
     lastAt: new Date(NOW).toISOString(),
     message: null,

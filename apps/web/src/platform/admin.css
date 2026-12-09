@@ -5137,6 +5137,122 @@ button.adm-mod:focus-visible {
 .adm-emitter-cal .adm-row__meta {
   white-space: normal;
 }
+/* Emissor fiscal › Atualizações › Leitura diária (0.377). */
+.adm-daily {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.adm-daily__summary {
+  margin: 0;
+  padding: 14px 18px 14px 36px;
+  border: 1px solid var(--a-line);
+  border-radius: var(--cm-radius-lg);
+  background: var(--a-panel);
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.adm-daily__summary.is-calm {
+  list-style: none;
+  padding-left: 18px;
+}
+.adm-daily__block h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--a-muted);
+}
+.adm-daily__block ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.adm-daily__line {
+  display: block;
+  color: var(--a-muted);
+}
+.adm-daily__numbers {
+  font-variant-numeric: tabular-nums;
+}
+.adm-daily__numbers li.is-sub {
+  margin-left: 18px;
+  list-style-type: circle;
+  color: var(--a-muted);
+}
+.adm-daily__muted {
+  margin: 0;
+  font-size: 13px;
+  color: var(--a-subtle);
+}
+.adm-daily-sources {
+  margin-bottom: 14px;
+}
+.adm-daily-sources .adm-row__meta,
+.adm-daily-older .adm-row__meta {
+  white-space: normal;
+}
+.adm-daily-old {
+  padding: 4px 18px 14px;
+}
+/* Emissor fiscal › Pergunte à IA. */
+.adm-ask__form {
+  display: grid;
+  gap: 10px;
+}
+.adm-ask__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.adm-ask__ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm-ask__list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.adm-ask__item {
+  border: 1px solid var(--a-line);
+  border-radius: var(--cm-radius-lg);
+  background: var(--a-panel);
+  padding: 14px 18px;
+  display: grid;
+  gap: 8px;
+}
+.adm-ask__q {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.adm-ask__a {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.adm-ask__sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: var(--a-subtle);
+}
+.adm-ask__sources a {
+  overflow-wrap: anywhere;
+}
 @media (max-width: 640px) {
   .adm-emitter-alert {
     flex-wrap: wrap;

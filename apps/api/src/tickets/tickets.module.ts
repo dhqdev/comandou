@@ -7,5 +7,7 @@ import { TicketsService } from './tickets.service';
 @Module({
   controllers: [TenantTicketsController, PlatformTicketsController],
   providers: [TicketsService, PipelineService],
+  // A leitura diária do emissor fiscal abre chamados na esteira (FiscalAiModule).
+  exports: [TicketsService],
 })
 export class TicketsModule {}

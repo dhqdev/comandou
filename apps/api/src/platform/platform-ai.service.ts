@@ -121,6 +121,7 @@ const SOURCE_LABEL: Record<string, string> = {
   chat: 'Chat da equipe',
   whatsapp: 'WhatsApp',
   esteira: 'Esteira de chamados',
+  emissor: 'Emissor fiscal (leitura diária e Pergunte à IA)',
   teste: 'Teste no painel',
   menu_import: 'Importar cardápio',
   menu_photo: 'Foto do cardápio',
@@ -143,7 +144,8 @@ const SOURCE_LABEL: Record<string, string> = {
 const MODEL_ROLES = {
   chat: {
     label: 'Conversa',
-    detail: 'Chat da equipe, modelo de impressão e estoque sugerido na criação pelo site',
+    detail:
+      'Chat da equipe, modelo de impressão, estoque sugerido na criação pelo site e o Emissor fiscal (leitura diária e Pergunte à IA)',
   },
   chat_fallback: {
     label: 'Reserva da conversa',

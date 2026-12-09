@@ -32,6 +32,7 @@ import {
   type RejectionRow,
   type SefazState,
 } from './fiscal-panel';
+import type { DailyNumbers } from './fiscal-ai/daily';
 import { PlatformDb, platformAudit } from './platform-db.service';
 import { PlatformFiscalService } from './platform-fiscal.service';
 import type { Actor } from './platform.service';
@@ -108,11 +109,23 @@ const DOCS_SQL = `SELECT tenant_id AS "tenantId", provider, kind,
 const REJECTIONS_SQL = `SELECT tenant_id AS "tenantId", provider, kind, coalesce(sefaz_status, '') AS code,
   count(*)::int AS n30,
   count(*) FILTER (WHERE created_at >= now() - interval '7 days')::int AS n7,
+  count(*) FILTER (WHERE created_at >= now() - interval '24 hours')::int AS n24,
   count(*) FILTER (WHERE created_at >= $1)::int AS today,
   max(created_at) AS "lastAt", (array_agg(sefaz_message ORDER BY created_at DESC))[1] AS message
   FROM fiscal_documents
  WHERE status IN ('rejected','error') AND created_at >= now() - interval '30 days'
  GROUP BY 1, 2, 3, 4`;
+
+/** Notas das últimas 24 horas por restaurante e provedor (a diferença entre provedores da daily). */
+const LAST_24H_SQL = `SELECT tenant_id AS "tenantId", provider,
+  count(*)::int AS total,
+  count(*) FILTER (WHERE status IN ('rejected','error'))::int AS bad,
+  sum(extract(epoch FROM authorized_at - created_at))
+    FILTER (WHERE authorized_at IS NOT NULL AND NOT contingency)::float8 AS secs,
+  count(*) FILTER (WHERE authorized_at IS NOT NULL AND NOT contingency)::int AS n
+  FROM fiscal_documents
+ WHERE created_at >= now() - interval '24 hours'
+ GROUP BY 1, 2`;
 
 /** A última recusa de cada restaurante (coluna Último erro). */
 const LAST_ERROR_SQL = `SELECT DISTINCT ON (tenant_id) tenant_id AS "tenantId",
@@ -456,6 +469,79 @@ export class PlatformFiscalPanelService {
       total: groups.reduce((a, g) => a + g.total, 0),
       unknown: groups.filter((g) => !g.known).length,
       groups,
+    };
+  }
+
+  // ------------------------------------------------------------------ leitura diária (IA)
+
+  /**
+   * Números da leitura diária do emissor fiscal: recusas das últimas 24 horas contra a média de
+   * 7 dias, SEFAZ fora, certificados, contingência e cada provedor nas últimas 24 horas. Só
+   * contagens, nomes de restaurante e textos padrão da SEFAZ (nada de cliente nem de segredo).
+   */
+  async dailyNumbers(): Promise<DailyNumbers> {
+    const s = await this.snapshot();
+    const now = Date.now();
+    const names = new Map(s.tenants.map((t) => [t.tenantId, t.name]));
+    const last24 = await this.everywhere<{
+      tenantId: string;
+      provider: Provider;
+      total: number;
+      bad: number;
+      secs: number | null;
+      n: number;
+    }>(LAST_24H_SQL);
+    const providers = (['comandou', 'focus'] as const).map((provider) => {
+      const rs = last24.rows.filter((r) => r.provider === provider);
+      const n = rs.reduce((a, r) => a + r.n, 0);
+      const secs = rs.reduce((a, r) => a + (r.secs ?? 0), 0);
+      return {
+        provider,
+        total: rs.reduce((a, r) => a + r.total, 0),
+        bad: rs.reduce((a, r) => a + r.bad, 0),
+        avgSecs: n ? Math.round((secs / n) * 10) / 10 : null,
+      };
+    });
+    const alerts = await this.alerts();
+    return {
+      rejections: {
+        last24h: s.docs.reduce((a, d) => a + d.bad24h, 0),
+        avgPerDay: Math.round((s.docs.reduce((a, d) => a + d.bad7d, 0) / 7) * 10) / 10,
+        top: groupRejections(s.rejections, names, '24h')
+          .slice(0, 5)
+          .map((g) => ({
+            code: g.code,
+            title: g.title,
+            total: g.total,
+            tenants: g.tenants.length,
+          })),
+      },
+      sefaz: s.states.map((x) => ({
+        uf: x.uf,
+        model: x.model,
+        environment: x.environment,
+        state: x.state,
+        since: x.downSince,
+      })),
+      certificates: certificates(s.tenants, now).map((c) => ({
+        name: c.name,
+        where: c.where,
+        daysLeft: c.daysLeft,
+      })),
+      contingency: (() => {
+        const cont = s.tenants.filter((t) => t.docs.contingencyPending > 0);
+        return {
+          pending: cont.reduce((a, t) => a + t.docs.contingencyPending, 0),
+          tenants: cont.length,
+          oldest:
+            cont
+              .map((t) => t.docs.contingencyOldest)
+              .filter((x): x is string => !!x)
+              .sort()[0] ?? null,
+        };
+      })(),
+      providers: providers.filter((p) => p.total > 0),
+      alerts: alerts.map((a) => ({ level: a.level, text: a.text })),
     };
   }
 

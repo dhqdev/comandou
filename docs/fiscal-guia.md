@@ -175,7 +175,8 @@ e nada de cliente. Visão geral, Restaurantes e Certificados usam o mesmo retrat
 | **Recusas** | as recusas de hoje, 7 ou 30 dias agrupadas pelo código da SEFAZ: quantas, de quais restaurantes, a explicação e onde corrigir (`explainFiscalError`). Código que o Comandou não explica aparece como **Sem explicação ainda**, com o texto da SEFAZ de exemplo (cortado e sem CPF, CNPJ ou e-mail) |
 | **Estados** | os 27 estados com a situação da SEFAZ, o tempo de resposta, quantos restaurantes de cada emissor e todas as regras, cada uma com a fonte e se já foi conferida; **Conferir agora** consulta na hora |
 | **Certificados** | todos os certificados A1 com validade conhecida (do emissor do Comandou e da Focus), com as faixas de 30, 15 e 7 dias e **Avisar o restaurante** (e-mail ao dono e mensagem no Suporte, no máximo a cada 6 horas, gravado em `platform_fiscal_cert_notices`) |
-| **Atualizações** | o calendário fiscal (`platform_fiscal_calendar`): notas técnicas com as datas de homologação e produção, o que muda, o que o Comandou faz e o chamado ligado; **Corrigir** muda data, situação e chamado |
+| **Atualizações** | a **leitura diária** (0.377, abaixo) e o calendário fiscal (`platform_fiscal_calendar`): notas técnicas com as datas de homologação e produção, o que muda, o que o Comandou faz e o chamado ligado; **Corrigir** muda data, situação e chamado |
+| **Pergunte à IA** | (0.377, abaixo) pergunta livre sobre o emissor, respondida com o retrato daquela hora |
 | **Configuração** | liga e desliga, emissor dos restaurantes novos, série, responsável técnico, CSRT e o atalho para o token da Focus em Credenciais |
 
 **Situação da SEFAZ** (`SefazStatusService`): a cada `SEFAZ_STATUS_INTERVAL_SECONDS` (300, 0
@@ -200,6 +201,73 @@ daquele restaurante por 1 hora. O botão **Tirar a pausa** da Visão geral liber
 
 Teste: `apps/api/test/emissor-painel.e2e.test.ts` (contra a SEFAZ simulada) e
 `apps/api/src/platform/fiscal-panel.test.ts` (alertas, recusas e certificados).
+
+## IA do Emissor fiscal (0.377)
+
+Duas partes, as duas pela **chave do sistema** (Super Admin › Credenciais › OpenRouter · chave do
+sistema; sem ela, a dos restaurantes) e com o gasto na fonte **Emissor fiscal** de Tokens de IA
+(`platform_ai_usage.source = 'emissor'`, etapas `daily` e `pergunta`). O texto do que a IA faz
+fica em `apps/api/assets/ai/emissor/daily.md` e `pergunte.md` (mudar o jeito da IA = editar o
+.md; o teste `src/platform/fiscal-ai/fiscal-ai.test.ts` confere as partes). Código em
+`apps/api/src/platform/fiscal-ai/` e tabelas da migração 0173 (só do painel).
+
+### Leitura diária (7h, Brasília)
+
+`FiscalDailyService` olha a cada `FISCAL_DAILY_INTERVAL_SECONDS` (600; 0 desliga; fixado em 0 nas
+cópias pelo `PINNED_ENV`) e, a partir das 7h, roda uma vez por dia (`platform_fiscal_dailies`, uma
+linha por dia; a linha `running` trava outra réplica e libera depois de 20 minutos).
+
+1. **Baixa as páginas oficiais** (`sources.ts`, sempre pelo `safeFetch`): Avisos da NF-e e da
+   NFC-e, Documentos da NF-e e Legislação da NFC-e do Portal SVRS, a página do MOC (a linha
+   "atualizado até a NT ...") e, quando abre, os informes do Portal Nacional.
+2. **Compara com a leitura anterior** (`platform_fiscal_sources`: texto e hash por fonte). Só as
+   linhas novas contam (`newLines`); a primeira leitura pega o começo de cada página.
+3. **Sem linha nova e sem MOC novo, a IA não é chamada**: o resumo sai só dos números.
+4. **Com novidade**, a IA recebe as linhas novas (como dado, entre marcas), os números e o
+   calendário, e devolve o resumo, as notas técnicas e até 3 ações em JSON (`readDaily` confere).
+   O texto novo da página só é guardado **depois** que a IA leu: se ela falhar ou faltar a chave,
+   a leitura seguinte vê a mesma novidade.
+
+O relatório (Atualizações › Leitura diária) tem:
+
+- **Resumo de até 5 linhas**: "Nada a fazer." ou o que fazer, do mais urgente. Página que não abriu
+  sempre aparece pelo nome ("Não deu para ler: ...") e tira o "Nada a fazer.".
+- **Uma linha por nota técnica**: o que muda, NFC-e, NF-e ou as duas, datas de homologação e
+  produção, o que muda no Comandou e a fonte.
+- **Números**: recusas das últimas 24 h contra a média de 7 dias (e os códigos que mais apareceram),
+  SEFAZ fora do ar, certificados vencendo, contingência e a diferença entre a Focus e o Comandou
+  (com pelo menos 10 notas de cada: 5 pontos de recusa a mais, ou 5 s mais lento).
+- **Calendário**: as datas que a leitura achou entram em `platform_fiscal_calendar` **só se
+  estiverem escritas numa página lida no dia** e **nunca por cima de uma data corrigida no painel**
+  (`updated_by = 'admin'`). Nota nova entra como "acompanhando" (até 8 por dia). O que ficou de
+  fora aparece com o motivo. O emissor lê as datas dessa tabela; data nunca fica fixa no código.
+- **Chamados**: cada ação vira um chamado na esteira (`TicketsService.createInternal`: sem
+  restaurante, `source = 'emissor'`), que **espera a aprovação** como o do cliente. Chamado igual
+  ainda aberto não é repetido; o chamado fica ligado à nota do calendário.
+
+**Ler agora** (no máximo a cada 10 minutos, gravado no histórico do painel como
+`fiscal.daily_run`) refaz a leitura de hoje; se nada mudou desde a das 7h, o que ela achou continua
+no relatório. **A leitura nunca muda código nem configuração**: só datas do calendário e chamados
+que esperam você.
+
+### Pergunte à IA
+
+Aba própria do Emissor fiscal. A pessoa pergunta ("por que a Fumaça teve recusa hoje?", "a SEFAZ de
+SP está no ar?", "o que muda em 14/12?") e a IA responde com o **retrato do emissor naquela hora**
+(`FiscalAskService.snapshot`): notas de hoje por emissor, recusas agrupadas de hoje e de 7 dias,
+contingência, restaurantes com nota ligada (nome, estado, emissor, o que falta), SEFAZ por estado,
+as regras dos estados citados e dos que têm restaurante, a última leitura diária e o calendário.
+
+- Pergunta sobre norma (NT, schema, MOC, ajuste, convênio, reforma...) usa a pesquisa na internet
+  do OpenRouter (`web`, 3 resultados) e a resposta mostra os links (só `https`, sem usuário e senha).
+- **Nunca vão para a IA**: certificado, senha, token, CSC, CSRT, CPF ou e-mail. O retrato só tem
+  contagens, nomes de restaurante e textos padrão (nem o CNPJ vai); da pergunta saem CPF, e-mail e
+  telefone (`maskPersonal`) antes de enviar e de guardar.
+- **Limite**: 20 perguntas por hora por pessoa (contadas em `platform_fiscal_questions`, guardadas
+  por 90 dias) e 10 por minuto por endereço.
+
+Testes: `apps/api/test/emissor-ia.e2e.test.ts` (páginas oficiais e IA falsas, sem internet) e
+`apps/api/src/platform/fiscal-ai/fiscal-ai.test.ts`.
 
 ## O que vai para o governo
 

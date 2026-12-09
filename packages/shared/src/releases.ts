@@ -20,6 +20,51 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.377.0',
+    date: '2026-12-09',
+    title: 'IA do Emissor fiscal: leitura diária e Pergunte à IA',
+    summary:
+      'Todo dia às 7h o Comandou lê as páginas oficiais da NF-e e da NFC-e, junta os números do emissor e entrega um resumo de 5 linhas em Super Admin › Emissor fiscal › Atualizações. A IA só é chamada quando aparece algo novo. A aba nova Pergunte à IA responde com o retrato do emissor naquela hora. Nada muda para os restaurantes.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Leitura diária às 7h (Brasília): baixa os avisos, documentos e legislação do Portal SVRS, a versão do MOC e, quando abre, o Portal Nacional, e compara com a leitura do dia anterior. Sem linha nova, nada vai para a IA.',
+      },
+      {
+        tag: 'novo',
+        text: 'Resumo em até 5 linhas ("Nada a fazer." ou o que fazer, do mais urgente), uma linha por nota técnica (o que muda, NFC-e, NF-e ou as duas, datas e o que muda no Comandou) e as recusas de 24 horas contra a média de 7 dias, as SEFAZ fora, os certificados vencendo e a diferença entre a Focus e o Comandou.',
+      },
+      {
+        tag: 'novo',
+        text: 'Cada ação vira um chamado na esteira, que espera a sua aprovação. A leitura nunca muda código nem configuração sozinha; o chamado igual ainda aberto não é repetido.',
+      },
+      {
+        tag: 'novo',
+        text: 'O calendário fiscal recebe as datas que a leitura achar, só se estiverem escritas numa página oficial lida no dia e nunca por cima de uma data corrigida no painel. O relatório mostra o que mudou e o que ficou de fora, com o motivo.',
+      },
+      {
+        tag: 'novo',
+        text: 'Pergunte à IA: "por que tal restaurante teve recusa hoje?", "a SEFAZ de SP está no ar?", "o que muda em 14/12?". A resposta usa as contagens, as recusas agrupadas, a SEFAZ de cada estado, as regras do estado, a última leitura e o calendário. Pergunta sobre norma pesquisa na internet e mostra os links. Até 20 perguntas por hora.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Página que não abriu aparece no resumo pelo nome (nunca "nada mudou"). Se a IA falhar, a novidade é lida de novo na leitura seguinte. Ler agora refaz a leitura do dia sem perder o que a das 7h achou.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Tokens de IA mostra o gasto da fonte nova Emissor fiscal (chave do sistema). Chamados mostra os chamados do próprio Comandou como "Comandou · emissor fiscal".',
+      },
+      {
+        tag: 'correção',
+        text: 'Aviso do WhatsApp do Super Admin com muitos restaurantes novos no mesmo dia: os mais novos vêm primeiro, para o corte do fim da mensagem cair nos mais antigos.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Para a IA nunca vão certificado, senha, token, CSC, CSRT, CPF ou e-mail: o retrato só tem contagens e nomes de restaurante (nem o CNPJ vai), e da pergunta saem CPF, e-mail e telefone antes de enviar. As páginas oficiais chegam pelo caminho protegido de links externos e vão para a IA como dado, nunca como instrução.',
+      },
+    ],
+  },
+  {
     version: '0.376.0',
     date: '2026-12-09',
     title: 'Painel do Emissor fiscal no Super Admin',

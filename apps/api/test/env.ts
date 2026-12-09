@@ -26,6 +26,8 @@ export function testEnv(overrides: Partial<Record<string, string>> = {}): Env {
     CHANNELS_POLL_SECONDS: '0',
     CHANNELS_SWEEP_SECONDS: '0',
     PLATFORM_WA_ALERTS_SECONDS: '0',
+    // Leitura diária do emissor fiscal só quando o teste chama.
+    FISCAL_DAILY_INTERVAL_SECONDS: '0',
     ...overrides,
   });
 }

@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { useAutoReload, useLoad } from '../OverviewPages';
 import { Tabs } from '../ui';
+import { AskTab } from './Ask';
 import { CertificatesTab } from './Certificates';
 import { EmitterConfigTab } from './EmitterConfig';
 import { OverviewTab, type PanelTab } from './Overview';
@@ -17,6 +18,7 @@ const TABS: [PanelTab, string][] = [
   ['estados', 'Estados'],
   ['certificados', 'Certificados'],
   ['atualizacoes', 'Atualizações'],
+  ['ia', 'Pergunte à IA'],
   ['config', 'Configuração'],
 ];
 
@@ -62,6 +64,7 @@ export function EmitterPage() {
         <CertificatesTab data={panel.data} error={panel.error} reload={panel.reload} go={go} />
       )}
       {tab === 'atualizacoes' && <UpdatesTab />}
+      {tab === 'ia' && <AskTab />}
       {tab === 'config' && <EmitterConfigTab />}
     </div>
   );

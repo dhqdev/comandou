@@ -116,7 +116,9 @@ export class PlatformWaAlerts implements OnApplicationBootstrap, OnModuleDestroy
     }>(
       `SELECT t.id, t.name, t.slug, p.city FROM tenants t
          LEFT JOIN tenant_profiles p ON p.tenant_id = t.id
-        WHERE t.created_at > now() - interval '1 day'`,
+        WHERE t.created_at > now() - interval '1 day'
+        -- Mais novo primeiro: aviso comprido é cortado no fim (clip), e o corte cai nos antigos.
+        ORDER BY t.created_at DESC`,
     );
     const all: Issue[] = [
       ...issues,

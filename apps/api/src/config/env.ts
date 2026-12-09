@@ -352,6 +352,12 @@ const schema = z.object({
    * os estados com restaurante no emissor do Comandou. 0 desliga (o "Conferir agora" segue).
    */
   SEFAZ_STATUS_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(300),
+  /**
+   * Leitura diária do emissor fiscal (daily das 7h, Super Admin › Emissor fiscal › Atualizações):
+   * de quanto em quanto tempo confere se já passou das 7h em Brasília e o dia ainda não foi lido.
+   * 0 desliga a agenda (o "Ler agora" do painel segue).
+   */
+  FISCAL_DAILY_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(600),
   /** Endereço da API do Asaas (só para testes; o painel escolhe sandbox ou produção). */
   ASAAS_BASE_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),

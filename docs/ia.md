@@ -20,6 +20,7 @@ limite de restaurante nenhum.
 | Cardápio e página | Importar o cardápio e achar o restaurante no Google (`site_page` é o texto da página do restaurante, retirada na 0.365: só uso antigo) | ler o cardápio | `menu_import`, `menu_place`, `site_page` |
 | Esteira de chamados (Comandou) | Os agentes da esteira, da triagem ao PR | o de Chamados › Configurar, vazio = conversa | `platform_ai_usage`, fonte `esteira` |
 | Sites com IA (Comandou) | Sites criados pelo comandou.com | o de Sites com IA | `platform_ai_usage` |
+| Emissor fiscal (Comandou) | Leitura diária das 7h das páginas oficiais da NF-e e da NFC-e e o Pergunte à IA do Super Admin (0.377, [fiscal-guia.md](fiscal-guia.md#ia-do-emissor-fiscal-0377)) | conversa (sem raciocínio) | `platform_ai_usage`, fonte `emissor`, etapas `daily` e `pergunta` |
 
 Fonte nova no restaurante: entra numa parte de `AI_PARTS` e em `TENANT_SOURCE_LABEL`
 (`apps/api/src/platform/ai-parts.ts`); o teste `ai-parts.test.ts` falha se faltar.
@@ -164,7 +165,8 @@ ou o gerente fala com a Comandou".
 Super Admin › Credenciais ([credenciais.md](credenciais.md)):
 
 - **OpenRouter · chave dos restaurantes**: tudo o que o restaurante usa e os sites com IA.
-- **OpenRouter · chave do sistema (esteira)**: a esteira de chamados e os testes do painel. Sem
+- **OpenRouter · chave do sistema (esteira)**: a esteira de chamados, os testes do painel e a IA
+  do Emissor fiscal (leitura diária e Pergunte à IA, 0.377). Sem
   ela, o sistema usa a dos restaurantes, e Chamados e Tokens de IA avisam com o link que abre o
   cartão com o campo piscando. Cada uso grava qual chave pagou (`platform_ai_usage.key_kind`).
 - **Saldo**: sai da própria chave (o que sobra no limite de gasto dela; se a chave for de gerenciamento, os créditos da conta). A chave de gerenciamento separada saiu na 0.274.1.
