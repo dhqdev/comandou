@@ -1,5 +1,6 @@
-import { Download, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import {
+  CSSProperties,
   InputHTMLAttributes,
   KeyboardEvent,
   ReactNode,
@@ -9,32 +10,19 @@ import {
   useState,
 } from 'react';
 import { BRAND_CACHED_EVENT, cachedBranding, Logo, TextField, useMedia } from '../../design-system';
-import { canPromptInstall, isStandalone, promptInstall } from '../../platform/pwa';
 import { LoginChefs } from './LoginChefs';
 import './login.css';
-
-/** Frase do painel ao lado do login (computador). */
-export interface LoginPitch {
-  title: string;
-  text: string;
-}
-
-const DEFAULT_PITCH: LoginPitch = {
-  title: 'Seu restaurante num lugar só',
-  text: 'Pedidos, salão, cozinha, caixa e entregas ao vivo, no computador, no tablet e no celular.',
-};
 
 /** Painel ao lado só no computador (mouse e tela larga): a mesma regra do login.css. */
 export const LOGIN_ASIDE_MQ = '(min-width: 1100px) and (min-height: 560px) and (pointer: fine)';
 
 /**
  * Moldura de todas as telas de entrada (restaurante, garçom, cozinha, entregas e Super Admin).
- * 0.347 (pedido do David, com o print de outro sistema só como ideia de layout): no computador a
- * tela divide em duas. À esquerda, a logo e o nome do restaurante, o título e os campos em linha
- * com ícone; à direita, um painel na cor da loja com a frase da área e o botão de instalar o app
- * (quando o navegador deixa). 0.355: no lugar do celular desenhado, os cozinheiros animados
- * (`LoginChefs`), que olham o que se digita e tampam os olhos na senha. No tablet e no celular
- * fica só a coluna dos campos.
+ * 0.347 (pedido do David): no computador a tela divide em duas. 0.355: os cozinheiros animados
+ * (`LoginChefs`) no painel da direita. 0.374.1 (David): o painel leva a logo e o nome do
+ * restaurante no alto, no lugar da frase, e a esquerda fica só com os campos (`fieldsOnly`). A
+ * tela inteira cabe na janela do computador, sem rolar. No tablet e no celular fica só a coluna
+ * dos campos, com a marca em cima.
  */
 export function AuthShell(props: {
   /** Marca no topo; sem ela, o logo do Comandou. */
@@ -47,16 +35,17 @@ export function AuthShell(props: {
   children: ReactNode;
   /** Link pequeno abaixo do formulário (entrar com PIN etc.). */
   help?: ReactNode;
-  /** Frase do painel ao lado (computador). */
-  pitch?: LoginPitch;
+  /** No computador, só os campos à esquerda: o título fica só para o leitor de tela. */
+  fieldsOnly?: boolean;
 }) {
   const sub = props.sub && props.sub !== props.title ? props.sub : null;
   const root = useRef<HTMLDivElement>(null);
+  const brand = props.brand ?? <Logo size={44} />;
   return (
-    <div className="login" ref={root}>
+    <div className="login" ref={root} data-fields-only={props.fieldsOnly || undefined}>
       <section className="login__main">
         <main className="login__body">
-          <div className="login__brand">{props.brand ?? <Logo size={44} />}</div>
+          <div className="login__brand">{brand}</div>
           {sub && <p className="login__sub">{sub}</p>}
           <h1 className="login__title">{props.title}</h1>
           {props.children}
@@ -64,73 +53,88 @@ export function AuthShell(props: {
         </main>
         <span className="login__version">v{__APP_VERSION__}</span>
       </section>
-      <LoginAside pitch={props.pitch ?? DEFAULT_PITCH} root={root} />
+      <LoginAside brand={brand} sub={sub} root={root} />
     </div>
   );
 }
 
-/** Painel do lado (só no computador): parede na cor da loja, a frase e os cozinheiros. */
+/** Painel do lado (só no computador): parede na cor da loja, a marca no alto e os cozinheiros. */
 function LoginAside({
-  pitch,
+  brand,
+  sub,
   root,
 }: {
-  pitch: LoginPitch;
+  brand: ReactNode;
+  sub: ReactNode;
   root: RefObject<HTMLDivElement | null>;
 }) {
   const wide = useMedia(LOGIN_ASIDE_MQ);
-  const [install, setInstall] = useState(() => canPromptInstall() && !isStandalone());
-  useEffect(() => {
-    if (!wide) return;
-    // O aviso de "pode instalar" do navegador pode chegar depois da primeira tela.
-    const t = window.setInterval(() => setInstall(canPromptInstall() && !isStandalone()), 1500);
-    return () => window.clearInterval(t);
-  }, [wide]);
   if (!wide) return null;
   return (
     <aside className="login__aside">
-      <div className="login-pitch">
-        <h2 className="login-pitch__title">{pitch.title}</h2>
-        <p className="login-pitch__text">{pitch.text}</p>
-        {install && (
-          <button
-            type="button"
-            className="login-pitch__install"
-            onClick={() => void promptInstall().then((ok) => ok && setInstall(false))}
-          >
-            <Download size={18} aria-hidden />
-            Instalar o app
-          </button>
-        )}
+      <div className="login-wallbrand">
+        {brand}
+        {sub && <span className="login-wallbrand__sub">{sub}</span>}
       </div>
       <LoginChefs root={root} />
     </aside>
   );
 }
 
-/** Campo em linha com o ícone na frente (e-mail, senha, código), no estilo do login. */
-export function LineField({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+/**
+ * Campo em linha com o ícone na frente (e-mail, senha, código), no estilo do login. Com `float`, o
+ * nome do campo fica dentro dele e sobe letra por letra, em onda, no toque ou quando já tem algo
+ * escrito (0.374.1, efeito pedido pelo David). O rótulo de verdade continua escondido para o
+ * leitor de tela; o que sobe é só desenho. O campo precisa de `placeholder=" "`.
+ */
+export function LineField({
+  icon,
+  float,
+  children,
+}: {
+  icon: ReactNode;
+  float?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="login-line">
+    <div className="login-line" data-float={float ? '' : undefined}>
       <span className="login-line__icon" aria-hidden>
         {icon}
       </span>
       {children}
+      {float && <FloatLabel text={float} />}
     </div>
+  );
+}
+
+/** As letras do nome do campo, cada uma com o seu atraso (a onda). */
+function FloatLabel({ text }: { text: string }) {
+  const chars = [...text];
+  // 50 ms por letra, como no exemplo; nome comprido anda mais rápido para a onda não arrastar.
+  const step = Math.min(50, Math.round(360 / Math.max(1, chars.length)));
+  return (
+    <span className="login-float" aria-hidden>
+      {chars.map((c, i) => (
+        <span key={i} style={{ transitionDelay: `${i * step}ms` } as CSSProperties}>
+          {c === ' ' ? '\u00a0' : c}
+        </span>
+      ))}
+    </span>
   );
 }
 
 /** E-mail do login, em linha com o envelope. */
 export function EmailLine(props: InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <LineField icon={<Mail size={20} />}>
+    <LineField icon={<Mail size={20} />} float="E-mail">
       <TextField
         label="E-mail"
         type="email"
         inputMode="email"
         autoComplete="username"
         autoCapitalize="none"
-        placeholder="E-mail"
         {...props}
+        placeholder=" "
       />
     </LineField>
   );
@@ -139,8 +143,8 @@ export function EmailLine(props: InputHTMLAttributes<HTMLInputElement>) {
 /** Senha do login, em linha com o cadeado. */
 export function PasswordLine(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   return (
-    <LineField icon={<Lock size={20} />}>
-      <PasswordField placeholder="Senha" {...props} />
+    <LineField icon={<Lock size={20} />} float="Senha">
+      <PasswordField {...props} placeholder=" " />
     </LineField>
   );
 }
@@ -179,10 +183,18 @@ export function StoreLoginBrand({ name }: { name: string | null }) {
           {initial}
         </span>
       )}
-      <span className="login__store-name">{name ?? '\u00a0'}</span>
+      <span className="login__store-name" data-len={nameSize(name)}>
+        {name ?? '\u00a0'}
+      </span>
     </span>
   );
 }
+
+/** Tamanho do nome, para a letra caber bem ao lado da logo (curto, médio ou comprido). */
+export const nameSize = (name: string | null | undefined) => {
+  const n = name?.trim().length ?? 0;
+  return n <= 14 ? 's' : n <= 26 ? 'm' : 'l';
+};
 
 /** Foco automático só com mouse: no celular ele abria o teclado e empurrava a tela para cima. */
 export const deskFocus = () =>

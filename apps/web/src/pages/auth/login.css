@@ -695,7 +695,7 @@
 }
 
 /* Campos em linha com ícone (LineField): sem caixa, só a linha embaixo, que acende na cor da loja
-   no foco. O rótulo fica para o leitor de tela; o que aparece é o texto de exemplo. */
+   no foco. O rótulo de verdade fica para o leitor de tela; o que aparece é o .login-float. */
 .login-line {
   position: relative;
 }
@@ -707,16 +707,19 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* 0.373.1 (David: "maior e com algum efeito"): campo mais alto e letra maior. No foco o campo acende
-   (um fundo leve da cor da loja), a linha cresce do meio para as pontas com um brilho embaixo e o
-   ícone dá um pulinho. Tudo em até 260 ms, e sem movimento com o movimento reduzido. */
+/* 0.373.1 (David: "maior e com algum efeito"): campo mais alto e letra maior. 0.374.1 (efeito que
+   ele mandou): o nome do campo fica dentro dele e, no toque ou com algo escrito, sobe letra por
+   letra em onda (cada letra com o seu atraso, mola que passa um pouco do ponto) e fica na cor da
+   loja enquanto o campo tem o foco. A linha de baixo abre do meio na cor da loja e o ícone dá um
+   pulinho. Parado com o movimento reduzido. */
 .login-line {
   --line-h: 58px;
+  --float-y: -17px;
 }
 .login-line__icon {
   position: absolute;
   top: 0;
-  left: 12px;
+  left: 4px;
   z-index: 1;
   height: var(--line-h);
   display: flex;
@@ -737,57 +740,91 @@
 }
 .login__form .login-line .cm-input {
   min-height: var(--line-h);
-  padding: 0 12px 0 48px;
+  padding: 0 8px 0 40px;
   border: 0;
-  border-bottom: 1.5px solid var(--cm-border-strong);
-  border-radius: 14px 14px 0 0;
+  border-bottom: 2px solid var(--cm-border-strong);
+  border-radius: 0;
   /* A linha da cor da loja: começa com largura zero no meio e abre no foco. */
   background: linear-gradient(90deg, var(--cm-brand-500), var(--cm-brand-400)) center bottom / 0%
-    2.5px no-repeat;
+    2px no-repeat;
   box-shadow: none;
   font-size: 17px;
   letter-spacing: 0.005em;
   transition:
-    background-size 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 200ms var(--cm-ease),
-    border-color 160ms var(--cm-ease),
-    box-shadow 260ms var(--cm-ease);
+    background-size 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms var(--cm-ease);
 }
-.login__form .login-line .cm-input::placeholder {
-  transition:
-    opacity 160ms var(--cm-ease),
-    transform 200ms var(--cm-ease);
+.login__form .login-line[data-float] .cm-input {
+  padding-top: 18px;
 }
 .login__form .login-line .cm-input:hover:not(:focus) {
   border-bottom-color: var(--cm-text-subtle);
-  background-color: color-mix(in oklab, var(--cm-text) 3%, transparent);
+}
+.login__form .login-line .cm-input:not(:placeholder-shown) {
+  border-bottom-color: var(--cm-text-muted);
 }
 .login__form .login-line .cm-input:focus {
-  border-bottom-color: transparent;
-  background-color: color-mix(in oklab, var(--cm-brand-500) 7%, transparent);
-  background-size: 100% 2.5px;
-  box-shadow: 0 14px 22px -16px color-mix(in oklab, var(--cm-brand-500) 70%, transparent);
+  border-bottom-color: color-mix(in oklab, var(--cm-brand-500) 30%, var(--cm-border-strong));
+  background-size: 100% 2px;
   outline: none;
 }
-.login__form .login-line .cm-input:focus::placeholder {
-  opacity: 0.55;
-  transform: translateX(4px);
-}
 .login__form .login-line .login__password .cm-input {
-  padding-right: 52px;
+  padding-right: 48px;
 }
 .login-line .login__reveal {
   top: calc((var(--line-h) - 40px) / 2);
-  right: 6px;
+  right: 0;
+}
+
+/* O nome que sobe (desenho; o rótulo de verdade está escondido para o leitor de tela). */
+.login-float {
+  position: absolute;
+  top: 0;
+  left: 40px;
+  z-index: 1;
+  height: var(--line-h);
+  display: flex;
+  align-items: center;
+  color: var(--cm-text-subtle);
+  font-size: 17px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.login-float span {
+  display: inline-block;
+  min-width: 4px;
+  transition:
+    transform 300ms cubic-bezier(0.68, -0.55, 0.265, 1.55),
+    color 300ms cubic-bezier(0.68, -0.55, 0.265, 1.55),
+    font-size 300ms cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+.login-line:has(.cm-input:not(:placeholder-shown)) .login-float span,
+.login-line:focus-within .login-float span {
+  transform: translateY(var(--float-y));
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* Separado: um seletor que o navegador não conhece derrubaria a regra inteira. */
+.login-line:has(.cm-input:-webkit-autofill) .login-float span {
+  transform: translateY(var(--float-y));
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.login-line:not(:focus-within):has(.cm-input:not(:placeholder-shown)) .login-float span {
+  color: var(--cm-text-muted);
+}
+.login-line:focus-within .login-float span {
+  color: var(--cm-brand-600);
 }
 @media (prefers-reduced-motion: reduce) {
   .login-line__icon,
   .login__form .login-line .cm-input,
-  .login__form .login-line .cm-input::placeholder {
+  .login-float span {
     transition: none;
   }
-  .login-line:focus-within .login-line__icon,
-  .login__form .login-line .cm-input:focus::placeholder {
+  .login-line:focus-within .login-line__icon {
     transform: none;
   }
 }
@@ -847,10 +884,29 @@
     font-size: 17px;
   }
   .login-line {
-    --line-h: 62px;
+    --line-h: 64px;
+    --float-y: -19px;
   }
-  .login__form .login-line .cm-input {
+  .login__form .login-line .cm-input,
+  .login-float {
     font-size: 18px;
+  }
+  /* A tela inteira cabe na janela (0.374.1, David: no notebook dava para rolar): cada metade tem
+     a altura da janela; se a esquerda não couber (janela muito baixa), só ela rola por dentro. */
+  .login {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  /* Sem rolagem na página, o espaço guardado para a barra (base.css) virava uma faixa branca à
+     direita do painel. */
+  html:not(.cm-framed):has(.login__aside) {
+    scrollbar-gutter: auto;
+  }
+  .login__main {
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .login__aside {
     /* Cor da loja: a parede é o tom do botão. --cm-brand-pure é a cor escolhida sem o ajuste do
@@ -862,63 +918,117 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-height: 100dvh;
-    padding-top: clamp(32px, 7dvh, 72px);
+    height: 100dvh;
+    padding-top: clamp(28px, 6dvh, 64px);
     overflow: hidden;
     background: var(--k-wall);
   }
-  .login-pitch {
+  /* A marca foi para o painel: à esquerda ficam só os campos, no meio da coluna. */
+  .login__brand,
+  .login__sub {
+    display: none;
+  }
+  .login__title {
+    margin-top: 0;
+  }
+  .login[data-fields-only] .login__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .login[data-fields-only] .login__form,
+  .login[data-fields-only] .login__body > .cm-alert:first-of-type {
+    margin-top: 0;
+  }
+  .login[data-fields-only] .login__body {
+    max-width: 400px;
+  }
+  /* Marca no alto do painel (0.374.1, David: "a logo do restaurante com o nome ali bem identado e
+     certinho, independente do tamanho do nome"): logo de tamanho fixo e o nome ao lado, em até
+     duas linhas, com a letra conforme o tamanho do nome. */
+  .login-wallbrand {
     position: relative;
     z-index: 1;
-    max-width: 460px;
-    padding: 0 32px;
-    color: #fff;
-    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 560px;
+    padding: 0 40px;
     animation: cm-enter var(--cm-dur-slow) var(--cm-ease) both;
   }
-  .login-pitch__title {
-    margin: 0;
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
-    text-wrap: balance;
-  }
-  .login-pitch__text {
-    margin: 12px 0 0;
-    color: rgb(255 255 255 / 0.86);
-    font-size: var(--cm-text-md);
-    line-height: 1.5;
-    text-wrap: pretty;
-  }
-  .login-pitch__install {
-    display: inline-flex;
+  .login-wallbrand .login__store {
+    display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    margin-top: 20px;
-    padding: 0 20px;
-    border: 0;
-    border-radius: var(--cm-radius-full);
+    justify-content: center;
+    gap: 18px;
+    max-width: 100%;
+  }
+  .login-wallbrand .login__store-logo {
+    flex-shrink: 0;
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+    box-shadow:
+      0 0 0 3px rgb(255 255 255 / 0.9),
+      0 14px 30px -12px rgb(0 0 0 / 0.45);
+  }
+  .login-wallbrand .login__store-logo--initial {
     background: #fff;
-    color: color-mix(in oklab, var(--k-brand) 80%, black);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 160ms var(--cm-spring-snappy, var(--cm-ease));
+    color: var(--k-brand);
+    font-size: 34px;
+    font-weight: 800;
   }
-  .login-pitch__install:active {
-    transform: scale(0.97);
+  .login-wallbrand .login__store-name {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: #fff;
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    text-align: left;
+    text-shadow: 0 2px 14px rgb(0 0 0 / 0.18);
+    text-wrap: balance;
+    white-space: normal;
   }
-  .login-pitch__install:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 3px;
+  .login-wallbrand .login__store-name[data-len='m'] {
+    font-size: 32px;
   }
-  /* A cena encosta embaixo e cresce até onde a frase deixa. */
+  .login-wallbrand .login__store-name[data-len='l'] {
+    font-size: 26px;
+    line-height: 1.12;
+  }
+  /* Sem restaurante (Super Admin): o logo do Comandou, branco sobre a parede. */
+  .login-wallbrand > .cm-logo {
+    color: #fff;
+  }
+  .login-wallbrand > .cm-logo .cm-logo__word {
+    color: #fff;
+  }
+  .login-wallbrand__sub {
+    padding: 5px 14px;
+    border-radius: var(--cm-radius-full);
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+    font-size: var(--cm-text-sm);
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  /* A cena encosta embaixo e ocupa o que sobra embaixo da marca, sem passar da janela. */
   .login__aside .ck {
+    flex: 1 1 0;
     width: 100%;
-    height: min(calc(100dvh - 190px), 760px);
-    margin-top: auto;
+    min-height: 0;
+    max-height: 760px;
+    margin-top: clamp(8px, 2dvh, 24px);
   }
 }
 :root[data-theme='dark'] .login__aside {
@@ -944,9 +1054,8 @@
   transition: background-color 600000s 0s;
 }
 .login__form .login-line .cm-input:-webkit-autofill:focus {
-  box-shadow:
-    0 0 0 1000px color-mix(in oklab, var(--cm-brand-500) 7%, var(--cm-surface)) inset,
-    0 14px 22px -16px color-mix(in oklab, var(--cm-brand-500) 70%, transparent);
+  border-bottom-color: var(--cm-brand-500);
+  box-shadow: 0 0 0 1000px var(--cm-surface) inset;
 }
 @media (max-width: 860px) {
   .login .cm-input:-webkit-autofill:not(.login-line *),

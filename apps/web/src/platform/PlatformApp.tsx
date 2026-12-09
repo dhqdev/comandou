@@ -276,13 +276,7 @@ function PlatformLogin() {
     );
 
   return (
-    <AuthShell
-      title="Super Admin"
-      pitch={{
-        title: 'Painel do Comandou',
-        text: 'Restaurantes, assinaturas, suporte e servidores num lugar só.',
-      }}
-    >
+    <AuthShell title="Super Admin" fieldsOnly>
       {changed && (
         <Alert tone="info">Senha trocada. Entre com a senha nova e o código do autenticador.</Alert>
       )}
@@ -313,12 +307,12 @@ function PlatformLogin() {
           </p>
         ) : (
           <>
-            <LineField icon={<ShieldCheck size={20} />}>
+            <LineField icon={<ShieldCheck size={20} />} float="Código do autenticador">
               <TextField
                 label="Código do autenticador"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                placeholder="Código do autenticador"
+                placeholder=" "
                 maxLength={6}
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}

@@ -504,7 +504,29 @@ function BiaCurls() {
   );
 }
 
+/**
+ * Topo da cabeça coberto de cabelo, embaixo da touca: se a touca balança, aparece cabelo e não a
+ * cabeça careca com o contorno (0.374.1). Mesmo arco do rosto, sem traço na linha de baixo.
+ */
+function Scalp() {
+  return (
+    <g>
+      <path d="M-56-37A72 68 0 0 1 56-37Z" className="ck-hair ck-scalp" />
+      <path d="M-56-37A72 68 0 0 1 56-37" className="ck-scalp-line" />
+    </g>
+  );
+}
+
 function HairFront({ id }: { id: ChefId }) {
+  return (
+    <g>
+      <Scalp />
+      <HairShape id={id} />
+    </g>
+  );
+}
+
+function HairShape({ id }: { id: ChefId }) {
   if (id === 'bia')
     return (
       <g>

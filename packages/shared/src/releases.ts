@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.374.1',
+    date: '2026-12-09',
+    title: 'Login do computador sem rolar, com a logo do restaurante no painel',
+    summary:
+      'No computador a tela de entrada cabe na janela e não rola mais. O painel dos cozinheiros mostra a logo e o nome do restaurante, à esquerda ficam só o e-mail e a senha, e o nome de cada campo sobe letra por letra quando você toca.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'A tela de entrada cabe na janela do notebook e do computador, sem rolar para cima ou para baixo. No tablet e no celular segue como estava.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'No alto do painel dos cozinheiros ficam a logo e o nome do restaurante, alinhados com qualquer tamanho de nome. A frase "Seu restaurante num lugar só" e o botão de instalar o app saíram de lá.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'À esquerda ficam só os campos de e-mail e senha, no meio da coluna. O nome do campo fica dentro dele e, no toque, sobe letra por letra em onda e fica na cor da loja.',
+      },
+      {
+        tag: 'correção',
+        text: 'Ao mexer o mouse, o chapéu dos cozinheiros não deixa mais aparecer um pedaço da cabeça.',
+      },
+    ],
+  },
+  {
     version: '0.374.0',
     date: '2026-12-09',
     title: 'Site mais enxuto, com os recursos em quadrados coloridos',

@@ -121,7 +121,9 @@ class View {
     put(
       p.hat,
       'transform',
-      `translate(${r1(tx * 4)} ${r1(-ty * 3)}) rotate(${r1(f.hat.r)} 0 -40) ` +
+      // A touca anda junto com o cabelo (0.374.1, David: ela deixava aparecer a cabeça quando o
+      // mouse ia de um lado para o outro); só o balanço e o amasso dela são próprios.
+      `translate(${r1(tx * 5)} ${r1(ty * 3)}) rotate(${r1(f.hat.r)} 0 -40) ` +
         `translate(0 -40) scale(1 ${r3(f.hat.sy)}) translate(0 40)`,
     );
     put(p.face, 'transform', `translate(${r1(tx * 9)} ${r1(ty * 6)})`);

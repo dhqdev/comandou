@@ -406,17 +406,26 @@ branco) e Clássico (preto, quadrado, sem desenho). Mudou o cartão? Confira que
 
 **0.347 (pedido do David, com o print de outro sistema só como ideia de layout; nada de marca, cor
 ou texto de lá):** no computador (`min-width: 1100px`, `pointer: fine`) a tela divide em duas.
-- **Esquerda:** a logo e o nome do restaurante lado a lado (`StoreLoginBrand`; no Super Admin o logo
-  do Comandou), o título visível (`.login__title`: "Entrar na sua conta", "Acesso do garçom"…) e os
-  campos **em linha com ícone**: `EmailLine`, `PasswordLine` e `LineField` de `AuthShell.tsx`, sem
-  caixa, só a linha embaixo que acende na cor da loja, com o rótulo escondido para o leitor de tela
-  (o e2e acha por `getByLabel('E-mail')`/`'Senha'`). "Esqueci minha senha" fica no meio, na cor da
-  loja, e o botão principal ocupa a largura.
+- **Esquerda (0.374.1, David: "do lado esquerdo fique apenas o campo de login e senha"):** no
+  computador só os campos, no meio da coluna. Entrada com `fieldsOnly` no `AuthShell` (login do
+  restaurante, apps de PIN, Super Admin) esconde o título (fica para o leitor de tela); a logo e o
+  nome vão para o painel. Telas com passos (Esqueci a senha) seguem com o título visível. Campos
+  **em linha com ícone**: `EmailLine`, `PasswordLine` e `LineField` de `AuthShell.tsx`, sem caixa,
+  só a linha embaixo, com o rótulo de verdade escondido para o leitor de tela (o e2e acha por
+  `getByLabel('E-mail')`/`'Senha'`). "Esqueci minha senha" fica no meio, na cor da loja, e o botão
+  principal ocupa a largura. No tablet e no celular a logo e o nome continuam em cima dos campos.
+- **Sem rolagem no computador (0.374.1):** `.login` e cada metade têm a altura da janela
+  (`100dvh`, `overflow: hidden`); se a esquerda não couber, só ela rola por dentro. A cena dos
+  cozinheiros é `flex: 1` embaixo da marca e encolhe com a janela. O `scrollbar-gutter` do
+  `base.css` sai nessa tela (`html:has(.login__aside)`), senão sobra uma faixa branca à direita.
+  Peça nova no painel não pode passar da janela (confira em 1280x600, 1366x768 e 1536x703).
 - **Direita (0.355, pedido do David: "deixe mais animado... pessoas de desenho animado"):** o
   painel `login__aside` é a parede de uma cozinha na cor da loja (`--k-wall` = `--cm-brand-600`; no
-  escuro, misturada com `#1b2230`) com a frase da área em branco no alto (`.login-pitch`, `pitch` do
-  `WHO` em `LoginPage.tsx`; Super Admin "Painel do Comandou") e o "Instalar o app" branco quando o
-  navegador deixa. Embaixo, `LoginChefs.tsx` (+ `login-chefs.css`, prefixo `ck-`/`chef`): três
+  escuro, misturada com `#1b2230`). No alto, **a logo e o nome do restaurante** (`.login-wallbrand`,
+  0.374.1: a frase "Seu restaurante num lugar só" e o "Instalar o app" saíram a pedido do David):
+  logo de 76 px com aro branco e o nome em branco ao lado, em até duas linhas, letra pelo tamanho
+  do nome (`nameSize`: 40, 32 ou 26 px); nos apps de PIN, a área numa pílula embaixo (`sub`, ex.
+  "Salão"); no Super Admin o logo do Comandou em branco. Embaixo, `LoginChefs.tsx` (+ `login-chefs.css`, prefixo `ck-`/`chef`): três
   cozinheiros em SVG espiando por cima do balcão, **Bia** (cachos, sardas, presilha), **Léo** (no
   meio, apoia o rosto na mão e dá uma piscadinha) e **Seu Zé** (touca alta, bigode e sobrancelhas
   grisalhas), com azulejos, duas luminárias que balançam, placa de neon de touca, planta, caneca e
@@ -436,7 +445,9 @@ ou texto de lá):** no computador (`min-width: 1100px`, `pointer: fine`) a tela 
   com pouco amortecimento), estica e amassa na cabeça em volta do pescoço (`headTransform`),
   movimento secundário (chapéu, cachos e bigode atrasam pela velocidade da cabeça), ação
   sobreposta (`delay` de cada um: Léo, Bia, Seu Zé) e a virada desenhada (olhos, nariz e boca
-  deslizam 9, cabelo 5, chapéu 4, orelhas ao contrário). **Poses** (`moodOf`, também no
+  deslizam 9, cabelo 5, chapéu 5 junto com o cabelo, orelhas ao contrário; 0.374.1: com o chapéu
+  andando menos, a borda da cabeça aparecia embaixo da faixa, por isso há também o `Scalp`, um topo
+  de cabeça na cor do cabelo que anda com ele). **Poses** (`moodOf`, também no
   `data-mood` do `<svg>`): `watch` (campo de texto: pupilas e rosto seguem o cursor do campo,
   "opa!" com estica e piscada ao entrar, e a cada tecla acenam e mexem a boca), `hide` (senha ou
   PIN: tampam os olhos como o macaquinho, cotovelos para fora, risadinha e mãos tremendo a cada
@@ -465,10 +476,14 @@ ou texto de lá):** no computador (`min-width: 1100px`, `pointer: fine`) a tela 
 - **Escuro = só a parede muda (0.373.1, David):** o painel usa `--k-brand: var(--cm-brand-pure)`,
   a cor da loja sem o ajuste do tema escuro (`tokens.css` e `brandTokens`, só no claro); no escuro
   muda só `--k-wall`. Não ponha regra de tema escuro nas peças dos cozinheiros nem no balcão.
-- **Campos maiores e com efeito (0.373.1):** `login-line` com `--line-h` (58 px, 62 no
-  computador), letra de 17/18 px, ícone de 22 px. No foco: fundo leve da cor da loja, a linha abre
-  do meio (`background-size` do degradê) com um brilho embaixo e o ícone dá um pulinho; tudo até
-  260 ms e parado com movimento reduzido.
+- **Campos maiores e com efeito (0.373.1; 0.374.1 com o efeito que o David mandou):** `login-line`
+  com `--line-h` (58 px, 64 no computador), letra de 17/18 px, ícone de 22 px. O nome do campo
+  fica dentro dele (`LineField float` → `.login-float`, uma letra por `<span>` com
+  `transitionDelay` de até 50 ms cada) e, no foco ou com algo escrito, **sobe letra por letra em
+  onda** (`cubic-bezier(0.68, -0.55, 0.265, 1.55)`, 300 ms; passa um pouco do ponto e volta), na
+  cor da loja enquanto tem o foco. O campo precisa de `placeholder=" "` (o CSS lê
+  `:placeholder-shown`). A linha abre do meio na cor da loja e o ícone dá um pulinho. Parado com
+  movimento reduzido. Esse é o único lugar com essa mola que passa do ponto (pedido do David).
 - **Tema escuro do login (0.355):** o preenchimento automático do navegador não pinta mais o campo
   de azul (`:-webkit-autofill` com a sombra interna na cor da tela e o texto do app) e o Entrar
   desligado fica cinza (`--cm-surface-sunken`), nunca o laranja apagado (virava marrom).

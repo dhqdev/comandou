@@ -55,50 +55,30 @@ const WHO = {
     title: 'Acesso do garçom',
     cta: 'Entrar no salão',
     pin: 'waiter',
-    pitch: {
-      title: 'Mesas e pedidos na palma da mão',
-      text: 'Lance pedidos, acompanhe a cozinha e feche a conta sem sair do salão.',
-    },
   },
   kitchen: {
     place: 'Cozinha',
     title: 'Acesso da cozinha',
     cta: 'Entrar na cozinha',
     pin: 'kitchen',
-    pitch: {
-      title: 'Cada pedido na hora certa',
-      text: 'A comanda aparece na tela assim que o pedido é lançado, com o tempo de cada um.',
-    },
   },
   driver: {
     place: 'Entregas',
     title: 'Acesso do entregador',
     cta: 'Entrar nas entregas',
     pin: 'driver',
-    pitch: {
-      title: 'Suas entregas em ordem',
-      text: 'Endereços, rotas e o que receber de cada pedido, direto no celular.',
-    },
   },
   attendant: {
     place: 'Balcão',
     title: 'Acesso do PDV',
     cta: 'Entrar no PDV',
     pin: 'attendant',
-    pitch: {
-      title: 'Venda rápida no balcão',
-      text: 'Balcão, mesas, retirada e entregas num quadro só, ao vivo.',
-    },
   },
   cashier: {
     place: 'Caixa',
     title: 'Acesso do caixa',
     cta: 'Entrar no caixa',
     pin: 'cashier',
-    pitch: {
-      title: 'Caixa sempre conferido',
-      text: 'Abra, receba, faça sangria e feche o caixa com o resumo pronto.',
-    },
   },
   // Contador: e-mail e senha (sem PIN), cai direto no Fiscal.
   accountant: {
@@ -106,10 +86,6 @@ const WHO = {
     title: 'Acesso do contador',
     cta: 'Entrar no fiscal',
     pin: null,
-    pitch: {
-      title: 'Notas fiscais em ordem',
-      text: 'Notas emitidas e recebidas e os XMLs prontos para a contabilidade.',
-    },
   },
 } as const;
 
@@ -230,7 +206,7 @@ export function LoginPage() {
         brand={brand}
         title={who!.title}
         sub={who?.place}
-        pitch={who?.pitch}
+        fieldsOnly
         help={
           <button
             type="button"
@@ -302,7 +278,7 @@ export function LoginPage() {
       brand={brand}
       title={who?.title ?? 'Entrar na sua conta'}
       sub={who?.place}
-      pitch={who?.pitch}
+      fieldsOnly
       help={
         pinApp ? (
           <button

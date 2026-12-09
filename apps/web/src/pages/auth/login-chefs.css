@@ -433,6 +433,15 @@
 .ck-gray {
   fill: #b9b0ab;
 }
+.chef--ze .ck-scalp {
+  fill: #b9b0ab;
+}
+.ck-scalp-line {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
 .ck-hair-line {
   fill: none;
   stroke: color-mix(in oklab, var(--hair) 55%, black);
