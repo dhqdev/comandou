@@ -35,6 +35,7 @@ import { DatabasePanel, DatabaseProgress, DeleteTenantModal, dbBusy } from './Te
 import { TenantInfraPanel } from './TenantInfra';
 import { ProfilePanel, slugify, TIMEZONES } from './NewTenant';
 import { ContractsPanel } from './TenantContracts';
+import { EmitterSwitch } from './fiscal/EmitterSwitch';
 import type { Plan, SupportLink, TeamMember, TenantDetail } from './types';
 import { ago, Dot, Level, Monogram, MoreMenu, PageHead, Tabs, Tag } from './ui';
 
@@ -130,6 +131,7 @@ type DetailTab =
   | 'database'
   | 'operation'
   | 'creation'
+  | 'fiscal'
   | 'team';
 
 export function TenantDetailPage() {
@@ -167,7 +169,11 @@ export function TenantDetailPage() {
   // O e-mail "falta a sua assinatura" abre direto na aba Contrato (?aba=contrato&contrato=<id>).
   const [params] = useSearchParams();
   const [tab, setTab] = useState<DetailTab>(
-    params.get('aba') === 'contrato' ? 'contract' : 'overview',
+    params.get('aba') === 'contrato'
+      ? 'contract'
+      : params.get('aba') === 'nota-fiscal'
+        ? 'fiscal'
+        : 'overview',
   );
   const [sheetKind, setSheetKind] = useState<
     'suspended' | 'provisioned' | 'rename' | 'sessions' | 'cache' | 'delete' | null
@@ -386,11 +392,14 @@ export function TenantDetailPage() {
             ['database', 'Servidor e backups'],
             ['operation', 'Operação'],
             ...(t.fromSite ? [['creation', 'Criação'] as [DetailTab, string]] : []),
+            ['fiscal', 'Nota fiscal'],
             ['team', `Equipe (${team.data?.length ?? '…'})`],
           ]}
         />
 
         {tab === 'overview' && <TenantOverview t={t} team={team.data} plans={plans} go={setTab} />}
+
+        {tab === 'fiscal' && <EmitterSwitch tenantId={t.id} />}
 
         {tab === 'subscription' && (
           <div className="adm-subs">

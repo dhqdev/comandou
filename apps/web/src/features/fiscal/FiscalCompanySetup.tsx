@@ -63,14 +63,19 @@ export async function saveFiscalCompany(
 /**
  * Cadastro da empresa na Focus NFe feito pelo Comandou (modo revenda): dados da empresa e o
  * certificado A1. O CSC e a numeração ficam nas abas NFC-e e NF-e.
+ * Com `target="own"` (emissor do Comandou) os dados ficam só no Comandou, sem a Focus e sem o
+ * certificado (que vai pela aba do emissor).
  */
 export function FiscalCompanySetup({
   settings: s,
   onSaved,
+  target = 'focus',
 }: {
   settings: FiscalSettings;
   onSaved: (s: FiscalSettings) => void;
+  target?: 'focus' | 'own';
 }) {
+  const own = target === 'own';
   const toast = useToast();
   const [cnpj, setCnpj] = useState(fmtCnpj(s.cnpj ?? ''));
   const [c, setC] = useState<FiscalCompany>({ ...EMPTY, ...(s.company ?? {}) });
@@ -113,7 +118,7 @@ export function FiscalCompanySetup({
     /^[A-Za-z]{2}$/.test(c.uf.trim()) &&
     c.cep.replace(/\D/g, '').length === 8 &&
     (!acc || DOCUMENT_PATTERN.test(acc));
-  const certOk = s.focusRegistered ? !file || !!password : !!file && !!password;
+  const certOk = own || (s.focusRegistered ? !file || !!password : !!file && !!password);
 
   async function lookup() {
     setLooking(true);
@@ -136,6 +141,19 @@ export function FiscalCompanySetup({
     setBusy(true);
     setError(null);
     try {
+      if (own) {
+        onSaved(
+          await api<FiscalSettings>('/fiscal/own/company', {
+            method: 'PUT',
+            json: {
+              cnpj: digits,
+              company: { ...c, regimeTributario: Number(c.regimeTributario) as 1 | 2 | 3 | 4 },
+            },
+          }),
+        );
+        toast('Dados da empresa salvos', 'success');
+        return;
+      }
       const json: Record<string, unknown> = {};
       if (file) json.certificate = { base64: await fileToBase64(file), password };
       const next = await saveFiscalCompany(s, {
@@ -158,7 +176,7 @@ export function FiscalCompanySetup({
     }
   }
 
-  const certDays = s.certificateValidUntil ? daysUntil(s.certificateValidUntil) : null;
+  const certDays = !own && s.certificateValidUntil ? daysUntil(s.certificateValidUntil) : null;
 
   return (
     <div className="fi-tab">
@@ -310,42 +328,50 @@ export function FiscalCompanySetup({
         />
       </div>
 
-      <h3 className="fi-sub">Certificado digital A1</h3>
-      {s.certificateValidUntil && (
-        <p className="fi-ok">
-          <ShieldCheck size={16} /> Enviado, válido até{' '}
-          <strong>{new Date(s.certificateValidUntil).toLocaleDateString('pt-BR')}</strong>. Envie
-          outro só para trocar.
-        </p>
+      {!own && (
+        <>
+          <h3 className="fi-sub">Certificado digital A1</h3>
+          {s.certificateValidUntil && (
+            <p className="fi-ok">
+              <ShieldCheck size={16} /> Enviado, válido até{' '}
+              <strong>{new Date(s.certificateValidUntil).toLocaleDateString('pt-BR')}</strong>.
+              Envie outro só para trocar.
+            </p>
+          )}
+          <div className="fi-fields">
+            <div className="cm-field fi-w2">
+              <HelpLabel htmlFor="fi-cert">Arquivo do certificado</HelpLabel>
+              <input
+                id="fi-cert"
+                ref={fileRef}
+                className="cm-input fi-file"
+                type="file"
+                accept=".pfx,.p12,application/x-pkcs12"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+              <span className="cm-hint">O .pfx ou .p12 que a contabilidade usa (e-CNPJ A1)</span>
+            </div>
+            <TextField
+              label="Senha do certificado"
+              wrapClass="fi-w2"
+              type="password"
+              autoComplete="off"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              hint="Vai direto para a Focus, não fica salva"
+            />
+          </div>
+        </>
       )}
-      <div className="fi-fields">
-        <div className="cm-field fi-w2">
-          <HelpLabel htmlFor="fi-cert">Arquivo do certificado</HelpLabel>
-          <input
-            id="fi-cert"
-            ref={fileRef}
-            className="cm-input fi-file"
-            type="file"
-            accept=".pfx,.p12,application/x-pkcs12"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
-          <span className="cm-hint">O .pfx ou .p12 que a contabilidade usa (e-CNPJ A1)</span>
-        </div>
-        <TextField
-          label="Senha do certificado"
-          wrapClass="fi-w2"
-          type="password"
-          autoComplete="off"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          hint="Vai direto para a Focus, não fica salva"
-        />
-      </div>
 
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="fi-actions">
         <Button type="button" loading={busy} disabled={!companyOk || !certOk} onClick={submit}>
-          {s.focusRegistered ? 'Salvar na Focus' : 'Cadastrar na Focus'}
+          {own
+            ? 'Salvar dados da empresa'
+            : s.focusRegistered
+              ? 'Salvar na Focus'
+              : 'Cadastrar na Focus'}
         </Button>
       </div>
     </div>

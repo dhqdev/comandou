@@ -41,6 +41,8 @@ import { CepService } from '../store/cep.service';
 import { GeocoderService } from '../delivery/geocoder.service';
 import { PlatformChannelsService } from './platform-channels.service';
 import { PlatformCacheService } from './platform-cache.service';
+import { PlatformFiscalController } from './platform-fiscal.controller';
+import { PlatformFiscalService } from './platform-fiscal.service';
 
 /** Painel Super Admin (admin.<domínio base>): caminho privilegiado separado e auditado. */
 @Module({
@@ -60,6 +62,7 @@ import { PlatformCacheService } from './platform-cache.service';
     PublicSiteController,
     PlatformSiteController,
     PlatformSiteAiController,
+    PlatformFiscalController,
   ],
   providers: [
     PlatformService,
@@ -84,6 +87,7 @@ import { PlatformCacheService } from './platform-cache.service';
     GeocoderService,
     PlatformChannelsService,
     PlatformCacheService,
+    PlatformFiscalService,
     GatewayClient,
     ServerAgentClient,
     ReleaseFeed,
@@ -98,6 +102,7 @@ import { PlatformCacheService } from './platform-cache.service';
     PlatformDbServersService,
     PlatformVersionsService,
     PlatformSitesService,
+    PlatformFiscalService,
   ],
 })
 export class PlatformModule {}

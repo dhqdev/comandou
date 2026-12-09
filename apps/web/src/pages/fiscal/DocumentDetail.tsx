@@ -429,6 +429,11 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
               <KV label="Número">
                 {doc.number ? `${doc.number} · série ${doc.series ?? '1'}` : '—'}
               </KV>
+              {doc.provider && (
+                <KV label="Enviada">
+                  {doc.provider === 'comandou' ? 'Pelo emissor do Comandou' : 'Pela Focus NFe'}
+                </KV>
+              )}
               <KV label="Ambiente">
                 {doc.environment === 'producao' ? 'Produção' : 'Homologação (teste)'}
               </KV>

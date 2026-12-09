@@ -41,6 +41,7 @@ import {
   type DocOwn,
 } from './emissor/emissor.service';
 import { lerEventos, lerXml } from './emissor/guarda';
+import { EmissorDaPlataforma } from './emissor/plataforma';
 import { MailService } from '../mail/mail.service';
 import { ownNoteEmail } from '../mail/templates/emails';
 import { siteUrlOf } from '../mail/templates/urls';
@@ -56,7 +57,7 @@ import {
   FocusUnavailableError,
 } from './focus.client';
 import { PlanService } from '../plans/plan.service';
-import { PlatformDb } from '../platform/platform-db.service';
+import { PlatformDb, platformAudit } from '../platform/platform-db.service';
 
 export { unitPrice } from './fiscal-compose';
 
@@ -181,6 +182,8 @@ export interface SettingsRow {
   own_csc_homolog_set: boolean;
   own_csc_prod_set: boolean;
   own_paused_until: Date | null;
+  /** Série das notas do emissor do Comandou (o Super Admin dá na troca). */
+  own_series: number;
 }
 
 /** Por onde a nota sai: Focus NFe ou o emissor próprio do Comandou (direto na SEFAZ). */
@@ -223,7 +226,7 @@ const SETTINGS_COLS = `enabled, environment, cnpj, token_enc, token_last4, defau
   certificate_valid_until, csc_homolog_set, csc_prod_set, focus_synced_at, nfe_enabled, nfce_nature,
   nfe_nature, additional_info, auto_emit_nfce, print_nfce, email_customer, received_version::text, received_synced_at, contingency_offline,
   provider_nfce, provider_nfe, ibge_code, own_cert_set, own_cert_valid_until, own_cert_subject,
-  own_csc_homolog_set, own_csc_prod_set, own_paused_until`;
+  own_csc_homolog_set, own_csc_prod_set, own_paused_until, own_series`;
 
 const DOC_COLS = `id, order_id, tab_id, kind, ref, environment, status, attempts, request_payload, cancel_reason,
   recipient, operation, customer_id, number, contingency, contingency_settled_at, provider_status,
@@ -342,6 +345,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     private readonly platformDb: PlatformDb,
     private readonly emissor: EmissorProprioService,
     private readonly mail: MailService,
+    private readonly plataforma: EmissorDaPlataforma,
   ) {}
 
   onModuleInit() {
@@ -484,7 +488,16 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     return one<SettingsRow>(tx, `SELECT ${SETTINGS_COLS} FROM tenant_fiscal_settings`);
   }
 
-  private present(s: SettingsRow | undefined, managedAvailable: boolean) {
+  /** A configuração como a tela vê (nada cifrado, nenhum segredo). */
+  async presentRow(tx: Tx) {
+    return this.present(
+      await this.settingsRow(tx),
+      await this.focus.hasMaster(),
+      (await this.plataforma.config()).enabled,
+    );
+  }
+
+  private present(s: SettingsRow | undefined, managedAvailable: boolean, ownAvailable: boolean) {
     return {
       enabled: s?.enabled ?? false,
       mode: s?.mode ?? 'own',
@@ -522,6 +535,9 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       provider: { nfce: s?.provider_nfce ?? 'focus', nfe: s?.provider_nfe ?? 'focus' },
       /** Emissor do Comandou: o que já foi enviado e o que falta (nunca o conteúdo). */
       own: {
+        /** O Super Admin ligou o emissor do Comandou (a aba aparece para deixar tudo pronto). */
+        available: ownAvailable,
+        series: s?.own_series ?? 2,
         ibgeCode: s?.ibge_code ?? null,
         certificate: !!s?.own_cert_set,
         certificateValidUntil: s?.own_cert_valid_until ?? null,
@@ -536,17 +552,22 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
   }
 
   getSettings(ctx: Ctx) {
-    return this.db.withTenant(ctx, async (tx) =>
-      this.present(await this.settingsRow(tx), await this.focus.hasMaster()),
-    );
+    return this.db.withTenant(ctx, async (tx) => this.presentRow(tx));
   }
 
   async saveSettings(ctx: Ctx, b: FiscalSettingsInput) {
+    const plat = await this.plataforma.config();
+    let firstTime = false;
     const r = await this.db.withTenant(ctx, async (tx) => {
-      await tx.$client.query(
-        `INSERT INTO tenant_fiscal_settings (tenant_id) VALUES ($1) ON CONFLICT (tenant_id) DO NOTHING`,
+      const ins = await tx.$client.query(
+        `INSERT INTO tenant_fiscal_settings (tenant_id) VALUES ($1) ON CONFLICT (tenant_id) DO NOTHING
+         RETURNING tenant_id`,
         [ctx.tenantId],
       );
+      // Restaurante configurando a nota pela primeira vez: vale o emissor padrão da plataforma
+      // (o Super Admin grava logo depois; quem já emitia nunca muda por aqui).
+      firstTime = !!ins.rowCount;
+      const startsOwn = firstTime && plat.enabled && plat.defaultProvider === 'comandou';
       const cur = (await one<SettingsRow>(
         tx,
         `SELECT ${SETTINGS_COLS} FROM tenant_fiscal_settings FOR UPDATE`,
@@ -616,7 +637,20 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       };
       if (next.enabled && !next.cnpj)
         throw new UnprocessableEntityException('Para ativar a emissão, informe o CNPJ');
-      if (next.enabled && !hasTokenFor(probe, next.environment))
+      // O que vale para ligar depende de por onde cada nota sai: Focus pede o token, o emissor
+      // do Comandou pede o que está em Fiscal › Configuração › Emissor do Comandou.
+      const viaNfce = startsOwn ? 'comandou' : cur.provider_nfce;
+      const viaNfe = startsOwn ? 'comandou' : cur.provider_nfe;
+      const focusUsed = viaNfce === 'focus' || (next.nfeEnabled && viaNfe === 'focus');
+      const ownUsed = viaNfce === 'comandou' || (next.nfeEnabled && viaNfe === 'comandou');
+      if (next.enabled && ownUsed) {
+        const falta = this.emissor.pendencias({ ...cur, cnpj: next.cnpj });
+        if (falta.length)
+          throw new UnprocessableEntityException(
+            `Para ativar a emissão pelo emissor do Comandou falta ${falta.join(', ')}`,
+          );
+      }
+      if (next.enabled && focusUsed && !hasTokenFor(probe, next.environment))
         throw new UnprocessableEntityException(
           mode === 'managed'
             ? `Cadastre a empresa na Focus NFe antes de ativar (${next.environment === 'producao' ? 'produção' : 'homologação'} sem token)`
@@ -624,6 +658,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         );
       if (
         next.enabled &&
+        viaNfce === 'focus' &&
         mode === 'managed' &&
         !(next.environment === 'producao' ? cur.csc_prod_set : cur.csc_homolog_set)
       )
@@ -675,9 +710,48 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         },
         ip: ctx.ip,
       });
-      return this.present(await this.settingsRow(tx), await this.focus.hasMaster());
+      return this.presentRow(tx);
     });
+    if (firstTime && plat.enabled && plat.defaultProvider === 'comandou') {
+      await this.startOnOwnEmitter(ctx, plat.series);
+      return this.getSettings(ctx);
+    }
     return r;
+  }
+
+  /**
+   * Restaurante novo com o emissor do Comandou como padrão da plataforma: o papel do painel
+   * (o único que o gatilho deixa mudar o provedor) passa as duas notas para o Comandou, na série
+   * da plataforma, e grava no histórico do painel. Só se ainda não há nenhuma nota.
+   */
+  private async startOnOwnEmitter(ctx: Ctx, series: number) {
+    if (!this.platformDb.enabled) return;
+    try {
+      const h = await this.platformDb.tenantDb(ctx.tenantId);
+      await h.tx(async (c) => {
+        const u = await c.query(
+          `UPDATE tenant_fiscal_settings
+              SET provider_nfce = 'comandou', provider_nfe = 'comandou', own_series = $2
+            WHERE tenant_id = $1 AND provider_nfce = 'focus' AND provider_nfe = 'focus'
+              AND NOT EXISTS (SELECT 1 FROM fiscal_documents WHERE tenant_id = $1)`,
+          [ctx.tenantId, series],
+        );
+        if (!u.rowCount) return;
+        await this.platformDb.tx((pc) =>
+          platformAudit(pc, {
+            tenantId: ctx.tenantId,
+            action: 'fiscal_emitter.default_applied',
+            entity: 'tenant',
+            entityId: ctx.tenantId,
+            data: { provider: 'comandou', series, by: ctx.userId },
+            ip: ctx.ip,
+          }),
+        );
+      });
+    } catch (err) {
+      // Sem o papel do painel o restaurante segue na Focus (o padrão de sempre).
+      this.logger.warn(`emissor padrão não aplicado: ${(err as Error).message}`);
+    }
   }
 
   // ------------------------------------------------------------------ empresa na Focus (revenda)
@@ -856,7 +930,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         },
         ip: ctx.ip,
       });
-      return this.present(await this.settingsRow(tx), await this.focus.hasMaster());
+      return this.presentRow(tx);
     });
   }
 
@@ -916,7 +990,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         data: { focusCompanyId: cur.focus_company_id },
         ip: ctx.ip,
       });
-      return this.present(await this.settingsRow(tx), await this.focus.hasMaster());
+      return this.presentRow(tx);
     });
   }
 

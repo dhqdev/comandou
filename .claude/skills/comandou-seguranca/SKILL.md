@@ -195,7 +195,7 @@ cookie, CSRF, corpo gigante e Host estranho.
   tentativas conta por `phone` ou `email` no `audit_log`; a resposta de erro não diz se a conta
   existe.
 
-### Emissor fiscal próprio (0.370/0.371)
+### Emissor fiscal próprio (0.370 a 0.375)
 - Certificado A1, senha e CSC só pelo formulário, cifrados com `INTEGRATIONS_KEY` (`seal`, contextos
   de `fiscal/emissor/segredos.ts`, com o restaurante) e abertos só na memória ao assinar
   (`EmissorProprioService.abrir`). Nunca em log, resposta, auditoria, e-mail ou prompt de IA; a
@@ -207,6 +207,18 @@ cookie, CSRF, corpo gigante e Host estranho.
   `SEFAZ_SIMULADA_URL`, que a configuração recusa em produção.
 - XML da nota (`GET fiscal/documents/:id/xml`): `fiscal:read`, `attachment`, só nota do emissor
   próprio do restaurante da sessão (RLS).
+- Rotas do restaurante `fiscal/own/*` (0.375: empresa, IBGE, certificado, CSC): só
+  `fiscal:manage` (o contador não), `@Throttle` no certificado, CSC e IBGE, e a resposta é a
+  configuração de sempre (só `own.certificate`/validade/titular, nunca o arquivo, a senha ou o
+  código). O certificado é aberto na memória para conferir senha, CNPJ e validade antes de
+  guardar; o histórico (`fiscal.own_*`) leva só validade, ambiente e UF. Certificado em uso pelo
+  emissor do Comandou não sai (409).
+- Super Admin › Emissor fiscal (`platform/fiscal-emitter/*`, 0.375): CSRT por estado entra
+  cifrado (`SEGREDO.csrt(uf)`) e a tela só vê estado, id e data. A troca de emissor
+  (`POST platform/fiscal-emitter/tenants/:id/provider`) trava a linha (`FOR UPDATE`), recusa com
+  nota em envio/contingência, série igual à da Focus ou exigência do estado, grava
+  `fiscal_emitter.provider_changed` no banco central antes do COMMIT do banco do restaurante e
+  só o papel do painel muda `provider_*`/`own_series` (o gatilho barra o `comandou_app`).
 
 ### Front (XSS, ASVS V3)
 - React escapa: não use `dangerouslySetInnerHTML`.

@@ -105,7 +105,7 @@ Desde a 0.371 o emissor próprio emite de verdade pelo mesmo caminho das notas d
 a fila, o cupom com QR Code, o e-mail, o cancelamento, a carta de correção, a inutilização da
 série 2 e a contingência. Cada nota guarda **por onde saiu** (`provider`: Focus ou Comandou), e
 quem já emite pela Focus continua igual: o restaurante só passa para o emissor do Comandou quando o
-Super Admin trocar (a tela da troca chega na próxima etapa).
+Super Admin trocar (veja a seção seguinte).
 
 | Situação | O que o emissor do Comandou faz |
 | --- | --- |
@@ -119,6 +119,47 @@ Super Admin trocar (a tela da troca chega na próxima etapa).
 Para testar sem CNPJ: `SEFAZ_SIMULADA_URL` apontando para a SEFAZ simulada
 ([tools/focus-simulada/README.md](../tools/focus-simulada/README.md)); o teste
 `apps/api/test/emissor-proprio.e2e.test.ts` passa por tudo isso a cada envio para a `main`.
+
+## Emissor do Comandou por restaurante (0.375)
+
+**O restaurante deixa pronto, o Super Admin troca.** Em Fiscal › Configuração aparece a aba
+**Emissor do Comandou** quando o Super Admin liga o emissor (ou o restaurante já está nele). Ali o
+restaurante preenche:
+
+| O quê | Como entra | O que a tela mostra depois |
+| --- | --- | --- |
+| Dados da empresa | o mesmo formulário da Focus, mas guardado só no Comandou (`PUT fiscal/own/company`); empresa cadastrada na Focus pelo Comandou usa os dados da aba Empresa | os dados |
+| Município (código IBGE) | pelo CEP da empresa ou digitado (`PUT fiscal/own/ibge`); código de outro estado é recusado | o código |
+| Certificado A1 | arquivo + senha (`PUT fiscal/own/certificate`): aberto na memória para conferir senha, CNPJ e validade, guardado cifrado | "Enviado, válido até…" |
+| CSC da NFC-e | id + código por ambiente (`PUT fiscal/own/csc`), cifrado | "Salvo" |
+
+Certificado, senha e CSC **nunca voltam** (nem na tela, nem no histórico, nem para a IA).
+Certificado em uso pelo emissor do Comandou não pode ser removido, só trocado.
+
+**Super Admin › Emissor fiscal › Configuração** (`/emissor-fiscal`): liga e desliga o emissor do
+Comandou (desligado, ninguém passa para ele; quem já está segue emitindo), o **emissor dos
+restaurantes novos** (vale para quem salva a configuração da nota pela primeira vez; ninguém que
+já emitia muda), a **série** das notas (1 a 889, padrão 2), o **responsável técnico** (exigido em
+AL, AM, MS, PE, PR, SC e TO) e o **CSRT** de cada estado que exige (PR), cifrado.
+
+**Troca de emissor** (Super Admin › restaurante › aba **Nota fiscal**): NFC-e e NF-e separadas. A
+janela diz o que muda ("As próximas NFC-e saem pelo emissor do Comandou, série 2, começando no
+número 1"). A troca é recusada quando:
+
+- há nota sendo enviada ou em contingência esperando a SEFAZ (espere terminar);
+- falta algo no restaurante (empresa, município, certificado) ou o certificado venceu;
+- a série da Focus do restaurante é a mesma do emissor do Comandou;
+- o estado exige responsável técnico ou CSRT e a plataforma ainda não tem;
+- o emissor do Comandou está desligado.
+
+Sem o CSC a troca passa, com o aviso de que a NFC-e não sai em contingência off-line. As notas que
+já existiam terminam pelo emissor delas; o **Desfazer** volta pelo mesmo caminho. Cada troca vai
+para o histórico do painel (`fiscal_emitter.provider_changed`, com a prévia). A série fica gravada
+no restaurante (`own_series`, migração 0171) e só o Super Admin muda (o banco recusa o restaurante).
+
+O detalhe da nota mostra **Enviada: pelo emissor do Comandou / pela Focus NFe**.
+
+Teste: `apps/api/test/emissor-troca.e2e.test.ts`.
 
 ## O que vai para o governo
 

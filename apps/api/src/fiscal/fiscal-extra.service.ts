@@ -105,16 +105,16 @@ export class FiscalExtraService {
   }
 
   /**
-   * A faixa é da série do emissor do Comandou? Série 2 do modelo que hoje sai pelo emissor
-   * próprio, ou que já teve nota dele no ambiente (voltou para a Focus depois).
+   * A faixa é da série do emissor do Comandou? A série do restaurante no emissor próprio, do
+   * modelo que hoje sai por ele, ou uma série que já teve nota dele no ambiente (voltou para a
+   * Focus depois, ou o Super Admin deu outra série).
    */
   private async ownSeries(ctx: Ctx, kind: FiscalKind, series: number) {
-    if (series !== SERIE_PROPRIA) return null;
     return this.db.withTenant(ctx, async (tx) => {
       const s = await this.fiscal.settingsRow(tx);
       if (!s?.own_cert_set) return null;
       const via = kind === 'nfe' ? s.provider_nfe : s.provider_nfce;
-      if (via === 'comandou') return s;
+      if (via === 'comandou' && series === (s.own_series ?? SERIE_PROPRIA)) return s;
       const had = await one(
         tx,
         `SELECT 1 FROM fiscal_documents

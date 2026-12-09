@@ -14,6 +14,7 @@ import { FiscalController } from '../fiscal/fiscal.controller';
 import { FiscalService } from '../fiscal/fiscal.service';
 import { EmissorProprioService } from '../fiscal/emissor/emissor.service';
 import { FiscalExtraService } from '../fiscal/fiscal-extra.service';
+import { FiscalOwnService } from '../fiscal/fiscal-own.service';
 import { FiscalRulesService } from '../fiscal/fiscal-rules.service';
 import { FocusClient } from '../fiscal/focus.client';
 import { AgendaController } from '../agenda/agenda.controller';
@@ -174,6 +175,7 @@ import { OrdersService } from './orders.service';
     EmissorProprioService,
     FiscalRulesService,
     FiscalExtraService,
+    FiscalOwnService,
     FocusClient,
     MessagingService,
     AgendaService,

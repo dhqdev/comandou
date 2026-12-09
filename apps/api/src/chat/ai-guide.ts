@@ -118,7 +118,7 @@ const SCREENS: { path: string; name: string; perms: string[]; text: string }[] =
     path: '/fiscal/nfce',
     name: 'Fiscal (nota fiscal)',
     perms: ['fiscal:read', 'fiscal:emit', 'fiscal:manage'],
-    text: 'NFC-e e NF-e pela Focus NFe: notas emitidas, canceladas ou recusadas (cada recusa explica o motivo e o que corrigir), Configuração (dados da empresa, certificado A1, CSC, homologação para testar e produção para valer), Padrões fiscais (NCM, CFOP, CST), Inutilização e Notas recebidas. A NFC-e sai do detalhe do pedido depois de pago, ou sozinha se a emissão automática estiver ligada.',
+    text: 'NFC-e e NF-e pela Focus NFe ou pelo emissor do Comandou (direto na SEFAZ): notas emitidas, canceladas ou recusadas (cada recusa explica o motivo e o que corrigir; o detalhe diz por qual emissor a nota saiu), Configuração (dados da empresa, certificado A1, CSC, homologação para testar e produção para valer; a aba Emissor do Comandou, quando o Comandou oferece, pede empresa, município, certificado e CSC, e quem troca o emissor é o suporte do Comandou), Padrões fiscais (NCM, CFOP, CST), Inutilização e Notas recebidas. A NFC-e sai do detalhe do pedido depois de pago, ou sozinha se a emissão automática estiver ligada.',
   },
   {
     path: '/whatsapp',

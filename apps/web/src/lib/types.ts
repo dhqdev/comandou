@@ -1216,6 +1216,27 @@ export interface FiscalSettings {
   emailCustomer: boolean;
   regime: 1 | 2 | 3 | 4 | null;
   receivedSyncedAt: string | null;
+  /** Por onde saem as próximas notas de cada modelo (só o Super Admin troca). */
+  provider?: { nfce: 'focus' | 'comandou'; nfe: 'focus' | 'comandou' };
+  /** Emissor do Comandou: o que já foi enviado e o que falta (nunca o conteúdo). */
+  own?: FiscalOwnState;
+}
+export interface FiscalOwnState {
+  /** O Comandou oferece o emissor próprio neste servidor (Super Admin ligou). */
+  available: boolean;
+  /** Série das notas do emissor do Comandou. */
+  series: number;
+  ibgeCode: string | null;
+  certificate: boolean;
+  certificateValidUntil: string | null;
+  certificateSubject: string | null;
+  cscHomolog: boolean;
+  cscProd: boolean;
+  pausedUntil: string | null;
+  /** O que falta para emitir pelo emissor do Comandou, em palavras simples. */
+  missing: string[];
+  /** Apontado para a SEFAZ simulada (desenvolvimento). */
+  simulated: boolean;
 }
 /** Problema da nota em palavras simples (antes do envio ou a recusa da SEFAZ explicada). */
 export interface FiscalIssue {
@@ -1401,6 +1422,8 @@ export interface FiscalDocument {
   discardedAt: string | null;
   discardReason: string | null;
   environment: 'homologacao' | 'producao';
+  /** Quem mandou a nota à SEFAZ: a Focus NFe ou o emissor do Comandou. */
+  provider?: 'focus' | 'comandou';
   status: FiscalStatus;
   attempts: number;
   total: string;

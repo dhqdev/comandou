@@ -59,6 +59,8 @@ import {
   type Protocolo,
   type RetornoConsulta,
 } from './retorno';
+import { type ConfigVisivel, pendenciasDoEmissor } from './pendencias';
+import { EmissorDaPlataforma } from './plataforma';
 import { type CscGuardado, SEGREDO } from './segredos';
 import { SoapFault } from './soap';
 import {
@@ -120,15 +122,12 @@ export type ResultadoConsulta =
   | { tipo: 'sem_resposta'; mensagem: string };
 
 /** O que a tela e o `assertReady` sabem sem abrir nada cifrado. */
-export interface ConfigVisivel {
-  cnpj: string | null;
-  company: object | null;
-  ibge_code: string | null;
-  own_cert_set: boolean;
-}
+export type { ConfigVisivel };
 
 interface ConfigRow extends ConfigVisivel {
   enabled: boolean;
+  /** Série das notas do emissor do Comandou deste restaurante (dada pelo Super Admin). */
+  own_series: number;
   environment: SefazAmbiente;
   own_cert_enc: Buffer | null;
   own_cert_password_enc: Buffer | null;
@@ -160,7 +159,7 @@ export interface DocOwn {
 const DOC_COLS = `id, kind, environment, status, provider, provider_status, sefaz_status, request_payload,
   access_key, number, series, protocol, contingency, contingency_settled_at, issued_at`;
 
-const CONFIG_COLS = `enabled, environment, cnpj, company, ibge_code, own_cert_set, own_cert_enc,
+const CONFIG_COLS = `enabled, environment, cnpj, company, ibge_code, own_series, own_cert_set, own_cert_enc,
   own_cert_password_enc, own_csc_homolog_enc, own_csc_prod_enc, own_paused_until, contingency_offline`;
 
 /** Emitente aberto para uma operação (só na memória, durante a chamada). */
@@ -174,6 +173,8 @@ interface Emissor {
   cert: Certificado;
   csc: { id: string; codigo: string } | null;
   contingenciaOffline: boolean;
+  /** Série das notas novas deste restaurante no emissor do Comandou. */
+  serie: number;
 }
 
 /** A nota do jeito que se envia ou se adota (sem os totais). */
@@ -220,6 +221,7 @@ export class EmissorProprioService {
     @Inject(ENV) private readonly env: Env,
     private readonly db: DatabaseService,
     private readonly cep: CepService,
+    private readonly plataforma: EmissorDaPlataforma,
   ) {
     let ca: string[] | undefined;
     if (env.SEFAZ_CA_FILE) {
@@ -265,16 +267,7 @@ export class EmissorProprioService {
    * serve para a tela e para recusar a nota antes de criar.
    */
   pendencias(s: ConfigVisivel | null | undefined): string[] {
-    const out: string[] = [];
-    const c = (s?.company ?? null) as Record<string, unknown> | null;
-    if (!s?.cnpj) out.push('o CNPJ do restaurante');
-    if (!c?.nome || !c.inscricaoEstadual || !c.logradouro || !c.municipio)
-      out.push('os dados da empresa (razão social, inscrição estadual e endereço)');
-    if (!c?.uf || !isUf(String(c.uf).toUpperCase())) out.push('o estado (UF) da empresa');
-    if (!s?.ibge_code) out.push('o código IBGE do município');
-    if (!s?.own_cert_set) out.push('o certificado digital A1');
-    if (!this.env.INTEGRATIONS_KEY) out.push('a chave de cifra do servidor (INTEGRATIONS_KEY)');
-    return out;
+    return pendenciasDoEmissor(s, !!this.env.INTEGRATIONS_KEY);
   }
 
   /** Abre o emitente (certificado só na memória). Lança `EmissorNaoConfigurado` com o motivo. */
@@ -351,6 +344,7 @@ export class EmissorProprioService {
       cert,
       csc,
       contingenciaOffline: s.contingency_offline,
+      serie: s.own_series ?? SERIE_PROPRIA,
     };
   }
 
@@ -473,6 +467,10 @@ export class EmissorProprioService {
     let destCMun: string | null = null;
     if (modelo === '55' && c.logradouro_destinatario && c.cep_destinatario)
       destCMun = await this.cep.ibgeOf(String(c.cep_destinatario)).catch(() => null);
+    // Responsável técnico (e o CSRT do estado) da configuração da plataforma.
+    const respTec = await this.plataforma.respTec(e.uf);
+    // Nota montada de novo (mesmo número) fica na série em que nasceu.
+    const serie = o.reusar && d.series ? Number(d.series) : e.serie;
     const nota = await this.db.withTenant({ tenantId: e.tenantId }, async (tx) => {
       const numero =
         o.reusar?.numero ??
@@ -480,13 +478,13 @@ export class EmissorProprioService {
           tenantId: e.tenantId,
           kind: d.kind,
           environment: e.ambiente,
-          series: SERIE_PROPRIA,
+          series: serie,
         }));
       const agora = new Date();
       const input: NotaXmlInput = {
         modelo,
         tpAmb: e.tpAmb,
-        serie: SERIE_PROPRIA,
+        serie,
         numero,
         cNF: o.reusar?.cNF ?? sortearCnf(numero),
         tpEmis: o.tpEmis,
@@ -495,7 +493,7 @@ export class EmissorProprioService {
         emitente: e.emitente,
         conteudo: c,
         destCMun,
-        respTec: null,
+        respTec,
         verProc: verProc(),
       };
       const n = notaAssinada(input, e.cert, modelo === '65' ? this.qr(e) : null);
@@ -504,15 +502,7 @@ export class EmissorProprioService {
             SET access_key = $2, number = $3, series = $4, issued_at = $5, provider_status = $6,
                 attempts = attempts + 1
           WHERE id = $1 AND status = 'pending' AND access_key IS NOT DISTINCT FROM $7`,
-        [
-          d.id,
-          comPrefixo(n.chave),
-          String(numero),
-          String(SERIE_PROPRIA),
-          agora,
-          ENVIANDO,
-          d.access_key,
-        ],
+        [d.id, comPrefixo(n.chave), String(numero), String(serie), agora, ENVIANDO, d.access_key],
       );
       if (!r.rowCount) throw new OutroEnvio('outro trabalho já está com esta nota');
       await guardarXml(tx, {
@@ -1333,11 +1323,12 @@ export class EmissorProprioService {
    * conferir": a varredura pergunta à SEFAZ e inutiliza o número se ele não virou nota.
    */
   async liberarNumero(tx: Tx, tenantId: string, d: DocOwn) {
-    if (d.provider !== 'comandou' || !d.number || Number(d.series) !== SERIE_PROPRIA) return;
+    const serie = Number(d.series);
+    if (d.provider !== 'comandou' || !d.number || !serie) return;
     if (d.sefaz_status && numeroFicaLivre(d.sefaz_status)) {
       await devolverNumero(
         tx,
-        { tenantId, kind: d.kind, environment: d.environment, series: SERIE_PROPRIA },
+        { tenantId, kind: d.kind, environment: d.environment, series: serie },
         Number(d.number),
       );
       return;
@@ -1352,7 +1343,7 @@ export class EmissorProprioService {
         d.kind,
         d.environment,
         normalizeAccessKey(d.access_key),
-        SERIE_PROPRIA,
+        serie,
         Number(d.number),
       ],
     );

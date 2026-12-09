@@ -18,6 +18,7 @@ import {
   Mail,
   Wallet,
   ShieldCheck,
+  ReceiptText,
 } from 'lucide-react';
 import {
   createContext,
@@ -87,6 +88,10 @@ const InfraPage = lazyPage(
 const CredentialsPage = lazyPage(
   () => import('./credentials/CredentialsPage'),
   (m) => m.CredentialsPage,
+);
+const EmitterPage = lazyPage(
+  () => import('./fiscal/EmitterPage'),
+  (m) => m.EmitterPage,
 );
 const PlansPage = lazyPage(
   () => import('./PlansPage'),
@@ -393,6 +398,13 @@ const NAV: {
   { to: '/email', label: 'E-mail', icon: Mail, section: 'Sistema' },
   { to: '/tokens', label: 'Tokens de IA', short: 'Tokens', icon: BrainCircuit, section: 'Sistema' },
   { to: '/credenciais', label: 'Credenciais', icon: KeyRound, section: 'Sistema' },
+  {
+    to: '/emissor-fiscal',
+    label: 'Emissor fiscal',
+    short: 'Emissor',
+    icon: ReceiptText,
+    section: 'Sistema',
+  },
 ];
 /** Abas do celular; o resto fica em "Mais". */
 const TABS = ['/restaurantes', '/conversas', '/chamados', '/servidor'];
@@ -658,6 +670,7 @@ function Gate() {
         <Route path="bancos" element={<Navigate to="/servidor/bancos" replace />} />
         <Route path="backups" element={<Navigate to="/servidor/backups" replace />} />
         <Route path="credenciais" element={<CredentialsPage />} />
+        <Route path="emissor-fiscal" element={<EmitterPage />} />
         <Route path="aplicativos" element={<ChannelsPage />} />
         {/* A aba Fiscal saiu: o que se configura da Focus NFe fica em Credenciais. */}
         <Route path="fiscal" element={<Navigate to="/credenciais#cred-focus_master" replace />} />

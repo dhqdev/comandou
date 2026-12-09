@@ -25,8 +25,9 @@ import { api } from '../../lib/api';
 import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
 import type { FiscalRulesResponse, FiscalSettings } from '../../lib/types';
 import { FiscalHead } from './common';
+import { OwnEmitterTab } from './OwnEmitterTab';
 
-type Tab = 'empresa' | 'nfce' | 'nfe' | 'geral';
+type Tab = 'empresa' | 'nfce' | 'nfe' | 'geral' | 'proprio';
 type Save = (json: Record<string, unknown>, ok?: string) => Promise<boolean>;
 
 /** "?foco=" da busca global → aba certa. */
@@ -34,6 +35,7 @@ function tabFromUrl(): Tab {
   const f = new URLSearchParams(window.location.search).get('foco') ?? '';
   if (f === 'secao-saida') return 'geral';
   if (f === 'campo-csc') return 'nfce';
+  if (f === 'secao-emissor-proprio') return 'proprio';
   return 'empresa';
 }
 
@@ -100,6 +102,9 @@ export function SettingsSection() {
 
   if (!s) return error ? <Alert tone="danger">{error}</Alert> : <Skeleton variant="form" />;
   const managed = connect === 'managed';
+  // Emissor do Comandou: a aba aparece quando o Super Admin oferece ou já trocou o emissor.
+  const usesOwn = s.provider?.nfce === 'comandou' || s.provider?.nfe === 'comandou';
+  const showOwn = !!s.own && (s.own.available || usesOwn);
   return (
     <div className="fi-page fi-cfg">
       <FiscalHead
@@ -151,6 +156,7 @@ export function SettingsSection() {
               ['nfce', 'NFC-e'],
               ['nfe', 'NF-e'],
               ['geral', 'Geral'],
+              ...(showOwn ? ([['proprio', 'Emissor do Comandou']] as [Tab, string][]) : []),
             ]}
           />
         </div>
@@ -207,6 +213,7 @@ export function SettingsSection() {
             <NfeTab s={s} managed={managed} busy={busy} save={save} onSaved={setS} />
           )}
           {tab === 'geral' && <GeneralTab s={s} busy={busy} save={save} />}
+          {tab === 'proprio' && showOwn && <OwnEmitterTab s={s} onSaved={setS} />}
         </div>
       </Card>
 
@@ -271,22 +278,31 @@ function StatusCard({
 }) {
   const prod = s.environment === 'producao';
   const env = ENV_LABEL[s.environment];
-  const steps: { label: string; done: boolean; go?: Tab; to?: string }[] = managed
+  const ownNfce = s.provider?.nfce === 'comandou' && !!s.own;
+  const steps: { label: string; done: boolean; go?: Tab; to?: string }[] = ownNfce
     ? [
-        { label: 'Empresa na Focus', done: s.focusRegistered, go: 'empresa' },
-        { label: 'Certificado A1', done: !!s.certificateValidUntil, go: 'empresa' },
-        { label: `CSC de ${env}`, done: prod ? s.cscProd : s.cscHomolog, go: 'nfce' },
+        { label: 'CNPJ e empresa', done: !!s.cnpj && !!s.company, go: 'proprio' },
+        { label: 'Certificado A1', done: s.own!.certificate, go: 'proprio' },
+        { label: 'Município (IBGE)', done: !!s.own!.ibgeCode, go: 'proprio' },
+        { label: `CSC de ${env}`, done: prod ? s.own!.cscProd : s.own!.cscHomolog, go: 'proprio' },
       ]
-    : [
-        { label: 'CNPJ', done: !!s.cnpj, go: 'empresa' },
-        {
-          label: `Token de ${env}`,
-          done: prod ? s.hasProdToken : s.hasHomologToken,
-          go: 'empresa',
-        },
-      ];
+    : managed
+      ? [
+          { label: 'Empresa na Focus', done: s.focusRegistered, go: 'empresa' },
+          { label: 'Certificado A1', done: !!s.certificateValidUntil, go: 'empresa' },
+          { label: `CSC de ${env}`, done: prod ? s.cscProd : s.cscHomolog, go: 'nfce' },
+        ]
+      : [
+          { label: 'CNPJ', done: !!s.cnpj, go: 'empresa' },
+          {
+            label: `Token de ${env}`,
+            done: prod ? s.hasProdToken : s.hasHomologToken,
+            go: 'empresa',
+          },
+        ];
   // Obrigatórios para ligar; o padrão fiscal é recomendado (sem ele valem os códigos da aba Geral).
-  const ready = steps.every((x) => x.done);
+  // No emissor do Comandou o CSC é recomendado (só a contingência precisa); o resto é obrigatório.
+  const ready = ownNfce ? s.own!.missing.length === 0 : steps.every((x) => x.done);
   if (hasDefaultRule !== null)
     steps.push({ label: 'Padrão fiscal', done: hasDefaultRule, to: '/fiscal/padroes' });
   steps.push({ label: 'Emissão ligada', done: s.enabled });

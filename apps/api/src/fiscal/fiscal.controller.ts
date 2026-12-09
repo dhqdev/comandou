@@ -29,6 +29,7 @@ import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types'
 import { FiscalExtraService } from './fiscal-extra.service';
 import { FiscalRulesService } from './fiscal-rules.service';
 import { FiscalService } from './fiscal.service';
+import { FiscalOwnService } from './fiscal-own.service';
 
 /** Evento do XML a baixar (cancelamento ou carta de correção) e a sequência dele. */
 const OwnXmlQuery = z.object({
@@ -145,6 +146,37 @@ const Company = z.object({
     })
     .optional(),
   csc: z.object({ homologacao: Csc.optional(), producao: Csc.optional() }).optional(),
+});
+
+/** Emissor do Comandou: empresa só no Comandou (sem a Focus), sem certificado nem numeração. */
+const OwnCompany = Company.pick({ cnpj: true }).extend({
+  company: Company.shape.company.omit({ numeracao: true }),
+});
+const OwnCertificate = z.object({
+  // .pfx de certificado A1 costuma ter de 3 a 10 KB; 120 KB em base64 é folga de sobra.
+  base64: z
+    .string()
+    .min(100, 'Escolha o arquivo do certificado')
+    .max(120_000, 'Arquivo de certificado grande demais')
+    .regex(/^[A-Za-z0-9+/=\s]+$/, 'Certificado inválido')
+    .transform((v) => v.replace(/\s/g, '')),
+  password: z.string().min(1, 'Informe a senha do certificado').max(100),
+});
+const Ambiente = z.enum(['homologacao', 'producao']);
+const OwnCsc = z.object({
+  environment: Ambiente,
+  id: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{1,6}$/, 'Identificador do CSC só com números'),
+  code: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9]{16,36}$/, 'O CSC tem de 16 a 36 letras e números'),
+});
+const OwnCscRemove = z.object({ environment: Ambiente });
+const OwnIbge = z.object({
+  code: digits('7', 'O código IBGE tem 7 números').nullish(),
 });
 
 const STATUSES = [
@@ -331,6 +363,7 @@ export class FiscalController {
     private readonly fiscal: FiscalService,
     private readonly rules: FiscalRulesService,
     private readonly extra: FiscalExtraService,
+    private readonly own: FiscalOwnService,
   ) {}
 
   @Get('fiscal/settings')
@@ -375,6 +408,95 @@ export class FiscalController {
     @Req() req: Request,
   ) {
     return this.fiscal.syncCompany(ctxOf(t, u, req));
+  }
+
+  // ---------------------------------------------------------- emissor do Comandou (0.375)
+  // Certificado, senha e CSC entram cifrados e nunca voltam: a resposta é a configuração de
+  // sempre, que só diz se foram enviados.
+
+  @Put('fiscal/own/company')
+  @RequirePermission('fiscal:manage')
+  async ownCompany(
+    @Body(new ZodPipe(OwnCompany)) b: z.infer<typeof OwnCompany>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ctx = ctxOf(t, u, req);
+    await this.own.saveCompany(ctx, {
+      cnpj: b.cnpj,
+      company: { ...b.company, email: b.company.email || null },
+    });
+    return this.fiscal.getSettings(ctx);
+  }
+
+  @Put('fiscal/own/ibge')
+  @RequirePermission('fiscal:manage')
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  async ownIbge(
+    @Body(new ZodPipe(OwnIbge)) b: z.infer<typeof OwnIbge>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ctx = ctxOf(t, u, req);
+    await this.own.saveIbge(ctx, b);
+    return this.fiscal.getSettings(ctx);
+  }
+
+  @Put('fiscal/own/certificate')
+  @RequirePermission('fiscal:manage')
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  async ownCertificate(
+    @Body(new ZodPipe(OwnCertificate)) b: z.infer<typeof OwnCertificate>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ctx = ctxOf(t, u, req);
+    await this.own.saveCertificate(ctx, b);
+    return this.fiscal.getSettings(ctx);
+  }
+
+  @Post('fiscal/own/certificate/remove')
+  @HttpCode(200)
+  @RequirePermission('fiscal:manage')
+  async ownCertificateRemove(
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ctx = ctxOf(t, u, req);
+    await this.own.removeCertificate(ctx);
+    return this.fiscal.getSettings(ctx);
+  }
+
+  @Put('fiscal/own/csc')
+  @RequirePermission('fiscal:manage')
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  async ownCsc(
+    @Body(new ZodPipe(OwnCsc)) b: z.infer<typeof OwnCsc>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ctx = ctxOf(t, u, req);
+    await this.own.saveCsc(ctx, b);
+    return this.fiscal.getSettings(ctx);
+  }
+
+  @Post('fiscal/own/csc/remove')
+  @HttpCode(200)
+  @RequirePermission('fiscal:manage')
+  async ownCscRemove(
+    @Body(new ZodPipe(OwnCscRemove)) b: z.infer<typeof OwnCscRemove>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ctx = ctxOf(t, u, req);
+    await this.own.removeCsc(ctx, b);
+    return this.fiscal.getSettings(ctx);
   }
 
   @Get('fiscal/cnpj/:cnpj')

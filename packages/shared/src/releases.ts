@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.375.0',
+    date: '2026-12-09',
+    title: 'Emissor do Comandou por restaurante, com a troca pelo Super Admin',
+    summary:
+      'O restaurante deixa tudo pronto para o emissor do Comandou em Fiscal › Configuração (empresa, município, certificado e CSC), e o Super Admin liga o emissor, escolhe a série e troca cada restaurante, com a prévia do que muda e o Desfazer. Quem emite pela Focus NFe continua igual até o Super Admin trocar.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Aba Emissor do Comandou em Fiscal › Configuração: dados da empresa sem a Focus, código IBGE pelo CEP, certificado A1 e CSC da NFC-e, com a lista do que falta.',
+      },
+      {
+        tag: 'novo',
+        text: 'Super Admin › Emissor fiscal: liga e desliga o emissor do Comandou, escolhe o emissor dos restaurantes novos, a série das notas, o responsável técnico e o CSRT de cada estado.',
+      },
+      {
+        tag: 'novo',
+        text: 'Aba Nota fiscal no restaurante do Super Admin: troca o emissor da NFC-e e da NF-e com a confirmação "As próximas NFC-e saem pelo emissor do Comandou, série 2, começando no número 1", recusa com nota em envio, contingência pendente, série igual à da Focus ou exigência do estado, e tem Desfazer.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O detalhe da nota mostra se ela foi enviada pelo emissor do Comandou ou pela Focus NFe.',
+      },
+      {
+        tag: 'segurança',
+        text: 'Certificado, senha, CSC e CSRT entram cifrados e nunca voltam para a tela, o histórico ou a IA; só o Super Admin troca o emissor e a série (o banco recusa a troca pelo restaurante), e cada troca fica no histórico do painel.',
+      },
+    ],
+  },
+  {
     version: '0.374.1',
     date: '2026-12-09',
     title: 'Login do computador sem rolar, com a logo do restaurante no painel',
