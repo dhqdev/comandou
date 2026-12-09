@@ -303,8 +303,9 @@ verdade e o que falta para tirar a Focus, está em
 | **Cancelamento** | Desfaz uma nota autorizada. NFC-e: em geral até 30 minutos. NF-e: até 24 horas. | Pronto, com justificativa de 15 caracteres ou mais. |
 | **Inutilização** | Avisa a SEFAZ que um número de nota foi pulado e não será usado. | Pronto (Fiscal > Inutilizar). |
 | **Carta de correção** | Corrige um detalhe de uma NF-e (não serve para valor nem para NFC-e). | Pronto. |
+| **DANFE da NF-e** | O PDF para imprimir que acompanha a NF-e. | Pronto. Pela Focus, o dela; no emissor do Comandou, gerado aqui mesmo (0.384), na tela da nota e anexo ao e-mail. |
 | **Contingência offline** | Se a SEFAZ estiver fora do ar, a NFC-e sai mesmo assim e é mandada depois (prazo de 24 horas). | **Novo nesta versão.** Veja abaixo. |
-| **Notas recebidas** | Notas que os fornecedores emitem contra o CNPJ do restaurante. A "manifestação" confirma que a compra aconteceu. | Pronto (Fiscal > Recebidas). |
+| **Notas recebidas** | Notas que os fornecedores emitem contra o CNPJ do restaurante. A "manifestação" confirma que a compra aconteceu. | Pronto (Fiscal > Recebidas). Desde a 0.384, quem emite pelo Comandou busca e manifesta direto na SEFAZ, sem a Focus; o XML e o PDF da nota vêm junto. |
 
 O antigo **ECF** (a impressora fiscal com bobina lacrada) e o **SAT** de São Paulo foram trocados
 pela NFC-e, que não precisa de equipamento especial: basta uma impressora térmica comum. Em São

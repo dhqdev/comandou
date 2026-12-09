@@ -18,6 +18,7 @@ import {
   FiscalIssue,
   fromCents,
   INTERMEDIARY_CNPJS,
+  isValidCnpj,
   normalizeDocument,
   toCents,
 } from '@comandou/shared';
@@ -49,6 +50,7 @@ import { siteUrlOf } from '../mail/templates/urls';
 import { logoAttachment, STORE_LOGO_CID } from '../store/customer-mail.service';
 import { zip } from '../reports/xlsx';
 import { FiscalRulesService } from './fiscal-rules.service';
+import { danfeDoXml } from './danfe/danfe-pdf';
 import {
   FiscalKind,
   FocusClient,
@@ -172,6 +174,10 @@ export interface SettingsRow {
   email_customer: boolean;
   received_version: string;
   received_synced_at: Date | null;
+  /** Distribuição de DF-e (notas recebidas pela SEFAZ): último NSU, de qual ambiente:CNPJ e espera. */
+  received_nsu: string;
+  received_nsu_key: string | null;
+  received_next_at: Date | null;
   /** Por onde as próximas notas saem (só o Super Admin troca). */
   provider_nfce: FiscalProvider;
   provider_nfe: FiscalProvider;
@@ -226,6 +232,7 @@ const SETTINGS_COLS = `enabled, environment, cnpj, token_enc, token_last4, defau
   default_ncm, updated_at, mode, focus_company_id, token_homolog_enc, token_prod_enc, company,
   certificate_valid_until, csc_homolog_set, csc_prod_set, focus_synced_at, nfe_enabled, nfce_nature,
   nfe_nature, additional_info, auto_emit_nfce, print_nfce, email_customer, received_version::text, received_synced_at, contingency_offline,
+  received_nsu::text, received_nsu_key, received_next_at,
   provider_nfce, provider_nfe, ibge_code, own_cert_set, own_cert_valid_until, own_cert_subject,
   own_csc_homolog_set, own_csc_prod_set, own_paused_until, own_series`;
 
@@ -554,8 +561,22 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     };
   }
 
-  getSettings(ctx: Ctx) {
-    return this.db.withTenant(ctx, async (tx) => this.presentRow(tx));
+  async getSettings(ctx: Ctx) {
+    const s = await this.db.withTenant(ctx, async (tx) => this.presentRow(tx));
+    // Sem a empresa da nota ainda: o CNPJ do cadastro do restaurante (criação pelo site ou pelo
+    // Super Admin) abre a tela já com ele, e a consulta preenche o resto sem digitar de novo.
+    return { ...s, signupCnpj: s.cnpj ? null : await this.signupCnpj(ctx) };
+  }
+
+  /** CNPJ do cadastro do restaurante (`app_tenant_signup_profile`), se for um CNPJ válido. */
+  private async signupCnpj(ctx: Ctx): Promise<string | null> {
+    const row = await this.db
+      .withCentral(ctx, (tx) =>
+        one<{ document: string | null }>(tx, `SELECT document FROM app_tenant_signup_profile()`),
+      )
+      .catch(() => null);
+    const doc = normalizeDocument(row?.document ?? '');
+    return doc.length === 14 && isValidCnpj(doc) ? doc : null;
   }
 
   async saveSettings(ctx: Ctx, b: FiscalSettingsInput) {
@@ -770,11 +791,11 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     return msg || `A Focus NFe respondeu ${http}`;
   }
 
-  /** Busca razão social e endereço pelo CNPJ (consulta pública da Focus) para preencher o cadastro. */
   /**
    * Dados da empresa pelo CNPJ para o cadastro da nota (0.381): pelo CNPJá (com a inscrição
-   * estadual, o telefone, o e-mail e o código IBGE); se o CNPJá não responder, pela Focus (só com
-   * o Token Master). 404 se a Receita não conhece o CNPJ.
+   * estadual, o telefone, o e-mail e o código IBGE); se o CNPJá não responder, pela BrasilAPI
+   * (0.384, dentro do `CnpjService`); a Focus só por último e só com o Token Master. 404 se a
+   * Receita não conhece o CNPJ.
    */
   async lookupCnpj(cnpj: string): Promise<
     Partial<FiscalCompany> & {
@@ -806,8 +827,8 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         ativa: r.ativa,
       };
     } catch (e) {
-      // A Receita não conhece o CNPJ: a resposta é essa. Fora do ar (ou o CNPJá recusou): a
-      // Focus tenta, se o Comandou tem o Token Master.
+      // A Receita não conhece o CNPJ: a resposta é essa. CNPJá e BrasilAPI fora do ar: a Focus
+      // tenta, se o Comandou tem o Token Master.
       if (e instanceof NotFoundException || !(await this.focus.hasMaster())) throw e;
     }
     await this.assertManaged();
@@ -1286,13 +1307,13 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     const env = r.environment as FocusEnvironment;
     const { xmlPath, danfePath, ...rest } = r as Record<string, unknown> & { status: FiscalStatus };
     if (r.provider === 'comandou') {
-      // Emissor próprio: o XML sai do banco do restaurante; o DANFE da NF-e ainda não existe aqui.
+      // Emissor próprio: o XML sai do banco do restaurante e o DANFE da NF-e é montado dele.
       const hasXml = ['authorized', 'cancelling', 'cancelled'].includes(r.status as string);
       return {
         ...rest,
         issues: this.explain(r),
         xmlUrl: hasXml ? ownXmlUrl(r.id as string) : null,
-        danfeUrl: null,
+        danfeUrl: hasXml && r.kind === 'nfe' ? `/api/v1/fiscal/documents/${r.id}/danfe` : null,
       };
     }
     return {
@@ -2962,6 +2983,15 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     const store = s?.company?.nomeFantasia || s?.company?.nome || 'Restaurante';
     const label = `${d.kind === 'nfe' ? 'NF-e' : 'NFC-e'} ${d.number ?? ''}`.trim();
     const key = (d.access_key ?? '').replace(/^NFe/i, '');
+    const base = `${d.kind}-${d.series ?? '2'}-${d.number ?? ''}-${key}`;
+    // NF-e: o DANFE em PDF vai junto. Se o PDF falhar, o XML (a via oficial) sai mesmo assim.
+    const pdf =
+      d.kind === 'nfe'
+        ? await danfeDoXml(xml, { cancelada: d.status === 'cancelled' }).catch((err) => {
+            this.logger.warn(`DANFE da nota ${id} não saiu: ${(err as Error).message}`);
+            return null;
+          })
+        : null;
     const mailContent = ownNoteEmail({
       store,
       label,
@@ -2969,6 +2999,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       accessKey: key,
       consultUrl: d.consult_url,
       cancelled: d.status === 'cancelled',
+      pdf: !!pdf,
       logo: logo ? `cid:${STORE_LOGO_CID}` : null,
       assets: siteUrlOf(this.env),
     });
@@ -2983,10 +3014,13 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         ...mailContent,
         attachments: [
           {
-            filename: `${d.kind}-${d.series ?? '2'}-${d.number ?? ''}-${key}.xml`,
+            filename: `${base}.xml`,
             contentType: 'application/xml',
             data: Buffer.from(xml, 'utf8'),
           },
+          ...(pdf
+            ? [{ filename: `${base}.pdf`, contentType: 'application/pdf', data: Buffer.from(pdf) }]
+            : []),
           ...(logo ? [logo] : []),
         ],
       });
@@ -3035,6 +3069,38 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       const xml = await this.emissor.xmlDaNota(tx, id);
       if (!xml) throw new NotFoundException('A nota ainda não tem XML');
       return { name: `${base}.xml`, data: xml };
+    });
+  }
+
+  /**
+   * DANFE em PDF de uma NF-e do emissor próprio, montado na hora a partir do XML com o protocolo
+   * (a nota cancelada sai com a tarja CANCELADA).
+   */
+  async ownDanfe(ctx: Ctx, id: string) {
+    return this.db.withTenant(ctx, async (tx) => {
+      const d = await one<{
+        kind: FiscalKind;
+        number: string | null;
+        series: string | null;
+        access_key: string | null;
+        provider: FiscalProvider;
+        status: FiscalStatus;
+      }>(
+        tx,
+        `SELECT kind, number, series, access_key, provider, status
+           FROM fiscal_documents WHERE id = $1`,
+        [id],
+      );
+      if (!d || d.provider !== 'comandou') throw new NotFoundException('Nota não encontrada');
+      if (d.kind !== 'nfe')
+        throw new NotFoundException('O DANFE em PDF é só da NF-e (a NFC-e sai na impressora)');
+      if (!['authorized', 'cancelling', 'cancelled'].includes(d.status))
+        throw new NotFoundException('A nota ainda não foi autorizada');
+      const xml = await this.emissor.xmlDaNota(tx, id);
+      if (!xml) throw new NotFoundException('A nota ainda não tem XML');
+      const key = (d.access_key ?? '').replace(/^NFe/i, '');
+      const data = await danfeDoXml(xml, { cancelada: d.status === 'cancelled' });
+      return { name: `${d.kind}-${d.series ?? '2'}-${d.number ?? ''}-${key}.pdf`, data };
     });
   }
 }

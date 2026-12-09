@@ -43,9 +43,12 @@ export function ReceivedSection() {
   const phone = usePhone();
   const toast = useToast();
   const canManage = useCan('fiscal:manage');
-  const [data, setData] = useState<{ rows: FiscalReceived[]; syncedAt: string | null } | null>(
-    null,
-  );
+  const [data, setData] = useState<{
+    rows: FiscalReceived[];
+    syncedAt: string | null;
+    /** Busca direto na SEFAZ: sem nota nova, ela libera a próxima só depois de uma hora. */
+    nextAt?: string | null;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<FiscalReceived | null>(null);
@@ -65,8 +68,15 @@ export function ReceivedSection() {
   async function sync() {
     setBusy(true);
     try {
-      const r = await api<{ fetched: number }>('/fiscal/received/sync', { method: 'POST' });
-      toast(r.fetched ? `${r.fetched} notas novas ou atualizadas` : 'Nenhuma nota nova', 'success');
+      const r = await api<{ fetched: number; message?: string | null }>('/fiscal/received/sync', {
+        method: 'POST',
+      });
+      if (r.message && !r.fetched) toast(r.message, 'neutral');
+      else
+        toast(
+          r.fetched ? `${r.fetched} notas novas ou atualizadas` : 'Nenhuma nota nova',
+          'success',
+        );
       await load();
     } catch (e) {
       toast((e as Error).message, 'danger');
@@ -98,6 +108,17 @@ export function ReceivedSection() {
         NF-e que fornecedores emitiram para o seu CNPJ. Dê ciência para baixar o XML e confirme a
         compra quando a mercadoria chegar.
         {data?.syncedAt && <> Última busca: {fmtDateTime(data.syncedAt)}.</>}
+        {data?.nextAt && (
+          <>
+            {' '}
+            A SEFAZ libera a próxima busca às{' '}
+            {new Date(data.nextAt).toLocaleTimeString('pt-BR', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+            .
+          </>
+        )}
       </FiscalHead>
       <Card bodyless>
         {data === null ? (

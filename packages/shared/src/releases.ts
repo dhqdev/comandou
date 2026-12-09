@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.384.0',
+    date: '2026-12-09',
+    title: 'Nota fiscal sem depender da Focus',
+    summary:
+      'Quem emite pelo emissor do Comandou agora faz tudo por aqui: o PDF da NF-e, as notas que os fornecedores emitem contra o restaurante, a busca de NCM e a consulta de CNPJ. A Focus continua como opção para quem quiser emitir por ela. E o CNPJ informado ao criar o restaurante já preenche a empresa da nota.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'NF-e pelo emissor do Comandou: o DANFE (o PDF para imprimir) sai na tela da nota e vai anexo no e-mail para o cliente, junto com o XML.',
+      },
+      {
+        tag: 'novo',
+        text: 'Fiscal › Recebidas: quem emite pelo Comandou busca as notas dos fornecedores e manifesta (ciência, confirmação, desconhecimento ou operação não realizada) direto na SEFAZ, com o XML e o PDF de cada nota. Quando não há nota nova, a SEFAZ só deixa buscar de novo depois de 1 hora, e a tela mostra a partir de quando.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Busca de NCM no cadastro dos itens: usa a tabela oficial completa, guardada no Comandou e atualizada sozinha a cada 30 dias.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Consulta de CNPJ: se a Receita (pelo CNPJá) não responder, os dados vêm de uma segunda fonte, a BrasilAPI.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Criar o restaurante pelo site: com o CNPJ completo, além da razão social, o endereço, a cidade e o estado já vêm preenchidos. Depois, em Fiscal › Configuração, a empresa da nota começa por esse CNPJ e os dados vêm sozinhos.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Fiscal › Configuração de quem emite só pelo Comandou: a aba do emissor do Comandou vem primeiro e a da Focus aparece como opcional.',
+      },
+    ],
+  },
+  {
     version: '0.383.0',
     date: '2026-12-09',
     title: 'Emissor fiscal conferido com o ACBr',

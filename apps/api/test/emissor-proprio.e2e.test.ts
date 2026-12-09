@@ -333,6 +333,91 @@ describe('emissor fiscal do Comandou com a SEFAZ simulada', () => {
     expect(sefaz.notes.get(chave(ok))?.cStat).toBe('100');
   });
 
+  it('NF-e pelo emissor próprio: DANFE em PDF na tela e no e-mail, com tarja ao cancelar', async () => {
+    await ownerQuery(
+      `UPDATE tenant_fiscal_settings SET provider_nfe = 'comandou' WHERE tenant_id = $1`,
+      [fx.tenantA],
+    );
+    await send('put', '/fiscal/settings', {
+      nfeEnabled: true,
+      nfeNature: 'venda de mercadoria',
+    }).expect(200);
+    const o = await paidOrder();
+    const draft = (await send('post', `/orders/${o.id}/nfe`).expect(201)).body as { id: string };
+    await send('patch', `/fiscal/documents/${draft.id}`, {
+      recipient: {
+        name: 'Empresa Cliente Ltda',
+        cnpj: '11.222.333/0001-81',
+        ieIndicator: 9,
+        street: 'Rua Augusta',
+        number: '50',
+        district: 'Consolação',
+        city: 'São Paulo',
+        state: 'SP',
+        cep: '01305-000',
+        email: 'compras@cliente.test',
+      },
+      operation: { finalConsumer: true, info: 'Pedido de compra 123' },
+    }).expect(200);
+    await send('post', `/fiscal/documents/${draft.id}/reissue`).expect(202);
+    const d = await waitDoc(draft.id, (x) =>
+      ['authorized', 'rejected', 'error'].includes(String(x.status)),
+    );
+    expect(d.status, String(d.sefazMessage ?? '')).toBe('authorized');
+    expect(d.provider).toBe('comandou');
+    expect(chave(d)).toMatch(new RegExp(`^35\\d{4}${CNPJ}55002`));
+    expect(d.danfeUrl).toBe(`/api/v1/fiscal/documents/${draft.id}/danfe`);
+
+    const pdf = await get(`/fiscal/documents/${draft.id}/danfe`)
+      .buffer(true)
+      .parse((res, cb) => {
+        const parts: Buffer[] = [];
+        res.on('data', (c: Buffer) => parts.push(c));
+        res.on('end', () => cb(null, Buffer.concat(parts)));
+      })
+      .expect(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
+    expect(String(pdf.headers['content-disposition'])).toMatch(
+      /^inline; filename="nfe-2-\d+-\d{44}\.pdf"$/,
+    );
+    const body = pdf.body as Buffer;
+    expect(body.subarray(0, 5).toString()).toBe('%PDF-');
+
+    await send('post', `/fiscal/documents/${draft.id}/email`, {
+      emails: ['compras@cliente.test'],
+    }).expect(200);
+    const m = mail.sent.at(-1)!.body;
+    expect(m.subject).toContain('NF-e');
+    expect(m.html).toContain('DANFE');
+    const names = (m.attachments ?? []).map((a) => a.filename);
+    expect(names.some((n) => n.endsWith('.xml'))).toBe(true);
+    const anexo = m.attachments!.find((a) => a.filename.endsWith('.pdf'))!;
+    expect(Buffer.from(anexo.content, 'base64').subarray(0, 5).toString()).toBe('%PDF-');
+
+    await send('post', `/fiscal/documents/${draft.id}/cancel`, {
+      reason: 'Cliente desistiu da compra',
+    }).expect(200);
+    const cancelada = await get(`/fiscal/documents/${draft.id}/danfe`)
+      .buffer(true)
+      .parse((res, cb) => {
+        const parts: Buffer[] = [];
+        res.on('data', (c: Buffer) => parts.push(c));
+        res.on('end', () => cb(null, Buffer.concat(parts)));
+      })
+      .expect(200);
+    // A tarja CANCELADA soma desenho ao PDF.
+    expect((cancelada.body as Buffer).length).toBeGreaterThan(body.length);
+
+    // NFC-e não tem DANFE em PDF (sai na impressora).
+    const { id: nfce } = await emit();
+    await waitDoc(nfce, (x) => x.status === 'authorized');
+    await get(`/fiscal/documents/${nfce}/danfe`).expect(404);
+    await ownerQuery(
+      `UPDATE tenant_fiscal_settings SET provider_nfe = 'focus' WHERE tenant_id = $1`,
+      [fx.tenantA],
+    );
+  });
+
   it('inutiliza números da série 2 direto na SEFAZ, com o XML guardado', async () => {
     const body = {
       kind: 'nfce',
@@ -366,6 +451,101 @@ describe('emissor fiscal do Comandou com a SEFAZ simulada', () => {
     );
     expect(row.protocol).toBeTruthy();
     expect(Number(row.n)).toBe(1);
+  });
+
+  it('notas recebidas direto da SEFAZ: distribuição, ciência, XML/DANFE, cancelamento e a espera de 1 h', async () => {
+    const semEspera = () =>
+      ownerQuery(`UPDATE tenant_fiscal_settings SET received_next_at = NULL WHERE tenant_id = $1`, [
+        fx.tenantA,
+      ]);
+    const k = sefaz.addReceived({
+      cnpjDest: CNPJ,
+      vNF: '150.00',
+      nome: 'Hortifruti do Teste Ltda',
+    });
+    sefaz.addReceived({ cnpjDest: '99999999000191' });
+    const s1 = (await send('post', '/fiscal/received/sync').expect(200)).body;
+    expect(s1).toMatchObject({ fetched: 1, via: 'sefaz' });
+    // Fim da fila (ultNSU = maxNSU): a SEFAZ pede uma hora até a próxima busca.
+    expect(s1.nextAt).toBeTruthy();
+    const list = (await get('/fiscal/received').expect(200)).body;
+    expect(list.via).toBe('sefaz');
+    expect(list.nextAt).toBeTruthy();
+    const row = list.rows.find((r: { accessKey: string }) => r.accessKey === k);
+    expect(row).toMatchObject({
+      issuerName: 'Hortifruti do Teste Ltda',
+      issuerDocument: '11222333000181',
+      total: '150.00',
+      situation: 'autorizada',
+      complete: false,
+      source: 'sefaz',
+      manifestation: null,
+    });
+    expect(list.rows).toHaveLength(1);
+
+    // Antes da hora, a busca nem vai à SEFAZ: explica até quando esperar.
+    const chamadas = sefaz.log.length;
+    const s2 = (await send('post', '/fiscal/received/sync').expect(200)).body;
+    expect(s2.fetched).toBe(0);
+    expect(s2.message).toMatch(/só deixa buscar de novo depois das \d{2}:\d{2}/);
+    expect(sefaz.log.length).toBe(chamadas);
+
+    // Sem ciência, a SEFAZ só tem o resumo: nada de XML ainda.
+    await get(`/fiscal/received/${row.id}/file?ext=xml`).expect(404);
+    await send('post', `/fiscal/received/${row.id}/manifest`, {
+      tipo: 'nao_realizada',
+      reason: 'curta',
+    }).expect(422);
+    await send('post', `/fiscal/received/${row.id}/manifest`, { tipo: 'ciencia' }).expect(200);
+    expect(sefaz.received.get(k)?.manif).toEqual(['210210']);
+    const [m] = await ownerQuery<{
+      manifest_protocol: string | null;
+      has_ev: boolean;
+      has_xml: boolean;
+    }>(
+      `SELECT manifest_protocol, manifest_xml_gz IS NOT NULL AS has_ev, xml_gz IS NOT NULL AS has_xml
+         FROM fiscal_received WHERE id = $1`,
+      [row.id],
+    );
+    expect(m.manifest_protocol).toMatch(/^191\d{12}$/);
+    expect(m.has_ev).toBe(true);
+    // A ciência libera a nota completa, baixada na hora pela chave.
+    expect(m.has_xml).toBe(true);
+    const xml = await get(`/fiscal/received/${row.id}/file?ext=xml`).expect(200);
+    expect(xml.text).toContain(`<infNFe Id="NFe${k}"`);
+    const pdf = await get(`/fiscal/received/${row.id}/file?ext=pdf`)
+      .buffer(true)
+      .parse((res, cb) => {
+        const parts: Buffer[] = [];
+        res.on('data', (c: Buffer) => parts.push(c));
+        res.on('end', () => cb(null, Buffer.concat(parts)));
+      })
+      .expect(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
+    expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+    // Repetir a ciência é duplicidade (573) e conta como feita.
+    await send('post', `/fiscal/received/${row.id}/manifest`, { tipo: 'ciencia' }).expect(200);
+    await send('post', `/fiscal/received/${row.id}/manifest`, { tipo: 'confirmacao' }).expect(200);
+    const confirmed = (await get('/fiscal/received').expect(200)).body.rows[0];
+    expect(confirmed).toMatchObject({ manifestation: 'confirmacao', complete: true });
+
+    // O fornecedor cancela: o evento chega na próxima busca.
+    sefaz.cancelReceived(k);
+    await semEspera();
+    await send('post', '/fiscal/received/sync').expect(200);
+    const cancelled = (await get('/fiscal/received').expect(200)).body.rows[0];
+    expect(cancelled).toMatchObject({
+      situation: 'cancelada',
+      cancelReason: 'Nota emitida com erro de digitacao',
+    });
+
+    // Nada novo (137) e, buscando de novo antes da hora, consumo indevido (656): a tela explica.
+    await semEspera();
+    expect((await send('post', '/fiscal/received/sync').expect(200)).body.fetched).toBe(0);
+    await semEspera();
+    const s656 = (await send('post', '/fiscal/received/sync').expect(200)).body;
+    expect(s656.message).toMatch(/pausa nas buscas \(consumo indevido\)/);
+    expect(s656.nextAt).toBeTruthy();
   });
 
   it('não mexe em quem emite pela Focus: o outro restaurante segue na Focus', async () => {

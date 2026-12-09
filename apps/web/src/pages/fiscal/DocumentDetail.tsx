@@ -490,8 +490,9 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
             {doc.status === 'authorized' && doc.contingency && !doc.contingencySettledAt && (
               <Alert tone="warning">
                 Emitida em contingência: a SEFAZ estava fora do ar na hora da venda. O cupom vale
-                para o cliente e a Focus NFe envia a nota sozinha quando a SEFAZ voltar (prazo de 24
-                horas). Até lá, não dá para cancelar.
+                para o cliente e{' '}
+                {doc.provider === 'comandou' ? 'o Comandou envia' : 'a Focus NFe envia'} a nota
+                sozinha quando a SEFAZ voltar (prazo de 24 horas). Até lá, não dá para cancelar.
               </Alert>
             )}
             {doc.status === 'authorized' && doc.contingency && doc.contingencySettledAt && (
@@ -938,7 +939,10 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
                 method: 'POST',
                 json: { emails: email.split(/[,;\s]+/).filter(Boolean) },
               });
-              toast('E-mail enviado pela Focus NFe', 'success');
+              toast(
+                doc.provider === 'comandou' ? 'E-mail enviado' : 'E-mail enviado pela Focus NFe',
+                'success',
+              );
               setModal(null);
               await load();
             }}
@@ -1161,7 +1165,8 @@ function TextModal({
 
 /**
  * Prévia do cupom na tela: o mesmo texto que sai na bobina do caixa, com o QR Code no lugar dele,
- * e o link para abrir o cupom oficial (DANFE NFC-e da Focus) numa aba nova.
+ * e o link para abrir o cupom oficial (DANFE NFC-e da Focus, quando a nota saiu por ela) numa aba
+ * nova.
  */
 function ReceiptPreview({ id, danfeUrl }: { id: string; danfeUrl: string | null }) {
   const [data, setData] = useState<{ lines: string[]; qrUrl: string | null } | null>(null);

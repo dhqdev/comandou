@@ -39,8 +39,11 @@ export interface CnpjInfo {
   /** Inscrição estadual ativa no estado da empresa (só números), quando veio. */
   inscricaoEstadual: string | null;
   inscricoes: { uf: string; numero: string; ativa: boolean }[];
-  /** De onde veio: chave comercial do CNPJá ou a consulta aberta (sem Simples nem IE às vezes). */
-  fonte: 'cnpja' | 'cnpja_aberta';
+  /**
+   * De onde veio: chave comercial do CNPJá, a consulta aberta dele (sem Simples nem IE às vezes) ou
+   * a BrasilAPI (reserva quando o CNPJá não responde; sem inscrição estadual).
+   */
+  fonte: 'cnpja' | 'cnpja_aberta' | 'brasilapi';
 }
 
 type Obj = Record<string, unknown>;
@@ -127,5 +130,86 @@ export function fromCnpja(body: unknown, fonte: CnpjInfo['fonte']): CnpjInfo {
     inscricaoEstadual: ie,
     inscricoes,
     fonte,
+  };
+}
+
+/** Situação cadastral da Receita pelo código (BrasilAPI / dados abertos da Receita). */
+const SITUACAO_RECEITA: Record<number, string> = {
+  1: 'Nula',
+  2: 'Ativa',
+  3: 'Suspensa',
+  4: 'Inapta',
+  8: 'Baixada',
+};
+
+const title = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/(^|\s)\p{L}/gu, (m) => m.toUpperCase())
+    .replace(/\b(De|Da|Do|Das|Dos|E)\b/g, (m) => m.toLowerCase());
+
+/**
+ * Resposta da BrasilAPI (`GET /api/cnpj/v1/{cnpj}`, dados abertos da Receita) no formato do
+ * Comandou: a reserva quando o CNPJá não responde. Não traz inscrição estadual; o Simples e o MEI
+ * vêm quando a Receita informa (null = não veio).
+ */
+export function fromBrasilApi(body: unknown): CnpjInfo {
+  const b = obj(body);
+  const uf = str(b.uf, 2).toUpperCase();
+  const simples = bool(b.opcao_pelo_simples);
+  const mei = bool(b.opcao_pelo_mei);
+  const codigo = Number(b.situacao_cadastral);
+  const situacao =
+    SITUACAO_RECEITA[codigo] ?? (orNull(title(str(b.descricao_situacao_cadastral, 40))) || null);
+  const tipo = str(b.descricao_tipo_de_logradouro, 30);
+  const rua = str(b.logradouro, 120);
+  const logradouro =
+    tipo && rua && !rua.toUpperCase().startsWith(tipo.toUpperCase()) ? `${tipo} ${rua}` : rua;
+  const fone = str(b.ddd_telefone_1).replace(/\D/g, '');
+  const ibge = str(b.codigo_municipio_ibge).replace(/\D/g, '');
+  const email = str(b.email, 120).toLowerCase();
+  const cnae = (c: unknown, d: unknown) => {
+    const n = str(c).replace(/\D/g, '');
+    return n && n !== '0' ? { codigo: n.padStart(7, '0'), descricao: str(d, 300) } : null;
+  };
+  return {
+    cnpj: str(b.cnpj, 20)
+      .toUpperCase()
+      .replace(/[^0-9A-Z]/g, ''),
+    razaoSocial: str(b.razao_social, 150),
+    nomeFantasia: orNull(str(b.nome_fantasia, 150)),
+    situacao,
+    ativa: codigo === 2 || /^ativa$/i.test(str(b.descricao_situacao_cadastral)),
+    abertura: /^\d{4}-\d{2}-\d{2}/.test(str(b.data_inicio_atividade))
+      ? str(b.data_inicio_atividade).slice(0, 10)
+      : null,
+    naturezaJuridica: orNull(str(b.natureza_juridica, 120)),
+    porte: orNull(str(b.porte, 60) || str(b.descricao_porte, 60)),
+    simples,
+    mei,
+    regimeTributario: mei ? 4 : simples ? 1 : 3,
+    endereco: {
+      logradouro: title(logradouro),
+      numero: str(b.numero, 20) || 'S/N',
+      complemento: orNull(str(b.complemento, 60)),
+      bairro: title(str(b.bairro, 60)),
+      municipio: title(str(b.municipio, 60)),
+      uf,
+      cep: str(b.cep).replace(/\D/g, '').slice(0, 8),
+      ibge: ibge.length === 7 ? ibge : null,
+    },
+    telefone:
+      fone.length >= 10
+        ? `(${fone.slice(0, 2)}) ${fone.slice(2, fone.length - 4)}-${fone.slice(-4)}`
+        : null,
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null,
+    cnae: cnae(b.cnae_fiscal, b.cnae_fiscal_descricao),
+    cnaesSecundarios: (Array.isArray(b.cnaes_secundarios) ? b.cnaes_secundarios : [])
+      .map((x) => cnae(obj(x).codigo, obj(x).descricao))
+      .filter((x): x is { codigo: string; descricao: string } => !!x)
+      .slice(0, 20),
+    inscricaoEstadual: null,
+    inscricoes: [],
+    fonte: 'brasilapi',
   };
 }

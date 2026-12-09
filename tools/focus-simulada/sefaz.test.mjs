@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { keyDigit } from './sim.mjs';
@@ -169,7 +170,86 @@ test('inutilização homologada (102) e situação do serviço', () => {
   assert.match(st().body, /<cStat>108<\/cStat>/);
 });
 
+test('Ambiente Nacional: distribuição (138/137/656), manifestação e a nota completa depois da ciência', () => {
+  let agora = new Date('2026-12-09T15:00:00Z');
+  const s = new SefazSim({ now: () => agora });
+  const dest = '11444777000161';
+  const k = s.addReceived({ cnpjDest: dest, vNF: '99.90' });
+  s.addReceived({ cnpjDest: '99999999000191' });
+  const dist = (inner) =>
+    s.handle({
+      operation: 'NFeDistribuicaoDFe',
+      body: `<soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"><soap12:Body><nfeDistDFeInteresse xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeDistribuicaoDFe"><nfeDadosMsg><distDFeInt xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.01"><tpAmb>2</tpAmb><cUFAutor>35</cUFAutor><CNPJ>${dest}</CNPJ>${inner}</distDFeInt></nfeDadosMsg></nfeDistDFeInteresse></soap12:Body></soap12:Envelope>`,
+    });
+  const docs = (r) =>
+    [...r.body.matchAll(/<docZip NSU="(\d+)" schema="([^"]+)">([^<]+)<\/docZip>/g)].map((m) => ({
+      nsu: Number(m[1]),
+      schema: m[2],
+      xml: gunzipSync(Buffer.from(m[3], 'base64')).toString('utf8'),
+    }));
+  const r1 = dist('<distNSU><ultNSU>000000000000000</ultNSU></distNSU>');
+  assert.equal(r1.cStat, '138');
+  const d1 = docs(r1);
+  assert.equal(d1.length, 1, 'só a nota do próprio CNPJ');
+  assert.equal(d1[0].schema, 'resNFe_v1.01.xsd');
+  assert.match(d1[0].xml, new RegExp(`<chNFe>${k}</chNFe>[\\s\\S]*<vNF>99.90</vNF>`));
+  const ult = String(d1[0].nsu).padStart(15, '0');
+  assert.equal(dist(`<distNSU><ultNSU>${ult}</ultNSU></distNSU>`).cStat, '137');
+  // Buscar de novo antes da hora: consumo indevido.
+  assert.equal(dist(`<distNSU><ultNSU>${ult}</ultNSU></distNSU>`).cStat, '656');
+  // Sem ciência, a consulta pela chave dá só o resumo.
+  assert.equal(
+    docs(dist(`<consChNFe><chNFe>${k}</chNFe></consChNFe>`))[0].schema,
+    'resNFe_v1.01.xsd',
+  );
+
+  const manif = (tp, cOrgao = '91', extra = '') =>
+    s.handle({
+      operation: 'NFeRecepcaoEvento4',
+      body: env(
+        'NFeRecepcaoEvento4',
+        `<envEvento versao="1.00"><idLote>1</idLote><evento versao="1.00"><infEvento Id="ID${tp}${k}01"><cOrgao>${cOrgao}</cOrgao><tpAmb>2</tpAmb><CNPJ>${dest}</CNPJ><chNFe>${k}</chNFe><tpEvento>${tp}</tpEvento><nSeqEvento>1</nSeqEvento><detEvento versao="1.00"><descEvento>x</descEvento>${extra}</detEvento></infEvento>${SIG}</evento></envEvento>`,
+      ),
+    });
+  const cStatEv = (r) => /<retEvento[\s\S]*?<cStat>(\d+)<\/cStat>/.exec(r.body)?.[1];
+  assert.equal(cStatEv(manif('210210', '35')), '491');
+  assert.equal(cStatEv(manif('210240')), '225', 'operação não realizada pede a justificativa');
+  assert.equal(cStatEv(manif('210210')), '135');
+  assert.equal(cStatEv(manif('210210')), '573');
+  assert.deepEqual(s.received.get(k).manif, ['210210']);
+  // A ciência libera a nota completa: pela chave e na fila (a espera acaba com documento novo).
+  const full = docs(dist(`<consChNFe><chNFe>${k}</chNFe></consChNFe>`))[0];
+  assert.equal(full.schema, 'procNFe_v4.00.xsd');
+  assert.match(full.xml, /<nfeProc[\s\S]*<mod>55<\/mod>[\s\S]*<cStat>100<\/cStat>/);
+  const r2 = dist(`<distNSU><ultNSU>${ult}</ultNSU></distNSU>`);
+  assert.equal(r2.cStat, '138');
+  assert.equal(docs(r2)[0].schema, 'procNFe_v4.00.xsd');
+  // Cancelamento do fornecedor entra como evento.
+  s.cancelReceived(k);
+  const ult2 = String(docs(r2)[0].nsu).padStart(15, '0');
+  const r3 = dist(`<distNSU><ultNSU>${ult2}</ultNSU></distNSU>`);
+  assert.equal(docs(r3)[0].schema, 'procEventoNFe_v1.00.xsd');
+  assert.match(docs(r3)[0].xml, /<tpEvento>110111<\/tpEvento>/);
+  // Outro CNPJ não consulta a nota pela chave.
+  agora = new Date(agora.getTime() + 3_600_000);
+  assert.equal(
+    s.handle({
+      operation: 'NFeDistribuicaoDFe',
+      body: `<nfeDadosMsg><distDFeInt><tpAmb>2</tpAmb><CNPJ>99999999000191</CNPJ><consChNFe><chNFe>${k}</chNFe></consChNFe></distDFeInt></nfeDadosMsg>`,
+    }).cStat,
+    '640',
+  );
+});
+
 test('operação pelo caminho ou pela ação do SOAP', () => {
+  assert.equal(operationOf('/sefaz/AN/NFeDistribuicaoDFe'), 'NFeDistribuicaoDFe');
+  assert.equal(
+    operationOf(
+      '/sefaz',
+      'application/soap+xml; action="http://www.portalfiscal.inf.br/nfe/wsdl/NFeDistribuicaoDFe/nfeDistDFeInteresse"',
+    ),
+    'NFeDistribuicaoDFe',
+  );
   assert.equal(operationOf('/sefaz/NFeAutorizacao4'), 'NFeAutorizacao4');
   assert.equal(operationOf('/sefaz/SP/NFeConsultaProtocolo4'), 'NFeConsultaProtocolo4');
   assert.equal(

@@ -32,6 +32,9 @@ export function testEnv(overrides: Partial<Record<string, string>> = {}): Env {
     // Consulta de CNPJ nunca vai à internet nos testes (porta fechada; quem testa sobe um falso).
     CNPJA_API_URL: 'http://127.0.0.1:9',
     CNPJA_OPEN_URL: 'http://127.0.0.1:9',
+    BRASILAPI_URL: 'http://127.0.0.1:9',
+    // Tabela NCM só com o servidor falso do teste.
+    NCM_TABLE_URL: '',
     ...overrides,
   });
 }

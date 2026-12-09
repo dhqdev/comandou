@@ -15,6 +15,7 @@ import { FiscalService } from '../fiscal/fiscal.service';
 import { EmissorProprioService } from '../fiscal/emissor/emissor.service';
 import { SefazStatusService } from '../fiscal/emissor/sefaz-status.service';
 import { FiscalExtraService } from '../fiscal/fiscal-extra.service';
+import { NcmService } from '../fiscal/ncm.service';
 import { FiscalOwnService } from '../fiscal/fiscal-own.service';
 import { FiscalRulesService } from '../fiscal/fiscal-rules.service';
 import { FocusClient } from '../fiscal/focus.client';
@@ -177,6 +178,7 @@ import { OrdersService } from './orders.service';
     SefazStatusService,
     FiscalRulesService,
     FiscalExtraService,
+    NcmService,
     FiscalOwnService,
     FocusClient,
     MessagingService,

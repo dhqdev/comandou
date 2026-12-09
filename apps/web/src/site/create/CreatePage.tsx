@@ -386,9 +386,21 @@ export function CreatePage() {
     legalName: '',
     company: '',
   });
-  // CNPJ completo: a razão social vem da Receita (pelo CNPJá), sem a pessoa digitar.
+  // CNPJ completo: a razão social vem da Receita (pelo CNPJá), sem a pessoa digitar. O endereço
+  // que ficou para depois na conversa também vem de lá (no mesmo jeito do endereço perguntado,
+  // "Rua, número - bairro"), e a cidade e a UF quando o mapa não achou; a pessoa ajusta na Loja
+  // online. O restaurante nasce com o CNPJ no cadastro, e a nota fiscal começa por ele.
   const cnpjFound = useCnpjAutofill('site', owner.document, (r) => {
     if (r.razaoSocial) setOwner((o) => ({ ...o, legalName: r.razaoSocial }));
+    const e = r.endereco;
+    if (!address.trim() && e.logradouro) {
+      setAddress(
+        `${e.logradouro}${e.numero ? `, ${e.numero}` : ''}${e.bairro ? ` - ${e.bairro}` : ''}`,
+      );
+      setAddr({ cep: e.cep, street: e.logradouro, number: e.numero, district: e.bairro });
+    }
+    if (e.municipio || e.uf)
+      setPlace((p) => ({ city: p.city || e.municipio || null, state: p.state || e.uf || null }));
   });
   const [place, setPlace] = useState<{ city: string | null; state: string | null }>({
     city: null,

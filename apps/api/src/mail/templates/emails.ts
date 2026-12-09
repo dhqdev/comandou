@@ -590,6 +590,8 @@ export interface OwnNoteEmailInput {
   /** Página de consulta da SEFAZ do estado (pode faltar na NF-e). */
   consultUrl: string | null;
   cancelled: boolean;
+  /** NF-e: o DANFE em PDF vai anexado junto do XML. */
+  pdf?: boolean;
   /** Logo da loja: `cid:` no envio, link na prévia. */
   logo?: string | null;
   assets: string;
@@ -608,7 +610,7 @@ export function ownNoteEmail(i: OwnNoteEmailInput): Mail {
     title: subject,
     preheader: i.cancelled
       ? `A ${i.label} de ${reais(i.total)} foi cancelada na SEFAZ.`
-      : `${i.label} de ${reais(i.total)}. O arquivo XML está anexado.`,
+      : `${i.label} de ${reais(i.total)}. ${i.pdf ? 'O DANFE em PDF e o XML estão anexados.' : 'O arquivo XML está anexado.'}`,
     assets: i.assets,
     brand: { name: i.store, logo: i.logo ?? null },
     topic: 'Nota fiscal',
@@ -616,8 +618,10 @@ export function ownNoteEmail(i: OwnNoteEmailInput): Mail {
     body: [
       p(
         i.cancelled
-          ? `${strong(i.store)} cancelou esta nota na SEFAZ. O arquivo anexado traz o cancelamento.`
-          : `Obrigado pela compra em ${strong(i.store)}. O arquivo XML da nota está anexado: guarde-o, ele é a sua via oficial.`,
+          ? `${strong(i.store)} cancelou esta nota na SEFAZ. ${i.pdf ? 'Os arquivos anexados trazem' : 'O arquivo anexado traz'} o cancelamento.`
+          : i.pdf
+            ? `Obrigado pela compra em ${strong(i.store)}. O DANFE (PDF para imprimir) e o arquivo XML da nota estão anexados: guarde o XML, ele é a sua via oficial.`
+            : `Obrigado pela compra em ${strong(i.store)}. O arquivo XML da nota está anexado: guarde-o, ele é a sua via oficial.`,
       ),
       rows([
         { label: 'Nota', value: esc(i.label) },
@@ -645,8 +649,12 @@ export function ownNoteEmail(i: OwnNoteEmailInput): Mail {
     i.accessKey ? `Chave de acesso: ${keyGroups(i.accessKey)}` : null,
     '',
     i.cancelled
-      ? 'O arquivo anexado traz o cancelamento.'
-      : 'O arquivo XML da nota está anexado: guarde-o, ele é a sua via oficial.',
+      ? i.pdf
+        ? 'Os arquivos anexados trazem o cancelamento.'
+        : 'O arquivo anexado traz o cancelamento.'
+      : i.pdf
+        ? 'O DANFE (PDF para imprimir) e o arquivo XML da nota estão anexados: guarde o XML, ele é a sua via oficial.'
+        : 'O arquivo XML da nota está anexado: guarde-o, ele é a sua via oficial.',
     i.consultUrl ? `Consulta na SEFAZ: ${i.consultUrl}` : null,
   ]);
   return { subject, html, text };

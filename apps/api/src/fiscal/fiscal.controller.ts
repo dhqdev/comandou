@@ -564,6 +564,21 @@ export class FiscalController {
     res.send(out.data);
   }
 
+  /** DANFE em PDF de uma NF-e do emissor próprio, montado do XML guardado. */
+  @Get('fiscal/documents/:id/danfe')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage')
+  async ownDanfe(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Res() res: Response,
+  ) {
+    const out = await this.fiscal.ownDanfe(ctxOf(t, u), id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${out.name}"`);
+    res.send(Buffer.from(out.data));
+  }
+
   /** Pede a NFC-e do pedido (com CPF na nota, se o cliente quiser). Repetir devolve a mesma nota. */
   @Post('orders/:id/nfce')
   @HttpCode(202)

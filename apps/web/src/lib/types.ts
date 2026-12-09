@@ -1188,6 +1188,11 @@ export interface FiscalSettings {
   mode: 'own' | 'managed';
   managedAvailable: boolean;
   company: FiscalCompany | null;
+  /**
+   * CNPJ do cadastro do restaurante (criação pelo site ou pelo Super Admin) quando a empresa da
+   * nota ainda não tem CNPJ: a tela da empresa começa por ele. Só no `GET /fiscal/settings`.
+   */
+  signupCnpj?: string | null;
   focusRegistered: boolean;
   hasHomologToken: boolean;
   hasProdToken: boolean;
@@ -1405,6 +1410,8 @@ export interface FiscalReceived {
   correctionText: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
+  /** De onde veio: direto da SEFAZ (emissor do Comandou) ou da Focus. */
+  source?: 'sefaz' | 'focus';
 }
 export interface FiscalDocument {
   id: string;

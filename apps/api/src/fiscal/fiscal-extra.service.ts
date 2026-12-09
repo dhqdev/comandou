@@ -5,7 +5,13 @@ import {
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { ACCESS_KEY_PATTERN, COMMON_NCMS, explainFiscalError } from '@comandou/shared';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import {
+  ACCESS_KEY_PATTERN,
+  COMMON_NCMS,
+  explainFiscalError,
+  normalizeDocument,
+} from '@comandou/shared';
 import { AuditService } from '../audit/audit.service';
 import type { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
@@ -16,7 +22,18 @@ import {
   EmissorProprioService,
 } from './emissor/emissor.service';
 import { SERIE_PROPRIA } from './emissor/guarda';
-import { FiscalService } from './fiscal.service';
+import {
+  type DocDistribuido,
+  ESPERA_DIST_MS,
+  LOTES_POR_RODADA,
+  lerDocumento,
+  MANIFESTACAO,
+} from './emissor/distribuicao';
+import { EventoInvalido } from './emissor/mensagens';
+import { SefazServicoDesativado } from './emissor/transporte';
+import { danfeDoXml } from './danfe/danfe-pdf';
+import { FiscalService, type SettingsRow } from './fiscal.service';
+import { NcmService } from './ncm.service';
 import { FiscalKind, FocusClient, FocusReceived, FocusResponse } from './focus.client';
 
 interface VoidResult {
@@ -29,6 +46,27 @@ interface VoidResult {
   proc: string | null;
 }
 
+/** Hora de Brasília (HH:MM) para as mensagens de espera da SEFAZ. */
+const horaBr = (d: Date) =>
+  d.toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  });
+
+/** Erro do caminho direto na SEFAZ (notas recebidas) em resposta da API. */
+function sefazErro(err: unknown): never {
+  if (
+    err instanceof EmissorNaoConfigurado ||
+    err instanceof EventoInvalido ||
+    err instanceof SefazServicoDesativado
+  )
+    throw new UnprocessableEntityException(err.message);
+  throw new ServiceUnavailableException(
+    'A SEFAZ não respondeu agora: tente de novo em alguns minutos',
+  );
+}
+
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Situação de manifestação aceita pela SEFAZ. */
@@ -36,8 +74,10 @@ export type ManifestType = 'ciencia' | 'confirmacao' | 'desconhecimento' | 'nao_
 
 /**
  * Inutilização de numeração, notas recebidas (NF-e de fornecedores, com manifestação) e busca de
- * NCM. Pela Focus NFe, com o token do ambiente atual do restaurante; a inutilização da série do
- * emissor do Comandou (série 2) vai direto à SEFAZ pelo `EmissorProprioService`.
+ * NCM. Quem tem o certificado no Comandou faz tudo direto na SEFAZ pelo `EmissorProprioService`
+ * (inutilização da série própria, Distribuição de DF-e e manifestação no Ambiente Nacional) e a
+ * busca de NCM usa a tabela oficial guardada (`NcmService`); a Focus NFe, com o token do ambiente
+ * atual, fica para quem emite por ela.
  */
 @Injectable()
 export class FiscalExtraService {
@@ -47,6 +87,7 @@ export class FiscalExtraService {
     private readonly fiscal: FiscalService,
     private readonly audit: AuditService,
     private readonly emissor: EmissorProprioService,
+    private readonly ncm: NcmService,
   ) {}
 
   private async creds(ctx: Ctx) {
@@ -271,23 +312,47 @@ export class FiscalExtraService {
   }
 
   // ------------------------------------------------------------------ notas recebidas
+  /**
+   * As notas recebidas vêm direto da SEFAZ (Distribuição de DF-e do Ambiente Nacional) quando o
+   * restaurante tem o certificado no Comandou e emite por ele, ou não tem token da Focus. Senão,
+   * pela Focus, como sempre.
+   */
+  private viaSefaz(tenantId: string, s: SettingsRow | undefined): boolean {
+    if (!s?.own_cert_set) return false;
+    if (s.provider_nfce === 'comandou' || s.provider_nfe === 'comandou') return true;
+    return !this.fiscal.token(tenantId, s, s.environment);
+  }
+
   listReceived(ctx: Ctx) {
     return this.db.withTenant(ctx, async (tx) => {
       const rows = await q(
         tx,
         `SELECT id, access_key AS "accessKey", issuer_name AS "issuerName", issuer_document AS "issuerDocument",
                 total::text, issued_at AS "issuedAt", situation, manifestation, manifested_at AS "manifestedAt",
-                manifest_reason AS "manifestReason", complete, correction_text AS "correctionText",
-                cancelled_at AS "cancelledAt", cancel_reason AS "cancelReason", created_at AS "createdAt"
+                manifest_reason AS "manifestReason", complete OR xml_gz IS NOT NULL AS complete,
+                correction_text AS "correctionText", cancelled_at AS "cancelledAt",
+                cancel_reason AS "cancelReason", source, created_at AS "createdAt"
            FROM fiscal_received ORDER BY issued_at DESC NULLS LAST LIMIT 1000`,
       );
       const s = await this.fiscal.settingsRow(tx);
-      return { rows, syncedAt: s?.received_synced_at ?? null, environment: s?.environment ?? null };
+      const sefaz = this.viaSefaz(ctx.tenantId, s);
+      return {
+        rows,
+        syncedAt: s?.received_synced_at ?? null,
+        environment: s?.environment ?? null,
+        via: sefaz ? 'sefaz' : 'focus',
+        nextAt:
+          sefaz && s?.received_next_at && s.received_next_at.getTime() > Date.now()
+            ? s.received_next_at
+            : null,
+      };
     });
   }
 
-  /** Busca na Focus as NF-e novas emitidas contra o CNPJ (de 100 em 100, a partir da última versão). */
+  /** Busca as NF-e novas emitidas contra o CNPJ: na SEFAZ ou na Focus (de 100 em 100). */
   async syncReceived(ctx: Ctx) {
+    const own = await this.db.withTenant(ctx, (tx) => this.fiscal.settingsRow(tx));
+    if (own && this.viaSefaz(ctx.tenantId, own)) return this.syncSefaz(ctx, own);
     const { s, token, env, cnpj } = await this.creds(ctx);
     let version = Number(s.received_version ?? 0);
     let fetched = 0;
@@ -322,7 +387,155 @@ export class FiscalExtraService {
         [version],
       ),
     );
-    return { fetched, version };
+    return { fetched, version, via: 'focus' as const, nextAt: null, message: null };
+  }
+
+  /**
+   * Distribuição de DF-e: lotes de até 50 documentos a partir do último NSU. Sem documento novo
+   * (137), no fim da fila (ultNSU = maxNSU) ou com "consumo indevido" (656), a SEFAZ pede uma hora
+   * até a próxima busca: a espera fica gravada e o botão explica até quando.
+   */
+  private async syncSefaz(ctx: Ctx, s: SettingsRow) {
+    const waitUntil = s.received_next_at;
+    if (waitUntil && waitUntil.getTime() > Date.now())
+      return {
+        fetched: 0,
+        version: Number(s.received_nsu ?? 0),
+        via: 'sefaz' as const,
+        nextAt: waitUntil,
+        message: `A SEFAZ só deixa buscar de novo depois das ${horaBr(waitUntil)} (sem nota nova, uma busca por hora).`,
+      };
+    const key = `${s.environment}:${normalizeDocument(s.cnpj ?? '')}`;
+    let nsu = s.received_nsu_key === key ? String(s.received_nsu ?? '0') : '0';
+    let fetched = 0;
+    let nextAt: Date | null = null;
+    let message: string | null = null;
+    for (let i = 0; i < LOTES_POR_RODADA; i++) {
+      let r: Awaited<ReturnType<EmissorProprioService['distribuicao']>>;
+      try {
+        r = await this.emissor.distribuicao(ctx.tenantId, { ultNSU: nsu });
+      } catch (err) {
+        sefazErro(err);
+      }
+      if (r.cStat === '656') {
+        nextAt = new Date(Date.now() + ESPERA_DIST_MS);
+        message = `A SEFAZ pediu uma pausa nas buscas (consumo indevido): tente depois das ${horaBr(nextAt)}.`;
+        break;
+      }
+      if (r.cStat !== '137' && r.cStat !== '138')
+        throw new UnprocessableEntityException(
+          `A SEFAZ recusou a busca de notas recebidas: ${r.xMotivo || r.cStat} (${r.cStat})`,
+        );
+      if (r.docs.length) {
+        const docs = r.docs;
+        fetched += await this.db.withTenant(ctx, async (tx) => {
+          let n = 0;
+          for (const d of docs) n += await this.gravarDistribuido(tx, ctx.tenantId, d);
+          return n;
+        });
+      }
+      if (BigInt(r.ultNSU) > BigInt(nsu)) nsu = String(BigInt(r.ultNSU));
+      if (r.cStat === '137' || BigInt(r.ultNSU) >= BigInt(r.maxNSU)) {
+        nextAt = new Date(Date.now() + ESPERA_DIST_MS);
+        break;
+      }
+    }
+    await this.db.withTenant(ctx, (tx) =>
+      tx.$client.query(
+        `UPDATE tenant_fiscal_settings SET received_nsu = $1, received_nsu_key = $2,
+                received_next_at = $3, received_synced_at = now()`,
+        [nsu, key, nextAt],
+      ),
+    );
+    return { fetched, version: Number(nsu), via: 'sefaz' as const, nextAt, message };
+  }
+
+  /** Grava um documento da distribuição (resumo, nota completa ou evento). 1 = mexeu numa nota. */
+  private async gravarDistribuido(tx: Tx, tenantId: string, d: DocDistribuido): Promise<number> {
+    const lido = lerDocumento(d);
+    if (!lido) return 0;
+    const nsu = Number(d.nsu) || null;
+    if ('nota' in lido) {
+      const n = lido.nota;
+      await tx.$client.query(
+        `INSERT INTO fiscal_received (tenant_id, access_key, issuer_name, issuer_document, total, issued_at,
+            situation, complete, nfe_type, source, nsu, xml_gz)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'sefaz',$10,$11)
+         ON CONFLICT (tenant_id, access_key) DO UPDATE SET
+            issuer_name = coalesce(EXCLUDED.issuer_name, fiscal_received.issuer_name),
+            issuer_document = coalesce(EXCLUDED.issuer_document, fiscal_received.issuer_document),
+            total = coalesce(EXCLUDED.total, fiscal_received.total),
+            issued_at = coalesce(EXCLUDED.issued_at, fiscal_received.issued_at),
+            situation = CASE WHEN fiscal_received.situation = 'cancelada' THEN 'cancelada'
+                             ELSE EXCLUDED.situation END,
+            complete = fiscal_received.complete OR EXCLUDED.complete,
+            nfe_type = coalesce(EXCLUDED.nfe_type, fiscal_received.nfe_type),
+            source = 'sefaz',
+            nsu = greatest(coalesce(fiscal_received.nsu, 0), coalesce(EXCLUDED.nsu, 0)),
+            xml_gz = coalesce(EXCLUDED.xml_gz, fiscal_received.xml_gz)`,
+        [
+          tenantId,
+          n.chave,
+          n.emitenteNome?.slice(0, 200) ?? null,
+          n.emitenteDoc,
+          n.vNF && /^\d+(\.\d+)?$/.test(n.vNF) ? n.vNF : null,
+          n.dhEmi,
+          n.situacao,
+          n.completa,
+          n.tpNF,
+          nsu,
+          n.xml ? gzipSync(Buffer.from(n.xml, 'utf8')) : null,
+        ],
+      );
+      return 1;
+    }
+    const e = lido.evento;
+    if (e.tpEvento === '110111' || e.tpEvento === '110112') {
+      const r = await tx.$client.query(
+        `UPDATE fiscal_received SET situation = 'cancelada', cancelled_at = coalesce($2::timestamptz, now()),
+                cancel_reason = coalesce($3, cancel_reason)
+          WHERE access_key = $1`,
+        [e.chave, e.dhEvento, e.texto?.slice(0, 255) ?? null],
+      );
+      return r.rowCount ?? 0;
+    }
+    if (e.tpEvento === '110110') {
+      const r = await tx.$client.query(
+        `UPDATE fiscal_received SET correction_text = $2 WHERE access_key = $1`,
+        [e.chave, e.texto],
+      );
+      return r.rowCount ?? 0;
+    }
+    // Manifestação feita em outro sistema: a tela mostra a que a SEFAZ registrou.
+    const tipo = (Object.keys(MANIFESTACAO) as ManifestType[]).find(
+      (k) => MANIFESTACAO[k].tp === e.tpEvento,
+    );
+    if (tipo) {
+      const r = await tx.$client.query(
+        `UPDATE fiscal_received SET manifestation = $2, manifested_at = coalesce($3::timestamptz, now())
+          WHERE access_key = $1 AND manifestation IS DISTINCT FROM $2`,
+        [e.chave, tipo, e.dhEvento],
+      );
+      return r.rowCount ?? 0;
+    }
+    return 0;
+  }
+
+  /**
+   * Nota completa de uma chave (consChNFe), depois da ciência ou da confirmação. Melhor esforço:
+   * sem resposta, a nota fica só com o resumo e a próxima busca traz o XML.
+   */
+  private async buscarCompleta(ctx: Ctx, chave: string): Promise<string | null> {
+    try {
+      const r = await this.emissor.distribuicao(ctx.tenantId, { chave });
+      if (r.cStat !== '138' || !r.docs.length) return null;
+      await this.db.withTenant(ctx, async (tx) => {
+        for (const d of r.docs) await this.gravarDistribuido(tx, ctx.tenantId, d);
+      });
+      return r.docs.find((d) => d.tipo === 'nota')?.xml ?? null;
+    } catch {
+      return null;
+    }
   }
 
   private async upsertReceived(tx: Tx, tenantId: string, n: FocusReceived) {
@@ -371,32 +584,65 @@ export class FiscalExtraService {
       throw new UnprocessableEntityException(
         'Para "operação não realizada" escreva a justificativa (15 caracteres ou mais)',
       );
-    const n = await this.db.withTenant(ctx, (tx) =>
-      one<{ access_key: string }>(tx, `SELECT access_key FROM fiscal_received WHERE id = $1`, [id]),
-    );
+    const { n, s } = await this.db.withTenant(ctx, async (tx) => ({
+      n: await one<{ access_key: string; complete: boolean }>(
+        tx,
+        `SELECT access_key, complete OR xml_gz IS NOT NULL AS complete FROM fiscal_received WHERE id = $1`,
+        [id],
+      ),
+      s: await this.fiscal.settingsRow(tx),
+    }));
     if (!n) throw new NotFoundException('Nota recebida não encontrada');
-    const { token, env } = await this.creds(ctx);
-    let res: FocusResponse;
-    try {
-      res = await this.focus.manifest(env, token, n.access_key, tipo, reason ?? undefined);
-    } catch (err) {
-      throw new ServiceUnavailableException((err as Error).message);
+    let protocol: string | null = null;
+    let procXml: string | null = null;
+    const sefaz = this.viaSefaz(ctx.tenantId, s);
+    if (sefaz) {
+      // Direto no Ambiente Nacional, assinado com o certificado do restaurante.
+      let r: Awaited<ReturnType<EmissorProprioService['manifestar']>>;
+      try {
+        r = await this.emissor.manifestar(ctx.tenantId, n.access_key, tipo, reason);
+      } catch (err) {
+        sefazErro(err);
+      }
+      if (!r.ok)
+        throw new UnprocessableEntityException(
+          `Manifestação recusada pela SEFAZ: ${r.xMotivo || r.cStat} (${r.cStat})`,
+        );
+      protocol = r.nProt;
+      procXml = r.procXml;
+    } else {
+      const { token, env } = await this.creds(ctx);
+      let res: FocusResponse;
+      try {
+        res = await this.focus.manifest(env, token, n.access_key, tipo, reason ?? undefined);
+      } catch (err) {
+        throw new ServiceUnavailableException((err as Error).message);
+      }
+      const msg = res.body.mensagem_sefaz ?? res.body.mensagem ?? '';
+      const ok =
+        res.http < 300 &&
+        (res.body.status === 'evento_registrado' ||
+          res.body.status_sefaz == 135 ||
+          /registrad|duplicidade/i.test(msg) ||
+          !res.body.status);
+      if (!ok)
+        throw new UnprocessableEntityException(
+          `Manifestação recusada: ${msg || res.body.mensagem || `HTTP ${res.http}`}`,
+        );
     }
-    const msg = res.body.mensagem_sefaz ?? res.body.mensagem ?? '';
-    const ok =
-      res.http < 300 &&
-      (res.body.status === 'evento_registrado' ||
-        res.body.status_sefaz == 135 ||
-        /registrad|duplicidade/i.test(msg) ||
-        !res.body.status);
-    if (!ok)
-      throw new UnprocessableEntityException(
-        `Manifestação recusada: ${msg || res.body.mensagem || `HTTP ${res.http}`}`,
-      );
     await this.db.withTenant(ctx, async (tx) => {
       await tx.$client.query(
-        `UPDATE fiscal_received SET manifestation = $2, manifested_at = now(), manifest_reason = $3 WHERE id = $1`,
-        [id, tipo, reason],
+        `UPDATE fiscal_received SET manifestation = $2, manifested_at = now(), manifest_reason = $3,
+                manifest_protocol = coalesce($4, manifest_protocol),
+                manifest_xml_gz = coalesce($5, manifest_xml_gz)
+          WHERE id = $1`,
+        [
+          id,
+          tipo,
+          reason,
+          protocol && /^[0-9]{1,20}$/.test(protocol) ? protocol : null,
+          procXml ? gzipSync(Buffer.from(procXml, 'utf8')) : null,
+        ],
       );
       await this.audit.record(tx, {
         tenantId: ctx.tenantId,
@@ -404,19 +650,51 @@ export class FiscalExtraService {
         action: 'fiscal.received_manifested',
         entity: 'fiscal_received',
         entityId: id,
-        data: { tipo, reason },
+        data: { tipo, reason, via: sefaz ? 'sefaz' : 'focus' },
         ip: ctx.ip,
       });
     });
+    // Ciência ou confirmação liberam a nota completa: já tenta baixar (falha não atrapalha).
+    if (sefaz && !n.complete && (tipo === 'ciencia' || tipo === 'confirmacao'))
+      await this.buscarCompleta(ctx, n.access_key);
     return { ok: true, manifestation: tipo };
   }
 
-  /** XML ou DANFE (PDF) de uma nota recebida, baixado da Focus com o token do restaurante. */
+  /**
+   * XML ou DANFE (PDF) de uma nota recebida. Da SEFAZ: o nfeProc guardado (ou baixado agora pela
+   * chave) e o DANFE montado dele; da Focus, baixado com o token do restaurante.
+   */
   async receivedFile(ctx: Ctx, id: string, ext: 'xml' | 'pdf') {
-    const n = await this.db.withTenant(ctx, (tx) =>
-      one<{ access_key: string }>(tx, `SELECT access_key FROM fiscal_received WHERE id = $1`, [id]),
-    );
+    const { n, s } = await this.db.withTenant(ctx, async (tx) => ({
+      n: await one<{ access_key: string; situation: string; xml_gz: Buffer | null }>(
+        tx,
+        `SELECT access_key, situation, xml_gz FROM fiscal_received WHERE id = $1`,
+        [id],
+      ),
+      s: await this.fiscal.settingsRow(tx),
+    }));
     if (!n) throw new NotFoundException('Nota recebida não encontrada');
+    const sefaz = this.viaSefaz(ctx.tenantId, s);
+    let xml = n.xml_gz ? gunzipSync(n.xml_gz).toString('utf8') : null;
+    if (!xml && sefaz) xml = await this.buscarCompleta(ctx, n.access_key);
+    if (xml) {
+      if (ext === 'xml')
+        return {
+          type: 'application/xml; charset=utf-8',
+          data: Buffer.from(xml, 'utf8'),
+          name: `${n.access_key}.xml`,
+        };
+      try {
+        const pdf = await danfeDoXml(xml, { cancelada: n.situation === 'cancelada' });
+        return { type: 'application/pdf', data: Buffer.from(pdf), name: `${n.access_key}.pdf` };
+      } catch {
+        throw new UnprocessableEntityException('O XML desta nota não deu para virar DANFE');
+      }
+    }
+    if (sefaz)
+      throw new NotFoundException(
+        'A SEFAZ ainda não liberou a nota completa: dê "ciência" na nota e tente de novo em alguns minutos',
+      );
     const { token, env } = await this.creds(ctx);
     const f = await this.focus.receivedFile(env, token, n.access_key, ext).catch(() => null);
     if (!f)
@@ -427,28 +705,34 @@ export class FiscalExtraService {
   }
 
   // ------------------------------------------------------------------ NCM
-  /** NCMs comuns do cardápio e, se houver token, a tabela completa da Focus. */
+  /**
+   * NCMs comuns do cardápio e a tabela oficial guardada no Comandou (baixada do Siscomex). A Focus
+   * só entra se a tabela ainda não chegou e o restaurante tem token dela.
+   */
   async ncms(ctx: Ctx, query: string) {
     const term = fold(query.trim());
     const local = COMMON_NCMS.filter(
       ([c, l]) => !term || c.startsWith(term.replace(/\D/g, '') || '#') || fold(l).includes(term),
     ).map(([code, label]) => ({ code, description: label.split(' · ')[1] ?? label }));
     if (term.length < 3) return local;
+    const seen = new Set(local.map((l) => l.code));
+    const extra = (rows: { code: string; description: string }[]) =>
+      rows.filter((r) => /^[0-9]{8}$/.test(r.code) && !seen.has(r.code)).slice(0, 40);
+    const oficial = await this.ncm.search(query.trim()).catch(() => []);
+    if (oficial.length) return [...local, ...extra(oficial)];
     try {
       const s = await this.db.withTenant(ctx, (tx) => this.fiscal.settingsRow(tx));
       const token = s ? this.fiscal.token(ctx.tenantId, s, s.environment) : null;
       if (!token || !s) return local;
       const remote = await this.focus.ncms(s.environment, token, query.trim());
-      const seen = new Set(local.map((l) => l.code));
       return [
         ...local,
-        ...remote
-          .filter((r) => r.codigo && /^[0-9]{8}$/.test(r.codigo) && !seen.has(r.codigo))
-          .slice(0, 40)
-          .map((r) => ({
-            code: r.codigo!,
+        ...extra(
+          remote.map((r) => ({
+            code: r.codigo ?? '',
             description: r.descricao_completa ?? r.descricao ?? '',
           })),
+        ),
       ];
     } catch {
       return local;

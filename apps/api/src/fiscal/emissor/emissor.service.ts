@@ -7,6 +7,8 @@ import {
   isUf,
   qrCodeNfce,
   regrasDoEstado,
+  SEFAZ_WEBSERVICES,
+  UF_IBGE,
   type SefazAmbiente,
   type SefazServico,
   type Uf,
@@ -29,6 +31,15 @@ import {
   resolverOriginal,
   type TpEmis,
 } from './contingencia';
+import {
+  distDFeInt,
+  lerDistribuicao,
+  MANIFESTACAO,
+  MANIFESTACAO_OK,
+  manifestacaoAssinada,
+  type RetornoDistribuicao,
+  type TipoManifestacao,
+} from './distribuicao';
 import { dataHoraSefaz, digitos, fusoDaUf } from './formatos';
 import {
   devolverNumero,
@@ -290,19 +301,18 @@ export class EmissorProprioService {
     return listaDePendencias(s, !!this.env.INTEGRATIONS_KEY);
   }
 
-  /** Abre o emitente (certificado só na memória). Lança `EmissorNaoConfigurado` com o motivo. */
-  private abrir(tenantId: string, s: ConfigRow | undefined, kind: Modelo): Emissor {
-    const falta = this.pendencias(s);
-    if (!s || falta.length)
+  /** Abre o certificado guardado (só na memória) e confere que é do CNPJ da empresa. */
+  private abrirCertificado(tenantId: string, s: ConfigRow): { cert: Certificado; cnpj: string } {
+    const key = this.env.INTEGRATIONS_KEY;
+    if (!key || !s.own_cert_enc || !s.own_cert_password_enc)
       throw new EmissorNaoConfigurado(
-        `Para emitir pelo emissor do Comandou falta ${falta.join(', ')}: confira em Fiscal › Configuração.`,
+        'Envie o certificado digital A1 da empresa em Fiscal › Configuração.',
       );
-    const key = this.env.INTEGRATIONS_KEY!;
     let cert: Certificado;
     try {
       cert = abrirPfx(
-        Buffer.from(open(key, s.own_cert_enc!, SEGREDO.certificado(tenantId)), 'base64'),
-        open(key, s.own_cert_password_enc!, SEGREDO.senha(tenantId)),
+        Buffer.from(open(key, s.own_cert_enc, SEGREDO.certificado(tenantId)), 'base64'),
+        open(key, s.own_cert_password_enc, SEGREDO.senha(tenantId)),
       );
     } catch (err) {
       throw new EmissorNaoConfigurado(
@@ -320,6 +330,18 @@ export class EmissorProprioService {
       throw new EmissorNaoConfigurado(
         'O certificado digital é de outro CNPJ: envie o certificado da empresa em Fiscal › Configuração.',
       );
+    return { cert, cnpj };
+  }
+
+  /** Abre o emitente (certificado só na memória). Lança `EmissorNaoConfigurado` com o motivo. */
+  private abrir(tenantId: string, s: ConfigRow | undefined, kind: Modelo): Emissor {
+    const falta = this.pendencias(s);
+    if (!s || falta.length)
+      throw new EmissorNaoConfigurado(
+        `Para emitir pelo emissor do Comandou falta ${falta.join(', ')}: confira em Fiscal › Configuração.`,
+      );
+    const key = this.env.INTEGRATIONS_KEY!;
+    const { cert, cnpj } = this.abrirCertificado(tenantId, s);
     const c = s.company as Record<string, unknown>;
     const uf = String(c.uf).toUpperCase() as Uf;
     const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
@@ -449,6 +471,113 @@ export class EmissorProprioService {
     if (r.status >= 500 && !/Fault|ret[A-Z]/.test(r.corpo))
       throw new SefazForaDoAr(`A SEFAZ respondeu com erro ${r.status}`);
     return { ...lerStatus(r.corpo), uf: e.uf, ambiente: e.ambiente, ms: r.ms };
+  }
+
+  // ---------------------------------------------------------------- notas recebidas
+
+  /**
+   * Restaurante como destinatário, para o Ambiente Nacional: só o certificado, o CNPJ e o estado
+   * (não precisa de CSC, série nem nada da emissão). Lança `EmissorNaoConfigurado`.
+   */
+  private async destinatario(tenantId: string) {
+    const s = await this.db.withTenant({ tenantId }, (tx) => this.config(tx));
+    if (!s?.cnpj)
+      throw new EmissorNaoConfigurado('Configure o CNPJ da empresa em Fiscal › Configuração.');
+    const { cert, cnpj } = this.abrirCertificado(tenantId, s);
+    const uf = String((s.company as Record<string, unknown> | null)?.uf ?? '').toUpperCase();
+    if (!isUf(uf))
+      throw new EmissorNaoConfigurado('Falta o estado (UF) da empresa em Fiscal › Configuração.');
+    return {
+      cert,
+      cnpj,
+      uf,
+      ambiente: s.environment,
+      tpAmb: (s.environment === 'producao' ? 1 : 2) as 1 | 2,
+    };
+  }
+
+  /** Serviço do Ambiente Nacional (na simulação, a SEFAZ simulada). */
+  private enderecoAn(ambiente: SefazAmbiente, servico: 'NfeDistribuicaoDFe' | 'RecepcaoEvento') {
+    const end = SEFAZ_WEBSERVICES['55'].AN?.[ambiente]?.[servico];
+    if (!end) throw new SefazServicoDesativado('O Ambiente Nacional não oferece este serviço');
+    const base = this.env.SEFAZ_SIMULADA_URL?.replace(/\/$/, '');
+    return base ? { ...end, url: `${base}/sefaz/AN/${end.operation}` } : end;
+  }
+
+  /**
+   * Distribuição de DF-e: as notas (e eventos) emitidas contra o CNPJ do restaurante depois do
+   * `ultNSU`, ou a nota de uma chave. Lança `EmissorNaoConfigurado`, `SefazForaDoAr`,
+   * `SefazSemResposta` como o envio da nota.
+   */
+  async distribuicao(
+    tenantId: string,
+    p: { ultNSU: string | number } | { chave: string },
+  ): Promise<RetornoDistribuicao & { ambiente: SefazAmbiente; cnpj: string }> {
+    const d = await this.destinatario(tenantId);
+    const end = this.enderecoAn(d.ambiente, 'NfeDistribuicaoDFe');
+    const msg = distDFeInt({
+      tpAmb: d.tpAmb,
+      cUFAutor: String(UF_IBGE[d.uf]),
+      cnpj: d.cnpj,
+      ...('chave' in p ? { chave: p.chave } : { ultNSU: p.ultNSU }),
+    });
+    const r = await this.transporte.enviar(end, msg, d.cert);
+    if (r.status >= 500 && !/Fault|ret[A-Z]/.test(r.corpo))
+      throw new SefazForaDoAr(`A SEFAZ respondeu com erro ${r.status}`);
+    return { ...lerDistribuicao(r.corpo), ambiente: d.ambiente, cnpj: d.cnpj };
+  }
+
+  /**
+   * Manifestação do destinatário no Ambiente Nacional. `ok` quando registrada (ou já registrada
+   * antes); `procXml` é o evento com o retorno, para guardar.
+   */
+  async manifestar(
+    tenantId: string,
+    chave: string,
+    tipo: TipoManifestacao,
+    justificativa: string | null,
+  ): Promise<{
+    ok: boolean;
+    cStat: string;
+    xMotivo: string;
+    nProt: string | null;
+    procXml: string | null;
+  }> {
+    const d = await this.destinatario(tenantId);
+    const ev = manifestacaoAssinada(
+      {
+        tipo,
+        chave,
+        tpAmb: d.tpAmb,
+        cnpj: d.cnpj,
+        dhEvento: dataHoraSefaz(new Date(), fusoDaUf(d.uf)),
+        justificativa,
+      },
+      d.cert,
+    );
+    const end = this.enderecoAn(d.ambiente, 'RecepcaoEvento');
+    const r = await this.transporte.enviar(end, envEvento(ev.xml, idLoteAgora()), d.cert);
+    if (r.status >= 500 && !/Fault|ret[A-Z]/.test(r.corpo))
+      throw new SefazForaDoAr(`A SEFAZ respondeu com erro ${r.status}`);
+    const ret = lerEvento(r.corpo);
+    const e = ret.evento;
+    if (!e || ret.cStatLote !== '128')
+      return {
+        ok: false,
+        cStat: ret.cStatLote,
+        xMotivo: ret.xMotivoLote,
+        nProt: null,
+        procXml: null,
+      };
+    const ok =
+      MANIFESTACAO_OK.has(e.cStat) && (!e.tpEvento || e.tpEvento === MANIFESTACAO[tipo].tp);
+    return {
+      ok,
+      cStat: e.cStat,
+      xMotivo: e.xMotivo,
+      nProt: e.nProt,
+      procXml: ok && e.cStat !== '573' ? procEventoNFe(ev.xml, e.xml) : null,
+    };
   }
 
   // ---------------------------------------------------------------- emissão

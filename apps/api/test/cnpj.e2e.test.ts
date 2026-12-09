@@ -35,8 +35,10 @@ let admin = '';
 let owner = '';
 let waiter = '';
 const servers: Server[] = [];
-const hits: { kind: 'paid' | 'open'; path: string; auth: string }[] = [];
+const hits: { kind: 'paid' | 'open' | 'brasilapi'; path: string; auth: string }[] = [];
 let paidDown = false;
+let openDown = false;
+const RESERVA = '45272839000117'; // só a BrasilAPI conhece (com a aberta parada)
 
 const body = (taxId: string) => ({
   taxId,
@@ -71,6 +73,7 @@ function cnpja(kind: 'paid' | 'open') {
       res.writeHead(code, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(b));
     };
+    if (kind === 'open' && openDown) return send(429, { message: 'limite' });
     if (kind === 'paid') {
       if (paidDown) return send(503, { message: 'fora' });
       if (req.headers.authorization !== CNPJA_KEY) return send(401, { message: 'chave' });
@@ -86,6 +89,37 @@ function cnpja(kind: 'paid' | 'open') {
     }
     send(200, b);
   };
+}
+
+/** BrasilAPI falsa (GET /api/cnpj/v1/{cnpj}), no formato dos dados abertos da Receita. */
+function brasilApi(req: IncomingMessage, res: ServerResponse) {
+  const url = new URL(req.url!, 'http://x');
+  hits.push({ kind: 'brasilapi', path: url.pathname, auth: String(req.headers.authorization) });
+  const m = /^\/api\/cnpj\/v1\/(\d{14})$/.exec(url.pathname);
+  res.writeHead(m?.[1] === RESERVA ? 200 : 404, { 'Content-Type': 'application/json' });
+  res.end(
+    JSON.stringify(
+      m?.[1] === RESERVA
+        ? {
+            cnpj: RESERVA,
+            razao_social: 'PADARIA RESERVA LTDA',
+            nome_fantasia: 'PADARIA RESERVA',
+            situacao_cadastral: 2,
+            uf: 'MG',
+            municipio: 'BELO HORIZONTE',
+            codigo_municipio_ibge: 3106200,
+            logradouro: 'AFONSO PENA',
+            descricao_tipo_de_logradouro: 'AVENIDA',
+            numero: '500',
+            bairro: 'CENTRO',
+            cep: '30130001',
+            ddd_telefone_1: '3132221111',
+            opcao_pelo_simples: true,
+            opcao_pelo_mei: false,
+          }
+        : { message: 'CNPJ não encontrado.', type: 'not_found' },
+    ),
+  );
 }
 
 async function serve(h: (req: IncomingMessage, res: ServerResponse) => void) {
@@ -135,6 +169,7 @@ beforeAll(async () => {
   ]);
   const paidUrl = await serve(cnpja('paid'));
   const openUrl = await serve(cnpja('open'));
+  const brasilUrl = await serve(brasilApi);
   app = await createApp(
     testEnv({
       AUTH_LOGIN_RATE_LIMIT: '1000',
@@ -142,6 +177,7 @@ beforeAll(async () => {
       INTEGRATIONS_KEY: KEY,
       CNPJA_API_URL: paidUrl,
       CNPJA_OPEN_URL: openUrl,
+      BRASILAPI_URL: brasilUrl,
     }),
     { logger: false },
   );
@@ -181,6 +217,32 @@ describe('Consulta de CNPJ (CNPJá)', () => {
     });
     expect(r.endereco).toMatchObject({ municipio: 'Curitiba', uf: 'PR', ibge: '4106902' });
     expect(hits.at(-1)).toMatchObject({ kind: 'open', path: `/office/${KNOWN}` });
+  });
+
+  it('aberta parada ou no limite: a BrasilAPI responde no lugar (sem a inscrição estadual)', async () => {
+    openDown = true;
+    try {
+      const r = (await tenantGet(owner, `/cnpj/${RESERVA}`).expect(200)).body;
+      expect(r).toMatchObject({
+        razaoSocial: 'PADARIA RESERVA LTDA',
+        fonte: 'brasilapi',
+        simples: true,
+        regimeTributario: 1,
+        inscricaoEstadual: null,
+        telefone: '(31) 3222-1111',
+      });
+      expect(r.endereco).toMatchObject({
+        logradouro: 'Avenida Afonso Pena',
+        municipio: 'Belo Horizonte',
+        uf: 'MG',
+        ibge: '3106200',
+      });
+      expect(hits.at(-1)).toMatchObject({ kind: 'brasilapi', path: `/api/cnpj/v1/${RESERVA}` });
+      // Desconhecido nas duas: 404 (a Receita não conhece).
+      await tenantGet(owner, '/cnpj/12345678000195').expect(404);
+    } finally {
+      openDown = false;
+    }
   });
 
   it('garçom não consulta; CNPJ inválido é 422 e o desconhecido 404', async () => {

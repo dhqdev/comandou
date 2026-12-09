@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromCnpja } from './cnpj-info';
+import { fromBrasilApi, fromCnpja } from './cnpj-info';
 
 /** Resposta no formato do CNPJá (GET /office/{cnpj} com simples e registrations). */
 const SAMPLE = {
@@ -97,5 +97,93 @@ describe('fromCnpja', () => {
   it('resposta estranha não quebra', () => {
     expect(fromCnpja(null, 'cnpja').razaoSocial).toBe('');
     expect(fromCnpja({ phones: 'x', registrations: {} }, 'cnpja').inscricoes).toEqual([]);
+  });
+});
+
+describe('fromBrasilApi (reserva quando o CNPJá não responde)', () => {
+  /** Exemplo da documentação da BrasilAPI (GET /api/cnpj/v1/{cnpj}), encurtado. */
+  const BRASILAPI = {
+    uf: 'SP',
+    cep: '01311902',
+    cnpj: '19131243000197',
+    email: null,
+    porte: 'DEMAIS',
+    bairro: 'BELA VISTA',
+    numero: '37',
+    municipio: 'SAO PAULO',
+    logradouro: 'PAULISTA 37',
+    descricao_tipo_de_logradouro: 'AVENIDA',
+    cnae_fiscal: 9430800,
+    complemento: 'ANDAR 4',
+    razao_social: 'OPEN KNOWLEDGE BRASIL',
+    nome_fantasia: 'REDE PELO CONHECIMENTO LIVRE',
+    ddd_telefone_1: '1123851939',
+    opcao_pelo_mei: null,
+    cnaes_secundarios: [
+      { codigo: 6204000, descricao: 'Consultoria em tecnologia da informação' },
+      { codigo: 0, descricao: '' },
+    ],
+    natureza_juridica: 'Associação Privada',
+    opcao_pelo_simples: null,
+    situacao_cadastral: 2,
+    cnae_fiscal_descricao: 'Atividades de associações de defesa de direitos sociais',
+    codigo_municipio_ibge: 3550308,
+    data_inicio_atividade: '2013-10-03',
+  };
+
+  it('converte para o formato do Comandou, sem inventar IE nem Simples', () => {
+    expect(fromBrasilApi(BRASILAPI)).toEqual({
+      cnpj: '19131243000197',
+      razaoSocial: 'OPEN KNOWLEDGE BRASIL',
+      nomeFantasia: 'REDE PELO CONHECIMENTO LIVRE',
+      situacao: 'Ativa',
+      ativa: true,
+      abertura: '2013-10-03',
+      naturezaJuridica: 'Associação Privada',
+      porte: 'DEMAIS',
+      simples: null,
+      mei: null,
+      regimeTributario: 3,
+      endereco: {
+        logradouro: 'Avenida Paulista 37',
+        numero: '37',
+        complemento: 'ANDAR 4',
+        bairro: 'Bela Vista',
+        municipio: 'Sao Paulo',
+        uf: 'SP',
+        cep: '01311902',
+        ibge: '3550308',
+      },
+      telefone: '(11) 2385-1939',
+      email: null,
+      cnae: {
+        codigo: '9430800',
+        descricao: 'Atividades de associações de defesa de direitos sociais',
+      },
+      cnaesSecundarios: [
+        { codigo: '6204000', descricao: 'Consultoria em tecnologia da informação' },
+      ],
+      inscricaoEstadual: null,
+      inscricoes: [],
+      fonte: 'brasilapi',
+    });
+  });
+
+  it('Simples, MEI e situação baixada', () => {
+    const r = fromBrasilApi({
+      ...BRASILAPI,
+      opcao_pelo_simples: true,
+      opcao_pelo_mei: true,
+      situacao_cadastral: 8,
+      ddd_telefone_1: '',
+    });
+    expect(r).toMatchObject({
+      simples: true,
+      mei: true,
+      regimeTributario: 4,
+      situacao: 'Baixada',
+      ativa: false,
+      telefone: null,
+    });
   });
 });

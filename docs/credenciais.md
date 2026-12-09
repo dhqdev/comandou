@@ -99,7 +99,9 @@ Com a chave salva (`platform_credentials`, nome `cnpja`, cifrada) usa a API come
 dias sem gastar crédito); sem ela, ou se a comercial falhar, a aberta (`open.cnpja.com`). Cada CNPJ
 fica 30 minutos na memória. O site e o visitante da demonstração gastam a chave paga só até 200
 consultas por dia; depois disso, a aberta. Endereços trocáveis por `CNPJA_API_URL` e
-`CNPJA_OPEN_URL` (os testes apontam para um CNPJá falso).
+`CNPJA_OPEN_URL` (os testes apontam para um CNPJá falso). **0.384:** se a aberta também falhar
+(fora do ar ou limite), a consulta vai à BrasilAPI (`BRASILAPI_URL`, sem chave; não traz a
+inscrição estadual), e só depois à Focus, se o Token Master estiver salvo.
 
 ### Aplicativos de delivery
 

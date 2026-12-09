@@ -96,14 +96,15 @@ Mudou a data em Super Admin › Emissor fiscal › Atualizações, o emissor seg
 
 | Arquivo | O que faz |
 | --- | --- |
-| `emissor.service.ts` | `EmissorProprioService`: emitir, consultar, cancelar, carta de correção, inutilizar, transmitir a contingência, conferir chaves perdidas e consultar o status da SEFAZ. |
+| `emissor.service.ts` | `EmissorProprioService`: emitir, consultar, cancelar, carta de correção, inutilizar, transmitir a contingência, conferir chaves perdidas, consultar o status da SEFAZ e, como destinatário, buscar as notas recebidas (`distribuicao`) e manifestar (`manifestar`) no Ambiente Nacional. |
 | `chave.ts` | Chave de acesso (44 posições, dígito verificador, CNPJ com letras) e o código aleatório da nota. |
 | `nfe-xml.ts` | XML 4.00 da NFC-e e da NF-e: emitente, destinatário, itens, ICMS, PIS, COFINS, IPI, IBS/CBS, totais, pagamento, intermediador, responsável técnico e CSRT. Em homologação, o texto obrigatório de "sem valor fiscal". |
 | `xml.ts` / `formatos.ts` | Montagem segura do XML (escape) e formatos de número e data. |
 | `assinatura.ts` | Abre o `.pfx` (também os antigos em 3DES) na memória e assina (XMLDSig, RSA-SHA1). |
 | `qrcode.ts` / `nfe.ts` | QR Code na versão do estado (v3, ou v2 com CSC) e v2 com CSC na contingência; lote síncrono e o `nfeProc` para guardar. |
 | `mensagens.ts` | Consulta, status do serviço, cancelamento, substituição, carta de correção e inutilização. |
-| `soap.ts` / `transporte.ts` | SOAP 1.2 e a conexão com TLS mútuo; separa "não chegou" de "chegou e não respondeu" e diz o motivo da conexão que falhou (`common/net-problem.ts`). |
+| `distribuicao.ts` | Notas recebidas sem a Focus (0.384): pedido da Distribuição de DF-e (`distDFeInt`, pelo último NSU ou pela chave), leitura do lote compactado (`lerDistribuicao`, `lerDocumento`: resumo, nota completa, cancelamento e carta de correção do fornecedor) e a manifestação do destinatário assinada (`manifestacaoAssinada`: ciência 210210, confirmação 210200, desconhecimento 210220, operação não realizada 210240, órgão 91). |
+| `soap.ts` / `transporte.ts` | SOAP 1.2 (a Distribuição de DF-e, versão 1.01, leva o `nfeDadosMsg` dentro do `nfeDistDFeInteresse`) e a conexão com TLS mútuo; separa "não chegou" de "chegou e não respondeu" e diz o motivo da conexão que falhou (`common/net-problem.ts`). |
 | `icp-brasil.ts` + `apps/api/assets/fiscal/icp-brasil.pem` | Cadeia da ICP-Brasil que vai junto com o Comandou (raízes v5, v10, v11, v12 e as autoridades SSL do SERPRO, Soluti e Certisign), somada às autoridades de sempre só na conexão com a SEFAZ e na leitura das páginas oficiais. Só vale o certificado cuja impressão digital está na lista do código (o teste confere). |
 | `retorno.ts` | Lê a resposta (cStat, motivo, protocolo). |
 | `contingencia.ts` | NFC-e off-line (tpEmis 9) e NF-e pela SVC (tpEmis 6/7); o que fazer quando não há resposta. |
@@ -119,7 +120,10 @@ Mudou a data em Super Admin › Emissor fiscal › Atualizações, o emissor seg
 | --- | --- |
 | `fiscal/fiscal.service.ts` | Decide a estrada pela coluna `provider` da nota e chama a Focus ou o emissor do Comandou. |
 | `fiscal/fiscal-own.service.ts` | Rotas do restaurante `fiscal/own/*`: empresa, código IBGE, certificado e CSC. |
-| `fiscal/fiscal-extra.service.ts` | Inutilizações (série do emissor do Comandou) e exportação de XMLs. |
+| `fiscal/fiscal-extra.service.ts` | Inutilizações (série do emissor do Comandou), notas recebidas e manifestação (direto na SEFAZ quando o restaurante tem o certificado no Comandou e emite por ele, ou não tem token da Focus: `viaSefaz`) e a busca de NCM. |
+| `fiscal/danfe/` | DANFE em PDF da NF-e (0.384), montado do XML com o protocolo: `danfe-dados.ts` lê o nfeProc, `danfe-pdf.ts` desenha no leiaute do Anexo II do MOC (A4, canhoto, várias folhas, tarjas SEM VALOR FISCAL e CANCELADA) e `code128.ts` faz o código de barras da chave (também com letras). Rota `GET fiscal/documents/:id/danfe`, anexo no e-mail da NF-e e o PDF das notas recebidas. |
+| `fiscal/ncm.service.ts` + `ncm-tabela.ts` | Tabela NCM oficial guardada no banco da plataforma (`platform_ncm`), baixada do Siscomex (`NCM_TABLE_URL`) na primeira busca e renovada a cada 30 dias; a descrição de cada NCM leva a da posição e dos níveis de cima. |
+| `cnpj/cnpj.service.ts` | Consulta de CNPJ: CNPJá comercial, CNPJá aberto e, se os dois falharem, a BrasilAPI (0.384, `fromBrasilApi` no shared). A Focus só por último, com o Token Master. |
 | `platform/platform-fiscal.service.ts` + `platform-fiscal.controller.ts` | Super Admin: configuração e troca de emissor por restaurante. |
 | `platform/platform-fiscal-panel.service.ts` + `fiscal-panel.ts` | O painel (Visão geral, Restaurantes, Recusas, Estados, Certificados, calendário). |
 | `platform/fiscal-ai/` | Leitura diária das 7h e Pergunte à IA ([abaixo](#leitura-diária-e-pergunte-à-ia)). As páginas oficiais são lidas por `source-reader.ts` (`readOfficialPage`: `safeFetch` com a cadeia da ICP-Brasil e o motivo de cada falha). |
@@ -146,11 +150,13 @@ Mudou a data em Super Admin › Emissor fiscal › Atualizações, o emissor seg
 
 | Onde | O que é |
 | --- | --- |
-| `tools/focus-simulada/sefaz.mjs` | A SEFAZ simulada: recebe o SOAP assinado, confere assinatura, chave e ambiente, e responde com códigos de verdade. |
+| `tools/focus-simulada/sefaz.mjs` | A SEFAZ simulada: recebe o SOAP assinado, confere assinatura, chave e ambiente, e responde com códigos de verdade. Também é o Ambiente Nacional (`/sefaz/AN/...`): notas de fornecedor postas com `addReceived`, a nota completa depois da ciência, o cancelamento do fornecedor (`cancelReceived`) e a espera de 1 hora depois do "nenhum documento" (137 → 656; `dfeWaitMs`). |
 | `apps/api/test/fixtures/nfe-xsd/` | Schemas oficiais (XSD) para validar cada nota nos testes (`xmllint`). |
 | `apps/api/test/emissor-apoio.ts` / `emissor-notas.ts` | Certificado de teste gerado na hora, conferência da assinatura (`xmlsec1`) e notas de exemplo (balcão, mesa, delivery com CPF e endereço, desconto, taxa de serviço, vários pagamentos, iFood, Simples e regime normal, IBS/CBS). |
-| `apps/api/src/fiscal/emissor/*.test.ts` | Chave, XML contra o XSD, assinatura, QR Code, mensagens, retorno, transporte e contingência. |
-| `apps/api/test/emissor-proprio.e2e.test.ts` | Venda → NFC-e → SEFAZ simulada → autorizada → cupom com QR → cancelamento; SEFAZ fora → contingência → transmitida depois; recusa, sem resposta, inutilização. |
+| `apps/api/src/fiscal/emissor/*.test.ts` | Chave, XML contra o XSD, assinatura, QR Code, mensagens, retorno, transporte, contingência e a Distribuição de DF-e e a manifestação contra o XSD (`distribuicao.test.ts`). |
+| `apps/api/src/fiscal/danfe/danfe.test.ts` | DANFE: código de barras, leitura do XML, folhas, tarjas e o texto do PDF (`pdftotext`, quando há). |
+| `apps/api/src/fiscal/ncm-tabela.test.ts` + `test/ncm.e2e.test.ts` | Tabela NCM: leitura do JSON do Siscomex e o download por um servidor falso (arquivo errado não apaga a tabela guardada). |
+| `apps/api/test/emissor-proprio.e2e.test.ts` | Venda → NFC-e → SEFAZ simulada → autorizada → cupom com QR → cancelamento; SEFAZ fora → contingência → transmitida depois; recusa, sem resposta, inutilização; NF-e com o DANFE em PDF na tela e no e-mail; notas recebidas direto da SEFAZ (busca, ciência, XML e PDF, cancelamento do fornecedor, espera de 1 hora). |
 | `apps/api/test/emissor-guarda.e2e.test.ts` | Numeração e guarda do XML. |
 | `apps/api/test/emissor-troca.e2e.test.ts` | Troca de emissor pelo Super Admin, bloqueios e Desfazer. |
 | `apps/api/test/emissor-painel.e2e.test.ts` | O painel do Super Admin contra a SEFAZ simulada. |
@@ -169,6 +175,8 @@ Mudou a data em Super Admin › Emissor fiscal › Atualizações, o emissor seg
 | 0173 | Leitura diária (`platform_fiscal_sources`, `platform_fiscal_dailies`), perguntas (`platform_fiscal_questions`) e chamados sem restaurante |
 | 0174 | Calendário fiscal revisado (datas e fontes conferidas, a AIA da reforma tributária) |
 | 0175 | Conversas do Pergunte à IA (`platform_fiscal_chats`, `platform_fiscal_questions.chat_id`; pergunta de até 1500 letras) |
+| 0177 | Notas recebidas pela SEFAZ: `fiscal_received.source`, `nsu`, `xml_gz`, `manifest_protocol`, `manifest_xml_gz` e, em `tenant_fiscal_settings`, `received_nsu`, `received_nsu_key` (ambiente:CNPJ) e `received_next_at` (a espera de 1 hora) |
+| 0178 | Tabela NCM oficial (`platform_ncm`, `platform_ncm_meta`) |
 
 ## Como ligar um restaurante
 
@@ -526,6 +534,8 @@ notas em nome dele (veja [Pendências](#pendências)).
 | `FISCAL_SWEEP_INTERVAL_SECONDS` | 300 | varredura: contingência, chaves perdidas, fila |
 | `SEFAZ_STATUS_INTERVAL_SECONDS` | 300 | situação da SEFAZ dos estados em uso |
 | `FISCAL_DAILY_INTERVAL_SECONDS` | 600 | de quanto em quanto tempo olha se é hora da leitura diária (roda uma vez por dia, a partir das 7h) |
+| `NCM_TABLE_URL` | JSON da nomenclatura no Portal Único Siscomex | tabela NCM oficial que o servidor baixa e renova a cada 30 dias; vazia = não baixa (a busca fica com os NCM comuns do cardápio) |
+| `BRASILAPI_URL` | `https://brasilapi.com.br` | reserva do CEP e, desde a 0.384, do CNPJ quando o CNPJá não responde |
 
 As três últimas ficam em 0 nas cópias de versão fixa (`PINNED_ENV` do agente): só o sistema
 principal roda as rotinas.
@@ -544,6 +554,7 @@ O plano do emissor foi feito em 8 etapas, cada uma uma versão testada e enviada
 | 6. Painel do Super Admin | 0.376.0 | Emissor fiscal com 8 abas e os avisos pelo WhatsApp |
 | 7. IA do emissor | 0.377.0 | leitura diária das 7h e Pergunte à IA |
 | 8. Documentação | 0.378.0 | este guia, as pendências e a política de privacidade com o Comandou transmitindo à SEFAZ |
+| Sem depender da Focus | 0.384.0 | DANFE em PDF da NF-e (tela, e-mail e notas recebidas), notas recebidas e manifestação direto no Ambiente Nacional, tabela NCM oficial guardada no Comandou, BrasilAPI como reserva do CNPJ, CNPJ do cadastro do restaurante já na empresa da nota e a Focus como opção na Configuração de quem emite só pelo Comandou |
 | Ajustes depois da primeira olhada em produção | 0.380.0 | cadeia da ICP-Brasil junto com o Comandou, motivo de cada página que não abriu, Pergunte à IA em texto puro e sem botão inventado, campos de segredo que o navegador não preenche e textos da aba Estados e da Configuração |
 
 ## Pendências
@@ -593,6 +604,9 @@ Sempre em dia. **O que depende do David** vem primeiro; depois, o que falta no c
 | QR Code versão 3 na contingência | hoje a contingência usa a versão 2 com o CSC, como a regra permite. Quando a versão 3 off-line for exigida, o ACBr serve de referência: `chave\|3\|tpAmb\|dia\|vNF\|tipo do documento do cliente\|documento\|` e a assinatura RSA-SHA1 desse texto com o certificado, em Base64 | não |
 | Comissão do aplicativo de delivery fora da base do IBS/CBS | falta o dado da comissão por pedido | não |
 | Eventos novos da reforma (NT 2026.011) | ainda não montados; com a data marcada, a leitura diária abre o chamado | não para a NFC-e de hoje |
-| O que ainda passa pela Focus | o DANFE em PDF da NF-e, as notas recebidas e a manifestação (com o XML e o PDF delas), a tabela completa de NCM e a consulta de CNPJ quando o CNPJá não responde (`fiscal-extra.service.ts`, `fiscal.service.ts`). Enquanto existirem, a Focus não sai de vez | não para a NFC-e; impede tirar a Focus |
+| O que ainda passa pela Focus | desde a 0.384, só o que é de quem emite por ela: as notas, o DANFE e o e-mail dessas notas e o cadastro guiado da empresa (modo revenda). Restaurante no emissor do Comandou faz tudo sem a Focus (DANFE da NF-e, notas recebidas e manifestação, NCM, CNPJ). A consulta de CNPJ só cai na Focus se CNPJá e BrasilAPI falharem e houver o Token Master | não |
+| Notas recebidas contra o Ambiente Nacional de verdade | o pedido e a manifestação passam no XSD oficial e na SEFAZ simulada, mas o envelope da Distribuição de DF-e (versão 1.01, diferente dos serviços 4.00) só se confirma de verdade no primeiro "Buscar notas novas" com o certificado do restaurante parceiro | confira na homologação |
+| Busca automática das notas recebidas | hoje a busca é pelo botão; a SEFAZ só deixa uma busca por hora quando não há nota nova (a espera fica em `received_next_at` e a tela mostra até quando). Uma rotina de hora em hora pode vir depois | não |
+| Tabela NCM vinda do Siscomex | o formato do JSON é o que o Portal Único publica; o download não deu para testar daqui (rede fechada). Na primeira busca de NCM em produção, confira `SELECT version, rows, last_error FROM platform_ncm_meta` (rows deve passar de 10 mil). Enquanto não baixa, a busca mostra os NCM comuns e, se o restaurante tiver token, os da Focus | não |
 | Regras "a conferir" na aba Estados | substituição, prazo de inutilização, CSC de homologação separado | confirmar com o contador (item 4 acima) |
 | Marcar as etapas no plano do Claude Docs | o plano e a pesquisa de 08/12/2026 não estão compartilhados com o Claude que fez o emissor: marque à mão pela tabela de [Etapas entregues](#etapas-entregues) ou compartilhe os dois documentos | não |

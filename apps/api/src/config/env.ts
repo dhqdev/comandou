@@ -78,6 +78,13 @@ const schema = z.object({
   /** Consulta de CNPJ (CNPJá): comercial (com a chave de Super Admin › Credenciais) e aberta. */
   CNPJA_API_URL: z.string().url().default('https://api.cnpja.com'),
   CNPJA_OPEN_URL: z.string().url().default('https://open.cnpja.com'),
+  /**
+   * Tabela NCM oficial (Siscomex, JSON) que o servidor baixa e renova a cada 30 dias. Vazia = não
+   * baixa (a busca fica com os NCM comuns do cardápio).
+   */
+  NCM_TABLE_URL: z
+    .union([z.string().url(), z.literal('')])
+    .default('https://portalunico.siscomex.gov.br/classif/api/publico/nomenclatura/download/json'),
   FOCUS_NFE_URL_HOMOLOGACAO: z.string().url().default('https://homologacao.focusnfe.com.br'),
   FOCUS_NFE_URL_PRODUCAO: z.string().url().default('https://api.focusnfe.com.br'),
   /**
@@ -173,7 +180,8 @@ const schema = z.object({
   PHOTON_URL: z.union([z.string().url(), z.literal('')]).default('https://photon.komoot.io'),
   /**
    * Consulta de CEP: ViaCEP (principal, também acha o CEP pela rua), BrasilAPI e OpenCEP
-   * (reservas quando a ViaCEP falha ou não conhece o CEP).
+   * (reservas quando a ViaCEP falha ou não conhece o CEP). A BrasilAPI também é a reserva da
+   * consulta de CNPJ quando o CNPJá não responde.
    */
   VIACEP_URL: z.string().url().default('https://viacep.com.br'),
   BRASILAPI_URL: z.string().url().default('https://brasilapi.com.br'),

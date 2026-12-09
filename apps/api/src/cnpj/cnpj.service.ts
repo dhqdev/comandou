@@ -8,7 +8,13 @@ import {
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { type CnpjInfo, fromCnpja, isValidCnpj, normalizeDocument } from '@comandou/shared';
+import {
+  type CnpjInfo,
+  fromBrasilApi,
+  fromCnpja,
+  isValidCnpj,
+  normalizeDocument,
+} from '@comandou/shared';
 import { open, seal } from '../common/secret-box';
 import { ENV, type Env } from '../config/env';
 import { PlatformDb, platformAudit } from '../platform/platform-db.service';
@@ -31,7 +37,9 @@ export type CnpjWho = 'restaurante' | 'painel' | 'site';
  * Consulta de CNPJ pelo CNPJá (pedido do David: "aonde precisar de CNPJ vamos usar o cnpja").
  * Com a chave salva em Super Admin › Credenciais usa a API comercial (com Simples, MEI e a
  * inscrição estadual); sem ela, ou se a comercial falhar, a consulta aberta (sem chave, poucas por
- * minuto). O CNPJ só sai do Comandou para o CNPJá; a resposta fica 30 min na memória.
+ * minuto); se a aberta também não responder, a BrasilAPI (dados abertos da Receita, sem a
+ * inscrição estadual). O CNPJ só sai do Comandou para esses serviços; a resposta fica 30 min na
+ * memória.
  */
 @Injectable()
 export class CnpjService {
@@ -95,7 +103,15 @@ export class CnpjService {
         this.logger.warn(`CNPJá comercial falhou: ${(e as Error).message}; tentando a aberta`);
       }
     }
-    info ??= await this.openLookup(cnpj);
+    info ??= await this.openLookup(cnpj).catch(async (e: unknown) => {
+      // A aberta parada ou no limite: a BrasilAPI (dados abertos da Receita) responde no lugar.
+      // 404 é a resposta; se a reserva também falhar, vale o erro da aberta.
+      if (e instanceof NotFoundException) throw e;
+      return this.brasilApi(cnpj).catch((e2: unknown) => {
+        if (e2 instanceof NotFoundException) throw e2;
+        throw e;
+      });
+    });
     this.remember(cnpj, info);
     return info;
   }
@@ -181,6 +197,17 @@ export class CnpjService {
     const url = new URL(`/office/${encodeURIComponent(cnpj)}`, this.env.CNPJA_OPEN_URL);
     const body = await this.get(url, {}, false);
     return fromCnpja(body, 'cnpja_aberta');
+  }
+
+  private async brasilApi(cnpj: string): Promise<CnpjInfo> {
+    // Os dados abertos da Receita só têm o CNPJ numérico (o com letras ainda não sai lá).
+    if (!/^\d{14}$/.test(cnpj)) throw new ServiceUnavailableException('Sem reserva para este CNPJ');
+    const url = new URL(`/api/cnpj/v1/${cnpj}`, this.env.BRASILAPI_URL);
+    const body = await this.get(url, {}, false);
+    const info = fromBrasilApi(body);
+    if (!info.razaoSocial)
+      throw new ServiceUnavailableException('Resposta da BrasilAPI sem a empresa');
+    return info;
   }
 
   private async get(url: URL, headers: Record<string, string>, paid: boolean): Promise<unknown> {

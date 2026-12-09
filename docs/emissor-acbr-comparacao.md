@@ -19,8 +19,10 @@ contra o emissor do Comandou (`apps/api/src/fiscal/emissor/`, guia em
 - **Melhor uso do ACBr para nós: lista de conferência.** O validador do ACBr tem as regras de
   recusa da SEFAZ escritas uma a uma. Lendo essas regras achamos três que pegam restaurante e que o
   Comandou não seguia (786, 871 e o resumo do protocolo); as três entraram na 0.383.
-- **Para deixar a Focus de vez** ainda faltam: o DANFE em PDF da NF-e, as notas recebidas com a
-  manifestação, a tabela completa de NCM e a consulta de CNPJ reserva. Nada disso impede a NFC-e.
+- **Desde a 0.384 o restaurante no emissor do Comandou não depende da Focus:** o DANFE em PDF da
+  NF-e, as notas recebidas com a manifestação, a tabela completa de NCM e a consulta de CNPJ
+  reserva (BrasilAPI) saem do próprio Comandou. A Focus fica como opção para quem quiser emitir
+  por ela.
 
 ## O que é o ACBr de verdade
 
@@ -63,12 +65,12 @@ partir do Manual de Orientação do Contribuinte e das notas técnicas, com o AC
 | Resumo do protocolo (`digVal`) | **0.383:** guarda a versão assinada que a SEFAZ autorizou | confere (`ValidarDigest`) | igual desde a 0.383 |
 | Contingência | NFC-e off-line (tpEmis 9) com o mesmo número; NF-e pela SVC | também EPEC e formulário de segurança | o Comandou cobre o que um restaurante usa |
 | Numeração e inutilização | no banco, com o número devolvido quando a SEFAZ não registrou | o programa cuida | o Comandou faz mais (vários restaurantes, sem número perdido) |
-| Eventos | cancelamento, cancelamento por substituição, carta de correção | 52 tipos (manifestação, EPEC, comprovante de entrega, os da reforma tributária…) | faltam os da reforma (NT 2026.011, data ainda não marcada) e a manifestação (hoje pela Focus) |
-| Notas recebidas (Distribuição DF-e) | pela Focus | sim | **falta para tirar a Focus** |
-| Consulta de cadastro na SEFAZ | não (CNPJá, com a Focus de reserva) | sim | falta a reserva sem Focus |
+| Eventos | cancelamento, cancelamento por substituição, carta de correção | 52 tipos (manifestação, EPEC, comprovante de entrega, os da reforma tributária…) | faltam os da reforma (NT 2026.011, data ainda não marcada); **0.384:** a manifestação do destinatário (210200, 210210, 210220, 210240) direto no Ambiente Nacional |
+| Notas recebidas (Distribuição DF-e) | **0.384:** direto no Ambiente Nacional (pelo NSU, com a espera de 1 hora; nota completa pela chave depois da ciência) | sim | igual |
+| Consulta de cadastro na SEFAZ | não (CNPJá; **0.384:** BrasilAPI de reserva, a Focus só por último) | sim | a BrasilAPI não traz a inscrição estadual; a consulta na SEFAZ (`NfeConsultaCadastro`) pode vir depois |
 | CSC pela SEFAZ (`AdministrarCSCNFCe`) | não: o restaurante digita o CSC | sim | não faz falta: poucos estados oferecem e o CSC só é preciso na contingência |
 | Cupom da NFC-e (DANFCE) | texto de 42 colunas na impressora do caixa, com o QR Code | ESC/POS e PDF | igual; **0.383:** a observação das notas também sai no cupom, na mesma ordem do ACBr |
-| DANFE em PDF da NF-e | pela Focus | sim | **falta para tirar a Focus** |
+| DANFE em PDF da NF-e | **0.384:** próprio (`fiscal/danfe/`, leiaute do Anexo II do MOC) | sim (Fortes Report, FastReport) | igual |
 | Guarda do XML | `fiscal_xml`, compactado, SHA-256, 5 anos | salva em pasta; guardar é do programa | o Comandou faz mais |
 | Vários restaurantes, fila, painel, IA | sim | não (é biblioteca) | só no Comandou |
 
@@ -96,22 +98,19 @@ Em ordem do que mais pesa:
 1. **Homologar com um restaurante de verdade** (lista em
    [emissor-fiscal.md › Pendências](emissor-fiscal.md#pendências)): é onde os achados 4 e 5 se
    confirmam.
-2. **Notas recebidas e manifestação** (Distribuição DF-e e os eventos 210200, 210210, 210220 e
-   210240). É o maior pedaço: hoje `fiscal-extra.service.ts` usa a Focus para buscar, manifestar e
-   baixar o XML e o PDF.
-3. **DANFE em PDF da NF-e.** A NFC-e já tem cupom próprio; a NF-e só tem PDF pela Focus.
-4. **Tabela completa de NCM** e a **consulta de CNPJ reserva** sem a Focus (a principal já é o
-   CNPJá).
-5. **Eventos da reforma tributária** quando a NT 2026.011 tiver data (a leitura diária abre o
+2. ~~Notas recebidas e manifestação~~, ~~DANFE em PDF da NF-e~~, ~~tabela completa de NCM~~ e
+   ~~consulta de CNPJ reserva~~: feitos na 0.384 (guia em
+   [emissor-fiscal.md](emissor-fiscal.md)). Falta confirmar a Distribuição de DF-e no Ambiente
+   Nacional de verdade na homologação.
+3. **Eventos da reforma tributária** quando a NT 2026.011 tiver data (a leitura diária abre o
    chamado).
 
 ## Próximos passos sugeridos
 
 - Escolher o estado do piloto e homologar; na primeira nota de entrega, conferir que a SEFAZ aceita
   o restaurante como transportador e os endereços do QR Code e da consulta.
-- Planejar as notas recebidas pelo emissor próprio (Distribuição DF-e com o certificado A1 que o
-  restaurante já envia).
-- Gerar o DANFE da NF-e em PDF no próprio Comandou.
+- Na homologação, apertar "Buscar notas novas" com o certificado do restaurante e conferir a
+  primeira resposta do Ambiente Nacional (0.384).
 - Validar a nota contra o XSD também em produção, se a imagem da API puder levar o `xmllint` (ou um
   validador em JavaScript).
 

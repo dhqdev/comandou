@@ -19,12 +19,22 @@ export const soapAction = (e: Pick<SefazEndereco, 'operation' | 'method'>) =>
 export const soapContentType = (e: Pick<SefazEndereco, 'operation' | 'method'>) =>
   `application/soap+xml; charset=utf-8; action="${soapAction(e)}"`;
 
+/**
+ * Corpo do SOAP. A Distribuição de DF-e (Ambiente Nacional, versão 1.01) ainda põe o
+ * `nfeDadosMsg` dentro do elemento do método (`nfeDistDFeInteresse`); os serviços 4.00, direto.
+ */
+function corpo(e: Pick<SefazEndereco, 'operation'>, mensagem: string): string {
+  if (e.operation === 'NFeDistribuicaoDFe')
+    return `<nfeDistDFeInteresse xmlns="${wsdlNs(e)}"><nfeDadosMsg>${mensagem}</nfeDadosMsg></nfeDistDFeInteresse>`;
+  return `<nfeDadosMsg xmlns="${wsdlNs(e)}">${mensagem}</nfeDadosMsg>`;
+}
+
 /** Envelope com a mensagem (o XML assinado vai como está, sem escapar). */
 export function envelope(e: Pick<SefazEndereco, 'operation'>, mensagem: string): string {
   return (
     '<?xml version="1.0" encoding="utf-8"?>' +
     `<soap12:Envelope xmlns:soap12="${SOAP12}" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">` +
-    `<soap12:Body><nfeDadosMsg xmlns="${wsdlNs(e)}">${mensagem}</nfeDadosMsg></soap12:Body>` +
+    `<soap12:Body>${corpo(e, mensagem)}</soap12:Body>` +
     '</soap12:Envelope>'
   );
 }

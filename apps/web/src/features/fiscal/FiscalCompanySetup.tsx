@@ -5,7 +5,7 @@ import {
   normalizeDocument,
 } from '@comandou/shared';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, HelpLabel, TextField, useToast } from '../../design-system';
 import { api } from '../../lib/api';
 import { DOCUMENT_KEYBOARD, maskCnpj, maskDocument } from '../../lib/br-format';
@@ -80,6 +80,12 @@ export function FiscalCompanySetup({
   const own = target === 'own';
   const toast = useToast();
   const [cnpj, setCnpj] = useState(fmtCnpj(s.cnpj ?? ''));
+  // Empresa ainda sem CNPJ: começa pelo do cadastro do restaurante (criação pelo site ou pelo
+  // Super Admin). Entra depois da montagem para a consulta abaixo rodar e preencher o resto.
+  const fromSignup = useRef(!s.cnpj && !!s.signupCnpj);
+  useEffect(() => {
+    if (fromSignup.current && s.signupCnpj) setCnpj((v) => v || fmtCnpj(s.signupCnpj!));
+  }, [s.signupCnpj]);
   const [c, setC] = useState<FiscalCompany>({ ...EMPTY, ...(s.company ?? {}) });
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState('');
@@ -221,7 +227,12 @@ export function FiscalCompanySetup({
             value={cnpj}
             onChange={(e) => setCnpj(fmtCnpj(e.target.value))}
             error={cnpjShapeProblem(digits)}
-            hint={found.hint ?? 'De quem emite a nota. Os dados da empresa vêm sozinhos.'}
+            hint={
+              found.hint ??
+              (fromSignup.current
+                ? 'O CNPJ do cadastro do restaurante. Os dados da empresa vêm sozinhos.'
+                : 'De quem emite a nota. Os dados da empresa vêm sozinhos.')
+            }
           />
           <Button
             type="button"

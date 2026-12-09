@@ -32,14 +32,19 @@ type Tab = 'empresa' | 'nfce' | 'nfe' | 'geral' | 'proprio';
 type Save = (json: Record<string, unknown>, ok?: string) => Promise<boolean>;
 
 /** "?foco=" da busca global → aba certa. */
-function tabFromUrl(): Tab {
+function tabFromUrl(): Tab | null {
   const f = new URLSearchParams(window.location.search).get('foco') ?? '';
+  if (!f) return null;
   if (f === 'secao-saida') return 'geral';
   if (f === 'campo-csc') return 'nfce';
   // Campos da aba Emissor do Comandou (links das pendências no Super Admin).
   if (f === 'secao-emissor-proprio' || f.endsWith('-proprio')) return 'proprio';
   return 'empresa';
 }
+
+/** Todas as notas saem pelo emissor do Comandou: a Focus vira só uma opção (plano B). */
+const allOwn = (s: FiscalSettings) =>
+  s.provider?.nfce === 'comandou' && (s.provider?.nfe === 'comandou' || !s.nfeEnabled);
 
 const ENV_LABEL = { homologacao: 'homologação', producao: 'produção' } as const;
 
@@ -53,7 +58,8 @@ export function SettingsSection() {
   const isOwner = me?.user.role === 'owner';
   const [s, setS] = useState<FiscalSettings | null>(null);
   const [hasDefaultRule, setHasDefaultRule] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<Tab>(tabFromUrl);
+  const linked = tabFromUrl();
+  const [tab, setTab] = useState<Tab>(linked ?? 'empresa');
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +71,8 @@ export function SettingsSection() {
     api<FiscalSettings>('/fiscal/settings')
       .then((x) => {
         setS(x);
+        // Quem emite só pelo Comandou abre direto na aba do emissor (a da Focus é opcional).
+        if (!linked && allOwn(x) && x.own) setTab('proprio');
         const ownInUse = x.mode === 'own' && (x.hasHomologToken || x.hasProdToken);
         setConnect(x.managedAvailable && !ownInUse ? 'managed' : 'own');
       })
@@ -107,6 +115,7 @@ export function SettingsSection() {
   // Emissor do Comandou: a aba aparece quando o Super Admin oferece ou já trocou o emissor.
   const usesOwn = s.provider?.nfce === 'comandou' || s.provider?.nfe === 'comandou';
   const showOwn = !!s.own && (s.own.available || usesOwn);
+  const onlyOwn = showOwn && allOwn(s);
   return (
     <div className="fi-page fi-cfg">
       <FiscalHead
@@ -126,7 +135,11 @@ export function SettingsSection() {
           )
         }
       >
-        Conexão com a Focus NFe, certificado e como as notas saem.
+        {onlyOwn
+          ? 'As notas saem direto do Comandou para a SEFAZ. A Focus NFe fica como opção, se um dia precisar.'
+          : usesOwn
+            ? 'Emissor do Comandou, a conexão com a Focus NFe (para as notas que ainda saem por ela) e como as notas saem.'
+            : 'Conexão com a Focus NFe, certificado e como as notas saem.'}
       </FiscalHead>
 
       {!s.keyConfigured && (
@@ -153,18 +166,35 @@ export function SettingsSection() {
           <Tabs<Tab>
             value={tab}
             onChange={setTab}
-            items={[
-              ['empresa', 'Empresa'],
-              ['nfce', 'NFC-e'],
-              ['nfe', 'NF-e'],
-              ['geral', 'Geral'],
-              ...(showOwn ? ([['proprio', 'Emissor do Comandou']] as [Tab, string][]) : []),
-            ]}
+            items={
+              onlyOwn
+                ? [
+                    ['proprio', 'Emissor do Comandou'],
+                    ['nfce', 'NFC-e'],
+                    ['nfe', 'NF-e'],
+                    ['geral', 'Geral'],
+                    ['empresa', 'Focus NFe (opcional)'],
+                  ]
+                : [
+                    ['empresa', 'Empresa'],
+                    ['nfce', 'NFC-e'],
+                    ['nfe', 'NF-e'],
+                    ['geral', 'Geral'],
+                    ...(showOwn ? ([['proprio', 'Emissor do Comandou']] as [Tab, string][]) : []),
+                  ]
+            }
           />
         </div>
         <div className="fi-tabbody">
           {tab === 'empresa' && (
             <div data-search-id="secao-focus">
+              {onlyOwn && (
+                <Alert tone="info">
+                  Suas notas não passam pela Focus NFe. Este cadastro é só um plano B: se o suporte
+                  do Comandou um dia voltar alguma nota para a Focus, ela já sai daqui. Pode deixar
+                  em branco.
+                </Alert>
+              )}
               {s.managedAvailable && <HelpLabel as="span">Como conectar à Focus NFe</HelpLabel>}
               {s.managedAvailable && (
                 <div
@@ -249,9 +279,11 @@ export function SettingsSection() {
         <p>
           Em produção, cada nota autorizada vale perante a SEFAZ. A NFC-e só pode ser cancelada em
           até 30 minutos e a NF-e em até 24 horas.{' '}
-          {managed
-            ? 'Confira se o CSC de produção foi informado na aba NFC-e e se as notas de teste saíram certas.'
-            : 'Confira se o token de produção foi informado e se as notas de teste saíram certas.'}
+          {s.provider?.nfce === 'comandou'
+            ? 'Confira se o CSC de produção foi informado na aba Emissor do Comandou e se as notas de teste saíram certas.'
+            : managed
+              ? 'Confira se o CSC de produção foi informado na aba NFC-e e se as notas de teste saíram certas.'
+              : 'Confira se o token de produção foi informado e se as notas de teste saíram certas.'}
         </p>
       </Modal>
     </div>

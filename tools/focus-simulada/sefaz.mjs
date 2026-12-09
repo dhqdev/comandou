@@ -7,7 +7,13 @@
  * homologação (2). Os centavos do total escolhem o que acontece (os mesmos atalhos da Focus
  * simulada, `CENTS_RULES` de sim.mjs). Sem dependências e sem rede: `handle(pedido)` devolve a
  * resposta; o servidor HTTP fica em server.mjs.
+ *
+ * Também faz o papel do Ambiente Nacional (`/sefaz/AN/...`): a Distribuição de DF-e entrega as
+ * notas de fornecedores postas com `addReceived` (resumo; a nota completa depois da ciência ou da
+ * confirmação), com a espera de uma hora depois do "nenhum documento" (137 → 656), e a
+ * manifestação do destinatário (210200, 210210, 210220, 210240).
  */
+import { gzipSync } from 'node:zlib';
 import { CENTS_RULES, keyDigit } from './sim.mjs';
 
 export const SEFAZ_MODES = {
@@ -67,6 +73,15 @@ export class SefazSim {
     this.held = false;
     this.voided = [];
     this.log = [];
+    /** Ambiente Nacional: chave → nota de fornecedor contra um CNPJ */
+    this.received = new Map();
+    /** Fila da Distribuição de DF-e: { nsu, cnpj, schema, xml } */
+    this.dfe = [];
+    this.lastNsu = 0;
+    /** CNPJ → hora em que a SEFAZ disse "nenhum documento" (137) */
+    this.dfeIdle = new Map();
+    /** Espera depois do 137 (uma hora, como a SEFAZ; 0 nos testes que buscam de novo). */
+    this.dfeWaitMs = 3_600_000;
   }
 
   setMode(mode) {
@@ -89,6 +104,10 @@ export class SefazSim {
     this.held = false;
     this.voided = [];
     this.log = [];
+    this.received.clear();
+    this.dfe = [];
+    this.lastNsu = 0;
+    this.dfeIdle.clear();
   }
 
   protocol(uf = '35') {
@@ -143,6 +162,8 @@ export class SefazSim {
         return this.event(msg, tpAmb);
       case 'NFeInutilizacao4':
         return this.voidRange(msg, tpAmb);
+      case 'NFeDistribuicaoDFe':
+        return this.distribute(msg, tpAmb);
       default:
         return { status: 404, body: 'Not Found' };
     }
@@ -361,6 +382,7 @@ export class SefazSim {
       );
     if (!/<(?:\w+:)?Signature[\s>]/.test(msg))
       return lote(ret('225', 'Rejeicao: Falha no Schema XML (sem assinatura)'));
+    if (tp.startsWith('2102')) return this.manifest(msg, tpAmb, chave, tp, nSeq);
     if (!note || note.cStat !== '100')
       return lote(ret('217', 'Rejeicao: NF-e nao consta na base de dados da SEFAZ'));
     if ((tp === '110111' || tp === '110112') && note.cancelled)
@@ -387,6 +409,173 @@ export class SefazSim {
     });
     if (tp === '110111' || tp === '110112') note.cancelled = true;
     return lote(r);
+  }
+
+  // ------------------------------------------------ Ambiente Nacional (notas recebidas)
+
+  /** Põe uma nota de fornecedor contra `cnpjDest` na distribuição (o resumo dela). */
+  addReceived({
+    cnpjDest,
+    emitCnpj = '11222333000181',
+    nome = 'Distribuidora Simulada Ltda',
+    vNF = '150.00',
+    numero,
+  } = {}) {
+    const n = numero ?? this.received.size + 1;
+    const aamm = this.stamp().slice(2, 7).replace('-', '');
+    const k43 = `35${aamm}${emitCnpj}55001${String(n).padStart(9, '0')}1${String(10000000 + n).slice(-8)}`;
+    const chave = `${k43}${keyDigit(k43)}`;
+    const note = {
+      chave,
+      cnpjDest,
+      emitCnpj,
+      nome,
+      vNF: Number(vNF).toFixed(2),
+      numero: n,
+      dhEmi: this.stamp(),
+      nProt: this.protocol('35'),
+      manif: [],
+      cancelled: false,
+      full: false,
+    };
+    this.received.set(chave, note);
+    this.queue(cnpjDest, 'resNFe_v1.01.xsd', this.resNFe(note));
+    return chave;
+  }
+
+  /** O fornecedor cancelou a nota: o evento entra na distribuição. */
+  cancelReceived(chave, xJust = 'Nota emitida com erro de digitacao') {
+    const note = this.received.get(chave);
+    if (!note) return false;
+    note.cancelled = true;
+    const ev = `<procEventoNFe xmlns="${NFE_NS}" versao="1.00"><evento versao="1.00"><infEvento Id="ID110111${chave}01"><cOrgao>35</cOrgao><tpAmb>2</tpAmb><CNPJ>${note.emitCnpj}</CNPJ><chNFe>${chave}</chNFe><dhEvento>${this.stamp()}</dhEvento><tpEvento>110111</tpEvento><nSeqEvento>1</nSeqEvento><verEvento>1.00</verEvento><detEvento versao="1.00"><descEvento>Cancelamento</descEvento><nProt>${note.nProt}</nProt><xJust>${esc(xJust)}</xJust></detEvento></infEvento></evento><retEvento versao="1.00"><infEvento><tpAmb>2</tpAmb><cStat>135</cStat><xMotivo>Evento registrado e vinculado a NF-e</xMotivo><chNFe>${chave}</chNFe><tpEvento>110111</tpEvento><nSeqEvento>1</nSeqEvento><nProt>${this.protocol('35')}</nProt></infEvento></retEvento></procEventoNFe>`;
+    this.queue(note.cnpjDest, 'procEventoNFe_v1.00.xsd', ev);
+    return true;
+  }
+
+  queue(cnpj, schema, xml) {
+    this.lastNsu += 1;
+    this.dfe.push({ nsu: this.lastNsu, cnpj, schema, xml });
+    // Documento novo: a espera do "nenhum documento" acaba.
+    this.dfeIdle.delete(cnpj);
+  }
+
+  resNFe(n) {
+    return `<resNFe xmlns="${NFE_NS}" versao="1.01"><chNFe>${n.chave}</chNFe><CNPJ>${n.emitCnpj}</CNPJ><xNome>${esc(n.nome)}</xNome><IE>111111111111</IE><dhEmi>${n.dhEmi}</dhEmi><tpNF>1</tpNF><vNF>${n.vNF}</vNF><digVal>c2ltdWxhZG8=</digVal><dhRecbto>${n.dhEmi}</dhRecbto><nProt>${n.nProt}</nProt><cSitNFe>${n.cancelled ? '3' : '1'}</cSitNFe></resNFe>`;
+  }
+
+  /** A nota completa (nfeProc), liberada para o destinatário depois da ciência ou confirmação. */
+  procNFe(n) {
+    const v = n.vNF;
+    const icms = (Number(v) * 0.18).toFixed(2);
+    const ide = `<ide><cUF>35</cUF><cNF>${n.chave.slice(35, 43)}</cNF><natOp>VENDA DE MERCADORIA</natOp><mod>55</mod><serie>1</serie><nNF>${n.numero}</nNF><dhEmi>${n.dhEmi}</dhEmi><tpNF>1</tpNF><idDest>1</idDest><cMunFG>3550308</cMunFG><tpImp>1</tpImp><tpEmis>1</tpEmis><cDV>${n.chave[43]}</cDV><tpAmb>2</tpAmb><finNFe>1</finNFe><indFinal>0</indFinal><indPres>9</indPres><procEmi>0</procEmi><verProc>SEFAZ-SIMULADA</verProc></ide>`;
+    const emit = `<emit><CNPJ>${n.emitCnpj}</CNPJ><xNome>${esc(n.nome)}</xNome><enderEmit><xLgr>Rua do Fornecedor</xLgr><nro>10</nro><xBairro>Centro</xBairro><cMun>3550308</cMun><xMun>Sao Paulo</xMun><UF>SP</UF><CEP>01001000</CEP></enderEmit><IE>111111111111</IE><CRT>3</CRT></emit>`;
+    const dest = `<dest><CNPJ>${n.cnpjDest}</CNPJ><xNome>NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL</xNome><indIEDest>9</indIEDest></dest>`;
+    const det = `<det nItem="1"><prod><cProd>1</cProd><cEAN>SEM GTIN</cEAN><xProd>Mercadoria simulada</xProd><NCM>21069090</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>1.0000</qCom><vUnCom>${v}</vUnCom><vProd>${v}</vProd><cEANTrib>SEM GTIN</cEANTrib><uTrib>UN</uTrib><qTrib>1.0000</qTrib><vUnTrib>${v}</vUnTrib><indTot>1</indTot></prod><imposto><ICMS><ICMS00><orig>0</orig><CST>00</CST><modBC>3</modBC><vBC>${v}</vBC><pICMS>18.00</pICMS><vICMS>${icms}</vICMS></ICMS00></ICMS></imposto></det>`;
+    const total = `<total><ICMSTot><vBC>${v}</vBC><vICMS>${icms}</vICMS><vICMSDeson>0.00</vICMSDeson><vFCP>0.00</vFCP><vBCST>0.00</vBCST><vST>0.00</vST><vFCPST>0.00</vFCPST><vFCPSTRet>0.00</vFCPSTRet><vProd>${v}</vProd><vFrete>0.00</vFrete><vSeg>0.00</vSeg><vDesc>0.00</vDesc><vII>0.00</vII><vIPI>0.00</vIPI><vIPIDevol>0.00</vIPIDevol><vPIS>0.00</vPIS><vCOFINS>0.00</vCOFINS><vOutro>0.00</vOutro><vNF>${v}</vNF></ICMSTot></total>`;
+    const inf = `<infNFe Id="NFe${n.chave}" versao="4.00">${ide}${emit}${dest}${det}${total}<transp><modFrete>9</modFrete></transp><pag><detPag><tPag>15</tPag><vPag>${v}</vPag></detPag></pag></infNFe>`;
+    return `<nfeProc xmlns="${NFE_NS}" versao="4.00"><NFe xmlns="${NFE_NS}">${inf}</NFe><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SEFAZ-SIMULADA</verAplic><chNFe>${n.chave}</chNFe><dhRecbto>${n.dhEmi}</dhRecbto><nProt>${n.nProt}</nProt><digVal>c2ltdWxhZG8=</digVal><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe></nfeProc>`;
+  }
+
+  distReply(fields, docs = []) {
+    const inner = Object.entries(fields)
+      .map(([k, v]) => `<${k}>${esc(v)}</${k}>`)
+      .join('');
+    const lote = docs.length
+      ? `<loteDistDFeInt>${docs
+          .map(
+            (d) =>
+              `<docZip NSU="${String(d.nsu).padStart(15, '0')}" schema="${d.schema}">${gzipSync(Buffer.from(d.xml, 'utf8')).toString('base64')}</docZip>`,
+          )
+          .join('')}</loteDistDFeInt>`
+      : '';
+    return {
+      status: 200,
+      cStat: fields.cStat,
+      body: `<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="${SOAP12}"><soap:Body><nfeDistDFeInteresseResponse xmlns="${WSDL}NFeDistribuicaoDFe"><nfeDistDFeInteresseResult><retDistDFeInt xmlns="${NFE_NS}" versao="1.01">${inner}${lote}</retDistDFeInt></nfeDistDFeInteresseResult></nfeDistDFeInteresseResponse></soap:Body></soap:Envelope>`,
+    };
+  }
+
+  distribute(msg, tpAmb) {
+    const cnpj = textOf(msg, 'CNPJ');
+    const max = this.dfe.filter((d) => d.cnpj === cnpj).reduce((m, d) => Math.max(m, d.nsu), 0);
+    const base = (cStat, xMotivo, ult) => ({
+      tpAmb,
+      verAplic: 'SEFAZ-SIMULADA',
+      cStat,
+      xMotivo,
+      dhResp: this.stamp(),
+      ultNSU: String(ult).padStart(15, '0'),
+      maxNSU: String(max).padStart(15, '0'),
+    });
+    if (this.mode === 'consumo')
+      return this.distReply(base('656', 'Rejeicao: Consumo Indevido', 0));
+    const chNFe = textOf(msg, 'chNFe');
+    if (chNFe) {
+      const n = this.received.get(chNFe);
+      if (!n || n.cnpjDest !== cnpj)
+        return this.distReply(
+          base(
+            '640',
+            'Rejeicao: CNPJ/CPF do interessado nao possui permissao para consultar esta NFe',
+            0,
+          ),
+        );
+      const doc = n.full
+        ? { nsu: 0, schema: 'procNFe_v4.00.xsd', xml: this.procNFe(n) }
+        : { nsu: 0, schema: 'resNFe_v1.01.xsd', xml: this.resNFe(n) };
+      return this.distReply(base('138', 'Documento localizado', 0), [doc]);
+    }
+    const ult = Number(textOf(msg, 'ultNSU') || 0);
+    const idle = this.dfeIdle.get(cnpj);
+    if (idle !== undefined && this.now().getTime() - idle < this.dfeWaitMs)
+      return this.distReply(
+        base('656', 'Rejeicao: Consumo Indevido (Deve ser aguardado 1 hora)', ult),
+      );
+    const docs = this.dfe.filter((d) => d.cnpj === cnpj && d.nsu > ult).slice(0, 50);
+    if (!docs.length) {
+      this.dfeIdle.set(cnpj, this.now().getTime());
+      return this.distReply(base('137', 'Nenhum documento localizado', ult));
+    }
+    return this.distReply(
+      base('138', 'Documento(s) localizado(s)', docs[docs.length - 1].nsu),
+      docs,
+    );
+  }
+
+  manifest(msg, tpAmb, chave, tp, nSeq) {
+    const cnpj = textOf(msg, 'CNPJ');
+    const note = this.received.get(chave);
+    const ret = (cStat, xMotivo, nProt = '') =>
+      `<retEvento versao="1.00"><infEvento><tpAmb>${tpAmb}</tpAmb><verAplic>SEFAZ-SIMULADA</verAplic><cOrgao>91</cOrgao><cStat>${cStat}</cStat><xMotivo>${esc(xMotivo)}</xMotivo><chNFe>${chave}</chNFe><tpEvento>${tp}</tpEvento><nSeqEvento>${nSeq}</nSeqEvento><CNPJDest>${cnpj}</CNPJDest><dhRegEvento>${this.stamp()}</dhRegEvento>${nProt ? `<nProt>${nProt}</nProt>` : ''}</infEvento></retEvento>`;
+    const lote = (r) =>
+      this.reply(
+        'NFeRecepcaoEvento4',
+        'retEnvEvento',
+        '1.00',
+        {
+          idLote: textOf(msg, 'idLote'),
+          tpAmb,
+          verAplic: 'SEFAZ-SIMULADA',
+          cOrgao: '91',
+          cStat: '128',
+          xMotivo: 'Lote de Evento Processado',
+        },
+        r,
+      );
+    if (textOf(msg, 'cOrgao') !== '91')
+      return lote(ret('491', 'Rejeicao: O tpEvento informado invalido para o cOrgao'));
+    if (!note || note.cnpjDest !== cnpj)
+      return lote(ret('217', 'Rejeicao: NF-e nao consta na base de dados da SEFAZ'));
+    if (tp === '210240' && textOf(msg, 'xJust').length < 15)
+      return lote(ret('225', 'Rejeicao: Falha no Schema XML (xJust)'));
+    if (note.manif.includes(tp)) return lote(ret('573', 'Rejeicao: Duplicidade de evento'));
+    note.manif.push(tp);
+    if ((tp === '210200' || tp === '210210') && !note.full) {
+      note.full = true;
+      this.queue(cnpj, 'procNFe_v4.00.xsd', this.procNFe(note));
+    }
+    return lote(ret('135', 'Evento registrado e vinculado a NF-e', this.protocol('91')));
   }
 
   voidRange(msg, tpAmb) {
@@ -418,8 +607,8 @@ export class SefazSim {
 
 /** Operação pelo caminho (`/sefaz/NFeAutorizacao4`) ou pela ação do Content-Type. */
 export function operationOf(path, contentType = '') {
-  const p = /\/sefaz\/(?:[^/]+\/)*(NFe\w+4)\/?$/i.exec(path);
+  const p = /\/sefaz\/(?:[^/]+\/)*(NFe\w+4|NFeDistribuicaoDFe)\/?$/i.exec(path);
   if (p) return p[1];
-  const a = /action="[^"]*\/wsdl\/(NFe\w+4)\//i.exec(contentType);
+  const a = /action="[^"]*\/wsdl\/(NFe\w+4|NFeDistribuicaoDFe)\//i.exec(contentType);
   return a ? a[1] : '';
 }

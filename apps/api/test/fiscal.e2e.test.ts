@@ -451,6 +451,28 @@ describe('Configuração fiscal', () => {
     });
   });
 
+  it('CNPJ do cadastro do restaurante abre a empresa da nota até ela ter o seu', async () => {
+    await ownerQuery(
+      `INSERT INTO tenant_profiles (tenant_id, legal_name, document)
+       VALUES ($1, 'Restaurante A Ltda', '11222333000181')
+       ON CONFLICT (tenant_id) DO UPDATE SET document = EXCLUDED.document`,
+      [fx.tenantA],
+    );
+    expect((await get('adminA', '/fiscal/settings').expect(200)).body).toMatchObject({
+      cnpj: null,
+      signupCnpj: '11222333000181',
+    });
+    // CPF no cadastro: nada (a nota é de CNPJ).
+    await ownerQuery(`UPDATE tenant_profiles SET document = '52998224725' WHERE tenant_id = $1`, [
+      fx.tenantA,
+    ]);
+    expect((await get('adminA', '/fiscal/settings').expect(200)).body.signupCnpj).toBeNull();
+    await ownerQuery(
+      `UPDATE tenant_profiles SET document = '11222333000181' WHERE tenant_id = $1`,
+      [fx.tenantA],
+    );
+  });
+
   it('não ativa sem CNPJ e token; guarda o token cifrado e nunca o devolve', async () => {
     await put('adminA', '/fiscal/settings', { enabled: true }).expect(422);
     await put('adminA', '/fiscal/settings', { cnpj: '123' }).expect(400);
@@ -468,6 +490,8 @@ describe('Configuração fiscal', () => {
       tokenLast4: '1234',
     });
     expect(JSON.stringify(s)).not.toContain(TOKEN);
+    // Com o CNPJ da nota salvo, o do cadastro não aparece mais.
+    expect((await get('adminA', '/fiscal/settings').expect(200)).body.signupCnpj).toBeNull();
     const [row] = await ownerQuery<{ token_enc: Buffer }>(
       `SELECT token_enc FROM tenant_fiscal_settings WHERE tenant_id = $1`,
       [fx.tenantA],
