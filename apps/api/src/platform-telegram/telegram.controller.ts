@@ -35,13 +35,25 @@ const ChatPatch = z.object({
     .max(TOPIC_IDS.length)
     .optional(),
 });
+/** Token colado do celular vem com espaço ou quebra de linha no meio: tira tudo antes de conferir. */
+const noSpaces = (s: string) => s.replace(/\s+/g, '');
 const TokenBody = z.object({
   token: z
     .string()
-    .trim()
-    .regex(TOKEN_RE, 'Token em formato estranho (o do BotFather é 123456789:AAH…)'),
+    .max(200)
+    .transform(noSpaces)
+    .pipe(
+      z
+        .string()
+        .regex(
+          TOKEN_RE,
+          'Token em formato estranho: o do BotFather é parecido com 123456789:AAH… (números, dois-pontos e 35 letras)',
+        ),
+    ),
 });
-const TokenTest = z.object({ token: z.string().trim().max(120).optional() });
+const TokenTest = z.object({
+  token: z.string().max(200).transform(noSpaces).optional(),
+});
 const Hook = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
 
 const actor = (req: Request): Actor => ({ admin: req.platformAdmin!, ip: req.ip });

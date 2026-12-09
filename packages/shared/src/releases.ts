@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.382.1',
+    date: '2026-12-09',
+    title: 'Token do Telegram colado do celular',
+    summary:
+      'O token do bot copiado do celular vinha com espaço ou quebra de linha no meio e o painel dizia que o formato estava estranho. Agora os espaços saem sozinhos.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'Credenciais › Telegram: espaços e quebras de linha no meio do token são tirados antes de testar e salvar (o token do BotFather não tem nenhum).',
+      },
+    ],
+  },
+  {
     version: '0.382.0',
     date: '2026-12-09',
     title: 'Bot do Telegram no Super Admin',

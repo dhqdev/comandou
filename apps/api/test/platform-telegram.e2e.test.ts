@@ -191,7 +191,9 @@ describe('Bot do Telegram do Super Admin', () => {
     });
     expect(wrong.body).toMatchObject({ ok: false });
 
-    const r = await tsend('put', '/credentials/telegram', { token: TOKEN }).expect(200);
+    // Colado do celular, com espaço depois dos dois-pontos e no meio: vale o mesmo token.
+    const spaced = `${TOKEN.slice(0, 10)} ${TOKEN.slice(10, 20)} \n${TOKEN.slice(20)}`;
+    const r = await tsend('put', '/credentials/telegram', { token: spaced }).expect(200);
     // Aqui o painel está em http: salva, mas o Telegram só chama https.
     expect(r.body).toMatchObject({ saved: true, connected: false });
     expect(r.body.error).toMatch(/https/);

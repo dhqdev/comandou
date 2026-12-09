@@ -351,7 +351,8 @@ export function TelegramEditor({
           placeholder={
             state.saved ? `•••••••• termina em ${state.last4}` : '123456789:AAH… (do BotFather)'
           }
-          onChange={(e) => setToken(e.target.value.trim())}
+          // Copiado do celular vem com espaço ou quebra de linha no meio: o token não tem nenhum.
+          onChange={(e) => setToken(e.target.value.replace(/\s+/g, ''))}
           hint="O @BotFather manda depois do /newbot."
         />
       </div>
