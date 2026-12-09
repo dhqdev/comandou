@@ -495,12 +495,124 @@
   display: flex;
   gap: 8px;
 }
+/* Meio da escolha de opções: os grupos e a observação. Fora do notebook é só uma pilha. */
+.picker__body,
+.picker__groups {
+  display: grid;
+  gap: var(--cm-space-4);
+  min-width: 0;
+}
+/* Notebook (0.384.1, pedido do David: "não precisar rolar para chegar no salvar ou cancelar" e
+   "deixar na horizontal para ver os ícones e os valores"): cabeçalho e pé presos, só o meio rola;
+   com grupos, a janela deita, os grupos vão em colunas (até 3, pelo espaço) e a observação fica
+   sempre aberta numa coluna à direita. */
+@media (min-width: 1100px) and (not (pointer: coarse)), (min-width: 1401px) {
+  .picker__panel[data-opts] {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(var(--cm-vvh, 100dvh) - 32px);
+    overflow: hidden;
+    padding: 0;
+    gap: 0;
+  }
+  .picker__panel[data-opts] > .picker__head {
+    flex: none;
+    padding: 18px 14px 16px 24px;
+    border-bottom: 1px solid var(--cm-border);
+  }
+  .picker__panel[data-opts] .picker__img {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+  }
+  .picker__panel[data-opts] .picker__titles h3 {
+    font-size: var(--cm-text-xl);
+  }
+  .picker__panel[data-opts] .picker__titles span {
+    font-size: var(--cm-text-md);
+  }
+  .picker__panel[data-opts] .picker__x {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--cm-text-muted);
+    cursor: pointer;
+  }
+  .picker__panel[data-opts] .picker__x:hover {
+    background: var(--cm-surface-sunken);
+    color: var(--cm-text);
+  }
+  .picker__panel[data-opts] > .picker__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 20px 24px;
+    align-content: start;
+  }
+  .picker__panel[data-opts] > .picker__foot {
+    flex: none;
+    padding: 14px 24px;
+    border-top: 1px solid var(--cm-border);
+    background: var(--cm-surface);
+  }
+  .picker__panel[data-wide] {
+    width: min(calc(380px + var(--picker-cols, 1) * 320px), 100%);
+  }
+  .picker__panel[data-wide] > .picker__body {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+    gap: 20px;
+  }
+  .picker__panel[data-wide] .picker__groups {
+    display: block;
+    column-count: var(--picker-cols, 1);
+    column-width: 250px;
+    column-gap: 16px;
+  }
+  .picker__panel[data-wide] .picker__group {
+    break-inside: avoid;
+    margin-bottom: 16px;
+  }
+  .picker__panel[data-wide] .picker__opt {
+    padding: 0 6px;
+    border-radius: var(--cm-radius-sm);
+  }
+  .picker__panel[data-wide] .picker__opt:hover:not([data-out]) {
+    background: var(--cm-surface-sunken);
+  }
+  .picker__panel[data-wide] .picker__opt .cm-hint {
+    font-weight: 600;
+    color: var(--cm-text-muted);
+  }
+  .picker__panel[data-wide] .picker__note {
+    position: sticky;
+    top: 0;
+  }
+  .picker__panel[data-wide] .picker__note-btn {
+    cursor: text;
+  }
+  .picker__panel[data-wide] .picker__note-chev {
+    display: none;
+  }
+  .picker__panel[data-wide] .picker__note-text {
+    min-height: 160px;
+  }
+}
 /* Celular e tablet (0.332: no tablet a escolha também é folha de ponta a ponta, pé fixo). */
 @media (max-width: 1099px), (max-width: 1400px) and (pointer: coarse) {
   .picker {
     place-items: end stretch;
     padding: 0;
     animation: cm-fade 300ms var(--cm-spring-smooth) both;
+  }
+  .picker__body,
+  .picker__groups {
+    display: contents;
   }
   .picker__panel {
     position: relative;
@@ -611,7 +723,7 @@
     border-color: var(--cm-danger);
   }
   /* Rola só o meio; cabeçalho e pé ficam presos. */
-  .picker__panel > .picker__group:first-of-type {
+  .picker__groups > .picker__group:first-of-type {
     margin-top: 4px;
   }
   .picker__panel {

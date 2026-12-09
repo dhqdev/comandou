@@ -35,7 +35,7 @@ import {
   Check as CheckIcon,
   Minimize2,
 } from 'lucide-react';
-import { ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { CSSProperties, ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -58,6 +58,7 @@ import { isIdempotencyMismatch } from '../../pages/public/checkout-retry';
 import { isOfflineResult } from '../../lib/offline';
 import { brl, parseBrlInput } from '../../lib/money';
 import { mediaUrl } from '../../lib/media';
+import { useDevice } from '../../design-system/devices';
 import './sale-extras.css';
 import { AddressQuick } from '../address/AddressQuick';
 import { CustomerPicker, type OrderCustomer } from '../customers/CustomerPicker';
@@ -1472,7 +1473,17 @@ export function OptionPicker({
       vv.removeEventListener('resize', keep);
     };
   }, []);
+  // Notebook (0.384.1, pedido do David: "não precisar rolar para chegar no Salvar" e "deixar na
+  // horizontal"): a janela fica deitada, com os grupos em colunas, a observação sempre aberta ao
+  // lado e o pé (Cancelar/Salvar) sempre à vista; só o meio rola.
+  const desk = useDevice() === 'desktop';
+  const wide = desk && product.optionGroups.length > 0;
+  const noteShown = noteOpen || wide;
   function toggleNote() {
+    if (wide) {
+      noteRef.current?.focus();
+      return;
+    }
     const open = !noteOpen;
     setNoteOpen(open);
     if (open)
@@ -1531,7 +1542,13 @@ export function OptionPicker({
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="picker__panel" ref={panel}>
+      <div
+        className="picker__panel"
+        ref={panel}
+        data-opts
+        data-wide={wide || undefined}
+        style={{ '--picker-cols': Math.min(groups.length, 3) } as CSSProperties}
+      >
         <header className="picker__head">
           <span className="cm-sheet__handle picker__grab" aria-hidden />
           {product.imageId && (
@@ -1545,97 +1562,103 @@ export function OptionPicker({
             <X size={20} />
           </button>
         </header>
-        {groups.map((g) => {
-          const single = g.minSelect === 1 && g.maxSelect === 1;
-          const need = groupNeed(g, sel[g.id]?.length ?? 0);
-          return (
-            <fieldset
-              key={g.id}
-              className="picker__group"
-              data-group={g.id}
-              data-need={need}
-              data-late={(tried && need === 'required') || undefined}
+        <div className="picker__body">
+          <div className="picker__groups">
+            {groups.map((g) => {
+              const single = g.minSelect === 1 && g.maxSelect === 1;
+              const need = groupNeed(g, sel[g.id]?.length ?? 0);
+              return (
+                <fieldset
+                  key={g.id}
+                  className="picker__group"
+                  data-group={g.id}
+                  data-need={need}
+                  data-late={(tried && need === 'required') || undefined}
+                >
+                  <legend>
+                    <span className="picker__name">
+                      {g.name}{' '}
+                      <span className="cm-hint">
+                        {single
+                          ? 'escolha 1'
+                          : g.minSelect > 0
+                            ? g.minSelect === g.maxSelect
+                              ? `escolha ${g.minSelect}`
+                              : `escolha de ${g.minSelect} a ${g.maxSelect}`
+                            : `até ${g.maxSelect}`}
+                      </span>
+                    </span>
+                    <span className="picker__need" data-need={need}>
+                      {need === 'done' ? (
+                        <>
+                          <CheckIcon size={12} strokeWidth={3} aria-hidden /> Escolhido
+                        </>
+                      ) : need === 'required' ? (
+                        'Obrigatório'
+                      ) : (
+                        'Opcional'
+                      )}
+                    </span>
+                  </legend>
+                  {g.options.map((o) => {
+                    const on = sel[g.id]?.includes(o.id) ?? false;
+                    // Complemento com ficha técnica sem estoque: aparece, mas não dá para escolher.
+                    const out = !!o.stockOut && !on;
+                    return (
+                      <label key={o.id} className="picker__opt" data-out={out || undefined}>
+                        <input
+                          type={single ? 'radio' : 'checkbox'}
+                          name={g.id}
+                          checked={on}
+                          disabled={out}
+                          onChange={() => toggle(g.id, o.id, single)}
+                        />
+                        <span>{o.name}</span>
+                        {out ? (
+                          <span className="picker__out">Sem estoque</span>
+                        ) : (
+                          toCents(o.priceDelta) > 0 && (
+                            <span className="cm-hint">+ {brl(o.priceDelta)}</span>
+                          )
+                        )}
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              );
+            })}
+          </div>
+          <div className="picker__note" data-open={noteShown || undefined}>
+            <button
+              type="button"
+              className="picker__note-btn"
+              aria-expanded={noteShown}
+              aria-controls={noteId}
+              onClick={toggleNote}
             >
-              <legend>
-                <span className="picker__name">
-                  {g.name}{' '}
-                  <span className="cm-hint">
-                    {single
-                      ? 'escolha 1'
-                      : g.minSelect > 0
-                        ? g.minSelect === g.maxSelect
-                          ? `escolha ${g.minSelect}`
-                          : `escolha de ${g.minSelect} a ${g.maxSelect}`
-                        : `até ${g.maxSelect}`}
-                  </span>
+              <MessageSquareText size={18} aria-hidden />
+              <span className="picker__note-label">Observação</span>
+              {!noteShown && notes.trim() && (
+                <span className="picker__note-peek">{notes.trim()}</span>
+              )}
+              <ChevronDown size={16} aria-hidden className="picker__note-chev" />
+            </button>
+            <div className="picker__note-body" id={noteId} inert={!noteShown}>
+              <div className="picker__note-inner">
+                <textarea
+                  ref={noteRef}
+                  className="cm-input picker__note-text"
+                  aria-label={`Observação de ${product.name}`}
+                  placeholder="Ex.: sem cebola, ponto da carne, molho à parte"
+                  rows={3}
+                  maxLength={200}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+                <span className="picker__note-count cm-num" aria-hidden>
+                  {notes.length}/200
                 </span>
-                <span className="picker__need" data-need={need}>
-                  {need === 'done' ? (
-                    <>
-                      <CheckIcon size={12} strokeWidth={3} aria-hidden /> Escolhido
-                    </>
-                  ) : need === 'required' ? (
-                    'Obrigatório'
-                  ) : (
-                    'Opcional'
-                  )}
-                </span>
-              </legend>
-              {g.options.map((o) => {
-                const on = sel[g.id]?.includes(o.id) ?? false;
-                // Complemento com ficha técnica sem estoque: aparece, mas não dá para escolher.
-                const out = !!o.stockOut && !on;
-                return (
-                  <label key={o.id} className="picker__opt" data-out={out || undefined}>
-                    <input
-                      type={single ? 'radio' : 'checkbox'}
-                      name={g.id}
-                      checked={on}
-                      disabled={out}
-                      onChange={() => toggle(g.id, o.id, single)}
-                    />
-                    <span>{o.name}</span>
-                    {out ? (
-                      <span className="picker__out">Sem estoque</span>
-                    ) : (
-                      toCents(o.priceDelta) > 0 && (
-                        <span className="cm-hint">+ {brl(o.priceDelta)}</span>
-                      )
-                    )}
-                  </label>
-                );
-              })}
-            </fieldset>
-          );
-        })}
-        <div className="picker__note" data-open={noteOpen || undefined}>
-          <button
-            type="button"
-            className="picker__note-btn"
-            aria-expanded={noteOpen}
-            aria-controls={noteId}
-            onClick={toggleNote}
-          >
-            <MessageSquareText size={18} aria-hidden />
-            <span className="picker__note-label">Observação</span>
-            {!noteOpen && notes.trim() && <span className="picker__note-peek">{notes.trim()}</span>}
-            <ChevronDown size={16} aria-hidden className="picker__note-chev" />
-          </button>
-          <div className="picker__note-body" id={noteId} inert={!noteOpen}>
-            <div className="picker__note-inner">
-              <textarea
-                ref={noteRef}
-                className="cm-input picker__note-text"
-                aria-label={`Observação de ${product.name}`}
-                placeholder="Ex.: sem cebola, ponto da carne, molho à parte"
-                rows={3}
-                maxLength={200}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-              <span className="picker__note-count cm-num" aria-hidden>
-                {notes.length}/200
-              </span>
+              </div>
             </div>
           </div>
         </div>

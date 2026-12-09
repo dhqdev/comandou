@@ -20,6 +20,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.384.1',
+    date: '2026-12-09',
+    title: 'Escolha de opções do item deitada no notebook, com Salvar sempre à vista',
+    summary:
+      'No PDV, a janela das opções do item (ponto da carne, adicionais, molhos) não esconde mais os botões: Cancelar e Adicionar/Salvar ficam sempre embaixo e só o meio rola. No notebook a janela fica deitada, com os grupos lado a lado e a observação aberta à direita.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Nova venda e edição do pedido no notebook: cabeçalho e botões presos, grupos de opções em colunas (até três, conforme a largura da tela), preços à vista e o campo de observação sempre aberto ao lado. No celular e no tablet nada muda.',
+      },
+    ],
+  },
+  {
     version: '0.384.0',
     date: '2026-12-09',
     title: 'Quadrados da página inicial em mosaico e menu do tablet sem travar',
