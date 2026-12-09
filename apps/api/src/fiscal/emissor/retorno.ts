@@ -50,6 +50,29 @@ function protocolo(raw: string, prot: XmlEl): Protocolo {
   };
 }
 
+/** DigestValue da assinatura de uma nota assinada (o mesmo valor que volta no `digVal`). */
+export function digestDaNota(xml: string): string | null {
+  return /<DigestValue>\s*([^<\s]+)\s*<\/DigestValue>/.exec(xml)?.[1] ?? null;
+}
+
+/**
+ * Qual versão assinada a SEFAZ autorizou. A mesma chave pode ter sido assinada mais de uma vez
+ * (reenvio depois de ficar sem resposta sai com outra hora de emissão) e o protocolo traz o resumo
+ * (`digVal`) da versão que ela recebeu: guardar outra junto com o protocolo deixaria o XML do
+ * cliente e do contador diferente do autorizado. Conferência que o ACBr também faz
+ * (`ValidarDigest`). `versoes` vem da mais nova para a mais antiga; sem `digVal`, ou se nenhuma
+ * bater, fica a mais nova e `confere` diz se o resumo bateu.
+ */
+export function versaoAutorizada(
+  versoes: string[],
+  digVal: string | null,
+): { xml: string; confere: boolean } | null {
+  if (!versoes.length) return null;
+  if (!digVal) return { xml: versoes[0], confere: true };
+  const certa = versoes.find((x) => digestDaNota(x) === digVal.trim());
+  return certa ? { xml: certa, confere: true } : { xml: versoes[0], confere: false };
+}
+
 /** Texto de um filho direto (sem descer: o lote e o protocolo têm cStat cada um). */
 const direto = (el: XmlEl, name: string) => textOf(elements(el).find((c) => c.name === name));
 

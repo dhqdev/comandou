@@ -55,6 +55,11 @@ O caminho de uma NFC-e pelo emissor do Comandou:
    preciso para a nota sem internet. A aba Estados mostra a versão de cada ambiente.
    **NFC-e de entrega** (delivery, `indPres` 4): leva o CPF ou CNPJ e o endereço do cliente
    (rua, número, bairro, cidade e CEP), senão a SEFAZ recusa (788/1004); a nota diz o que falta.
+   Também leva o **transportador** (o próprio restaurante, com frete `modFrete` 3, "transporte
+   próprio por conta do remetente"), senão a SEFAZ recusa (786); balcão e mesa saem sem
+   transportador e com frete 9, "sem ocorrência" (754 e 753). Regra conferida no validador do ACBr.
+   **NF-e de devolução e de ajuste** saem com a forma de pagamento "90 - Sem pagamento" e valor
+   zero (871).
 6. **Envio** (`soap.ts` + `transporte.ts`): SOAP 1.2 com o certificado na conexão (TLS mútuo),
    um lote síncrono de uma nota (`indSinc=1`), até 20 segundos, para o endereço do estado
    (tabela `sefaz-enderecos.ts`, gerada do nfephp). Nunca desliga a conferência do certificado da
@@ -64,7 +69,10 @@ O caminho de uma NFC-e pelo emissor do Comandou:
      SHA-256, por 5 anos), imprime o cupom e manda o e-mail com o XML;
    - **recusada:** mostra o motivo em português (`explainFiscalError`) e o número volta para a
      próxima nota se a SEFAZ não o registrou;
-   - **não respondeu:** consulta a chave antes de reenviar (nunca duas notas com o mesmo número);
+   - **não respondeu:** consulta a chave antes de reenviar (nunca duas notas com o mesmo número).
+     Se a SEFAZ já tem a nota, o emissor guarda a versão assinada que ela autorizou: o resumo
+     (`digVal`) do protocolo diz qual, porque um reenvio com a mesma chave sai com outra hora e
+     outra assinatura (`versaoAutorizada`, a mesma conferência do ACBr);
    - **SEFAZ parada ou fora do ar (108/109 ou sem conexão):** a NFC-e sai em **contingência
      off-line** com o mesmo número (precisa do CSC; Santa Catarina não aceita, rejeição 712) e é transmitida
      sozinha quando a SEFAZ volta, em até 24 horas; a NF-e vai pela SEFAZ de reserva (SVC);
@@ -360,6 +368,7 @@ emissor faz com cada código, de `sefazOutcome`. "Onde corrigir" é o que o pain
 | 301 | Uso denegado: situação do restaurante na SEFAZ | A SEFAZ negou a nota por irregularidade fiscal do emitente. Fale com a contabilidade: o número foi consumido e a nota não pode ser reemitida. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | denegada: a nota não vale e o número fica usado |
 | 302 | Uso denegado: situação do cliente na SEFAZ | A SEFAZ negou a nota por irregularidade do destinatário. Emita sem o CNPJ do cliente ou fale com a contabilidade. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | denegada: a nota não vale e o número fica usado |
 | 303 | Uso denegado: cliente não pode receber nota neste estado | A SEFAZ negou a nota porque o destinatário não está habilitado na UF. Fale com a contabilidade. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | denegada: a nota não vale e o número fica usado |
+| 395 | Endereço do QR Code diferente do esperado pelo estado | O endereço de consulta que vai no QR Code da NFC-e não é o que a SEFAZ do estado espera. O suporte do Comandou corrige a tabela de endereços; a nota pode ser emitida de novo depois. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
 | 464 | CSC da NFC-e errado | O código de segurança (CSC) usado no QR Code não confere com o da SEFAZ. Confira o CSC e o identificador em Fiscal > Configuração. | Fiscal › Configuração: dados da empresa, IE e CSC | mostra o motivo e não reenvia sozinho |
 | 539 | Nota já enviada com outros dados | Já existe uma nota com este número e dados diferentes. Use "Atualizar" para conferir; se precisar, inutilize o número. | Na nota: Atualizar ou emitir de novo | consulta a chave antes de qualquer reenvio |
 | 590 | CST usado em empresa do Simples Nacional | Quem é do Simples usa CSOSN (3 dígitos, ex.: 102), não CST. Corrija o padrão fiscal dos itens. | Fiscal › Padrões: CST/CSOSN, CFOP e IBS/CBS | mostra o motivo e não reenvia sozinho |
@@ -369,11 +378,15 @@ emissor faz com cada código, de `sefazOutcome`. "Onde corrigir" é o que o pain
 | 703 | Data de emissão no futuro | O relógio do servidor está adiantado em relação à SEFAZ. Aguarde alguns minutos e reemita. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
 | 704 | NFC-e com data de emissão atrasada | A NFC-e só pode ser enviada em até alguns minutos depois da emissão. Reemita: a nota sai com a hora atual. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
 | 712 | Estado não aceita NFC-e em contingência | A SEFAZ do estado não aceita a NFC-e emitida sem internet (contingência off-line). Espere a SEFAZ voltar e reemita. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
+| 754 | NFC-e de balcão com transportador | Só a NFC-e de entrega a domicílio leva os dados do transportador. Fale com o suporte do Comandou. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
 | 778 | NCM inexistente | Um dos itens tem um NCM que não existe na tabela da Receita. Corrija o NCM do item no cadastro do cardápio. | No cardápio: dados fiscais dos itens (NCM, unidade) | mostra o motivo e não reenvia sozinho |
+| 786 | Falta o transportador na NFC-e de entrega | Na entrega a domicílio a SEFAZ exige os dados de quem leva o pedido. O emissor do Comandou já põe o próprio restaurante como transportador; se a nota saiu pela Focus, fale com o suporte do Comandou. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
 | 787 | Falta o CPF ou CNPJ do cliente | Venda de delivery é entrega a domicílio, e a SEFAZ exige a identificação do destinatário nesse caso. | No pedido: dados do cliente (CPF/CNPJ, nome, endereço) | mostra o motivo e não reenvia sozinho |
 | 788 | Falta o endereço do cliente na entrega | Venda de delivery é entrega a domicílio, e a SEFAZ exige o endereço do cliente na NFC-e (rua, número, bairro, cidade e CEP). Complete o endereço do pedido e reemita. | No pedido: dados do cliente (CPF/CNPJ, nome, endereço) | mostra o motivo e não reenvia sozinho |
 | 865 | Pagamentos menores que o total | A soma das formas de pagamento não fecha com o valor da nota. Confira os pagamentos do pedido. | No pedido: formas de pagamento | mostra o motivo e não reenvia sozinho |
 | 869 | Troco calculado errado | O troco informado não confere com os pagamentos. Confira os pagamentos do pedido. | No pedido: formas de pagamento | mostra o motivo e não reenvia sozinho |
+| 871 | Devolução precisa de "Sem pagamento" | Na NF-e de devolução ou de ajuste a forma de pagamento tem de ser "90 - Sem pagamento". Gere a devolução de novo pela nota original. | Na nota: Atualizar ou emitir de novo | mostra o motivo e não reenvia sozinho |
+| 878 | Endereço da consulta pela chave diferente do esperado pelo estado | O endereço "Consulte pela chave de acesso" da NFC-e não é o que a SEFAZ do estado espera. O suporte do Comandou corrige a tabela de endereços; a nota pode ser emitida de novo depois. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
 | 972 | Falta o responsável técnico na nota | O estado exige os dados do responsável técnico (o Comandou) na nota. O suporte do Comandou já foi avisado; tente de novo mais tarde. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
 | 974 | CNPJ do responsável técnico diferente do cadastrado | O CNPJ do responsável técnico (o Comandou) na nota não é o que o estado tem cadastrado. O suporte do Comandou já foi avisado; tente de novo mais tarde. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
 | 975 | Falta o código CSRT do responsável técnico | O estado exige o código de segurança do responsável técnico (CSRT) na nota. O suporte do Comandou cadastra o CSRT do estado; tente de novo mais tarde. | Nada no Comandou: SEFAZ ou contabilidade do restaurante | mostra o motivo e não reenvia sozinho |
@@ -574,10 +587,12 @@ Sempre em dia. **O que depende do David** vem primeiro; depois, o que falta no c
 | Servidor fora do Brasil | algumas SEFAZ e portais recusam conexões de fora do Brasil; a leitura diária mostra "fechou a conexão no meio" ou "erro 403" quando isso acontece. Se aparecer, o servidor de produção precisa de uma saída pelo Brasil (região São Paulo ou Vinhedo) | pode impedir a emissão: confira na homologação |
 | Pacote de schemas PL_010i nos testes | os testes validam contra o PL_010h; o PL_010i (homologação desde 07/12/2026) traz os grupos novos da reforma | não |
 | `Id` dos eventos com CNPJ com letras | o XSD de hoje só aceita números no `Id` do evento; aguarda o schema novo da SEFAZ | só para restaurante com CNPJ de letras (CNPJ aberto desde 07/2026) |
-| Validação do XSD em produção | os testes conferem cada formato contra o XSD oficial, mas em produção a nota não passa pelo XSD antes de sair (o `xmllint` não vai na imagem): quem recusa é a SEFAZ | não |
-| QR Code versão 3 na contingência | hoje a contingência usa a versão 2 com o CSC, como a regra permite | não |
+| Validação do XSD em produção | os testes conferem cada formato contra o XSD oficial, mas em produção a nota não passa pelo XSD antes de sair (o `xmllint` não vai na imagem): quem recusa é a SEFAZ. O ACBr tem um validador próprio com as regras de recusa da SEFAZ; as que pegam restaurante e faltavam aqui (786, 754 e 871) entraram na 0.383 (veja a [comparação com o ACBr](emissor-acbr-comparacao.md)) | não |
+| Endereços do QR Code e da consulta em alguns estados | a tabela veio do nfephp, com fonte e data; o ACBr usa outro endereço no QR Code em AM, BA, PE, RJ, RN, RR, SE e SP e na consulta pela chave em PB, RN e SP (o RN trocou `set.rn.gov.br` por `sefaz.rn.gov.br`). Se a SEFAZ recusar com 395 ou 878, troque o endereço em `sefaz-enderecos.ts` pelo da tabela do Portal da NFC-e do estado | confira na homologação do estado escolhido |
+| Homologação da NFC-e no Amazonas | o ACBr usa `homnfce.sefaz.am.gov.br/nfce-services-nac/...` e o Comandou `.../nfce-services/...`; teste o status do serviço na aba Estados antes de homologar no AM | só no AM, só na homologação |
+| QR Code versão 3 na contingência | hoje a contingência usa a versão 2 com o CSC, como a regra permite. Quando a versão 3 off-line for exigida, o ACBr serve de referência: `chave\|3\|tpAmb\|dia\|vNF\|tipo do documento do cliente\|documento\|` e a assinatura RSA-SHA1 desse texto com o certificado, em Base64 | não |
 | Comissão do aplicativo de delivery fora da base do IBS/CBS | falta o dado da comissão por pedido | não |
 | Eventos novos da reforma (NT 2026.011) | ainda não montados; com a data marcada, a leitura diária abre o chamado | não para a NFC-e de hoje |
-| DANFE em PDF da NF-e pelo emissor do Comandou | a NF-e sai e o XML fica guardado, mas o PDF da NF-e só existe pela Focus | não para a NFC-e |
+| O que ainda passa pela Focus | o DANFE em PDF da NF-e, as notas recebidas e a manifestação (com o XML e o PDF delas), a tabela completa de NCM e a consulta de CNPJ quando o CNPJá não responde (`fiscal-extra.service.ts`, `fiscal.service.ts`). Enquanto existirem, a Focus não sai de vez | não para a NFC-e; impede tirar a Focus |
 | Regras "a conferir" na aba Estados | substituição, prazo de inutilização, CSC de homologação separado | confirmar com o contador (item 4 acima) |
 | Marcar as etapas no plano do Claude Docs | o plano e a pesquisa de 08/12/2026 não estão compartilhados com o Claude que fez o emissor: marque à mão pela tabela de [Etapas entregues](#etapas-entregues) ou compartilhe os dois documentos | não |

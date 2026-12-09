@@ -238,20 +238,32 @@ export class SefazSim {
         }),
       );
 
-    // NFC-e de entrega a domicílio (indPres 4): cliente e endereço obrigatórios (787 e 788).
-    if (chave.slice(20, 22) === '65' && textOf(msg, 'indPres') === '4') {
+    // NFC-e de entrega a domicílio (indPres 4): cliente, endereço e transportador obrigatórios
+    // (787, 788 e 786). Fora da entrega, a NFC-e não leva transportador (754).
+    if (chave.slice(20, 22) === '65') {
+      const entrega = textOf(msg, 'indPres') === '4';
       const dest = msg.match(/<dest>[\s\S]*?<\/dest>/)?.[0] ?? '';
-      const regra = !/<(CPF|CNPJ)>/.test(dest)
-        ? {
-            cStat: '787',
-            xMotivo: 'Rejeicao: NFC-e de entrega a domicilio sem a identificacao do destinatario',
-          }
-        : !dest.includes('<enderDest>')
+      const transporta = msg.match(/<transporta>[\s\S]*?<\/transporta>/)?.[0] ?? '';
+      const regra = !entrega
+        ? transporta
+          ? { cStat: '754', xMotivo: 'Rejeicao: NFC-e com dados do Transportador' }
+          : null
+        : !/<(CPF|CNPJ)>/.test(dest)
           ? {
-              cStat: '788',
-              xMotivo: 'Rejeicao: NFC-e de entrega a domicilio sem o endereco do destinatario',
+              cStat: '787',
+              xMotivo: 'Rejeicao: NFC-e de entrega a domicilio sem a identificacao do destinatario',
             }
-          : null;
+          : !dest.includes('<enderDest>')
+            ? {
+                cStat: '788',
+                xMotivo: 'Rejeicao: NFC-e de entrega a domicilio sem o endereco do destinatario',
+              }
+            : !/<(CPF|CNPJ)>/.test(transporta) || !transporta.includes('<xNome>')
+              ? {
+                  cStat: '786',
+                  xMotivo: 'Rejeicao: NFC-e de entrega a domicilio sem dados do Transportador',
+                }
+              : null;
       if (regra) return lote('104', 'Lote processado', this.protXml({ ...base, ...regra }));
     }
 

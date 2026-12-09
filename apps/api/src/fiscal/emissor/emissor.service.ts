@@ -33,6 +33,7 @@ import { dataHoraSefaz, digitos, fusoDaUf } from './formatos';
 import {
   devolverNumero,
   guardarXml,
+  lerVersoes,
   lerXml,
   type Modelo,
   numeroFicaLivre,
@@ -67,6 +68,7 @@ import {
   type Protocolo,
   type RetornoConsulta,
   type RetornoStatus,
+  versaoAutorizada,
 } from './retorno';
 import { type ConfigVisivel, listaDePendencias, pendenciasDoEmissor } from './pendencias';
 import { icpBrasilCa } from './icp-brasil';
@@ -876,11 +878,20 @@ export class EmissorProprioService {
     chave: string,
     c: RetornoConsulta,
   ): Promise<FocusResponse> {
-    const signed = await this.db.withTenant({ tenantId: e.tenantId }, (tx) =>
-      lerXml(tx, d.id, 'signed', chave),
-    );
     const prot = c.prot;
     const st = prot?.cStat ?? c.cStat;
+    // A versão assinada que a SEFAZ recebeu (o resumo do protocolo diz qual), não só a mais nova.
+    const versao = versaoAutorizada(
+      await this.db.withTenant({ tenantId: e.tenantId }, (tx) =>
+        lerVersoes(tx, d.id, 'signed', chave),
+      ),
+      prot?.digVal ?? null,
+    );
+    if (versao && !versao.confere)
+      this.logger.warn(
+        `nota ${chave}: a SEFAZ autorizou uma versão que não está guardada (resumo ${prot?.digVal})`,
+      );
+    const signed = versao?.xml ?? null;
     if (signed && prot && (AUTORIZADA.has(st) || DENEGADA.has(st)))
       await this.guardarProc(e.tenantId, d.id, chave, signed, prot.xml);
     const nota = notaGuardada(chave, signed ?? '');

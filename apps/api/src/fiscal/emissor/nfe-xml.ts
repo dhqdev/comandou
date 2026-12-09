@@ -378,6 +378,44 @@ export function nfceDeEntrega(n: Pick<NotaXmlInput, 'modelo' | 'conteudo'>): boo
   return n.modelo === '65' && s(n.conteudo.presenca_comprador) === '4';
 }
 
+/** Modalidade do frete da NFC-e de entrega: "3 - transporte próprio por conta do remetente". */
+export const MODFRETE_ENTREGA = '3';
+
+/**
+ * Transporte. A NFC-e de entrega a domicílio (`indPres` 4) leva o transportador, senão a SEFAZ
+ * recusa (786: "NFC-e de entrega a domicílio sem dados do Transportador"). Quem entrega é o
+ * próprio restaurante, então o transportador é o emitente (o manual da NFC-e pede os dados da
+ * empresa quando ela mesma faz o transporte). Fora da entrega a NFC-e não leva transportador
+ * (754) e o frete é "9 - sem ocorrência de transporte" (753). Regra conferida no validador do
+ * ACBr (`ACBrNFe.ValidarRegrasdeNegocio`, 786/754/753/559).
+ */
+function transp(n: NotaXmlInput): string {
+  const c = n.conteudo;
+  if (!nfceDeEntrega(n))
+    return tag('transp', val('modFrete', n.modelo === '65' ? '9' : s(c.modalidade_frete) || '9'));
+  const e = n.emitente;
+  const end = e.endereco;
+  const ie = digitos(e.ie);
+  return tag(
+    'transp',
+    join(
+      val('modFrete', MODFRETE_ENTREGA),
+      tag(
+        'transporta',
+        join(
+          val('CNPJ', e.cnpj),
+          val('xNome', clean(e.razao, 60)),
+          // Com IE, a UF vai junto (559); sem IE, fica de fora (o restaurante isento).
+          ie ? val('IE', ie) : '',
+          val('xEnder', clean([end.logradouro, end.numero].filter(Boolean).join(', '), 60)),
+          val('xMun', clean(end.municipio, 60)),
+          val('UF', end.uf),
+        ),
+      ),
+    ),
+  );
+}
+
 /** Destinatário (cliente). Na homologação o nome é o texto fixo que a SEFAZ exige. */
 function dest(n: NotaXmlInput): string {
   const c = n.conteudo;
@@ -773,7 +811,6 @@ export function montarInfNFe(n: NotaXmlInput): InfNFeMontada {
   );
   const detalhes = itens.map((it, i) => det(n, it, i, gorjetas[i] ?? 0, t, simplesRtc)).join('');
   const totalXml = total(n, t, simplesRtc);
-  const transp = tag('transp', val('modFrete', nfce ? '9' : s(c.modalidade_frete) || '9'));
   const intermed = intermediado
     ? tag(
         'infIntermed',
@@ -792,7 +829,7 @@ export function montarInfNFe(n: NotaXmlInput): InfNFeMontada {
       dest(n),
       detalhes,
       totalXml,
-      transp,
+      transp(n),
       pag(n),
       intermed,
       infCpl ? tag('infAdic', val('infCpl', infCpl)) : '',

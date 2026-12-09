@@ -557,6 +557,36 @@ const BY_CODE: Record<string, Omit<FiscalIssue, 'code'>> = {
       'Venda de delivery é entrega a domicílio, e a SEFAZ exige o endereço do cliente na NFC-e (rua, número, bairro, cidade e CEP). Complete o endereço do pedido e reemita.',
     fix: 'recipient',
   },
+  '786': {
+    title: 'Falta o transportador na NFC-e de entrega',
+    detail:
+      'Na entrega a domicílio a SEFAZ exige os dados de quem leva o pedido. O emissor do Comandou já põe o próprio restaurante como transportador; se a nota saiu pela Focus, fale com o suporte do Comandou.',
+    fix: 'none',
+  },
+  '754': {
+    title: 'NFC-e de balcão com transportador',
+    detail:
+      'Só a NFC-e de entrega a domicílio leva os dados do transportador. Fale com o suporte do Comandou.',
+    fix: 'none',
+  },
+  '871': {
+    title: 'Devolução precisa de "Sem pagamento"',
+    detail:
+      'Na NF-e de devolução ou de ajuste a forma de pagamento tem de ser "90 - Sem pagamento". Gere a devolução de novo pela nota original.',
+    fix: 'retry',
+  },
+  '395': {
+    title: 'Endereço do QR Code diferente do esperado pelo estado',
+    detail:
+      'O endereço de consulta que vai no QR Code da NFC-e não é o que a SEFAZ do estado espera. O suporte do Comandou corrige a tabela de endereços; a nota pode ser emitida de novo depois.',
+    fix: 'none',
+  },
+  '878': {
+    title: 'Endereço da consulta pela chave diferente do esperado pelo estado',
+    detail:
+      'O endereço "Consulte pela chave de acesso" da NFC-e não é o que a SEFAZ do estado espera. O suporte do Comandou corrige a tabela de endereços; a nota pode ser emitida de novo depois.',
+    fix: 'none',
+  },
   '1004': {
     title: 'Falta o endereço do cliente na entrega',
     detail:

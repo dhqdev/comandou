@@ -280,6 +280,20 @@ as regras dos estados citados e dos que têm restaurante, a última leitura diá
 Testes: `apps/api/test/emissor-ia.e2e.test.ts` (páginas oficiais e IA falsas, sem internet) e
 `apps/api/src/platform/fiscal-ai/fiscal-ai.test.ts`.
 
+## Emissor conferido com o ACBr (0.383)
+
+O emissor foi comparado peça por peça com o ACBr; o relatório completo, com o que o ACBr é de
+verdade e o que falta para tirar a Focus, está em
+[emissor-acbr-comparacao.md](emissor-acbr-comparacao.md). O que mudou:
+
+- **NFC-e de entrega** sai com o próprio restaurante como transportador (frete "transporte próprio
+  por conta do remetente"); sem isso a SEFAZ recusa (786). Balcão e mesa seguem sem transportador.
+- **NF-e de devolução e de ajuste** saem com "90 - Sem pagamento" e valor zero (871).
+- **Nota reenviada depois de ficar sem resposta:** o XML guardado é o da versão que a SEFAZ
+  autorizou, conferido pelo resumo do protocolo (`digVal`).
+- **Cupom da NFC-e:** a Observação em todas as notas sai também no cupom, depois do QR Code.
+- Explicações novas para as recusas 786, 754, 871, 395 e 878; a SEFAZ simulada recusa 786 e 754.
+
 ## O que vai para o governo
 
 | Documento | Para que serve | No Comandou |
@@ -348,8 +362,10 @@ Focus.
 Nome, CNPJ, inscrição estadual e endereço do restaurante. Os itens com quantidade, valor unitário e
 total. Os totais, os descontos e os acréscimos. A forma de pagamento. A chave de acesso em blocos
 de 4 números, com o site de consulta. O CPF do consumidor, ou "consumidor não identificado".
-Número, série, protocolo e data de autorização. O QR Code. Os tributos aproximados (Lei
-12.741/2012). Em homologação, sai "sem valor fiscal". O final do cupom é livre: o restaurante pode
+Número, série, protocolo e data de autorização. O QR Code. A **Observação em todas as notas** de
+Fiscal > Configuração (a mensagem de interesse do contribuinte, que vai na nota; desde a 0.383
+sai também no cupom, logo depois do QR Code). Os tributos aproximados (Lei 12.741/2012). Em
+homologação, sai "sem valor fiscal". O final do cupom é livre: o restaurante pode
 pôr agradecimento, Wi-Fi ou redes sociais em **Impressão > Modelos de impressão > Rodapé do cupom
 fiscal**. O corpo do cupom não muda, porque o leiaute é obrigatório.
 

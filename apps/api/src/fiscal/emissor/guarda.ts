@@ -168,6 +168,22 @@ export async function lerXml(
   return r ? abrir(r) : null;
 }
 
+/** Todas as versões de um tipo para a nota e a chave, da mais nova para a mais antiga. */
+export async function lerVersoes(
+  tx: Tx,
+  documentId: string,
+  kind: TipoXml,
+  accessKey: string,
+): Promise<string[]> {
+  const rows = await q<{ xml_gz: Buffer; sha256: Buffer }>(
+    tx,
+    `SELECT xml_gz, sha256 FROM fiscal_xml WHERE document_id = $1 AND kind = $2 AND access_key = $3
+      ORDER BY created_at DESC`,
+    [documentId, kind, accessKey],
+  );
+  return rows.map(abrir);
+}
+
 /** Os XMLs dos eventos da nota (cancelamento e cartas de correção), na ordem. */
 export async function lerEventos(
   tx: Tx,

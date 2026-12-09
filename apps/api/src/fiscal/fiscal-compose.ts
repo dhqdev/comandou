@@ -19,6 +19,9 @@ import type { FiscalRule, RuleSource } from './fiscal-rules.service';
 
 /** Formas que exigem o grupo de cartão: crédito, débito e Pix. */
 const CARD_CODES = new Set(['03', '04', '17']);
+/** Finalidades da NF-e sem pagamento (3 ajuste, 4 devolução): forma "90 - Sem pagamento". */
+const NO_PAYMENT_PURPOSES = new Set(['3', '4']);
+export const NO_PAYMENT_CODE = '90';
 
 /** Destinatário da nota (cliente). Na NFC-e é opcional, exceto no delivery. */
 export interface Recipient {
@@ -588,22 +591,27 @@ export function composeNote(input: ComposeInput) {
     });
 
   const info = [settings.additionalInfo, operation.info].filter((x) => x && x.trim()).join(' ');
+  // NF-e de ajuste (3) ou devolução (4) não tem pagamento: a forma é "90 - Sem pagamento" com
+  // valor zero, senão a SEFAZ recusa (871, NT 2016.002). O validador do ACBr confere a devolução.
+  const noPayment = kind === 'nfe' && NO_PAYMENT_PURPOSES.has(operation.purpose ?? '1');
   const payload: Record<string, unknown> = {
     cnpj_emitente: input.cnpj,
     natureza_operacao: (operation.nature || settings.nature).slice(0, 60),
     ...recipientPayload(kind, recipient),
     items: payloadItems,
-    formas_pagamento: input.payments.map((p) => {
-      const code = PAYMENT_CODES[p.method] ?? '99';
-      return {
-        forma_pagamento: code,
-        valor_pagamento: p.net,
-        // Cartão e Pix pedem o grupo do cartão; sem maquininha integrada vai "não integrado" (2).
-        ...(CARD_CODES.has(code) ? { tipo_integracao: '2' } : {}),
-        // "Outros" (99) exige a descrição do meio de pagamento.
-        ...(code === '99' ? { descricao_pagamento: 'Outros' } : {}),
-      };
-    }),
+    formas_pagamento: noPayment
+      ? [{ forma_pagamento: NO_PAYMENT_CODE, valor_pagamento: '0.00' }]
+      : input.payments.map((p) => {
+          const code = PAYMENT_CODES[p.method] ?? '99';
+          return {
+            forma_pagamento: code,
+            valor_pagamento: p.net,
+            // Cartão e Pix pedem o grupo do cartão; sem maquininha integrada vai "não integrado" (2).
+            ...(CARD_CODES.has(code) ? { tipo_integracao: '2' } : {}),
+            // "Outros" (99) exige a descrição do meio de pagamento.
+            ...(code === '99' ? { descricao_pagamento: 'Outros' } : {}),
+          };
+        }),
     ...(info ? { informacoes_adicionais_contribuinte: info.slice(0, 2000) } : {}),
     ...(tips ? { [TIPS_FIELD]: tips.map(money) } : {}),
     // Pedido de aplicativo (iFood): a venda foi intermediada (rejeições 434 e 438 da NT 2020.006).

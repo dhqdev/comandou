@@ -280,6 +280,10 @@ describe('emissor fiscal do Comandou com a SEFAZ simulada', () => {
     expect(dest).toContain('<enderDest>');
     expect(dest).toContain('<cMun>3550308</cMun>');
     expect(xml).toContain('<indPres>4</indPres>');
+    // E o restaurante como transportador (sem ele a SEFAZ recusaria, 786).
+    const transp = /<transp>[\s\S]*?<\/transp>/.exec(xml)?.[0] ?? '';
+    expect(transp).toContain('<modFrete>3</modFrete>');
+    expect(transp).toMatch(/<transporta><CNPJ>\d{14}<\/CNPJ><xNome>/);
   });
 
   it('SEFAZ que não responde: consulta antes de reenviar e fica com a nota já autorizada', async () => {

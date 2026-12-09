@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.383.0',
+    date: '2026-12-09',
+    title: 'Emissor fiscal conferido com o ACBr',
+    summary:
+      'O emissor de notas do Comandou foi comparado, peça por peça, com o ACBr (o projeto livre de nota fiscal mais usado no Brasil). O caminho está certo; o que o ACBr confere e o Comandou ainda não conferia entrou agora, e o cupom da NFC-e passou a mostrar a observação das notas.',
+    notes: [
+      {
+        tag: 'correção',
+        text: 'NFC-e de entrega pelo emissor do Comandou: sai com o próprio restaurante como transportador (frete "transporte próprio"), como a SEFAZ exige; antes ela podia recusar com o código 786. Balcão e mesa seguem sem transportador.',
+      },
+      {
+        tag: 'correção',
+        text: 'NF-e de devolução e de ajuste: a forma de pagamento sai como "90 - Sem pagamento" e valor zero. Antes ia a forma da venda original, e a SEFAZ recusa (871).',
+      },
+      {
+        tag: 'correção',
+        text: 'Nota que ficou sem resposta da SEFAZ e foi reenviada: o XML guardado é sempre o da versão que a SEFAZ autorizou (conferido pelo resumo do protocolo), não o da última tentativa.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cupom da NFC-e: a "Observação em todas as notas" de Fiscal › Configuração também é impressa, logo depois do QR Code.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Recusas da SEFAZ explicadas em português para mais cinco códigos (786, 754, 871, 395 e 878), com o que fazer.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Guia novo para a equipe do Comandou: a comparação do emissor com o ACBr e o que falta para deixar a Focus (docs/emissor-acbr-comparacao.md).',
+      },
+    ],
+  },
+  {
     version: '0.382.1',
     date: '2026-12-09',
     title: 'Token do Telegram colado do celular',

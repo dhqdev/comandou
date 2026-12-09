@@ -110,6 +110,42 @@ describe('XML 4.00 da NFC-e e da NF-e', () => {
     expect(textIn(r.el, 'indIntermed')).toBe('0');
     expect(textIn(r.el, 'tpIntegra')).toBe('2');
     expect(textIn(findEl(r.el, 'ICMSTot'), 'vOutro')).toBe('7.00');
+    // Entrega a domicílio leva o transportador (786): o próprio restaurante, transporte próprio.
+    const transp = findEl(r.el, 'transp')!;
+    expect(textIn(transp, 'modFrete')).toBe('3');
+    const transporta = findEl(transp, 'transporta')!;
+    expect(textIn(transporta, 'CNPJ')).toBe('12345678000195');
+    expect(textIn(transporta, 'xNome')).toBe('Lanchonete Teste Ltda');
+    expect(textIn(transporta, 'IE')).toBe('123456789012');
+    expect(textIn(transporta, 'xEnder')).toBe('Rua das Flores, 100');
+    expect(textIn(transporta, 'xMun')).toBe('São Paulo');
+    expect(textIn(transporta, 'UF')).toBe('SP');
+  });
+
+  it('balcão e mesa: sem transportador e frete "sem ocorrência" (754 e 753)', () => {
+    const r = emitida(nota(compose({ order: { channel: 'table' } })));
+    const transp = findEl(r.el, 'transp')!;
+    expect(textIn(transp, 'modFrete')).toBe('9');
+    expect(findEl(transp, 'transporta')).toBeFalsy();
+  });
+
+  it('entrega de restaurante isento de IE: transportador sem IE (559)', () => {
+    const payload = compose({
+      order: { channel: 'delivery', totalCents: 3000 },
+      recipient: {
+        cpf: '52998224725',
+        street: 'Rua A',
+        number: '1',
+        district: 'Centro',
+        city: 'São Paulo',
+        state: 'SP',
+        cep: '01001-000',
+      },
+    });
+    const r = emitida(nota(payload, { destCMun: '3550308', emitente: emitente({ ie: '' }) }));
+    const transporta = findEl(findEl(r.el, 'transp')!, 'transporta')!;
+    expect(textIn(transporta, 'CNPJ')).toBe('12345678000195');
+    expect(findEl(transporta, 'IE')).toBeFalsy();
   });
 
   it('delivery sem o código do município: para antes de enviar (a SEFAZ recusaria, 788)', () => {
@@ -346,6 +382,61 @@ describe('XML 4.00 da NFC-e e da NF-e', () => {
     expect(textIn(r.el, 'hashCSRT')).toBe(hashCsrt(csrt.codigo, r.chave));
     expect(r.qrCode).toBeNull();
     expect(r.xml).not.toContain('infNFeSupl');
+  });
+
+  it('NF-e de devolução: entrada, nota referenciada e "90 - Sem pagamento" (871)', () => {
+    const original = '35261212345678000195650020000000011123456789';
+    const payload = composeNote({
+      kind: 'nfe',
+      cnpj: '12345678000195',
+      issuerUf: 'SP',
+      regime: 1,
+      order: {
+        channel: 'counter',
+        source: 'pos',
+        subtotalCents: 3000,
+        discountCents: 0,
+        surchargeCents: 0,
+        deliveryFeeCents: 0,
+        totalCents: 3000,
+      },
+      items: [item(rule())],
+      payments: [{ method: 'cash', net: '30.00' }],
+      settings: {
+        defaultCfop: '5102',
+        defaultCode: '102',
+        defaultNcm: null,
+        nature: 'VENDA',
+        additionalInfo: null,
+        strictRules: true,
+      },
+      recipient: {
+        name: 'Maria da Silva',
+        cpf: '52998224725',
+        street: 'Rua B',
+        number: '20',
+        district: 'Centro',
+        city: 'São Paulo',
+        state: 'SP',
+        cep: '01002000',
+      },
+      operation: {
+        nature: 'DEVOLUCAO DE VENDA',
+        purpose: '4',
+        presence: '0',
+        freight: '9',
+        referencedKey: original,
+        entry: true,
+      },
+    }).payload;
+    const r = emitida(nota(payload, { modelo: '55', destCMun: '3550308' }));
+    expect(textIn(r.el, 'finNFe')).toBe('4');
+    expect(textIn(r.el, 'tpNF')).toBe('0');
+    expect(textIn(r.el, 'refNFe')).toBe(original);
+    expect(textIn(r.el, 'CFOP')).toBe('1202');
+    const pag = findEl(r.el, 'pag')!;
+    expect(textIn(pag, 'tPag')).toBe('90');
+    expect(textIn(pag, 'vPag')).toBe('0.00');
   });
 
   it('textos fora do leiaute viram texto aceito (emoji, aspas, quebras)', () => {

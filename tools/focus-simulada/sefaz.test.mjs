@@ -11,10 +11,13 @@ const env = (op, inner) =>
   `<soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"><soap12:Body><nfeDadosMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/${op}">${inner}</nfeDadosMsg></soap12:Body></soap12:Envelope>`;
 const SIG =
   '<Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo/><SignatureValue>abc=</SignatureValue></Signature>';
-const nota = (k, { vNF = '30.00', tpAmb = '2', sig = SIG, indPres = '1', dest = '' } = {}) =>
+const nota = (
+  k,
+  { vNF = '30.00', tpAmb = '2', sig = SIG, indPres = '1', dest = '', transp = '' } = {},
+) =>
   env(
     'NFeAutorizacao4',
-    `<enviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><idLote>1</idLote><indSinc>1</indSinc><NFe><infNFe Id="NFe${k}" versao="4.00"><ide><tpAmb>${tpAmb}</tpAmb><indPres>${indPres}</indPres></ide>${dest}<total><ICMSTot><vNF>${vNF}</vNF></ICMSTot></total></infNFe>${sig.replace('<SignedInfo/>', '<SignedInfo/><DigestValue>ZGln</DigestValue>')}</NFe></enviNFe>`,
+    `<enviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><idLote>1</idLote><indSinc>1</indSinc><NFe><infNFe Id="NFe${k}" versao="4.00"><ide><tpAmb>${tpAmb}</tpAmb><indPres>${indPres}</indPres></ide>${dest}<total><ICMSTot><vNF>${vNF}</vNF></ICMSTot></total>${transp}</infNFe>${sig.replace('<SignedInfo/>', '<SignedInfo/><DigestValue>ZGln</DigestValue>')}</NFe></enviNFe>`,
   );
 const autorizar = (s, k, o) => s.handle({ operation: 'NFeAutorizacao4', body: nota(k, o) });
 const cStatProt = (r) => /<protNFe[\s\S]*?<cStat>(\d+)<\/cStat>/.exec(r.body)?.[1];
@@ -54,7 +57,7 @@ test('confere assinatura, dígito da chave e ambiente', () => {
   assert.equal(cStatProt(autorizar(s, chave({ numero: 3, cnpj: '12ABC34501DE35' }))), '100');
 });
 
-test('NFC-e de entrega (indPres 4): sem CPF/CNPJ é 787, sem endereço é 788', () => {
+test('NFC-e de entrega (indPres 4): sem CPF/CNPJ é 787, sem endereço é 788, sem transportador é 786', () => {
   const s = new SefazSim();
   assert.equal(cStatProt(autorizar(s, chave({ numero: 1 }), { indPres: '4' })), '787');
   const cpf = '<dest><CPF>52998224725</CPF><xNome>Cliente</xNome><indIEDest>9</indIEDest></dest>';
@@ -63,12 +66,20 @@ test('NFC-e de entrega (indPres 4): sem CPF/CNPJ é 787, sem endereço é 788', 
     '<indIEDest>',
     '<enderDest><xLgr>Rua A</xLgr><nro>1</nro></enderDest><indIEDest>',
   );
+  // Sem o transportador: 786 (o validador do ACBr e a SEFAZ conferem o CNPJ/CPF e o nome).
   assert.equal(
     cStatProt(autorizar(s, chave({ numero: 3 }), { indPres: '4', dest: comEndereco })),
+    '786',
+  );
+  const transp =
+    '<transp><modFrete>3</modFrete><transporta><CNPJ>12345678000195</CNPJ><xNome>Loja</xNome></transporta></transp>';
+  assert.equal(
+    cStatProt(autorizar(s, chave({ numero: 4 }), { indPres: '4', dest: comEndereco, transp })),
     '100',
   );
-  // Balcão sem cliente segue autorizando.
-  assert.equal(cStatProt(autorizar(s, chave({ numero: 4 }))), '100');
+  // Balcão sem cliente segue autorizando; balcão com transportador é 754.
+  assert.equal(cStatProt(autorizar(s, chave({ numero: 5 }))), '100');
+  assert.equal(cStatProt(autorizar(s, chave({ numero: 6 }), { transp })), '754');
 });
 
 test('centavos: ,91 recusa (778), ,93 parada (108) até a SEFAZ voltar, ,94 cai duas vezes', () => {

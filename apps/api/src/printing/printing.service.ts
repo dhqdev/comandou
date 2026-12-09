@@ -822,6 +822,7 @@ export class PrintingService {
         bairro_destinatario?: string;
         municipio_destinatario?: string;
         uf_destinatario?: string;
+        informacoes_adicionais_contribuinte?: string;
       };
       access_key: string | null;
       number: string | null;
@@ -959,6 +960,11 @@ export class PrintingService {
       if (d.authorized) out.push(center(`Data de autorização: ${d.authorized}`));
     }
     if (d.qrcode_url) out.push(`${QR_MARK}${d.qrcode_url}`);
+    // Mensagem de interesse do contribuinte (infCpl, o texto de Nota fiscal › Informações
+    // adicionais): vai na nota e precisa aparecer no cupom. Mesma ordem do DANFCE do ACBr:
+    // depois do QR Code, antes dos tributos.
+    const info = d.payload.informacoes_adicionais_contribuinte?.trim();
+    if (info) for (const part of info.split(/\r?\n/)) if (part.trim()) out.push(...wrap(part));
     if (taxes)
       out.push(
         ...wrap(`Tributos totais incidentes (Lei Federal 12.741/2012): R$ ${brl(taxes)}`).map(

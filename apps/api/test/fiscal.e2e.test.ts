@@ -689,6 +689,10 @@ describe('Emissão de NFC-e', () => {
   it('cupom da NFC-e: sai na impressora do caixa ao autorizar e reimprime como 2ª via', async () => {
     mode = 'authorize';
     await post('adminA', '/printing/agents', { name: 'PC do caixa NF' }).expect(201);
+    // As informações adicionais da nota (infCpl) também saem no cupom, depois do QR Code.
+    await put('adminA', '/fiscal/settings', { additionalInfo: 'Volte sempre ao Lanche A' }).expect(
+      200,
+    );
     const o = await paidOrder();
     const d = (await post('cashierA', `/orders/${o.id}/nfce`).expect(202)).body;
     await waitDoc(d.id, (st) => st === 'authorized');
@@ -707,12 +711,16 @@ describe('Emissão de NFC-e', () => {
     const pv = (await get('cashierA', `/fiscal/documents/${d.id}/receipt`).expect(200)).body;
     expect(pv.lines.join('\n')).toContain('DANFE NFC-e');
     expect(pv.lines).toContain('@@QR@@');
+    expect(pv.lines.indexOf('Volte sempre ao Lanche A')).toBeGreaterThan(
+      pv.lines.indexOf('@@QR@@'),
+    );
     expect(pv.qrUrl).toBe('https://sefaz.example/qr');
     await get('waiterA', `/fiscal/documents/${d.id}/receipt`).expect(403);
     await post('cashierA', `/fiscal/documents/${d.id}/print`).expect(201);
     const all = await jobs();
     expect(all).toHaveLength(2);
     expect(all.some((j) => j.payload.startsWith('*** 2ª VIA ***'))).toBe(true);
+    await put('adminA', '/fiscal/settings', { additionalInfo: null }).expect(200);
   });
 
   it('SEFAZ fora do ar: NFC-e em contingência sai em duas vias, não cancela e se confirma depois', async () => {

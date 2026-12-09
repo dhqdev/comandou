@@ -171,6 +171,43 @@ describe('composeNote', () => {
     expect(composeNote(base).payload.presenca_comprador).toBe('9');
   });
 
+  it('NF-e de devolução e de ajuste saem com "90 - Sem pagamento" (871); venda e complementar, não', () => {
+    const recipient = {
+      name: 'Cliente',
+      cpf: '52998224725',
+      street: 'Rua A',
+      number: '1',
+      district: 'Centro',
+      city: 'São Paulo',
+      state: 'SP',
+      cep: '01001000',
+    };
+    const key = '35261211222333000181550010000000011123456780';
+    const nfe = (purpose: '1' | '2' | '3' | '4') =>
+      composeNote(
+        input({
+          kind: 'nfe',
+          recipient,
+          payments: [
+            { method: 'cash', net: '60.00' },
+            { method: 'pix', net: '40.00' },
+          ],
+          operation: {
+            purpose,
+            referencedKey: purpose === '1' ? null : key,
+            entry: purpose === '4',
+          },
+        }),
+      ).payload.formas_pagamento;
+    expect(nfe('4')).toEqual([{ forma_pagamento: '90', valor_pagamento: '0.00' }]);
+    expect(nfe('3')).toEqual([{ forma_pagamento: '90', valor_pagamento: '0.00' }]);
+    expect((nfe('1') as { forma_pagamento: string }[]).map((p) => p.forma_pagamento)).toEqual([
+      '01',
+      '17',
+    ]);
+    expect(nfe('2')).toHaveLength(2);
+  });
+
   it('endereço e e-mail do destinatário respeitam os 60 caracteres do leiaute', () => {
     const long = (t: string) => `${t} ${'x'.repeat(90)}`;
     const p = composeNote(

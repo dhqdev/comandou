@@ -5,12 +5,14 @@ import { abrirPfx } from './assinatura';
 import { notaAssinada, nfeProc } from './nfe';
 import { NFE_NS } from './nfe-xml';
 import {
+  digestDaNota,
   lerAutorizacao,
   lerConsulta,
   lerEvento,
   lerInutilizacao,
   lerStatus,
   pedaco,
+  versaoAutorizada,
 } from './retorno';
 import { abrirEnvelope, envelope, soapContentType, SoapFault } from './soap';
 import { parseXml } from './xml';
@@ -101,6 +103,28 @@ describe('autorização', () => {
     const el = parseXml(raw).children[0];
     if (typeof el === 'string') throw new Error('esperava elemento');
     expect(pedaco(raw, el)).toBe('<protNFe versao="4.00"><x>1</x></protNFe>');
+  });
+});
+
+describe('versão autorizada (resumo do protocolo)', () => {
+  it('reenvio com a mesma chave: fica a versão que a SEFAZ autorizou, não a mais nova', () => {
+    // A primeira tentativa ficou sem resposta; a segunda saiu com outra hora e outra assinatura.
+    const primeira = notaAssinada(nota(compose()), cert, QR);
+    const segunda = notaAssinada(nota(compose(), { dhEmi: '2026-12-08T12:31:10-03:00' }), cert, QR);
+    expect(segunda.chave).toBe(primeira.chave);
+    expect(segunda.digest).not.toBe(primeira.digest);
+    expect(digestDaNota(primeira.xml)).toBe(primeira.digest);
+    const versoes = [segunda.xml, primeira.xml];
+    expect(versaoAutorizada(versoes, primeira.digest)).toEqual({
+      xml: primeira.xml,
+      confere: true,
+    });
+    expect(versaoAutorizada(versoes, segunda.digest)).toEqual({ xml: segunda.xml, confere: true });
+    // Resumo que não bate com nenhuma: fica a mais nova, avisando.
+    expect(versaoAutorizada(versoes, 'outro=')).toEqual({ xml: segunda.xml, confere: false });
+    // Sem resumo no protocolo (ou sem versão guardada).
+    expect(versaoAutorizada(versoes, null)).toEqual({ xml: segunda.xml, confere: true });
+    expect(versaoAutorizada([], primeira.digest)).toBeNull();
   });
 });
 
