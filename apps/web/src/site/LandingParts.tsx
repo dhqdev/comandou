@@ -178,6 +178,25 @@ const SQUARE_ICON: Record<string, LucideIcon> = {
 /** Onde os números entram no meio dos recursos: na diagonal da grade de 4 colunas. */
 const FACT_AT = [0, 5, 10, 15];
 
+/**
+ * Mosaico (0.384, pedido do David: "redimensione para não ficar todos do mesmo tamanho"): o PDV é
+ * o quadrado grande (2 × 2), o cardápio com QR Code é alto (1 × 2) e o login, os aplicativos e a IA
+ * são largos (2 × 1). No tablet o grande vira largo; no celular os largos e o grande ocupam a linha.
+ */
+type SqSize = 'big' | 'wide' | 'tall';
+const SQUARE_SIZE: Record<string, SqSize> = {
+  pdv: 'big',
+  store: 'tall',
+  login: 'wide',
+  apps: 'wide',
+  ai: 'wide',
+};
+/** Quantas casas cada tamanho ocupa no notebook (4 colunas) e no tablet (3 colunas). */
+const AREA4: Record<SqSize, number> = { big: 4, wide: 2, tall: 2 };
+const AREA3: Record<SqSize, number> = { big: 2, wide: 2, tall: 2 };
+/** Quem é a equipe que entra com o mesmo login (quadrado "1 login"). */
+const LOGIN_ROLES = ['Dono', 'Caixa', 'Garçom', 'Cozinha', 'Entregador'];
+
 export interface Square {
   key: string;
   title: string;
@@ -267,26 +286,43 @@ const restOf = (n: number, cols: number) => (cols - (n % cols)) % cols || cols;
 export function Squares({ off }: { off: readonly PlanModule[] }) {
   const { list, more } = squaresOf(off);
   const n = list.length;
+  const area = (t: Record<SqSize, number>) =>
+    list.reduce((a, q) => a + (SQUARE_SIZE[q.key] ? t[SQUARE_SIZE[q.key]!] : 1), 0);
+  // Celular (2 colunas): grande, largos e o alto ocupam a linha; os pequenos andam em pares e,
+  // sobrando um, o último ocupa a linha.
+  const singles = list.filter((q) => !SQUARE_SIZE[q.key]);
+  const solo = singles.length % 2 === 1 ? singles[singles.length - 1]!.key : null;
+  // Os desenhos em laço só correm com a grade na tela (`data-play`).
+  const ref = useRef<HTMLUListElement>(null);
+  useWhileVisible(ref, () => {
+    ref.current?.setAttribute('data-play', '');
+    return () => ref.current?.removeAttribute('data-play');
+  });
   return (
     <ul
+      ref={ref}
       className="st-sq st-reveal"
-      data-odd={n % 2 === 1 || undefined}
       style={
         {
-          '--more4': restOf(n, 4),
-          '--more3': restOf(n, 3),
+          '--more4': restOf(area(AREA4), 4),
+          '--more3': restOf(area(AREA3), 3),
         } as CSSProperties
       }
     >
       {list.map((q, i) => {
         const Icon = SQUARE_ICON[q.key];
         const fact = q.n !== undefined || q.live;
+        const size = SQUARE_SIZE[q.key];
+        const art = squareArt(q.key);
         return (
           <li
             key={q.key}
             className="st-sq__it"
             data-tone={TONES[i % TONES.length]}
             data-fact={fact || undefined}
+            data-size={size}
+            data-art={art ? q.key : undefined}
+            data-solo={q.key === solo || undefined}
             style={{ '--k': i } as CSSProperties}
           >
             {fact ? (
@@ -304,7 +340,17 @@ export function Squares({ off }: { off: readonly PlanModule[] }) {
                 )}
               </h3>
             ) : (
-              Icon && <Icon className="st-sq__ic" size={32} strokeWidth={1.75} aria-hidden />
+              Icon &&
+              q.key !== 'store' && (
+                <span className="st-sq__ic" aria-hidden>
+                  <Icon strokeWidth={1.6} />
+                </span>
+              )
+            )}
+            {art && (
+              <div className="st-sq__art" aria-hidden>
+                {art}
+              </div>
             )}
             <div className="st-sq__tx">
               {!fact && <h3>{q.title}</h3>}
@@ -329,6 +375,76 @@ export function Squares({ off }: { off: readonly PlanModule[] }) {
       )}
     </ul>
   );
+}
+
+/**
+ * Desenho vivo dos quadrados maiores (0.384, pedido do David: "efeitos e coisas mais bem
+ * elaboradas"): o cupom do PDV se montando, a linha que lê o QR Code, os aplicativos boiando, a
+ * conversa da IA digitando e a equipe do mesmo login. Só transform em laço; parado com "reduzir
+ * movimento" (landing.css).
+ */
+function squareArt(key: string): ReactNode {
+  if (key === 'pdv')
+    return (
+      <div className="st-tk">
+        {[
+          ['2×', 'Smash duplo', 'R$ 65,80'],
+          ['1×', 'Batata rústica', 'R$ 22,00'],
+          ['1×', 'Limonada suíça', 'R$ 14,00'],
+        ].map(([q, name, v], j) => (
+          <div key={name} className="st-tk__row" style={{ '--j': j } as CSSProperties}>
+            <b>{q}</b>
+            <span>{name}</span>
+            <span className="st-tk__v">{v}</span>
+          </div>
+        ))}
+        <div className="st-tk__total">
+          <span>Total</span>
+          <strong>R$ 101,80</strong>
+        </div>
+        <span className="st-tk__go">Lançar pedido</span>
+      </div>
+    );
+  if (key === 'store')
+    return (
+      <div className="st-qr">
+        <QrCode strokeWidth={1.25} />
+        <i className="st-qr__scan" />
+      </div>
+    );
+  if (key === 'apps')
+    return (
+      <div className="st-sq-apps">
+        {DELIVERY_APPS.map((a, j) => (
+          <span key={a.id} style={{ '--j': j } as CSSProperties}>
+            <AppLogo channel={a.id} size={44} />
+          </span>
+        ))}
+      </div>
+    );
+  if (key === 'ai')
+    return (
+      <div className="st-sq-chat">
+        <p className="st-sq-chat__in">Tem combo hoje?</p>
+        <p className="st-sq-chat__out">Tem sim: Combo Fumaça por R$ 39,90. Quer que eu monte?</p>
+        <p className="st-sq-chat__typing">
+          <i />
+          <i />
+          <i />
+        </p>
+      </div>
+    );
+  if (key === 'login')
+    return (
+      <ul className="st-sq-roles">
+        {LOGIN_ROLES.map((r, j) => (
+          <li key={r} style={{ '--j': j } as CSSProperties}>
+            {r}
+          </li>
+        ))}
+      </ul>
+    );
+  return null;
 }
 
 /* ------------------------------------------------------------------ aplicativos */

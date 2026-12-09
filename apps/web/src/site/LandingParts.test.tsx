@@ -39,7 +39,20 @@ describe('Landing 0.367', () => {
 
   it('em laço, nada anima opacidade (o Safari do iPhone esmaecia a tela)', () => {
     // Faixa dos apps, brilho do botão, avisos flutuando, ponto ao vivo.
-    for (const name of ['st-loop', 'st-sweep', 'st-float', 'st-ring-out', 'st-pulse']) {
+    // 0.384: cupom do PDV, linha do QR Code, logos boiando, digitando e equipe do login.
+    for (const name of [
+      'st-loop',
+      'st-sweep',
+      'st-float',
+      'st-ring-out',
+      'st-pulse',
+      'st-tk-row',
+      'st-tk-go',
+      'st-scan',
+      'st-sq-bob',
+      'st-dots',
+      'st-role',
+    ]) {
       const body = keyframes(name);
       expect(body, name).not.toBe('');
       const props = [...body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
@@ -78,22 +91,38 @@ describe('Landing 0.367', () => {
     expect(few.more).not.toContain('Reservas');
   });
 
-  it('o "E mais" fecha a última linha em 4 e em 3 colunas; ímpar no celular abre com um largo', () => {
+  it('mosaico: tamanhos diferentes e o "E mais" fecha a última linha em 4 e em 3 colunas', () => {
     const { container, rerender } = render(<Squares off={[]} />);
     expect(screen.getByRole('heading', { name: 'Cardápio online e QR Code' })).toBeInTheDocument();
     expect(screen.getByText(/iFood, 99Food, Keeta/)).toBeInTheDocument();
     const grid = container.querySelector<HTMLElement>('.st-sq')!;
-    // 13 quadrados: sobram 3 lugares na linha de 4 e 2 na de 3.
-    expect(grid.style.getPropertyValue('--more4')).toBe('3');
-    expect(grid.style.getPropertyValue('--more3')).toBe('2');
-    expect(grid).toHaveAttribute('data-odd');
+    const size = (k: string) =>
+      [...grid.querySelectorAll<HTMLElement>(':scope > .st-sq__it')]
+        .find((li) => li.querySelector('h3')?.textContent?.includes(k))
+        ?.getAttribute('data-size');
+    // PDV grande, cardápio alto, login/aplicativos/IA largos; o resto 1 × 1.
+    expect(size('PDV')).toBe('big');
+    expect(size('Cardápio online')).toBe('tall');
+    expect(size('Atendimento com IA')).toBe('wide');
+    expect(size('Caixa')).toBeNull();
+    // 4 + 2 + 2 × 3 + 8 casas = 20 no notebook (5 linhas cheias) e 2 × 5 + 8 = 18 no tablet:
+    // o "E mais" fica com a linha inteira.
+    expect(grid.style.getPropertyValue('--more4')).toBe('4');
+    expect(grid.style.getPropertyValue('--more3')).toBe('3');
+    // Celular: 8 quadrados pequenos andam em pares.
+    expect(grid.querySelectorAll('[data-solo]')).toHaveLength(0);
 
     rerender(<Squares off={['channels']} />);
     expect(screen.queryByText(/iFood, 99Food, Keeta/)).toBeNull();
-    // 12 quadrados: o "E mais" fica com a linha inteira.
-    expect(grid.style.getPropertyValue('--more4')).toBe('4');
-    expect(grid.style.getPropertyValue('--more3')).toBe('3');
-    expect(grid).not.toHaveAttribute('data-odd');
+    // Sem aplicativos (largo): 18 casas no notebook e 16 no tablet.
+    expect(grid.style.getPropertyValue('--more4')).toBe('2');
+    expect(grid.style.getPropertyValue('--more3')).toBe('2');
+
+    // Sem estoque: sobram 7 pequenos e o último ocupa a linha no celular.
+    rerender(<Squares off={['stock']} />);
+    const solo = grid.querySelectorAll('[data-solo]');
+    expect(solo).toHaveLength(1);
+    expect(solo[0]).not.toHaveAttribute('data-size');
   });
 
   it('as perguntas abrem uma de cada vez', () => {

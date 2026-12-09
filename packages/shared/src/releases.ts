@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.384.0',
+    date: '2026-12-09',
+    title: 'Quadrados da página inicial em mosaico e menu do tablet sem travar',
+    summary:
+      'Os quadrados de recursos do site ganharam tamanhos diferentes, ícones maiores e desenhos que se mexem: o cupom do PDV se montando, o QR Code sendo lido, os aplicativos boiando e a conversa da IA. No tablet e no celular, o ícone do menu se mexe inteiro ao tocar e não trava mais ao passar de uma tela para a outra.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Site: quadrados em mosaico (PDV grande, cardápio alto, login, aplicativos e IA largos), ícones maiores que giram ao passar o mouse e desenhos vivos em cada quadrado maior. No tablet o PDV fica largo e no celular os maiores ocupam a linha toda. Com "reduzir movimento" tudo fica parado.',
+      },
+      {
+        tag: 'correção',
+        text: 'Menu do tablet e do celular: o efeito do ícone ao tocar não trava mais quando a tela nova abre. Cada ícone se mexe inteiro, do seu jeito (a casa pula, o caminhão arranca, a carteira chacoalha…); no notebook segue o desenho por partes ao passar o mouse.',
+      },
+    ],
+  },
+  {
     version: '0.383.1',
     date: '2026-12-09',
     title: 'Pedido do WhatsApp que não some e tela sem tremer',

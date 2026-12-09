@@ -16,7 +16,14 @@ import './nav-fx.css';
  *
  * Roda pelo atributo `data-fx` (posto e tirado aqui), nunca por `:hover`: no toque o `:hover` fica
  * preso no item e o desenho repetiria na volta para a tela.
+ *
+ * 0.384 (David: "no tablet, quando eu passo de um pro outro, ele dá uma travada"): no toque a tela
+ * nova monta logo em seguida, e a animação das partes de dentro do desenho (e a caneta) roda no
+ * mesmo processo da página: parava no meio enquanto a tela montava. No toque (`data-fx="tap"`) o
+ * ícone inteiro se mexe (só transform no `<svg>`, que o navegador anima à parte, sem esperar a
+ * tela) e nada é copiado no toque; as partes e a caneta ficam para o mouse (`data-fx="hover"`).
  */
+export type NavFxMode = 'hover' | 'tap';
 export const NAV_FX_ITEMS = '.cm-rail__item, .cm-trail__item, .cm-trail__sell, .cm-tabbar__item';
 
 /** Tempo do atributo no item: um pouco mais que a animação mais longa do CSS (~600 ms). */
@@ -62,15 +69,15 @@ function quiet(el: Element) {
 const timers = new WeakMap<Element, number>();
 
 /** Redesenha o ícone do item (de novo, se já estiver desenhando). */
-export function playNavFx(el: Element) {
+export function playNavFx(el: Element, mode: NavFxMode = 'hover') {
   if (quiet(el)) return;
   window.clearTimeout(timers.get(el));
-  addInk(el);
-  if (el.hasAttribute('data-fx')) {
+  if (mode === 'hover') addInk(el);
+  if (el.getAttribute('data-fx') === mode) {
     // Já animando: recomeça do zero (sem ler o layout da página inteira).
     for (const a of el.getAnimations?.({ subtree: true }) ?? [])
       if ((a as CSSAnimation).animationName?.startsWith('cm-fx-')) a.currentTime = 0;
-  } else el.setAttribute('data-fx', '');
+  } else el.setAttribute('data-fx', mode);
   timers.set(
     el,
     window.setTimeout(() => el.removeAttribute('data-fx'), NAV_FX_MS),
@@ -93,6 +100,6 @@ export const navFx = {
   onPointerDown(e: ReactPointerEvent) {
     if (e.pointerType === 'mouse') return;
     const item = itemOf(e.target);
-    if (item) playNavFx(item);
+    if (item) playNavFx(item, 'tap');
   },
 };
