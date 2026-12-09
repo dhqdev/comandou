@@ -385,9 +385,10 @@ function Landing() {
         <section className="st-sec" id="modulos" aria-labelledby="modulos-titulo">
           <Head
             id="modulos-titulo"
-            title="Tudo o que o restaurante usa,"
+            title="Tudo o que o seu restaurante precisa,"
             accent="num lugar só."
-            text="Um preço, um login, um cardápio. Mudou aqui, muda no PDV, no garçom, na loja e no iFood."
+            center
+            stack
           />
           <Squares off={off} />
         </section>

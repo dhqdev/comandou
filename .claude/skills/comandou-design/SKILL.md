@@ -510,7 +510,7 @@ exceções, só no site:
   `--cm-brand-600`; fonte `@fontsource/instrument-serif`, só latim itálico; o resto é Inter);
   sem vitrine embaixo da barra desde a 0.378.1 (pedido do David: saíram o notebook com os avisos
   flutuando e os três vistos "Teste grátis, sem cartão"… ; não traga de volta sem pedido); o "Testar grátis" do menu com um **brilho que passa** (`st-sweep`,
-  só transform); **faixa de logos que passa sozinha** (`st-loop`, para com o mouse);
+  só transform); **faixa de logos que passa sozinha** (`st-loop`: logos de 52 px sempre coloridos, nunca para, nem com o mouse nem com "reduzir movimento", pedido do David na 0.379.0); título dos Recursos centralizado em duas linhas (`Head center stack`), sem a frase de apoio;
   **quadrados de cor clarinha** nos Recursos (0.374, pedido do David: "cards com um quadrado de
   cores bem clarinhas de fundo… cada um falando uma coisa"; `Squares`, `.st-sq`, tons pelo
   `data-tone` com `color-mix` dos tokens no branco, ícone solto na cor forte, sem foto, sem sombra

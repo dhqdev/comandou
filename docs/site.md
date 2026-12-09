@@ -45,8 +45,7 @@ e a lanchonete de demonstração. O código fica em `apps/web/src/site/`:
   ordem: **topo** com o `HeroTitle` com
   "minutos." em **Instrument Serif itálico** (`@fontsource/instrument-serif`, só o latim itálico,
   só no site: é o destaque dos títulos, `Accent`/`.st-accent`), e a barra de criar (sem selo da IA, sem frase de apoio e sem celulares desde a 0.374; sem as
-  três garantias e sem a vitrine do notebook com os avisos desde a 0.378.1, pedido do David); a **faixa dos aplicativos** (`LogoLoop`, logos em roda que param com o mouse e ganham
-  cor); **Recursos** (`#modulos`, `Squares`, 0.374: quadrados de cor bem clarinha, cada um falando
+  três garantias e sem a vitrine do notebook com os avisos desde a 0.378.1, pedido do David); a **faixa dos aplicativos** (`LogoLoop`, logos grandes e sempre coloridos que passam em roda sem parar, nem com o mouse nem com "reduzir movimento", desde a 0.379.0); **Recursos** (`#modulos`, `Squares`, 0.374: quadrados de cor bem clarinha, cada um falando
   uma coisa, sem foto; a lista sai de `squaresOf`: os números 1 login, 6 apps, 3 telas e Offline
   na diagonal, que rolam como odômetro, a base PDV, salão e caixa sempre, cada parte da assinatura
   só ligada, com o texto do `landing` dela, e as outras ligadas em pílulas no "E mais", que fecha a

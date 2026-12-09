@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.379.0',
+    date: '2026-12-09',
+    title: 'Faixa dos aplicativos maior e colorida',
+    summary:
+      'Na landing, a faixa "Recebe os pedidos de" ficou maior, com os logos do iFood, 99Food, Keeta, Rappi, aiqfome e Open Delivery sempre coloridos e passando para o lado sem parar. O título dos Recursos ficou centralizado em duas linhas, sem a frase de baixo.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Faixa dos aplicativos: logos e nomes maiores, sempre na cor de cada marca (antes ficavam cinza) e rolando o tempo todo, sem parar com o mouse.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Recursos: o título virou "Tudo o que o seu restaurante precisa, num lugar só.", centralizado, com o "num lugar só." na linha de baixo. Saiu a frase "Um preço, um login, um cardápio…".',
+      },
+    ],
+  },
+  {
     version: '0.378.1',
     date: '2026-12-09',
     title: 'Landing mais limpa',

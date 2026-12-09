@@ -81,6 +81,17 @@ html.lenis {
 .st-h--center p {
   max-width: 560px;
 }
+/* Título em duas linhas: a frase em cima e o destaque em serifa embaixo, maior (0.379.0). */
+.st-h--stack h2 {
+  max-width: 22ch;
+  text-wrap: balance;
+}
+.st-h--stack .st-accent {
+  display: block;
+  margin-top: 0.06em;
+  font-size: 1.12em;
+  line-height: 1;
+}
 /* Serifa itálica só no destaque do título (Instrument Serif, só no site). */
 .st-accent {
   font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
@@ -649,20 +660,25 @@ html.lenis {
   margin: 0;
 }
 /* ---------------------------------------------------------------- faixa dos aplicativos */
-/* Logo Loop: os logos passam em roda; com o mouse em cima a fila para e o logo ganha cor. */
+/*
+ * Logo Loop: os logos passam em roda, sempre coloridos e sem parar (0.379.0, pedido do David:
+ * "maior, mostrando a logo sempre colorida e sempre rolando pro lado"). Não para com o mouse nem
+ * com "reduzir movimento".
+ */
 .st-loop {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 36px;
   margin-top: clamp(80px, 11vw, 140px);
-  padding: 22px 0;
+  padding: clamp(28px, 3.4vw, 44px) 0;
   overflow: hidden;
   border-block: 1px solid var(--cm-border);
 }
 .st-loop > p {
   flex: none;
   padding-left: var(--st-pad);
-  font-size: var(--cm-text-sm);
+  font-size: var(--cm-text-lg);
+  font-weight: 500;
   color: var(--cm-text-muted);
   white-space: nowrap;
 }
@@ -670,45 +686,31 @@ html.lenis {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 /* Duas cópias iguais; a folga do fim é igual ao espaço entre os logos, para a volta não pular. */
 .st-loop__row {
   display: flex;
-  gap: 52px;
+  gap: 72px;
   width: max-content;
   margin: 0;
-  padding: 0 52px 0 0;
+  padding: 0 72px 0 0;
   list-style: none;
-  animation: st-loop 38s linear infinite;
-}
-.st-loop:hover .st-loop__row {
-  animation-play-state: paused;
+  animation: st-loop 34s linear infinite;
 }
 .st-loop__row li {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: var(--cm-text-xl);
+  gap: 14px;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--cm-gray-500);
+  letter-spacing: -0.02em;
+  color: var(--cm-text);
   white-space: nowrap;
 }
 .st-loop__row .app-logo {
-  border-radius: 8px;
-  filter: grayscale(1);
-  opacity: 0.7;
-  transition:
-    filter 0.3s ease,
-    opacity 0.3s ease,
-    transform 0.3s var(--cm-spring);
-}
-.st-loop__row li:hover .app-logo {
-  filter: none;
-  opacity: 1;
-  transform: scale(1.14);
+  border-radius: 12px;
 }
 @keyframes st-loop {
   to {
@@ -720,11 +722,18 @@ html.lenis {
     display: none;
   }
   .st-loop__row {
-    gap: 36px;
-    padding-right: 36px;
+    gap: 44px;
+    padding-right: 44px;
+    animation-duration: 26s;
   }
   .st-loop__row li {
-    font-size: var(--cm-text-lg);
+    gap: 10px;
+    font-size: 1.375rem;
+  }
+  .st-loop__row .app-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
   }
 }
 
@@ -1638,7 +1647,6 @@ html.lenis {
   .st-live-dot i,
   .st-build[data-call] .st-build__frame,
   .st .cm-btn--primary.st-shine::after,
-  .st-loop__row,
   .st-sq__live::after,
   .st-queue__float span,
   .st-queue__bell,
@@ -1684,18 +1692,5 @@ html.lenis {
   .st-js .st-sq .st-odo__col {
     transform: translateY(calc(var(--n, 0) * -1.1em));
     transition: none;
-  }
-  /* A faixa dos aplicativos fica parada, numa linha que quebra, sem a cópia. */
-  .st-loop__row {
-    flex-wrap: wrap;
-    width: auto;
-    gap: 16px 36px;
-  }
-  .st-loop__row li[aria-hidden] {
-    display: none;
-  }
-  .st-loop__track {
-    -webkit-mask-image: none;
-    mask-image: none;
   }
 }

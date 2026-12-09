@@ -90,6 +90,7 @@ export function Head({
   tone = 'muted',
   text,
   center,
+  stack,
 }: {
   id?: string;
   title: string;
@@ -97,9 +98,11 @@ export function Head({
   tone?: 'brand' | 'muted';
   text?: string;
   center?: boolean;
+  /** O destaque em serifa vai para a linha de baixo (título dos Recursos, 0.379.0). */
+  stack?: boolean;
 }) {
   return (
-    <div className={`st-h st-reveal${center ? ' st-h--center' : ''}`}>
+    <div className={`st-h st-reveal${center ? ' st-h--center' : ''}${stack ? ' st-h--stack' : ''}`}>
       <h2 id={id}>
         {title} <Accent tone={tone}>{accent}</Accent>
       </h2>
@@ -112,12 +115,12 @@ export function Head({
 
 /* ------------------------------------------------------------------ faixa dos aplicativos */
 
-/** Logo Loop: os logos passam em roda; param com o mouse em cima e ganham cor. */
+/** Logo Loop: os logos coloridos passam em roda, sem parar (pedido do David, 0.379.0). */
 export function LogoLoop() {
   const row = (copy: boolean) =>
     DELIVERY_APPS.map((a) => (
       <li key={`${a.id}${copy ? '-2' : ''}`} aria-hidden={copy || undefined}>
-        <AppLogo channel={a.id} size={30} />
+        <AppLogo channel={a.id} size={52} />
         {a.name}
       </li>
     ));
