@@ -98,7 +98,7 @@ Lista viva em `SUBPROCESSORS` (`packages/shared/src/privacy-policy.ts`), mostrad
 | Resend | e-mail (destinatário, assunto, corpo) | EUA |
 | OpenStreetMap (Nominatim, Photon), ViaCEP, BrasilAPI | endereço ou CEP, sem nome nem telefone | Brasil e UE |
 | PagBank | pagamento online (nome, CPF e e-mail digitados na hora; o cartão vai direto para ele) | Brasil |
-| Focus NFe e SEFAZ | dados da nota (CPF quando pedido) | Brasil |
+| SEFAZ do estado, pelo emissor do Comandou ou pela Focus NFe | dados da nota (CPF quando pedido; endereço na NF-e e na entrega quando a regra pede). No emissor do Comandou (0.370 em diante) é o próprio Comandou que transmite, e a Focus deixa de receber as notas daquele restaurante ([emissor-fiscal.md](emissor-fiscal.md#lgpd-o-comandou-passa-a-transmitir-à-sefaz)) | Brasil |
 | WhatsApp (Meta), por QR Code | mensagens e códigos | EUA e outros |
 | OpenRouter e o provedor do modelo | texto da conversa com a IA (sem CPF nem e-mail); no assistente da equipe, nada de telefone, e-mail ou CPF de cliente | EUA e outros |
 | Asaas | cobrança da assinatura do restaurante | Brasil |
@@ -118,6 +118,8 @@ Resumo; os detalhes e os testes ficam em [security.md](security.md).
 - Permissão por função (o entregador não vê o que o gerente vê) e auditoria das ações.
 - Painel do Comandou com senha + código do autenticador; ação que não volta pede o código de novo.
 - Logs sem senha, cookie nem token (o pino mascara).
+- Certificado A1, senha e CSC do restaurante (emissor fiscal do Comandou) cifrados, abertos só na
+  memória na hora de assinar, nunca em log, tela, histórico, backup aberto ou IA.
 - Limpeza automática: sessões (90 dias), idempotência (30), posição do entregador (30),
   corpo dos eventos dos aplicativos (90).
 
@@ -151,3 +153,6 @@ política do site.
 - Termos (DPA) dos fornecedores de fora do Brasil guardados num lugar só.
 - Encarregado nomeado.
 - Revisão das duas políticas e do contrato por um advogado.
+- **Emissor fiscal do Comandou:** antes do piloto em produção, o contrato com o restaurante tem de
+  dizer que o Comandou transmite as notas à SEFAZ em nome dele (operador). Lista completa em
+  [emissor-fiscal.md](emissor-fiscal.md#pendências).

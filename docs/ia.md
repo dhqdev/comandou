@@ -20,10 +20,18 @@ limite de restaurante nenhum.
 | Cardápio e página | Importar o cardápio e achar o restaurante no Google (`site_page` é o texto da página do restaurante, retirada na 0.365: só uso antigo) | ler o cardápio | `menu_import`, `menu_place`, `site_page` |
 | Esteira de chamados (Comandou) | Os agentes da esteira, da triagem ao PR | o de Chamados › Configurar, vazio = conversa | `platform_ai_usage`, fonte `esteira` |
 | Sites com IA (Comandou) | Sites criados pelo comandou.com | o de Sites com IA | `platform_ai_usage` |
-| Emissor fiscal (Comandou) | Leitura diária das 7h das páginas oficiais da NF-e e da NFC-e e o Pergunte à IA do Super Admin (0.377, [fiscal-guia.md](fiscal-guia.md#ia-do-emissor-fiscal-0377)) | conversa (sem raciocínio) | `platform_ai_usage`, fonte `emissor`, etapas `daily` e `pergunta` |
+| Emissor fiscal (Comandou) | Leitura diária das 7h das páginas oficiais da NF-e e da NFC-e e o Pergunte à IA do Super Admin (0.377, [fiscal-guia.md](fiscal-guia.md#ia-do-emissor-fiscal-0377) e [emissor-fiscal.md](emissor-fiscal.md#leitura-diária-e-pergunte-à-ia)) | conversa (sem raciocínio) | `platform_ai_usage`, fonte `emissor`, etapas `daily` e `pergunta` |
 
 Fonte nova no restaurante: entra numa parte de `AI_PARTS` e em `TENANT_SOURCE_LABEL`
 (`apps/api/src/platform/ai-parts.ts`); o teste `ai-parts.test.ts` falha se faltar.
+
+**IA do Emissor fiscal: o que nunca vai.** Certificado, senha, token, CSC, CSRT, CPF e e-mail
+nunca entram no prompt. O retrato do emissor leva só contagens, nomes de restaurante (nem o CNPJ),
+códigos de recusa e a situação da SEFAZ; da pergunta saem CPF, e-mail e telefone antes de enviar
+(`maskPersonal`); as páginas oficiais chegam pelo `safeFetch` e vão como dado. A leitura diária
+nunca muda código nem configuração: só escreve o relatório, abre chamados que esperam aprovação e
+põe no calendário fiscal datas escritas numa página oficial (nunca por cima de uma data corrigida
+no painel). O teste `test/emissor-ia.e2e.test.ts` confere que nenhum segredo chega à IA falsa.
 
 ## Modelos e por quê
 

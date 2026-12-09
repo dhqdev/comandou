@@ -34,11 +34,46 @@ OpenAPI (somente fora de produção): `http://demo.comandou.localhost:5173/api/d
 
 ## Nota fiscal sem CNPJ
 
-Para testar a NFC-e sem CNPJ nem certificado, suba a Focus NFe simulada
-(`docker compose --profile fiscal up -d`, ou `node tools/focus-simulada/server.mjs`) e aponte
-`FOCUS_NFE_URL_HOMOLOGACAO` para ela. O emissor fiscal do próprio Comandou (direto na SEFAZ)
-usa o mesmo servidor como SEFAZ simulada: `SEFAZ_SIMULADA_URL=http://localhost:4010` (a API
-recusa essa variável em produção). Guia: [tools/focus-simulada/README.md](../tools/focus-simulada/README.md).
+Tudo da nota fiscal roda sem CNPJ, sem certificado oficial e sem internet, contra um servidor
+simulado que faz o papel da **Focus NFe** e da **SEFAZ** ao mesmo tempo:
+
+```bash
+node tools/focus-simulada/server.mjs          # painel em http://localhost:4010
+# ou, com Docker: docker compose --profile fiscal up -d
+```
+
+No `.env` da API:
+
+```bash
+SEFAZ_SIMULADA_URL=http://localhost:4010         # emissor do Comandou (no Docker: http://focus-simulada:4010)
+FOCUS_NFE_URL_HOMOLOGACAO=http://localhost:4010  # restaurantes que emitem pela Focus
+SEFAZ_TIMEOUT_MS=5000                            # opcional: prazo de resposta (padrão 20000)
+FISCAL_SWEEP_INTERVAL_SECONDS=30                 # opcional: transmite a contingência mais rápido
+```
+
+A API **não sobe** com `SEFAZ_SIMULADA_URL` em produção. Para emitir pelo emissor do Comandou:
+
+1. Super Admin › Emissor fiscal › Configuração: ligue o emissor (o responsável técnico pode ficar
+   vazio fora de AL, AM, MS, PE, PR, SC e TO).
+2. No restaurante, Fiscal › Configuração › Emissor do Comandou: empresa, código IBGE, **qualquer
+   certificado `.pfx` com o CNPJ do restaurante** (senha `senha-teste` no exemplo abaixo) e um CSC
+   qualquer.
+3. Super Admin › Restaurantes › o restaurante › Nota fiscal: troque a NFC-e para o emissor do
+   Comandou e faça uma venda.
+4. No painel da simulada, escolha o que a SEFAZ faz (autorizar, não responder, recusar, parada,
+   consumo indevido, fora do ar).
+
+Certificado de teste com o CNPJ do restaurante (troque `12345678000195`):
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 -keyout teste.key -out teste.crt \
+  -subj "/CN=RESTAURANTE TESTE:12345678000195/C=BR"
+openssl pkcs12 -export -inkey teste.key -in teste.crt -out teste.pfx -passout pass:senha-teste
+```
+
+Os testes de XML (`apps/api/src/fiscal/emissor`) precisam do `xmllint` e do `xmlsec1`
+(`apt-get install libxml2-utils xmlsec1`). Guias: [docs/emissor-fiscal.md](emissor-fiscal.md) e
+[tools/focus-simulada/README.md](../tools/focus-simulada/README.md).
 
 ## Testes
 

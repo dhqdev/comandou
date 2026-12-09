@@ -6,9 +6,16 @@ Comandou já faz em cada caso. Ele serve para quem não é da área fiscal. Na d
 
 ## Como o Comandou fala com o governo
 
-O Comandou não fala direto com a SEFAZ (a secretaria da fazenda de cada estado). Quem faz isso é a
-**Focus NFe**, uma empresa que recebe os dados da venda, assina com o certificado digital do
-restaurante, manda para a SEFAZ e devolve a resposta. O caminho é este:
+A nota chega à SEFAZ (a secretaria da fazenda de cada estado) por um de dois caminhos, escolhido por
+restaurante no Super Admin:
+
+- **Focus NFe** (o caminho de sempre): uma empresa que recebe os dados da venda, assina com o
+  certificado digital do restaurante, manda para a SEFAZ e devolve a resposta.
+- **Emissor do Comandou** (desde a 0.371): o próprio Comandou monta o XML, assina e transmite
+  direto para a SEFAZ do estado. Guia completo, com a tabela dos estados, os erros, a homologação e
+  o que falta para a primeira nota de verdade: [emissor-fiscal.md](emissor-fiscal.md).
+
+O caminho pela Focus é este (o do emissor do Comandou é o mesmo, trocando a Focus pela SEFAZ):
 
 1. A venda é paga no caixa, ou a comanda da mesa é fechada.
 2. O Comandou monta a nota (itens, impostos, forma de pagamento, CPF se o cliente pediu) e guarda no
@@ -75,6 +82,9 @@ Super Admin, e o emissor segue sempre a resposta da SEFAZ. Detalhes em
 [tools/sefaz-estados/README.md](../tools/sefaz-estados/README.md).
 
 ## Núcleo do emissor próprio (0.370)
+
+> Guia de uso e operação do emissor do Comandou, de ponta a ponta:
+> [emissor-fiscal.md](emissor-fiscal.md). As seções abaixo contam o que entrou em cada versão.
 
 O emissor próprio monta, assina e envia a NFC-e (modelo 65) e a NF-e (modelo 55) direto para a
 SEFAZ, sem a Focus. Nesta versão só o núcleo existe (funções puras e o banco): nenhum restaurante

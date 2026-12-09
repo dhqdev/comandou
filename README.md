@@ -138,6 +138,17 @@ backup e teste só dele e diz por que cada backup existe (diário, pedido no pai
 atualizar a versão, antes de trocar de servidor). Servidor e saúde dos serviços ficam em
 Infraestrutura.
 
+**Emissor fiscal do próprio Comandou.** A NFC-e e a NF-e podem sair **direto para a SEFAZ do
+estado**, sem a Focus NFe: o Comandou monta o XML, assina com o certificado A1 do restaurante,
+transmite, guarda o XML por 5 anos, entra em contingência sozinho quando a SEFAZ cai e conhece as
+regras dos 27 estados. Quem emite pela Focus continua igual; o restaurante só muda quando o Super
+Admin trocar, na aba **Nota fiscal** do restaurante. O acompanhamento fica em **Super Admin ›
+Emissor fiscal** (notas de hoje, recusas, situação da SEFAZ de cada estado, certificados, a leitura
+diária das 7h das páginas oficiais e o Pergunte à IA), e o restaurante preenche certificado e CSC em
+Fiscal › Configuração › **Emissor do Comandou**. Tudo testável sem CNPJ contra a SEFAZ simulada.
+Guia completo, com o que falta para a primeira nota de verdade:
+[docs/emissor-fiscal.md](docs/emissor-fiscal.md).
+
 **Credenciais num lugar só.** A aba **Credenciais** junta todas as chaves, tokens e senhas que o
 Comandou usa (Focus NFe, OpenRouter, Resend, Asaas, PagBank, Backblaze B2, GitHub, os aplicativos
 de delivery e os segredos do servidor) em cartões com a situação de cada uma, diz o que falta para
@@ -186,7 +197,7 @@ copiar da notificação). Passo a passo em [docs/email.md](docs/email.md).
 | **Atendimento com IA** | IA que responde os clientes no WhatsApp com o cardápio liberado pelo gerente, faz e cancela reservas de mesa (grava só depois do SIM do cliente), manda o cardápio que o restaurante sobe (PDF ou fotos) e o calendário de reservas em PDF, lembra das conversas antigas e se protege de golpe, assunto indevido e tentativas de tirá-la do papel; para a equipe, o assistente do botão IA responde com os números do restaurante na hora (vendas, estoque, reservas, entregas, conforme a permissão de quem pergunta) e manda o link que leva à tela com o campo piscando; Conta › Uso de IA mostra quanto o restaurante usou e em que partes; modelos baratos por padrão (DeepSeek na conversa, com reserva automática de outro provedor) |
 | **Aplicativos de delivery** | Pedidos do iFood, 99Food, Keeta, Rappi, aiqfome e de qualquer aplicativo Open Delivery chegam sozinhos e seguem o ciclo inteiro (aceitar, cozinha, pronto, saiu, entregue, cancelar com motivo) sem abrir o gestor de cada um; pago no app fora da gaveta, repasse na conciliação, nota com intermediador, aba **Aplicativos** em Pedidos e o relatório **Vendas por aplicativo**. iFood também com loja aberta/pausa, entregador, cardápio, repasse e avaliações. Guia em [docs/delivery-apps.md](docs/delivery-apps.md) |
 | **Parabéns de aniversário** | Aniversário na ficha do cliente (ou o próprio cliente põe na conta do cardápio), aba Aniversariantes e, no dia, o WhatsApp da loja manda uma arte com o nome do cliente (4 estilos com a cor e a logo da loja) e a mensagem do restaurante, com presente opcional em pontos da fidelidade ou um presente escrito; uma vez por ano, com prévia, teste e histórico |
-| **Integrações** | NFC-e pela Focus NFe, avisos ao cliente pelo WhatsApp (conexão por QR Code), e-mail próprio pelo Resend, filas com novas tentativas |
+| **Integrações** | NFC-e e NF-e pela Focus NFe ou pelo emissor do próprio Comandou (direto na SEFAZ), avisos ao cliente pelo WhatsApp (conexão por QR Code), e-mail próprio pelo Resend, filas com novas tentativas |
 | **Plataforma** | Painel Super Admin com dois fatores, banco de dados próprio por restaurante, planos e limites, domínio próprio, contratos com assinatura eletrônica, e-mail pelo Resend, site público com teste grátis e uma lanchonete de demonstração para testar sem cadastro (`/demo`: pedir como cliente e ver o pedido chegar na cozinha), atualização pelo painel, backups cifrados no Backblaze B2 com teste de restauração |
 
 O histórico de versões aparece no próprio sistema, na tela **Novidades** (tela **Conta**, aberta pelo nome no pé do menu).
@@ -294,6 +305,7 @@ docs/                 arquitetura, decisões (ADR), operação, deploy, testes; 
 - [Arquitetura](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Riscos](docs/risks.md) · [Decisões (ADR)](docs/decisions/README.md)
 - [Desenvolvimento local](docs/development.md) · [Testes](docs/testing.md) · [Carga](docs/load-testing.md)
 - [Financeiro: fechamento, conciliação e DRE](docs/financeiro.md) · [Site público e teste grátis](docs/site.md) · [E-mail (Resend)](docs/email.md) · [Contratos](docs/contratos.md) · [Cobrança](docs/cobranca.md) · [WhatsApp com muitos restaurantes](docs/whatsapp.md) · [Agenda](docs/agenda.md) · [Reservas](docs/reservas.md) · [IA: modelos, assistente e uso](docs/ia.md) · [IA nas fotos dos itens](docs/ia-fotos.md)
+- [Nota fiscal no Comandou](docs/fiscal-guia.md) · [Emissor fiscal do Comandou (direto na SEFAZ)](docs/emissor-fiscal.md) · [Focus e SEFAZ simuladas](tools/focus-simulada/README.md)
 - [Aplicativos de delivery: como ligar e problemas comuns](docs/delivery-apps.md) · [Desenho dos canais (ADR 0015)](docs/decisions/0015-canais-de-delivery.md)
 - [LGPD e proteção de dados](docs/lgpd.md) · [Credenciais: todas as chaves e como conseguir](docs/credenciais.md) · [Instalação](docs/install.md) · [Deploy](docs/deploy.md) · [Operação](docs/operations.md) · [Backups e restauração](docs/backups.md) · [Segurança](docs/security.md) · [Auditoria de 2026-11](docs/auditorias/auditoria-2026-11.md) · [Auditoria das integrações e da nota fiscal](docs/auditorias/auditoria-integracoes-2026-11.md) · [Comparativo com os concorrentes](docs/comparativo-concorrentes.md) · [CrowdSec](docs/crowdsec.md)
 

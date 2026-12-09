@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.378.0',
+    date: '2026-12-09',
+    title: 'Guia completo do emissor fiscal do Comandou',
+    summary:
+      'O emissor de notas do próprio Comandou ganhou um guia de ponta a ponta: como funciona, como ligar um restaurante, como testar sem CNPJ, como homologar com um CNPJ de verdade, a tabela dos 27 estados, cada recusa da SEFAZ com o que fazer e a lista do que falta para a primeira nota de verdade. A política de privacidade do cardápio passa a dizer que a nota pode ir à SEFAZ pelo próprio Comandou.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Guia do emissor fiscal (docs/emissor-fiscal.md): como funciona, cada peça, como ligar um restaurante, teste sem CNPJ com a SEFAZ simulada (com o certificado de teste em dois comandos), roteiro de homologação e o que muda em cada estado.',
+      },
+      {
+        tag: 'novo',
+        text: 'Tabela dos 27 estados (quem autoriza, prazos de cancelamento, inutilização, responsável técnico, CSRT, contingência off-line) e tabela das recusas da SEFAZ com o que a tela diz, o que fazer e onde corrigir, as duas geradas das mesmas regras que o emissor usa.',
+      },
+      {
+        tag: 'novo',
+        text: 'Pendências em dia: o que precisa ser providenciado para a primeira nota de verdade (CNPJ do Comandou, primeiro estado, restaurante parceiro com certificado A1, contador do estado, contrato) e o que ainda falta no código.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Política de privacidade do cardápio: a nota fiscal vai à SEFAZ do estado pelo Comandou ou, para quem emite por ela, pela Focus NFe. O guia de LGPD diz o mesmo.',
+      },
+    ],
+  },
+  {
     version: '0.377.0',
     date: '2026-12-09',
     title: 'IA do Emissor fiscal: leitura diária e Pergunte à IA',

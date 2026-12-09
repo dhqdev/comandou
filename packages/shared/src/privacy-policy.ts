@@ -14,7 +14,7 @@
 import { formatDocument } from './fiscal';
 
 /** Data da última mudança das duas políticas (AAAA-MM-DD). */
-export const PRIVACY_POLICY_UPDATED = '2026-12-08';
+export const PRIVACY_POLICY_UPDATED = '2026-12-09';
 
 export interface PolicySection {
   title: string;
@@ -80,8 +80,8 @@ export const SUBPROCESSORS: readonly Subprocessor[] = [
     when: 'onlinePay',
   },
   {
-    name: 'Focus NFe e a SEFAZ',
-    what: 'emissão da nota fiscal (com o CPF, quando você pede CPF na nota)',
+    name: 'SEFAZ do estado (pelo Comandou ou pela Focus NFe)',
+    what: 'emissão da nota fiscal: o Comandou, ou a Focus NFe para quem emite por ela, transmite a nota à SEFAZ do estado (com o CPF, quando você pede CPF na nota)',
     where: 'Brasil',
     when: 'fiscal',
   },
