@@ -15,9 +15,11 @@ export const HOMOLOG_ITEM = 'NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SE
 
 /**
  * Data em que os campos do Simples da NT 2026.005 (`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`)
- * começam a valer em produção. Antes dela só vão em homologação.
+ * começam a valer em produção (antes dela só vão em homologação). A data que vale é a do
+ * calendário fiscal (`platform_fiscal_calendar`, chave `simples_rtc`), que o emissor passa em
+ * `simplesRtcDesde`; esta é só a reserva para quando o calendário não abre (e para os testes).
  */
-export const SIMPLES_RTC_PRODUCAO = '2026-12-14';
+export const SIMPLES_RTC_PADRAO = '2026-12-14';
 
 /** Erro de montagem: o conteúdo da nota não cabe no leiaute (mensagem para a tela). */
 export class NotaInvalida extends Error {}
@@ -78,6 +80,8 @@ export interface NotaXmlInput {
   tpEmis: number;
   /** Data e hora de emissão já no fuso (`dataHoraSefaz`). */
   dhEmi: string;
+  /** Produção dos campos do Simples da NT 2026.005 (AAAA-MM-DD, do calendário fiscal). */
+  simplesRtcDesde?: string;
   /** Entrada em contingência (tpEmis 6, 7 ou 9): quando e por quê (15 a 256 letras). */
   contingencia?: { dhCont: string; xJust: string } | null;
   emitente: EmitenteXml;
@@ -622,12 +626,14 @@ function respTec(r: RespTecXml | null | undefined, chave: string): string {
 }
 
 /** Os campos do Simples da NT 2026.005 vão nesta nota? */
-export function usaSimplesRtc(n: Pick<NotaXmlInput, 'tpAmb' | 'dhEmi' | 'emitente'>): boolean {
+export function usaSimplesRtc(
+  n: Pick<NotaXmlInput, 'tpAmb' | 'dhEmi' | 'emitente' | 'simplesRtcDesde'>,
+): boolean {
   if (n.emitente.crt === 3) return !!n.emitente.tpRegimeIBSCBS && naData(n);
   return naData(n);
 }
-const naData = (n: Pick<NotaXmlInput, 'tpAmb' | 'dhEmi'>) =>
-  n.tpAmb === 2 || n.dhEmi.slice(0, 10) >= SIMPLES_RTC_PRODUCAO;
+const naData = (n: Pick<NotaXmlInput, 'tpAmb' | 'dhEmi' | 'simplesRtcDesde'>) =>
+  n.tpAmb === 2 || n.dhEmi.slice(0, 10) >= (n.simplesRtcDesde ?? SIMPLES_RTC_PADRAO);
 
 export interface InfNFeMontada {
   chave: string;

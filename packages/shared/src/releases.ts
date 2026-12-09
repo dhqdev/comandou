@@ -20,6 +20,51 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.376.0',
+    date: '2026-12-09',
+    title: 'Painel do Emissor fiscal no Super Admin',
+    summary:
+      'Super Admin › Emissor fiscal ganhou a Visão geral, os Restaurantes, as Recusas agrupadas, os 27 Estados com a situação da SEFAZ, os Certificados por validade e o calendário das notas técnicas. Os problemas urgentes também avisam no WhatsApp do painel. Nada muda para quem emite pela Focus.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Visão geral do Emissor fiscal: notas de hoje pela Focus e pelo Comandou, recusas das últimas 24 horas, tempo médio até autorizar, contingência esperando e os alertas, cada um com o botão que resolve.',
+      },
+      {
+        tag: 'novo',
+        text: 'Aba Restaurantes: estado, emissor da NFC-e e da NF-e, certificado, CSC, última nota e último erro de cada restaurante. Tocar abre a troca de emissor ali mesmo.',
+      },
+      {
+        tag: 'novo',
+        text: 'Aba Recusas: as notas recusadas de hoje, 7 ou 30 dias agrupadas pelo código da SEFAZ, com a explicação, onde corrigir e de quais restaurantes. Código que o Comandou ainda não explica aparece como "Sem explicação ainda", com o texto da SEFAZ.',
+      },
+      {
+        tag: 'novo',
+        text: 'Aba Estados: os 27 estados com a situação da SEFAZ (consultada a cada 5 minutos onde há restaurante no emissor do Comandou), o tempo de resposta e todas as regras com a fonte. Conferir agora consulta na hora.',
+      },
+      {
+        tag: 'novo',
+        text: 'Aba Certificados: todos os certificados por validade, com os avisos de 30, 15 e 7 dias e o botão Avisar o restaurante, que manda e-mail ao dono e uma mensagem no Suporte.',
+      },
+      {
+        tag: 'novo',
+        text: 'Aba Atualizações: as notas técnicas acompanhadas com as datas de homologação e produção e o chamado ligado. O emissor do Comandou passa a ler a data de produção daqui (a da NT 2026.005 do Simples Nacional, por exemplo).',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Avisos no WhatsApp do Super Admin: SEFAZ de um estado fora do ar, recusas acima do normal, certificado vencendo, contingência perto das 24 horas e estado que exige responsável técnico ou CSRT sem cadastro.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Botão Tirar a pausa quando a SEFAZ pede para esperar (consumo indevido, 656), e atalho para o token da Focus na Configuração.',
+      },
+      {
+        tag: 'segurança',
+        text: 'O painel lê só contagens, códigos e validades: nada cifrado nem dado de cliente, e o texto da SEFAZ aparece sem CPF, CNPJ ou e-mail. O aviso de certificado sai no máximo a cada 6 horas e fica no histórico do painel.',
+      },
+    ],
+  },
+  {
     version: '0.375.0',
     date: '2026-12-09',
     title: 'Emissor do Comandou por restaurante, com a troca pelo Super Admin',

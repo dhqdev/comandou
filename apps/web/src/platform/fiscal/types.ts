@@ -53,3 +53,200 @@ export interface EmitterTenantState {
   changed?: boolean;
   undo?: { kind: EmitterKind; provider: EmitterProvider } | null;
 }
+
+// ------------------------------------------------------------------ painel (0.376)
+
+export type PanelLevel = 'bad' | 'warn' | 'info';
+
+export type PanelAction =
+  | {
+      kind: 'tab';
+      tab: 'recusas' | 'estados' | 'certificados' | 'config' | 'restaurantes';
+      label: string;
+    }
+  | { kind: 'tenant'; tenantId: string; label: string }
+  | { kind: 'unpause'; tenantId: string; label: string }
+  | { kind: 'notify'; tenantId: string; where: EmitterProvider; label: string }
+  | { kind: 'check'; label: string };
+
+export interface PanelAlert {
+  key: string;
+  level: PanelLevel;
+  text: string;
+  action: PanelAction;
+  whatsapp: boolean;
+}
+
+export interface PanelTenant {
+  tenantId: string;
+  name: string;
+  slug: string;
+  status: string;
+  enabled: boolean;
+  nfeEnabled: boolean;
+  environment: 'homologacao' | 'producao';
+  uf: string | null;
+  providers: Record<EmitterKind, EmitterProvider>;
+  own: {
+    certificate: boolean;
+    certUntil: string | null;
+    cscHomolog: boolean;
+    cscProd: boolean;
+    pausedUntil: string | null;
+    missing: string[];
+  };
+  focus: { certUntil: string | null; cscHomolog: boolean; cscProd: boolean };
+  docs: {
+    today: number;
+    okToday: number;
+    badToday: number;
+    inFlight: number;
+    contingencyPending: number;
+    contingencyOldest: string | null;
+    lastAt: string | null;
+  };
+  lastError: { code: string; title: string; at: string; provider: EmitterProvider } | null;
+}
+
+export interface PanelCert {
+  tenantId: string;
+  name: string;
+  where: EmitterProvider;
+  validUntil: string;
+  daysLeft: number;
+  threshold: 30 | 15 | 7 | 0 | null;
+  level: PanelLevel | 'ok';
+  inUse: boolean;
+  lastNotice: { at: string; emailed: boolean; by: string | null } | null;
+}
+
+export interface ProviderToday {
+  total: number;
+  ok: number;
+  bad: number;
+  avgSecs: number | null;
+}
+
+export interface FiscalPanel {
+  generatedAt: string;
+  platform: {
+    enabled: boolean;
+    defaultProvider: EmitterProvider;
+    simulated: boolean;
+    respTecComplete: boolean;
+  };
+  today: Record<EmitterProvider, ProviderToday>;
+  rejections: { last24h: number; avgPerDay: number };
+  contingency: { pending: number; tenants: number; oldest: string | null };
+  counts: { tenants: number; own: number; focus: number };
+  alerts: PanelAlert[];
+  tenants: PanelTenant[];
+  certificates: PanelCert[];
+  unreadable: string[];
+}
+
+export type RejectionPeriod = 'hoje' | '7d' | '30d';
+
+export interface RejectionGroup {
+  code: string;
+  known: boolean;
+  title: string;
+  detail: string;
+  fixWhere: string | null;
+  total: number;
+  today: number;
+  lastAt: string;
+  example: string | null;
+  providers: Record<EmitterProvider, number>;
+  kinds: Record<EmitterKind, number>;
+  tenants: { tenantId: string; name: string; n: number }[];
+}
+
+export interface RejectionsResponse {
+  period: RejectionPeriod;
+  total: number;
+  unknown: number;
+  groups: RejectionGroup[];
+}
+
+export interface StateRule<T> {
+  valor: T;
+  fonte: string;
+  link?: string;
+  conferidoEm: string | null;
+  situacao: 'conferido' | 'a_conferir';
+  nota?: string;
+}
+
+export interface SefazStatusRow {
+  uf: string;
+  model: '55' | '65';
+  environment: 'homologacao' | 'producao';
+  state: 'ok' | 'slow' | 'down' | 'off';
+  cStat: string | null;
+  motive: string | null;
+  ms: number | null;
+  checkedAt: string;
+  downSince: string | null;
+  lastOkAt: string | null;
+  simulated: boolean;
+  stale: boolean;
+}
+
+export interface StateRow {
+  uf: string;
+  nome: string;
+  codigo: number;
+  autorizadorNfce: string;
+  autorizadorNfe: string;
+  svc: 'SVCAN' | 'SVCRS';
+  qr: Record<'homologacao' | 'producao', { url: string; versao: number }>;
+  urlChave: Record<'homologacao' | 'producao', string>;
+  regras: {
+    cancelarNfceMinutos: StateRule<number>;
+    cancelarNfeHoras: StateRule<number>;
+    cancelamentoPorSubstituicao: StateRule<boolean | null>;
+    inutilizacao: StateRule<boolean>;
+    inutilizarAte: StateRule<string>;
+    responsavelTecnico: StateRule<'exigido' | 'aceito'>;
+    csrt: StateRule<'exigido' | 'nao_exigido'>;
+    contingenciaOffline: StateRule<{ permitida: boolean; transmitirEmHoras: number }>;
+    csc: StateRule<{ comoObter: string; porServico: boolean }>;
+    cscHomologacaoSeparado: StateRule<boolean | null>;
+  };
+  aConferir: number;
+  tenants: { own: number; focus: number };
+  status: SefazStatusRow[];
+}
+
+export interface StatesResponse {
+  intervalSeconds: number;
+  simulated: boolean;
+  states: StateRow[];
+}
+
+export type CalendarStatus = 'acompanhando' | 'pendente' | 'pronto' | 'nao_afeta';
+
+export interface CalendarItem {
+  id: string;
+  code: string;
+  title: string;
+  scope: 'nfce' | 'nfe' | 'ambos';
+  homologAt: string | null;
+  productionAt: string | null;
+  whatChanges: string;
+  comandouChange: string;
+  emitterKey: string | null;
+  status: CalendarStatus;
+  sourceUrl: string | null;
+  updatedBy: 'inicial' | 'daily' | 'admin';
+  updatedAt: string;
+  daysToNext: number | null;
+  ticket: {
+    id: string;
+    number: number | null;
+    title: string | null;
+    state: string | null;
+    tenantId: string | null;
+  } | null;
+}

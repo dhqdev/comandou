@@ -84,12 +84,15 @@ export function OwnEmitterTab({
         )}
       </ul>
 
-      <h3 className="fi-sub">Dados da empresa</h3>
       {companyFromFocus ? (
-        <p className="fi-ok">
-          <ShieldCheck size={16} /> Os mesmos do cadastro na aba Empresa.
-        </p>
+        <>
+          <h3 className="fi-sub">Dados da empresa</h3>
+          <p className="fi-ok">
+            <ShieldCheck size={16} /> Os mesmos do cadastro na aba Empresa.
+          </p>
+        </>
       ) : (
+        // O formulário já traz o título "Dados da empresa".
         <FiscalCompanySetup settings={s} onSaved={onSaved} target="own" />
       )}
 

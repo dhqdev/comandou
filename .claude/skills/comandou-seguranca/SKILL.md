@@ -195,7 +195,7 @@ cookie, CSRF, corpo gigante e Host estranho.
   tentativas conta por `phone` ou `email` no `audit_log`; a resposta de erro não diz se a conta
   existe.
 
-### Emissor fiscal próprio (0.370 a 0.375)
+### Emissor fiscal próprio (0.370 a 0.376)
 - Certificado A1, senha e CSC só pelo formulário, cifrados com `INTEGRATIONS_KEY` (`seal`, contextos
   de `fiscal/emissor/segredos.ts`, com o restaurante) e abertos só na memória ao assinar
   (`EmissorProprioService.abrir`). Nunca em log, resposta, auditoria, e-mail ou prompt de IA; a
@@ -219,6 +219,16 @@ cookie, CSRF, corpo gigante e Host estranho.
   nota em envio/contingência, série igual à da Focus ou exigência do estado, grava
   `fiscal_emitter.provider_changed` no banco central antes do COMMIT do banco do restaurante e
   só o papel do painel muda `provider_*`/`own_series` (o gatilho barra o `comandou_app`).
+- Painel do Emissor fiscal (0.376, `PlatformFiscalPanelService`): lê todos os bancos pelo papel do
+  painel e só pelas colunas liberadas (migração 0172: `sefaz_message`, validade da Focus, CSC
+  "salvo", `nfe_enabled`); coluna nova lida ali precisa de `GRANT SELECT (coluna)` e nunca é
+  cifrada nem de cliente. Texto da SEFAZ só por `sefazText` (sem CPF/CNPJ/e-mail, 240 caracteres) e
+  aviso no WhatsApp só por `plainLine`. "Avisar o restaurante" (`certificates/:id/notify`):
+  `@Throttle`, uma vez a cada 6 h por restaurante e certificado, e-mail mascarado na resposta e o
+  histórico sem endereço; "Tirar a pausa" e "Conferir agora" com `@Throttle` e histórico. A
+  consulta da SEFAZ (`SefazStatusService`) usa o certificado de um restaurante aberto só na
+  memória, como a nota. O calendário (`platform_fiscal_calendar`) nunca guarda código nem
+  configuração: só datas, textos e o chamado; o emissor lê dele só a data de produção.
 
 ### Front (XSS, ASVS V3)
 - React escapa: não use `dangerouslySetInnerHTML`.

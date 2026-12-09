@@ -5,8 +5,10 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Put,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -16,6 +18,7 @@ import { z } from 'zod';
 import { Public, SkipTenant } from '../common/decorators';
 import { ZodPipe } from '../common/zod.pipe';
 import { PlatformHostGuard, PlatformSessionGuard } from './platform-auth';
+import { PlatformFiscalPanelService } from './platform-fiscal-panel.service';
 import { PlatformFiscalService } from './platform-fiscal.service';
 import type { Actor } from './platform.service';
 
@@ -59,6 +62,25 @@ const CsrtBody = z.object({
     .regex(/^[A-Za-z0-9]+$/, 'O CSRT tem só letras e números'),
 });
 
+const PeriodQuery = z.enum(['hoje', '7d', '30d']).catch('7d');
+
+const NotifyBody = z.object({ where: z.enum(['focus', 'comandou']) });
+
+const Day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida')
+  .refine((v) => !Number.isNaN(Date.parse(`${v}T12:00:00Z`)), 'Data inválida')
+  .nullable();
+
+const CalendarBody = z
+  .object({
+    homologAt: Day.optional(),
+    productionAt: Day.optional(),
+    status: z.enum(['acompanhando', 'pendente', 'pronto', 'nao_afeta']).optional(),
+    ticketNumber: z.number().int().min(1).max(99_999_999).nullable().optional(),
+  })
+  .refine((b) => Object.values(b).some((v) => v !== undefined), 'Nada para mudar');
+
 const SwitchBody = z.object({
   kind: z.enum(['nfce', 'nfe']),
   provider: z.enum(['focus', 'comandou']),
@@ -73,7 +95,66 @@ const SwitchBody = z.object({
 @Public()
 @UseGuards(PlatformHostGuard, PlatformSessionGuard)
 export class PlatformFiscalController {
-  constructor(private readonly svc: PlatformFiscalService) {}
+  constructor(
+    private readonly svc: PlatformFiscalService,
+    private readonly panel: PlatformFiscalPanelService,
+  ) {}
+
+  /** Visão geral, Restaurantes e Certificados (um retrato só, guardado 30 s). */
+  @Get('panel')
+  overview() {
+    return this.panel.panel();
+  }
+
+  @Get('rejections')
+  rejections(@Query('period', new ZodPipe(PeriodQuery)) period: z.infer<typeof PeriodQuery>) {
+    return this.panel.rejections(period);
+  }
+
+  @Get('states')
+  states() {
+    return this.panel.states();
+  }
+
+  @Post('states/check')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 4 } })
+  checkStates(@Req() req: Request) {
+    return this.panel.checkStates(actor(req));
+  }
+
+  @Post('certificates/:id/notify')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  notify(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(NotifyBody)) b: z.infer<typeof NotifyBody>,
+    @Req() req: Request,
+  ) {
+    return this.panel.notifyCertificate(id, b.where, actor(req));
+  }
+
+  @Post('tenants/:id/unpause')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  unpause(@Param('id', new ParseUUIDPipe()) id: string, @Req() req: Request) {
+    return this.panel.unpause(id, actor(req));
+  }
+
+  @Get('calendar')
+  calendar() {
+    return this.panel.calendar();
+  }
+
+  @Patch('calendar/:id')
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  updateCalendar(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(CalendarBody)) b: z.infer<typeof CalendarBody>,
+    @Req() req: Request,
+  ) {
+    return this.panel.updateCalendar(id, b, actor(req));
+  }
 
   @Get('config')
   config() {

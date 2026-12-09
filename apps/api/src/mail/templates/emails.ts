@@ -652,6 +652,79 @@ export function ownNoteEmail(i: OwnNoteEmailInput): Mail {
   return { subject, html, text };
 }
 
+/** Aviso do Super Admin: o certificado digital da nota fiscal vence em breve (ou já venceu). */
+export interface CertificateExpiryEmailInput {
+  store: string;
+  /** Data de validade (AAAA-MM-DD ou ISO). */
+  validUntil: string;
+  daysLeft: number;
+  /** Onde o certificado está: no emissor do Comandou ou na Focus NFe. */
+  where: 'comandou' | 'focus';
+  /** Fiscal › Configuração do restaurante. */
+  settingsUrl: string;
+  assets: string;
+}
+
+export function certificateExpiryEmail(i: CertificateExpiryEmailInput): Mail {
+  const when = shortDate(i.validUntil);
+  const gone = i.daysLeft < 0;
+  const subject = gone
+    ? `O certificado digital do ${i.store} venceu`
+    : i.daysLeft === 0
+      ? `O certificado digital do ${i.store} vence hoje`
+      : `O certificado digital do ${i.store} vence em ${i.daysLeft} ${i.daysLeft === 1 ? 'dia' : 'dias'}`;
+  const heading = gone ? 'O certificado venceu' : 'Hora de renovar o certificado';
+  const lead = gone
+    ? `O certificado digital A1 do ${strong(i.store)} venceu em ${strong(when)}. Sem ele, nenhuma nota fiscal sai.`
+    : `O certificado digital A1 do ${strong(i.store)} vale até ${strong(when)}. Depois disso, nenhuma nota fiscal sai até ele ser trocado.`;
+  const where =
+    i.where === 'comandou'
+      ? 'Envie o arquivo novo (.pfx) e a senha em Fiscal › Configuração › Emissor do Comandou.'
+      : 'Envie o arquivo novo (.pfx) e a senha em Fiscal › Configuração › Certificado digital.';
+  const html = shell({
+    title: subject,
+    preheader: gone
+      ? 'Troque o certificado para voltar a emitir as notas.'
+      : `Vale até ${when}. Renove com a sua certificadora e envie o arquivo novo.`,
+    assets: i.assets,
+    topic: 'Nota fiscal',
+    heading,
+    body: [
+      p(lead),
+      p(
+        `Compre a renovação com a sua certificadora (ou com o seu contador). ${where} O arquivo e a senha ficam guardados cifrados e ninguém do Comandou vê a senha.`,
+      ),
+      rows([
+        { label: 'Validade', value: esc(when) },
+        {
+          label: 'Usado por',
+          value: i.where === 'comandou' ? 'Emissor do Comandou' : 'Focus NFe',
+        },
+      ]),
+      button('Abrir Fiscal › Configuração', i.settingsUrl),
+      fallbackLink(i.settingsUrl),
+      note(
+        'Nunca mande o certificado nem a senha por e-mail, WhatsApp ou chat, nem para nós.',
+        'warn',
+      ),
+    ],
+    footer: `Você recebeu este aviso porque é o responsável pelo ${esc(i.store)} no Comandou.`,
+  });
+  const text = plain([
+    heading,
+    '',
+    gone
+      ? `O certificado digital A1 do ${i.store} venceu em ${when}. Sem ele, nenhuma nota fiscal sai.`
+      : `O certificado digital A1 do ${i.store} vale até ${when}. Depois disso, nenhuma nota fiscal sai até ele ser trocado.`,
+    '',
+    `Compre a renovação com a sua certificadora. ${where}`,
+    'Nunca mande o certificado nem a senha por e-mail, WhatsApp ou chat, nem para nós.',
+    '',
+    i.settingsUrl,
+  ]);
+  return { subject, html, text };
+}
+
 // ------------------------------------------------------------------ contrato e teste
 
 /** E-mail dos contratos (enviar para assinar, assinatura recebida, via final). */

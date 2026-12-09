@@ -13,6 +13,7 @@ import { FinanceController } from '../finance/finance.controller';
 import { FiscalController } from '../fiscal/fiscal.controller';
 import { FiscalService } from '../fiscal/fiscal.service';
 import { EmissorProprioService } from '../fiscal/emissor/emissor.service';
+import { SefazStatusService } from '../fiscal/emissor/sefaz-status.service';
 import { FiscalExtraService } from '../fiscal/fiscal-extra.service';
 import { FiscalOwnService } from '../fiscal/fiscal-own.service';
 import { FiscalRulesService } from '../fiscal/fiscal-rules.service';
@@ -173,6 +174,7 @@ import { OrdersService } from './orders.service';
     CepService,
     FiscalService,
     EmissorProprioService,
+    SefazStatusService,
     FiscalRulesService,
     FiscalExtraService,
     FiscalOwnService,

@@ -6,5 +6,7 @@ import { SupportDeskService } from './support-desk.service';
 @Module({
   controllers: [HelpChatController, PlatformSupportController],
   providers: [SupportDeskService],
+  // O painel (Emissor fiscal › Certificados) manda o aviso pela mesma conversa.
+  exports: [SupportDeskService],
 })
 export class SupportDeskModule {}

@@ -459,7 +459,15 @@ resposta automática. A conversa do menu não fica como "não lida".
   | `wa:out:<id>` | o WhatsApp do restaurante foi desconectado no celular (`logged_out`) |
   | `support:<restaurante>:<lida em>` | mensagem nova do restaurante no Suporte, com o começo do texto |
   | `ticket:new:<id>` / `ticket:approval:<id>` | chamado novo do restaurante (com a urgência) e chamado esperando aprovação |
+  | `sefaz:<UF>:<modelo>:<ambiente>:<desde>` | SEFAZ de um estado fora do ar ou com o serviço desativado, onde há restaurante no emissor do Comandou (consulta a cada 5 min, `SefazStatusService`) |
+  | `fiscalrej:<dia>` | notas recusadas nas últimas 24 h acima do normal (pelo menos 5 e o dobro da média dos 7 dias antes) |
+  | `fiscalcert:<id>:<emissor>:<faixa>:<validade>` | certificado digital em uso vencendo (30, 15 e 7 dias) ou vencido; um aviso por faixa |
+  | `fiscalcont:<id>:<mais antiga>` | NFC-e em contingência sem transmitir há 20 h (o prazo é 24 h) |
+  | `fiscalresp:<UF>` / `fiscalcsrt:<UF>` | estado com restaurante no emissor do Comandou que exige responsável técnico ou CSRT, sem cadastro em Emissor fiscal › Configuração |
 
+  Os de nota fiscal (0.376) saem dos alertas do Super Admin › Emissor fiscal
+  (`PlatformFiscalPanelService.alerts`, regras puras em `platform/fiscal-panel.ts`): só os marcados
+  `whatsapp: true`, com "Nota fiscal:" na frente e o texto por `plainLine`.
   Os de atendimento (`tenant:new`, `support`, `ticket:new`) saem sem o ícone de alerta na frente.
   Cada aviso é reservado em `platform_wa_alerts` pela chave antes de sair (uma vez só, em qualquer
   réplica); problema que some por 6 h é esquecido e, se voltar, avisa de novo. Com o WhatsApp do

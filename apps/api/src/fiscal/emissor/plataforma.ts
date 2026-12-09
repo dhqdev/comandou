@@ -24,6 +24,14 @@ const DESLIGADO: EmissorPlataforma = {
 };
 const CACHE_MS = 60_000;
 
+/** Resultado de uma rodada da consulta da SEFAZ (Emissor fiscal › Estados › Conferir agora). */
+export interface ConferenciaSefaz {
+  /** Estados e modelos consultados. */
+  checked: number;
+  /** Quantos responderam fora do ar ou com o serviço desativado. */
+  down: number;
+}
+
 interface Row {
   enabled: boolean;
   default_provider: 'focus' | 'comandou';
@@ -44,6 +52,8 @@ export class EmissorDaPlataforma {
   private readonly logger = new Logger('EmissorPlataforma');
   private cache: { at: number; v: EmissorPlataforma } | null = null;
   private csrtCache = new Map<string, { at: number; v: { id: string; codigo: string } | null }>();
+  private datasCache: { at: number; v: Map<string, string> } | null = null;
+  private conferir: (() => Promise<ConferenciaSefaz>) | null = null;
 
   constructor(
     @Inject(ENV) private readonly env: Env,
@@ -54,6 +64,41 @@ export class EmissorDaPlataforma {
   esquecer() {
     this.cache = null;
     this.csrtCache.clear();
+    this.datasCache = null;
+  }
+
+  /**
+   * Data de produção (AAAA-MM-DD) de uma mudança do calendário fiscal (Super Admin › Emissor
+   * fiscal › Atualizações), pela `emitter_key`. A daily atualiza a tabela; o emissor lê daqui,
+   * nunca de uma data fixa no código. `padrao` só vale se a tabela não abrir.
+   */
+  async dataDeProducao(chave: string, padrao: string): Promise<string> {
+    if (!this.db.enabled) return padrao;
+    if (!this.datasCache || Date.now() - this.datasCache.at >= CACHE_MS) {
+      try {
+        const rows = await this.db.query<{ emitter_key: string; production_at: string | null }>(
+          `SELECT emitter_key, to_char(production_at, 'YYYY-MM-DD') AS production_at
+             FROM platform_fiscal_calendar WHERE emitter_key IS NOT NULL`,
+        );
+        const v = new Map<string, string>();
+        for (const r of rows) if (r.production_at) v.set(r.emitter_key, r.production_at);
+        this.datasCache = { at: Date.now(), v };
+      } catch (err) {
+        this.logger.warn(`calendário fiscal não abriu: ${(err as Error).message}`);
+        return this.datasCache?.v.get(chave) ?? padrao;
+      }
+    }
+    return this.datasCache.v.get(chave) ?? padrao;
+  }
+
+  /** O lado do emissor registra a consulta da SEFAZ (o painel chama pelo "Conferir agora"). */
+  aoConferirSefaz(fn: () => Promise<ConferenciaSefaz>) {
+    this.conferir = fn;
+  }
+
+  /** Consulta agora a SEFAZ dos estados com restaurante no emissor do Comandou. */
+  async conferirSefaz(): Promise<ConferenciaSefaz> {
+    return this.conferir ? this.conferir() : { checked: 0, down: 0 };
   }
 
   async config(): Promise<EmissorPlataforma> {

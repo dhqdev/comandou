@@ -4976,3 +4976,175 @@ button.adm-mod:focus-visible {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Emissor fiscal: painel do Super Admin (0.376) */
+.adm-emitter-alert {
+  align-items: flex-start;
+}
+/* Números da Visão geral: o texto de baixo quebra a linha em vez de cortar com reticências. */
+.adm-emitter-tiles .adm-sub {
+  white-space: normal;
+}
+.adm-emitter-alert > .adm-dot {
+  margin-top: 7px;
+}
+.adm-emitter-alert__text {
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.adm-emitter-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm-emitter-err {
+  max-width: 320px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.adm-emitter-link,
+.adm-emitter-linkbtn {
+  color: var(--a-accent);
+  font: inherit;
+  font-weight: 500;
+}
+.adm-emitter-linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+.adm-emitter-linkbtn:hover,
+.adm-emitter-link:hover {
+  text-decoration: underline;
+}
+.adm-emitter-wrap {
+  margin: 0;
+  white-space: normal;
+}
+.adm-emitter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.adm-emitter-rej__title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adm-emitter-rej__count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adm-emitter-rej__body {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.adm-emitter-rej__body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.adm-emitter-rej__example {
+  padding: 8px 12px;
+  border-radius: var(--cm-radius-md);
+  background: var(--a-panel-2);
+  font-size: 13px;
+}
+.adm-emitter-rej__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--a-muted);
+}
+.adm-emitter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm-emitter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--a-line);
+  border-radius: 999px;
+  background: var(--a-panel);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background var(--cm-dur-fast) var(--cm-ease);
+}
+.adm-emitter-chip:hover {
+  background: var(--a-panel-2);
+}
+.adm-emitter-chip:active {
+  transform: scale(0.97);
+}
+.adm-emitter-uf > td {
+  padding: 0 !important;
+  background: var(--a-panel-2);
+  cursor: default;
+}
+.adm-emitter-uf__body {
+  padding: 16px 18px;
+}
+.adm-emitter-uf__body .adm-kv dd {
+  overflow-wrap: anywhere;
+}
+.adm-emitter-rule-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--a-muted);
+}
+.adm-emitter-cal {
+  align-items: flex-start;
+}
+.adm-emitter-cal .adm-row__main {
+  gap: 6px;
+}
+.adm-emitter-cal__head,
+.adm-emitter-cal__dates {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm-emitter-cal__code {
+  font-size: 13px;
+  color: var(--a-muted);
+  font-variant-numeric: tabular-nums;
+}
+.adm-emitter-cal__dates {
+  font-size: 13px;
+  color: var(--a-muted);
+  font-variant-numeric: tabular-nums;
+}
+.adm-emitter-cal__text {
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.adm-emitter-cal .adm-row__meta {
+  white-space: normal;
+}
+@media (max-width: 640px) {
+  .adm-emitter-alert {
+    flex-wrap: wrap;
+  }
+  .adm-emitter-alert > .adm-row__main {
+    flex: 1 1 calc(100% - 30px);
+  }
+  .adm-emitter-alert > .cm-btn {
+    margin-left: 20px;
+  }
+}

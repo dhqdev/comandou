@@ -43,10 +43,13 @@ import { PlatformChannelsService } from './platform-channels.service';
 import { PlatformCacheService } from './platform-cache.service';
 import { PlatformFiscalController } from './platform-fiscal.controller';
 import { PlatformFiscalService } from './platform-fiscal.service';
+import { PlatformFiscalPanelService } from './platform-fiscal-panel.service';
+import { SupportDeskModule } from '../support-desk/support-desk.module';
 
 /** Painel Super Admin (admin.<domínio base>): caminho privilegiado separado e auditado. */
 @Module({
-  imports: [HealthModule],
+  // Suporte: o aviso de certificado do Emissor fiscal também vai como mensagem na conversa.
+  imports: [HealthModule, SupportDeskModule],
   controllers: [
     PlatformAuthController,
     PlatformCepController,
@@ -88,6 +91,7 @@ import { PlatformFiscalService } from './platform-fiscal.service';
     PlatformChannelsService,
     PlatformCacheService,
     PlatformFiscalService,
+    PlatformFiscalPanelService,
     GatewayClient,
     ServerAgentClient,
     ReleaseFeed,
@@ -103,6 +107,7 @@ import { PlatformFiscalService } from './platform-fiscal.service';
     PlatformVersionsService,
     PlatformSitesService,
     PlatformFiscalService,
+    PlatformFiscalPanelService,
   ],
 })
 export class PlatformModule {}

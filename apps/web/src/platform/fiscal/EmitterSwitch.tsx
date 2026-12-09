@@ -20,7 +20,14 @@ function day(iso: string | null) {
  * recusa com nota em envio ou em contingência e, para o Comandou, com algo faltando. Depois da
  * troca fica o Desfazer (o mesmo pedido com o emissor de antes).
  */
-export function EmitterSwitch({ tenantId }: { tenantId: string }) {
+export function EmitterSwitch({
+  tenantId,
+  onChanged,
+}: {
+  tenantId: string;
+  /** Depois de trocar (ou desfazer): a lista do Emissor fiscal recarrega. */
+  onChanged?: () => void;
+}) {
   const load = useLoad<EmitterTenantState>(`/platform/fiscal-emitter/tenants/${tenantId}`);
   const toast = useToast();
   const [ask, setAsk] = useState<EmitterKind | null>(null);
@@ -38,6 +45,7 @@ export function EmitterSwitch({ tenantId }: { tenantId: string }) {
         { method: 'POST', json: { kind, provider } },
       );
       load.setData(r);
+      onChanged?.();
       setAsk(null);
       setUndo(isUndo ? null : (r.undo ?? null));
       toast(

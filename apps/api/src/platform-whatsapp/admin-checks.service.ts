@@ -7,6 +7,7 @@ import { PlatformDbServersService } from '../platform/platform-db-servers.servic
 import { PlatformService } from '../platform/platform.service';
 import { PlatformVersionsService } from '../platform/platform-versions.service';
 import { PlatformSitesService, SitesReport } from '../platform/platform-sites.service';
+import { PlatformFiscalPanelService } from '../platform/platform-fiscal-panel.service';
 import { GatewayClient } from '../messaging/gateway.client';
 import { PLATFORM_WA_ID } from '../messaging/whatsapp-inbound.service';
 import {
@@ -83,6 +84,7 @@ export class PlatformWaChecks {
     private readonly versions: PlatformVersionsService,
     private readonly gateway: GatewayClient,
     private readonly sites: PlatformSitesService,
+    private readonly fiscal: PlatformFiscalPanelService,
   ) {}
 
   /** Desde quando cada site (ou servidor de banco) aparece fora do ar nesta réplica. */
@@ -544,6 +546,7 @@ export class PlatformWaChecks {
     }
     await this.siteIssues(add);
     await this.supportIssues(add);
+    await this.fiscalIssues(add);
     if (!out.length) add('ok', 'ok', 'Nenhum problema encontrado', false);
     return out;
   }
@@ -667,6 +670,24 @@ export class PlatformWaChecks {
         `Chamado #CH-${String(k.number).padStart(4, '0')} (${k.name}) espera a sua aprovação: ${plainLine(k.title, 80)}`,
         true,
       );
+  }
+
+  /**
+   * Emissor fiscal (0.376): SEFAZ de um estado fora do ar, recusas acima do normal, certificado
+   * vencendo, contingência perto das 24 horas e estado que exige responsável técnico ou CSRT sem
+   * cadastro. Só os alertas urgentes do painel (`whatsapp: true`), com a mesma chave estável.
+   */
+  private async fiscalIssues(
+    add: (key: string, level: Level, text: string, alert?: boolean) => void,
+  ) {
+    let alerts: Awaited<ReturnType<PlatformFiscalPanelService['alerts']>>;
+    try {
+      alerts = await this.fiscal.alerts();
+    } catch {
+      return;
+    }
+    for (const a of alerts)
+      if (a.whatsapp) add(a.key, a.level, `Nota fiscal: ${plainLine(a.text, 220)}`, true);
   }
 
   async issuesText(): Promise<string> {

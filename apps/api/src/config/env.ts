@@ -347,6 +347,11 @@ const schema = z.object({
    * depois de perder a fila): de quanto em quanto tempo procura e reenfileira. 0 desliga.
    */
   FISCAL_SWEEP_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(300),
+  /**
+   * Situação da SEFAZ (Super Admin › Emissor fiscal › Estados): de quanto em quanto tempo consulta
+   * os estados com restaurante no emissor do Comandou. 0 desliga (o "Conferir agora" segue).
+   */
+  SEFAZ_STATUS_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(300),
   /** Endereço da API do Asaas (só para testes; o painel escolhe sandbox ou produção). */
   ASAAS_BASE_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),

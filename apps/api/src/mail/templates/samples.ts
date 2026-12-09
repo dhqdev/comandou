@@ -1,5 +1,6 @@
 import {
   accessEmail,
+  certificateExpiryEmail,
   contractEmail,
   customerResetEmail,
   Mail,
@@ -130,6 +131,19 @@ export function emailSamples(
         consultUrl: 'https://www.homologacao.nfce.fazenda.sp.gov.br/consulta',
         cancelled: false,
         logo: `${assets.replace(/\/+$/, '')}/site/food/logo.webp`,
+        assets,
+      }),
+    },
+    {
+      id: 'fiscal-cert-expiry',
+      label: 'Certificado digital vencendo',
+      when: 'Quando o Super Admin toca em Avisar o restaurante no Emissor fiscal › Certificados',
+      mail: certificateExpiryEmail({
+        store: 'Fumaça Burger',
+        validUntil: new Date(now.getTime() + 15 * DAY).toISOString().slice(0, 10),
+        daysLeft: 15,
+        where: 'comandou',
+        settingsUrl: `${store}/fiscal/configuracao`,
         assets,
       }),
     },

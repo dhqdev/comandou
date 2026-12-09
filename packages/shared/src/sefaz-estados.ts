@@ -189,7 +189,7 @@ export interface RegrasDoEstado {
 const A_CONFERIR = { conferidoEm: null, situacao: 'a_conferir' } as const;
 /** Conferido na pesquisa das SEFAZ de 08/12/2026 (resumida no pedido do emissor próprio). */
 const PESQUISA = {
-  fonte: 'Pesquisa das SEFAZ de 08/12/2026 (Claude Doc "Pesquisa SEFAZ")',
+  fonte: 'Pesquisa das SEFAZ de 08/12/2026 (documento "Pesquisa SEFAZ")',
   link: 'https://claude.ai/artifact/We6UXQzfCfsjxjEx98aWTR',
   conferidoEm: '2026-12-08',
   situacao: 'conferido',

@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { Alert, Button, Card, Skeleton, TextField, useToast } from '../../design-system';
 import { SelectField } from '../../features/ui/forms';
 import { api } from '../../lib/api';
+import { KeyInUse } from '../credentials/KeyInUse';
 import { useLoad } from '../OverviewPages';
 import { ago, Section, Tag } from '../ui';
 import type { EmitterConfig as Config, EmitterProvider } from './types';
@@ -31,6 +32,15 @@ export function EmitterConfigTab() {
       )}
       <ConfigForm c={load.data} onSaved={load.setData} />
       <CsrtList c={load.data} onSaved={load.setData} />
+      <Section title="Focus NFe">
+        <div className="adm-panel adm-panel__body adm-stack">
+          <p className="adm-sub adm-emitter-wrap">
+            Quem emite pela Focus segue com ela até você trocar na aba Restaurantes. O token master
+            da revenda fica em Credenciais.
+          </p>
+          <KeyInUse ids={['focus_master']} label="Token da Focus" />
+        </div>
+      </Section>
     </div>
   );
 }

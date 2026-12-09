@@ -41,6 +41,7 @@ import {
 } from './guarda';
 import {
   consSitNFe,
+  consStatServ,
   envEvento,
   eventoAssinado,
   EventoInvalido,
@@ -50,14 +51,16 @@ import {
   TP_EVENTO,
 } from './mensagens';
 import { enviNFe, idLoteAgora, nfeProc, type NotaAssinada, notaAssinada } from './nfe';
-import { type EmitenteXml, NotaInvalida, type NotaXmlInput } from './nfe-xml';
+import { type EmitenteXml, NotaInvalida, type NotaXmlInput, SIMPLES_RTC_PADRAO } from './nfe-xml';
 import {
   lerAutorizacao,
   lerConsulta,
   lerEvento,
   lerInutilizacao,
+  lerStatus,
   type Protocolo,
   type RetornoConsulta,
+  type RetornoStatus,
 } from './retorno';
 import { type ConfigVisivel, pendenciasDoEmissor } from './pendencias';
 import { EmissorDaPlataforma } from './plataforma';
@@ -386,6 +389,32 @@ export class EmissorProprioService {
     return r.corpo;
   }
 
+  // ---------------------------------------------------------------- situação da SEFAZ
+
+  /**
+   * Consulta a situação do serviço (NfeStatusServico) da SEFAZ do restaurante, com o certificado
+   * dele (a SEFAZ exige o TLS mútuo até nesta consulta). Para o Super Admin › Emissor fiscal ›
+   * Estados: lança `EmissorNaoConfigurado`, `SefazForaDoAr`, `SefazSemResposta` ou
+   * `SefazServicoDesativado` como o envio da nota.
+   */
+  async statusServico(
+    tenantId: string,
+    kind: Modelo,
+  ): Promise<RetornoStatus & { uf: Uf; ambiente: 'homologacao' | 'producao'; ms: number }> {
+    const s = await this.db.withTenant({ tenantId }, (tx) => this.config(tx));
+    const e = this.abrir(tenantId, s, kind);
+    const modelo = modeloDe(kind);
+    const end = this.endereco(e, modelo, 'NfeStatusServico');
+    if (!end)
+      throw new SefazServicoDesativado(
+        `A SEFAZ de ${e.uf} não oferece a consulta de status para ${modelo === '65' ? 'NFC-e' : 'NF-e'}`,
+      );
+    const r = await this.transporte.enviar(end, consStatServ(e.uf, e.tpAmb), e.cert);
+    if (r.status >= 500 && !/Fault|ret[A-Z]/.test(r.corpo))
+      throw new SefazForaDoAr(`A SEFAZ respondeu com erro ${r.status}`);
+    return { ...lerStatus(r.corpo), uf: e.uf, ambiente: e.ambiente, ms: r.ms };
+  }
+
   // ---------------------------------------------------------------- emissão
 
   /** Envia uma nota "pendente" do emissor próprio. */
@@ -469,6 +498,8 @@ export class EmissorProprioService {
       destCMun = await this.cep.ibgeOf(String(c.cep_destinatario)).catch(() => null);
     // Responsável técnico (e o CSRT do estado) da configuração da plataforma.
     const respTec = await this.plataforma.respTec(e.uf);
+    // Datas das mudanças do leiaute saem do calendário fiscal (a daily mantém em dia).
+    const simplesRtcDesde = await this.plataforma.dataDeProducao('simples_rtc', SIMPLES_RTC_PADRAO);
     // Nota montada de novo (mesmo número) fica na série em que nasceu.
     const serie = o.reusar && d.series ? Number(d.series) : e.serie;
     const nota = await this.db.withTenant({ tenantId: e.tenantId }, async (tx) => {
@@ -489,6 +520,7 @@ export class EmissorProprioService {
         cNF: o.reusar?.cNF ?? sortearCnf(numero),
         tpEmis: o.tpEmis,
         dhEmi: dataHoraSefaz(agora, fusoDaUf(e.uf)),
+        simplesRtcDesde,
         contingencia: o.contingencia ?? null,
         emitente: e.emitente,
         conteudo: c,

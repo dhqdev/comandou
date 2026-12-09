@@ -161,6 +161,46 @@ O detalhe da nota mostra **Enviada: pelo emissor do Comandou / pela Focus NFe**.
 
 Teste: `apps/api/test/emissor-troca.e2e.test.ts`.
 
+## Super Admin › Emissor fiscal (0.376)
+
+O painel do emissor (`/emissor-fiscal`) acompanha a Focus e o emissor do Comandou lado a lado. Lê
+todos os bancos (central e próprios) pelo papel do painel, só pelas colunas liberadas: nada cifrado
+e nada de cliente. Visão geral, Restaurantes e Certificados usam o mesmo retrato
+(`GET /platform/fiscal-emitter/panel`, guardado 30 s; a tela recarrega a cada 30 s).
+
+| Aba | O que mostra |
+| --- | --- |
+| **Visão geral** | notas de hoje por emissor (autorizadas e recusadas), recusas das últimas 24 h contra a média da semana, tempo médio até autorizar, contingência sem transmitir e os **alertas**, cada um com o botão que resolve (conferir a SEFAZ, avisar o restaurante, tirar a pausa, abrir o restaurante ou a configuração) |
+| **Restaurantes** | estado, emissor da NFC-e e da NF-e, validade do certificado, CSC, última nota e último erro; tocar abre o painel com a **troca de emissor** (a mesma da aba Nota fiscal do restaurante) |
+| **Recusas** | as recusas de hoje, 7 ou 30 dias agrupadas pelo código da SEFAZ: quantas, de quais restaurantes, a explicação e onde corrigir (`explainFiscalError`). Código que o Comandou não explica aparece como **Sem explicação ainda**, com o texto da SEFAZ de exemplo (cortado e sem CPF, CNPJ ou e-mail) |
+| **Estados** | os 27 estados com a situação da SEFAZ, o tempo de resposta, quantos restaurantes de cada emissor e todas as regras, cada uma com a fonte e se já foi conferida; **Conferir agora** consulta na hora |
+| **Certificados** | todos os certificados A1 com validade conhecida (do emissor do Comandou e da Focus), com as faixas de 30, 15 e 7 dias e **Avisar o restaurante** (e-mail ao dono e mensagem no Suporte, no máximo a cada 6 horas, gravado em `platform_fiscal_cert_notices`) |
+| **Atualizações** | o calendário fiscal (`platform_fiscal_calendar`): notas técnicas com as datas de homologação e produção, o que muda, o que o Comandou faz e o chamado ligado; **Corrigir** muda data, situação e chamado |
+| **Configuração** | liga e desliga, emissor dos restaurantes novos, série, responsável técnico, CSRT e o atalho para o token da Focus em Credenciais |
+
+**Situação da SEFAZ** (`SefazStatusService`): a cada `SEFAZ_STATUS_INTERVAL_SECONDS` (300, 0
+desliga; só no sistema principal) consulta o serviço de status (NfeStatusServico) dos estados,
+modelos e ambientes em que há restaurante no emissor do Comandou, com o certificado de um deles
+(restaurante pausado pelo 656 fica de fora). Grava em `platform_sefaz_status`: no ar, devagar
+(mais de 5 s), fora do ar (108/109 ou sem resposta) ou serviço desativado, com desde quando caiu.
+
+**Datas que o emissor lê:** a linha do calendário com `emitter_key` decide a data. Hoje,
+`simples_rtc` (NT 2026.005, campos do Simples no IBS/CBS) vale a partir da data de produção
+dessa linha; mudar a data em Atualizações muda o emissor em até 1 minuto. A data fixa no código
+(`SIMPLES_RTC_PADRAO`) só vale se a tabela não abrir.
+
+**Avisos no WhatsApp do Super Admin** (os alertas marcados como urgentes): SEFAZ de um estado fora
+do ar, recusas acima do normal (pelo menos 5 em 24 h e o dobro da média), certificado em uso
+vencendo (30, 15 e 7 dias) ou vencido, contingência sem transmitir há 20 horas e estado que exige
+responsável técnico ou CSRT sem cadastro. Chaves na tabela de [whatsapp.md](whatsapp.md).
+
+**Tirar a pausa:** quando a SEFAZ responde 656 (consumo indevido), o emissor para de enviar
+daquele restaurante por 1 hora. O botão **Tirar a pausa** da Visão geral libera na hora
+(`POST /platform/fiscal-emitter/tenants/:id/unpause`, gravado no histórico do painel).
+
+Teste: `apps/api/test/emissor-painel.e2e.test.ts` (contra a SEFAZ simulada) e
+`apps/api/src/platform/fiscal-panel.test.ts` (alertas, recusas e certificados).
+
 ## O que vai para o governo
 
 | Documento | Para que serve | No Comandou |
