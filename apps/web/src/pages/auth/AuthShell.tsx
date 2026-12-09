@@ -41,19 +41,22 @@ export function AuthShell(props: {
   const sub = props.sub && props.sub !== props.title ? props.sub : null;
   const root = useRef<HTMLDivElement>(null);
   const brand = props.brand ?? <Logo size={44} />;
+  // A marca e a área aparecem num lugar só: no painel (computador) ou em cima dos campos. Uma
+  // cópia escondida deixava o mesmo texto duas vezes na página (o e2e achava a escondida).
+  const wide = useMedia(LOGIN_ASIDE_MQ);
   return (
     <div className="login" ref={root} data-fields-only={props.fieldsOnly || undefined}>
       <section className="login__main">
         <main className="login__body">
-          <div className="login__brand">{brand}</div>
-          {sub && <p className="login__sub">{sub}</p>}
+          {!wide && <div className="login__brand">{brand}</div>}
+          {!wide && sub && <p className="login__sub">{sub}</p>}
           <h1 className="login__title">{props.title}</h1>
           {props.children}
           {props.help && <p className="login__help">{props.help}</p>}
         </main>
         <span className="login__version">v{__APP_VERSION__}</span>
       </section>
-      <LoginAside brand={brand} sub={sub} root={root} />
+      {wide && <LoginAside brand={brand} sub={sub} root={root} />}
     </div>
   );
 }
@@ -68,8 +71,6 @@ function LoginAside({
   sub: ReactNode;
   root: RefObject<HTMLDivElement | null>;
 }) {
-  const wide = useMedia(LOGIN_ASIDE_MQ);
-  if (!wide) return null;
   return (
     <aside className="login__aside">
       <div className="login-wallbrand">

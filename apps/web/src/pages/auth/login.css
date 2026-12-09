@@ -923,11 +923,8 @@
     overflow: hidden;
     background: var(--k-wall);
   }
-  /* A marca foi para o painel: à esquerda ficam só os campos, no meio da coluna. */
-  .login__brand,
-  .login__sub {
-    display: none;
-  }
+  /* A marca foi para o painel (AuthShell não desenha a da esquerda): à esquerda ficam só os
+     campos, no meio da coluna. */
   .login__title {
     margin-top: 0;
   }
