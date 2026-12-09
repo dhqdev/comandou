@@ -17,6 +17,7 @@
   --cm-brand-300: #ff8a5c;
   --cm-brand-400: #f25a24;
   --cm-brand-500: #e23a00; /* laranja da marca */
+  --cm-brand-pure: #e23a00; /* a cor da marca como foi escolhida (o tema escuro não mexe) */
   --cm-brand-600: #d63400; /* botão primário (texto branco, 4.8:1) */
   --cm-brand-700: #b02a00; /* texto/ícone laranja sobre branco (7:1) */
   --cm-brand-800: #8a2100;

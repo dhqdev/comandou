@@ -1,6 +1,7 @@
 /*
- * Cozinheiros do login (LoginChefs.tsx; 0.355, desenho animado de verdade na 0.356). Tudo sai da
- * cor da loja (--k-brand e --k-wall, definidas no .login__aside de login.css). Os cozinheiros são
+ * Cozinheiros do login (LoginChefs.tsx; 0.355, desenho animado de verdade na 0.356, mais detalhes
+ * na 0.373.1). Tudo sai da cor da loja (--k-brand e --k-wall, definidas no .login__aside de
+ * login.css); no escuro só a parede (--k-wall) muda, os cozinheiros e o balcão ficam iguais. Os cozinheiros são
  * movidos pelo chef-engine.ts (atributos do SVG a cada quadro); aqui ficam as cores, o contorno de
  * desenho e os laços do cenário (luminária, neon, vapor, planta, sino), só com transform e opacity
  * e parados com movimento reduzido.
@@ -44,23 +45,160 @@
   stroke-width: 1.5;
   opacity: 0.45;
 }
+.ck-tile-shine {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.2;
+}
+.ck-tile-shade {
+  fill: none;
+  stroke: #000;
+  stroke-width: 1.5;
+  opacity: 0.07;
+}
+.ck-border {
+  fill: color-mix(in oklab, var(--k-wall) 70%, black);
+}
+.ck-border-gem {
+  fill: color-mix(in oklab, var(--k-brand) 30%, white);
+  opacity: 0.55;
+}
 .ck-trim {
   fill: color-mix(in oklab, var(--k-wall) 62%, black);
 }
+.ck-trim-hi {
+  fill: #fff;
+  opacity: 0.18;
+}
+.ck-trim-shadow {
+  fill: #000;
+  opacity: 0.14;
+}
+.ck-wall-shadow {
+  fill: #000;
+  opacity: 0.16;
+}
+.ck-screw {
+  fill: color-mix(in oklab, var(--k-wall) 40%, #2a2a30);
+}
+
+/* Quadro do dia e prateleira */
+.ck-wood {
+  fill: #9a6438;
+}
+.ck-string {
+  fill: none;
+  stroke: color-mix(in oklab, var(--k-wall) 40%, #1d1d22);
+  stroke-width: 2;
+}
+.ck-chalkboard {
+  fill: #2d3833;
+}
+.ck-board-hi {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 10;
+  opacity: 0.04;
+}
+.ck-chalk path {
+  fill: none;
+  stroke: #f4f1ea;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+.ck-chalk-stick {
+  fill: #f4f1ea;
+}
+.ck-bracket {
+  fill: none;
+  stroke: color-mix(in oklab, var(--k-wall) 30%, #2a2a30);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+.ck-glass {
+  fill: #fff;
+  fill-opacity: 0.38;
+}
+.ck-glass-hi {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+.ck-pasta {
+  fill: none;
+  stroke: #f2c14e;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ck-lid {
+  fill: color-mix(in oklab, var(--k-brand) 85%, #2b1b15);
+}
+.ck-cap {
+  fill: #e9e4dc;
+}
+.ck-spice {
+  fill: #c8321e;
+}
+.ck-beans {
+  fill: #7a4a2a;
+}
+.ck-copper {
+  fill: #c9733f;
+}
+.ck-pan-handle {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* Balcão: tampo de pedra e portas */
 .ck-top {
-  fill: color-mix(in oklab, var(--k-brand) 12%, #f5f0eb);
+  fill: color-mix(in oklab, var(--k-brand) 10%, #f5f0eb);
 }
-:root[data-theme='dark'] .ck-top {
-  fill: color-mix(in oklab, var(--k-brand) 14%, #b9b2ad);
+.ck-speck {
+  fill: #8f8279;
+  opacity: 0.35;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .ck-top {
-    fill: color-mix(in oklab, var(--k-brand) 14%, #b9b2ad);
-  }
+.ck-speck-2 {
+  fill: #fff;
+  opacity: 0.8;
+}
+.ck-vein {
+  fill: none;
+  stroke: #9a8d84;
+  stroke-width: 1;
+  opacity: 0.3;
+}
+.ck-top-edge {
+  fill: #000;
+  opacity: 0.08;
 }
 .ck-top-hi {
   fill: #fff;
   opacity: 0.7;
+}
+.ck-door {
+  fill: #000;
+  fill-opacity: 0.07;
+  stroke: #fff;
+  stroke-opacity: 0.1;
+  stroke-width: 2;
+}
+.ck-door-hi {
+  fill: none;
+  stroke: #000;
+  stroke-width: 3;
+  opacity: 0.12;
+}
+.ck-handle {
+  fill: color-mix(in oklab, var(--k-brand) 20%, #e7e1da);
 }
 .ck-top-line {
   fill: none;
@@ -92,6 +230,22 @@
 }
 .ck-shade {
   fill: color-mix(in oklab, var(--k-brand) 22%, #23252d);
+}
+.ck-shade-hi {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.28;
+}
+.ck-shade-rim {
+  fill: none;
+  stroke: color-mix(in oklab, var(--k-brand) 40%, #f2c14e);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ck-socket {
+  fill: #c9a25c;
 }
 .ck-bulb {
   fill: #fff6dc;
@@ -161,6 +315,44 @@
 .ck-bell-dome {
   fill: #e3e6ec;
 }
+/* Espeto de comandas e saleiros */
+.ck-spike {
+  fill: none;
+  stroke: #8a909b;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ck-spike-base {
+  fill: #5b6170;
+}
+.ck-ticket {
+  fill: #fffdf6;
+}
+.ck-ticket-top {
+  fill: var(--k-brand);
+}
+.ck-ticket-line {
+  fill: none;
+  stroke: #9a8f86;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ck-salt {
+  fill: #fff;
+  fill-opacity: 0.85;
+}
+.ck-pepper {
+  fill: #4a4440;
+}
+.ck-shaker-cap {
+  fill: #c3c8d0;
+}
+.ck-holes {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
 .ck-bell-shine {
   fill: none;
   stroke: #fff;
@@ -193,16 +385,19 @@
   --skin: #f8d0b3;
   --skin-2: #ebae8a;
   --hair: #6a3926;
+  --iris: #4f8a4a;
 }
 .chef--leo {
   --skin: #e9b68c;
   --skin-2: #d1946a;
   --hair: #3b2620;
+  --iris: #7a4a26;
 }
 .chef--ze {
   --skin: #b97d55;
   --skin-2: #9a613d;
   --hair: #5b4a44;
+  --iris: #5a3a22;
 }
 .ck-white {
   fill: #fffdfb;
@@ -250,6 +445,122 @@
 .ck-scarf {
   fill: var(--k-brand);
 }
+.ck-scarf-fold {
+  fill: none;
+  stroke: #000;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.18;
+}
+.ck-under-scarf {
+  fill: #000;
+  opacity: 0.06;
+}
+.ck-piping {
+  fill: none;
+  stroke: var(--k-brand);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.ck-o-btn {
+  stroke: color-mix(in oklab, var(--k-brand) 40%, #2a1813);
+  stroke-width: 1.6;
+}
+.ck-patch {
+  fill: var(--k-brand);
+}
+.ck-stitch {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-dasharray: 2.5 2;
+  opacity: 0.8;
+}
+.ck-patch-hat {
+  fill: #fff;
+}
+.ck-pen {
+  fill: var(--k-brand);
+}
+.ck-pen-2 {
+  fill: #3b4a6b;
+}
+.ck-pen-line {
+  fill: none;
+  stroke: #3b4a6b;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+/* Rosto: brilho, sombra da touca na testa e embaixo do queixo */
+.ck-face-hi {
+  fill: #fff;
+  opacity: 0.16;
+}
+.ck-hat-shadow {
+  fill: #5a2a12;
+  opacity: 0.13;
+}
+.ck-chin-shade {
+  fill: #5a2a12;
+  opacity: 0.08;
+}
+.ck-nostril {
+  fill: none;
+  stroke: color-mix(in oklab, var(--skin-2) 50%, #4a2416);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.ck-hair-hi {
+  fill: none;
+  stroke: color-mix(in oklab, var(--hair) 55%, white);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+/* Touca: brilho do tecido, sombra dos gomos sobre a faixa e o vivo da cor da loja */
+.ck-hat-hi {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ck-hat-shade {
+  fill: color-mix(in oklab, var(--k-brand) 8%, #cfc5bd);
+  opacity: 0.6;
+}
+.ck-band-piping {
+  fill: none;
+  stroke: var(--k-brand);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ck-stitch-line {
+  fill: none;
+  stroke: color-mix(in oklab, var(--k-brand) 8%, #d3cac2);
+  stroke-width: 1.3;
+  stroke-dasharray: 3 3;
+}
+/* Óculos do Seu Zé */
+.ck-lens {
+  fill: #dff1ff;
+  fill-opacity: 0.18;
+  stroke: var(--ck-ink);
+  stroke-width: 3;
+}
+.ck-lens-glare {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.ck-frame {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
 .ck-scarf-2 {
   fill: color-mix(in oklab, var(--k-brand) 72%, black);
 }
@@ -267,8 +578,26 @@
   stroke: var(--ck-ink);
   stroke-width: 3;
 }
+.ck-iris {
+  fill: var(--iris);
+  stroke: color-mix(in oklab, var(--iris) 55%, black);
+  stroke-width: 1.4;
+}
+.ck-iris-light {
+  fill: none;
+  stroke: color-mix(in oklab, var(--iris) 50%, white);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
 .ck-pupil {
-  fill: #2b1d18;
+  fill: #1c1310;
+}
+.ck-eye-top {
+  fill: none;
+  stroke: var(--ck-ink);
+  stroke-width: 4.4;
+  stroke-linecap: round;
 }
 .ck-glint {
   fill: #fff;

@@ -20,6 +20,31 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.373.1',
+    date: '2026-12-08',
+    title: 'Cozinheiros do login mais caprichados e campos maiores',
+    summary:
+      'Os cozinheiros e a cozinha do login ganharam mais detalhes, os campos de e-mail e senha ficaram maiores e acendem quando você toca, e no modo escuro os cozinheiros ficam iguais: só a parede escurece.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cozinheiros com olhos coloridos, luz e sombra no rosto, touca com costura e vivo na cor da loja, botões com brilho, lenço com dobras e óculos no Seu Zé.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cozinha com azulejos de cerâmica e faixa decorada, quadro do dia de giz, prateleira com potes, luz das luminárias na parede, espeto de comandas, saleiros e balcão de pedra com portas.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'E-mail e senha maiores, com letra maior: no toque o campo acende na cor da loja, a linha abre do meio com um brilho e o ícone dá um pulinho.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Modo escuro: os cozinheiros, o balcão e a cor da loja ficam iguais ao claro; só a parede da cozinha escurece.',
+      },
+    ],
+  },
+  {
     version: '0.373.0',
     date: '2026-12-08',
     title: 'Super Admin: botão Atualizar acende sozinho',

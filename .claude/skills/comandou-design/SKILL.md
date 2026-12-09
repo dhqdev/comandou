@@ -453,6 +453,22 @@ ou texto de lá):** no computador (`min-width: 1100px`, `pointer: fine`) a tela 
   reduzido:** sem laço nenhum (nem respirar nem piscar); cada evento desenha a pose nova de uma vez.
   Testes em `LoginChefs.test.tsx` (mola, braço, boca, mãos que sobem com preparo e voltam,
   movimento reduzido e a tela).
+- **Mais detalhes (0.373.1, pedido do David: "coloque mais detalhes neles e também no cenário"):**
+  íris colorida (`--iris` por cozinheiro) com a pupila menor, traço mais grosso em cima do olho,
+  brilho e sombra da touca no rosto (recorte `ck-face`), touca com dobras, costura e vivo na cor da
+  loja, botões com brilho, vivo na aba do dólmã, lenço com dobras, óculos no Seu Zé, canetas no
+  bolso. Cenário: azulejo com rejunte e brilho (`ck-tile`), faixas decoradas (`ck-border`), sombra
+  suave de cada um na parede, luz das luminárias na parede, quadro do dia de giz (`Board`),
+  prateleira com potes (`Shelf`), espeto de comandas (`Spike`), saleiros (`Shakers`) e balcão de
+  pedra (`ck-marble`) com portas. Peça nova estática não leva `data-part` (o motor pega o primeiro
+  que achar com o nome).
+- **Escuro = só a parede muda (0.373.1, David):** o painel usa `--k-brand: var(--cm-brand-pure)`,
+  a cor da loja sem o ajuste do tema escuro (`tokens.css` e `brandTokens`, só no claro); no escuro
+  muda só `--k-wall`. Não ponha regra de tema escuro nas peças dos cozinheiros nem no balcão.
+- **Campos maiores e com efeito (0.373.1):** `login-line` com `--line-h` (58 px, 62 no
+  computador), letra de 17/18 px, ícone de 22 px. No foco: fundo leve da cor da loja, a linha abre
+  do meio (`background-size` do degradê) com um brilho embaixo e o ícone dá um pulinho; tudo até
+  260 ms e parado com movimento reduzido.
 - **Tema escuro do login (0.355):** o preenchimento automático do navegador não pinta mais o campo
   de azul (`:-webkit-autofill` com a sombra interna na cor da tela e o texto do app) e o Entrar
   desligado fica cinza (`--cm-surface-sunken`), nunca o laranja apagado (virava marrom).

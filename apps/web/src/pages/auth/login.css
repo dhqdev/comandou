@@ -707,43 +707,89 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* 0.373.1 (David: "maior e com algum efeito"): campo mais alto e letra maior. No foco o campo acende
+   (um fundo leve da cor da loja), a linha cresce do meio para as pontas com um brilho embaixo e o
+   ícone dá um pulinho. Tudo em até 260 ms, e sem movimento com o movimento reduzido. */
+.login-line {
+  --line-h: 58px;
+}
 .login-line__icon {
   position: absolute;
   top: 0;
-  left: 2px;
+  left: 12px;
   z-index: 1;
-  height: 52px;
+  height: var(--line-h);
   display: flex;
   align-items: center;
   color: var(--cm-text-subtle);
   pointer-events: none;
-  transition: color 160ms var(--cm-ease);
+  transition:
+    color 160ms var(--cm-ease),
+    transform 260ms var(--cm-spring-snappy, var(--cm-ease));
+}
+.login-line__icon svg {
+  width: 22px;
+  height: 22px;
 }
 .login-line:focus-within .login-line__icon {
   color: var(--cm-brand-600);
+  transform: translateY(-1px) scale(1.12);
 }
 .login__form .login-line .cm-input {
-  min-height: 52px;
-  padding: 0 8px 0 38px;
+  min-height: var(--line-h);
+  padding: 0 12px 0 48px;
   border: 0;
   border-bottom: 1.5px solid var(--cm-border-strong);
-  border-radius: 0;
-  background: transparent;
+  border-radius: 14px 14px 0 0;
+  /* A linha da cor da loja: começa com largura zero no meio e abre no foco. */
+  background: linear-gradient(90deg, var(--cm-brand-500), var(--cm-brand-400)) center bottom / 0%
+    2.5px no-repeat;
   box-shadow: none;
-  font-size: 16px;
+  font-size: 17px;
+  letter-spacing: 0.005em;
+  transition:
+    background-size 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms var(--cm-ease),
+    border-color 160ms var(--cm-ease),
+    box-shadow 260ms var(--cm-ease);
+}
+.login__form .login-line .cm-input::placeholder {
+  transition:
+    opacity 160ms var(--cm-ease),
+    transform 200ms var(--cm-ease);
+}
+.login__form .login-line .cm-input:hover:not(:focus) {
+  border-bottom-color: var(--cm-text-subtle);
+  background-color: color-mix(in oklab, var(--cm-text) 3%, transparent);
 }
 .login__form .login-line .cm-input:focus {
-  border-bottom-color: var(--cm-brand-500);
-  box-shadow: 0 1px 0 var(--cm-brand-500);
-  background: transparent;
+  border-bottom-color: transparent;
+  background-color: color-mix(in oklab, var(--cm-brand-500) 7%, transparent);
+  background-size: 100% 2.5px;
+  box-shadow: 0 14px 22px -16px color-mix(in oklab, var(--cm-brand-500) 70%, transparent);
   outline: none;
 }
+.login__form .login-line .cm-input:focus::placeholder {
+  opacity: 0.55;
+  transform: translateX(4px);
+}
 .login__form .login-line .login__password .cm-input {
-  padding-right: 48px;
+  padding-right: 52px;
 }
 .login-line .login__reveal {
-  top: 6px;
-  right: 0;
+  top: calc((var(--line-h) - 40px) / 2);
+  right: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-line__icon,
+  .login__form .login-line .cm-input,
+  .login__form .login-line .cm-input::placeholder {
+    transition: none;
+  }
+  .login-line:focus-within .login-line__icon,
+  .login__form .login-line .cm-input:focus::placeholder {
+    transform: none;
+  }
 }
 /* Esqueci minha senha no meio, na cor da loja (como o "Problemas com o login?"). */
 .login__form .forgot__link {
@@ -796,13 +842,21 @@
     margin-top: 36px;
   }
   .login__form .cm-btn {
-    min-height: 52px;
-    font-size: 16px;
+    min-height: 58px;
+    border-radius: 14px;
+    font-size: 17px;
+  }
+  .login-line {
+    --line-h: 62px;
+  }
+  .login__form .login-line .cm-input {
+    font-size: 18px;
   }
   .login__aside {
-    /* Cor da loja: a parede é o tom do botão; no escuro, misturada com o fundo do app. */
-    --k-brand: var(--cm-brand-500);
-    --k-wall: var(--cm-brand-600);
+    /* Cor da loja: a parede é o tom do botão. --cm-brand-pure é a cor escolhida sem o ajuste do
+       tema escuro: no escuro os cozinheiros ficam iguais (0.373.1, David) e só a parede escurece. */
+    --k-brand: var(--cm-brand-pure, var(--cm-brand-500));
+    --k-wall: color-mix(in oklab, var(--k-brand) 92%, black);
     position: relative;
     isolation: isolate;
     display: flex;
@@ -868,11 +922,11 @@
   }
 }
 :root[data-theme='dark'] .login__aside {
-  --k-wall: color-mix(in oklab, var(--cm-brand-600) 60%, #1b2230);
+  --k-wall: color-mix(in oklab, var(--k-brand) 52%, #1b2230);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .login__aside {
-    --k-wall: color-mix(in oklab, var(--cm-brand-600) 60%, #1b2230);
+    --k-wall: color-mix(in oklab, var(--k-brand) 52%, #1b2230);
   }
 }
 
@@ -891,8 +945,8 @@
 }
 .login__form .login-line .cm-input:-webkit-autofill:focus {
   box-shadow:
-    0 0 0 1000px var(--cm-surface) inset,
-    0 1px 0 var(--cm-brand-500);
+    0 0 0 1000px color-mix(in oklab, var(--cm-brand-500) 7%, var(--cm-surface)) inset,
+    0 14px 22px -16px color-mix(in oklab, var(--cm-brand-500) 70%, transparent);
 }
 @media (max-width: 860px) {
   .login .cm-input:-webkit-autofill:not(.login-line *),

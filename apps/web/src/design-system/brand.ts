@@ -169,6 +169,8 @@ export function brandTokens(brand: string) {
     '--cm-brand-300': tint(0.82, 0.8),
     '--cm-brand-400': tint(Math.max(L, 0.72), 0.95),
     '--cm-brand-500': b500,
+    // A cor como foi escolhida, igual nos dois temas (o escuro não redefine): cozinheiros do login.
+    '--cm-brand-pure': b500,
     '--cm-brand-600': b600,
     '--cm-brand-700': b700,
     '--cm-brand-800': b800,
