@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeNote, ComposeInput, ComposeItem } from './fiscal-compose';
+import { composeNote, ComposeInput, ComposeItem, paymentLines } from './fiscal-compose';
 import type { FiscalRule } from './fiscal-rules.service';
 
 const rule = (o: Partial<FiscalRule> = {}): FiscalRule => ({
@@ -261,5 +261,110 @@ describe('composeNote', () => {
     base.order.source = 'app';
     base.order.channel = 'delivery';
     expect(composeNote(base).payload.presenca_comprador).toBe('2');
+  });
+});
+
+describe('pagamentos na nota (0.385)', () => {
+  it('cartão da maquininha leva o CNPJ, a bandeira e a autorização (tpIntegra 2)', () => {
+    expect(
+      paymentLines([
+        {
+          method: 'credit',
+          net: '50.00',
+          acquirer: '16501555000157',
+          cardBrand: '02',
+          cardAuth: 'A1B2C3',
+        },
+      ]),
+    ).toEqual([
+      {
+        forma_pagamento: '03',
+        valor_pagamento: '50.00',
+        tipo_integracao: '2',
+        cnpj_credenciadora: '16501555000157',
+        bandeira_operadora: '02',
+        numero_autorizacao: 'A1B2C3',
+      },
+    ]);
+  });
+
+  it('PagBank é integrado (tpIntegra 1) e o Pix dele é dinâmico (17) com o grupo do cartão', () => {
+    const [card, pix] = paymentLines([
+      {
+        method: 'credit',
+        net: '30.00',
+        integrated: true,
+        acquirer: '08561701000101',
+        cardBrand: '01',
+        cardAuth: 'CHAR_123',
+      },
+      {
+        method: 'pix',
+        net: '20.00',
+        integrated: true,
+        pixKind: 'dynamic',
+        acquirer: '08561701000101',
+      },
+    ]);
+    expect(card).toMatchObject({
+      forma_pagamento: '03',
+      tipo_integracao: '1',
+      bandeira_operadora: '01',
+    });
+    expect(pix).toMatchObject({
+      forma_pagamento: '17',
+      tipo_integracao: '1',
+      cnpj_credenciadora: '08561701000101',
+    });
+  });
+
+  it('Pix estático (QR Code fixo, comprovante) é 20 e nunca leva o grupo do cartão', () => {
+    expect(paymentLines([{ method: 'pix', net: '12.00', pixKind: 'static' }])).toEqual([
+      { forma_pagamento: '20', valor_pagamento: '12.00' },
+    ]);
+    // Sem dizer o tipo, o Pix continua dinâmico (o de antes).
+    expect(paymentLines([{ method: 'pix', net: '12.00' }])[0]).toMatchObject({
+      forma_pagamento: '17',
+      tipo_integracao: '2',
+    });
+  });
+
+  it('junta só pagamentos iguais: autorizações diferentes ficam em linhas separadas', () => {
+    const lines = paymentLines([
+      { method: 'cash', net: '10.00' },
+      { method: 'cash', net: '5.50' },
+      { method: 'debit', net: '20.00', acquirer: '01027058000191', cardAuth: '111' },
+      { method: 'debit', net: '15.00', acquirer: '01027058000191', cardAuth: '222' },
+      { method: 'debit', net: '5.00', acquirer: '01027058000191' },
+      { method: 'debit', net: '5.00', acquirer: '01027058000191' },
+    ]);
+    expect(lines.map((l) => [l.forma_pagamento, l.valor_pagamento])).toEqual([
+      ['01', '15.50'],
+      ['04', '20.00'],
+      ['04', '15.00'],
+      ['04', '10.00'],
+    ]);
+  });
+
+  it('a nota inteira sai com as linhas de pagamento montadas', () => {
+    const out = composeNote(
+      input({
+        payments: [
+          { method: 'credit', net: '60.00', acquirer: '01425787000104', cardBrand: '06' },
+          { method: 'pix', net: '40.00', pixKind: 'static' },
+        ],
+      }),
+    );
+    expect(out.issues).toEqual([]);
+    expect(out.payload.formas_pagamento).toEqual([
+      {
+        forma_pagamento: '03',
+        valor_pagamento: '60.00',
+        tipo_integracao: '2',
+        cnpj_credenciadora: '01425787000104',
+        bandeira_operadora: '06',
+      },
+      { forma_pagamento: '20', valor_pagamento: '40.00' },
+    ]);
   });
 });

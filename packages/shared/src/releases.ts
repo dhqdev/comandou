@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.385.0',
+    date: '2026-12-10',
+    title: 'Cartão e Pix certos na nota fiscal, aviso do IBS/CBS e IA que explica a nota',
+    summary:
+      'A NFC-e agora leva o CNPJ da maquininha, a bandeira e o código de autorização do cartão (exigidos em CE, GO, MT, PB, RN e RS), separa o Pix de QR Code fixo do Pix dinâmico e avisa quem é do regime normal quando falta o IBS/CBS. O assistente IA explica nota fiscal em palavras simples e leva direto ao campo que falta.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Fiscal › Configuração › NFC-e › Pagamentos na nota: escolha a empresa da maquininha (Stone, Cielo, Rede, Getnet, PagBank, Mercado Pago ou outra pelo CNPJ), o tipo do Pix recebido no caixa e se o Fechar conta pergunta bandeira e autorização do cartão.',
+      },
+      {
+        tag: 'novo',
+        text: 'Fechar conta (pedido e comanda): ao receber no cartão aparecem Bandeira e Código de autorização (está no comprovante da maquininha), quando o estado exige ou o dono ligou. Os dados vão para a nota daquele pagamento.',
+      },
+      {
+        tag: 'correção',
+        text: 'Pix com comprovante (cardápio e mesa) e Pix de QR Code fixo saem com o código 20 (Pix estático), sem o grupo do cartão; Pix pelo PagBank e de QR Code da hora seguem com o 17. Pagamentos pelo PagBank vão como integrados, com CNPJ, bandeira e autorização.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Padrões fiscais: empresa do regime normal vê quais padrões estão sem IBS/CBS (obrigatório desde 03/08/2026; a SEFAZ ainda aceita sem) e a aba IBS/CBS diz o que costuma ir.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Assistente IA: explica NFC-e, certificado A1, CSC, homologação, regime, IBS/CBS e cartão na nota em palavras simples, aponta o que falta no emissor do Comandou, a maquininha e o IBS/CBS em Problemas agora, e o link leva ao campo, que pisca.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cupom da NFC-e escreve Pix Dinâmico ou Pix Estático e as outras formas da tabela da SEFAZ com o nome certo.',
+      },
+    ],
+  },
+  {
     version: '0.384.1',
     date: '2026-12-09',
     title: 'Escolha de opções do item deitada no notebook, com Salvar sempre à vista',

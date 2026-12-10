@@ -187,6 +187,8 @@ export function RulesSection() {
 
   const rules = data?.rules ?? [];
   const hasDefault = rules.some((r) => r.isDefault && r.active);
+  // Regime normal: IBS/CBS já é obrigação (a SEFAZ ainda não recusa). Os padrões sem eles.
+  const noIbsCbs = regime === 3 ? rules.filter((r) => r.active && !r.ibsCbsCst) : [];
 
   return (
     <div className="fi-page">
@@ -225,6 +227,23 @@ export function RulesSection() {
               NCM ligado ficam de fora e a nota não sai. Marque um padrão como &quot;padrão da
               empresa&quot;.
             </Alert>
+          )}
+          {noIbsCbs.length > 0 && (
+            <div data-search-id="aviso-ibs-cbs">
+              <Alert tone="warning">
+                Empresa do regime normal: desde 03/08/2026 a nota precisa levar o IBS e a CBS da
+                reforma tributária.{' '}
+                {noIbsCbs.length === 1
+                  ? `O padrão ${noIbsCbs[0]!.name} está sem eles.`
+                  : `${noIbsCbs.length} padrões estão sem eles (${noIbsCbs
+                      .slice(0, 3)
+                      .map((r) => r.name)
+                      .join(', ')}${noIbsCbs.length > 3 ? '…' : ''}).`}{' '}
+                A SEFAZ ainda aceita a nota assim, mas pode passar a recusar. Abra o padrão, aba
+                IBS/CBS, e preencha com a contabilidade (o comum em 2026: CST 000, classificação
+                000001 e as alíquotas de teste).
+              </Alert>
+            </div>
           )}
           <Card bodyless>
             {rules.length === 0 ? (
@@ -701,10 +720,18 @@ function RuleEditor({
 
           {tab === 'reforma' && (
             <>
-              <p className="cm-hint fi-note">
-                Reforma tributária. Em 2026 os campos são de teste, sem recolhimento. Deixe vazio se
-                a contabilidade ainda não orientou.
-              </p>
+              {regime === 3 ? (
+                <p className="cm-hint fi-note">
+                  Reforma tributária. Empresa do regime normal precisa informar desde 03/08/2026 (em
+                  2026 as alíquotas são de teste, sem recolhimento). O comum é CST 000 e
+                  classificação 000001; confirme com a contabilidade.
+                </p>
+              ) : (
+                <p className="cm-hint fi-note">
+                  Reforma tributária. Em 2026 os campos são de teste, sem recolhimento. Deixe vazio
+                  se a contabilidade ainda não orientou.
+                </p>
+              )}
               <div className="fi-fields">
                 <SelectField
                   label="CST do IBS/CBS"

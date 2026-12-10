@@ -145,7 +145,10 @@ regras dos 27 estados. Quem emite pela Focus continua igual; o restaurante só m
 Admin trocar, na aba **Nota fiscal** do restaurante. O acompanhamento fica em **Super Admin ›
 Emissor fiscal** (notas de hoje, recusas, situação da SEFAZ de cada estado, certificados, a leitura
 diária das 7h das páginas oficiais e o Pergunte à IA), e o restaurante preenche certificado e CSC em
-Fiscal › Configuração › **Emissor do Comandou**. Tudo testável sem CNPJ contra a SEFAZ simulada.
+Fiscal › Configuração › **Emissor do Comandou**. Cartão e Pix saem completos na nota (empresa da
+maquininha, bandeira e autorização; Pix de QR Code fixo separado do dinâmico) e o assistente IA
+explica a nota em palavras simples e leva ao campo que falta. Tudo testável sem CNPJ contra a SEFAZ
+simulada.
 Guia completo, com o que falta para a primeira nota de verdade:
 [docs/emissor-fiscal.md](docs/emissor-fiscal.md).
 

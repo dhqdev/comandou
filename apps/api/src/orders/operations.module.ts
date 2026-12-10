@@ -38,7 +38,7 @@ import { UsersController } from '../users/users.controller';
 import { StaffPayController } from '../users/staff-pay.controller';
 import { StaffPayService } from '../users/staff-pay.service';
 import { StaffAccountController } from '../users/account.controller';
-import { CashController } from '../cash/cash.controller';
+import { CashCardFieldsController, CashController } from '../cash/cash.controller';
 import { CashService } from '../cash/cash.service';
 import { KitchenController } from '../kitchen/kitchen.controller';
 import { KitchenService } from '../kitchen/kitchen.service';
@@ -107,6 +107,7 @@ import { OrdersService } from './orders.service';
     WaitersController,
     KitchenController,
     CashController,
+    CashCardFieldsController,
     ReportsController,
     SetupController,
     StockController,

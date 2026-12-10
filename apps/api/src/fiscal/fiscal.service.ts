@@ -13,12 +13,16 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
+  cardBrandCode,
   documentKind,
   explainFiscalError,
   FiscalIssue,
   fromCents,
   INTERMEDIARY_CNPJS,
   normalizeDocument,
+  PAGBANK_CNPJ,
+  paymentLinkRequired,
+  type PixKind,
   toCents,
 } from '@comandou/shared';
 import { randomUUID } from 'node:crypto';
@@ -33,7 +37,7 @@ import { OrdersService } from '../orders/orders.service';
 import { PrintingService, QR_MARK, VIA_BREAK } from '../printing/printing.service';
 import { QueueService, TenantJob } from '../queue/queue.service';
 import { RealtimeService } from '../realtime/realtime.service';
-import { composeNote, ComposeItem, Operation, Recipient } from './fiscal-compose';
+import { composeNote, ComposeItem, ComposePayment, Operation, Recipient } from './fiscal-compose';
 import {
   EmissorIndisponivel,
   EmissorNaoConfigurado,
@@ -101,6 +105,12 @@ export interface FiscalSettingsInput {
   printNfce?: boolean;
   /** NFC-e em contingência offline quando a SEFAZ cai (vai para o cadastro na Focus). */
   contingencyOffline?: boolean;
+  /** CNPJ da credenciadora da maquininha (null apaga). */
+  cardAcquirer?: string | null;
+  /** Pix recebido no caixa: estático ou dinâmico. */
+  pixKind?: PixKind;
+  /** Pedir bandeira e autorização do cartão no caixa. */
+  cardDetails?: boolean;
 }
 
 /** Dados cadastrais do emitente (vão para a Focus e ficam no banco, sem segredos). */
@@ -185,6 +195,12 @@ export interface SettingsRow {
   own_paused_until: Date | null;
   /** Série das notas do emissor do Comandou (o Super Admin dá na troca). */
   own_series: number;
+  /** CNPJ da credenciadora da maquininha (vai no grupo do cartão da nota). */
+  card_acquirer: string | null;
+  /** Pix recebido no caixa: estático (chave ou QR fixo) ou dinâmico (QR a cada venda). */
+  pix_kind: PixKind;
+  /** Pedir bandeira e autorização do cartão no caixa (fora dos estados que já exigem). */
+  card_details: boolean;
 }
 
 /** Por onde a nota sai: Focus NFe ou o emissor próprio do Comandou (direto na SEFAZ). */
@@ -227,7 +243,8 @@ const SETTINGS_COLS = `enabled, environment, cnpj, token_enc, token_last4, defau
   certificate_valid_until, csc_homolog_set, csc_prod_set, focus_synced_at, nfe_enabled, nfce_nature,
   nfe_nature, additional_info, auto_emit_nfce, print_nfce, email_customer, received_version::text, received_synced_at, contingency_offline,
   provider_nfce, provider_nfe, ibge_code, own_cert_set, own_cert_valid_until, own_cert_subject,
-  own_csc_homolog_set, own_csc_prod_set, own_paused_until, own_series`;
+  own_csc_homolog_set, own_csc_prod_set, own_paused_until, own_series, card_acquirer, pix_kind,
+  card_details`;
 
 const DOC_COLS = `id, order_id, tab_id, kind, ref, environment, status, attempts, request_payload, cancel_reason,
   recipient, operation, customer_id, number, contingency, contingency_settled_at, provider_status,
@@ -529,6 +546,12 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       emailCustomer: s?.email_customer ?? false,
       printNfce: s?.print_nfce ?? true,
       contingencyOffline: s?.contingency_offline ?? true,
+      /** Pagamento na nota: maquininha, Pix do caixa e os dados do cartão no caixa. */
+      cardAcquirer: s?.card_acquirer ?? null,
+      pixKind: s?.pix_kind ?? 'dynamic',
+      cardDetails: s?.card_details ?? false,
+      /** O estado do restaurante exige os dados do cartão na NFC-e (vinculação do pagamento). */
+      paymentLink: paymentLinkRequired(s?.company?.uf),
       regime: s?.company?.regimeTributario ?? null,
       receivedSyncedAt: s?.received_synced_at ?? null,
       /** O servidor tem a chave que cifra o token? Sem ela não dá para salvar token. */
@@ -630,6 +653,9 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         emailCustomer: b.emailCustomer ?? cur.email_customer,
         printNfce: b.printNfce ?? cur.print_nfce,
         contingencyOffline: b.contingencyOffline ?? cur.contingency_offline,
+        cardAcquirer: b.cardAcquirer !== undefined ? b.cardAcquirer : cur.card_acquirer,
+        pixKind: b.pixKind ?? cur.pix_kind,
+        cardDetails: b.cardDetails ?? cur.card_details,
       };
       const probe = {
         ...cur,
@@ -674,7 +700,8 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
                 default_code=$7, default_ncm=$8, updated_by=$9, mode=$10, nfe_enabled=$11,
                 nfce_nature=$12, nfe_nature=$13, additional_info=$14, auto_emit_nfce=$15,
                 email_customer=$16, token_homolog_enc=$17, token_prod_enc=$18, print_nfce=$19,
-                contingency_offline=$20, updated_at=now()`,
+                contingency_offline=$20, card_acquirer=$21, pix_kind=$22, card_details=$23,
+                updated_at=now()`,
         [
           next.enabled,
           next.environment,
@@ -696,6 +723,9 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
           prodEnc,
           next.printNfce,
           next.contingencyOffline,
+          next.cardAcquirer,
+          next.pixKind,
+          next.cardDetails,
         ],
       );
       // Nunca registrar o token na auditoria: só se ele mudou.
@@ -1261,6 +1291,10 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         payments: ((payload.formas_pagamento ?? []) as Record<string, string>[]).map((p) => ({
           code: p.forma_pagamento,
           amount: p.valor_pagamento,
+          brand: p.bandeira_operadora ?? null,
+          auth: p.numero_autorizacao ?? null,
+          acquirer: p.cnpj_credenciadora ?? null,
+          integrated: p.tipo_integracao === '1',
         })),
         events: events.map((e) =>
           r.provider === 'comandou'
@@ -1400,21 +1434,70 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       rule: resolved.items[n].rule,
       source: resolved.items[n].source,
     }));
-    const payments = await q<{ method: string; net: string }>(
+    // Um registro por pagamento (o que já foi devolvido sai), com o que a nota pede de cada um:
+    // pago pelo PagBank = integrado, com bandeira e autorização da cobrança; maquininha do
+    // caixa = CNPJ da credenciadora da configuração e o que o caixa digitou.
+    const paid = await q<{
+      method: string;
+      net: string;
+      app: boolean;
+      pix_kind: PixKind | null;
+      card_brand: string | null;
+      card_auth: string | null;
+      pagbank: boolean;
+      pagbank_brand: string | null;
+      pagbank_charge: string | null;
+    }>(
       tx,
       // Pago no aplicativo: a nota leva a forma real (crédito, pix...), nunca "outros".
-      `SELECT CASE WHEN method = 'app' THEN app_method ELSE method END AS method,
-              sum(amount - refunded_amount)::text AS net FROM payments
-        WHERE order_id = ANY($1::uuid[]) GROUP BY 1 HAVING sum(amount - refunded_amount) > 0 ORDER BY 1`,
+      `SELECT CASE WHEN p.method = 'app' THEN p.app_method ELSE p.method END AS method,
+              (p.amount - p.refunded_amount)::text AS net, p.method = 'app' AS app,
+              p.pix_kind, p.card_brand, p.card_auth,
+              oc.id IS NOT NULL AS pagbank, oc.card_brand AS pagbank_brand,
+              oc.pagbank_charge_id AS pagbank_charge
+         FROM payments p
+         LEFT JOIN LATERAL (
+           SELECT c.id, c.card_brand, c.pagbank_charge_id FROM online_charges c
+            WHERE c.payment_id = p.id
+               OR c.id = (SELECT ocp.charge_id FROM online_charge_payments ocp WHERE ocp.payment_id = p.id)
+            LIMIT 1
+         ) oc ON true
+        WHERE p.order_id = ANY($1::uuid[]) AND p.amount - p.refunded_amount > 0
+        ORDER BY p.created_at, p.id`,
       [orderIds],
     );
+    const payments: ComposePayment[] = paid.map((p) => {
+      if (p.pagbank)
+        return {
+          method: p.method,
+          net: p.net,
+          pixKind: 'dynamic',
+          integrated: true,
+          acquirer: PAGBANK_CNPJ,
+          cardBrand: p.method === 'pix' ? null : cardBrandCode(p.pagbank_brand),
+          cardAuth: p.pagbank_charge,
+        };
+      return {
+        method: p.method,
+        net: p.net,
+        // Pix do aplicativo de entrega é cobrança do próprio aplicativo (QR Code da hora).
+        pixKind: p.app ? 'dynamic' : (p.pix_kind ?? s.pix_kind),
+        integrated: false,
+        acquirer: p.app ? null : s.card_acquirer,
+        cardBrand: p.card_brand,
+        cardAuth: p.card_auth,
+      };
+    });
     // Delivery pago na entrega: a nota sai antes, com a forma que o cliente escolheu (a receber).
     const due = toCents(o.total) - toCents(o.paid);
     if (o.channel === 'delivery' && due > 0) {
-      const method = o.payment_hint ?? 'other';
-      const cur = payments.find((p) => p.method === method);
-      if (cur) cur.net = fromCents(toCents(cur.net) + due);
-      else payments.push({ method, net: fromCents(due) });
+      payments.push({
+        method: o.payment_hint ?? 'other',
+        net: fromCents(due),
+        pixKind: s.pix_kind,
+        integrated: false,
+        acquirer: s.card_acquirer,
+      });
     }
     // Pedido de aplicativo: o aplicativo é o intermediador da venda (só os de CNPJ conferido).
     const link = await one<{ channel: string; store_id: string }>(

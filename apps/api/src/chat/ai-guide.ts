@@ -118,7 +118,7 @@ const SCREENS: { path: string; name: string; perms: string[]; text: string }[] =
     path: '/fiscal/nfce',
     name: 'Fiscal (nota fiscal)',
     perms: ['fiscal:read', 'fiscal:emit', 'fiscal:manage'],
-    text: 'NFC-e e NF-e pela Focus NFe ou pelo emissor do Comandou (direto na SEFAZ): notas emitidas, canceladas ou recusadas (cada recusa explica o motivo e o que corrigir; o detalhe diz por qual emissor a nota saiu), Configuração (dados da empresa, certificado A1, CSC, homologação para testar e produção para valer; a aba Emissor do Comandou, quando o Comandou oferece, pede empresa, município, certificado e CSC, e quem troca o emissor é o suporte do Comandou), Padrões fiscais (NCM, CFOP, CST), Inutilização e Notas recebidas. A NFC-e sai do detalhe do pedido depois de pago, ou sozinha se a emissão automática estiver ligada.',
+    text: 'NFC-e (cupom fiscal do consumidor) e NF-e (nota para empresa) pela Focus NFe ou pelo emissor do Comandou (direto na SEFAZ): notas emitidas, canceladas ou recusadas (cada recusa explica o motivo e o que corrigir; o detalhe diz por qual emissor a nota saiu), Configuração com as abas Empresa (dados fiscais e certificado A1 pela Focus), NFC-e (emitir sozinho ao fechar a conta, imprimir o cupom, contingência, natureza da operação, CSC pela Focus e o bloco Pagamentos na nota: empresa da maquininha, tipo do Pix do caixa e perguntar bandeira e autorização do cartão no Fechar conta), NF-e, Geral (NCM, CFOP e CSOSN de reserva, observação e e-mail) e Emissor do Comandou (quando o Comandou oferece: empresa, código IBGE, certificado A1 e CSC; quem troca o emissor é o suporte do Comandou), Padrões fiscais (NCM, CFOP, CST/CSOSN, PIS/COFINS e a aba IBS/CBS da reforma tributária), Inutilização e Notas recebidas. A NFC-e sai do detalhe do pedido depois de pago, ou sozinha se a emissão automática estiver ligada.',
   },
   {
     path: '/whatsapp',
@@ -191,6 +191,35 @@ export function screenName(path: string | null | undefined): string | null {
 }
 
 /**
+ * Nota fiscal em palavras simples (0.385): o dono quase nunca conhece o assunto. Vai no prompt
+ * fixo de quem mexe ou emite nota; cada passo aponta o campo que pisca (FOCUS_TARGETS).
+ */
+export const FISCAL_GUIDE = `Nota fiscal em palavras simples (use para explicar e levar ao campo certo):
+- NFC-e é o cupom fiscal do consumidor (modelo 65, sai no caixa com QR Code); NF-e é a nota para empresa (modelo 55, com endereço). SEFAZ é a Secretaria da Fazenda do estado, que autoriza cada nota.
+- Homologação é o ambiente de teste (nota sem valor); produção é a nota de verdade. Teste em homologação antes de mudar.
+- Certificado digital A1 é um arquivo .pfx com senha, comprado numa certificadora (Serasa, Certisign, Soluti, Valid…), vale 1 ano. Com a Focus vai na aba Empresa; no emissor do Comandou, em [Certificado do emissor do Comandou](/fiscal/configuracao?foco=campo-certificado-proprio).
+- CSC é o código que a SEFAZ do estado gera no site dela (com o ID) para montar o QR Code da NFC-e; antes, o restaurante pede o credenciamento para NFC-e na SEFAZ (o contador costuma fazer). Pela Focus vai em [Campos do CSC](/fiscal/configuracao?foco=campo-csc); no emissor do Comandou, em [CSC do emissor do Comandou](/fiscal/configuracao?foco=campo-csc-proprio).
+- Regime tributário: Simples Nacional (usa CSOSN, ex. 102) ou regime normal (usa CST do ICMS, ex. 00). NCM é o código do produto (8 dígitos), CFOP o tipo de venda (5102 comum; 5405 com substituição tributária, como bebidas). Isso fica nos [Padrões fiscais](/fiscal/padroes) e no item do cardápio; os códigos de reserva ficam na [aba Geral](/fiscal/configuracao?foco=secao-saida). Na dúvida de código, mande confirmar com o contador.
+- IBS e CBS são os impostos novos da reforma tributária. Empresa do regime normal precisa informar desde 03/08/2026 (aba IBS/CBS de cada padrão; o comum é CST 000 e classificação 000001 com as alíquotas de teste). Simples Nacional ainda não precisa.
+- Cartão e Pix na nota: pago pelo PagBank do Comandou, a nota já sai completa. Na maquininha do caixa, a nota leva o CNPJ da empresa da maquininha ([Empresa da maquininha](/fiscal/configuracao?foco=campo-maquininha)); CE, GO, MT, PB, RN e RS exigem também a bandeira e o código de autorização do comprovante, que o caixa digita no Fechar conta ([Perguntar bandeira e autorização](/fiscal/configuracao?foco=campo-dados-cartao)). Pix com QR Code da hora (com o valor) é código 17; QR Code fixo no balcão ou chave Pix é código 20 ([Pix recebido no caixa](/fiscal/configuracao?foco=campo-pix-caixa)); Pix com comprovante pelo cardápio sai como 20.
+- Para começar a emitir: 1) CNPJ com inscrição estadual e o contador de acordo; 2) certificado A1; 3) credenciamento NFC-e e CSC na SEFAZ; 4) dados da empresa e padrões fiscais; 5) emitir em homologação e conferir; 6) passar para produção na [Emissão de nota](/fiscal/configuracao?foco=secao-emissao). No emissor do Comandou, a lista do que falta fica na [aba Emissor do Comandou](/fiscal/configuracao?foco=secao-emissor-proprio).
+- Nota recusada: abra a nota em [Notas emitidas](/fiscal/nfce), leia o motivo explicado e corrija o campo apontado; depois emita de novo. Número pulado que não vai ser usado se inutiliza em [Inutilização](/fiscal/inutilizacao). Cancelamento só nas primeiras horas depois de autorizada (o prazo depende do estado).
+- Nunca peça nem repita senha do certificado, CSC ou token: diga só onde a pessoa digita.`;
+
+/**
+ * O guia da nota com os links que este perfil abre; o resto fica só com o nome em negrito (o
+ * caixa emite, mas quem preenche a configuração é o dono ou o gerente).
+ */
+export function fiscalGuide(can: (perms: string[]) => boolean): string {
+  return FISCAL_GUIDE.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (all, name: string, href: string) => {
+    const focus = /[?&]foco=([\w-]+)/.exec(href)?.[1];
+    const target = focus ? FOCUS_TARGETS.find((t) => t.id === focus) : undefined;
+    const ok = target ? can(target.perms ?? []) : pathAllowed(href, (perms) => can(perms ?? []));
+    return ok ? all : `**${name}**`;
+  });
+}
+
+/**
  * A parte fixa do que o assistente sabe (regras, telas, links, campos e impedimentos). Só muda
  * com o perfil e a versão: vai primeiro e sempre igual, para o provedor guardar em cache (a
  * DeepSeek e o Gemini cobram bem menos pelo pedaço repetido). O que muda a cada pergunta (quem,
@@ -234,7 +263,7 @@ ${links(can) || '- nenhum para este perfil'}
 Campos e botões (o link leva até lá e o lugar pisca):
 ${focusLinks(can) || '- nenhum para este perfil'}
 
-Impedimentos comuns (problema: o que fazer → tela):
+${can(['fiscal:manage', 'fiscal:emit']) ? `${fiscalGuide(can)}\n\n` : ''}Impedimentos comuns (problema: o que fazer → tela):
 ${FIX_HINTS.map((h) => `- ${h.problem}: ${h.what}${h.to && can(h.perms ?? []) ? ` → ${h.to}` : h.ask ? ` (${h.ask})` : ''}`).join('\n')}
 
 Novidades recentes:

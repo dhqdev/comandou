@@ -1,6 +1,7 @@
 import {
   ACCESS_KEY_PATTERN,
   allocateCents,
+  CARD_GROUP_CODES,
   FiscalIssue,
   fromCents,
   IBS_CBS_REDUCTIONS,
@@ -12,13 +13,11 @@ import {
   nfceIcmsAllowed,
   normalizeAccessKey,
   normalizeDocument,
-  PAYMENT_CODES,
+  paymentCode,
+  type PixKind,
   toCents,
 } from '@comandou/shared';
 import type { FiscalRule, RuleSource } from './fiscal-rules.service';
-
-/** Formas que exigem o grupo de cartão: crédito, débito e Pix. */
-const CARD_CODES = new Set(['03', '04', '17']);
 
 /** Destinatário da nota (cliente). Na NFC-e é opcional, exceto no delivery. */
 export interface Recipient {
@@ -103,7 +102,7 @@ export interface ComposeInput {
     totalCents: number;
   };
   items: ComposeItem[];
-  payments: { method: string; net: string }[];
+  payments: ComposePayment[];
   settings: {
     defaultCfop: string;
     defaultCode: string;
@@ -120,6 +119,64 @@ export interface ComposeInput {
    * nele (idCadIntTran). Vai no grupo do intermediador (indIntermed = 1).
    */
   intermediary?: { cnpj: string; storeId: string } | null;
+}
+
+/** Um pagamento do pedido como a nota vê. */
+export interface ComposePayment {
+  /** Forma do Comandou (cash, credit, debit, pix, voucher, other). */
+  method: string;
+  /** Valor que fica (pago menos estornado), em reais ("12.50"). */
+  net: string;
+  /** Pix estático (chave ou QR fixo, tPag 20) ou dinâmico (QR a cada venda, tPag 17). */
+  pixKind?: PixKind | null;
+  /** Pago por pagamento integrado ao sistema (PagBank): tpIntegra 1. */
+  integrated?: boolean;
+  /** CNPJ da credenciadora (a empresa da maquininha ou o PagBank). */
+  acquirer?: string | null;
+  /** Bandeira do cartão (tBand). */
+  cardBrand?: string | null;
+  /** Código de autorização (cAut). */
+  cardAuth?: string | null;
+}
+
+/**
+ * Formas de pagamento da nota: uma linha por forma e por dados do cartão (pagamentos iguais
+ * somam). Crédito, débito e Pix dinâmico levam o grupo do cartão: integrado (1) com o PagBank,
+ * senão não integrado (2), com o CNPJ da credenciadora, a bandeira e a autorização quando o
+ * Comandou sabe (os estados da vinculação do pagamento exigem). Pix estático (20) não leva o grupo
+ * (rejeições 768 e 963). "Outros" (99) leva a descrição.
+ */
+export function paymentLines(payments: ComposePayment[]) {
+  const lines: { key: string; code: string; cents: number; p: ComposePayment }[] = [];
+  for (const p of payments) {
+    const code = paymentCode(p.method, p.pixKind);
+    const card = CARD_GROUP_CODES.has(code);
+    const key = card
+      ? [code, p.integrated ? 1 : 2, p.acquirer ?? '', p.cardBrand ?? '', p.cardAuth ?? ''].join(
+          '|',
+        )
+      : code;
+    const cents = toCents(p.net);
+    const cur = lines.find((l) => l.key === key);
+    if (cur) cur.cents += cents;
+    else lines.push({ key, code, cents, p });
+  }
+  return lines.map(({ code, cents, p }) => {
+    const card = CARD_GROUP_CODES.has(code);
+    return {
+      forma_pagamento: code,
+      valor_pagamento: fromCents(cents),
+      ...(card
+        ? {
+            tipo_integracao: p.integrated ? '1' : '2',
+            ...(p.acquirer ? { cnpj_credenciadora: p.acquirer } : {}),
+            ...(p.cardBrand ? { bandeira_operadora: p.cardBrand } : {}),
+            ...(p.cardAuth ? { numero_autorizacao: p.cardAuth.slice(0, 128) } : {}),
+          }
+        : {}),
+      ...(code === '99' ? { descricao_pagamento: 'Outros' } : {}),
+    };
+  });
 }
 
 /** Campos do conteúdo que são só do Comandou (começam com `comandou_`): nunca vão para a Focus. */
@@ -593,17 +650,7 @@ export function composeNote(input: ComposeInput) {
     natureza_operacao: (operation.nature || settings.nature).slice(0, 60),
     ...recipientPayload(kind, recipient),
     items: payloadItems,
-    formas_pagamento: input.payments.map((p) => {
-      const code = PAYMENT_CODES[p.method] ?? '99';
-      return {
-        forma_pagamento: code,
-        valor_pagamento: p.net,
-        // Cartão e Pix pedem o grupo do cartão; sem maquininha integrada vai "não integrado" (2).
-        ...(CARD_CODES.has(code) ? { tipo_integracao: '2' } : {}),
-        // "Outros" (99) exige a descrição do meio de pagamento.
-        ...(code === '99' ? { descricao_pagamento: 'Outros' } : {}),
-      };
-    }),
+    formas_pagamento: paymentLines(input.payments),
     ...(info ? { informacoes_adicionais_contribuinte: info.slice(0, 2000) } : {}),
     ...(tips ? { [TIPS_FIELD]: tips.map(money) } : {}),
     // Pedido de aplicativo (iFood): a venda foi intermediada (rejeições 434 e 438 da NT 2020.006).

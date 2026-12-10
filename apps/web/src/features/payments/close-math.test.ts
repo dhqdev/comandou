@@ -114,6 +114,14 @@ describe('fechar conta do pedido', () => {
       expect(out[1]!.done).toBeUndefined();
     });
 
+    it('bandeira e autorização digitadas ficam na linha quando o total muda', () => {
+      const card = [rows[0]!, { ...rows[1]!, cardBrand: '02', cardAuth: 'A1' }];
+      const out = resplitRows(card, 3000, 2, key);
+      expect(out[1]).toMatchObject({ amount: '30,00', cardBrand: '02', cardAuth: 'A1' });
+      // Sem dados do cartão, a linha não ganha campos vazios.
+      expect(Object.keys(resplitRows(rows, 3000, 2, key)[1]!)).not.toContain('cardBrand');
+    });
+
     it('dividir por 3 com uma já recebida reparte o saldo entre as outras duas', () => {
       const out = resplitRows(rows, 5000, 3, key);
       expect(out.map((r) => [r.amount, !!r.done])).toEqual([

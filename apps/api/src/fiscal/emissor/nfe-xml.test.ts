@@ -112,6 +112,42 @@ describe('XML 4.00 da NFC-e e da NF-e', () => {
     expect(textIn(findEl(r.el, 'ICMSTot'), 'vOutro')).toBe('7.00');
   });
 
+  it('cartão da maquininha e PagBank: grupo card na ordem do leiaute; Pix estático sem card', () => {
+    const payload = compose({
+      order: { totalCents: 3000 },
+      payments: [
+        {
+          method: 'credit',
+          net: '10.00',
+          acquirer: '16501555000157',
+          cardBrand: '02',
+          cardAuth: 'AUT-123456',
+        },
+        {
+          method: 'debit',
+          net: '8.00',
+          integrated: true,
+          acquirer: '08561701000101',
+          cardBrand: '06',
+          cardAuth: 'CHAR_4F2A9C1B-11AA-4C3D-9E8F-0123456789AB',
+        },
+        { method: 'pix', net: '12.00', pixKind: 'static' },
+      ],
+    });
+    const r = emitida(nota(payload));
+    const det = r.xml.match(/<detPag>.*?<\/detPag>/g)!;
+    expect(det).toHaveLength(3);
+    expect(det[0]).toBe(
+      '<detPag><tPag>03</tPag><vPag>10.00</vPag><card><tpIntegra>2</tpIntegra>' +
+        '<CNPJ>16501555000157</CNPJ><tBand>02</tBand><cAut>AUT-123456</cAut></card></detPag>',
+    );
+    expect(det[1]).toContain(
+      '<tpIntegra>1</tpIntegra><CNPJ>08561701000101</CNPJ><tBand>06</tBand>',
+    );
+    expect(det[1]).toContain('<cAut>CHAR_4F2A9C1B-11AA-4C3D-9E8F-0123456789AB</cAut>');
+    expect(det[2]).toBe('<detPag><tPag>20</tPag><vPag>12.00</vPag></detPag>');
+  });
+
   it('delivery sem o código do município: para antes de enviar (a SEFAZ recusaria, 788)', () => {
     const payload = compose({
       order: { channel: 'delivery' },

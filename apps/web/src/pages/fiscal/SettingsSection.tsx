@@ -26,6 +26,7 @@ import { DOCUMENT_KEYBOARD } from '../../lib/br-format';
 import { SECRET_FIELD } from '../../lib/secret-field';
 import type { FiscalRulesResponse, FiscalSettings } from '../../lib/types';
 import { FiscalHead } from './common';
+import { NotePayments } from './NotePayments';
 import { OwnEmitterTab } from './OwnEmitterTab';
 
 type Tab = 'empresa' | 'nfce' | 'nfe' | 'geral' | 'proprio';
@@ -36,6 +37,14 @@ function tabFromUrl(): Tab {
   const f = new URLSearchParams(window.location.search).get('foco') ?? '';
   if (f === 'secao-saida') return 'geral';
   if (f === 'campo-csc') return 'nfce';
+  // Pagamentos na nota (maquininha, Pix do caixa, dados do cartão) ficam na aba NFC-e.
+  if (
+    f === 'secao-pagamentos-nota' ||
+    f === 'campo-maquininha' ||
+    f === 'campo-pix-caixa' ||
+    f === 'campo-dados-cartao'
+  )
+    return 'nfce';
   // Campos da aba Emissor do Comandou (links das pendências no Super Admin).
   if (f === 'secao-emissor-proprio' || f.endsWith('-proprio')) return 'proprio';
   return 'empresa';
@@ -209,7 +218,10 @@ export function SettingsSection() {
             </div>
           )}
           {tab === 'nfce' && (
-            <NfceTab s={s} managed={managed} busy={busy} save={save} onSaved={setS} />
+            <>
+              <NfceTab s={s} managed={managed} busy={busy} save={save} onSaved={setS} />
+              <NotePayments s={s} busy={busy} save={save} />
+            </>
           )}
           {tab === 'nfe' && (
             <NfeTab s={s} managed={managed} busy={busy} save={save} onSaved={setS} />

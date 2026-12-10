@@ -475,6 +475,15 @@
   gap: var(--cm-space-3);
   min-width: 0;
 }
+/* Segundo bloco da mesma aba (Pagamentos na nota, embaixo da NFC-e): abre com a linha. */
+.fi-tab + .fi-tab {
+  margin-top: var(--cm-space-4);
+}
+.fi-tab + .fi-tab > .fi-subwrap:first-child .fi-sub {
+  margin-top: 0;
+  padding-top: var(--cm-space-4);
+  border-top: 1px solid var(--cm-border);
+}
 .fi-connect {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));

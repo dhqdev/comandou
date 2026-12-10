@@ -1,6 +1,6 @@
 import { PaymentMethod, toCents } from '@comandou/shared';
 import type { AuditService } from '../audit/audit.service';
-import type { CashService } from '../cash/cash.service';
+import type { CashService, PaymentNoteData } from '../cash/cash.service';
 import type { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
 import type { Tx } from '../database/database.service';
@@ -44,7 +44,7 @@ export async function payTabOrdersIn(
   ctx: Ctx,
   cash: CashService,
   orders: TabOrder[],
-  p: { cashSessionId: string; method: PaymentMethod; cents: number },
+  p: { cashSessionId: string; method: PaymentMethod; cents: number } & PaymentNoteData,
 ) {
   let left = Math.min(p.cents, tabDueOf(orders));
   const applied = left;
@@ -59,6 +59,9 @@ export async function payTabOrdersIn(
       cashSessionId: p.cashSessionId,
       method: p.method,
       amountCents: part,
+      cardBrand: p.cardBrand,
+      cardAuth: p.cardAuth,
+      pixKind: p.pixKind,
     });
     payments.push({ id: pay.id, orderId: o.id, cents: part });
     left -= part;

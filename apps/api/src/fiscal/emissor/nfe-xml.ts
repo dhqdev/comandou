@@ -526,7 +526,18 @@ function pag(n: NotaXmlInput): string {
             val('tPag', tPag),
             tPag === '99' ? val('xPag', clean(p.descricao_pagamento || 'Outros', 60)) : '',
             val('vPag', dinheiro(centavos(p.valor_pagamento))),
-            p.tipo_integracao ? tag('card', val('tpIntegra', p.tipo_integracao)) : '',
+            // Grupo do cartão (e do Pix dinâmico): ordem do leiaute, o que faltar fica de fora.
+            p.tipo_integracao
+              ? tag(
+                  'card',
+                  join(
+                    val('tpIntegra', p.tipo_integracao),
+                    val('CNPJ', s(p.cnpj_credenciadora)),
+                    val('tBand', s(p.bandeira_operadora)),
+                    val('cAut', clean(s(p.numero_autorizacao), 128)),
+                  ),
+                )
+              : '',
           ),
         );
       })

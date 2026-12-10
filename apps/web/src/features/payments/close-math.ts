@@ -7,6 +7,9 @@ export interface PayRow {
   amount: string;
   /** Já confirmado pelo servidor: fica fixo e já está no pago do pedido (não abate o saldo). */
   done?: boolean;
+  /** Bandeira (código tBand) e autorização do comprovante, para a nota (só cartão). */
+  cardBrand?: string;
+  cardAuth?: string;
 }
 
 /** Linha com a chave de idempotência: reenviar depois de uma falha não cobra duas vezes. */
@@ -173,7 +176,12 @@ export function resplitRows(
     ...parts.map((p, i) => {
       const old = pending[i];
       const same = old && centsOf(old.amount) === centsOf(p.amount);
-      return { ...p, key: same ? old.key : newKey() };
+      // Bandeira e autorização já digitadas ficam na linha (a divisão só mexe no valor).
+      const card = {
+        ...(old?.cardBrand ? { cardBrand: old.cardBrand } : {}),
+        ...(old?.cardAuth ? { cardAuth: old.cardAuth } : {}),
+      };
+      return { ...p, ...card, key: same ? old.key : newKey() };
     }),
   ];
 }

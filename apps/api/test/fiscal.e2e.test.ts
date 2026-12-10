@@ -579,6 +579,86 @@ describe('Emissão de NFC-e', () => {
     ]);
   });
 
+  it('pagamentos na nota: maquininha, bandeira e autorização do caixa e Pix com QR Code fixo', async () => {
+    mode = 'authorize';
+    // O caixa só pergunta os dados do cartão quando o dono pede (ou o estado exige).
+    expect((await get('cashierA', '/cash/card-fields').expect(200)).body).toEqual({
+      ask: false,
+      required: false,
+    });
+    await put('adminA', '/fiscal/settings', { cardAcquirer: 'ab' }).expect(400);
+    await put('adminA', '/fiscal/settings', { pixKind: 'qualquer' }).expect(400);
+    const s = (
+      await put('adminA', '/fiscal/settings', {
+        cardAcquirer: '16.501.555/0001-57',
+        pixKind: 'static',
+        cardDetails: true,
+      }).expect(200)
+    ).body;
+    expect(s).toMatchObject({
+      cardAcquirer: '16501555000157',
+      pixKind: 'static',
+      cardDetails: true,
+      paymentLink: false,
+    });
+    expect((await get('cashierA', '/cash/card-fields').expect(200)).body).toEqual({
+      ask: true,
+      required: false,
+    });
+    const o = (
+      await post('adminA', '/orders', {
+        channel: 'counter',
+        items: [{ productId: fx.prodA, quantity: 2 }],
+      }).expect(201)
+    ).body as { id: string; total: string };
+    const pay = (b: Record<string, unknown>) =>
+      post('adminA', `/orders/${o.id}/payments`, { cashSessionId: sessionId, ...b }, key());
+    // Autorização só com letras, números e traço; bandeira com 2 dígitos.
+    await pay({ method: 'credit', amount: '10.00', cardAuth: 'abc 123' }).expect(400);
+    await pay({ method: 'credit', amount: '10.00', cardBrand: 'Visa' }).expect(400);
+    await pay({
+      method: 'credit',
+      amount: '20.00',
+      cardBrand: '02',
+      cardAuth: 'AUT-778899',
+    }).expect(201);
+    // Dinheiro não guarda dados de cartão, mesmo se a tela mandar.
+    await pay({ method: 'cash', amount: '1.00', cardBrand: '01', cardAuth: 'X' }).expect(201);
+    await pay({ method: 'pix', amount: (Number(o.total) - 21).toFixed(2) }).expect(201);
+    const d = (await post('cashierA', `/orders/${o.id}/nfce`).expect(202)).body;
+    await waitDoc(d.id, (st) => st === 'authorized');
+    const sent = calls.find((c) => c.method === 'POST' && c.url.includes(`ref=pm-${d.id}`))!;
+    const body = sent.body as { formas_pagamento: Record<string, string>[] };
+    expect(body.formas_pagamento).toEqual([
+      {
+        forma_pagamento: '03',
+        valor_pagamento: '20.00',
+        tipo_integracao: '2',
+        cnpj_credenciadora: '16501555000157',
+        bandeira_operadora: '02',
+        numero_autorizacao: 'AUT-778899',
+      },
+      { forma_pagamento: '01', valor_pagamento: '1.00' },
+      { forma_pagamento: '20', valor_pagamento: (Number(o.total) - 21).toFixed(2) },
+    ]);
+    const cash = await ownerQuery<Record<string, string | null>>(
+      `SELECT method, card_brand, card_auth, pix_kind FROM payments
+        WHERE order_id = $1 ORDER BY created_at, id`,
+      [o.id],
+    );
+    expect(cash.map((r) => [r.method, r.card_brand, r.card_auth, r.pix_kind])).toEqual([
+      ['credit', '02', 'AUT-778899', null],
+      ['cash', null, null, null],
+      ['pix', null, null, null],
+    ]);
+    // Volta ao padrão para as outras notas do arquivo.
+    await put('adminA', '/fiscal/settings', {
+      cardAcquirer: null,
+      pixKind: 'dynamic',
+      cardDetails: false,
+    }).expect(200);
+  });
+
   it('comprovante de fechamento traz ajustes, pagamentos, troco e CPF; retirada sem taxa e frete', async () => {
     mode = 'authorize';
     // Retirada: taxa de serviço e frete ficam zerados, na criação e no ajuste do fechamento.

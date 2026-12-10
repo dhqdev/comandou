@@ -2,11 +2,13 @@ import {
   CHANNEL_STORE_STATE_LABELS,
   channelInfo,
   ORDER_STATUS_LABELS,
+  paymentLinkRequired,
   type ChannelStoreState,
   type OrderStatus,
 } from '@comandou/shared';
 import { one, q } from '../common/sql';
 import type { Tx } from '../database/database.service';
+import { listaDePendencias } from '../fiscal/emissor/pendencias';
 
 /**
  * "Problemas agora" do assistente da equipe (0.270, pedido do David: "quero que ele veja tudo no
@@ -149,6 +151,17 @@ export async function fiscalProblems(tx: Tx, manage = true, now = new Date()): P
     environment: string | null;
     cert_until: string | null;
     csc_prod: boolean | null;
+    own: boolean | null;
+    cnpj: string | null;
+    company: object | null;
+    ibge_code: string | null;
+    own_cert_set: boolean | null;
+    own_cert_until: string | null;
+    own_csc_prod: boolean | null;
+    card_acquirer: string | null;
+    uf: string | null;
+    regime: string | null;
+    no_ibs: number;
     bad: number;
     bad_id: string | null;
     bad_msg: string | null;
@@ -158,6 +171,11 @@ export async function fiscalProblems(tx: Tx, manage = true, now = new Date()): P
     tx,
     `SELECT s.enabled, s.environment, s.certificate_valid_until::text AS cert_until,
             s.csc_prod_set AS csc_prod,
+            (s.provider_nfce = 'comandou' OR s.provider_nfe = 'comandou') AS own,
+            s.cnpj, s.company, s.ibge_code, s.own_cert_set,
+            s.own_cert_valid_until::text AS own_cert_until, s.own_csc_prod_set AS own_csc_prod,
+            s.card_acquirer, s.company->>'uf' AS uf, s.company->>'regimeTributario' AS regime,
+            (SELECT count(*)::int FROM fiscal_rules WHERE active AND ibs_cbs_cst IS NULL) AS no_ibs,
             (SELECT count(*)::int FROM fiscal_documents
               WHERE status IN ('rejected', 'error') AND created_at > now() - interval '7 days') AS bad,
             (SELECT id FROM fiscal_documents
@@ -194,40 +212,77 @@ export async function fiscalProblems(tx: Tx, manage = true, now = new Date()): P
       to: '/fiscal/nfce',
     });
   if (r.enabled && manage) {
-    if (r.cert_until) {
+    // Emissor do Comandou (sem a Focus): certificado e CSC ficam na aba dele.
+    const own = !!r.own;
+    const certAt = own
+      ? '/fiscal/configuracao?foco=campo-certificado-proprio'
+      : '/fiscal/configuracao?foco=secao-focus';
+    if (own)
+      // A chave do servidor não é com o restaurante (o Super Admin vê); o resto é campo da tela.
+      for (const p of listaDePendencias(
+        {
+          cnpj: r.cnpj,
+          company: r.company,
+          ibge_code: r.ibge_code,
+          own_cert_set: !!r.own_cert_set,
+        },
+        true,
+      ))
+        out.push({
+          level: 'urgente',
+          text: `O emissor do Comandou não emite sem ${p.text}: preencha na aba Emissor do Comandou.`,
+          to: `/fiscal/configuracao?foco=${p.focus ?? 'secao-emissor-proprio'}`,
+        });
+    const certUntil = own ? r.own_cert_until : r.cert_until;
+    if (certUntil) {
       const days = Math.floor(
-        (new Date(`${r.cert_until.slice(0, 10)}T23:59:59-03:00`).getTime() - now.getTime()) /
-          86400000,
+        (new Date(`${certUntil.slice(0, 10)}T23:59:59-03:00`).getTime() - now.getTime()) / 86400000,
       );
       if (days < 0)
         out.push({
           level: 'urgente',
-          text: `O certificado digital A1 venceu em ${r.cert_until.slice(0, 10).split('-').reverse().join('/')}: nenhuma nota sai até enviar o certificado novo (pedido à contabilidade ou à certificadora).`,
-          to: '/fiscal/configuracao?foco=secao-focus',
+          text: `O certificado digital A1 venceu em ${certUntil.slice(0, 10).split('-').reverse().join('/')}: nenhuma nota sai até enviar o certificado novo (pedido à contabilidade ou à certificadora).`,
+          to: certAt,
         });
       else if (days <= 30)
         out.push({
           level: 'atencao',
-          text: `O certificado digital A1 vence em ${days} dia(s) (${r.cert_until.slice(0, 10).split('-').reverse().join('/')}): renove antes para a nota não parar.`,
-          to: '/fiscal/configuracao?foco=secao-focus',
+          text: `O certificado digital A1 vence em ${days} dia(s) (${certUntil.slice(0, 10).split('-').reverse().join('/')}): renove antes para a nota não parar.`,
+          to: certAt,
         });
-    } else
+    } else if (!own)
       out.push({
         level: 'urgente',
         text: 'Nota fiscal ligada sem certificado digital A1: envie o certificado para emitir.',
-        to: '/fiscal/configuracao?foco=secao-focus',
+        to: certAt,
       });
-    if (r.environment === 'producao' && !r.csc_prod)
+    if (r.environment === 'producao' && !(own ? r.own_csc_prod : r.csc_prod))
       out.push({
         level: 'urgente',
         text: 'NFC-e em produção sem o CSC de produção (o código que a SEFAZ dá): sem ele a NFC-e é recusada.',
-        to: '/fiscal/configuracao?foco=campo-csc',
+        to: own
+          ? '/fiscal/configuracao?foco=campo-csc-proprio'
+          : '/fiscal/configuracao?foco=campo-csc',
       });
     if (r.environment !== 'producao')
       out.push({
         level: 'atencao',
         text: 'A nota fiscal está em homologação (teste): as notas não valem. Quando os testes derem certo, passe para produção.',
         to: '/fiscal/configuracao?foco=secao-emissao',
+      });
+    // Estados com vinculação do pagamento: sem a maquininha, a nota de cartão pode voltar.
+    if (paymentLinkRequired(r.uf) && !r.card_acquirer)
+      out.push({
+        level: 'atencao',
+        text: `${String(r.uf).toUpperCase()} exige na NFC-e o CNPJ da maquininha, a bandeira e o código de autorização do cartão: escolha a empresa da maquininha em Pagamentos na nota.`,
+        to: '/fiscal/configuracao?foco=campo-maquininha',
+      });
+    // Regime normal: IBS/CBS é obrigação desde 03/08/2026 (a SEFAZ ainda aceita sem).
+    if (r.regime === '3' && r.no_ibs > 0)
+      out.push({
+        level: 'atencao',
+        text: `Empresa do regime normal com ${plural(r.no_ibs, 'padrão fiscal sem IBS/CBS', 'padrões fiscais sem IBS/CBS')} (reforma tributária, obrigatório desde 03/08/2026): preencha a aba IBS/CBS de cada padrão com a contabilidade.`,
+        to: '/fiscal/padroes?foco=aviso-ibs-cbs',
       });
   }
   return out;

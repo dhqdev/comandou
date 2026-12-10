@@ -310,6 +310,31 @@ canceladas numa pasta separada). Não emite, não cancela, não mexe na configur
 caixa, clientes nem o financeiro. Rota nova de leitura do fiscal aceita `fiscal:read`; a que emite,
 cancela ou configura, nunca.
 
+## Cartão e Pix na nota (0.385)
+
+A nota diz como o cliente pagou. No cartão, a SEFAZ quer saber **quem passou o cartão** (o CNPJ da
+empresa da maquininha, a "credenciadora"), a **bandeira** e o **código de autorização** que sai no
+comprovante. Em CE, GO, MT, PB, RN e RS isso é obrigatório (vinculação do pagamento); nos outros
+estados vai quando o Comandou sabe.
+
+- **Pago pelo PagBank do Comandou** (cardápio, mesa, conta): a nota sai completa sozinha, como
+  pagamento integrado.
+- **Maquininha do caixa**: o dono escolhe a empresa da maquininha em Fiscal › Configuração › NFC-e
+  › **Pagamentos na nota**. Nos estados que exigem (ou se o dono ligar), o Fechar conta pergunta a
+  **Bandeira** e o **Código de autorização** ao receber no cartão.
+- **Pix**: QR Code gerado na hora com o valor (maquininha ou sistema) é o **Pix dinâmico**, código
+  17. QR Code fixo no balcão ou chave Pix digitada é o **Pix estático**, código 20. O dono escolhe
+  qual é o do caixa; Pix com comprovante (cardápio e mesa) sai sempre como 20.
+
+## IBS e CBS para o regime normal (0.385)
+
+IBS e CBS são os impostos novos da reforma tributária. Para empresa do **regime normal** o
+preenchimento é obrigatório desde 03/08/2026 (em 2026 com alíquotas de teste, sem pagar). A SEFAZ
+ainda aceita a nota sem eles (a rejeição 1115 não tem data), então o Comandou **avisa e não barra**:
+Padrões fiscais mostra quais padrões estão sem IBS/CBS e o assistente IA aponta em Problemas agora.
+O comum é CST 000 e classificação 000001; confirme com a contabilidade. Simples Nacional ainda não
+precisa.
+
 ## O que NÃO vai para o governo
 
 Estes papéis são só do restaurante e o cliente. Eles precisam ter escrito **"não é documento
@@ -446,8 +471,8 @@ e total grande):
 - Queda da Focus ou da internet: a nota fica "processando" e é consultada, nunca reemitida às cegas.
 - Delivery sai como "entrega a domicílio" e exige CPF e endereço, que é o que a SEFAZ pede
   (rejeição 787). Isso é checado antes de enviar.
-- Cartão e Pix levam o grupo do cartão ("não integrado") e "Outros" leva a descrição, que é o que
-  evita as recusas mais comuns.
+- Cartão e Pix dinâmico levam o grupo do cartão e "Outros" leva a descrição, que é o que evita as
+  recusas mais comuns. Desde a 0.385 o grupo vai completo (veja "Cartão e Pix na nota").
 - Campos da reforma tributária (IBS e CBS, alíquotas de teste de 2026) já entram na nota.
 - Corrigido nesta versão: a mensagem de cancelamento recusado às vezes vinha vazia.
 - Novo nesta versão: contingência offline, com duas vias e sem permitir cancelar antes da hora.
@@ -484,8 +509,8 @@ da loja no iFood). Os outros aplicativos entram na lista quando o CNPJ deles for
 saem sem o grupo, como antes. NF-e de pedido de aplicativo vai com presença 2 (internet).
 
 Ainda em aberto (precisa de decisão ou da contabilidade): CNPJ dos outros aplicativos como
-intermediador, DIFAL na NF-e interestadual para consumidor final, Pix estático
-como forma 20, crédito do Simples no CSOSN 101 e a taxa de serviço como base do ICMS.
+intermediador, DIFAL na NF-e interestadual para consumidor final, crédito do Simples no CSOSN 101 e
+a taxa de serviço como base do ICMS. O Pix estático como forma 20 entrou na 0.385.
 
 Auditoria das integrações (0.198.1): nota parada em "processando" depois de reemitir uma NF-e,
 nota de homologação reaproveitada em produção e cupom impresso duas vezes foram corrigidos. Os

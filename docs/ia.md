@@ -128,6 +128,13 @@ estilo `.cm-spotlight` em `lib/spotlight.css`, que vale também no Super Admin).
 
 ## Problemas agora
 
+**Nota fiscal em palavras simples (0.385):** quem tem `fiscal:manage` ou `fiscal:emit` recebe no
+prompt fixo o `FISCAL_GUIDE` de `chat/ai-guide.ts` (NFC-e, certificado A1, CSC, homologação,
+regime, IBS/CBS, cartão e Pix na nota, passo a passo para começar e o que fazer com nota recusada),
+com o link de cada campo (`FOCUS_TARGETS` fiscais e os apelidos em `ai-places.ts`). O `fiscalGuide(can)`
+tira o link que o perfil não abre (o caixa emite, mas vê só o nome do campo da configuração). Regra
+fiscal nova que a equipe pode perguntar entra ali, sem dado que muda por restaurante.
+
 `problems()` de `ai.service.ts` monta, a cada pergunta, a lista "Problemas agora" (do mais urgente,
 cada um com a tela que resolve), com as consultas de `apps/api/src/chat/ai-problems.ts`. Cada parte
 roda num SAVEPOINT próprio (`safely`): se falhar, as outras seguem. Gateway do WhatsApp e cobrança
@@ -136,7 +143,7 @@ têm 1,5 s no máximo.
 | Problema | Permissão |
 | --- | --- |
 | Pedidos parados há mais de 3 h (os 3 mais antigos com link), esperando aceite, pedido de cancelamento, Pix enviado ou a devolver, concluídos sem pagamento (30 dias), negociações e lojas dos aplicativos, pagamentos online a devolver, conversas da loja sem resposta | `orders:manage` |
-| Notas recusadas ou com erro (7 dias), paradas, contingência; certificado, CSC e homologação só para quem gerencia o fiscal | `fiscal:*` |
+| Notas recusadas ou com erro (7 dias), paradas, contingência; certificado, CSC e homologação (da Focus ou do emissor do Comandou, com o que falta nele), maquininha nos estados da vinculação do pagamento e padrões sem IBS/CBS no regime normal só para quem gerencia o fiscal (0.385) | `fiscal:*` |
 | Impressão sem app ligado, fila parada, falhas | `printing:manage` ou `orders:manage` |
 | WhatsApp desconectado, mensagens que falharam | `messaging:manage` |
 | Caixa aberto há mais de 18 h | caixa |

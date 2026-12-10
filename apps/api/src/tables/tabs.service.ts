@@ -428,6 +428,8 @@ export class TabsService {
               cashSessionId: b.cashSessionId,
               method: b.method,
               amountCents: part,
+              cardBrand: b.cardBrand,
+              cardAuth: b.cardAuth,
             }),
           );
           touched.push(o.id);

@@ -1,5 +1,6 @@
 import {
   ACCESS_KEY_PATTERN,
+  CARD_AUTH_PATTERN,
   CNPJ_PATTERN,
   DOCUMENT_PATTERN,
   isMoneyString,
@@ -197,6 +198,18 @@ export const Payment = z.object({
   tendered: money.optional(),
   /** CPF ou CNPJ na nota (sem pontuação; o CNPJ pode ter letras), guardado no pedido para a NFC-e. */
   taxDocument: optionalDocument(),
+  /** Bandeira do cartão (tBand da nota, 2 números), para os estados que pedem os dados do cartão. */
+  cardBrand: z
+    .string()
+    .regex(/^[0-9]{2}$/, 'bandeira do cartão com 2 números')
+    .optional(),
+  /** Código de autorização da maquininha (cAut da nota). */
+  cardAuth: z
+    .string()
+    .trim()
+    .regex(CARD_AUTH_PATTERN, 'código de autorização com letras e números, até 40')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
 });
 
 /** Quantidade de estoque em string decimal com até 3 casas (ex.: "0.350"). Nunca float. */

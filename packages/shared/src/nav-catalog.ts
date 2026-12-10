@@ -712,6 +712,17 @@ const SECTIONS: StaticEntry[] = [
     perms: ['fiscal:manage'],
   },
   {
+    id: 'c-pagamentos-nota',
+    group: 'Seções',
+    title: 'Pagamentos na nota (maquininha e Pix)',
+    hint: 'Fiscal',
+    words:
+      'maquininha credenciadora cnpj cartao bandeira autorizacao nsu pix estatico dinamico qr code nfce',
+    icon: 'fiscal',
+    to: '/fiscal/configuracao?foco=secao-pagamentos-nota',
+    perms: ['fiscal:manage'],
+  },
+  {
     id: 'c-nfe',
     group: 'Seções',
     title: 'NF-e',

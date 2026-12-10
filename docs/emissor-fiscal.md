@@ -161,6 +161,26 @@ Mudou a data em Super Admin › Emissor fiscal › Atualizações, o emissor seg
 | 0173 | Leitura diária (`platform_fiscal_sources`, `platform_fiscal_dailies`), perguntas (`platform_fiscal_questions`) e chamados sem restaurante |
 | 0174 | Calendário fiscal revisado (datas e fontes conferidas, a AIA da reforma tributária) |
 | 0175 | Conversas do Pergunte à IA (`platform_fiscal_chats`, `platform_fiscal_questions.chat_id`; pergunta de até 1500 letras) |
+| 0177 | Pagamento na nota: `payments.card_brand`/`card_auth`/`pix_kind` e, na configuração, `card_acquirer` (CNPJ da maquininha), `pix_kind` (Pix do caixa) e `card_details` (o caixa pergunta) |
+
+## Pagamentos na nota (0.385)
+
+Cada pagamento do pedido vira uma linha `detPag` (pagamentos iguais somam; `paymentLines` de
+`fiscal-compose.ts`). Quem decide o código e o grupo do cartão:
+
+| Pagamento | tPag | Grupo `card` |
+| --- | --- | --- |
+| Cartão pelo PagBank (cardápio, mesa, conta) | 03/04 | `tpIntegra` 1, CNPJ do PagBank, bandeira da cobrança e o id da cobrança como `cAut` (lidos de `online_charges` na hora da nota) |
+| Pix pelo PagBank | 17 | `tpIntegra` 1 e CNPJ do PagBank |
+| Cartão na maquininha do caixa | 03/04 | `tpIntegra` 2, CNPJ de `tenant_fiscal_settings.card_acquirer` e, se o caixa digitou, `payments.card_brand` e `card_auth` |
+| Pix do caixa | 17 ou 20 | 17 (QR Code da hora) leva `tpIntegra` 2; 20 (QR fixo ou chave) não leva grupo. Vem de `payments.pix_kind` ou do padrão `pix_kind` da configuração |
+| Pix com comprovante (cardápio e mesa) | 20 | sem grupo (`pix_kind = 'static'` gravado na aprovação) |
+| Pago no aplicativo de delivery | o do app | cartão e Pix do app sem CNPJ (o intermediador já vai no grupo próprio) |
+
+O caixa vê Bandeira e Código de autorização no Fechar conta quando `GET /cash/card-fields` diz
+`ask` (nota ligada e estado com vinculação ou `card_details`). A ordem dentro de `card` segue o
+leiaute (`tpIntegra`, `CNPJ`, `tBand`, `cAut`), conferida contra o XSD em `nfe-xml.test.ts`. O
+cupom escreve o nome de cada código (`TPAG_LABELS` de `printing.service.ts`).
 
 ## Como ligar um restaurante
 
@@ -290,6 +310,7 @@ primeiras notas na Visão geral.
 | **MT** | NF-e cancela só até 8 horas. |
 | **RS, PR** | NF-e cancela em até 7 dias; **RO** 30 dias; **PI** 60 dias. |
 | **AM, GO** | O CSC também sai pelo serviço CscNFCe, com o certificado do restaurante. |
+| **CE, GO, MT, PB, RN, RS** | Vinculação do pagamento: cartão (e Pix dinâmico) com o CNPJ da credenciadora, a bandeira e o código de autorização. O caixa pergunta sempre; a maquininha fica em Configuração › NFC-e › Pagamentos na nota. |
 | Todos | NFC-e cancela em até 30 minutos. Regras marcadas "a conferir" em Emissor fiscal › Estados precisam ser confirmadas com o contador do estado escolhido (substituição, prazo de inutilização, CSC de homologação separado). |
 
 ## Os 27 estados
@@ -531,6 +552,7 @@ O plano do emissor foi feito em 8 etapas, cada uma uma versão testada e enviada
 | 6. Painel do Super Admin | 0.376.0 | Emissor fiscal com 8 abas e os avisos pelo WhatsApp |
 | 7. IA do emissor | 0.377.0 | leitura diária das 7h e Pergunte à IA |
 | 8. Documentação | 0.378.0 | este guia, as pendências e a política de privacidade com o Comandou transmitindo à SEFAZ |
+| Pagamentos na nota, IBS/CBS e IA | 0.385.0 | grupo do cartão completo (CNPJ, bandeira, autorização; PagBank integrado), Pix estático (20) e dinâmico (17), aviso de IBS/CBS no regime normal e o assistente IA explicando a nota e levando ao campo |
 | Ajustes depois da primeira olhada em produção | 0.380.0 | cadeia da ICP-Brasil junto com o Comandou, motivo de cada página que não abriu, Pergunte à IA em texto puro e sem botão inventado, campos de segredo que o navegador não preenche e textos da aba Estados e da Configuração |
 
 ## Pendências
@@ -577,6 +599,9 @@ Sempre em dia. **O que depende do David** vem primeiro; depois, o que falta no c
 | Validação do XSD em produção | os testes conferem cada formato contra o XSD oficial, mas em produção a nota não passa pelo XSD antes de sair (o `xmllint` não vai na imagem): quem recusa é a SEFAZ | não |
 | QR Code versão 3 na contingência | hoje a contingência usa a versão 2 com o CSC, como a regra permite | não |
 | Comissão do aplicativo de delivery fora da base do IBS/CBS | falta o dado da comissão por pedido | não |
+| Campos do Simples na reforma (NT 2026.005: `gTribSN`, `tpRegimeIBSCBS`, `cAtivSN` por item) | produção a partir de 14/12/2026; hoje o `cAtivSN` vai fixo "01" e o resto não vai | conferir com a SEFAZ quando a regra valer |
+| IBS/CBS no regime normal só avisa | obrigatório desde 03/08/2026, mas a rejeição 1115 ainda não tem data; a tela e o assistente avisam, a nota não é barrada | não, até a SEFAZ ligar a 1115 |
+| Cartão de aplicativo de delivery sem CNPJ da credenciadora | o aplicativo não manda; nos estados da vinculação pode voltar | só nesses estados |
 | Eventos novos da reforma (NT 2026.011) | ainda não montados; com a data marcada, a leitura diária abre o chamado | não para a NFC-e de hoje |
 | DANFE em PDF da NF-e pelo emissor do Comandou | a NF-e sai e o XML fica guardado, mas o PDF da NF-e só existe pela Focus | não para a NFC-e |
 | Regras "a conferir" na aba Estados | substituição, prazo de inutilização, CSC de homologação separado | confirmar com o contador (item 4 acima) |

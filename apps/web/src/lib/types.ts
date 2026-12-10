@@ -1214,6 +1214,14 @@ export interface FiscalSettings {
   /** NFC-e em contingência offline quando a SEFAZ cai (vale no próximo salvar da empresa). */
   contingencyOffline: boolean;
   emailCustomer: boolean;
+  /** CNPJ da credenciadora da maquininha do caixa (vai na nota de cartão). */
+  cardAcquirer: string | null;
+  /** Pix recebido no caixa: QR Code da hora (dynamic, código 17) ou fixo (static, código 20). */
+  pixKind: 'static' | 'dynamic';
+  /** O caixa pergunta bandeira e autorização do cartão mesmo fora dos estados que exigem. */
+  cardDetails: boolean;
+  /** O estado exige os dados do cartão na NFC-e (CE, GO, MT, PB, RN, RS). */
+  paymentLink: boolean;
   regime: 1 | 2 | 3 | 4 | null;
   receivedSyncedAt: string | null;
   /** Por onde saem as próximas notas de cada modelo (só o Super Admin troca). */
@@ -1326,7 +1334,15 @@ export interface FiscalDocumentDetail extends FiscalDocument {
     ruleName: string | null;
     ruleSource: 'product' | 'ncm' | 'default' | 'line' | 'legacy' | null;
   }[];
-  payments: { code: string; amount: string }[];
+  payments: {
+    code: string;
+    amount: string;
+    /** Grupo do cartão da nota (0.385): bandeira (tBand), autorização e CNPJ da credenciadora. */
+    brand?: string | null;
+    auth?: string | null;
+    acquirer?: string | null;
+    integrated?: boolean;
+  }[];
   events: {
     id: string;
     kind: 'correction' | 'email';

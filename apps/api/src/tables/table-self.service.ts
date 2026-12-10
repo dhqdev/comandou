@@ -562,6 +562,8 @@ export class TableSelfService {
             cashSessionId,
             method: 'pix',
             cents: toCents(r.amount),
+            // Pix com comprovante: o cliente pagou pela chave da loja (Pix estático na nota).
+            pixKind: 'static',
           });
           touched.push(...payments.map((p) => p.orderId));
           await q(

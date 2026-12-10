@@ -130,3 +130,16 @@ export class CashController {
     return this.cash.close(ctxOf(t, u, req), id, b, requireKey(key));
   }
 }
+
+/** O caixa pergunta os dados do cartão para a nota? (vinculação do pagamento, 0.385) */
+@AllowWhenBlocked()
+@Controller({ path: 'cash/card-fields', version: '1' })
+export class CashCardFieldsController {
+  constructor(private readonly cash: CashService) {}
+
+  @Get()
+  @RequirePermission('cash:operate', 'orders:manage')
+  get(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
+    return this.cash.cardFields(ctxOf(t, u));
+  }
+}

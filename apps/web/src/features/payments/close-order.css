@@ -544,6 +544,29 @@
   align-items: center;
   gap: 4px 8px;
 }
+/* Bandeira e autorização do cartão para a nota (0.385): uma linha embaixo do meio de pagamento. */
+.cb-cardnote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.cb-cardnote .cm-picker {
+  min-width: 0;
+}
+.cb-cardnote .cm-input {
+  width: 100%;
+  height: var(--cb-ctl);
+  min-height: 0;
+}
+.cb-row .cb-cardnote {
+  grid-column: 1 / -1;
+}
+.cb-cardnote__hint {
+  grid-column: 1 / -1;
+  margin: -2px 0 0;
+  font-size: var(--cm-text-xs);
+}
 .cb-row__who {
   grid-column: 1 / -1;
   font-size: var(--cm-text-xs);
@@ -597,6 +620,9 @@
     grid-column: auto;
     font-size: var(--cm-text-sm);
     font-weight: 500;
+  }
+  .cb-row .cb-cardnote {
+    grid-column: 2 / -1;
   }
 }
 

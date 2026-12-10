@@ -1,4 +1,5 @@
 import {
+  CARD_BRANDS,
   formatDocument,
   FREIGHT_MODES,
   IE_INDICATORS,
@@ -844,6 +845,7 @@ export function DocumentDetail({ id: given, embedded }: { id?: string; embedded?
             {doc.payments.map((p, n) => (
               <li key={n}>
                 {PAYMENT_LABEL[p.code] ?? `Forma ${p.code}`} — {brl(p.amount)}
+                {payDetail(p) && <span className="cm-hint"> · {payDetail(p)}</span>}
               </li>
             ))}
           </ul>
@@ -1224,4 +1226,20 @@ function ReceiptPreview({ id, danfeUrl }: { id: string; danfeUrl: string | null 
       )}
     </Card>
   );
+}
+
+/** Dados do cartão que foram na nota: bandeira, autorização e a maquininha (ou o PagBank). */
+function payDetail(p: FiscalDocumentDetail['payments'][number]): string {
+  const brand = p.brand ? CARD_BRANDS.find(([c]) => c === p.brand)?.[1] : null;
+  return [
+    brand,
+    p.auth ? `aut. ${p.auth}` : null,
+    p.acquirer
+      ? p.integrated
+        ? `integrado, ${formatDocument(p.acquirer)}`
+        : `maquininha ${formatDocument(p.acquirer)}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }

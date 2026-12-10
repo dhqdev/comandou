@@ -42,7 +42,8 @@ export const PAYMENT_LABEL: Record<string, string> = {
   '03': 'Cartão de crédito',
   '04': 'Cartão de débito',
   '11': 'Vale-refeição',
-  '17': 'Pix',
+  '17': 'Pix (QR Code da hora)',
+  '20': 'Pix (QR Code fixo ou chave)',
   '99': 'Outros',
 };
 

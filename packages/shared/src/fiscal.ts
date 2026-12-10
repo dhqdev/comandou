@@ -225,6 +225,92 @@ export const PAYMENT_CODES: Record<string, string> = {
   other: '99',
 };
 
+/**
+ * Pix na nota (NT 2023.004): 17 = Pix dinâmico (QR Code gerado a cada venda pela maquininha, pelo
+ * banco ou pelo PagBank), 20 = Pix estático (chave Pix ou QR Code fixo). O 17 pede o grupo do
+ * cartão (rejeição 391) e o 20 não aceita (rejeições 768 e 963).
+ */
+export type PixKind = 'static' | 'dynamic';
+export const PIX_CODES: Readonly<Record<PixKind, string>> = { dynamic: '17', static: '20' };
+
+/** Código tPag de um pagamento, olhando o tipo de Pix (o dinâmico é o padrão). */
+export function paymentCode(method: string, pixKind?: PixKind | null): string {
+  if (method === 'pix') return PIX_CODES[pixKind ?? 'dynamic'];
+  return PAYMENT_CODES[method] ?? '99';
+}
+
+/** Formas que levam o grupo do cartão na nota: crédito, débito e Pix dinâmico. */
+export const CARD_GROUP_CODES: ReadonlySet<string> = new Set(['03', '04', '17']);
+
+/** Bandeira do cartão na nota (tBand). */
+export const CARD_BRANDS: CodeList = [
+  ['01', 'Visa'],
+  ['02', 'Mastercard'],
+  ['03', 'American Express'],
+  ['04', 'Sorocred'],
+  ['05', 'Diners Club'],
+  ['06', 'Elo'],
+  ['07', 'Hipercard'],
+  ['08', 'Aura'],
+  ['09', 'Cabal'],
+  ['99', 'Outra'],
+];
+
+/** Bandeira (tBand) a partir do nome que o PagBank devolve ("visa", "mastercard"…). */
+export function cardBrandCode(name: string | null | undefined): string | null {
+  const n = (name ?? '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!n) return null;
+  const map: Record<string, string> = {
+    visa: '01',
+    mastercard: '02',
+    master: '02',
+    amex: '03',
+    americanexpress: '03',
+    sorocred: '04',
+    diners: '05',
+    dinersclub: '05',
+    elo: '06',
+    hipercard: '07',
+    hiper: '07',
+    aura: '08',
+    cabal: '09',
+  };
+  return map[n] ?? '99';
+}
+
+/** CNPJ do PagBank (PagSeguro Internet Instituição de Pagamento S.A.), credenciadora do online. */
+export const PAGBANK_CNPJ = '08561701000101';
+
+/**
+ * Estados que exigem os dados do pagamento eletrônico na NFC-e (vinculação do pagamento: CNPJ
+ * da credenciadora, bandeira e código de autorização). Conferido em 10/12/2026 em
+ * deliveryintegrado.com.br/fiscal/pagamento-eletronico-nfe-nfce: CE (desde 05/01/2026, por
+ * faixas), GO (por faixas até 01/02/2027), MT (desde 2024), PB (desde 2019), RN (desde 2016) e
+ * RS (desde 2023). Confirme com o contador do estado.
+ */
+/**
+ * Credenciadoras mais comuns (atalho da tela; qualquer outro CNPJ pode ser digitado). Conferidos
+ * em 10/12/2026 na Receita e em listas de emissores.
+ */
+export const CARD_ACQUIRERS: readonly { name: string; cnpj: string }[] = [
+  { name: 'Stone', cnpj: '16501555000157' },
+  { name: 'Cielo', cnpj: '01027058000191' },
+  { name: 'Rede', cnpj: '01425787000104' },
+  { name: 'Getnet', cnpj: '10440482000154' },
+  { name: 'PagBank (PagSeguro)', cnpj: PAGBANK_CNPJ },
+  { name: 'Mercado Pago', cnpj: '10573521000191' },
+];
+
+export const PAYMENT_LINK_UFS: ReadonlySet<string> = new Set(['CE', 'GO', 'MT', 'PB', 'RN', 'RS']);
+
+/** O estado do restaurante pede os dados do cartão na nota? */
+export function paymentLinkRequired(uf: string | null | undefined): boolean {
+  return PAYMENT_LINK_UFS.has((uf ?? '').toUpperCase());
+}
+
+/** Código de autorização do cartão (cAut): letras, números e traços, até 40. */
+export const CARD_AUTH_PATTERN = /^[0-9A-Za-z-]{1,40}$/;
+
 /** CSOSN são do Simples (CRT 1, 2 e 4); CST são do regime normal (CRT 3). */
 export function icmsCodesFor(regime: number | null | undefined): CodeList {
   return regime === 3 ? CST_ICMS : CSOSN;

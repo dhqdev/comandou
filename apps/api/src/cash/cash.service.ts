@@ -10,6 +10,7 @@ import {
   fromCents,
   PAYMENT_METHODS,
   PaymentMethod,
+  paymentLinkRequired,
   paymentStatusFor,
   roleHas,
   toCents,
@@ -32,6 +33,27 @@ export interface PaymentInput {
   tendered?: string;
   /** CPF/CNPJ na nota (só dígitos). */
   taxDocument?: string | null;
+  /** Bandeira (tBand) e autorização (cAut) do cartão, para a nota. */
+  cardBrand?: string;
+  cardAuth?: string;
+}
+
+/** Dados do pagamento que vão para a nota fiscal (só valem em cartão e Pix). */
+export interface PaymentNoteData {
+  cardBrand?: string | null;
+  cardAuth?: string | null;
+  /** Pix com chave/QR fixo (estático) ou gerado a cada venda (dinâmico). */
+  pixKind?: 'static' | 'dynamic' | null;
+}
+
+/** Só o que combina com a forma: bandeira e autorização em cartão/Pix, tipo de Pix só no Pix. */
+export function noteDataFor(method: PaymentMethod, d: PaymentNoteData) {
+  const card = method === 'credit' || method === 'debit' || method === 'pix';
+  return {
+    cardBrand: card ? (d.cardBrand ?? null) : null,
+    cardAuth: card ? d.cardAuth?.trim() || null : null,
+    pixKind: method === 'pix' ? (d.pixKind ?? null) : null,
+  };
 }
 
 /** O cliente já pagou pelo Pix do cardápio e o comprovante espera a conferência. */
@@ -252,6 +274,21 @@ export class CashService {
     );
     this.realtime.publish(ctx.tenantId, { type: 'cash.changed', sessionId: res!.id });
     return res;
+  }
+
+  /**
+   * O caixa pergunta bandeira e autorização do cartão? Só com a nota fiscal ligada e quando o
+   * estado exige a vinculação do pagamento (CE, GO, MT, PB, RN, RS) ou o dono pediu.
+   */
+  async cardFields(ctx: Ctx): Promise<{ ask: boolean; required: boolean }> {
+    const s = await this.db.withTenant(ctx, (tx) =>
+      one<{ enabled: boolean; card_details: boolean; uf: string | null }>(
+        tx,
+        `SELECT enabled, card_details, company->>'uf' AS uf FROM tenant_fiscal_settings`,
+      ),
+    );
+    const required = !!s?.enabled && paymentLinkRequired(s.uf);
+    return { ask: required || (!!s?.enabled && s.card_details), required };
   }
 
   async list(ctx: Ctx, status?: 'open' | 'closed') {
@@ -725,7 +762,7 @@ export class CashService {
       method: PaymentMethod;
       amountCents: number;
       tendered?: string | null;
-    },
+    } & PaymentNoteData,
   ) {
     if (o.status === 'cancelled') throw new ConflictException(`Pedido #${o.number} está cancelado`);
     const total = toCents(o.total);
@@ -736,10 +773,12 @@ export class CashService {
         `Valor maior que o saldo do pedido #${o.number} (${fromCents(total - paid)})`,
       );
     }
+    const note = noteDataFor(p.method, p);
     const pay = await one<{ id: string }>(
       tx,
-      `INSERT INTO payments (tenant_id, order_id, cash_session_id, method, amount, tendered, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+      `INSERT INTO payments (tenant_id, order_id, cash_session_id, method, amount, tendered, created_by,
+                             card_brand, card_auth, pix_kind)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
       [
         ctx.tenantId,
         o.id,
@@ -748,6 +787,9 @@ export class CashService {
         fromCents(p.amountCents),
         p.tendered ?? null,
         ctx.userId,
+        note.cardBrand,
+        note.cardAuth,
+        note.pixKind,
       ],
     );
     await q(

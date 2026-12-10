@@ -99,6 +99,22 @@ export const FISCAL_HELP: HelpDict = {
   'Continuar vendendo se a SEFAZ cair (contingência)': {
     text: 'Ligado: se a SEFAZ do estado estiver fora do ar, a NFC-e sai mesmo assim com "EMITIDA EM CONTINGÊNCIA", em duas vias, e a Focus NFe manda a nota quando a SEFAZ voltar (prazo de 24 horas). Enquanto está pendente, a nota não pode ser cancelada. Santa Catarina não aceita.',
   },
+  'Pagamentos na nota': {
+    text: 'Como cartão e Pix aparecem na NFC-e. Pago pelo PagBank do Comandou, a nota já sai completa. Na maquininha do caixa, a nota leva o CNPJ da empresa da maquininha e, quando o estado pede, a bandeira e o código de autorização do comprovante.',
+  },
+  'Empresa da maquininha': {
+    text: 'Empresa da maquininha de cartão do caixa (a credenciadora). O CNPJ dela sai na nota de toda venda no cartão. Não está na lista? Escolha "Outra empresa" e digite o CNPJ. Com mais de uma maquininha, use a que mais passa venda.',
+  },
+  'CNPJ da maquininha': {
+    text: 'CNPJ da empresa da maquininha de cartão do caixa (a credenciadora: Stone, Cielo, Rede, Getnet…). Sai na nota de toda venda no cartão. Se tiver mais de uma maquininha, use a que mais passa venda.',
+    example: '16.501.555/0001-57 (Stone)',
+  },
+  'Pix recebido no caixa': {
+    text: 'QR Code da hora (gerado pela maquininha ou pelo sistema com o valor da venda) é o Pix dinâmico, código 17. QR Code fixo impresso no balcão ou chave Pix digitada pelo cliente é o Pix estático, código 20. Pix pago pelo PagBank do Comandou sempre sai como dinâmico.',
+  },
+  'Perguntar bandeira e autorização do cartão no caixa': {
+    text: 'Ligado: ao receber no cartão, o Fechar conta mostra Bandeira e Código de autorização (está no comprovante da maquininha, como AUT ou Cód. autorização). Nos estados que exigem (CE, GO, MT, PB, RN e RS) os campos aparecem sempre.',
+  },
   'Natureza da operação': {
     text: 'Texto que descreve a venda e sai impresso na nota. Para restaurante o comum é "VENDA AO CONSUMIDOR" (NFC-e) ou "VENDA DE MERCADORIA" (NF-e).',
   },
@@ -304,5 +320,12 @@ export const DOC_HELP: HelpDict = {
 export const PAYMENT_FISCAL_HELP: HelpDict = {
   'CPF/CNPJ na nota': {
     text: 'Só se o cliente pedir. O documento sai na NFC-e deste pedido.',
+  },
+  Bandeira: {
+    text: 'Bandeira do cartão que o cliente usou (Visa, Mastercard, Elo…). Está no comprovante da maquininha. Vai na nota fiscal.',
+  },
+  'Código de autorização': {
+    text: 'Código que a maquininha imprime no comprovante (AUT, Cód. autorização ou NSU). Vai na nota fiscal para ligar a venda ao pagamento.',
+    example: '123456',
   },
 };

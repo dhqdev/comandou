@@ -59,6 +59,7 @@ import { useOpenSessions } from './open-sessions';
 import { perkQuote, SalePerks, type SalePerk } from '../orders/SalePerks';
 import { printReceiptNow } from '../printing/ReceiptPreview';
 import { FiadoForm } from './FiadoDialog';
+import { CardNoteFields, cardPayload, useCardFields } from './CardNoteFields';
 import './close-order.css';
 
 const money = (cents: number) => formatBRL(cents);
@@ -199,6 +200,8 @@ export function useCloseBill({
   const canBigDiscount = useCan('orders:discount');
   const canReceivable = useCan('orders:cancel');
   const { sessions, sessionId, choose } = useOpenSessions(active);
+  /** Bandeira e autorização do cartão para a nota (estado que exige ou o dono pediu). */
+  const cardRule = useCardFields(active);
   const uid = useId();
 
   /** Pedido mais novo que a própria conta recebeu do servidor (pagamento ou ajuste aceito). */
@@ -525,6 +528,7 @@ export function useCloseBill({
               amount: fromCents(amount),
               tendered: tendered ? fromCents(tendered) : undefined,
               taxDocument: taxId || undefined,
+              ...cardPayload(r, cardRule),
             },
           });
           left -= amount;
@@ -1069,6 +1073,12 @@ export function useCloseBill({
                     )}
                   </div>
                 )}
+                <CardNoteFields
+                  row={only}
+                  rule={cardRule}
+                  disabled={busy}
+                  onChange={(p) => setRow(0, p)}
+                />
               </>
             ) : (
               <ul className="cb-rows" aria-label="Meios de pagamento">
@@ -1117,6 +1127,13 @@ export function useCloseBill({
                         <X size={15} aria-hidden />
                       </button>
                     )}
+                    <CardNoteFields
+                      row={r}
+                      n={i + 1}
+                      rule={cardRule}
+                      disabled={r.done || busy}
+                      onChange={(p) => setRow(i, p)}
+                    />
                   </li>
                 ))}
               </ul>

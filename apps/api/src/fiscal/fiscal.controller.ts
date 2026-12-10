@@ -75,6 +75,10 @@ const Settings = z
     emailCustomer: z.boolean(),
     printNfce: z.boolean(),
     contingencyOffline: z.boolean(),
+    /** CNPJ da credenciadora da maquininha (Stone, Cielo, Rede, PagBank…); null apaga. */
+    cardAcquirer: optionalCnpj,
+    pixKind: z.enum(['static', 'dynamic']),
+    cardDetails: z.boolean(),
   })
   .partial();
 

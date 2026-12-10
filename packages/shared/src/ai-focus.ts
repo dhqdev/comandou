@@ -131,7 +131,68 @@ export const FOCUS_TARGETS: readonly FocusTarget[] = [
   {
     id: 'campo-csc',
     path: '/fiscal/configuracao',
-    title: 'Campos do CSC da NFC-e (homologação e produção)',
+    title: 'Campos do CSC da NFC-e (homologação e produção), cadastro pela Focus NFe',
+    perms: ['fiscal:manage'],
+  },
+  {
+    id: 'secao-saida',
+    path: '/fiscal/configuracao',
+    title:
+      'Aba Geral da nota: códigos de reserva (NCM, CFOP e CSOSN padrão), observação em todas as notas e nota por e-mail',
+    perms: ['fiscal:manage'],
+  },
+  {
+    id: 'campo-maquininha',
+    path: '/fiscal/configuracao',
+    title: 'Empresa da maquininha de cartão (CNPJ da credenciadora que vai na nota de cartão)',
+    perms: ['fiscal:manage'],
+  },
+  {
+    id: 'campo-pix-caixa',
+    path: '/fiscal/configuracao',
+    title: 'Pix recebido no caixa: QR Code da hora (código 17) ou QR Code fixo / chave (código 20)',
+    perms: ['fiscal:manage'],
+  },
+  {
+    id: 'campo-dados-cartao',
+    path: '/fiscal/configuracao',
+    title: 'Perguntar bandeira e código de autorização do cartão no Fechar conta',
+    perms: ['fiscal:manage'],
+  },
+  {
+    id: 'secao-emissor-proprio',
+    path: '/fiscal/configuracao',
+    title: 'Aba Emissor do Comandou (nota sem a Focus): o que falta para emitir',
+    perms: ['fiscal:manage'],
+  },
+  {
+    id: 'secao-empresa-proprio',
+    path: '/fiscal/configuracao',
+    title: 'Dados da empresa no emissor do Comandou (CNPJ, IE, regime, endereço)',
+    perms: ['fiscal:manage'],
+  },
+  {
+    id: 'campo-ibge-proprio',
+    path: '/fiscal/configuracao',
+    title: 'Código IBGE da cidade no emissor do Comandou',
+    perms: ['fiscal:manage'],
+  },
+  {
+    id: 'campo-certificado-proprio',
+    path: '/fiscal/configuracao',
+    title: 'Envio do certificado digital A1 (arquivo .pfx e senha) no emissor do Comandou',
+    perms: ['fiscal:manage'],
+  },
+  {
+    id: 'campo-csc-proprio',
+    path: '/fiscal/configuracao',
+    title: 'CSC da NFC-e no emissor do Comandou (código da SEFAZ para o QR Code)',
+    perms: ['fiscal:manage'],
+  },
+  {
+    id: 'aviso-ibs-cbs',
+    path: '/fiscal/padroes',
+    title: 'Aviso dos padrões fiscais sem IBS/CBS (empresa do regime normal)',
     perms: ['fiscal:manage'],
   },
   {

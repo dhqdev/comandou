@@ -243,6 +243,8 @@ export class PixService {
               cashSessionId: b.cashSessionId,
               method: 'pix',
               amountCents: due,
+              // Pix com comprovante: chave da loja (Pix estático na nota).
+              pixKind: 'static',
             });
             paymentId = p.id;
           }

@@ -41,6 +41,7 @@ import { PAYMENT_METHOD_LABELS } from '../ui/format';
 import { useOpenSessions } from './open-sessions';
 import { printReceiptNow } from '../printing/ReceiptPreview';
 import type { CloseNote } from './CloseBill';
+import { CardNoteFields, cardPayload, useCardFields } from './CardNoteFields';
 import './close-order.css';
 
 const money = (cents: number) => formatBRL(cents);
@@ -110,6 +111,8 @@ export function useCloseTab({
   onDone(note: CloseNote, closed: boolean): void;
 }): { form: ReactNode; actions: ReactNode } {
   const { sessions, sessionId, choose } = useOpenSessions(active);
+  /** Bandeira e autorização do cartão para a nota (estado que exige ou o dono pediu). */
+  const cardRule = useCardFields(active);
   const uid = useId();
   const [rows, setRows] = useState<Row[]>([]);
   const [split, setSplit] = useState(1);
@@ -229,6 +232,7 @@ export function useCloseTab({
               amount: fromCents(amount),
               tendered: tendered ? fromCents(tendered) : undefined,
               taxDocument: taxId || undefined,
+              ...cardPayload(r, cardRule),
             },
           });
           setRows((cur) => cur.map((x) => (x.key === r.key ? { ...x, done: true } : x)));
@@ -477,6 +481,12 @@ export function useCloseTab({
                   </div>
                 )}
               </div>
+              <CardNoteFields
+                row={only}
+                rule={cardRule}
+                disabled={busy}
+                onChange={(p) => setRow(0, p)}
+              />
             </>
           ) : (
             <ul className="cb-rows" aria-label="Meios de pagamento">
@@ -525,6 +535,13 @@ export function useCloseTab({
                       <X size={15} aria-hidden />
                     </button>
                   )}
+                  <CardNoteFields
+                    row={r}
+                    n={i + 1}
+                    rule={cardRule}
+                    disabled={r.done || busy}
+                    onChange={(p) => setRow(i, p)}
+                  />
                 </li>
               ))}
             </ul>
