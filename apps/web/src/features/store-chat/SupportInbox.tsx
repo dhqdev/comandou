@@ -318,6 +318,7 @@ function Conversation({
           );
         }}
         uploadPath={`/support/chats/${id}/files`}
+        voice
         allowFiles
         documentPath={`/support/chats/${id}/documents`}
         send={(input) =>

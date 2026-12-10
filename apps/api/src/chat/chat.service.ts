@@ -8,6 +8,7 @@ import { ROLE_LABELS, roleHas, type Role } from '@comandou/shared';
 import type { ChatDocument } from '../common/chat-document';
 import { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
+import { VoiceEnhancer } from '../common/voice-enhance';
 import { DatabaseService, Tx } from '../database/database.service';
 import { RealtimeService } from '../realtime/realtime.service';
 
@@ -23,6 +24,11 @@ const PAGE = 50;
 const NOTICE_TTL = "interval '7 days'";
 /** Espaço dos documentos do chat da equipe por restaurante (os mais antigos saem primeiro). */
 export const TEAM_FILES_QUOTA = 512 * 1024 * 1024;
+
+/** Documento (0.353) ou nota de voz (0.387). */
+export type TeamFileKind = 'document' | 'audio';
+
+const fileLabel = (kind: string | null) => (kind === 'audio' ? 'Áudio' : 'Arquivo');
 
 export interface Person {
   id: string;
@@ -41,10 +47,11 @@ interface MessageRow {
   body: string;
   imageId: string | null;
   fileId: string | null;
-  fileKind: 'document' | null;
+  fileKind: TeamFileKind | null;
   fileName: string | null;
   fileMime: string | null;
   fileSize: number | null;
+  fileSeconds: number | null;
   replyTo: string | null;
   replyBody: string | null;
   replyAuthor: string | null;
@@ -62,9 +69,11 @@ const MSG_COLS = `m.id, m.conversation_id AS "conversationId", m.author_id AS "a
   CASE WHEN m.deleted_at IS NULL THEN m.file_id END AS "fileId",
   CASE WHEN m.deleted_at IS NULL THEN m.file_kind END AS "fileKind",
   cf.file_name AS "fileName", cf.content_type AS "fileMime", cf.size AS "fileSize",
+  cf.seconds AS "fileSeconds",
   m.reply_to AS "replyTo",
   CASE WHEN r.deleted_at IS NULL THEN
-    CASE WHEN r.body = '' AND r.file_kind IS NOT NULL THEN 'Arquivo' ELSE left(r.body, 140) END
+    CASE WHEN r.body = '' AND r.file_kind = 'audio' THEN 'Áudio'
+         WHEN r.body = '' AND r.file_kind IS NOT NULL THEN 'Arquivo' ELSE left(r.body, 140) END
   END AS "replyBody", ru.name AS "replyAuthor",
   m.reactions, m.system, m.created_at AS "createdAt", m.edited_at AS "editedAt",
   m.deleted_at AS "deletedAt"`;
@@ -86,6 +95,7 @@ export class ChatService {
   constructor(
     private readonly db: DatabaseService,
     private readonly realtime: RealtimeService,
+    private readonly voice: VoiceEnhancer,
   ) {}
 
   // ---------- pessoas ----------
@@ -170,7 +180,7 @@ export class ChatService {
       peerSeen: Date | null;
       lastBody: string | null;
       lastImage: boolean | null;
-      lastFile: boolean | null;
+      lastFile: TeamFileKind | null;
       lastAuthorId: string | null;
       lastAuthor: string | null;
       lastSystem: boolean | null;
@@ -187,7 +197,7 @@ export class ChatService {
               (SELECT max(s.last_seen_at) FROM sessions s
                 WHERE s.user_id = peer.user_id AND s.revoked_at IS NULL) AS "peerSeen",
               lm.body AS "lastBody", lm.image_id IS NOT NULL AS "lastImage",
-              lm.file_kind IS NOT NULL AS "lastFile",
+              lm.file_kind AS "lastFile",
               lm.author_id AS "lastAuthorId", lu.name AS "lastAuthor", lm.system AS "lastSystem",
               lm.deleted_at IS NOT NULL AS "lastDeleted"
          FROM chat_members me
@@ -229,7 +239,7 @@ export class ChatService {
           : {
               body: r.lastDeleted
                 ? 'Mensagem apagada'
-                : r.lastBody || (r.lastImage ? 'Foto' : r.lastFile ? 'Arquivo' : ''),
+                : r.lastBody || (r.lastImage ? 'Foto' : r.lastFile ? fileLabel(r.lastFile) : ''),
               authorId: r.lastAuthorId,
               authorName: r.lastAuthor,
               system: !!r.lastSystem,
@@ -584,21 +594,28 @@ export class ChatService {
       throw new UnprocessableEntityException('Mensagem vazia');
     const res = await this.db.withTenant(ctx, async (tx) => {
       await this.memberOf(tx, id, ctx.userId!);
+      let fileKind: TeamFileKind | null = null;
       if (input.imageId) {
         const img = await one(tx, `SELECT 1 FROM media WHERE id = $1`, [input.imageId]);
         if (!img) throw new UnprocessableEntityException('Foto não encontrada');
       }
       if (input.fileId) {
         // Documento: só o que subiu nesta conversa, por quem manda, e uma vez só.
-        const f = await one<{ conversationId: string; by: string; used: boolean }>(
+        const f = await one<{
+          conversationId: string;
+          by: string;
+          used: boolean;
+          kind: TeamFileKind;
+        }>(
           tx,
-          `SELECT conversation_id AS "conversationId", uploaded_by AS by,
+          `SELECT conversation_id AS "conversationId", uploaded_by AS by, kind,
                   EXISTS (SELECT 1 FROM chat_messages m WHERE m.file_id = f.id) AS used
              FROM chat_files f WHERE id = $1`,
           [input.fileId],
         );
         if (!f || f.conversationId !== id || f.by !== ctx.userId || f.used)
           throw new UnprocessableEntityException('Arquivo não encontrado; envie de novo');
+        fileKind = f.kind;
       }
       if (input.replyTo) {
         const r = await one(
@@ -621,7 +638,7 @@ export class ChatService {
           input.imageId ?? null,
           input.replyTo ?? null,
           input.fileId ?? null,
-          input.fileId ? 'document' : null,
+          fileKind,
         ],
       );
       await q(tx, `UPDATE chat_conversations SET last_message_at = now() WHERE id = $1`, [id]);
@@ -644,7 +661,7 @@ export class ChatService {
               conv.kind === 'direct'
                 ? `${ctx.user.name} mencionou você`
                 : `${ctx.user.name} mencionou você em "${conv.name}"`,
-            body: body.slice(0, 300) || (input.fileId ? 'Arquivo' : 'Foto'),
+            body: body.slice(0, 300) || (fileKind ? fileLabel(fileKind) : 'Foto'),
             conversationId: id,
           });
       }
@@ -671,6 +688,44 @@ export class ChatService {
    * apagado").
    */
   async uploadDocument(ctx: Ctx, conversationId: string, doc: ChatDocument) {
+    const r = await this.saveFile(ctx, conversationId, { ...doc, kind: 'document' });
+    return { id: r.id, kind: 'document' as const, name: doc.name, size: doc.bytes.length };
+  }
+
+  /**
+   * Nota de voz do chat da equipe (0.387): sai tratada pelo `VoiceEnhancer` (ruído, volume,
+   * silêncio das pontas); sem o tratamento, vai como gravou. Fica na mesma `chat_files`.
+   */
+  async uploadVoice(
+    ctx: Ctx,
+    conversationId: string,
+    note: { mime: string; bytes: Buffer; seconds?: number },
+  ) {
+    // Confere quem participa antes de gastar o tratamento (leva alguns segundos, fora da transação).
+    await this.db.withTenant(ctx, (tx) => this.memberOf(tx, conversationId, ctx.userId!));
+    const better = await this.voice.enhance(note.bytes, note.mime);
+    const f = better ? { mime: better.mime, bytes: better.data, seconds: better.seconds } : note;
+    const ext = f.mime.split('/')[1]!.replace('mpeg', 'mp3');
+    const r = await this.saveFile(ctx, conversationId, {
+      ...f,
+      name: `audio.${ext}`,
+      kind: 'audio',
+      seconds: f.seconds == null ? null : Math.min(3600, Math.max(0, Math.round(f.seconds))),
+    });
+    return { id: r.id, kind: 'audio' as const, seconds: r.seconds, size: f.bytes.length };
+  }
+
+  private async saveFile(
+    ctx: Ctx,
+    conversationId: string,
+    doc: {
+      mime: string;
+      name: string;
+      bytes: Buffer;
+      kind: TeamFileKind;
+      seconds?: number | null;
+    },
+  ) {
     return this.db.withTenant(ctx, async (tx) => {
       await this.memberOf(tx, conversationId, ctx.userId!);
       // Um envio de cada vez por restaurante: a conta do limite não erra com dois juntos.
@@ -690,23 +745,41 @@ export class ChatService {
            ) s WHERE s.acc > $1)`,
         [TEAM_FILES_QUOTA - doc.bytes.length],
       );
-      const r = await one<{ id: string }>(
+      const r = await one<{ id: string; seconds: number | null }>(
         tx,
         `INSERT INTO chat_files
-           (tenant_id, conversation_id, content_type, file_name, bytes, size, uploaded_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-        [ctx.tenantId, conversationId, doc.mime, doc.name, doc.bytes, doc.bytes.length, ctx.userId],
+           (tenant_id, conversation_id, content_type, file_name, bytes, size, uploaded_by, kind,
+            seconds)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, seconds`,
+        [
+          ctx.tenantId,
+          conversationId,
+          doc.mime,
+          doc.name,
+          doc.bytes,
+          doc.bytes.length,
+          ctx.userId,
+          doc.kind,
+          doc.seconds ?? null,
+        ],
       );
-      return { id: r!.id, kind: 'document' as const, name: doc.name, size: doc.bytes.length };
+      return r!;
     });
   }
 
   /** Baixa o documento: só quem participa da conversa em que ele foi enviado. */
   async document(ctx: Ctx, fileId: string) {
     return this.db.withTenant(ctx, async (tx) => {
-      const f = await one<{ conversationId: string; mime: string; name: string; bytes: Buffer }>(
+      const f = await one<{
+        conversationId: string;
+        mime: string;
+        name: string;
+        kind: TeamFileKind;
+        bytes: Buffer;
+      }>(
         tx,
-        `SELECT conversation_id AS "conversationId", content_type AS mime, file_name AS name, bytes
+        `SELECT conversation_id AS "conversationId", content_type AS mime, file_name AS name,
+                kind, bytes
            FROM chat_files WHERE id = $1`,
         [fileId],
       );
@@ -1177,6 +1250,7 @@ function view(r: MessageRow) {
             name: r.fileName,
             mime: r.fileMime,
             size: r.fileSize ?? 0,
+            ...(r.fileKind === 'audio' ? { seconds: r.fileSeconds } : {}),
           }
         : null,
     fileGone: !r.fileId && r.fileKind ? r.fileKind : null,

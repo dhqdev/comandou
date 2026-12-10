@@ -18,7 +18,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { CurrentTenant, CurrentUser, Public, RequirePermission } from '../common/decorators';
-import { checkDocument, documentDisposition } from '../common/chat-document';
+import { checkDocument, checkVoiceNote, documentDisposition } from '../common/chat-document';
 import { ZodPipe } from '../common/zod.pipe';
 import { ENV, Env } from '../config/env';
 import { sniff } from '../store/store.controller';
@@ -61,6 +61,8 @@ const Search = z.string().trim().max(60).optional();
 const Status = z.object({ status: z.enum(['open', 'closed']) });
 /** Nome do documento (o servidor limpa com `safeFileName`). */
 export const DocName = z.string().max(200).optional();
+/** Duração da nota de voz que o navegador mediu (o tratamento mede de novo). */
+export const Seconds = z.coerce.number().min(0).max(3600).optional();
 
 /** Confere tipo, tamanho e assinatura de uma foto ou vídeo enviado no corpo da requisição. */
 export function checkFile(body: unknown, type: string | undefined) {
@@ -79,6 +81,20 @@ export function checkFile(body: unknown, type: string | undefined) {
   if (!real || (isVideo ? !CHAT_VIDEO_TYPES.has(real) : real !== mime))
     throw new UnprocessableEntityException('O arquivo não é uma foto ou vídeo válido');
   return { mime: real, bytes: body };
+}
+
+/**
+ * Foto, vídeo ou nota de voz pelo mesmo envio (Suporte 0.386, conversa do cardápio 0.387): o
+ * áudio vai pelo `checkVoiceNote` com a duração; o resto pelo `checkFile`.
+ */
+export function checkUpload(
+  body: unknown,
+  type: string | undefined,
+  o: { width?: number; height?: number; seconds?: number },
+) {
+  if ((type ?? '').trim().toLowerCase().startsWith('audio/'))
+    return { ...checkVoiceNote(body, type), seconds: o.seconds };
+  return { ...checkFile(body, type), width: o.width, height: o.height };
 }
 
 /**
@@ -216,11 +232,12 @@ export class PublicStoreChatController {
     @Headers('content-type') type: string | undefined,
     @Query('w', new ZodPipe(Dim)) width: number | undefined,
     @Query('h', new ZodPipe(Dim)) height: number | undefined,
+    @Query('seconds', new ZodPipe(Seconds)) seconds: number | undefined,
     @CurrentTenant() t: ResolvedTenant,
     @Req() req: Request,
   ) {
-    const f = checkFile(body, type);
-    return this.chat.customerUpload(t.id, await this.who(t, req), { ...f, width, height });
+    const f = checkUpload(body, type, { width, height, seconds });
+    return this.chat.customerUpload(t.id, await this.who(t, req), f);
   }
 
   /** Documento qualquer (PDF, Word, Excel, ZIP...) até 16 MB, 0.353. */
@@ -337,11 +354,12 @@ export class SupportChatController {
     @Headers('content-type') type: string | undefined,
     @Query('w', new ZodPipe(Dim)) width: number | undefined,
     @Query('h', new ZodPipe(Dim)) height: number | undefined,
+    @Query('seconds', new ZodPipe(Seconds)) seconds: number | undefined,
     @CurrentTenant() t: ResolvedTenant,
     @CurrentUser() u: AuthenticatedUser,
   ) {
-    const f = checkFile(body, type);
-    return this.chat.staffUpload(t.id, u.id, id, { ...f, width, height });
+    const f = checkUpload(body, type, { width, height, seconds });
+    return this.chat.staffUpload(t.id, u.id, id, f);
   }
 
   @Throttle({ default: { ttl: 60_000, limit: 30 } })

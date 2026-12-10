@@ -22,7 +22,8 @@ import { CurrentTenant, CurrentUser, RequirePermission, PlanModule } from '../co
 import { one } from '../common/sql';
 import { uuid } from '../common/schemas';
 import { ZodPipe } from '../common/zod.pipe';
-import { checkDocument, documentDisposition } from '../common/chat-document';
+import { checkDocument, checkVoiceNote } from '../common/chat-document';
+import { Seconds, sendFile } from '../store-chat/store-chat.controller';
 import { DatabaseService } from '../database/database.service';
 import { mediaUrl } from '../store/store.service';
 import {
@@ -333,22 +334,38 @@ export class ChatController {
     return this.chat.uploadDocument(ctxOf(t, u), id, checkDocument(body, type, name));
   }
 
-  /** Baixa o documento (anexo com o nome; o PDF abre no leitor do navegador). */
+  /**
+   * Nota de voz no chat da equipe (0.387): o áudio gravado na conversa, tratado antes de guardar
+   * (`VoiceEnhancer`). Mesmas regras do documento: só quem participa sobe e ouve.
+   */
+  @Post('conversations/:id/audio')
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  uploadVoice(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+    @Headers('content-type') type: string | undefined,
+    @Query('seconds', new ZodPipe(Seconds)) seconds: number | undefined,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.chat.uploadVoice(ctxOf(t, u), id, { ...checkVoiceNote(body, type), seconds });
+  }
+
+  /**
+   * Baixa o documento (anexo com o nome; o PDF abre no leitor do navegador) ou toca a nota de voz
+   * (na página, em pedaços: o iPhone só toca áudio que vem assim).
+   */
   @Get('files/:id')
   @Throttle({ default: { ttl: 60_000, limit: 300 } })
   async document(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentTenant() t: ResolvedTenant,
     @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
     @Res() res: Response,
   ) {
     const f = await this.chat.document(ctxOf(t, u), id);
-    res.setHeader('Content-Type', f.mime);
-    res.setHeader('Content-Disposition', documentDisposition(f.mime, f.name));
-    res.setHeader('Cache-Control', 'private, max-age=86400');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Length', String(f.bytes.length));
-    res.end(f.bytes);
+    sendFile(req, res, { contentType: f.mime, bytes: f.bytes, kind: f.kind, name: f.name });
   }
 
   // ---------- mural ----------

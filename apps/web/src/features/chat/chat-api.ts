@@ -55,7 +55,7 @@ export interface Message {
   /** Documento (PDF, Word, planilha, ZIP...) da mensagem (0.353). */
   file?: ChatDoc | null;
   /** O documento saiu pelo limite de espaço: o balão mostra "Arquivo apagado". */
-  fileGone?: 'document' | null;
+  fileGone?: 'document' | 'audio' | null;
   reply: { id: string; body: string | null; authorName: string | null } | null;
   reactions: Record<string, string[]>;
   system: boolean;
@@ -73,15 +73,20 @@ export interface Message {
   localUrl?: string;
   /** Documento escolhido aparecendo na hora, enquanto sobe. */
   localDoc?: { url: string; name: string; size: number };
+  /** Nota de voz gravada tocando na hora, enquanto sobe (0.387). */
+  localVoice?: { url: string; seconds: number };
 }
 
 export interface ChatDoc {
   id: string;
-  kind: 'document';
+  /** Documento (0.353) ou nota de voz (0.387). */
+  kind: 'document' | 'audio';
   url: string;
   name: string | null;
   mime: string | null;
   size: number;
+  /** Duração da nota de voz. */
+  seconds?: number | null;
 }
 
 export interface PostComment {
@@ -258,6 +263,23 @@ export async function uploadChatDocument(
   const up = await uploadFile(
     `/chat/conversations/${conversationId}/documents`,
     { kind: 'document', blob: file, previewUrl: '', name: file.name || 'arquivo' },
+    onProgress,
+  );
+  return up.id;
+}
+
+/**
+ * Nota de voz do chat da equipe (0.387): sobe pela rota da conversa e o servidor trata o som
+ * (ruído, volume, silêncio das pontas) antes de guardar.
+ */
+export async function uploadChatVoice(
+  conversationId: string,
+  note: { blob: Blob; seconds: number },
+  onProgress?: (fraction: number) => void,
+): Promise<string> {
+  const up = await uploadFile(
+    `/chat/conversations/${conversationId}/audio`,
+    { kind: 'audio', blob: note.blob, previewUrl: '', seconds: note.seconds, name: 'audio.ogg' },
     onProgress,
   );
   return up.id;

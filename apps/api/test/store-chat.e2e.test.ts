@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
 import { io, Socket } from 'socket.io-client';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -78,7 +79,16 @@ const MP4 = Buffer.concat([
 
 beforeAll(async () => {
   await seedTwoTenants('sc');
-  app = await createApp(testEnv({ AUTH_LOGIN_RATE_LIMIT: '1000' }), { logger: false });
+  app = await createApp(
+    testEnv({
+      AUTH_LOGIN_RATE_LIMIT: '1000',
+      // Tratamento da nota de voz (0.387) pelo programa falso: sem Python nos testes.
+      VOICE_ENHANCE: 'on',
+      VOICE_ENHANCE_COMMAND: process.execPath,
+      VOICE_ENHANCE_SCRIPT: join(__dirname, 'fake-voice-enhancer.mjs'),
+    }),
+    { logger: false },
+  );
   await app.listen(0, '127.0.0.1');
   port = (app.getHttpServer().address() as AddressInfo).port;
   http = request(app.getHttpServer());
@@ -333,6 +343,53 @@ describe('Conversa do cliente com a loja', () => {
     expect(dl.headers['content-disposition']).toContain("filename*=UTF-8''Card%C3%A1pio.xlsx");
     const list = await admin.get('/support/chats').expect(200);
     expect(list.body[0].lastPreview).toBe('📄 Arquivo');
+  });
+
+  it('nota de voz (0.387): cliente e equipe gravam, o áudio chega tratado e toca na página', async () => {
+    const OGG = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(60, 1)]);
+    const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(60, 2)]);
+    // Sem conversa não sobe (nem gasta o tratamento); o que não é áudio é recusado.
+    await c.upload('/store/chat/files?seconds=5', 'audio/ogg', OGG).expect(404);
+    await c.upload('/store/chat/files', 'audio/ogg', Buffer.from('<html>'), guest).expect(422);
+
+    const mine = await c.upload('/store/chat/files?seconds=9', 'audio/webm', WEBM, guest);
+    expect(mine.status).toBe(201);
+    expect(mine.body.kind).toBe('audio');
+    const sent = await c.post('/store/chat/messages', { fileId: mine.body.id }, guest).expect(201);
+    // A duração é a do áudio tratado (o silêncio do começo e do fim sai).
+    expect(sent.body.file).toMatchObject({ kind: 'audio', seconds: 7 });
+    const got = await admin.get(`/support/chats/files/${mine.body.id}`).expect(200);
+    expect(got.headers['content-type']).toMatch(/^audio\/ogg/);
+    expect(got.headers['content-disposition']).toBeUndefined();
+    expect(Buffer.from(got.body as Buffer).toString('latin1')).toContain('TRATADO:webm');
+    await admin.get(`/support/chats/files/${mine.body.id}`, 'adminB').expect(404);
+    expect((await admin.get('/support/chats').expect(200)).body[0].lastPreview).toBe('🎤 Áudio');
+
+    // A equipe responde em áudio; garçom sem a permissão não grava.
+    const up = (cookie: string, body: Buffer) =>
+      http
+        .post(`/api/v1/support/chats/${chatId}/files?seconds=3`)
+        .set('Host', HOST_A)
+        .set(CSRF)
+        .set('Cookie', cookie)
+        .set('Content-Type', 'audio/ogg')
+        .send(body);
+    await up(staff.waiterA, OGG).expect(403);
+    const staffNote = await up(staff.adminA, OGG).expect(201);
+    const reply = await admin
+      .send('post', `/support/chats/${chatId}/messages`, { body: '', fileId: staffNote.body.id })
+      .expect(201);
+    expect(reply.body.file).toMatchObject({ kind: 'audio', seconds: 7 });
+    const heard = await c.get(`/store/chat/files/${staffNote.body.id}`, guest).expect(200);
+    expect(Buffer.from(heard.body as Buffer).toString('latin1')).toContain('TRATADO:ogg');
+
+    // O tratamento falhou: vai o áudio como gravou, com a duração que a tela mandou.
+    const raw = Buffer.concat([OGG, Buffer.from('FALHA')]);
+    const plain = await up(staff.adminA, raw).expect(201);
+    const pm = await admin
+      .send('post', `/support/chats/${chatId}/messages`, { body: '', fileId: plain.body.id })
+      .expect(201);
+    expect(pm.body.file).toMatchObject({ kind: 'audio', seconds: 3 });
   });
 
   it('a loja pode desligar a conversa', async () => {

@@ -7,12 +7,13 @@ import {
 import { randomBytes } from 'node:crypto';
 import { hashToken } from '../auth/session.service';
 import { one, q } from '../common/sql';
+import { VoiceEnhancer } from '../common/voice-enhance';
 import { DatabaseService, Tx } from '../database/database.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import type { Customer } from '../store/customers.service';
 
 export type Sender = 'customer' | 'staff' | 'system';
-export type FileKind = 'image' | 'video' | 'document';
+export type FileKind = 'image' | 'video' | 'document' | 'audio';
 
 /** Espaço total das fotos e vídeos das conversas de um restaurante. */
 export const CHAT_FILES_QUOTA = 512 * 1024 * 1024;
@@ -48,6 +49,8 @@ export interface ChatFile {
   /** Nome e tipo do documento (0.353). */
   name?: string | null;
   mime?: string | null;
+  /** Duração da nota de voz (0.387). */
+  seconds?: number | null;
 }
 
 export interface ChatMessage {
@@ -88,6 +91,7 @@ interface MessageRow {
   fileSize: number | null;
   fileName: string | null;
   fileMime: string | null;
+  fileSeconds: number | null;
   width: number | null;
   height: number | null;
   orderNumber: number | null;
@@ -98,7 +102,7 @@ interface MessageRow {
 
 const MSG_SELECT = `SELECT m.id, m.sender, split_part(u.name, ' ', 1) AS "authorName", m.body,
     m.file_id AS "fileId", m.file_kind AS "fileKind", f.size AS "fileSize", f.width, f.height,
-    f.file_name AS "fileName", f.content_type AS "fileMime",
+    f.file_name AS "fileName", f.content_type AS "fileMime", f.seconds AS "fileSeconds",
     m.order_number AS "orderNumber", m.order_id AS "orderId", m.created_at AS "createdAt",
     m.deleted_at AS "deletedAt"
   FROM store_chat_messages m
@@ -119,13 +123,14 @@ function preview(body: string, kind: FileKind | null, orderNumber: number | null
   if (kind === 'image') return '📷 Foto';
   if (kind === 'video') return '🎬 Vídeo';
   if (kind === 'document') return '📄 Arquivo';
+  if (kind === 'audio') return '🎤 Áudio';
   if (orderNumber) return `Pedido #${orderNumber}`;
   return '';
 }
 
 /**
- * Arquivo que sobe na conversa: foto/vídeo (sem nome) ou documento (com o nome já limpo por
- * `checkDocument`, 0.353).
+ * Arquivo que sobe na conversa: foto/vídeo (sem nome), documento (com o nome já limpo por
+ * `checkDocument`, 0.353) ou nota de voz (`audio/*` com a duração, 0.387).
  */
 export interface ChatUpload {
   mime: string;
@@ -133,7 +138,17 @@ export interface ChatUpload {
   width?: number;
   height?: number;
   name?: string;
+  seconds?: number;
 }
+
+const kindOf = (f: ChatUpload): FileKind =>
+  f.name
+    ? 'document'
+    : f.mime.startsWith('video/')
+      ? 'video'
+      : f.mime.startsWith('audio/')
+        ? 'audio'
+        : 'image';
 
 export interface ChatIdentity {
   customer: Customer | null;
@@ -179,9 +194,22 @@ export class StoreChatService {
   constructor(
     private readonly db: DatabaseService,
     private readonly realtime: RealtimeService,
+    private readonly voice: VoiceEnhancer,
   ) {}
 
   // ------------------------------------------------------------------ comum
+
+  /**
+   * Nota de voz (0.387) sai tratada pelo `VoiceEnhancer` (ruído, volume, silêncio das pontas);
+   * sem o tratamento, vai como gravou. Fora da transação: leva alguns segundos.
+   */
+  private async voiceNote(file: ChatUpload): Promise<ChatUpload> {
+    if (kindOf(file) !== 'audio') return file;
+    const better = await this.voice.enhance(file.bytes, file.mime);
+    return better
+      ? { ...file, mime: better.mime, bytes: better.data, seconds: better.seconds }
+      : file;
+  }
 
   private fileUrl(side: 'customer' | 'staff', id: string) {
     return side === 'customer'
@@ -206,6 +234,7 @@ export class StoreChatService {
               height: r.height,
               size: r.fileSize ?? 0,
               ...(r.fileKind === 'document' ? { name: r.fileName, mime: r.fileMime } : {}),
+              ...(r.fileKind === 'audio' ? { seconds: r.fileSeconds } : {}),
             }
           : null,
       fileGone: !deleted && !r.fileId && r.fileKind ? r.fileKind : null,
@@ -332,11 +361,7 @@ export class StoreChatService {
     by: 'customer' | 'staff',
     file: ChatUpload,
   ) {
-    const kind: FileKind = file.name
-      ? 'document'
-      : file.mime.startsWith('video/')
-        ? 'video'
-        : 'image';
+    const kind = kindOf(file);
     // Um envio de cada vez por restaurante: a conta do limite abaixo não erra com dois juntos.
     await q(tx, `SELECT pg_advisory_xact_lock(hashtext('store_chat_files:' || $1::text))`, [
       tenantId,
@@ -399,8 +424,8 @@ export class StoreChatService {
       tx,
       `INSERT INTO store_chat_files
          (tenant_id, chat_id, kind, content_type, bytes, size, width, height, uploaded_by,
-          file_name)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+          file_name, seconds)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
       [
         tenantId,
         chatId,
@@ -412,6 +437,9 @@ export class StoreChatService {
         file.height ?? null,
         by,
         file.name ?? null,
+        kind === 'audio' && file.seconds != null
+          ? Math.min(3600, Math.max(0, Math.round(file.seconds)))
+          : null,
       ],
     );
     return { id: r!.id, kind };
@@ -604,9 +632,13 @@ export class StoreChatService {
     return out.message;
   }
 
-  async customerUpload(tenantId: string, who: ChatIdentity, file: ChatUpload) {
+  async customerUpload(tenantId: string, who: ChatIdentity, input: ChatUpload) {
     // Com conta, a foto pode ser a primeira coisa enviada: abre a conversa antes.
     if (who.customer) await this.start(tenantId, who);
+    // Áudio: confere a conversa antes de gastar o tratamento com quem nem tem conversa.
+    if (kindOf(input) === 'audio')
+      await this.db.withTenant({ tenantId }, (tx) => this.requireCustomerChat(tx, who));
+    const file = await this.voiceNote(input);
     return this.db.withTenant({ tenantId }, async (tx) => {
       const chatId = await this.requireCustomerChat(tx, who);
       return this.saveFile(tx, tenantId, chatId, 'customer', file);
@@ -766,7 +798,10 @@ export class StoreChatService {
     return message;
   }
 
-  async staffUpload(tenantId: string, userId: string, chatId: string, file: ChatUpload) {
+  async staffUpload(tenantId: string, userId: string, chatId: string, input: ChatUpload) {
+    if (kindOf(input) === 'audio')
+      await this.db.withTenant({ tenantId, userId }, (tx) => this.summary(tx, chatId));
+    const file = await this.voiceNote(input);
     return this.db.withTenant({ tenantId, userId }, async (tx) => {
       await this.summary(tx, chatId);
       return this.saveFile(tx, tenantId, chatId, 'staff', file);

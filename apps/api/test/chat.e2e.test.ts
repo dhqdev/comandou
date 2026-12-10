@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -286,6 +287,10 @@ beforeAll(async () => {
       INTEGRATIONS_KEY: KEY,
       PLATFORM_DATABASE_URL: PLATFORM_URL,
       OPENROUTER_BASE_URL: `http://127.0.0.1:${port}`,
+      // Tratamento da nota de voz (0.387) pelo programa falso: sem Python nos testes.
+      VOICE_ENHANCE: 'on',
+      VOICE_ENHANCE_COMMAND: process.execPath,
+      VOICE_ENHANCE_SCRIPT: join(__dirname, 'fake-voice-enhancer.mjs'),
     }),
     { logger: false },
   );
@@ -542,6 +547,58 @@ describe('Chat da equipe', () => {
     // Apagar a mensagem apaga o arquivo.
     await send('adminA', 'delete', `/chat/messages/${m.id}`).expect(200);
     await get('waiterA', `/chat/files/${f.id}`).expect(404);
+  });
+
+  it('nota de voz (0.387): só quem participa grava e ouve, e o áudio chega tratado', async () => {
+    const OGG = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(60, 1)]);
+    const up = (w: Who, conv: string, body: Buffer, type = 'audio/webm') =>
+      http
+        .post(`/api/v1/chat/conversations/${conv}/audio?seconds=9`)
+        .set('Host', hostOf(w))
+        .set('Cookie', cookies[w])
+        .set(CSRF)
+        .set('Content-Type', type)
+        .send(body);
+    const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(60, 2)]);
+    await up('adminA', dm, Buffer.from('<html>'), 'audio/ogg').expect(422);
+    await up('adminA', dm, Buffer.from('%PDF-1.5'), 'application/pdf').expect(422);
+    await up('waiterA', group, WEBM).expect(404);
+    await up('adminB', dm, WEBM).expect(404);
+
+    const f = (await up('adminA', dm, WEBM).expect(201)).body;
+    // A duração é a do áudio tratado (o silêncio do começo e do fim sai).
+    expect(f).toMatchObject({ kind: 'audio', seconds: 7 });
+    const m = (
+      await send('adminA', 'post', `/chat/conversations/${dm}/messages`, {
+        body: '',
+        fileId: f.id,
+      }).expect(201)
+    ).body;
+    expect(m.file).toMatchObject({ kind: 'audio', seconds: 7, mime: 'audio/ogg' });
+    const r = await get('waiterA', `/chat/files/${f.id}`).expect(200);
+    expect(r.headers['content-type']).toMatch(/^audio\/ogg/);
+    expect(r.headers['content-disposition']).toBeUndefined();
+    expect(Buffer.from(r.body as Buffer).toString('latin1')).toContain('TRATADO:webm');
+    // Em pedaços: o iPhone só toca o áudio assim.
+    const part = await get('waiterA', `/chat/files/${f.id}`).set('Range', 'bytes=0-3').expect(206);
+    expect(Buffer.from(part.body as Buffer).toString('latin1')).toBe('OggS');
+    await get('adminB', `/chat/files/${f.id}`).expect(404);
+    const list = (await get('waiterA', '/chat/conversations').expect(200)).body;
+    expect(list.find((c: { id: string }) => c.id === dm).last.body).toBe('Áudio');
+    const rep = (
+      await send('waiterA', 'post', `/chat/conversations/${dm}/messages`, {
+        body: 'Ouvi!',
+        replyTo: m.id,
+      }).expect(201)
+    ).body;
+    expect(rep.reply.body).toBe('Áudio');
+
+    // O tratamento falhou: vai como gravou, com a duração que a tela mandou.
+    const raw = Buffer.concat([OGG, Buffer.from('FALHA')]);
+    const plain = (await up('adminA', dm, raw, 'audio/ogg').expect(201)).body;
+    expect(plain).toMatchObject({ kind: 'audio', seconds: 9 });
+    const back = await get('adminA', `/chat/files/${plain.id}`).expect(200);
+    expect(Buffer.compare(Buffer.from(back.body as Buffer), raw)).toBe(0);
   });
 
   it('busca só nas conversas da pessoa', async () => {

@@ -311,9 +311,20 @@ documento entra em `DOCUMENT_UPLOAD_PATH` e, se for pública, na lista da varred
   automático. Pedido de microfone que termina com o app escondido é recusado. Também param a
   gravação do microfone do `sounds.ts`, os sons e o `AudioContext` (só no celular) e a câmera do
   leitor de QR Code (volta sozinha quando o app reabre).
+- **Chat da equipe e conversa do cardápio (0.387)**: gravação nos dois. Chat da equipe:
+  `POST chat/conversations/:id/audio?seconds=` (`ChatService.uploadVoice`, só quem participa, a
+  conversa conferida antes de tratar), guardado em `chat_files` com `kind = 'audio'` e `seconds`
+  (migração 0179), tocado por `GET chat/files/:id` em pedaços (`sendFile`, sem anexo). Conversa do
+  cardápio: o áudio vai pelo mesmo `.../files` da foto (`checkUpload` de
+  `store-chat/store-chat.controller.ts`, que o Suporte também usa), dos dois lados; o do cliente
+  só é tratado depois de achar a conversa dele e conta no limite diário de arquivos.
+  `store_chat_files.kind = 'audio'` e `seconds` (0179). O `/pedir` passou a liberar o microfone
+  (`microphone=(self)` em `security-headers-frame-self.conf`). Na tela, a gravação é o
+  `useVoiceRecorder` + `RecordingBar` + `MicButton` do `ChatKit` (o `ChatPane` e o `Composer` do
+  chat da equipe usam os mesmos), com o teste `voice-recorder.test.tsx`.
 - **Testes**: `test/audio/test_voice_enhance.py` (Python, passo próprio no CI),
   `src/common/voice-enhance.test.ts` (programa falso `test/fake-voice-enhancer.mjs`),
-  `support-desk.e2e.test.ts`, `wa-inbox.e2e.test.ts` e `lib/media-guard.test.ts`. A imagem da API
+  `support-desk.e2e.test.ts`, `wa-inbox.e2e.test.ts`, `chat.e2e.test.ts`, `store-chat.e2e.test.ts` e `lib/media-guard.test.ts`. A imagem da API
   instala `python3`, `py3-numpy`, `py3-scipy` e `ffmpeg` do Alpine e roda o `--selftest` no build.
 
 ### Versão do WhatsApp Web sempre atual (0.303.1)

@@ -1101,6 +1101,153 @@ function RecWave({ levels }: { levels: number[] }) {
   );
 }
 
+export interface VoiceRecorder {
+  /** Gravação em andamento (null parado). */
+  rec: Recording | null;
+  secs: number;
+  levels: number[];
+  busy: boolean;
+  start(): Promise<void>;
+  /** Para: `send` manda o áudio pelo `onNote`; sem ele, joga fora. */
+  stop(send: boolean): Promise<void>;
+}
+
+/**
+ * Gravação da nota de voz (do `ChatPane`, 0.305; também no chat da equipe, 0.387): tempo, onda,
+ * limite de 5 minutos e o microfone solto ao sair da conversa ou do app (o áudio pela metade não
+ * vai sozinho).
+ */
+export function useVoiceRecorder(o: {
+  disabled?: boolean;
+  onNote(note: { blob: Blob; seconds: number }): void;
+  onStart?(): void;
+  onError?(message: string): void;
+}): VoiceRecorder {
+  const [rec, setRec] = useState<Recording | null>(null);
+  const [secs, setSecs] = useState(0);
+  const [levels, setLevels] = useState<number[]>([]);
+  const [busy, setBusy] = useState(false);
+  const opts = useRef(o);
+  opts.current = o;
+  useEffect(() => {
+    if (!rec) return;
+    const t = window.setInterval(() => {
+      setSecs(Math.floor((Date.now() - rec.startedAt) / 1000));
+      setLevels((l) => [...l.slice(-(MAX_REC_BARS - 1)), rec.level()]);
+    }, 120);
+    return () => window.clearInterval(t);
+  }, [rec]);
+  // Saiu da conversa gravando: joga fora (e solta o microfone).
+  const recRef = useRef<Recording | null>(null);
+  recRef.current = rec;
+  useEffect(() => () => recRef.current?.cancel(), []);
+  // Saiu do app (ou trocou de aba) gravando: para na hora e solta o microfone (no iPhone ele
+  // seguia ligado com o app em segundo plano). O áudio pela metade não é enviado sozinho.
+  useEffect(() => {
+    const stop = () => {
+      const r = recRef.current;
+      if (!r) return;
+      r.cancel();
+      recRef.current = null;
+      setRec(null);
+      opts.current.onError?.('Gravação parada ao sair do app: o áudio não foi enviado');
+    };
+    const onVis = () => document.visibilityState === 'hidden' && stop();
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', stop);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', stop);
+    };
+  }, []);
+
+  async function start() {
+    if (rec || busy || opts.current.disabled) return;
+    setBusy(true);
+    try {
+      const r = await startRecording();
+      // O app foi para segundo plano enquanto pedia o microfone: não começa a gravar escondido.
+      if (document.visibilityState === 'hidden') return r.cancel();
+      setSecs(0);
+      setLevels([]);
+      setRec(r);
+      opts.current.onStart?.();
+    } catch (e) {
+      opts.current.onError?.((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function stop(send: boolean) {
+    const r = rec;
+    if (!r) return;
+    setRec(null);
+    if (!send) return r.cancel();
+    setBusy(true);
+    try {
+      const note = await r.stop();
+      if (!note) return opts.current.onError?.('Áudio curto demais: segure um pouco mais');
+      opts.current.onNote(note);
+    } finally {
+      setBusy(false);
+    }
+  }
+  // Limite de 5 minutos por áudio (o WhatsApp aceita mais, mas a caixa sobe tudo de uma vez).
+  const stopRef = useRef(stop);
+  stopRef.current = stop;
+  useEffect(() => {
+    if (rec && secs >= 300) void stopRef.current(true);
+  }, [secs, rec]);
+
+  return { rec, secs, levels, busy, start, stop };
+}
+
+/** Barra de envio enquanto grava: apagar, tempo, onda e enviar. */
+export function RecordingBar({ recorder, flights }: { recorder: VoiceRecorder; flights: number }) {
+  return (
+    <div className="scx-compose__row scx-rec" role="group" aria-label="Gravando áudio">
+      <button
+        type="button"
+        className="scx-icon scx-rec__cancel"
+        aria-label="Apagar áudio"
+        title="Apagar"
+        onClick={() => void recorder.stop(false)}
+      >
+        <Trash2 size={20} />
+      </button>
+      <span className="scx-rec__dot" aria-hidden />
+      <span className="scx-rec__time" aria-live="off">
+        {clock(recorder.secs)}
+      </span>
+      <RecWave levels={recorder.levels} />
+      <SendButton
+        flights={flights}
+        disabled={recorder.busy}
+        onSend={() => void recorder.stop(true)}
+        label="Enviar áudio"
+        title="Enviar áudio"
+      />
+    </div>
+  );
+}
+
+/** Microfone no lugar do aviãozinho quando o campo está vazio (como no WhatsApp). */
+export function MicButton({ recorder, disabled }: { recorder: VoiceRecorder; disabled?: boolean }) {
+  const off = recorder.busy || !!disabled;
+  return (
+    <button
+      type="button"
+      className="scx-send scx-mic"
+      aria-label="Gravar áudio"
+      title="Gravar áudio"
+      disabled={off}
+      {...keepFocusTap(() => void recorder.start(), off)}
+    >
+      <Mic size={20} />
+    </button>
+  );
+}
+
 export interface SendInput {
   body: string;
   fileId?: string | null;
@@ -1211,10 +1358,6 @@ export function ChatPane(props: ChatPaneProps) {
   const slash = /^\/[a-z0-9_-]*$/i.test(text) ? text.slice(1).toLowerCase() : null;
   const slashMatches =
     slash === null ? [] : quick.filter((q) => q.shortcut && q.shortcut.startsWith(slash));
-  const [rec, setRec] = useState<Recording | null>(null);
-  const [recSecs, setRecSecs] = useState(0);
-  const [recLevels, setRecLevels] = useState<number[]>([]);
-  const [recBusy, setRecBusy] = useState(false);
   const [file, setFile] = useState<Prepared | null>(null);
   const [ticket, setTicket] = useState<ChatTicket | null>(initialTicket);
   useEffect(() => {
@@ -1422,82 +1565,20 @@ export function ChatPane(props: ChatPaneProps) {
   }
 
   // ---------------------------------------------------------------- nota de voz
-  useEffect(() => {
-    if (!rec) return;
-    const t = window.setInterval(() => {
-      setRecSecs(Math.floor((Date.now() - rec.startedAt) / 1000));
-      setRecLevels((l) => [...l.slice(-(MAX_REC_BARS - 1)), rec.level()]);
-    }, 120);
-    return () => window.clearInterval(t);
-  }, [rec]);
-  // Saiu da conversa gravando: joga fora (e solta o microfone).
-  const recRef = useRef<Recording | null>(null);
-  recRef.current = rec;
-  useEffect(() => () => recRef.current?.cancel(), []);
-  // Saiu do app (ou trocou de aba) gravando: para na hora e solta o microfone (no iPhone ele
-  // seguia ligado com o app em segundo plano). O áudio pela metade não é enviado sozinho.
-  const errorRef = useRef(onError);
-  errorRef.current = onError;
-  useEffect(() => {
-    const stop = () => {
-      const r = recRef.current;
-      if (!r) return;
-      r.cancel();
-      recRef.current = null;
-      setRec(null);
-      errorRef.current?.('Gravação parada ao sair do app: o áudio não foi enviado');
-    };
-    const onVis = () => document.visibilityState === 'hidden' && stop();
-    document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('pagehide', stop);
-    return () => {
-      document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('pagehide', stop);
-    };
-  }, []);
-  // Limite de 5 minutos por áudio (o WhatsApp aceita mais, mas a caixa sobe tudo de uma vez).
-  useEffect(() => {
-    if (rec && recSecs >= 300) void stopRec(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recSecs, rec]);
-
-  async function startRec() {
-    if (rec || recBusy || disabled) return;
-    setRecBusy(true);
-    try {
-      const r = await startRecording();
-      // O app foi para segundo plano enquanto pedia o microfone: não começa a gravar escondido.
-      if (document.visibilityState === 'hidden') return r.cancel();
-      setRecSecs(0);
-      setRecLevels([]);
-      setRec(r);
-      onTyping?.();
-    } catch (e) {
-      onError?.((e as Error).message);
-    } finally {
-      setRecBusy(false);
-    }
-  }
-  async function stopRec(send: boolean) {
-    const r = rec;
-    if (!r) return;
-    setRec(null);
-    if (!send) return r.cancel();
-    setRecBusy(true);
-    try {
-      const note = await r.stop();
-      if (!note) return onError?.('Áudio curto demais: segure um pouco mais');
+  const voiceRec = useVoiceRecorder({
+    disabled,
+    onStart: onTyping,
+    onError,
+    onNote: (note) =>
       submit({
         kind: 'audio',
         blob: note.blob,
         previewUrl: URL.createObjectURL(note.blob),
         seconds: note.seconds,
         name: 'audio.ogg',
-      });
-    } finally {
-      setRecBusy(false);
-    }
-  }
+      }),
+  });
+  const rec = voiceRec.rec;
 
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     // "/atalho" + Enter (ou Tab): usa a primeira resposta rápida da lista.
@@ -1703,29 +1784,7 @@ export function ChatPane(props: ChatPaneProps) {
               </div>
             )}
             {rec ? (
-              <div className="scx-compose__row scx-rec" role="group" aria-label="Gravando áudio">
-                <button
-                  type="button"
-                  className="scx-icon scx-rec__cancel"
-                  aria-label="Apagar áudio"
-                  title="Apagar"
-                  onClick={() => void stopRec(false)}
-                >
-                  <Trash2 size={20} />
-                </button>
-                <span className="scx-rec__dot" aria-hidden />
-                <span className="scx-rec__time" aria-live="off">
-                  {clock(recSecs)}
-                </span>
-                <RecWave levels={recLevels} />
-                <SendButton
-                  flights={flights}
-                  disabled={recBusy}
-                  onSend={() => void stopRec(true)}
-                  label="Enviar áudio"
-                  title="Enviar áudio"
-                />
-              </div>
+              <RecordingBar recorder={voiceRec} flights={flights} />
             ) : (
               <div className="scx-compose__row">
                 {/* O menu do clipe flutua acima dele, sem empurrar a conversa para cima. */}
@@ -1853,16 +1912,7 @@ export function ChatPane(props: ChatPaneProps) {
                   </button>
                 </div>
                 {showMic ? (
-                  <button
-                    type="button"
-                    className="scx-send scx-mic"
-                    aria-label="Gravar áudio"
-                    title="Gravar áudio"
-                    disabled={recBusy || disabled}
-                    {...keepFocusTap(() => void startRec(), recBusy || disabled)}
-                  >
-                    <Mic size={20} />
-                  </button>
+                  <MicButton recorder={voiceRec} disabled={disabled} />
                 ) : (
                   <SendButton flights={flights} disabled={!canSend} onSend={() => submit()} />
                 )}

@@ -36,7 +36,18 @@ import { useToast } from '../../design-system';
 import { WaText } from './wa-text';
 import { mediaUrl } from '../../lib/media';
 import { useRealtimeEvents } from '../../lib/realtime';
-import { DocCard, EmojiPanel, MediaViewer, SendButton, Ticks } from '../store-chat/ChatKit';
+import {
+  DocCard,
+  EmojiPanel,
+  MediaViewer,
+  MicButton,
+  RecordingBar,
+  SendButton,
+  Ticks,
+  useVoiceRecorder,
+} from '../store-chat/ChatKit';
+import { AudioNote } from '../store-chat/AudioNote';
+import { canRecord } from '../store-chat/voice-note';
 import { emojiCount } from '../store-chat/emoji';
 import { runInfo, useFreshKeys } from './bubbles';
 import { glide, glideShift, topOf } from './glide';
@@ -49,6 +60,7 @@ import {
   checkChatDocument,
   isChatPhoto,
   uploadChatDocument,
+  uploadChatVoice,
   uploadChatImage,
 } from './chat-api';
 import { Avatar, avatarColors, dayLabel, hhmm, keepFocus } from './util';
@@ -65,6 +77,8 @@ interface Outgoing {
   preview?: string;
   /** Documento (0.353): sobe pela rota da conversa e vai pelo `fileId`. */
   doc?: File;
+  /** Nota de voz (0.387): sobe pela rota de áudio da conversa e vai pelo `fileId`. */
+  voice?: { blob: Blob; seconds: number };
   fileId?: string | null;
 }
 
@@ -292,6 +306,7 @@ export function ConversationView({
       try {
         if (out.file && !out.imageId) out.imageId = await uploadChatImage(out.file);
         if (out.doc && !out.fileId) out.fileId = await uploadChatDocument(id, out.doc);
+        if (out.voice && !out.fileId) out.fileId = await uploadChatVoice(id, out.voice);
         await turn;
         const saved = await chatApi.send(id, {
           body: out.body,
@@ -301,7 +316,7 @@ export function ConversationView({
           mentions: out.mentions,
         });
         keys.current.set(saved.id, tempId);
-        if (out.preview && !out.doc) previews.current.set(saved.id, out.preview);
+        if (out.preview && !out.doc && !out.voice) previews.current.set(saved.id, out.preview);
         outbox.current.delete(tempId);
         setMsgs((cur) =>
           inOrder([...cur.filter((m) => m.id !== tempId && m.id !== saved.id), saved]),
@@ -368,6 +383,39 @@ export function ConversationView({
       localUrl: doc ? undefined : preview,
       localDoc:
         doc && preview ? { url: preview, name: doc.name || 'arquivo', size: doc.size } : undefined,
+      reply: reply ? { id: reply.id, body: reply.body, authorName: reply.authorName } : null,
+      reactions: {},
+      system: false,
+      createdAt: new Date().toISOString(),
+      editedAt: null,
+      deleted: false,
+      pending: true,
+    };
+    stick.current = true;
+    setMsgs((cur) => [...cur, temp]);
+    setReply(null);
+    deliver(tempId);
+  };
+
+  /** Nota de voz (0.387): aparece na hora e toca do aparelho enquanto sobe. */
+  const sendVoice = (note: { blob: Blob; seconds: number }) => {
+    const tempId = `local-${++localSeq}`;
+    const url = URL.createObjectURL(note.blob);
+    outbox.current.set(tempId, {
+      body: '',
+      mentions: [],
+      replyTo: reply?.id ?? null,
+      voice: note,
+      preview: url,
+    });
+    const temp: Message = {
+      id: tempId,
+      conversationId: id,
+      authorId: me,
+      authorName: null,
+      body: '',
+      imageId: null,
+      localVoice: { url, seconds: note.seconds },
       reply: reply ? { id: reply.id, body: reply.body, authorName: reply.authorName } : null,
       reactions: {},
       system: false,
@@ -633,6 +681,7 @@ export function ConversationView({
           setEditing(null);
         }}
         onSend={send}
+        onVoice={sendVoice}
       />
       <MediaViewer
         item={viewer ? { kind: 'image', url: viewer } : null}
@@ -701,13 +750,19 @@ function Bubble({
   }, [picker, active]);
   const reactions = Object.entries(m.reactions).filter(([, u]) => u.length);
   const img = m.deleted ? null : src;
-  const doc = m.deleted
+  const voice = m.deleted
     ? null
-    : m.file
-      ? { url: m.file.url, name: m.file.name ?? 'arquivo', size: m.file.size }
-      : (m.localDoc ?? null);
-  const gone = !m.deleted && !doc && m.fileGone === 'document';
-  const big = !m.deleted && !img && !doc && !gone && !m.reply ? emojiCount(m.body) : 0;
+    : m.file?.kind === 'audio'
+      ? { url: m.file.url, seconds: m.file.seconds ?? null }
+      : (m.localVoice ?? null);
+  const doc =
+    m.deleted || voice
+      ? null
+      : m.file
+        ? { url: m.file.url, name: m.file.name ?? 'arquivo', size: m.file.size }
+        : (m.localDoc ?? null);
+  const gone = !m.deleted && !doc && !voice && !!m.fileGone;
+  const big = !m.deleted && !img && !doc && !voice && !gone && !m.reply ? emojiCount(m.body) : 0;
   const other = group && !mine;
   const [bg, fg] = avatarColors(m.authorId ?? m.authorName ?? '?');
   return (
@@ -733,6 +788,7 @@ function Bubble({
         <div
           className="scx-bubble"
           data-media={img ? (m.body ? 'caption' : 'solo') : undefined}
+          data-audio={voice ? '' : undefined}
           onClick={(e) => {
             if (!coarse() || m.deleted || m.pending) return;
             if ((e.target as HTMLElement).closest('a, button')) return;
@@ -761,9 +817,18 @@ function Bubble({
             </button>
           )}
           {doc && <DocCard url={doc.url} name={doc.name} size={doc.size} mine={mine} />}
+          {voice && (
+            <AudioNote
+              url={voice.url}
+              seconds={voice.seconds}
+              mine={mine}
+              face={<Avatar name={m.authorName} seed={m.authorId ?? undefined} size={40} />}
+            />
+          )}
           {gone && (
             <span className="scx-gone">
-              <ImageOff size={16} /> Arquivo apagado para liberar espaço
+              <ImageOff size={16} /> {m.fileGone === 'audio' ? 'Áudio apagado' : 'Arquivo apagado'}{' '}
+              para liberar espaço
             </span>
           )}
           {m.deleted ? (
@@ -881,6 +946,7 @@ function Composer({
   editing,
   onCancel,
   onSend,
+  onVoice,
 }: {
   conversationId: string;
   mentionable: Person[];
@@ -888,6 +954,8 @@ function Composer({
   editing: Message | null;
   onCancel: () => void;
   onSend: (body: string, mentions: string[], file?: File) => void;
+  /** Nota de voz gravada (0.387). */
+  onVoice: (note: { blob: Blob; seconds: number }) => void;
 }) {
   const [text, setText] = useState('');
   const [emoji, setEmoji] = useState(false);
@@ -900,6 +968,16 @@ function Composer({
   const file = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLElement>(null);
   const lastTyping = useRef(0);
+  const toast = useToast();
+  const recorder = useVoiceRecorder({
+    disabled: !!editing,
+    onNote: (note) => {
+      setFlights((n) => n + 1);
+      onVoice(note);
+    },
+    onStart: () => void chatApi.typing(conversationId).catch(() => undefined),
+    onError: (message) => toast(message, 'danger'),
+  });
 
   useEffect(() => {
     if (editing) {
@@ -1031,7 +1109,11 @@ function Composer({
             <b>{editing ? 'Editando mensagem' : `Respondendo ${reply!.authorName ?? ''}`}</b>
             <small>
               {(editing ?? reply)!.body ||
-                ((editing ?? reply)!.file || (editing ?? reply)!.fileGone ? 'Arquivo' : 'Foto')}
+                ((editing ?? reply)!.file?.kind === 'audio' || (editing ?? reply)!.localVoice
+                  ? 'Áudio'
+                  : (editing ?? reply)!.file || (editing ?? reply)!.fileGone
+                    ? 'Arquivo'
+                    : 'Foto')}
             </small>
           </span>
           <button
@@ -1067,54 +1149,63 @@ function Composer({
         </ul>
       )}
       {emoji && <EmojiPanel onPick={insert} />}
-      <div className="scx-compose__row">
-        {!editing && (
-          <button
-            type="button"
-            className="scx-icon"
-            onClick={() => file.current?.click()}
-            aria-label="Anexar foto ou arquivo"
-            title="Foto ou arquivo (PDF, Word, Excel, ZIP... até 16 MB)"
-          >
-            <Paperclip size={21} />
-          </button>
-        )}
-        <input ref={file} type="file" hidden onChange={onFile} />
-        <div className="scx-field">
-          <textarea
-            data-format="wa"
-            ref={area}
-            rows={1}
-            placeholder="Mensagem"
-            value={text}
-            onChange={onChange}
-            onKeyDown={onKey}
-            maxLength={4000}
-            aria-label="Mensagem"
-          />
-          <button
-            type="button"
-            className="scx-icon scx-icon--in"
-            data-on={emoji || undefined}
-            onPointerDown={keepFocus}
-            onMouseDown={keepFocus}
-            onClick={() => setEmoji((v) => !v)}
-            aria-label="Emojis"
-            aria-expanded={emoji}
-            title="Emojis"
-          >
-            <Smile size={21} />
-          </button>
+      {recorder.rec ? (
+        <RecordingBar recorder={recorder} flights={flights} />
+      ) : (
+        <div className="scx-compose__row">
+          {!editing && (
+            <button
+              type="button"
+              className="scx-icon"
+              onClick={() => file.current?.click()}
+              aria-label="Anexar foto ou arquivo"
+              title="Foto ou arquivo (PDF, Word, Excel, ZIP... até 16 MB)"
+            >
+              <Paperclip size={21} />
+            </button>
+          )}
+          <input ref={file} type="file" hidden onChange={onFile} />
+          <div className="scx-field">
+            <textarea
+              data-format="wa"
+              ref={area}
+              rows={1}
+              placeholder="Mensagem"
+              value={text}
+              onChange={onChange}
+              onKeyDown={onKey}
+              maxLength={4000}
+              aria-label="Mensagem"
+            />
+            <button
+              type="button"
+              className="scx-icon scx-icon--in"
+              data-on={emoji || undefined}
+              onPointerDown={keepFocus}
+              onMouseDown={keepFocus}
+              onClick={() => setEmoji((v) => !v)}
+              aria-label="Emojis"
+              aria-expanded={emoji}
+              title="Emojis"
+            >
+              <Smile size={21} />
+            </button>
+          </div>
+          {/* Campo vazio: no lugar do aviãozinho vem o microfone (como no WhatsApp), 0.387. */}
+          {!editing && !text.trim() && canRecord() ? (
+            <MicButton recorder={recorder} />
+          ) : (
+            <SendButton
+              flights={flights}
+              disabled={!text.trim()}
+              onSend={() => submit()}
+              label={editing ? 'Salvar' : 'Enviar'}
+              title={editing ? 'Salvar a mudança' : 'Enviar (Enter)'}
+              icon={editing ? <Check size={20} /> : undefined}
+            />
+          )}
         </div>
-        <SendButton
-          flights={flights}
-          disabled={!text.trim()}
-          onSend={() => submit()}
-          label={editing ? 'Salvar' : 'Enviar'}
-          title={editing ? 'Salvar a mudança' : 'Enviar (Enter)'}
-          icon={editing ? <Check size={20} /> : undefined}
-        />
-      </div>
+      )}
     </footer>
   );
 }

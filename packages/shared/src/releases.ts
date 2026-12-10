@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.387.0',
+    date: '2026-12-10',
+    title: 'Gravação de áudio no chat da equipe e na conversa com o cliente do cardápio',
+    summary:
+      'O botão de gravar áudio chegou ao chat da equipe e à conversa com os clientes do cardápio online, nos dois lados. O áudio sai com o mesmo tratamento de estúdio da caixa do WhatsApp e do Suporte: sem ruído de fundo, sem o silêncio do começo e do fim, voz clara e no volume certo.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Chat da equipe (botão Chat do topo): com o campo vazio, o microfone aparece no lugar do botão de enviar. Grave, veja a onda e o tempo, apague ou envie; quem participa da conversa ouve com a bolinha de tocar e a foto de quem falou.',
+      },
+      {
+        tag: 'novo',
+        text: 'Conversa do cardápio online: o cliente grava áudio pelo celular e a equipe responde em áudio pelo botão Chat › Clientes. A lista mostra "🎤 Áudio" na última mensagem.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Gravação que para sozinha ao sair do app, limite de 5 minutos e o aviso de áudio curto demais agora valem igual em todas as conversas do sistema.',
+      },
+    ],
+  },
+  {
     version: '0.386.0',
     date: '2026-12-10',
     title: 'Áudio com som de estúdio nas conversas e microfone que desliga ao sair do app',
