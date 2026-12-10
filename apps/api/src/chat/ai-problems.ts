@@ -277,11 +277,12 @@ export async function fiscalProblems(tx: Tx, manage = true, now = new Date()): P
         text: `${String(r.uf).toUpperCase()} exige na NFC-e o CNPJ da maquininha, a bandeira e o código de autorização do cartão: escolha a empresa da maquininha em Pagamentos na nota.`,
         to: '/fiscal/configuracao?foco=campo-maquininha',
       });
-    // Regime normal: IBS/CBS é obrigação desde 03/08/2026 (a SEFAZ ainda aceita sem).
+    // Regime normal: IBS/CBS é obrigação desde 03/08/2026. Em homologação a SEFAZ já recusa (e o
+    // Comandou barra); em produção, a partir da data do calendário fiscal (rejeição 1115).
     if (r.regime === '3' && r.no_ibs > 0)
       out.push({
         level: 'atencao',
-        text: `Empresa do regime normal com ${plural(r.no_ibs, 'padrão fiscal sem IBS/CBS', 'padrões fiscais sem IBS/CBS')} (reforma tributária, obrigatório desde 03/08/2026): preencha a aba IBS/CBS de cada padrão com a contabilidade.`,
+        text: `Empresa do regime normal com ${plural(r.no_ibs, 'padrão fiscal sem IBS/CBS', 'padrões fiscais sem IBS/CBS')} (reforma tributária, obrigatório desde 03/08/2026; em homologação a nota já não sai sem eles e em produção para quando a SEFAZ marcar a data): preencha a aba IBS/CBS de cada padrão com a contabilidade.`,
         to: '/fiscal/padroes?foco=aviso-ibs-cbs',
       });
   }

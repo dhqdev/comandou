@@ -43,8 +43,10 @@ cookie, CSRF, corpo gigante e Host estranho.
 - Papel novo da equipe: entra em `ROLES` (shared), na `CHECK` de `memberships.role` (migração), na
   varredura (`it.each` de `security-sweep.e2e.test.ts`) e, se não deve ver a operação da loja, em
   `PERSONAL_ROLES` (fica fora da sala de tempo real da loja; a sala das corridas é só do
-  entregador). Contador (0.346): só `fiscal:read`; rota de leitura do fiscal nova aceita
-  `fiscal:read`, e a que emite, cancela ou configura nunca.
+  entregador). Contador (0.346): `fiscal:read`; rota de leitura do fiscal nova aceita
+  `fiscal:read`, e a que emite, cancela ou configura nunca. Desde a 0.388 também `fiscal:rules`:
+  só as rotas de padrões fiscais (`fiscal/rules*`, `fiscal/ncm-rules/:ncm`) e `fiscal/tax-reform`
+  aceitam `@RequirePermission('fiscal:manage', 'fiscal:rules')` (qualquer uma das duas basta).
 - Ação só do dono (plano, equipe, domínio): `ownerOnly(u)` ou papel conferido no serviço.
 - Dado do próprio usuário (agenda, conversa, corridas): filtre por `user_id` no SQL, não só pelo
   restaurante (o RLS separa restaurantes, não pessoas).
@@ -228,7 +230,8 @@ cookie, CSRF, corpo gigante e Host estranho.
 - Transporte com TLS mútuo e `rejectUnauthorized` sempre ligado; `http://` só com
   `SEFAZ_SIMULADA_URL`, que a configuração recusa em produção.
 - XML da nota (`GET fiscal/documents/:id/xml`): `fiscal:read`, `attachment`, só nota do emissor
-  próprio do restaurante da sessão (RLS).
+  próprio do restaurante da sessão (RLS). DANFE (`GET fiscal/documents/:id/danfe`, 0.388):
+  `fiscal:read`, PDF `inline` com `no-store`, só NF-e do emissor próprio autorizada ou cancelada.
 - Rotas do restaurante `fiscal/own/*` (0.375: empresa, IBGE, certificado, CSC): só
   `fiscal:manage` (o contador não), `@Throttle` no certificado, CSC e IBGE, e a resposta é a
   configuração de sempre (só `own.certificate`/validade/titular, nunca o arquivo, a senha ou o

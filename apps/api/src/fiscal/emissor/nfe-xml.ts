@@ -48,7 +48,11 @@ export interface EmitenteXml {
   /** 1 Simples, 2 Simples com excesso de sublimite, 3 regime normal, 4 MEI. */
   crt: 1 | 2 | 3 | 4;
   endereco: EnderecoXml;
-  /** NT 2026.005: regime do IBS/CBS (vazio = não informa). */
+  /**
+   * NT 2026.005: regime do IBS/CBS. Vazio = o caso comum (Simples pelo DAS, ou regime normal).
+   * 1 = Simples que optou pelo regime regular do IBS/CBS; 2, 3 e 4 = regime normal com a opção
+   * pelo Simples pendente (veja `regraSimplesRtc`).
+   */
   tpRegimeIBSCBS?: '1' | '2' | '3' | '4' | null;
   /** NT 2026.005: atividade do Simples em cada item (01 revenda/industrializados, Anexo I). */
   cAtivSN?: '01' | '02' | '03' | '04' | '90' | null;
@@ -67,6 +71,50 @@ export interface RespTecXml {
 export interface SimplesRtc {
   pIBSSN?: string | null;
   pCBSSN: string;
+}
+
+/**
+ * O que a NT 2026.005 manda informar em cada combinação de CRT e `tpRegimeIBSCBS` (tabela de
+ * preenchimento da nota técnica):
+ * - `cAtivSN`: a atividade do Simples vai em cada item;
+ * - `grupo`: o gIBSCBS (valores pelo regime regular) vai normal, com as alíquotas zeradas, ou não
+ *   vai; `'sem'` = o item nem leva o IBSCBS (MEI);
+ * - `trib`: o gTribSN leva o IBS e a CBS do Simples, só a CBS, ou não vai.
+ */
+export interface RegraSimplesRtc {
+  cAtivSN: boolean;
+  tpRegime: '1' | '2' | '3' | '4' | null;
+  grupo: 'normal' | 'zerado' | 'nenhum' | 'sem';
+  trib: 'ambos' | 'cbs' | null;
+}
+
+export function regraSimplesRtc(
+  crt: 1 | 2 | 3 | 4,
+  tp: '1' | '2' | '3' | '4' | null | undefined,
+): RegraSimplesRtc {
+  const t = tp ?? null;
+  if (crt === 4) return { cAtivSN: false, tpRegime: null, grupo: 'sem', trib: null };
+  if (crt === 3) {
+    if (t === '1')
+      throw new NotaInvalida(
+        'O regime do IBS/CBS "Simples com regime regular" não vale para empresa do regime normal: confira o quadro Reforma tributária em Fiscal › Padrões fiscais.',
+      );
+    if (!t) return { cAtivSN: false, tpRegime: null, grupo: 'normal', trib: null };
+    return {
+      cAtivSN: true,
+      tpRegime: t,
+      grupo: 'normal',
+      trib: t === '2' ? 'ambos' : t === '3' ? 'cbs' : null,
+    };
+  }
+  if (t && t !== '1')
+    throw new NotaInvalida(
+      'A opção pendente pelo Simples só vale para empresa do regime normal: confira o quadro Reforma tributária em Fiscal › Padrões fiscais.',
+    );
+  if (t === '1') return { cAtivSN: true, tpRegime: '1', grupo: 'normal', trib: null };
+  return crt === 1
+    ? { cAtivSN: true, tpRegime: null, grupo: 'nenhum', trib: 'ambos' }
+    : { cAtivSN: true, tpRegime: null, grupo: 'zerado', trib: 'cbs' };
 }
 
 export interface NotaXmlInput {
@@ -281,11 +329,12 @@ function ipi(item: Item, t: TotaisNota): string {
 function ibsCbs(
   item: Item,
   gorjeta: number,
+  rtc: RegraSimplesRtc | null,
   simples: SimplesRtc | null | undefined,
   t: TotaisNota,
 ): string {
   const cst = s(item.ibs_cbs_situacao_tributaria);
-  if (!cst) return '';
+  if (!cst || rtc?.grupo === 'sem') return '';
   const cClass = s(item.ibs_cbs_classificacao_tributaria);
   if (!/^\d{3}$/.test(cst) || !/^\d{6}$/.test(cClass))
     throw new NotaInvalida(
@@ -293,10 +342,16 @@ function ibsCbs(
     );
   t.temIbsCbs = true;
   let grupo = '';
-  if (!IBSCBS_SEM_GRUPO.has(cst) && item.ibs_cbs_base_calculo !== undefined) {
+  // Simples sem regime regular (CRT 1): o IBS e a CBS saem só pelo gTribSN.
+  const zerado = rtc?.grupo === 'zerado';
+  if (
+    rtc?.grupo !== 'nenhum' &&
+    !IBSCBS_SEM_GRUPO.has(cst) &&
+    item.ibs_cbs_base_calculo !== undefined
+  ) {
     const base = Math.max(0, centavos(item.ibs_cbs_base_calculo) - gorjeta);
     const red = (k: 'cbs' | 'ibs_uf' | 'ibs_mun') =>
-      item[`${k}_percentual_reducao_aliquota`] !== undefined
+      !zerado && item[`${k}_percentual_reducao_aliquota`] !== undefined
         ? tag(
             'gRed',
             join(
@@ -306,7 +361,11 @@ function ibsCbs(
           )
         : '';
     // O valor sai da alíquota efetiva (com a redução) sobre a base sem a gorjeta.
+    // Excesso de sublimite sem regime regular (CRT 2): o grupo vai com as alíquotas zeradas.
+    const pct = (k: 'cbs' | 'ibs_uf' | 'ibs_mun') =>
+      aliquota(zerado ? 0 : (item[`${k}_aliquota`] ?? 0));
     const valor = (k: 'cbs' | 'ibs_uf' | 'ibs_mun') => {
+      if (zerado) return 0;
       const rate = Number(item[`${k}_aliquota_efetiva`] ?? item[`${k}_aliquota`] ?? 0);
       return Math.round((base * rate) / 100);
     };
@@ -323,36 +382,24 @@ function ibsCbs(
         val('vBC', dinheiro(base)),
         tag(
           'gIBSUF',
-          join(
-            val('pIBSUF', aliquota(item.ibs_uf_aliquota ?? 0)),
-            red('ibs_uf'),
-            val('vIBSUF', dinheiro(vUF)),
-          ),
+          join(val('pIBSUF', pct('ibs_uf')), red('ibs_uf'), val('vIBSUF', dinheiro(vUF))),
         ),
         tag(
           'gIBSMun',
-          join(
-            val('pIBSMun', aliquota(item.ibs_mun_aliquota ?? 0)),
-            red('ibs_mun'),
-            val('vIBSMun', dinheiro(vMun)),
-          ),
+          join(val('pIBSMun', pct('ibs_mun')), red('ibs_mun'), val('vIBSMun', dinheiro(vMun))),
         ),
         val('vIBS', dinheiro(vUF + vMun)),
-        tag(
-          'gCBS',
-          join(
-            val('pCBS', aliquota(item.cbs_aliquota ?? 0)),
-            red('cbs'),
-            val('vCBS', dinheiro(vCBS)),
-          ),
-        ),
+        tag('gCBS', join(val('pCBS', pct('cbs')), red('cbs'), val('vCBS', dinheiro(vCBS)))),
       ),
     );
   }
   let sn = '';
-  if (simples) {
+  // gTribSN: só com a alíquota do Simples que o contador informou (sem ela, o grupo não vai; a
+  // SEFAZ ainda não recusa por isso). Na CBS só (excesso de sublimite) o IBS fica de fora.
+  if (rtc?.trib && simples?.pCBSSN) {
     const base = Math.max(0, centavos(item.ibs_cbs_base_calculo ?? item.valor_bruto) - gorjeta);
-    const vIBS = simples.pIBSSN ? Math.round((base * Number(simples.pIBSSN)) / 100) : 0;
+    const comIbs = rtc.trib === 'ambos' && !!simples.pIBSSN;
+    const vIBS = comIbs ? Math.round((base * Number(simples.pIBSSN)) / 100) : 0;
     const vCBS = Math.round((base * Number(simples.pCBSSN)) / 100);
     t.vIBSSN += vIBS;
     t.vCBSSN += vCBS;
@@ -360,7 +407,7 @@ function ibsCbs(
     sn = tag(
       'gTribSN',
       join(
-        simples.pIBSSN
+        comIbs
           ? tag(
               'gIBSSN',
               join(val('pIBSSN', aliquota(simples.pIBSSN)), val('vIBSSN', dinheiro(vIBS))),
@@ -452,7 +499,7 @@ function det(
   i: number,
   gorjeta: number,
   t: TotaisNota,
-  simplesRtc: boolean,
+  rtc: RegraSimplesRtc | null,
 ): string {
   const vProd = centavos(item.valor_bruto);
   const vDesc = centavos(item.valor_desconto);
@@ -495,7 +542,7 @@ function det(
       val('vDesc', dinheiroOpc(vDesc)),
       val('vOutro', dinheiroOpc(vOutro)),
       val('indTot', s(item.inclui_no_total) || '1'),
-      simplesRtc && n.emitente.crt !== 3 ? val('cAtivSN', n.emitente.cAtivSN ?? '01') : '',
+      rtc?.cAtivSN ? val('cAtivSN', n.emitente.cAtivSN ?? '01') : '',
     ),
   );
   const imposto = tag(
@@ -506,7 +553,7 @@ function det(
       n.modelo === '55' ? ipi(item, t) : '',
       pisCofins(item, 'PIS', t),
       pisCofins(item, 'COFINS', t),
-      ibsCbs(item, gorjeta, simplesRtc && n.emitente.crt !== 3 ? n.simplesRtc : null, t),
+      ibsCbs(item, gorjeta, rtc, n.simplesRtc, t),
     ),
   );
   return tag('det', join(prod, imposto), { nItem: i + 1 });
@@ -515,38 +562,43 @@ function det(
 function pag(n: NotaXmlInput): string {
   const lista = (n.conteudo.formas_pagamento as Pagamento[] | undefined) ?? [];
   if (!lista.length) return tag('pag', tag('detPag', join(val('tPag', '90'), val('vPag', '0.00'))));
+  const troco = centavos(n.conteudo.valor_troco);
   return tag(
     'pag',
-    lista
-      .map((p) => {
-        const tPag = s(p.forma_pagamento) || PAYMENT_CODES.other!;
-        return tag(
-          'detPag',
-          join(
-            val('tPag', tPag),
-            tPag === '99' ? val('xPag', clean(p.descricao_pagamento || 'Outros', 60)) : '',
-            val('vPag', dinheiro(centavos(p.valor_pagamento))),
-            // Grupo do cartão (e do Pix dinâmico): ordem do leiaute, o que faltar fica de fora.
-            p.tipo_integracao
-              ? tag(
-                  'card',
-                  join(
-                    val('tpIntegra', p.tipo_integracao),
-                    val('CNPJ', s(p.cnpj_credenciadora)),
-                    val('tBand', s(p.bandeira_operadora)),
-                    val('cAut', clean(s(p.numero_autorizacao), 128)),
-                  ),
-                )
-              : '',
-          ),
-        );
-      })
-      .join(''),
+    join(
+      lista
+        .map((p) => {
+          const tPag = s(p.forma_pagamento) || PAYMENT_CODES.other!;
+          return tag(
+            'detPag',
+            join(
+              val('tPag', tPag),
+              tPag === '99' ? val('xPag', clean(p.descricao_pagamento || 'Outros', 60)) : '',
+              val('vPag', dinheiro(centavos(p.valor_pagamento))),
+              // Grupo do cartão (e do Pix dinâmico): ordem do leiaute, o que faltar fica de fora.
+              p.tipo_integracao
+                ? tag(
+                    'card',
+                    join(
+                      val('tpIntegra', p.tipo_integracao),
+                      val('CNPJ', s(p.cnpj_credenciadora)),
+                      val('tBand', s(p.bandeira_operadora)),
+                      val('cAut', clean(s(p.numero_autorizacao), 128)),
+                    ),
+                  )
+                : '',
+            ),
+          );
+        })
+        .join(''),
+      // Troco do dinheiro: a soma dos vPag menos o vTroco é o valor da nota.
+      troco > 0 ? val('vTroco', dinheiro(troco)) : '',
+    ),
   );
 }
 
 /** Totais da nota a partir dos itens. */
-function total(n: NotaXmlInput, t: TotaisNota, simplesRtc: boolean): string {
+function total(n: NotaXmlInput, t: TotaisNota): string {
   t.vNF = t.vProd - t.vDesc + t.vOutro + t.vFrete + t.vIPI;
   const icmsTot = tag(
     'ICMSTot',
@@ -617,7 +669,7 @@ function total(n: NotaXmlInput, t: TotaisNota, simplesRtc: boolean): string {
                   ),
                 )
               : '',
-            simplesRtc && t.temSimplesRtc
+            t.temSimplesRtc
               ? tag(
                   'gTribSN',
                   join(val('vIBSSN', dinheiro(t.vIBSSN)), val('vCBSSN', dinheiro(t.vCBSSN))),
@@ -655,12 +707,22 @@ function respTec(r: RespTecXml | null | undefined, chave: string): string {
   );
 }
 
+/**
+ * A regra da NT 2026.005 que vale nesta nota (null = ainda não vale: produção antes da data do
+ * calendário fiscal, e a nota sai como antes).
+ */
+export function simplesRtcDaNota(
+  n: Pick<NotaXmlInput, 'tpAmb' | 'dhEmi' | 'emitente' | 'simplesRtcDesde'>,
+): RegraSimplesRtc | null {
+  return naData(n) ? regraSimplesRtc(n.emitente.crt, n.emitente.tpRegimeIBSCBS) : null;
+}
+
 /** Os campos do Simples da NT 2026.005 vão nesta nota? */
 export function usaSimplesRtc(
   n: Pick<NotaXmlInput, 'tpAmb' | 'dhEmi' | 'emitente' | 'simplesRtcDesde'>,
 ): boolean {
-  if (n.emitente.crt === 3) return !!n.emitente.tpRegimeIBSCBS && naData(n);
-  return naData(n);
+  const r = simplesRtcDaNota(n);
+  return !!r && (r.cAtivSN || !!r.tpRegime);
 }
 const naData = (n: Pick<NotaXmlInput, 'tpAmb' | 'dhEmi' | 'simplesRtcDesde'>) =>
   n.tpAmb === 2 || n.dhEmi.slice(0, 10) >= (n.simplesRtcDesde ?? SIMPLES_RTC_PADRAO);
@@ -691,7 +753,7 @@ export function montarInfNFe(n: NotaXmlInput): InfNFeMontada {
     cNF: n.cNF,
   });
   const nfce = n.modelo === '65';
-  const simplesRtc = usaSimplesRtc(n);
+  const rtc = simplesRtcDaNota(n);
   const indPres = s(c.presenca_comprador) || '1';
   const intermediado = s(c.indicador_intermediario) === '1';
   const t: TotaisNota = {
@@ -779,11 +841,11 @@ export function montarInfNFe(n: NotaXmlInput): InfNFeMontada {
       val('IE', digitos(e.ie) || 'ISENTO'),
       e.im ? join(val('IM', clean(e.im, 15)), val('CNAE', digitos(e.cnae))) : '',
       val('CRT', e.crt),
-      simplesRtc ? val('tpRegimeIBSCBS', e.tpRegimeIBSCBS) : '',
+      rtc?.tpRegime ? val('tpRegimeIBSCBS', rtc.tpRegime) : '',
     ),
   );
-  const detalhes = itens.map((it, i) => det(n, it, i, gorjetas[i] ?? 0, t, simplesRtc)).join('');
-  const totalXml = total(n, t, simplesRtc);
+  const detalhes = itens.map((it, i) => det(n, it, i, gorjetas[i] ?? 0, t, rtc)).join('');
+  const totalXml = total(n, t);
   const transp = tag('transp', val('modFrete', nfce ? '9' : s(c.modalidade_frete) || '9'));
   const intermed = intermediado
     ? tag(

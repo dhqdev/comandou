@@ -199,7 +199,7 @@ const MAIN: NavItem[] = [
         to: '/fiscal/padroes',
         label: 'Padrões fiscais',
         icon: <Scale />,
-        perms: ['fiscal:manage'],
+        perms: ['fiscal:manage', 'fiscal:rules'],
       },
       {
         to: '/fiscal/configuracao',

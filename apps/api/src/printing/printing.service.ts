@@ -821,6 +821,8 @@ export class PrintingService {
       payload: {
         items?: Record<string, string>[];
         formas_pagamento?: { forma_pagamento: string; valor_pagamento: string }[];
+        valor_troco?: string;
+        informacoes_adicionais_contribuinte?: string;
         cpf_destinatario?: string;
         cnpj_destinatario?: string;
         nome_destinatario?: string;
@@ -850,7 +852,8 @@ export class PrintingService {
               d.protocol, d.qrcode_url, d.consult_url, d.total::text,
               to_char(d.authorized_at AT TIME ZONE t.timezone, 'DD/MM/YYYY HH24:MI:SS') AS authorized,
               s.cnpj, s.company, d.contingency, d.contingency_settled_at IS NOT NULL AS settled,
-              to_char(d.created_at AT TIME ZONE t.timezone, 'DD/MM/YYYY HH24:MI:SS') AS emitted,
+              to_char(COALESCE(d.issued_at, d.created_at) AT TIME ZONE t.timezone,
+                      'DD/MM/YYYY HH24:MI:SS') AS emitted,
               t.name AS store_name
          FROM fiscal_documents d JOIN tenants t ON t.id = d.tenant_id
          LEFT JOIN tenant_fiscal_settings s ON s.tenant_id = d.tenant_id
@@ -925,6 +928,8 @@ export class PrintingService {
       out.push(
         row(TPAG_LABELS[p.forma_pagamento] ?? p.forma_pagamento, brl(cents(p.valor_pagamento))),
       );
+    const change = cents(d.payload.valor_troco);
+    if (change) out.push(row('Troco R$', brl(change)));
     out.push(line());
     out.push(center('Consulte pela Chave de Acesso em'));
     if (d.consult_url) out.push(...wrap(d.consult_url).map(center));
@@ -956,12 +961,11 @@ export class PrintingService {
       if (dest) out.push(...wrap(dest).map(center));
     }
     out.push(line());
+    // Manual do DANFE NFC-e: o número e a série vêm com a data e hora da emissão.
     out.push(
-      center(`NFC-e nº ${d.number ?? '-'} Série ${d.series ?? '-'} ${d.authorized ?? ''}`.trim()),
+      center(`NFC-e nº ${d.number ?? '-'} Série ${d.series ?? '-'} ${d.emitted ?? ''}`.trim()),
     );
-    if (pendingContingency) {
-      if (d.emitted) out.push(center(`Emissão: ${d.emitted}`));
-    } else {
+    if (!pendingContingency) {
       if (d.protocol) out.push(center(`Protocolo de autorização: ${d.protocol}`));
       if (d.authorized) out.push(center(`Data de autorização: ${d.authorized}`));
     }
@@ -972,6 +976,9 @@ export class PrintingService {
           center,
         ),
       );
+    // Informações complementares da nota (observação da Configuração e a da venda).
+    const extra = d.payload.informacoes_adicionais_contribuinte?.trim();
+    if (extra) out.push(line(), ...wrap(extra));
     // Rodapé livre do restaurante (modelo), depois de todos os campos obrigatórios. Enxerga o
     // endereço e o telefone da Loja online (a prévia já mostrava; a impressão saía sem eles).
     const store = await this.storeInfo(tx);

@@ -215,6 +215,36 @@ export const INTERMEDIARY_CNPJS: Readonly<Record<string, string>> = {
   ifood: '14380200000121',
 };
 
+/** Chave do calendário fiscal com a data em que a SEFAZ liga a rejeição 1115 em produção. */
+export const IBSCBS_REQUIRED_KEY = 'ibscbs_obrigatorio';
+
+/**
+ * O IBS/CBS é obrigatório nesta nota? Só no regime normal (CRT 3): em homologação a SEFAZ já
+ * recusa a nota sem o grupo (rejeição 1115, desde 01/07/2026); em produção, a partir da data do
+ * calendário fiscal (vazia até a SEFAZ marcar). `today` e `from` em AAAA-MM-DD.
+ */
+export function ibsCbsRequired(
+  regime: number | null | undefined,
+  environment: string,
+  from: string | null | undefined,
+  today: string,
+): boolean {
+  if (Number(regime) !== 3) return false;
+  if (environment !== 'producao') return true;
+  return !!from && today >= from;
+}
+
+/**
+ * CNPJ que vai no grupo do cartão da nota quando o cliente pagou dentro do aplicativo de entrega
+ * (pagamento online do app): quem recebe o cartão é o aplicativo, não a maquininha do
+ * restaurante. Vale o CNPJ do aplicativo conferido em `INTERMEDIARY_CNPJS`; aplicativo sem CNPJ
+ * conferido sai sem (a nota é autorizada, mas nos estados da vinculação do pagamento pode voltar).
+ * Aplicativo novo: o CNPJ entra em `INTERMEDIARY_CNPJS`, que também liga o grupo do intermediador.
+ */
+export function appCardAcquirer(channel: string | null | undefined): string | null {
+  return (channel && INTERMEDIARY_CNPJS[channel]) || null;
+}
+
 /** Meio de pagamento (tPag) a partir da forma do Comandou. */
 export const PAYMENT_CODES: Record<string, string> = {
   cash: '01',

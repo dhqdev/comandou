@@ -104,10 +104,11 @@ const cnpjOf = (v) =>
 const keyOf = (v) => cnpjOf(String(v ?? '').replace(/^NFC?e/i, ''));
 const toCents = (v) => Math.round(Number(String(v ?? '0').replace(',', '.')) * 100) || 0;
 
-/** Total da nota: soma dos pagamentos (o que o cliente pagou). */
+/** Total da nota: soma dos pagamentos (o que o cliente pagou) menos o troco. */
 export function noteTotal(payload) {
   const pays = Array.isArray(payload?.formas_pagamento) ? payload.formas_pagamento : [];
-  if (pays.length) return pays.reduce((s, p) => s + toCents(p.valor_pagamento), 0);
+  if (pays.length)
+    return pays.reduce((s, p) => s + toCents(p.valor_pagamento), 0) - toCents(payload?.valor_troco);
   const items = Array.isArray(payload?.items) ? payload.items : [];
   return items.reduce(
     (s, i) => s + toCents(i.valor_bruto) - toCents(i.valor_desconto) + toCents(i.valor_frete),

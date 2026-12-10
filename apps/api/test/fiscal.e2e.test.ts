@@ -1294,6 +1294,34 @@ describe('Modo revenda (token master do Comandou)', () => {
     expect(emit.auth).toBe(`Basic ${Buffer.from(`${B_HOM}:`).toString('base64')}`);
     expect(emit.body).toMatchObject({ cnpj_emitente: '98765432000110' });
   });
+
+  it('reforma tributária do Simples (NT 2026.005): grava regime, atividade e alíquotas', async () => {
+    await put('waiterA', '/fiscal/tax-reform', { simplesActivity: '02' }).expect(403);
+    // A não tem empresa cadastrada: o regime vem de lá
+    await put('adminA', '/fiscal/tax-reform', { simplesActivity: '02' }).expect(409);
+    const before = (await get('adminB', '/fiscal/tax-reform').expect(200)).body;
+    expect(before).toMatchObject({ regime: 1, ibsCbsRegime: null, simplesActivity: '01' });
+    // Simples não pode marcar regime 2 a 4 (são do regime normal)
+    await put('adminB', '/fiscal/tax-reform', { ibsCbsRegime: '2' }).expect(422);
+    await put('adminB', '/fiscal/tax-reform', { simplesIbsRate: '1,2345678' }).expect(400);
+    await put('adminB', '/fiscal/tax-reform', {
+      simplesActivity: '02',
+      simplesIbsRate: '0,1',
+      simplesCbsRate: '0.9',
+    }).expect(200);
+    const after = (await get('adminB', '/fiscal/tax-reform').expect(200)).body;
+    expect(after).toMatchObject({
+      simplesActivity: '02',
+      simplesIbsRate: '0.1',
+      simplesCbsRate: '0.9',
+    });
+    expect(after.ibsCbs).toMatchObject({ required: false });
+    await put('adminB', '/fiscal/tax-reform', {
+      simplesActivity: '01',
+      simplesIbsRate: null,
+      simplesCbsRate: null,
+    }).expect(200);
+  });
 });
 
 describe('Módulo fiscal completo (padrões, NF-e, inutilização, recebidas)', () => {

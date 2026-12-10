@@ -590,6 +590,8 @@ export interface OwnNoteEmailInput {
   /** Página de consulta da SEFAZ do estado (pode faltar na NF-e). */
   consultUrl: string | null;
   cancelled: boolean;
+  /** O DANFE em PDF vai junto (NF-e). */
+  pdf?: boolean;
   /** Logo da loja: `cid:` no envio, link na prévia. */
   logo?: string | null;
   assets: string;
@@ -608,7 +610,7 @@ export function ownNoteEmail(i: OwnNoteEmailInput): Mail {
     title: subject,
     preheader: i.cancelled
       ? `A ${i.label} de ${reais(i.total)} foi cancelada na SEFAZ.`
-      : `${i.label} de ${reais(i.total)}. O arquivo XML está anexado.`,
+      : `${i.label} de ${reais(i.total)}. ${i.pdf ? 'O PDF e o XML estão anexados.' : 'O arquivo XML está anexado.'}`,
     assets: i.assets,
     brand: { name: i.store, logo: i.logo ?? null },
     topic: 'Nota fiscal',
@@ -617,7 +619,7 @@ export function ownNoteEmail(i: OwnNoteEmailInput): Mail {
       p(
         i.cancelled
           ? `${strong(i.store)} cancelou esta nota na SEFAZ. O arquivo anexado traz o cancelamento.`
-          : `Obrigado pela compra em ${strong(i.store)}. O arquivo XML da nota está anexado: guarde-o, ele é a sua via oficial.`,
+          : `Obrigado pela compra em ${strong(i.store)}. ${i.pdf ? 'O DANFE em PDF e o arquivo XML da nota estão anexados: guarde o XML, ele é a sua via oficial.' : 'O arquivo XML da nota está anexado: guarde-o, ele é a sua via oficial.'}`,
       ),
       rows([
         { label: 'Nota', value: esc(i.label) },
@@ -646,7 +648,9 @@ export function ownNoteEmail(i: OwnNoteEmailInput): Mail {
     '',
     i.cancelled
       ? 'O arquivo anexado traz o cancelamento.'
-      : 'O arquivo XML da nota está anexado: guarde-o, ele é a sua via oficial.',
+      : i.pdf
+        ? 'O DANFE em PDF e o arquivo XML da nota estão anexados: guarde o XML, ele é a sua via oficial.'
+        : 'O arquivo XML da nota está anexado: guarde-o, ele é a sua via oficial.',
     i.consultUrl ? `Consulta na SEFAZ: ${i.consultUrl}` : null,
   ]);
   return { subject, html, text };

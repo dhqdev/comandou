@@ -78,6 +78,15 @@ test('total da nota é a soma dos pagamentos', () => {
   assert.equal(noteTotal(payload('10.91')), 1091);
 });
 
+test('o troco do dinheiro sai do total da nota', () => {
+  const p = {
+    ...payload('10.91'),
+    formas_pagamento: [{ forma_pagamento: '01', valor_pagamento: '20.00' }],
+    valor_troco: '9.09',
+  };
+  assert.equal(noteTotal(p), 1091);
+});
+
 test('sem token a simulação recusa, como a Focus', () => {
   const { call } = setup();
   assert.equal(call('POST', '/v2/nfce?ref=a', payload(), null).status, 401);

@@ -57,6 +57,7 @@ import {
   NotaInvalida,
   type NotaXmlInput,
   SIMPLES_RTC_PADRAO,
+  type SimplesRtc,
 } from './nfe-xml';
 import {
   lerAutorizacao,
@@ -145,6 +146,11 @@ interface ConfigRow extends ConfigVisivel {
   own_csc_prod_enc: Buffer | null;
   own_paused_until: Date | null;
   contingency_offline: boolean;
+  /** Reforma tributária do Simples (NT 2026.005), do quadro Reforma tributária dos Padrões fiscais. */
+  ibscbs_regime: '1' | '2' | '3' | '4' | null;
+  simples_activity: '01' | '02' | '03' | '04' | '90';
+  simples_ibs_rate: string | null;
+  simples_cbs_rate: string | null;
 }
 
 /** Nota como o emissor lê (a `access_key` é a atual: muda quando a nota é montada de novo). */
@@ -170,7 +176,8 @@ const DOC_COLS = `id, kind, environment, status, provider, provider_status, sefa
   access_key, number, series, protocol, contingency, contingency_settled_at, issued_at`;
 
 const CONFIG_COLS = `enabled, environment, cnpj, company, ibge_code, own_series, own_cert_set, own_cert_enc,
-  own_cert_password_enc, own_csc_homolog_enc, own_csc_prod_enc, own_paused_until, contingency_offline`;
+  own_cert_password_enc, own_csc_homolog_enc, own_csc_prod_enc, own_paused_until, contingency_offline, ibscbs_regime,
+  simples_activity, simples_ibs_rate::text, simples_cbs_rate::text`;
 
 /** Emitente aberto para uma operação (só na memória, durante a chamada). */
 interface Emissor {
@@ -185,6 +192,8 @@ interface Emissor {
   contingenciaOffline: boolean;
   /** Série das notas novas deste restaurante no emissor do Comandou. */
   serie: number;
+  /** Alíquotas do Simples (gTribSN), se o contador informou. */
+  simplesRtc: SimplesRtc | null;
 }
 
 /** A nota do jeito que se envia ou se adota (sem os totais). */
@@ -347,6 +356,8 @@ export class EmissorProprioService {
         ie: digitos(c.inscricaoEstadual),
         im: str(c.inscricaoMunicipal) || null,
         crt: ([1, 2, 3, 4].includes(crt) ? crt : 1) as 1 | 2 | 3 | 4,
+        tpRegimeIBSCBS: s.ibscbs_regime ?? null,
+        cAtivSN: s.simples_activity ?? '01',
         endereco: {
           logradouro: str(c.logradouro),
           numero: str(c.numero) || 'S/N',
@@ -363,6 +374,9 @@ export class EmissorProprioService {
       csc,
       contingenciaOffline: s.contingency_offline,
       serie: s.own_series ?? SERIE_PROPRIA,
+      simplesRtc: s.simples_cbs_rate
+        ? { pCBSSN: s.simples_cbs_rate, pIBSSN: s.simples_ibs_rate }
+        : null,
     };
   }
 
@@ -563,6 +577,7 @@ export class EmissorProprioService {
         destCMun,
         respTec,
         verProc: verProc(),
+        simplesRtc: e.simplesRtc,
       };
       const n = notaAssinada(input, e.cert, modelo === '65' ? this.qr(e) : null);
       const r = await tx.$client.query(

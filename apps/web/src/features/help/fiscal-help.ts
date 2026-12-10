@@ -102,6 +102,21 @@ export const FISCAL_HELP: HelpDict = {
   'Pagamentos na nota': {
     text: 'Como cartão e Pix aparecem na NFC-e. Pago pelo PagBank do Comandou, a nota já sai completa. Na maquininha do caixa, a nota leva o CNPJ da empresa da maquininha e, quando o estado pede, a bandeira e o código de autorização do comprovante.',
   },
+  'Reforma tributária do Simples': {
+    text: 'Campos novos da nota desde 14/12/2026. No Simples, o comum é "Pelo Simples Nacional, no DAS", a atividade 01 e as alíquotas do IBS e da CBS que o contador calcula pela faixa do DAS. No regime normal, só mude se o pedido de entrada no Simples estiver em análise.',
+  },
+  'Regime do IBS/CBS': {
+    text: 'Como a empresa paga o IBS e a CBS. No Simples, o comum é pelo DAS. O regime regular é uma escolha que o contador faz com a empresa. Vai na nota como tpRegimeIBSCBS.',
+  },
+  'Atividade do Simples em cada item': {
+    text: 'Código da atividade do Simples que vai em cada item da nota (cAtivSN). Restaurante: 01, que cobre a comida feita na casa e a revenda de bebidas.',
+  },
+  'Alíquota do IBS no Simples (%)': {
+    text: 'A parte do IBS dentro da alíquota do Simples, que o contador calcula pela faixa de faturamento. Vai na nota no grupo gTribSN.',
+  },
+  'Alíquota da CBS no Simples (%)': {
+    text: 'A parte da CBS dentro da alíquota do Simples, que o contador calcula pela faixa de faturamento. Sem ela, a nota sai sem o grupo gTribSN (a SEFAZ ainda aceita).',
+  },
   'Empresa da maquininha': {
     text: 'Empresa da maquininha de cartão do caixa (a credenciadora). O CNPJ dela sai na nota de toda venda no cartão. Não está na lista? Escolha "Outra empresa" e digite o CNPJ. Com mais de uma maquininha, use a que mais passa venda.',
   },

@@ -110,6 +110,45 @@ describe('composeNote', () => {
     expect(d).toContain('CST 01 da COFINS');
   });
 
+  it('regime normal com o IBS/CBS obrigatório: padrão sem IBS/CBS barra a nota (1115)', () => {
+    const normal = rule({
+      icmsCst: '00',
+      icmsRate: '18',
+      pisCst: '01',
+      pisRate: '0.65',
+      cofinsCst: '01',
+      cofinsRate: '3',
+    });
+    const base = input({ regime: 3, r: normal });
+    // Ainda não obrigatório: passa (a tela só avisa).
+    expect(titles(base)).toEqual([]);
+    const required = { ...base, settings: { ...base.settings, ibsCbsRequired: true } };
+    const issue = composeNote(required).issues.find((x) => x.code === '1115')!;
+    expect(issue.title).toBe('Falta o IBS/CBS da reforma tributária');
+    expect(issue.detail).toContain('o padrão P1 (Comida)');
+    expect(issue.fix).toBe('rules');
+    // Com o IBS/CBS no padrão, passa.
+    const ok = input({
+      regime: 3,
+      r: { ...normal, ibsCbsCst: '200', ibsCbsClass: '200047', cbsRate: '0.9', ibsUfRate: '0.1' },
+    });
+    expect(titles({ ...ok, settings: { ...ok.settings, ibsCbsRequired: true } })).toEqual([]);
+    // Simples não é afetado.
+    expect(titles({ ...input(), settings: { ...input().settings, ibsCbsRequired: true } })).toEqual(
+      [],
+    );
+  });
+
+  it('dinheiro com troco: o pagamento leva o valor entregue e a nota o troco', () => {
+    const { payload } = composeNote(
+      input({ payments: [{ method: 'cash', net: '100.00', change: '20.00' }] }),
+    );
+    expect(payload.formas_pagamento).toEqual([
+      { forma_pagamento: '01', valor_pagamento: '120.00' },
+    ]);
+    expect(payload.valor_troco).toBe('20.00');
+  });
+
   it('ICMS-ST sem CEST vira aviso no item', () => {
     expect(titles(input({ r: rule({ cfop: '5405', icmsCst: '500' }) }))).toContain(
       'Item com ICMS-ST sem CEST',

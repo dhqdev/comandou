@@ -201,6 +201,8 @@ describe('emissor fiscal do Comandou com a SEFAZ simulada', () => {
     expect(d.protocol).toBe(sefaz.notes.get(k)?.nProt);
     expect(d.danfeUrl).toBeNull();
     expect(d.xmlUrl).toBe(`/api/v1/fiscal/documents/${id}/xml`);
+    // O DANFE em folha é só da NF-e: o da NFC-e é o cupom.
+    await get(`/fiscal/documents/${id}/danfe`).expect(404);
 
     const pv = (await get(`/fiscal/documents/${id}/receipt`).expect(200)).body;
     expect(pv.qrUrl).toMatch(new RegExp(`^${simUrl}/sefaz/consulta\\?p=${k}\\|`));

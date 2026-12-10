@@ -36,7 +36,7 @@ export const ROLE_HINTS: Record<Role, string> = {
   kitchen: 'Só a tela da cozinha (/cozinha), em tela cheia.',
   driver: 'Só as próprias entregas, concluídas com o código do cliente.',
   accountant:
-    'Só o Fiscal (/fiscal): vê e baixa as notas emitidas e recebidas, os XMLs e as inutilizações. Não emite, não cancela e não vê o resto da loja.',
+    'Só o Fiscal (/fiscal): vê e baixa as notas emitidas e recebidas, os XMLs e as inutilizações, e edita os Padrões fiscais e o IBS/CBS. Não emite, não cancela, não mexe no certificado e não vê o resto da loja.',
 };
 
 /** Permissões por operação. Formato "<recurso>:<ação>". */
@@ -85,6 +85,11 @@ export const PERMISSIONS = [
   'fiscal:emit',
   /** Configuração fiscal do restaurante (CNPJ, token, ambiente). */
   'fiscal:manage',
+  /**
+   * Padrões fiscais (NCM, CFOP, CST, IBS/CBS) e a reforma tributária do Simples: o que o contador
+   * define. Sem certificado, ambiente, emitir ou cancelar.
+   */
+  'fiscal:rules',
   /** Configurar o WhatsApp e as mensagens automáticas. */
   'messaging:manage',
   /** Ver o plano, a assinatura e o uso do restaurante. */
@@ -129,10 +134,11 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   /** Só as próprias corridas (/entregas): sem pedidos, cardápio ou clientes da loja. */
   driver: ['delivery:operate'],
   /**
-   * Contador (/fiscal): só lê e baixa as notas para a contabilidade. Sem pedidos, caixa,
-   * clientes, cardápio, estoque ou financeiro, e sem emitir, cancelar ou configurar a nota.
+   * Contador (/fiscal): lê e baixa as notas para a contabilidade e cuida dos Padrões fiscais e da
+   * reforma tributária (pedido do David, 10/12/2026). Sem pedidos, caixa, clientes, cardápio,
+   * estoque ou financeiro, e sem emitir, cancelar, trocar o certificado ou o ambiente da nota.
    */
-  accountant: ['fiscal:read'],
+  accountant: ['fiscal:read', 'fiscal:rules'],
   attendant: [
     'catalog:read',
     'orders:read',

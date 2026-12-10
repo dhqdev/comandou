@@ -111,6 +111,11 @@ export interface ComposeInput {
     additionalInfo: string | null;
     /** O restaurante já tem padrões fiscais? Então todo item precisa resolver um. */
     strictRules: boolean;
+    /**
+     * Regime normal com o IBS/CBS já obrigatório (`ibsCbsRequired` do shared): todo item precisa
+     * do IBS/CBS no padrão fiscal, senão a nota não sai (a SEFAZ recusaria, rejeição 1115).
+     */
+    ibsCbsRequired?: boolean;
   };
   recipient: Recipient | null;
   operation: Operation;
@@ -137,6 +142,8 @@ export interface ComposePayment {
   cardBrand?: string | null;
   /** Código de autorização (cAut). */
   cardAuth?: string | null;
+  /** Troco do dinheiro (recebido menos o valor), em reais: vai no vPag e no vTroco da nota. */
+  change?: string | null;
 }
 
 /**
@@ -156,7 +163,8 @@ export function paymentLines(payments: ComposePayment[]) {
           '|',
         )
       : code;
-    const cents = toCents(p.net);
+    // Dinheiro com troco: a nota leva o valor entregue (vPag) e o troco à parte (vTroco).
+    const cents = toCents(p.net) + (code === '01' && p.change ? toCents(p.change) : 0);
     const cur = lines.find((l) => l.key === key);
     if (cur) cur.cents += cents;
     else lines.push({ key, code, cents, p });
@@ -534,6 +542,24 @@ export function composeNote(input: ComposeInput) {
       fix: 'rules',
     });
 
+  // Regime normal com o IBS/CBS obrigatório: item sem o grupo seria recusado (1115).
+  if (settings.ibsCbsRequired && input.regime === 3) {
+    const noIbs = [
+      ...new Set(
+        resolved.map((r, n) =>
+          r?.ibsCbsCst ? null : r ? `o padrão ${r.code} (${r.name})` : `'${items[n]!.name}'`,
+        ),
+      ),
+    ].filter((v): v is string => !!v);
+    if (noIbs.length)
+      issues.push({
+        title: 'Falta o IBS/CBS da reforma tributária',
+        detail: `Empresa do regime normal: a SEFAZ recusa a nota sem o IBS e a CBS (rejeição 1115). Preencha a aba IBS/CBS de ${noIbs.join(', ')} em Fiscal → Padrões fiscais, com a contabilidade (bar e restaurante: CST 200 e classificação 200047).`,
+        fix: 'rules',
+        code: '1115',
+      });
+  }
+
   issues.push(...recipientIssues(kind, recipient, delivery));
 
   if (kind === 'nfe') {
@@ -644,6 +670,10 @@ export function composeNote(input: ComposeInput) {
       fix: 'items',
     });
 
+  const change = input.payments.reduce(
+    (a, p) => a + (paymentCode(p.method, p.pixKind) === '01' && p.change ? toCents(p.change) : 0),
+    0,
+  );
   const info = [settings.additionalInfo, operation.info].filter((x) => x && x.trim()).join(' ');
   const payload: Record<string, unknown> = {
     cnpj_emitente: input.cnpj,
@@ -651,6 +681,7 @@ export function composeNote(input: ComposeInput) {
     ...recipientPayload(kind, recipient),
     items: payloadItems,
     formas_pagamento: paymentLines(input.payments),
+    ...(change > 0 ? { valor_troco: money(change) } : {}),
     ...(info ? { informacoes_adicionais_contribuinte: info.slice(0, 2000) } : {}),
     ...(tips ? { [TIPS_FIELD]: tips.map(money) } : {}),
     // Pedido de aplicativo (iFood): a venda foi intermediada (rejeições 434 e 438 da NT 2020.006).

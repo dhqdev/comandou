@@ -553,6 +553,7 @@ O plano do emissor foi feito em 8 etapas, cada uma uma versão testada e enviada
 | 7. IA do emissor | 0.377.0 | leitura diária das 7h e Pergunte à IA |
 | 8. Documentação | 0.378.0 | este guia, as pendências e a política de privacidade com o Comandou transmitindo à SEFAZ |
 | Pagamentos na nota, IBS/CBS e IA | 0.385.0 | grupo do cartão completo (CNPJ, bandeira, autorização; PagBank integrado), Pix estático (20) e dinâmico (17), aviso de IBS/CBS no regime normal e o assistente IA explicando a nota e levando ao campo |
+| Reforma do Simples, DANFE e contador | 0.388.0 | campos do Simples da NT 2026.005 (`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`, em Padrões fiscais › Reforma tributária, migração 0180), DANFE em PDF da NF-e (`emissor/danfe.ts` + `code128.ts`, `GET fiscal/documents/:id/danfe`, anexo no e-mail), rejeição 1115 pela chave `ibscbs_obrigatorio` do calendário fiscal, CNPJ da credenciadora no cartão do iFood, troco e informações complementares no cupom, e o contador (permissão `fiscal:rules`) nos Padrões fiscais |
 | Ajustes depois da primeira olhada em produção | 0.380.0 | cadeia da ICP-Brasil junto com o Comandou, motivo de cada página que não abriu, Pergunte à IA em texto puro e sem botão inventado, campos de segredo que o navegador não preenche e textos da aba Estados e da Configuração |
 
 ## Pendências
@@ -598,11 +599,10 @@ Sempre em dia. **O que depende do David** vem primeiro; depois, o que falta no c
 | `Id` dos eventos com CNPJ com letras | o XSD de hoje só aceita números no `Id` do evento; aguarda o schema novo da SEFAZ | só para restaurante com CNPJ de letras (CNPJ aberto desde 07/2026) |
 | Validação do XSD em produção | os testes conferem cada formato contra o XSD oficial, mas em produção a nota não passa pelo XSD antes de sair (o `xmllint` não vai na imagem): quem recusa é a SEFAZ | não |
 | QR Code versão 3 na contingência | hoje a contingência usa a versão 2 com o CSC, como a regra permite | não |
+| Simples na reforma: conferir com o contador | a nota segue a tabela da NT 2026.005 desde a 0.388; o CRT 2 (excesso de sublimite) manda o `gIBSCBS` zerado e só o `gCBSSN`; as alíquotas do IBS e da CBS do Simples vêm do contador | conferir na homologação |
+| Rejeição 1115 sem data de produção | o Comandou já barra a nota do regime normal sem IBS/CBS quando a data entrar no calendário fiscal (chave `ibscbs_obrigatorio`, Super Admin › Emissor fiscal); hoje só em homologação | não, até a SEFAZ marcar |
+| Cartão de outros aplicativos de delivery | só o CNPJ da credenciadora do iFood foi conferido (`appCardAcquirer`); 99Food, Keeta, Rappi e aiqfome saem sem ele | só nos estados da vinculação |
 | Comissão do aplicativo de delivery fora da base do IBS/CBS | falta o dado da comissão por pedido | não |
-| Campos do Simples na reforma (NT 2026.005: `gTribSN`, `tpRegimeIBSCBS`, `cAtivSN` por item) | produção a partir de 14/12/2026; hoje o `cAtivSN` vai fixo "01" e o resto não vai | conferir com a SEFAZ quando a regra valer |
-| IBS/CBS no regime normal só avisa | obrigatório desde 03/08/2026, mas a rejeição 1115 ainda não tem data; a tela e o assistente avisam, a nota não é barrada | não, até a SEFAZ ligar a 1115 |
-| Cartão de aplicativo de delivery sem CNPJ da credenciadora | o aplicativo não manda; nos estados da vinculação pode voltar | só nesses estados |
 | Eventos novos da reforma (NT 2026.011) | ainda não montados; com a data marcada, a leitura diária abre o chamado | não para a NFC-e de hoje |
-| DANFE em PDF da NF-e pelo emissor do Comandou | a NF-e sai e o XML fica guardado, mas o PDF da NF-e só existe pela Focus | não para a NFC-e |
 | Regras "a conferir" na aba Estados | substituição, prazo de inutilização, CSC de homologação separado | confirmar com o contador (item 4 acima) |
 | Marcar as etapas no plano do Claude Docs | o plano e a pesquisa de 08/12/2026 não estão compartilhados com o Claude que fez o emissor: marque à mão pela tabela de [Etapas entregues](#etapas-entregues) ou compartilhe os dois documentos | não |

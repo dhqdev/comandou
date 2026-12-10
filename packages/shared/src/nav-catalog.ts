@@ -740,7 +740,7 @@ const SECTIONS: StaticEntry[] = [
     words: 'ncm cfop cst csosn icms pis cofins ipi ibs cbs tributacao regra fiscal',
     icon: 'fiscal',
     to: '/fiscal/padroes',
-    perms: ['fiscal:manage'],
+    perms: ['fiscal:manage', 'fiscal:rules'],
   },
   {
     id: 'c-inutilizacao',

@@ -1233,6 +1233,16 @@ describe('Tempo real (WebSocket)', () => {
       await as('/fiscal/received').expect(200);
       await as('/fiscal/voids').expect(200);
       await as('/fiscal/settings').expect(403);
+      // 0.388: o contador vê e mexe nos Padrões fiscais e na reforma tributária
+      await as('/fiscal/rules').expect(200);
+      await as('/fiscal/tax-reform').expect(200);
+      const putAs = (path: string, body: object) =>
+        http.put(`/api/v1${path}`).set('Host', HOST_A).set('Cookie', cookie).set(CSRF).send(body);
+      // passa da permissão; sem empresa cadastrada a regra responde 409
+      const tr = await putAs('/fiscal/tax-reform', { simplesActivity: '01' });
+      expect(tr.status).not.toBe(403);
+      await putAs('/fiscal/own/csc', {}).expect(403);
+      await putAs('/fiscal/settings', {}).expect(403);
       await as('/orders').expect(403);
       await as('/customers').expect(403);
       await as('/finance/entries').expect(403);

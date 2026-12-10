@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACCESS_KEY_PATTERN,
+  appCardAcquirer,
+  ibsCbsRequired,
   cnpjShapeProblem,
   DOCUMENT_PATTERN,
   documentKind,
@@ -146,5 +148,23 @@ describe('fiscal', () => {
     expect(nfceIcmsAllowed('10')).toBe(false);
     expect(suggestedRules(1).filter((r) => r.isDefault)).toHaveLength(1);
     expect(suggestedRules(3)[0].icmsCst).toBe('00');
+  });
+});
+
+describe('IBS/CBS obrigatório no regime normal (rejeição 1115)', () => {
+  it('homologação sempre; produção só a partir da data do calendário', () => {
+    expect(ibsCbsRequired(3, 'homologacao', null, '2026-12-10')).toBe(true);
+    expect(ibsCbsRequired(3, 'producao', null, '2026-12-10')).toBe(false);
+    expect(ibsCbsRequired(3, 'producao', '2027-02-01', '2027-01-31')).toBe(false);
+    expect(ibsCbsRequired(3, 'producao', '2027-02-01', '2027-02-01')).toBe(true);
+    expect(ibsCbsRequired(1, 'homologacao', '2026-01-01', '2027-02-01')).toBe(false);
+  });
+});
+
+describe('cartão pago no aplicativo de entrega', () => {
+  it('a credenciadora é o próprio aplicativo (só os de CNPJ conferido)', () => {
+    expect(appCardAcquirer('ifood')).toBe('14380200000121');
+    expect(appCardAcquirer('rappi')).toBeNull();
+    expect(appCardAcquirer(null)).toBeNull();
   });
 });

@@ -32,7 +32,8 @@ import {
 import { PhoneList, usePhone } from '../../features/list-view';
 import { CheckField, SelectField, Tabs } from '../../features/ui/forms';
 import { api } from '../../lib/api';
-import type { FiscalRule, FiscalRulesResponse, FiscalSettings } from '../../lib/types';
+import type { FiscalRule, FiscalRulesResponse, FiscalTaxReform } from '../../lib/types';
+import { TaxReform } from './TaxReform';
 import { FiscalHead } from './common';
 import { RULE_HELP } from '../../features/help/fiscal-help';
 
@@ -140,13 +141,29 @@ function Options({ list, empty }: { list: CodeList; empty?: string }) {
   );
 }
 
+/** Quando a nota sem IBS/CBS passa a ser barrada, em palavras simples. */
+function ibsCbsWhen(i: FiscalTaxReform['ibsCbs'] | undefined) {
+  const day = i?.from ? i.from.split('-').reverse().join('/') : null;
+  if (i?.required)
+    return day
+      ? `Desde ${day} a SEFAZ recusa a nota sem eles, e o Comandou não envia a nota até preencher.`
+      : 'Em homologação (teste) a SEFAZ já recusa a nota sem eles, e o Comandou não envia a nota até preencher.';
+  return day
+    ? `A partir de ${day} a SEFAZ passa a recusar, e o Comandou não envia a nota sem eles.`
+    : 'A SEFAZ ainda aceita a nota assim, mas vai passar a recusar quando marcar a data.';
+}
+
 /** Padrões fiscais: a tributação de cada item (CFOP, ICMS, PIS/COFINS, IPI, IBS/CBS). */
 export function RulesSection() {
   const phone = usePhone();
   const toast = useToast();
-  const canManage = useCan('fiscal:manage');
+  // O dono (`fiscal:manage`) e o contador (`fiscal:rules`) editam os padrões.
+  const canRules = useCan('fiscal:rules');
+  const canManage = useCan('fiscal:manage') || canRules;
   const [data, setData] = useState<FiscalRulesResponse | null>(null);
-  const [regime, setRegime] = useState<number | null>(null);
+  const [tax, setTax] = useState<FiscalTaxReform | null>(null);
+  const regime = tax?.regime ?? null;
+  const ibsCbs = tax?.ibsCbs;
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<FiscalRule | 'new' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -161,8 +178,8 @@ export function RulesSection() {
   }, []);
   useEffect(() => {
     void load();
-    api<FiscalSettings>('/fiscal/settings')
-      .then((s) => setRegime(s.regime))
+    api<FiscalTaxReform>('/fiscal/tax-reform')
+      .then(setTax)
       .catch(() => undefined);
   }, [load]);
 
@@ -230,7 +247,7 @@ export function RulesSection() {
           )}
           {noIbsCbs.length > 0 && (
             <div data-search-id="aviso-ibs-cbs">
-              <Alert tone="warning">
+              <Alert tone={ibsCbs?.required ? 'danger' : 'warning'}>
                 Empresa do regime normal: desde 03/08/2026 a nota precisa levar o IBS e a CBS da
                 reforma tributária.{' '}
                 {noIbsCbs.length === 1
@@ -239,9 +256,8 @@ export function RulesSection() {
                       .slice(0, 3)
                       .map((r) => r.name)
                       .join(', ')}${noIbsCbs.length > 3 ? '…' : ''}).`}{' '}
-                A SEFAZ ainda aceita a nota assim, mas pode passar a recusar. Abra o padrão, aba
-                IBS/CBS, e preencha com a contabilidade (o comum em 2026: CST 000, classificação
-                000001 e as alíquotas de teste).
+                {ibsCbsWhen(ibsCbs)} Abra o padrão, aba IBS/CBS, e preencha com a contabilidade (o
+                comum para bar e restaurante: CST 200 e classificação 200047).
               </Alert>
             </div>
           )}
@@ -361,6 +377,12 @@ export function RulesSection() {
               </ul>
             </Card>
           )}
+
+          {tax && canManage && (
+            <Card>
+              <TaxReform tax={tax} onSaved={setTax} />
+            </Card>
+          )}
         </>
       )}
 
@@ -417,11 +439,14 @@ function RuleEditor({
   const pisWithRate = ['01', '02'].includes(f.pisCst);
   const cofinsWithRate = ['01', '02'].includes(f.cofinsCst);
 
+  // O contador não vê o cardápio: liga o padrão pelo NCM (os itens ligados ficam como estão).
+  const canCatalog = useCan('catalog:read');
   useEffect(() => {
+    if (!canCatalog) return;
     api<ProductLite[]>('/products')
       .then(setProducts)
       .catch(() => setProducts([]));
-  }, []);
+  }, [canCatalog]);
 
   const same = (a: string[], b: string[]) =>
     a.length === b.length && [...a].sort().join() === [...b].sort().join();

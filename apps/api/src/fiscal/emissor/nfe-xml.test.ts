@@ -290,27 +290,137 @@ describe('XML 4.00 da NFC-e e da NF-e', () => {
     expect(textIn(findEl(r.el, 'emit'), 'CNPJ')).toBe('12ABC34501DE35');
   });
 
-  it('Simples com os campos da NT 2026.005 (cAtivSN, tpRegimeIBSCBS e gTribSN)', () => {
+  it('Simples (CRT 1) pela NT 2026.005: cAtivSN, gTribSN com IBS e CBS e sem o gIBSCBS', () => {
     const rr = rule({ ibsCbsCst: '000', ibsCbsClass: '000001', cbsRate: '0.9', ibsUfRate: '0.1' });
     const r = emitida(
       nota(compose({ items: [item(rr)] }), {
-        emitente: emitente({ tpRegimeIBSCBS: '1', cAtivSN: '01' }),
+        emitente: emitente({ cAtivSN: '01' }),
         simplesRtc: { pIBSSN: '0.1', pCBSSN: '0.9' },
       }),
     );
     expect(textIn(r.el, 'cAtivSN')).toBe('01');
-    expect(textIn(r.el, 'tpRegimeIBSCBS')).toBe('1');
+    expect(r.xml).not.toContain('tpRegimeIBSCBS');
+    // Sem regime regular: o IBS e a CBS vão só pelo grupo do Simples.
+    expect(findEl(findEl(r.el, 'det')!, 'gIBSCBS')).toBeUndefined();
+    expect(textIn(findEl(r.el, 'gIBSSN'), 'vIBSSN')).toBe('0.03');
     expect(textIn(findEl(r.el, 'gCBSSN'), 'vCBSSN')).toBe('0.27');
+    expect(textIn(findEl(findEl(r.el, 'IBSCBSTot')!, 'gTribSN'), 'vCBSSN')).toBe('0.27');
     // Produção antes de 14/12/2026: os campos novos não vão.
     const antes = montarInfNFe(
-      nota(compose({ items: [item(rr)] }), {
-        tpAmb: 1,
-        emitente: emitente({ tpRegimeIBSCBS: '1' }),
-        simplesRtc: { pCBSSN: '0.9' },
-      }),
+      nota(compose({ items: [item(rr)] }), { tpAmb: 1, simplesRtc: { pCBSSN: '0.9' } }),
     );
     expect(antes.infNFe).not.toContain('cAtivSN');
     expect(antes.infNFe).not.toContain('gTribSN');
+    // Em produção a partir da data do calendário, sim.
+    const depois = montarInfNFe(
+      nota(compose({ items: [item(rr)] }), {
+        tpAmb: 1,
+        dhEmi: '2026-12-14T10:00:00-03:00',
+        simplesRtc: { pCBSSN: '0.9' },
+      }),
+    );
+    expect(depois.infNFe).toContain('<cAtivSN>01</cAtivSN>');
+    expect(depois.infNFe).toContain('<gCBSSN>');
+    expect(depois.infNFe).not.toContain('<gIBSSN>');
+  });
+
+  it('Simples sem a alíquota do contador: cAtivSN vai, gTribSN não', () => {
+    const rr = rule({ ibsCbsCst: '000', ibsCbsClass: '000001', cbsRate: '0.9', ibsUfRate: '0.1' });
+    const r = emitida(
+      nota(compose({ items: [item(rr)] }), { emitente: emitente({ cAtivSN: '90' }) }),
+    );
+    expect(textIn(r.el, 'cAtivSN')).toBe('90');
+    expect(r.xml).not.toContain('gTribSN');
+  });
+
+  it('Simples com regime regular (tpRegimeIBSCBS 1): gIBSCBS normal e sem gTribSN', () => {
+    const rr = rule({ ibsCbsCst: '000', ibsCbsClass: '000001', cbsRate: '0.9', ibsUfRate: '0.1' });
+    const r = emitida(
+      nota(compose({ items: [item(rr)] }), {
+        emitente: emitente({ tpRegimeIBSCBS: '1' }),
+        simplesRtc: { pIBSSN: '0.1', pCBSSN: '0.9' },
+      }),
+    );
+    expect(textIn(r.el, 'tpRegimeIBSCBS')).toBe('1');
+    expect(textIn(r.el, 'cAtivSN')).toBe('01');
+    expect(textIn(findEl(r.el, 'gCBS'), 'vCBS')).toBe('0.27');
+    expect(r.xml).not.toContain('gTribSN');
+  });
+
+  it('excesso de sublimite (CRT 2): gIBSCBS zerado e gTribSN só com a CBS', () => {
+    const rr = rule({ ibsCbsCst: '000', ibsCbsClass: '000001', cbsRate: '0.9', ibsUfRate: '0.1' });
+    const r = emitida(
+      nota(compose({ items: [item(rr)] }), {
+        emitente: emitente({ crt: 2 }),
+        simplesRtc: { pIBSSN: '0.1', pCBSSN: '0.9' },
+      }),
+    );
+    expect(Number(textIn(findEl(r.el, 'gIBSUF'), 'pIBSUF'))).toBe(0);
+    expect(textIn(findEl(r.el, 'gCBS'), 'vCBS')).toBe('0.00');
+    expect(r.xml).not.toContain('gIBSSN');
+    expect(textIn(findEl(r.el, 'gCBSSN'), 'vCBSSN')).toBe('0.27');
+  });
+
+  it('regime normal com a opção pelo Simples pendente (2) e MEI sem IBS/CBS', () => {
+    const rr = rule({
+      icmsCst: '00',
+      icmsRate: '18',
+      pisCst: '01',
+      pisRate: '0.65',
+      cofinsCst: '01',
+      cofinsRate: '3',
+      ibsCbsCst: '000',
+      ibsCbsClass: '000001',
+      cbsRate: '0.9',
+      ibsUfRate: '0.1',
+    });
+    const r = emitida(
+      nota(compose({ regime: 3, items: [item(rr)] }), {
+        emitente: emitente({ crt: 3, tpRegimeIBSCBS: '2' }),
+        simplesRtc: { pIBSSN: '0.1', pCBSSN: '0.9' },
+      }),
+    );
+    expect(textIn(r.el, 'tpRegimeIBSCBS')).toBe('2');
+    expect(textIn(r.el, 'cAtivSN')).toBe('01');
+    expect(textIn(findEl(r.el, 'gCBS'), 'vCBS')).toBe('0.27');
+    expect(textIn(findEl(r.el, 'gIBSSN'), 'vIBSSN')).toBe('0.03');
+    // Regime normal comum: nada do Simples.
+    const normal = montarInfNFe(
+      nota(compose({ regime: 3, items: [item(rr)] }), {
+        emitente: emitente({ crt: 3 }),
+        simplesRtc: { pCBSSN: '0.9' },
+      }),
+    );
+    expect(normal.infNFe).not.toMatch(/cAtivSN|tpRegimeIBSCBS|gTribSN/);
+    // MEI não informa o IBS/CBS.
+    const mei = montarInfNFe(
+      nota(
+        compose({ regime: 4, items: [item(rule({ ibsCbsCst: '000', ibsCbsClass: '000001' }))] }),
+        {
+          emitente: emitente({ crt: 4 }),
+        },
+      ),
+    );
+    expect(mei.infNFe).not.toMatch(/IBSCBS|cAtivSN/);
+    // Combinação fora da tabela da NT: recusa com texto simples.
+    expect(() =>
+      montarInfNFe(nota(compose(), { emitente: emitente({ crt: 3, tpRegimeIBSCBS: '1' }) })),
+    ).toThrow(NotaInvalida);
+    expect(() =>
+      montarInfNFe(nota(compose(), { emitente: emitente({ crt: 1, tpRegimeIBSCBS: '2' }) })),
+    ).toThrow(/regime normal/);
+  });
+
+  it('troco do dinheiro: vPag com o valor entregue e vTroco', () => {
+    const payload = compose({
+      order: { totalCents: 3000 },
+      payments: [{ method: 'cash', net: '30.00', change: '20.00' }],
+    });
+    expect(payload.valor_troco).toBe('20.00');
+    const r = emitida(nota(payload));
+    expect(textIn(r.el, 'vPag')).toBe('50.00');
+    expect(textIn(r.el, 'vTroco')).toBe('20.00');
+    expect(textIn(r.el, 'vNF')).toBe('30.00');
   });
 
   it('NF-e para empresa com IPI e responsável técnico com CSRT', () => {

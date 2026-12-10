@@ -39,6 +39,15 @@ const OwnXmlQuery = z.object({
 
 const digits = (n: string, msg: string) => z.string().regex(new RegExp(`^[0-9]{${n}}$`), msg);
 
+/** Alíquota efetiva do Simples (até 4 casas, abaixo de 100%); vazio apaga. */
+const simplesRate = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(',', '.'))
+  .pipe(z.string().regex(/^(\d{1,2}(\.\d{1,4})?)?$/, 'Alíquota em %, com até 4 casas (ex.: 3,95)'))
+  .nullable()
+  .transform((v) => v || null);
+
 const Settings = z
   .object({
     enabled: z.boolean(),
@@ -79,6 +88,21 @@ const Settings = z
     cardAcquirer: optionalCnpj,
     pixKind: z.enum(['static', 'dynamic']),
     cardDetails: z.boolean(),
+    /** Reforma tributária do Simples (NT 2026.005): tpRegimeIBSCBS, cAtivSN, pIBSSN e pCBSSN. */
+    ibsCbsRegime: z.enum(['1', '2', '3', '4']).nullable(),
+    simplesActivity: z.enum(['01', '02', '03', '04', '90']),
+    simplesIbsRate: simplesRate,
+    simplesCbsRate: simplesRate,
+  })
+  .partial();
+
+/** Só os campos da reforma tributária (o contador também salva). */
+const TaxReformBody = z
+  .object({
+    ibsCbsRegime: z.enum(['1', '2', '3', '4']).nullable(),
+    simplesActivity: z.enum(['01', '02', '03', '04', '90']),
+    simplesIbsRate: simplesRate,
+    simplesCbsRate: simplesRate,
   })
   .partial();
 
@@ -370,6 +394,24 @@ export class FiscalController {
     private readonly own: FiscalOwnService,
   ) {}
 
+  /** Reforma tributária do Simples (NT 2026.005) e o IBS/CBS do regime normal: dono e contador. */
+  @Get('fiscal/tax-reform')
+  @RequirePermission('fiscal:manage', 'fiscal:rules')
+  taxReform(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
+    return this.fiscal.taxReform(ctxOf(t, u));
+  }
+
+  @Put('fiscal/tax-reform')
+  @RequirePermission('fiscal:manage', 'fiscal:rules')
+  saveTaxReform(
+    @Body(new ZodPipe(TaxReformBody)) b: z.infer<typeof TaxReformBody>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    return this.fiscal.saveTaxReform(ctxOf(t, u, req), b);
+  }
+
   @Get('fiscal/settings')
   @RequirePermission('fiscal:manage')
   settings(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
@@ -568,6 +610,22 @@ export class FiscalController {
     res.send(out.data);
   }
 
+  /** DANFE em PDF de uma NF-e do emissor próprio (montado do XML autorizado guardado). */
+  @Get('fiscal/documents/:id/danfe')
+  @RequirePermission('fiscal:read', 'fiscal:emit', 'fiscal:manage')
+  async ownDanfe(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+    @Res() res: Response,
+  ) {
+    const out = await this.fiscal.ownDanfe(ctxOf(t, u), id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${out.name}"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(out.data);
+  }
+
   /** Pede a NFC-e do pedido (com CPF na nota, se o cliente quiser). Repetir devolve a mesma nota. */
   @Post('orders/:id/nfce')
   @HttpCode(202)
@@ -702,7 +760,7 @@ export class FiscalController {
   }
 
   @Post('fiscal/rules')
-  @RequirePermission('fiscal:manage')
+  @RequirePermission('fiscal:manage', 'fiscal:rules')
   createRule(
     @Body(new ZodPipe(RuleCreate)) b: z.infer<typeof RuleCreate>,
     @CurrentTenant() t: ResolvedTenant,
@@ -715,7 +773,7 @@ export class FiscalController {
   /** Cria os padrões sugeridos para o regime da empresa. */
   @Post('fiscal/rules/suggested')
   @HttpCode(200)
-  @RequirePermission('fiscal:manage')
+  @RequirePermission('fiscal:manage', 'fiscal:rules')
   async suggested(
     @CurrentTenant() t: ResolvedTenant,
     @CurrentUser() u: AuthenticatedUser,
@@ -726,7 +784,7 @@ export class FiscalController {
   }
 
   @Patch('fiscal/rules/:id')
-  @RequirePermission('fiscal:manage')
+  @RequirePermission('fiscal:manage', 'fiscal:rules')
   updateRule(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body(new ZodPipe(RulePatch)) b: z.infer<typeof RulePatch>,
@@ -738,7 +796,7 @@ export class FiscalController {
   }
 
   @Delete('fiscal/rules/:id')
-  @RequirePermission('fiscal:manage')
+  @RequirePermission('fiscal:manage', 'fiscal:rules')
   deleteRule(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentTenant() t: ResolvedTenant,
@@ -750,7 +808,7 @@ export class FiscalController {
 
   /** Onde o padrão vale: a lista inteira de itens e de NCMs ligados a ele. */
   @Put('fiscal/rules/:id/links')
-  @RequirePermission('fiscal:manage')
+  @RequirePermission('fiscal:manage', 'fiscal:rules')
   setLinks(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body(new ZodPipe(RuleLinks)) b: z.infer<typeof RuleLinks>,
@@ -762,7 +820,7 @@ export class FiscalController {
   }
 
   @Put('fiscal/ncm-rules/:ncm')
-  @RequirePermission('fiscal:manage')
+  @RequirePermission('fiscal:manage', 'fiscal:rules')
   setNcm(
     @Param('ncm', new ZodPipe(ncmParam)) ncm: string,
     @Body(new ZodPipe(NcmRule)) b: z.infer<typeof NcmRule>,

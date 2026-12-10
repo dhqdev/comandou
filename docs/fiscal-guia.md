@@ -310,6 +310,11 @@ canceladas numa pasta separada). Não emite, não cancela, não mexe na configur
 caixa, clientes nem o financeiro. Rota nova de leitura do fiscal aceita `fiscal:read`; a que emite,
 cancela ou configura, nunca.
 
+**Desde a 0.388** o contador também tem `fiscal:rules`: vê e muda os **Padrões fiscais** (criar,
+editar, ligar itens e NCMs) e o quadro **Reforma tributária** da mesma tela
+(`GET/PUT fiscal/tax-reform`). Certificado, CSC, ambiente de produção, emitir e cancelar seguem só
+com o dono e o gerente (`fiscal:manage`/`fiscal:emit`).
+
 ## Cartão e Pix na nota (0.385)
 
 A nota diz como o cliente pagou. No cartão, a SEFAZ quer saber **quem passou o cartão** (o CNPJ da
@@ -330,10 +335,31 @@ estados vai quando o Comandou sabe.
 
 IBS e CBS são os impostos novos da reforma tributária. Para empresa do **regime normal** o
 preenchimento é obrigatório desde 03/08/2026 (em 2026 com alíquotas de teste, sem pagar). A SEFAZ
-ainda aceita a nota sem eles (a rejeição 1115 não tem data), então o Comandou **avisa e não barra**:
-Padrões fiscais mostra quais padrões estão sem IBS/CBS e o assistente IA aponta em Problemas agora.
-O comum é CST 000 e classificação 000001; confirme com a contabilidade. Simples Nacional ainda não
-precisa.
+ainda aceita a nota sem eles (a rejeição 1115 não tem data em produção), então o Comandou **avisa e
+não barra**: Padrões fiscais mostra quais padrões estão sem IBS/CBS e o assistente IA aponta em
+Problemas agora. O comum é CST 000 e classificação 000001 (bar e restaurante: CST 200 e 200047);
+confirme com a contabilidade.
+
+**Quando a SEFAZ marcar a data (0.388):** o Super Admin põe a data de produção na linha
+`ibscbs_obrigatorio` do calendário fiscal (Emissor fiscal). Daí em diante (e sempre em homologação)
+a nota do regime normal sem IBS/CBS vira erro antes de enviar, com o padrão que falta
+(`ibsCbsRequired` do shared), sem atualização do sistema.
+
+## Reforma tributária no Simples Nacional (0.388)
+
+A partir de 14/12/2026 (NT 2026.005) a nota do Simples leva campos novos: o **regime do IBS/CBS**
+(`tpRegimeIBSCBS`; vazio = pelo DAS, o comum), a **atividade do Simples** em cada item (`cAtivSN`,
+01 para restaurante) e as **alíquotas do IBS e da CBS do Simples** (`gTribSN`), que o contador
+calcula pela faixa do DAS. Tudo em Fiscal › Padrões fiscais › Reforma tributária. Sem a alíquota da
+CBS a nota sai sem o `gTribSN` (a SEFAZ aceita; a cobrança começa em 2027). MEI não leva nada disso.
+O emissor segue a tabela de preenchimento da NT (`regraSimplesRtc` em `nfe-xml.ts`).
+
+## DANFE em PDF da NF-e (0.388)
+
+A NF-e do emissor do Comandou ganhou o DANFE em PDF (A4, com canhoto, código de barras da chave e
+várias folhas quando tem muitos itens): botão na nota (`GET fiscal/documents/:id/danfe`) e anexo no
+e-mail junto com o XML. Nota cancelada sai com a marca CANCELADA; homologação, com "SEM VALOR
+FISCAL". Código em `emissor/danfe.ts` e `emissor/code128.ts`.
 
 ## O que NÃO vai para o governo
 

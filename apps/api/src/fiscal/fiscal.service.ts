@@ -13,11 +13,14 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
+  appCardAcquirer,
   cardBrandCode,
   documentKind,
   explainFiscalError,
   FiscalIssue,
   fromCents,
+  IBSCBS_REQUIRED_KEY,
+  ibsCbsRequired,
   INTERMEDIARY_CNPJS,
   normalizeDocument,
   PAGBANK_CNPJ,
@@ -45,6 +48,7 @@ import {
   type DocOwn,
 } from './emissor/emissor.service';
 import { lerEventos, lerXml } from './emissor/guarda';
+import { danfePdf } from './emissor/danfe';
 import { EmissorDaPlataforma } from './emissor/plataforma';
 import { CnpjService } from '../cnpj/cnpj.service';
 import { MailService } from '../mail/mail.service';
@@ -111,6 +115,11 @@ export interface FiscalSettingsInput {
   pixKind?: PixKind;
   /** Pedir bandeira e autorização do cartão no caixa. */
   cardDetails?: boolean;
+  /** Reforma tributária do Simples (NT 2026.005). */
+  ibsCbsRegime?: IbsCbsRegime | null;
+  simplesActivity?: SimplesActivity;
+  simplesIbsRate?: string | null;
+  simplesCbsRate?: string | null;
 }
 
 /** Dados cadastrais do emitente (vão para a Focus e ficam no banco, sem segredos). */
@@ -201,7 +210,17 @@ export interface SettingsRow {
   pix_kind: PixKind;
   /** Pedir bandeira e autorização do cartão no caixa (fora dos estados que já exigem). */
   card_details: boolean;
+  /** NT 2026.005: tpRegimeIBSCBS, cAtivSN e as alíquotas do Simples (gTribSN). */
+  ibscbs_regime: IbsCbsRegime | null;
+  simples_activity: SimplesActivity;
+  simples_ibs_rate: string | null;
+  simples_cbs_rate: string | null;
 }
+
+/** tpRegimeIBSCBS (vazio = o caso comum). */
+export type IbsCbsRegime = '1' | '2' | '3' | '4';
+/** cAtivSN: a atividade do Simples em cada item. */
+export type SimplesActivity = '01' | '02' | '03' | '04' | '90';
 
 /** Por onde a nota sai: Focus NFe ou o emissor próprio do Comandou (direto na SEFAZ). */
 export type FiscalProvider = 'focus' | 'comandou';
@@ -244,11 +263,32 @@ const SETTINGS_COLS = `enabled, environment, cnpj, token_enc, token_last4, defau
   nfe_nature, additional_info, auto_emit_nfce, print_nfce, email_customer, received_version::text, received_synced_at, contingency_offline,
   provider_nfce, provider_nfe, ibge_code, own_cert_set, own_cert_valid_until, own_cert_subject,
   own_csc_homolog_set, own_csc_prod_set, own_paused_until, own_series, card_acquirer, pix_kind,
-  card_details`;
+  card_details, ibscbs_regime, simples_activity, simples_ibs_rate::text, simples_cbs_rate::text`;
 
 const DOC_COLS = `id, order_id, tab_id, kind, ref, environment, status, attempts, request_payload, cancel_reason,
   recipient, operation, customer_id, number, contingency, contingency_settled_at, provider_status,
   provider, access_key, series, protocol, sefaz_status, issued_at`;
+
+/** O regime do IBS/CBS tem de combinar com o regime da empresa (tabela da NT 2026.005). */
+function checkIbsCbsRegime(regime: unknown, tp: IbsCbsRegime | null) {
+  const crt = Number(regime ?? 0);
+  if (tp === '1' && crt === 3)
+    throw new UnprocessableEntityException(
+      'O regime regular do IBS/CBS escolhido pelo Simples não vale para empresa do regime normal',
+    );
+  if (tp && tp !== '1' && [1, 2].includes(crt))
+    throw new UnprocessableEntityException(
+      'A opção pendente pelo Simples só vale para empresa do regime normal',
+    );
+}
+
+/** Hoje (AAAA-MM-DD) no horário de Brasília. */
+const todaySaoPaulo = () =>
+  new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+
+/** Alíquota do banco ("3.9500") como a tela mostra ("3.95"); null fica null. */
+const rateText = (v: string | null | undefined) =>
+  v === null || v === undefined ? null : String(Number(v));
 
 /** Endereço do XML de uma nota do emissor próprio (no próprio Comandou, com a sessão da equipe). */
 function ownXmlUrl(id: string, event?: { type: string; sequence: number }) {
@@ -513,10 +553,18 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       await this.settingsRow(tx),
       await this.focus.hasMaster(),
       (await this.plataforma.config()).enabled,
+      await this.ibsCbsFrom(),
     );
   }
 
-  private present(s: SettingsRow | undefined, managedAvailable: boolean, ownAvailable: boolean) {
+  private present(
+    s: SettingsRow | undefined,
+    managedAvailable: boolean,
+    ownAvailable: boolean,
+    ibsCbsFrom: string | null,
+  ) {
+    const environment = s?.environment ?? 'homologacao';
+    const regime = s?.company?.regimeTributario ?? null;
     return {
       enabled: s?.enabled ?? false,
       mode: s?.mode ?? 'own',
@@ -550,9 +598,22 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       cardAcquirer: s?.card_acquirer ?? null,
       pixKind: s?.pix_kind ?? 'dynamic',
       cardDetails: s?.card_details ?? false,
+      /** Reforma tributária do Simples (NT 2026.005). */
+      ibsCbsRegime: s?.ibscbs_regime ?? null,
+      simplesActivity: s?.simples_activity ?? '01',
+      simplesIbsRate: rateText(s?.simples_ibs_rate),
+      simplesCbsRate: rateText(s?.simples_cbs_rate),
       /** O estado do restaurante exige os dados do cartão na NFC-e (vinculação do pagamento). */
       paymentLink: paymentLinkRequired(s?.company?.uf),
-      regime: s?.company?.regimeTributario ?? null,
+      regime,
+      /**
+       * IBS/CBS no regime normal: a data em que a SEFAZ passa a recusar em produção (do calendário
+       * fiscal; null = sem data) e se já é obrigatório agora (homologação sempre).
+       */
+      ibsCbs: {
+        from: ibsCbsFrom,
+        required: ibsCbsRequired(regime, environment, ibsCbsFrom, todaySaoPaulo()),
+      },
       receivedSyncedAt: s?.received_synced_at ?? null,
       /** O servidor tem a chave que cifra o token? Sem ela não dá para salvar token. */
       keyConfigured: !!this.env.INTEGRATIONS_KEY,
@@ -579,6 +640,72 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
 
   getSettings(ctx: Ctx) {
     return this.db.withTenant(ctx, async (tx) => this.presentRow(tx));
+  }
+
+  /**
+   * Reforma tributária (NT 2026.005) e o IBS/CBS do regime normal, como a tela de Padrões fiscais
+   * mostra: o dono e o contador (`fiscal:rules`) veem e mudam só isto, nada de token ou certificado.
+   */
+  async taxReform(ctx: Ctx) {
+    const from = await this.ibsCbsFrom();
+    return this.db.withTenant(ctx, async (tx) => {
+      const s = await this.settingsRow(tx);
+      const regime = s?.company?.regimeTributario ?? null;
+      const environment = s?.environment ?? 'homologacao';
+      return {
+        regime,
+        ibsCbsRegime: s?.ibscbs_regime ?? null,
+        simplesActivity: s?.simples_activity ?? '01',
+        simplesIbsRate: rateText(s?.simples_ibs_rate),
+        simplesCbsRate: rateText(s?.simples_cbs_rate),
+        ibsCbs: { from, required: ibsCbsRequired(regime, environment, from, todaySaoPaulo()) },
+      };
+    });
+  }
+
+  async saveTaxReform(
+    ctx: Ctx,
+    b: Pick<
+      FiscalSettingsInput,
+      'ibsCbsRegime' | 'simplesActivity' | 'simplesIbsRate' | 'simplesCbsRate'
+    >,
+  ) {
+    await this.db.withTenant(ctx, async (tx) => {
+      const cur = await this.settingsRow(tx);
+      if (!cur?.company?.regimeTributario)
+        throw new ConflictException(
+          'Cadastre a empresa em Fiscal › Configuração antes (o regime tributário vem de lá)',
+        );
+      const next = {
+        ibsCbsRegime: b.ibsCbsRegime !== undefined ? b.ibsCbsRegime : cur.ibscbs_regime,
+        simplesActivity: b.simplesActivity ?? cur.simples_activity,
+        simplesIbsRate: b.simplesIbsRate !== undefined ? b.simplesIbsRate : cur.simples_ibs_rate,
+        simplesCbsRate: b.simplesCbsRate !== undefined ? b.simplesCbsRate : cur.simples_cbs_rate,
+      };
+      checkIbsCbsRegime(cur.company.regimeTributario, next.ibsCbsRegime);
+      await tx.$client.query(
+        `UPDATE tenant_fiscal_settings
+            SET ibscbs_regime = $1, simples_activity = $2, simples_ibs_rate = $3,
+                simples_cbs_rate = $4, updated_by = $5, updated_at = now()`,
+        [
+          next.ibsCbsRegime,
+          next.simplesActivity,
+          next.simplesIbsRate,
+          next.simplesCbsRate,
+          ctx.userId,
+        ],
+      );
+      await this.audit.record(tx, {
+        tenantId: ctx.tenantId,
+        actorUserId: ctx.userId,
+        action: 'fiscal.tax_reform_updated',
+        entity: 'tenant_fiscal_settings',
+        entityId: ctx.tenantId,
+        data: next,
+        ip: ctx.ip,
+      });
+    });
+    return this.taxReform(ctx);
   }
 
   async saveSettings(ctx: Ctx, b: FiscalSettingsInput) {
@@ -656,7 +783,12 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         cardAcquirer: b.cardAcquirer !== undefined ? b.cardAcquirer : cur.card_acquirer,
         pixKind: b.pixKind ?? cur.pix_kind,
         cardDetails: b.cardDetails ?? cur.card_details,
+        ibsCbsRegime: b.ibsCbsRegime !== undefined ? b.ibsCbsRegime : cur.ibscbs_regime,
+        simplesActivity: b.simplesActivity ?? cur.simples_activity,
+        simplesIbsRate: b.simplesIbsRate !== undefined ? b.simplesIbsRate : cur.simples_ibs_rate,
+        simplesCbsRate: b.simplesCbsRate !== undefined ? b.simplesCbsRate : cur.simples_cbs_rate,
       };
+      checkIbsCbsRegime(cur.company?.regimeTributario, next.ibsCbsRegime);
       const probe = {
         ...cur,
         mode,
@@ -701,7 +833,8 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
                 nfce_nature=$12, nfe_nature=$13, additional_info=$14, auto_emit_nfce=$15,
                 email_customer=$16, token_homolog_enc=$17, token_prod_enc=$18, print_nfce=$19,
                 contingency_offline=$20, card_acquirer=$21, pix_kind=$22, card_details=$23,
-                updated_at=now()`,
+                ibscbs_regime=$24, simples_activity=$25, simples_ibs_rate=$26,
+                simples_cbs_rate=$27, updated_at=now()`,
         [
           next.enabled,
           next.environment,
@@ -726,6 +859,10 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
           next.cardAcquirer,
           next.pixKind,
           next.cardDetails,
+          next.ibsCbsRegime,
+          next.simplesActivity,
+          next.simplesIbsRate,
+          next.simplesCbsRate,
         ],
       );
       // Nunca registrar o token na auditoria: só se ele mudou.
@@ -1320,13 +1457,15 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     const env = r.environment as FocusEnvironment;
     const { xmlPath, danfePath, ...rest } = r as Record<string, unknown> & { status: FiscalStatus };
     if (r.provider === 'comandou') {
-      // Emissor próprio: o XML sai do banco do restaurante; o DANFE da NF-e ainda não existe aqui.
+      // Emissor próprio: o XML sai do banco do restaurante e o DANFE da NF-e é montado dele (o
+      // cupom da NFC-e é o da impressora, pela prévia da nota).
       const hasXml = ['authorized', 'cancelling', 'cancelled'].includes(r.status as string);
       return {
         ...rest,
         issues: this.explain(r),
         xmlUrl: hasXml ? ownXmlUrl(r.id as string) : null,
-        danfeUrl: null,
+        danfeUrl:
+          hasXml && r.kind === 'nfe' ? `/api/v1/fiscal/documents/${r.id as string}/danfe` : null,
       };
     }
     return {
@@ -1447,12 +1586,18 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       pagbank: boolean;
       pagbank_brand: string | null;
       pagbank_charge: string | null;
+      app_channel: string | null;
+      app_brand: string | null;
+      change: string | null;
     }>(
       tx,
       // Pago no aplicativo: a nota leva a forma real (crédito, pix...), nunca "outros".
       `SELECT CASE WHEN p.method = 'app' THEN p.app_method ELSE p.method END AS method,
               (p.amount - p.refunded_amount)::text AS net, p.method = 'app' AS app,
-              p.pix_kind, p.card_brand, p.card_auth,
+              p.pix_kind, p.card_brand, p.card_auth, p.app_channel, p.app_brand,
+              -- Troco que o cliente levou (dinheiro): vai no vTroco da nota.
+              CASE WHEN p.method = 'cash' AND p.tendered > p.amount
+                   THEN (p.tendered - p.amount)::text END AS change,
               oc.id IS NOT NULL AS pagbank, oc.card_brand AS pagbank_brand,
               oc.pagbank_charge_id AS pagbank_charge
          FROM payments p
@@ -1477,15 +1622,28 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
           cardBrand: p.method === 'pix' ? null : cardBrandCode(p.pagbank_brand),
           cardAuth: p.pagbank_charge,
         };
+      // Pago no aplicativo de entrega: quem recebe o cartão é o próprio aplicativo (ele é a
+      // credenciadora da venda), nunca a maquininha do restaurante. A bandeira vem no pedido.
+      if (p.app)
+        return {
+          method: p.method,
+          net: p.net,
+          // Pix do aplicativo de entrega é cobrança do próprio aplicativo (QR Code da hora).
+          pixKind: 'dynamic',
+          integrated: false,
+          acquirer: appCardAcquirer(p.app_channel),
+          cardBrand: p.method === 'pix' ? null : cardBrandCode(p.app_brand),
+          cardAuth: null,
+        };
       return {
         method: p.method,
         net: p.net,
-        // Pix do aplicativo de entrega é cobrança do próprio aplicativo (QR Code da hora).
-        pixKind: p.app ? 'dynamic' : (p.pix_kind ?? s.pix_kind),
+        pixKind: p.pix_kind ?? s.pix_kind,
         integrated: false,
-        acquirer: p.app ? null : s.card_acquirer,
+        acquirer: s.card_acquirer,
         cardBrand: p.card_brand,
         cardAuth: p.card_auth,
+        change: p.change,
       };
     });
     // Delivery pago na entrega: a nota sai antes, com a forma que o cliente escolheu (a receber).
@@ -1534,11 +1692,23 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
         nature: kind === 'nfe' ? s.nfe_nature : s.nfce_nature,
         additionalInfo: s.additional_info,
         strictRules: strict,
+        ibsCbsRequired: await this.ibsCbsRequiredFor(s),
       },
       recipient,
       operation,
     });
     return { ...res, total: o.total, operation: { ...operation, lines: res.lines } };
+  }
+
+  /** Data (AAAA-MM-DD) em que a SEFAZ passa a recusar o regime normal sem IBS/CBS; null = sem data. */
+  private async ibsCbsFrom(): Promise<string | null> {
+    return (await this.plataforma.dataDeProducao(IBSCBS_REQUIRED_KEY, '')) || null;
+  }
+
+  /** O IBS/CBS já é obrigatório nas notas deste restaurante (regime normal)? */
+  private async ibsCbsRequiredFor(s: Pick<SettingsRow, 'company' | 'environment'>) {
+    if (Number(s.company?.regimeTributario) !== 3) return false;
+    return ibsCbsRequired(3, s.environment, await this.ibsCbsFrom(), todaySaoPaulo());
   }
 
   /** Destinatário a partir do cadastro do cliente (e do endereço da entrega). */
@@ -3042,6 +3212,8 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     const { d, s, xml } = info;
     const logo = await logoAttachment(info.logo);
     if (!d || !xml) throw new ConflictException('A nota ainda não tem o XML para mandar');
+    // NF-e: o DANFE em PDF vai junto (quem compra com NF-e costuma pedir o PDF).
+    const pdf = d.kind === 'nfe' ? await this.danfeOf(xml, d.status === 'cancelled') : null;
     const store = s?.company?.nomeFantasia || s?.company?.nome || 'Restaurante';
     const label = `${d.kind === 'nfe' ? 'NF-e' : 'NFC-e'} ${d.number ?? ''}`.trim();
     const key = (d.access_key ?? '').replace(/^NFe/i, '');
@@ -3052,6 +3224,7 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
       accessKey: key,
       consultUrl: d.consult_url,
       cancelled: d.status === 'cancelled',
+      pdf: !!pdf,
       logo: logo ? `cid:${STORE_LOGO_CID}` : null,
       assets: siteUrlOf(this.env),
     });
@@ -3070,6 +3243,15 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
             contentType: 'application/xml',
             data: Buffer.from(xml, 'utf8'),
           },
+          ...(pdf
+            ? [
+                {
+                  filename: `danfe-${d.series ?? '2'}-${d.number ?? ''}-${key}.pdf`,
+                  contentType: 'application/pdf',
+                  data: pdf,
+                },
+              ]
+            : []),
           ...(logo ? [logo] : []),
         ],
       });
@@ -3086,6 +3268,46 @@ export class FiscalService implements OnModuleInit, OnApplicationBootstrap, OnMo
     );
     if (!ok)
       throw new UnprocessableEntityException('O e-mail da nota não saiu agora: tente de novo');
+  }
+
+  /** DANFE em PDF da NF-e (null se o XML não abrir: o e-mail segue só com o XML). */
+  private async danfeOf(xml: string, cancelled: boolean): Promise<Buffer | null> {
+    try {
+      return Buffer.from(await danfePdf(xml, { cancelada: cancelled }));
+    } catch (err) {
+      this.logger.warn(`DANFE da NF-e não saiu: ${(err as Error).message}`);
+      return null;
+    }
+  }
+
+  /** DANFE em PDF de uma NF-e do emissor próprio (autorizada ou cancelada). */
+  async ownDanfe(ctx: Ctx, id: string) {
+    const r = await this.db.withTenant(ctx, async (tx) => {
+      const d = await one<{
+        kind: FiscalKind;
+        number: string | null;
+        series: string | null;
+        access_key: string | null;
+        provider: FiscalProvider;
+        status: FiscalStatus;
+      }>(
+        tx,
+        `SELECT kind, number, series, access_key, provider, status
+           FROM fiscal_documents WHERE id = $1`,
+        [id],
+      );
+      if (!d || d.provider !== 'comandou' || d.kind !== 'nfe')
+        throw new NotFoundException('Nota não encontrada');
+      if (!['authorized', 'cancelling', 'cancelled'].includes(d.status))
+        throw new ConflictException('O DANFE sai depois que a SEFAZ autoriza a nota');
+      return { d, xml: await this.emissor.xmlDaNota(tx, id) };
+    });
+    if (!r.xml) throw new NotFoundException('A nota ainda não tem XML');
+    const key = (r.d.access_key ?? '').replace(/^NFe/i, '');
+    return {
+      name: `danfe-${r.d.series ?? '2'}-${r.d.number ?? ''}-${key}.pdf`,
+      data: Buffer.from(await danfePdf(r.xml, { cancelada: r.d.status === 'cancelled' })),
+    };
   }
 
   /**

@@ -20,6 +20,40 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.388.0',
+    date: '2026-12-10',
+    title:
+      'Nota fiscal própria: reforma tributária do Simples, DANFE em PDF e contador nos Padrões fiscais',
+    summary:
+      'O emissor de nota do Comandou ficou pronto para os campos novos da reforma tributária no Simples Nacional (que valem a partir de 14/12/2026), passou a gerar o DANFE em PDF da NF-e e o contador agora cuida dos Padrões fiscais junto com o dono.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Fiscal › Padrões fiscais › Reforma tributária: regime do IBS/CBS, atividade do Simples em cada item (01 é o comum do restaurante) e as alíquotas do IBS e da CBS que o contador calcula pela faixa do DAS. A nota leva esses campos pela tabela oficial da NT 2026.005.',
+      },
+      {
+        tag: 'novo',
+        text: 'NF-e do emissor do Comandou com DANFE em PDF: botão para abrir na nota e o PDF vai junto com o XML no e-mail. Nota cancelada sai com a marca CANCELADA.',
+      },
+      {
+        tag: 'novo',
+        text: 'O contador cadastrado em Equipe agora vê e muda os Padrões fiscais e a reforma tributária. Certificado, ambiente de produção, emitir e cancelar seguem só com o dono.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Regime normal: quando a SEFAZ marcar a data em que passa a recusar nota sem IBS/CBS (rejeição 1115), o Comandou avisa antes de enviar e mostra qual padrão falta, sem precisar de atualização.',
+      },
+      {
+        tag: 'correção',
+        text: 'Cartão pago pelo aplicativo de delivery (iFood) sai na nota com o CNPJ da empresa que processou o cartão, e o troco do dinheiro aparece na nota e no cupom.',
+      },
+      {
+        tag: 'correção',
+        text: 'Cupom da NFC-e mostra a hora em que a nota foi emitida (antes era a da autorização) e imprime as informações complementares.',
+      },
+    ],
+  },
+  {
     version: '0.387.0',
     date: '2026-12-10',
     title: 'Gravação de áudio no chat da equipe e na conversa com o cliente do cardápio',

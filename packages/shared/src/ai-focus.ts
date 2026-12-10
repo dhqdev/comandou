@@ -142,6 +142,13 @@ export const FOCUS_TARGETS: readonly FocusTarget[] = [
     perms: ['fiscal:manage'],
   },
   {
+    id: 'secao-reforma',
+    path: '/fiscal/padroes',
+    title:
+      'Reforma tributária do Simples: regime do IBS/CBS, atividade do Simples (cAtivSN) e alíquotas do IBS e da CBS do Simples (gTribSN)',
+    perms: ['fiscal:manage', 'fiscal:rules'],
+  },
+  {
     id: 'campo-maquininha',
     path: '/fiscal/configuracao',
     title: 'Empresa da maquininha de cartão (CNPJ da credenciadora que vai na nota de cartão)',
@@ -193,7 +200,7 @@ export const FOCUS_TARGETS: readonly FocusTarget[] = [
     id: 'aviso-ibs-cbs',
     path: '/fiscal/padroes',
     title: 'Aviso dos padrões fiscais sem IBS/CBS (empresa do regime normal)',
-    perms: ['fiscal:manage'],
+    perms: ['fiscal:manage', 'fiscal:rules'],
   },
   {
     id: 'taxa-servico',

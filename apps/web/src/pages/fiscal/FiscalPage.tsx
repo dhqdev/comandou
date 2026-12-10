@@ -13,6 +13,8 @@ import './fiscal.css';
 /** Fiscal: NFC-e, NF-e, notas recebidas, inutilização, padrões fiscais e configuração. */
 export function FiscalPage() {
   const canManage = useCan('fiscal:manage');
+  // Padrões fiscais e reforma tributária: o dono e o contador (`fiscal:rules`).
+  const canRules = useCan('fiscal:rules') || canManage;
   const manage = (el: React.ReactElement) =>
     canManage ? el : <Navigate to="/fiscal/nfce" replace />;
   return (
@@ -23,7 +25,10 @@ export function FiscalPage() {
         <Route path="nota/:id" element={<DocumentDetail />} />
         <Route path="recebidas" element={<ReceivedSection />} />
         <Route path="inutilizacao" element={<VoidsSection />} />
-        <Route path="padroes" element={manage(<RulesSection />)} />
+        <Route
+          path="padroes"
+          element={canRules ? <RulesSection /> : <Navigate to="/fiscal/nfce" replace />}
+        />
         <Route path="configuracao" element={manage(<SettingsSection />)} />
         <Route path="*" element={<Navigate to="nfce" replace />} />
       </Routes>

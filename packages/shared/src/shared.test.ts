@@ -103,8 +103,8 @@ describe('roles', () => {
       for (const p of ['orders:read', 'orders:write', 'customers:read', 'settings:manage'] as const)
         expect(roleHas(r, p)).toBe(false);
   });
-  it('contador só lê o fiscal (0.346)', () => {
-    expect(DEFAULT_ROLE_PERMISSIONS.accountant).toEqual(['fiscal:read']);
+  it('contador: lê o fiscal e cuida dos padrões (0.346, 0.388)', () => {
+    expect(DEFAULT_ROLE_PERMISSIONS.accountant).toEqual(['fiscal:read', 'fiscal:rules']);
     for (const p of [
       'fiscal:emit',
       'fiscal:manage',

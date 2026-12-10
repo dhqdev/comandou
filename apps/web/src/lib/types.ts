@@ -1223,11 +1223,27 @@ export interface FiscalSettings {
   /** O estado exige os dados do cartão na NFC-e (CE, GO, MT, PB, RN, RS). */
   paymentLink: boolean;
   regime: 1 | 2 | 3 | 4 | null;
+  /** Reforma tributária do Simples (NT 2026.005): tpRegimeIBSCBS, cAtivSN, pIBSSN e pCBSSN. */
+  ibsCbsRegime?: '1' | '2' | '3' | '4' | null;
+  simplesActivity?: '01' | '02' | '03' | '04' | '90';
+  simplesIbsRate?: string | null;
+  simplesCbsRate?: string | null;
+  /** IBS/CBS do regime normal: data da rejeição 1115 em produção e se já é obrigatório. */
+  ibsCbs?: { from: string | null; required: boolean };
   receivedSyncedAt: string | null;
   /** Por onde saem as próximas notas de cada modelo (só o Super Admin troca). */
   provider?: { nfce: 'focus' | 'comandou'; nfe: 'focus' | 'comandou' };
   /** Emissor do Comandou: o que já foi enviado e o que falta (nunca o conteúdo). */
   own?: FiscalOwnState;
+}
+/** Reforma tributária e IBS/CBS (GET/PUT /fiscal/tax-reform): o dono e o contador. */
+export interface FiscalTaxReform {
+  regime: 1 | 2 | 3 | 4 | null;
+  ibsCbsRegime: '1' | '2' | '3' | '4' | null;
+  simplesActivity: '01' | '02' | '03' | '04' | '90';
+  simplesIbsRate: string | null;
+  simplesCbsRate: string | null;
+  ibsCbs: { from: string | null; required: boolean };
 }
 export interface FiscalOwnState {
   /** O Comandou oferece o emissor próprio neste servidor (Super Admin ligou). */
