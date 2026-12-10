@@ -1,0 +1,10 @@
+# Bibliotecas do tratamento da nota de voz (voice_enhance.py), com versão e hash fixos.
+# Só as puras (py3-none-any): o numpy e o scipy vêm do sistema (apk na imagem da API, apt no CI) e
+# o ffmpeg também. Instale com:
+#   pip install --no-deps --require-hashes --only-binary=:all: -r requirements.txt
+noisereduce==3.0.3 --hash=sha256:95cb64cfe29b5fa0311ac764755d2f503ae71571040693577796412be1a54b9d
+pyloudnorm==0.2.0 --hash=sha256:9bb69afb904f59d007a7f9ba3d75d16fb8aeef35c44d6df822a9f192d69cf13f
+# O noisereduce usa o joblib (que pede o cloudpickle) e o tqdm.
+joblib==1.6.0 --hash=sha256:3dbbf9f6e4b592a2357b854608e980fe6390d131d7a82f011a377ef2ebef7aba
+cloudpickle==3.1.3 --hash=sha256:1654f4f18e416447210a63c5c25a135d65a292156aa5fa519dfa4baf7726dddb
+tqdm==4.70.1 --hash=sha256:c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73

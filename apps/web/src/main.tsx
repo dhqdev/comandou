@@ -16,6 +16,7 @@ import {
 import { isPlatformHost } from './platform/host';
 import { reloadIfStale } from './lib/fresh-reload';
 import { installHaptics } from './lib/haptics';
+import { installMediaGuard } from './lib/media-guard';
 import { isMenuPath, storeTheme } from './lib/menu-boot';
 import { ErrorBoundary, ErrorFallback } from './lib/error-boundary';
 import { applyPosMode } from './lib/pos-device';
@@ -62,6 +63,8 @@ installEnterSubmit();
 installFormatBar();
 // Maquininha (Smart POS): botões maiores para o dedo, antes do primeiro desenho.
 applyPosMode();
+// Saiu do app (PWA, celular, outra aba): microfone e câmera desligam e o som com volume para.
+installMediaGuard();
 
 const root = document.getElementById('root')!;
 // comandou.com/experimente: o sistema de exemplo do site (dados de mentira, nada sai daqui).

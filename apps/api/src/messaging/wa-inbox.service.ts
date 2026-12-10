@@ -10,6 +10,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import type { Ctx } from '../common/context';
 import { one, q } from '../common/sql';
+import { VoiceEnhancer } from '../common/voice-enhance';
 import { ENV, Env } from '../config/env';
 import { DatabaseService, Tx } from '../database/database.service';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -221,6 +222,7 @@ export class WaInboxService implements OnModuleInit {
     private readonly inbound: WhatsAppInboundService,
     private readonly gateway: GatewayClient,
     private readonly audit: AuditService,
+    private readonly voice: VoiceEnhancer,
   ) {}
 
   onModuleInit() {
@@ -714,11 +716,13 @@ export class WaInboxService implements OnModuleInit {
    * Arquivo que a equipe manda pela caixa (áudio gravado, foto, vídeo ou qualquer documento,
    * 0.351): sobe antes (com a barra de progresso da tela) e vai junto da mensagem. O tipo sai do
    * conteúdo; o informado só desempata. Arquivo que ficou sem mensagem some depois de um dia.
+   * Nota de voz gravada na caixa (`voice`, 0.386) sai tratada pelo `VoiceEnhancer` (menos
+   * ruído, voz clara, mesmo volume); sem o tratamento, vai como gravou.
    */
   async upload(
     ctx: Ctx,
     data: Buffer,
-    o: { seconds?: number; mime?: string; name?: string; document?: boolean } = {},
+    o: { seconds?: number; mime?: string; name?: string; document?: boolean; voice?: boolean } = {},
   ) {
     if (data.length > MAX_INBOX_UPLOAD)
       throw new UnprocessableEntityException('Arquivo maior que 16 MB');
@@ -734,6 +738,15 @@ export class WaInboxService implements OnModuleInit {
     // GIF e foto que veio como arquivo vão como documento (o WhatsApp só manda foto JPEG/PNG/WebP).
     if (file.kind === 'image' && (file.mime === 'image/gif' || o.document))
       file = { kind: 'document', mime: file.mime, name: file.name ?? 'imagem' };
+    let seconds = o.seconds;
+    if (file.kind === 'audio' && o.voice && !o.document) {
+      const better = await this.voice.enhance(data, file.mime);
+      if (better) {
+        data = better.data;
+        seconds = better.seconds;
+        file = { kind: 'audio', mime: better.mime, name: null };
+      }
+    }
     const f = file;
     const id = await this.db.withTenant(ctx, async (tx) => {
       await q(
@@ -747,7 +760,7 @@ export class WaInboxService implements OnModuleInit {
         ctx.tenantId,
         data,
         f.mime,
-        f.kind === 'audio' ? o.seconds : null,
+        f.kind === 'audio' ? seconds : null,
         f.kind === 'document' || f.kind === 'video' ? f.name : null,
       );
     });

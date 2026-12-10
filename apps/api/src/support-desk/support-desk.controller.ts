@@ -26,7 +26,7 @@ import {
 } from '../common/decorators';
 import { ZodPipe } from '../common/zod.pipe';
 import { PlatformHostGuard, PlatformSessionGuard } from '../platform/platform-auth';
-import { checkDocument } from '../common/chat-document';
+import { checkDocument, checkVoiceNote } from '../common/chat-document';
 import { checkFile, DocName, sendFile } from '../store-chat/store-chat.controller';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
 import { SupportDeskService } from './support-desk.service';
@@ -38,6 +38,18 @@ const Message = z.object({
 });
 const Before = z.string().datetime({ offset: true });
 const Dim = z.coerce.number().int().min(1).max(8192).optional();
+const Seconds = z.coerce.number().min(0).max(3600).optional();
+
+/** Foto, vídeo ou nota de voz (0.386: áudio vai pelo mesmo envio, com a duração). */
+function upFile(
+  body: unknown,
+  type: string | undefined,
+  o: { width?: number; height?: number; seconds?: number },
+) {
+  if ((type ?? '').trim().toLowerCase().startsWith('audio/'))
+    return { ...checkVoiceNote(body, type), seconds: o.seconds };
+  return { ...checkFile(body, type), width: o.width, height: o.height };
+}
 const ListQuery = z.enum(['open', 'closed', 'all']).default('all');
 const Search = z.string().trim().max(60).optional();
 const Status = z.object({ status: z.enum(['open', 'closed']) });
@@ -84,9 +96,10 @@ export class HelpChatController {
     @Headers('content-type') type: string | undefined,
     @Query('w', new ZodPipe(Dim)) width: number | undefined,
     @Query('h', new ZodPipe(Dim)) height: number | undefined,
+    @Query('seconds', new ZodPipe(Seconds)) seconds: number | undefined,
     @CurrentTenant() t: ResolvedTenant,
   ) {
-    return this.svc.upload('tenant', t.id, { ...checkFile(body, type), width, height });
+    return this.svc.upload('tenant', t.id, upFile(body, type, { width, height, seconds }));
   }
 
   /** Documento qualquer (PDF, Word, Excel, ZIP...) até 16 MB, 0.353. */
@@ -182,9 +195,10 @@ export class PlatformSupportController {
     @Headers('content-type') type: string | undefined,
     @Query('w', new ZodPipe(Dim)) width: number | undefined,
     @Query('h', new ZodPipe(Dim)) height: number | undefined,
+    @Query('seconds', new ZodPipe(Seconds)) seconds: number | undefined,
   ) {
     await this.svc.assertTenant(tenantId);
-    return this.svc.upload('admin', tenantId, { ...checkFile(body, type), width, height });
+    return this.svc.upload('admin', tenantId, upFile(body, type, { width, height, seconds }));
   }
 
   @Throttle({ default: { ttl: 60_000, limit: 30 } })

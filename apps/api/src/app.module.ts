@@ -28,6 +28,7 @@ import { AiqfomeModule } from './integrations/aiqfome/aiqfome.module';
 import { ChannelCredentialsModule } from './integrations/channels/channel-credentials.service';
 import { ChannelsModule } from './integrations/channels/channels.module';
 import { MailModule } from './mail/mail.module';
+import { VoiceEnhanceModule } from './common/voice-enhance';
 import { MaintenanceModule } from './maintenance/maintenance.service';
 import { PlansModule } from './plans/plans.module';
 import { CnpjModule } from './cnpj/cnpj.module';
@@ -104,6 +105,7 @@ export class AppModule {
         HealthModule,
         PlatformDbModule,
         MailModule,
+        VoiceEnhanceModule,
         BillingModule,
         PlatformModule,
         SupportDeskModule,

@@ -300,6 +300,7 @@ function Conversation({
             );
           }}
           uploadPath={`/platform/support/${tenantId}/files`}
+          voice
           allowFiles
           documentPath={`/platform/support/${tenantId}/documents`}
           tickets={tickets}

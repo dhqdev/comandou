@@ -49,6 +49,8 @@ const UploadQuery = z.object({
   seconds: z.coerce.number().min(0).max(3600).optional(),
   /** Nome do arquivo (documento e vídeo, 0.351). */
   name: z.string().trim().max(255).optional(),
+  /** Nota de voz gravada na tela (0.386): passa pelo tratamento de áudio. */
+  voice: z.literal('1').optional(),
 });
 const Quick = z.object({
   replies: z
@@ -252,6 +254,7 @@ export class WaInboxController {
       name: f.name,
       mime,
       document: mime === INBOX_FILE_TYPE,
+      voice: f.voice === '1',
     });
   }
 

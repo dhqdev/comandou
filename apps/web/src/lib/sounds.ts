@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { onAppHidden } from './media-guard';
 
 /**
  * Sons da operação. Cada evento tem um toque próprio (sintetizado com Web Audio, sem arquivos),
@@ -504,7 +505,28 @@ function unlock() {
   }
 }
 
+/**
+ * Saiu do app no celular (0.386): o toque que estiver soando para e o motor de som (Web Audio)
+ * descansa, para o aparelho não seguir com o áudio do app ligado. Ele volta sozinho no próximo
+ * aviso (`audioContext` retoma). No computador nada muda: os avisos de pedido tocam com a aba
+ * escondida.
+ */
+function restWhenHidden() {
+  const phone =
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  if (!phone) return;
+  for (const el of pool) {
+    try {
+      if (!el.paused) el.pause();
+    } catch {
+      /* ignora */
+    }
+  }
+  if (ctx && ctx.state === 'running') void ctx.suspend().catch(() => undefined);
+}
+
 if (typeof window !== 'undefined') {
+  onAppHidden(restWhenHidden);
   // pointerdown não conta como gesto no toque (celular): usamos os eventos que contam.
   const onGesture = () => {
     unlock();
@@ -624,7 +646,10 @@ export async function deleteCustomClip() {
   setSoundSettings({ recorded: false, tones });
 }
 
-/** Grava do microfone. Devolve `stop()` para encerrar antes do limite. */
+/**
+ * Grava do microfone. Devolve `stop()` para encerrar antes do limite. Saiu do app gravando: para
+ * e joga fora (0.386; o microfone não fica ligado com o app em segundo plano).
+ */
 export async function recordFromMic(onDone: (blob: Blob | null, error?: string) => void) {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined')
     throw new Error('Este navegador não grava áudio. Escolha um arquivo de som.');
@@ -633,12 +658,20 @@ export async function recordFromMic(onDone: (blob: Blob | null, error?: string) 
   });
   const rec = new MediaRecorder(stream);
   const chunks: Blob[] = [];
+  let left = false;
+  const offHidden = onAppHidden(() => {
+    left = true;
+    if (rec.state !== 'inactive') rec.stop();
+    stream.getTracks().forEach((t) => t.stop());
+  });
   rec.ondataavailable = (e) => {
     if (e.data.size) chunks.push(e.data);
   };
   rec.onstop = () => {
+    offHidden();
     stream.getTracks().forEach((t) => t.stop());
     window.clearTimeout(limit);
+    if (left) return onDone(null, 'Gravação parada ao sair do app. Grave de novo.');
     const blob = chunks.length ? new Blob(chunks, { type: rec.mimeType || chunks[0].type }) : null;
     onDone(blob, blob ? undefined : 'Nada foi gravado.');
   };

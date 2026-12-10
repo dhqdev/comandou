@@ -351,6 +351,21 @@ const schema = z.object({
    */
   BIRTHDAY_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(300),
   /**
+   * Nota de voz com som de estúdio (0.386): áudio gravado na caixa do WhatsApp e no Suporte passa
+   * pelo `assets/audio/voice_enhance.py` (Python + ffmpeg, instalados na imagem da API). `off`
+   * desliga; sem Python, sem ffmpeg, com erro ou acima do prazo, vai o áudio original.
+   */
+  VOICE_ENHANCE: z.enum(['on', 'off']).default('on'),
+  VOICE_ENHANCE_COMMAND: z.string().min(1).default('python3'),
+  /** Outro programa no lugar do padrão (testes). */
+  VOICE_ENHANCE_SCRIPT: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  VOICE_ENHANCE_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(600).default(120),
+  /**
+   * Áudios tratados ao mesmo tempo por processo da API: cada um usa um núcleo e uns 110 MB, dentro
+   * do limite de memória do contêiner da API (os outros esperam a vez, até 8).
+   */
+  VOICE_ENHANCE_CONCURRENCY: z.coerce.number().int().min(1).max(4).default(1),
+  /**
    * Notas fiscais paradas (pendente, processando ou cancelando há mais de 15 minutos, por exemplo
    * depois de perder a fila): de quanto em quanto tempo procura e reenfileira. 0 desliga.
    */

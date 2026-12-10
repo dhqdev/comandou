@@ -32,6 +32,8 @@ export function testEnv(overrides: Partial<Record<string, string>> = {}): Env {
     // Consulta de CNPJ nunca vai à internet nos testes (porta fechada; quem testa sobe um falso).
     CNPJA_API_URL: 'http://127.0.0.1:9',
     CNPJA_OPEN_URL: 'http://127.0.0.1:9',
+    // Áudio sem o tratamento em Python (o teste do tratamento liga com um programa falso).
+    VOICE_ENHANCE: 'off',
     ...overrides,
   });
 }

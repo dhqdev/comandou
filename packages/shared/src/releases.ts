@@ -20,6 +20,35 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.386.0',
+    date: '2026-12-10',
+    title: 'Áudio com som de estúdio nas conversas e microfone que desliga ao sair do app',
+    summary:
+      'Todo áudio gravado na caixa do WhatsApp e na conversa de Suporte agora passa por um tratamento profissional antes de sair: menos ruído de fundo, voz mais clara, silêncio do começo e do fim cortado e sempre no mesmo volume. O Suporte também ganhou o botão de gravar áudio. E, ao sair do app (celular, app instalado ou outra aba), o microfone, a câmera e o som desligam sozinhos.',
+    notes: [
+      {
+        tag: 'novo',
+        text: 'Áudio com som de estúdio: na caixa do WhatsApp (para o cliente) e no Suporte, o áudio gravado tem o ruído tirado (geladeira, ventilador, cozinha), o zumbido grave cortado, a voz equalizada e comprimida e o volume deixado no padrão dos podcasts (-16 LUFS), sem estourar. Gravação limpa só recebe um polimento leve, para a voz não ficar "de lata".',
+      },
+      {
+        tag: 'novo',
+        text: 'Suporte: o dono ou gerente e a equipe do Comandou (Super Admin › Conversas) agora gravam áudio direto na conversa, com a bolinha de tocar, a onda e o tempo, como no WhatsApp.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'O toque no botão de gravar e o silêncio até começar a falar saem do áudio (com uma folga para não cortar sílaba), e a duração mostrada já é a do áudio pronto.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Saiu do app gravando, tocando um áudio ou com a câmera do leitor de QR Code aberta: tudo desliga na hora, no app instalado, no celular e no computador. O áudio pela metade não é enviado; o leitor de QR religa a câmera quando você volta.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Gravação do áudio com mais qualidade no aparelho (64 kb/s, sem o ganho automático que subia o ruído junto). Se o tratamento não puder ser feito, o áudio vai como foi gravado: nunca deixa de sair.',
+      },
+    ],
+  },
+  {
     version: '0.385.0',
     date: '2026-12-10',
     title: 'Cartão e Pix certos na nota fiscal, aviso do IBS/CBS e IA que explica a nota',

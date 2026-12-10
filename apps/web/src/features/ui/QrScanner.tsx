@@ -53,6 +53,22 @@ export function QrScanner({
   const done = useRef(onResult);
   done.current = onResult;
 
+  // Saiu do app com o leitor aberto: a câmera desliga (lib/media-guard) e religa ao voltar.
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    let off = false;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') off = true;
+      else if (off) {
+        off = false;
+        setRound((r) => r + 1);
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     setError(null);
@@ -132,7 +148,7 @@ export function QrScanner({
       clearTimeout(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [open]);
+  }, [open, round]);
 
   return (
     <Modal open={open} onClose={onClose} title={title}>

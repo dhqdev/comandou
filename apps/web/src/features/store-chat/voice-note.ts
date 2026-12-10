@@ -128,14 +128,25 @@ export async function startRecording(): Promise<Recording> {
   let stream: MediaStream;
   setAudioSession('play-and-record');
   try {
+    // Captura limpa para o tratamento do servidor (0.386): sem o cancelamento de eco (não há
+    // ninguém do outro lado, e ele "bombeia" a voz) e sem o ganho automático (o servidor deixa
+    // todo áudio no mesmo volume, sem subir o ruído junto). A redução de ruído do aparelho fica
+    // ligada: o servidor mede o que sobrou e só completa.
     stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: true,
+        autoGainControl: false,
+        channelCount: 1,
+        sampleRate: { ideal: 48000 },
+      },
     });
   } catch {
     setAudioSession('auto');
     throw new Error('Libere o microfone no navegador para gravar o áudio');
   }
-  const rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : {});
+  // 64 kb/s: a gravação chega ao servidor sem perda audível (ele fecha a nota em 48 kb/s).
+  const rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 64000 } : {});
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   // Medidor do nível (a onda da tela); sem AudioContext, fica parada.

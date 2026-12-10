@@ -96,7 +96,11 @@ export function sendFile(
   res.setHeader('Accept-Ranges', 'bytes');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   // Documento (0.353) nunca abre no endereço do sistema: baixa com o nome (o PDF abre no leitor).
-  if (f.kind === 'document' || !/^(image\/(webp|jpeg|png)|video\/)/.test(f.contentType))
+  // Nota de voz (Suporte, 0.386) toca no próprio balão.
+  if (
+    f.kind === 'document' ||
+    !/^(image\/(webp|jpeg|png)|video\/|audio\/(ogg|webm|mp4|mpeg)$)/.test(f.contentType)
+  )
     res.setHeader('Content-Disposition', documentDisposition(f.contentType, f.name ?? null));
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
   if (range && (range[1] || range[2])) {

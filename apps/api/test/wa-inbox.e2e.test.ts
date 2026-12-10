@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { createServer, Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap';
@@ -158,6 +159,10 @@ beforeAll(async () => {
       AUTH_LOGIN_RATE_LIMIT: '1000',
       WHATSAPP_GATEWAY_URL: `http://127.0.0.1:${(gateway.address() as AddressInfo).port}`,
       WHATSAPP_GATEWAY_TOKEN: GW_TOKEN,
+      // Nota de voz tratada pelo programa falso (o de verdade, em Python, tem o teste dele).
+      VOICE_ENHANCE: 'on',
+      VOICE_ENHANCE_COMMAND: process.execPath,
+      VOICE_ENHANCE_SCRIPT: join(__dirname, 'fake-voice-enhancer.mjs'),
     }),
     { logger: false },
   );
@@ -355,6 +360,30 @@ describe('caixa de conversas do WhatsApp', () => {
         .body,
     ).toMatchObject({ aiPaused: false });
     expect((await chats('adminA', '?filter=ai')).length).toBe(1);
+
+    // Nota de voz gravada na tela (0.386): vai tratada, com a duração do áudio tratado. O áudio
+    // anexado sem o `voice` (acima) segue como veio.
+    const voice = (
+      await http
+        .post('/api/v1/messaging/inbox/uploads?seconds=9&voice=1')
+        .set('Host', HOST_A)
+        .set('Cookie', cookies.adminA)
+        .set(CSRF)
+        .set('Content-Type', 'audio/webm')
+        .send(Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(60, 3)]))
+        .expect(201)
+    ).body as { id: string; kind: string };
+    expect(voice.kind).toBe('audio');
+    const treated = (
+      await post('adminA', `/messaging/inbox/chats/${chatId}/messages`, {
+        mediaId: voice.id,
+      }).expect(201)
+    ).body as Msg;
+    expect(treated).toMatchObject({ kind: 'audio', media: { mime: 'audio/ogg', seconds: 7 } });
+    expect(gw.at(-1)).toMatchObject({ action: 'media', body: { jid: LID, seconds: 7 } });
+    expect(Buffer.from(gw.at(-1)!.body.data as string, 'base64').toString('latin1')).toContain(
+      'TRATADO:webm',
+    );
 
     // Arquivo que não é áudio nem foto: recusado antes de chegar ao WhatsApp.
     await http

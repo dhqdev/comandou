@@ -48,3 +48,20 @@ export function checkDocument(
 export function documentDisposition(mime: string, name: string | null) {
   return attachmentHeader(name, mime === 'application/pdf');
 }
+
+/** Nota de voz dos chats do sistema (Suporte, 0.386): os tipos que o gravador do navegador faz. */
+const VOICE_TYPES = new Set(['audio/ogg', 'audio/webm', 'audio/mp4', 'audio/mpeg']);
+export const MAX_VOICE_NOTE_BYTES = 16 * 1024 * 1024;
+
+/** Confere a nota de voz enviada no corpo: tipo de envio, tamanho e o tipo pelo conteúdo. */
+export function checkVoiceNote(body: unknown, type: string | undefined) {
+  const mime = (type ?? '').split(';')[0]!.trim().toLowerCase();
+  if (!VOICE_TYPES.has(mime) || !Buffer.isBuffer(body) || !body.length)
+    throw new UnprocessableEntityException('Envie um áudio');
+  if (body.length > MAX_VOICE_NOTE_BYTES)
+    throw new UnprocessableEntityException('Áudio maior que 16 MB');
+  const f = classifyInboxFile(body, { mime, kind: 'audio' });
+  if (!f || f.kind !== 'audio' || !VOICE_TYPES.has(f.mime))
+    throw new UnprocessableEntityException('O arquivo não é um áudio válido');
+  return { mime: f.mime, bytes: body };
+}

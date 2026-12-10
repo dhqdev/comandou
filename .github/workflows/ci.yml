@@ -103,6 +103,15 @@ jobs:
           sudo apt-get update -q >/dev/null
           sudo apt-get install -y -q libxml2-utils xmlsec1 >/dev/null
           xmllint --version && xmlsec1 --version
+      - name: Tratamento da nota de voz (Python)
+        # Mesmo jeito da imagem da API: numpy, scipy e ffmpeg do sistema e as bibliotecas puras
+        # fixas (com hash) de assets/audio/requirements.txt.
+        run: |
+          sudo apt-get install -y -q python3-numpy python3-scipy python3-venv ffmpeg >/dev/null
+          python3 -m venv --system-site-packages /tmp/voz
+          /tmp/voz/bin/pip install -q --no-deps --require-hashes --only-binary=:all: \
+            -r apps/api/assets/audio/requirements.txt
+          /tmp/voz/bin/python -m unittest discover -s apps/api/test/audio -v
       - name: Testes da API e do Web (Vitest)
         run: pnpm test
       - name: Testes do agente de impressão

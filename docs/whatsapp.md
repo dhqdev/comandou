@@ -277,6 +277,45 @@ documento entra em `DOCUMENT_UPLOAD_PATH` e, se for pública, na lista da varred
   fecha e um toque basta. A caixa do WhatsApp não mostra o botão "Ir para o fim"
   (`jumpButton={false}`).
 
+### Nota de voz com som de estúdio e microfone que desliga ao sair (0.386)
+
+- **Tratamento da voz**: a nota de voz gravada pela equipe na caixa do WhatsApp (`?voice=1` no
+  upload, posto pelo `uploadFile` de `chat-media.ts`) e no Suporte (os dois lados, `help/chat/files`
+  e `platform/support/:tenantId/files`) passa, antes de ser guardada e enviada, pelo
+  `assets/audio/voice_enhance.py` (numpy, scipy, `noisereduce` e `pyloudnorm`, versões fixas com
+  hash em `assets/audio/requirements.txt`). A ordem: corta o grave abaixo de 80 Hz, tira o ruído
+  de fundo (perfil do ruído pelos trechos sem fala, ou adaptativo quando quase não há silêncio; a
+  força cai em gravação já limpa), corta o silêncio e o clique do botão no começo e no fim,
+  equaliza a voz (menos "abafado" em 300 Hz, mais clareza em 3 kHz), compressor suave, volume de
+  -16 LUFS (o padrão das plataformas de voz) e limitador em -1,5 dB, e devolve OGG/Opus 48 kHz
+  mono, o formato da nota de voz do WhatsApp. Áudio da IA, documento e áudio que o cliente manda
+  não passam por ali.
+- **Sempre cai no original**: o Node chama o Python por `common/voice-enhance.ts`
+  (`VoiceEnhancer`, módulo global) com ambiente limpo (sem segredo nenhum), `python3 -I`, tempo
+  máximo (`VOICE_ENHANCE_TIMEOUT_SECONDS`, 120), saída conferida (`OggS` e a linha `@@stats`) e uma
+  fila (`VOICE_ENHANCE_CONCURRENCY`, 1; mais de 8 esperando, vai o original). Qualquer falha, tempo
+  esgotado ou Python ausente, a nota vai como foi gravada. `VOICE_ENHANCE=off` desliga.
+- **Memória**: o script trabalha em pedaços a partir de arquivos temporários (`np.memmap`, ruído em
+  trechos de 3 s, volume medido em blocos com o mesmo resultado do `pyloudnorm`): no máximo
+  ~115 MB num áudio de 5 minutos. A API roda com 512 MB; por isso uma por vez.
+- **Gravação**: o navegador grava sem o cancelamento de eco e sem o ganho automático (que deixam a
+  voz metálica e "bombando"; o tratamento faz melhor), mono, 48 kHz, 64 kbps
+  (`features/store-chat/voice-note.ts`).
+- **Suporte com áudio**: `platform_support_files.kind = 'audio'` e `seconds` (migração 0178),
+  tipos aceitos por `checkVoiceNote` (`common/chat-document.ts`: ogg, webm, mp4, mpeg, até 16 MB),
+  e o áudio abre na página (sem anexo) para tocar no balão. Tela: `voice` no `ChatPane` do
+  `HelpTab` e do `SupportPage`.
+- **Ao sair do app**: `lib/media-guard.ts` (`installMediaGuard`, no `main.tsx`) guarda toda
+  chamada a `getUserMedia` e, em `visibilitychange` (escondido), `pagehide` e `freeze`, para
+  microfone e câmera, pausa o áudio e o vídeo tocando e volta o `navigator.audioSession` ao
+  automático. Pedido de microfone que termina com o app escondido é recusado. Também param a
+  gravação do microfone do `sounds.ts`, os sons e o `AudioContext` (só no celular) e a câmera do
+  leitor de QR Code (volta sozinha quando o app reabre).
+- **Testes**: `test/audio/test_voice_enhance.py` (Python, passo próprio no CI),
+  `src/common/voice-enhance.test.ts` (programa falso `test/fake-voice-enhancer.mjs`),
+  `support-desk.e2e.test.ts`, `wa-inbox.e2e.test.ts` e `lib/media-guard.test.ts`. A imagem da API
+  instala `python3`, `py3-numpy`, `py3-scipy` e `ffmpeg` do Alpine e roda o `--selftest` no build.
+
 ### Versão do WhatsApp Web sempre atual (0.303.1)
 
 - **Baileys 7.0.0** (estável, 01/12/2026). A versão do WhatsApp Web que o gateway anuncia nunca é

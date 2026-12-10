@@ -191,6 +191,8 @@ export function uploadFile(
       q.set('w', String(p.width));
       q.set('h', String(p.height));
     } else if (p.seconds) q.set('seconds', String(Math.round(p.seconds)));
+    // Nota de voz gravada na tela: o servidor trata o som antes de guardar (0.386).
+    if (p.kind === 'audio') q.set('voice', '1');
     // Documento e vídeo levam o nome (a caixa do WhatsApp mostra e manda com ele).
     if (p.kind === 'document' || (p.kind === 'video' && path.includes('/inbox/')))
       q.set('name', p.name.slice(0, 200));

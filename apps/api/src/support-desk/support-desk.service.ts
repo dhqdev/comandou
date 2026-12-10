@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { clientStatus, type TicketState } from '@comandou/shared';
 import type { PoolClient } from 'pg';
+import { VoiceEnhancer } from '../common/voice-enhance';
 import { PlatformDb } from '../platform/platform-db.service';
 import { tenantIcon, tenantIcons } from '../platform/tenant-icons';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -17,7 +18,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 
 export type SupportSide = 'tenant' | 'admin';
 export type SupportSender = SupportSide | 'system';
-type FileKind = 'image' | 'video' | 'document';
+type FileKind = 'image' | 'video' | 'document' | 'audio';
 
 /** Espaço das fotos e vídeos da conversa de um restaurante (os mais antigos saem primeiro). */
 export const SUPPORT_FILES_QUOTA = 256 * 1024 * 1024;
@@ -38,6 +39,8 @@ export interface SupportMessage {
     /** Nome e tipo do documento (0.353). */
     name?: string | null;
     mime?: string | null;
+    /** Duração da nota de voz (0.386). */
+    seconds?: number | null;
   } | null;
   fileGone: FileKind | null;
   /** Chamado de que a mensagem fala (cartão clicável na conversa). */
@@ -61,6 +64,7 @@ interface MessageRow {
   fileSize: number | null;
   fileName: string | null;
   fileMime: string | null;
+  fileSeconds: number | null;
   width: number | null;
   height: number | null;
   ticketId: string | null;
@@ -79,7 +83,7 @@ interface ChatRow {
 
 const MSG_SELECT = `SELECT m.id, m.sender, m.author_name AS "authorName", m.body,
     m.file_id AS "fileId", m.file_kind AS "fileKind", f.size AS "fileSize", f.width, f.height,
-    f.file_name AS "fileName", f.content_type AS "fileMime",
+    f.file_name AS "fileName", f.content_type AS "fileMime", f.seconds AS "fileSeconds",
     tk.id AS "ticketId", tk.number AS "ticketNumber", tk.title AS "ticketTitle",
     tk.stage AS "ticketStage", tk.state AS "ticketState",
     m.created_at AS "createdAt"
@@ -98,6 +102,7 @@ function preview(body: string, kind: FileKind | null) {
   if (kind === 'image') return 'Foto';
   if (kind === 'video') return 'Vídeo';
   if (kind === 'document') return 'Arquivo';
+  if (kind === 'audio') return 'Áudio';
   return '';
 }
 
@@ -109,6 +114,7 @@ export class SupportDeskService {
   constructor(
     private readonly pdb: PlatformDb,
     private readonly realtime: RealtimeService,
+    private readonly voice: VoiceEnhancer,
   ) {}
 
   private need() {
@@ -138,6 +144,7 @@ export class SupportDeskService {
               height: r.height,
               size: r.fileSize ?? 0,
               ...(r.fileKind === 'document' ? { name: r.fileName, mime: r.fileMime } : {}),
+              ...(r.fileKind === 'audio' ? { seconds: r.fileSeconds } : {}),
             }
           : null,
       fileGone: !r.fileId && r.fileKind ? r.fileKind : null,
@@ -302,19 +309,37 @@ export class SupportDeskService {
     return this.toMessage(side, row!);
   }
 
-  /** Guarda a foto/vídeo antes da mensagem. Passou do espaço: os mais antigos saem. */
+  /**
+   * Guarda a foto/vídeo/áudio antes da mensagem. Passou do espaço: os mais antigos saem. A nota
+   * de voz (0.386) sai tratada pelo `VoiceEnhancer`; sem o tratamento, vai como gravou.
+   */
   async upload(
     side: SupportSide,
     tenantId: string,
-    file: { mime: string; bytes: Buffer; width?: number; height?: number; name?: string },
+    input: {
+      mime: string;
+      bytes: Buffer;
+      width?: number;
+      height?: number;
+      name?: string;
+      seconds?: number;
+    },
   ) {
     this.need();
-    // Documento chega com o nome já limpo (`checkDocument`, 0.353); foto e vídeo sem.
-    const kind: FileKind = file.name
+    // Documento chega com o nome já limpo (`checkDocument`, 0.353); foto, vídeo e áudio sem.
+    const kind: FileKind = input.name
       ? 'document'
-      : file.mime.startsWith('video/')
+      : input.mime.startsWith('video/')
         ? 'video'
-        : 'image';
+        : input.mime.startsWith('audio/')
+          ? 'audio'
+          : 'image';
+    let file = input;
+    if (kind === 'audio') {
+      const better = await this.voice.enhance(input.bytes, input.mime);
+      if (better)
+        file = { ...input, mime: better.mime, bytes: better.data, seconds: better.seconds };
+    }
     return this.pdb.tx(async (c) => {
       await this.ensureChat(c, tenantId);
       // Trava a conversa: dois envios ao mesmo tempo não passam juntos do limite.
@@ -346,8 +371,9 @@ export class SupportDeskService {
       const r = (
         await c.query<{ id: string }>(
           `INSERT INTO platform_support_files
-             (tenant_id, kind, content_type, bytes, size, width, height, uploaded_by, file_name)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+             (tenant_id, kind, content_type, bytes, size, width, height, uploaded_by, file_name,
+              seconds)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
           [
             tenantId,
             kind,
@@ -358,6 +384,9 @@ export class SupportDeskService {
             file.height ?? null,
             side,
             file.name ?? null,
+            kind === 'audio' && file.seconds != null
+              ? Math.min(3600, Math.max(0, Math.round(file.seconds)))
+              : null,
           ],
         )
       ).rows[0]!;

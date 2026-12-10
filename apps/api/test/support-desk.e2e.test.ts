@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/bootstrap';
@@ -75,6 +76,10 @@ beforeAll(async () => {
       AUTH_LOGIN_RATE_LIMIT: '1000',
       PLATFORM_DATABASE_URL: PLATFORM_URL,
       INTEGRATIONS_KEY: KEY,
+      // Tratamento do áudio com o programa falso (o de verdade, em Python, tem o teste dele).
+      VOICE_ENHANCE: 'on',
+      VOICE_ENHANCE_COMMAND: process.execPath,
+      VOICE_ENHANCE_SCRIPT: join(__dirname, 'fake-voice-enhancer.mjs'),
     }),
     { logger: false },
   );
@@ -276,6 +281,65 @@ describe('Conversa do restaurante com a Comandou', () => {
       '/platform/support/00000000-0000-4000-8000-000000000000/documents',
       ZIP,
     ).expect(404);
+  });
+
+  it('nota de voz (0.386): os dois lados gravam e o áudio chega tratado, com a duração', async () => {
+    const up = (host: string, cookie: string, url: string, body: Buffer, type: string) =>
+      http
+        .post(`/api/v1${url}`)
+        .set('Host', host)
+        .set(CSRF)
+        .set('Cookie', cookie)
+        .set('Content-Type', type)
+        .send(body);
+    const OGG = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(60, 1)]);
+    const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(60, 2)]);
+
+    // O garçom não entra; o que não é áudio de verdade é recusado.
+    await up(HOST_A, waiterA, '/help/chat/files?seconds=5', OGG, 'audio/ogg').expect(403);
+    await up(HOST_A, ownerA, '/help/chat/files', Buffer.from('<html>'), 'audio/ogg').expect(422);
+
+    const mine = await up(HOST_A, ownerA, '/help/chat/files?seconds=9', OGG, 'audio/ogg');
+    expect(mine.status).toBe(201);
+    expect(mine.body.kind).toBe('audio');
+    const m = await tpost(HOST_A, ownerA, '/help/chat/messages', { fileId: mine.body.id }).expect(
+      201,
+    );
+    // A duração é a do áudio tratado (o silêncio do começo e do fim sai).
+    expect(m.body.file).toMatchObject({ kind: 'audio', seconds: 7 });
+    const got = await tget(HOST_A, ownerA, `/help/chat/files/${mine.body.id}`).expect(200);
+    expect(got.headers['content-type']).toMatch(/^audio\/ogg/);
+    expect(got.headers['content-disposition']).toBeUndefined();
+    expect(Buffer.from(got.body as Buffer).toString('latin1')).toContain('TRATADO:ogg');
+    await tget(HOST_B, ownerB, `/help/chat/files/${mine.body.id}`).expect(404);
+    expect(
+      (await pget('')).body.find((c: { tenantId: string }) => c.tenantId === fx.tenantA),
+    ).toMatchObject({ lastPreview: 'Áudio' });
+
+    // O painel grava do Chrome (WebM): sai tratado do mesmo jeito.
+    const sent = await up(
+      ADMIN_HOST,
+      admin,
+      `/platform/support/${fx.tenantA}/files?seconds=3`,
+      WEBM,
+      'audio/webm',
+    );
+    expect(sent.status).toBe(201);
+    const r = await ppost(`/${fx.tenantA}/messages`, { fileId: sent.body.id }).expect(201);
+    expect(r.body.file).toMatchObject({ kind: 'audio', seconds: 7 });
+    const p = await pget(`/files/${sent.body.id}`).expect(200);
+    expect(p.headers['content-type']).toMatch(/^audio\/ogg/);
+
+    // O tratamento falhou: vai o áudio como gravou, com a duração que a tela mandou.
+    const raw = Buffer.concat([OGG, Buffer.from('FALHA')]);
+    const plain = await up(HOST_A, ownerA, '/help/chat/files?seconds=4', raw, 'audio/ogg');
+    expect(plain.status).toBe(201);
+    const pm = await tpost(HOST_A, ownerA, '/help/chat/messages', { fileId: plain.body.id }).expect(
+      201,
+    );
+    expect(pm.body.file).toMatchObject({ kind: 'audio', seconds: 4 });
+    const back = await tget(HOST_A, ownerA, `/help/chat/files/${plain.body.id}`).expect(200);
+    expect(Buffer.compare(Buffer.from(back.body as Buffer), raw)).toBe(0);
   });
 
   it('sem login do painel não entra; restaurante inexistente dá 404', async () => {

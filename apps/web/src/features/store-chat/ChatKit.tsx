@@ -169,10 +169,13 @@ export function MediaViewer({
 
 function Media({
   m,
+  mine,
   onOpen,
   face,
 }: {
   m: ChatMessage;
+  /** Balão de quem está vendo (a cor do áudio e do documento segue o balão). */
+  mine: boolean;
   onOpen(item: { kind: 'image' | 'video'; url: string }): void;
   face?: ReactNode;
 }) {
@@ -197,17 +200,12 @@ function Media({
         url={url}
         name={m.file?.name ?? m.localName ?? 'arquivo'}
         size={m.file?.size ?? 0}
-        mine={m.sender !== 'customer'}
+        mine={mine}
       />
     );
   if (kind === 'audio')
     return (
-      <AudioNote
-        url={url}
-        seconds={m.file?.seconds ?? m.localSeconds}
-        mine={m.sender !== 'customer'}
-        face={face}
-      />
+      <AudioNote url={url} seconds={m.file?.seconds ?? m.localSeconds} mine={mine} face={face} />
     );
   const ratio =
     m.file?.width && m.file?.height
@@ -656,7 +654,7 @@ function Thread({
                       {who}
                     </span>
                   )}
-                  {hasMedia && <Media m={m} onOpen={setViewer} face={audioFace?.(m)} />}
+                  {hasMedia && <Media m={m} mine={mine} onOpen={setViewer} face={audioFace?.(m)} />}
                   {m.transcript && <Transcript text={m.transcript} />}
                   {m.orderNumber && (
                     <button

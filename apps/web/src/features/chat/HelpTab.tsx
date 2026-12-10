@@ -120,8 +120,8 @@ export function HelpTab({
         greeting={
           <>
             <strong>Como podemos ajudar?</strong>
-            Conte o que aconteceu. Se for um erro, mande uma foto ou um vídeo da tela: ajuda a
-            resolver mais rápido. Respondemos por aqui mesmo.
+            Conte o que aconteceu, por texto ou áudio. Se for um erro, mande uma foto ou um vídeo da
+            tela: ajuda a resolver mais rápido. Respondemos por aqui mesmo.
           </>
         }
         onLoadMore={async () => {
@@ -141,6 +141,7 @@ export function HelpTab({
           );
         }}
         uploadPath="/help/chat/files"
+        voice
         allowFiles
         documentPath="/help/chat/documents"
         send={async (input) =>

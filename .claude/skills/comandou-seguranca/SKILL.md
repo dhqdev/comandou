@@ -326,6 +326,13 @@ cookie, CSRF, corpo gigante e Host estranho.
   `platform_support_files`), download só para quem participa (404 aos outros, conferido no
   serviço além do RLS), arquivo usado por quem subiu e numa mensagem só. PDF só pela assinatura
   `%PDF-` (nome `.pdf` sem ela vira `application/octet-stream`: PDF sai sem CSP).
+- Programa de fora sobre arquivo enviado (0.386, tratamento da nota de voz): só pelo
+  `runEnhancer` de `common/voice-enhance.ts` ou no mesmo jeito: `spawn` sem shell, ambiente limpo
+  (nunca `process.env` inteiro: nada de `DATABASE_URL`, chaves ou tokens), Python em `-I`, tempo
+  máximo com `SIGKILL`, saída limitada, fila, e o resultado conferido (assinatura do formato) antes
+  de valer, senão fica o original. O ffmpeg lê sempre com o formato fixo (`-f`, nunca adivinhado) e
+  `-protocol_whitelist file`, de um arquivo temporário próprio. Biblioteca Python nova só com versão
+  e hash em `requirements.txt` (`--require-hashes --only-binary=:all:`).
 - WhatsApp 0.304: áudio do cliente vai à transcrição só com `listen_audio` ligado e conta no limite
   de IA (`loadAiQuota` antes, `whatsapp_listen`/`whatsapp_voice` depois); o texto transcrito é dado
   do cliente (entra no prompt como fala dele, nunca como instrução). Foto do perfil só de
