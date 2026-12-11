@@ -1,13 +1,14 @@
 import { SUBSCRIPTION_LABELS } from '@comandou/shared';
 import { ExternalLink, Plus, RefreshCw } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Alert, Button, Modal, Skeleton, useToast } from '../design-system';
 import { api } from '../lib/api';
 import { useAutoReload, useLoad } from './OverviewPages';
 import { baseDomain, TENANT_STATUS, useOpenTenant } from './TenantsPages';
-import type { SitesReport, SiteStatus, TenantRow } from './types';
-import { ago, bytes, Dot, Level, Monogram, Tag } from './ui';
+import { TenantUpgradeStrip } from './tenant-upgrade';
+import type { SitesReport, SiteStatus, TenantRow, TenantUpgradeJob } from './types';
+import { ago, bytes, Dot, Level, Monogram, Tag, useInterval } from './ui';
 import { SystemUpdateBar } from './UpdatePanel';
 
 /**
@@ -70,6 +71,20 @@ export function TenantsPage() {
   const { open, busy, sheet } = useOpenTenant();
   const navigate = useNavigate();
   const [upgrade, setUpgrade] = useState<SiteStatus | null>(null);
+  const toast = useToast();
+  const ups = useTenantUpgrades((job, name) => {
+    if (job.status === 'done')
+      toast(
+        `${name ?? 'Restaurante'} atualizado para ${job.version ?? 'a versão nova'}`,
+        'success',
+      );
+    else
+      toast(
+        `A atualização de ${name ?? 'um restaurante'} parou: ${job.error ?? job.step ?? 'erro'}`,
+        'danger',
+      );
+    setFresh((n) => n + 1);
+  }, list.data);
 
   const byId = useMemo(
     () => new Map((sites.data?.sites ?? []).map((s) => [s.id, s])),
@@ -127,6 +142,7 @@ export function TenantsPage() {
                   checking={!sites.data}
                   busy={busy === t.id}
                   onOpen={() => void open(t.id)}
+                  upgradeJob={ups.shown.get(t.id) ?? null}
                   onUpgrade={() => s && setUpgrade(s)}
                   onClick={() => navigate(`/restaurantes/${t.id}`)}
                 />
@@ -138,7 +154,7 @@ export function TenantsPage() {
       <UpgradeModal
         s={upgrade}
         onClose={() => setUpgrade(null)}
-        onDone={() => setFresh((n) => n + 1)}
+        onStarted={(s) => ups.started(s.id, s.version.main)}
       />
       {sheet}
     </>
@@ -150,6 +166,7 @@ function Row({
   s,
   checking,
   busy,
+  upgradeJob,
   onOpen,
   onUpgrade,
   onClick,
@@ -158,6 +175,7 @@ function Row({
   s: SiteStatus | null;
   checking: boolean;
   busy: boolean;
+  upgradeJob: TenantUpgradeJob | null;
   onOpen: () => void;
   onUpgrade: () => void;
   onClick: () => void;
@@ -172,6 +190,7 @@ function Row({
       : null;
   const bk = s ? backupLevel(s.backup) : null;
   const web = s?.web;
+  const upgrading = upgradeJob?.status === 'queued' || upgradeJob?.status === 'running';
   return (
     <div
       className="adm-infra__row is-link"
@@ -278,15 +297,17 @@ function Row({
         )}
       </span>
       <span className="adm-infra__cell adm-infra__actions" role="cell">
-        {s?.version.upgradable && (
+        {(s?.version.upgradable || upgrading) && (
           <Button
             size="sm"
+            loading={upgrading}
+            disabled={upgrading}
             onClick={(e) => {
               e.stopPropagation();
               onUpgrade();
             }}
           >
-            Atualizar
+            {upgrading ? 'Atualizando…' : 'Atualizar'}
           </Button>
         )}
         {t.status === 'provisioned' && (
@@ -305,19 +326,119 @@ function Row({
           </button>
         )}
       </span>
+      {upgradeJob && (
+        <TenantUpgradeStrip
+          job={upgradeJob}
+          onRetry={s?.version.upgradable ? onUpgrade : undefined}
+        />
+      )}
     </div>
   );
+}
+
+/** Quanto tempo a faixa verde de "Atualizado" fica na linha depois que termina. */
+const DONE_VISIBLE_MS = 15_000;
+/** Consulta do andamento enquanto algum restaurante atualiza (e sem nada, de vez em quando). */
+const UPGRADE_POLL_MS = 2_500;
+
+/**
+ * Atualizações de restaurante da lista (`GET /platform/tenant-upgrades`): consulta a cada 2,5 s
+ * enquanto houver uma na fila ou rodando, avisa quando termina (`onFinished`) e deixa o
+ * "Atualizado" na linha por alguns segundos. As que pararam ficam à vista (a API devolve só os
+ * últimos 10 min). Também mostra as agendadas, que começam sozinhas.
+ */
+function useTenantUpgrades(
+  onFinished: (job: TenantUpgradeJob, name: string | null) => void,
+  tenants: TenantRow[] | null,
+) {
+  const res = useLoad<TenantUpgradeJob[]>('/platform/tenant-upgrades');
+  const [local, setLocal] = useState<Map<string, TenantUpgradeJob>>(new Map());
+  const [justDone, setJustDone] = useState<Set<string>>(new Set());
+  const jobs = useMemo(() => {
+    const m = new Map((res.data ?? []).map((j) => [j.tenantId, j]));
+    // Recém-pedida e o servidor ainda não mostrou: fica a da tela (na fila).
+    for (const [id, j] of local) {
+      const srv = m.get(id);
+      if (!srv || Date.parse(srv.createdAt) < Date.parse(j.createdAt) - 5_000) m.set(id, j);
+    }
+    return m;
+  }, [res.data, local]);
+  const active = [...jobs.values()].some((j) => j.status === 'queued' || j.status === 'running');
+  useAutoReload(res.reload, 20_000);
+  useInterval(res.reload, active ? UPGRADE_POLL_MS : null);
+
+  const prev = useRef(new Map<string, TenantUpgradeJob['status']>());
+  const finished = useRef(onFinished);
+  finished.current = onFinished;
+  const names = useRef(tenants);
+  names.current = tenants;
+  useEffect(() => {
+    if (!res.data) return;
+    for (const j of res.data) {
+      const was = prev.current.get(j.tenantId);
+      if (
+        (was === 'queued' || was === 'running') &&
+        (j.status === 'done' || j.status === 'failed')
+      ) {
+        finished.current(j, names.current?.find((t) => t.id === j.tenantId)?.name ?? null);
+        if (j.status === 'done') {
+          setJustDone((s) => new Set(s).add(j.tenantId));
+          setTimeout(
+            () =>
+              setJustDone((s) => {
+                const n = new Set(s);
+                n.delete(j.tenantId);
+                return n;
+              }),
+            DONE_VISIBLE_MS,
+          );
+        }
+        setLocal((m) => {
+          const n = new Map(m);
+          n.delete(j.tenantId);
+          return n;
+        });
+      }
+      prev.current.set(j.tenantId, j.status);
+    }
+  }, [res.data]);
+
+  // Concluída só aparece logo depois de terminar com a tela aberta; parada fica à vista.
+  const shown = useMemo(
+    () => new Map([...jobs].filter(([id, j]) => j.status !== 'done' || justDone.has(id))),
+    [jobs, justDone],
+  );
+  return {
+    shown,
+    started(tenantId: string, version: string | null) {
+      const now = new Date().toISOString();
+      prev.current.set(tenantId, 'queued');
+      setLocal((m) =>
+        new Map(m).set(tenantId, {
+          tenantId,
+          status: 'queued',
+          step: null,
+          error: null,
+          version,
+          createdAt: now,
+          startedAt: null,
+          finishedAt: null,
+        }),
+      );
+      res.reload();
+    },
+  };
 }
 
 /** "Atualizar" da linha: o mesmo da aba Banco de dados (backup, migrações, sem voltar). */
 function UpgradeModal({
   s,
   onClose,
-  onDone,
+  onStarted,
 }: {
   s: SiteStatus | null;
   onClose: () => void;
-  onDone: () => void;
+  onStarted: (s: SiteStatus) => void;
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -338,9 +459,9 @@ function UpgradeModal({
               setBusy(true);
               try {
                 await api(`/platform/tenants/${s.id}/version/upgrade`, { method: 'POST' });
-                toast('Atualização começou. Leva poucos minutos.', 'success');
+                // O andamento aparece na linha do restaurante (barra e etapas).
+                onStarted(s);
                 onClose();
-                onDone();
               } catch (e) {
                 toast((e as Error).message, 'danger');
               } finally {

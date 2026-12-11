@@ -884,3 +884,15 @@ export interface FiscalOverview {
   tenants: FiscalRow[];
   errors: { dbName: string; error: string }[];
 }
+
+/** Atualização de um restaurante (`GET /platform/tenant-upgrades`), com a etapa do momento. */
+export interface TenantUpgradeJob {
+  tenantId: string;
+  status: 'queued' | 'running' | 'done' | 'failed';
+  step: string | null;
+  error: string | null;
+  version: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}

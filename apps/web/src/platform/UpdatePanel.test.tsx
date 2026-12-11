@@ -36,7 +36,10 @@ const renderIt = (services = SERVICES) =>
   );
 
 describe('Atualizar sistema', () => {
-  beforeEach(() => apiMock.mockReset());
+  beforeEach(() => {
+    apiMock.mockReset();
+    localStorage.clear();
+  });
   afterEach(cleanup);
 
   it('mostra a versão instalada e a nova e pede confirmação antes de atualizar', async () => {
@@ -113,9 +116,14 @@ describe('Atualizar sistema', () => {
       false,
     );
     expect(p?.value).toBe(0.25);
-    expect(p?.note).toBe('1 de 4 · api');
+    expect(p?.note).toBe('Etapa 2 de 4 · trocando API');
     expect(updateProgress(null, true)?.value).toBeNull();
     expect(updateProgress(null, false)).toBeNull();
+    // A API reiniciando no meio (sem tarefa): continua à vista, reconectando.
+    expect(updateProgress(null, false, { version: 'v0.11.0' })).toMatchObject({
+      title: 'Atualizando para v0.11.0',
+      value: null,
+    });
   });
 
   it('já na última versão: botão desligado e selo "atualizado"', async () => {

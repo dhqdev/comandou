@@ -39,6 +39,18 @@ export interface TenantVersionInfo {
   } | null;
 }
 
+/** Trabalho de atualização de um restaurante, como a lista de Restaurantes mostra. */
+export interface TenantUpgradeJob {
+  tenantId: string;
+  status: 'queued' | 'running' | 'done' | 'failed';
+  step: string | null;
+  error: string | null;
+  version: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
 const cmp = (a: string, b: string) => {
   const x = a.slice(1).split('.').map(Number);
   const y = b.slice(1).split('.').map(Number);
@@ -165,6 +177,27 @@ export class PlatformVersionsService implements OnApplicationBootstrap, OnModule
           : null,
       lastUpgrade: job ?? null,
     };
+  }
+
+  /**
+   * Atualizações de restaurante em andamento e as que acabaram há pouco (10 min), para a lista de
+   * Restaurantes mostrar a barra de andamento na linha (0.389, pedido do David: "não aparece nada
+   * dizendo que está atualizando"). Lê só `tenant_db_jobs`: rápido, sem conferir os sites.
+   */
+  async upgrades(): Promise<TenantUpgradeJob[]> {
+    // O painel não lê `payload`: a versão sai do resultado, do texto da etapa ou é a principal
+    // (toda atualização vai para a versão principal).
+    const rows = await this.db.query<TenantUpgradeJob>(
+      `SELECT DISTINCT ON (tenant_id) tenant_id AS "tenantId", status, step, error,
+              coalesce(result->>'to', substring(step from 'v[0-9]+\\.[0-9]+\\.[0-9]+')) AS version,
+              created_at AS "createdAt",
+              started_at AS "startedAt", finished_at AS "finishedAt"
+         FROM tenant_db_jobs
+        WHERE kind = 'upgrade'
+          AND (status IN ('queued','running') OR finished_at > now() - interval '10 minutes')
+        ORDER BY tenant_id, created_at DESC`,
+    );
+    return rows.map((r) => ({ ...r, version: r.version ?? this.main }));
   }
 
   private requireMain(): string {

@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.389.0',
+    date: '2026-12-11',
+    title: 'Super Admin: barra de andamento ao atualizar o sistema e cada restaurante',
+    summary:
+      'Atualizar o sistema ou um restaurante em Super Admin › Restaurantes agora mostra na hora o que está acontecendo: botão girando, barra que enche por etapa e o resultado no fim.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Atualizar de cada restaurante: a linha ganha uma faixa com a barra e as etapas (na fila, conferir, backup, migrações, trocar versão), o tempo desde o começo e, no fim, "Atualizado" em verde ou o motivo da parada com Tentar de novo. Também aparece nas atualizações agendadas.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Atualizar sistema: o botão gira enquanto troca, a barra diz qual parte está trocando (migração do banco, API, site e painéis, WhatsApp, agente) e não some mais quando a API reinicia ou a página recarrega no meio; no fim mostra "Sistema atualizado" antes de abrir a versão nova.',
+      },
+    ],
+  },
+  {
     version: '0.388.0',
     date: '2026-12-10',
     title:

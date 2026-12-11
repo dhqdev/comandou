@@ -110,6 +110,14 @@ Antes da 1ª tela o app da equipe baixava ~600 KB (gzip); hoje ~300 KB. Para nã
   direita). A barra se confere sozinha a cada `UPDATE_POLL_MS` (30 s) e o `ReleaseFeed` guarda o
   GitHub só `RELEASE_CACHE_MS` (1 min, com If-None-Match): nunca volte a deixar o botão depender
   de recarregar a página; versão instalada que muda chama `onInstalled` e a lista confere os sites.
+- **Andamento das atualizações (0.389, pedido do David: "não aparece nada dizendo que está
+  atualizando"):** o sistema guarda a marca `cm-admin-sysup` no navegador (`pendingUpdate` de
+  `UpdatePanel.tsx`) para a barra seguir à vista ("reconectando") quando a API reinicia ou a página
+  recarrega no meio; nomes das partes em `SERVICE_LABEL`. O **Atualizar de cada restaurante** mostra
+  a faixa `TenantUpgradeStrip` (`platform/tenant-upgrade.tsx`) na linha, lida de
+  `GET /platform/tenant-upgrades` (`PlatformVersionsService.upgrades`, só `tenant_db_jobs`; o painel
+  não lê `payload`) a cada 2,5 s enquanto houver uma ativa. Etapa nova no `runUpgrade`
+  (`backup/db-jobs.ts`) = entrada em `UPGRADE_STEPS`.
 - **Terminal da VM** (Infraestrutura › Terminal, `platform/TerminalPage.tsx` com `@xterm/xterm`):
   código do autenticador → `POST /platform/server/terminal/ticket` (`platform/terminal-ticket.ts`,
   60 s, uso único) → socket.io `TERMINAL_WS_PATH` (`platform/terminal.gateway.ts`: host do painel,

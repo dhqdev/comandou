@@ -1,4 +1,4 @@
-import { ArrowUpCircle, Play, RotateCcw } from 'lucide-react';
+import { ArrowUpCircle, CheckCircle2, Loader2, Play, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Modal, ProgressBar, useToast } from '../design-system';
 import { api } from '../lib/api';
@@ -55,11 +55,57 @@ const minutes = (ms: number) => {
   const m = Math.floor(ms / 60_000);
   return m < 1 ? 'menos de 1 min' : `${m} min`;
 };
+/** Nome de cada serviço na barra de andamento, em português (o resto vai pelo nome curto). */
+const SERVICE_LABEL: [RegExp, string][] = [
+  [/migrat/i, 'migração do banco'],
+  [/whatsapp/i, 'WhatsApp'],
+  [/agent/i, 'agente do servidor'],
+  [/backup/i, 'backup'],
+  [/web/i, 'site e painéis'],
+  [/api/i, 'API'],
+];
+export const serviceLabel = (service: string) =>
+  SERVICE_LABEL.find(([re]) => re.test(shortName(service)))?.[1] ?? shortName(service);
+
+/**
+ * Atualização pedida neste navegador e ainda sem fim visto (0.389): a API e o site reiniciam no
+ * meio da troca, a página pode recarregar sozinha e a consulta falha por alguns segundos. Com a
+ * marca, a barra continua à vista ("reconectando") em vez de sumir. Vale por 30 min no máximo.
+ */
+const PENDING_KEY = 'cm-admin-sysup';
+const PENDING_MAX_MS = 30 * 60_000;
+export function pendingUpdate(): { version: string; at: number } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(PENDING_KEY) ?? 'null') as {
+      version?: unknown;
+      at?: unknown;
+    } | null;
+    if (!v || typeof v.version !== 'string' || typeof v.at !== 'number') return null;
+    if (Date.now() - v.at > PENDING_MAX_MS) return null;
+    return { version: v.version, at: v.at };
+  } catch {
+    return null;
+  }
+}
+function markPending(version: string | null) {
+  try {
+    if (version) localStorage.setItem(PENDING_KEY, JSON.stringify({ version, at: Date.now() }));
+    else localStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* navegador sem armazenamento: só perde a barra durante o reinício */
+  }
+}
+
 /**
  * Barra da atualização do sistema: sem tarefa ainda (o clique acabou de sair), corre sem número;
- * com tarefa, enche pelos serviços já trocados. Fora de andamento, não aparece.
+ * com tarefa, enche pelos serviços já trocados e diz qual está trocando agora; com a tarefa sumida
+ * no meio (a API ou o agente reiniciando), corre sem número dizendo que está reconectando.
  */
-export function updateProgress(job: UpdateJob | null | undefined, starting: boolean) {
+export function updateProgress(
+  job: UpdateJob | null | undefined,
+  starting: boolean,
+  pending: { version: string } | null = null,
+) {
   if (job?.status === 'running') {
     const total = job.steps.length;
     const done = job.steps.filter((s) => s.status === 'ok' || s.status === 'skipped').length;
@@ -67,7 +113,7 @@ export function updateProgress(job: UpdateJob | null | undefined, starting: bool
     return {
       title: `Atualizando para ${job.version}`,
       note: current
-        ? `${done} de ${total} · ${shortName(current.service)}`
+        ? `Etapa ${Math.min(done + 1, total)} de ${total} · trocando ${serviceLabel(current.service)}`
         : `${done} de ${total} serviços`,
       // Um pouco já cheio assim que começa: a barra mostra que andou.
       value: total ? Math.max(0.04, done / total) : null,
@@ -75,6 +121,12 @@ export function updateProgress(job: UpdateJob | null | undefined, starting: bool
   }
   if (starting)
     return { title: 'Iniciando a atualização…', note: 'pedindo ao servidor', value: null };
+  if (pending && job?.status !== 'failed' && job?.status !== 'done')
+    return {
+      title: `Atualizando para ${pending.version}`,
+      note: 'Os serviços estão reiniciando: reconectando ao servidor…',
+      value: null,
+    };
   return null;
 }
 
@@ -220,8 +272,14 @@ export const UPDATE_POLL_MS = 30_000;
  */
 export function SystemUpdateBar({ onInstalled }: { onInstalled?: (version: string) => void }) {
   const server = useLoad<ServerStatus>('/platform/server');
-  useAutoReload(server.reload, UPDATE_POLL_MS);
-  if (!server.data?.enabled) return null;
+  const pending = pendingUpdate();
+  // Durante a atualização a consulta do servidor também anda mais rápido.
+  useAutoReload(server.reload, pending ? 5_000 : UPDATE_POLL_MS);
+  if (!server.data?.enabled) {
+    // A API reiniciou no meio da troca (ou a página recarregou): a barra segue à vista.
+    if (!pending || server.data) return null;
+    return <UpdatePanel services={[]} onChanged={server.reload} onInstalled={onInstalled} />;
+  }
   const docker = 'error' in server.data.docker ? null : server.data.docker;
   return (
     <UpdatePanel
@@ -244,10 +302,12 @@ export function UpdatePanel({
   onInstalled?: (version: string) => void;
 }) {
   const toast = useToast();
-  const { data, reload } = useLoad<UpdateInfo>('/platform/server/update');
+  const { data, reload, setData } = useLoad<UpdateInfo>('/platform/server/update');
   useAutoReload(reload, UPDATE_POLL_MS);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(pendingUpdate);
+  const [finished, setFinished] = useState<string | null>(null);
   const running = data?.job?.status === 'running';
   // Enquanto atualiza, consulta a cada 3 s (o agente reinicia por último: falhas são normais).
   useInterval(
@@ -255,7 +315,7 @@ export function UpdatePanel({
       reload();
       onChanged();
     },
-    running ? 3000 : null,
+    running || pending ? 3000 : null,
   );
 
   const ours = services.filter(isOurs);
@@ -276,15 +336,26 @@ export function UpdatePanel({
   // Terminou de atualizar com esta tela aberta: limpa o cache do navegador e abre a versão nova.
   // O agente reinicia por último e esquece a tarefa, então "sumiu e está tudo na última" também vale.
   const status = data?.job?.status;
-  const wasRunning = useRef(false);
+  const wasRunning = useRef(!!pending);
   useEffect(() => {
     if (status === 'running') wasRunning.current = true;
-    else if (wasRunning.current && (status === 'done' || (!status && upToDate))) {
+    else if (
+      wasRunning.current &&
+      (status === 'done' || (!status && (upToDate || (!!pending && installed === pending.version))))
+    ) {
       wasRunning.current = false;
+      markPending(null);
+      setPending(null);
+      setFinished(data?.job?.version ?? pending?.version ?? latest ?? installed);
       toast('Sistema atualizado. Limpando o cache e abrindo a versão nova…', 'success');
-      setTimeout(() => void freshReload(), 1500);
+      setTimeout(() => void freshReload(), 2500);
+    } else if (status === 'failed' && pending) {
+      // Parou: o painel da tarefa mostra o motivo e o Destravar; a marca sai.
+      wasRunning.current = false;
+      markPending(null);
+      setPending(null);
     }
-  }, [status, upToDate, toast]);
+  }, [status, upToDate, toast, pending, installed, latest, data?.job?.version]);
 
   // O clique fecha a janela na hora e a barra começa já, antes de o servidor responder.
   async function start() {
@@ -292,27 +363,37 @@ export function UpdatePanel({
     setOpen(false);
     setBusy(true);
     wasRunning.current = true;
+    markPending(latest);
+    setPending({ version: latest, at: Date.now() });
     try {
-      await api('/platform/server/update', { method: 'POST', json: { version: latest } });
+      const r = await api<{ job?: UpdateJob }>('/platform/server/update', {
+        method: 'POST',
+        json: { version: latest },
+      });
+      // A tarefa já vem na resposta: a barra passa a encher sem esperar a próxima consulta.
+      if (r?.job) setData((d) => (d ? { ...d, job: r.job! } : d));
       reload();
     } catch (e) {
       wasRunning.current = false;
+      markPending(null);
+      setPending(null);
       toast((e as Error).message, 'danger');
     } finally {
       setBusy(false);
     }
   }
 
-  if (ours.length === 0 && !data?.job) return null;
+  if (ours.length === 0 && !data?.job && !pending && !finished) return null;
   const job = data?.job;
   const current = runningStep(job, data?.now);
   const failedStep = job?.status === 'failed' ? job.steps.find((s) => s.status === 'failed') : null;
   // Parou antes do fim e ainda falta serviço na versão dela: oferece continuar.
   const canContinue = job?.status === 'failed' && ours.some((s) => TAG_OF(s.image) !== job.version);
-  const progress = updateProgress(job, busy);
+  const progress = finished ? null : updateProgress(job, busy, pending);
+  const working = running || busy || !!progress;
   return (
     <section className="adm-sysup" aria-label="Atualização do sistema">
-      <div className="adm-sysup__bar" data-current={upToDate && !running && !busy ? '' : undefined}>
+      <div className="adm-sysup__bar" data-current={upToDate && !working ? '' : undefined}>
         <span className="adm-sysup__label">Sistema</span>
         <span className="adm-sysup__versions">
           <strong>{installed}</strong>
@@ -326,10 +407,16 @@ export function UpdatePanel({
         </span>
         <button
           className="adm-action adm-action--primary"
-          disabled={!latest || upToDate || running || busy}
+          disabled={!latest || upToDate || working}
+          aria-busy={working || undefined}
           onClick={() => setOpen(true)}
         >
-          <ArrowUpCircle size={14} /> {running || busy ? 'Atualizando…' : 'Atualizar sistema'}
+          {working ? (
+            <Loader2 size={14} className="adm-spin" aria-hidden />
+          ) : (
+            <ArrowUpCircle size={14} />
+          )}{' '}
+          {working ? 'Atualizando…' : 'Atualizar sistema'}
         </button>
       </div>
       {data?.error && <Alert tone="warning">{data.error}</Alert>}
@@ -340,6 +427,22 @@ export function UpdatePanel({
             <span className="adm-sub">{progress.note}</span>
           </div>
           <ProgressBar value={progress.value} label="Andamento da atualização" />
+        </div>
+      )}
+      {finished && (
+        <div
+          className="adm-panel adm-update-progress"
+          data-done=""
+          role="status"
+          aria-live="polite"
+        >
+          <div className="adm-update-progress__head">
+            <strong>
+              <CheckCircle2 size={15} aria-hidden /> Sistema atualizado para {finished}
+            </strong>
+            <span className="adm-sub">Limpando o cache e abrindo a versão nova…</span>
+          </div>
+          <ProgressBar value={1} label="Andamento da atualização" />
         </div>
       )}
       {job && (

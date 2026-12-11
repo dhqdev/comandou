@@ -144,7 +144,16 @@ describe('Versão por restaurante', () => {
     const v = await versions.upgrade(tenantId, actor);
     expect(v.lastUpgrade).toMatchObject({ status: 'queued' });
     await expect(versions.upgrade(tenantId, actor)).rejects.toThrow('trabalho em andamento');
+    // A lista de Restaurantes vê o trabalho na fila e, depois, o fim com a etapa.
+    expect((await versions.upgrades()).find((j) => j.tenantId === tenantId)).toMatchObject({
+      status: 'queued',
+      version: 'v0.200.0',
+    });
     expect(await runQueuedDbJobs()).toEqual(['done']);
+    expect((await versions.upgrades()).find((j) => j.tenantId === tenantId)).toMatchObject({
+      status: 'done',
+      step: 'Concluído',
+    });
     expect((await versions.info(tenantId)).version).toBe('v0.200.0');
     const audit = await ownerQuery<{ action: string }>(
       `SELECT action FROM platform_audit_log WHERE tenant_id = $1 AND action LIKE 'platform.tenant_version.%'`,

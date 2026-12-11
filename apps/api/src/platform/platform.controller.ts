@@ -261,6 +261,12 @@ export class PlatformController {
     return this.versions.info(id);
   }
 
+  /** Atualizações de restaurante em andamento (e as recém-terminadas), com a etapa de cada uma. */
+  @Get('tenant-upgrades')
+  tenantUpgrades() {
+    return this.versions.upgrades();
+  }
+
   /** Atualiza o restaurante agora para a versão principal. */
   @Post('tenants/:id/version/upgrade')
   @HttpCode(200)
