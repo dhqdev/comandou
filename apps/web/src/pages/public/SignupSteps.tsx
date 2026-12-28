@@ -18,6 +18,7 @@ import { birthdayForm, readBirthday } from '../../lib/birthday';
 import { haptic } from '../../lib/haptics';
 import { AddressDraft, AddressFields, addressPayload } from './AddressFields';
 import { BirthdayPicker, birthdayLabel } from './BirthdayPicker';
+import { backToCart, cartAfterLogin, type LoginBack } from './checkout-steps';
 import { useStore } from './context';
 import { nextGoal, useLoyalty } from './LoyaltyScreens';
 import { ProfilePhoto } from './ProfilePhoto';
@@ -50,7 +51,7 @@ const AddressPin = lazy(() => import('./AddressPin'));
  */
 type Step = Exclude<SignupStepId, 'celular'> | 'pronto';
 
-type Back = { back?: 'checkout' | 'reserve' } | null;
+type Back = { back?: LoginBack } | null;
 
 const EMPTY: AddressDraft = {
   cep: '',
@@ -200,21 +201,20 @@ function SignupSteps({ me, account }: { me: CustomerAccount; account: AccountSta
 
   /** Volta para onde a pessoa estava antes de entrar: sacola, reserva, mesa ou a tela anterior. */
   function finish() {
-    if (back === 'checkout')
-      return navigate('/pedir/sacola', { replace: true, state: { checkout: true } });
+    if (backToCart(back))
+      return navigate('/pedir/sacola', { replace: true, state: cartAfterLogin(back) });
     if (back === 'reserve') return navigate('/pedir/reservar', { replace: true });
     // O login foi trocado por esta tela (replace): um passo atrás é a tela de antes dele.
     if ((window.history.state?.idx ?? 0) > 0) return navigate(-1);
     navigate(table ? '/pedir/cardapio' : '/pedir', { replace: true });
   }
-  const finishLabel =
-    back === 'checkout'
-      ? 'Voltar para a sacola'
-      : back === 'reserve'
-        ? 'Reservar a mesa'
-        : table
-          ? `Voltar para a Mesa ${table.label}`
-          : 'Começar a pedir';
+  const finishLabel = backToCart(back)
+    ? 'Voltar para a sacola'
+    : back === 'reserve'
+      ? 'Reservar a mesa'
+      : table
+        ? `Voltar para a Mesa ${table.label}`
+        : 'Começar a pedir';
 
   const skip = (
     <button type="button" className="su-skip" disabled={busy} onClick={next}>

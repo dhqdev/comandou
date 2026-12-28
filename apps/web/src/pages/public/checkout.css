@@ -1,6 +1,62 @@
 /* Finalização do pedido (CartScreen, passo "checkout"), 03/12: resumo de como o pedido chega no
-   topo, cartões numerados que entram um depois do outro, pagamento em quadradinhos com ícone e,
-   no iPad em pé, o resumo numa barra mais baixa. Prefixo `ck-`. */
+   topo, cartões numerados, pagamento em quadradinhos com ícone e, no iPad em pé, o resumo numa
+   barra mais baixa. No celular são duas etapas, Entrega e Pagamento (0.390). Prefixo `ck-`. */
+
+/* ------------------------------------------------------------ duas etapas no celular */
+/* As duas partes ficam montadas (o mapa e a taxa continuam valendo); a outra só some. Numa página
+   só (tablet, notebook e mesa) elas não existem para o desenho: os cartões seguem na mesma grade. */
+.ck-part {
+  display: contents;
+}
+.ck-part[hidden] {
+  display: none;
+}
+.checkout[data-part] {
+  animation: none;
+}
+.checkout[data-part] > .ck-part:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  animation: ck-step-in 0.22s var(--sf-ease) both;
+}
+/* "1 de 2" no topo, com a linha das etapas na borda de baixo dele. */
+.ck-prog {
+  margin: 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ck-prog::before,
+.ck-prog::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 16px;
+  width: calc(50% - 18px);
+  height: 3px;
+  border-radius: 99px;
+  background: var(--cm-brand-600);
+}
+.ck-prog::after {
+  left: auto;
+  right: 16px;
+}
+.ck-prog[data-at='deliver']::after {
+  background: var(--cm-border-strong);
+}
+/* Quando chega, logo abaixo da forma de pedir. */
+.ck-eta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: -4px 0 0;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-weight: 600;
+}
 
 /* ------------------------------------------------------------ topo: como o pedido chega */
 .ck-hero {
@@ -74,6 +130,43 @@
   color: var(--tone);
   font-size: var(--cm-text-xs);
   font-weight: 800;
+}
+
+/* Etapa do pagamento: para onde vai e no nome de quem; tocar volta para a entrega. */
+.ck-hero__to {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cm-surface-sunken);
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ck-hero__to > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.3;
+}
+.ck-hero__to strong {
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
+}
+.ck-hero__to small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+}
+.ck-hero__to b {
+  flex: none;
+  color: var(--cm-brand-700);
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
 }
 
 /* Prévia dos itens: fotinha, quantidade e nome, numa fileira que corre de lado. */
@@ -334,7 +427,7 @@
   grid-template-columns: minmax(0, 1fr);
   counter-reset: ck;
 }
-.checkout > .ck-card {
+.checkout .ck-card {
   counter-increment: ck;
   position: relative;
   padding: 16px 16px 18px;
@@ -343,30 +436,9 @@
     border-color 200ms,
     box-shadow 200ms;
 }
-.checkout > .ck-card:nth-of-type(1) {
-  animation-delay: 60ms;
-}
-.checkout > .ck-card:nth-of-type(2) {
-  animation-delay: 110ms;
-}
-.checkout > .ck-card:nth-of-type(3) {
-  animation-delay: 160ms;
-}
-.checkout > .ck-card:nth-of-type(4) {
-  animation-delay: 210ms;
-}
-.checkout > .ck-card:nth-of-type(n + 5) {
-  animation-delay: 260ms;
-}
-.checkout > .ck-card:focus-within {
+.checkout .ck-card:focus-within {
   border-color: color-mix(in oklab, var(--cm-brand-500) 45%, var(--cm-border));
   box-shadow: 0 10px 30px -22px var(--cm-brand-600);
-}
-@keyframes ck-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
 }
 /* Título: o ícone numa bolinha colorida e o número do passo no canto. */
 .checkout .ck-card__title {
@@ -384,7 +456,7 @@
   background: color-mix(in oklab, var(--cm-brand-500) 14%, var(--cm-surface));
   color: var(--cm-brand-600);
 }
-.checkout > .ck-card:not(.ck-pickup) > .ck-card__title::after {
+.checkout:not([data-part]) .ck-card:not(.ck-pickup) > .ck-card__title::after {
   content: counter(ck);
   margin-left: auto;
   display: grid;
@@ -398,7 +470,7 @@
   font-weight: 800;
 }
 /* Com o desenho no canto (moto, bandeja), o número sai. */
-.checkout > .ck-card > .ck-card__title:has(.ck-card__art)::after {
+.checkout:not([data-part]) .ck-card > .ck-card__title:has(.ck-card__art)::after {
   content: none;
 }
 .checkout .ck-card__title .ck-card__art {
@@ -539,8 +611,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ck-hero,
-  .checkout > .ck-card,
+  .checkout[data-part] > .ck-part:not([hidden]),
   .ck-hero[data-mode='delivery'] .ck-hero__icon svg,
   .ck-hi,
   .ck-addr .addr-map__locate svg,
@@ -560,6 +631,7 @@
 @media (min-width: 900px) {
   .ck-sumitems {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     max-height: 260px;
     margin: 0;
@@ -582,6 +654,7 @@
     white-space: nowrap;
   }
   .ck-sumitems li small {
+    flex: none;
     color: var(--cm-text-muted);
     font-variant-numeric: tabular-nums;
   }

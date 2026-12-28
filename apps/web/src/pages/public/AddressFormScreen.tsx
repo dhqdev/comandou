@@ -6,7 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { maskCep } from '../../lib/cep';
 import { haptic } from '../../lib/haptics';
 import { movedAddress } from './AddressEdit';
-import { AddressDraft, AddressFields, addressPayload } from './AddressFields';
+import { AddressDraft, AddressFields, addressMissing, addressPayload } from './AddressFields';
 import { useStore } from './context';
 import {
   guestPinFor,
@@ -285,8 +285,8 @@ function AddressForm() {
             </Suspense>
           ) : (
             <p className="adf__hint">
-              <MapPin size={16} aria-hidden /> Preencha rua, número e bairro e o mapa aparece aqui
-              para você confirmar o local.
+              <MapPin size={16} aria-hidden /> Com o endereço completo, o mapa aparece aqui para
+              você confirmar o local.
             </p>
           )}
         </section>
@@ -306,9 +306,7 @@ function AddressForm() {
 
         {ask && (!typedOk || needsPin) && (
           <p className="form-error" role="alert">
-            {typedOk
-              ? 'Confirme o local no mapa antes de salvar.'
-              : 'Preencha rua, número e bairro.'}
+            {typedOk ? 'Confirme o local no mapa antes de salvar.' : addressMissing(form)}
           </p>
         )}
         {error && (

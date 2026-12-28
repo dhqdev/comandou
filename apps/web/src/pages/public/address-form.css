@@ -111,7 +111,7 @@
 /* Salvar sempre à mão, acima das abas e da barra do iPhone. */
 .adf__save {
   position: sticky;
-  bottom: calc(var(--sf-tabbar, 0px) + var(--sf-safe, 0px) + 10px);
+  bottom: calc(var(--sf-safe, 0px) + 10px);
   z-index: 3;
   margin-top: 4px;
 }

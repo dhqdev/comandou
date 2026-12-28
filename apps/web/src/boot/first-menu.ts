@@ -54,6 +54,7 @@ import { foodGlyph, productGlyph } from '../pages/public/food-glyph';
 import {
   asChips,
   buildSections,
+  cardMark,
   groupRule,
   hidesTabs,
   itemPrice,
@@ -821,16 +822,10 @@ const categoryTiles = (sections: Section[]) =>
 function productCard({ menu, favorites }: FirstData, p: PublicProduct, i: number, rank: number) {
   const pts = rulesOf(menu).loyalty && !p.soldOut ? productPoints(menu.loyalty, p) : null;
   const price = itemPrice(p);
-  const says = p.soldOut ? 'esgotado' : `${itemPriceText(p)}${p.soldByWeight ? ' o quilo' : ''}`;
+  const mark = cardMark(p, rank);
   return h(
     'div.pcard',
-    {
-      style: `--i: ${Math.min(i, 8)}`,
-      'data-soldout': p.soldOut,
-      role: 'button',
-      tabindex: '0',
-      'aria-label': `${p.name}, ${says}`,
-    },
+    { style: `--i: ${Math.min(i, 8)}`, 'data-soldout': p.soldOut },
     h(
       'div.pcard__media',
       null,
@@ -840,21 +835,14 @@ function productCard({ menu, favorites }: FirstData, p: PublicProduct, i: number
         glyph: productGlyph(menu, p.id, p.name),
       }),
       heartButton(favorites.includes(p.id), 'pcard__heart'),
-      (p.soldOut || p.badge) && h('span.pcard__badge', null, p.soldOut ? 'Esgotado' : p.badge),
+      mark && h('span.pcard__badge', null, mark),
       rank > 0 && h('span.pcard__rank', { 'aria-hidden': true }, rank),
-      pts &&
-        h(
-          'span.pcard__pts',
-          { 'aria-label': `Ganhe ${ptsText(pts)}` },
-          icon(GIFT, 12),
-          ' Ganhe ',
-          h('b', null, ptsText(pts)),
-        ),
     ),
     h(
       'div.pcard__body',
       null,
-      h('span.pcard__name', null, p.name),
+      btn('pcard__open', {}, h('span.pcard__name', null, p.name)),
+      p.description && !rank && h('span.pcard__desc', null, p.description),
       !!p.rating?.count &&
         p.rating.average != null &&
         h(
@@ -868,10 +856,17 @@ function productCard({ menu, favorites }: FirstData, p: PublicProduct, i: number
         'span.pcard__foot',
         null,
         h(
-          'span.pcard__price',
+          'span.pcard__pay',
           null,
-          p.soldOut ? '—' : [price.from && h('small.pcard__from', null, 'a partir de'), price.text],
-          !p.soldOut && p.soldByWeight && h('small', null, '/kg'),
+          h(
+            'span.pcard__price',
+            null,
+            p.soldOut
+              ? '—'
+              : [price.from && h('small.pcard__from', null, 'a partir de'), price.text],
+            !p.soldOut && p.soldByWeight && h('small', null, '/kg'),
+          ),
+          pts && h('span.pcard__pts', null, icon(GIFT, 12), ' Ganhe ', h('b', null, ptsText(pts))),
         ),
         !p.soldOut &&
           btn(

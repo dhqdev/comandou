@@ -1,7 +1,6 @@
 import { couponHeadline, fromCents, normalizeCouponCode, toCents } from '@comandou/shared';
 import { Check, TicketPercent, X } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 import { api, type ApiError } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useStore } from './context';
@@ -141,14 +140,7 @@ export function CouponCheckout({ quote }: { quote: CouponQuote }) {
       <h2 className="ck-card__title">
         <TicketPercent size={16} /> Cupom
       </h2>
-      {!me ? (
-        <p className="form-hint">
-          <Link to="/pedir/conta" state={{ back: 'checkout' }}>
-            Entre na sua conta
-          </Link>{' '}
-          para usar um cupom.
-        </p>
-      ) : coupon ? (
+      {coupon ? (
         <div
           className="ck-coupon__chip"
           data-state={shown}

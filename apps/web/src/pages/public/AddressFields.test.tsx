@@ -37,22 +37,40 @@ const PAULISTA = {
   state: 'SP',
 };
 
+/** Sem o CEP, os campos de sempre abrem à mão. */
+const byHand = () => fireEvent.click(screen.getByRole('button', { name: 'Não sei o CEP' }));
+
 describe('Endereço com CEP', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
   });
 
-  it('CEP digitado preenche rua, bairro, cidade e UF', async () => {
+  it('CEP digitado mostra a rua numa linha e pede só número e complemento', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => json(PAULISTA)),
     );
     render(<Form />);
     fireEvent.change(screen.getByLabelText(/^CEP/), { target: { value: '01310100' } });
-    await waitFor(() => expect(screen.getByLabelText(/^Rua/)).toHaveValue('Avenida Paulista'));
+    expect(await screen.findByText('Avenida Paulista')).toBeTruthy();
+    expect(screen.getByText('Bela Vista, São Paulo - SP')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Rua/)).toBeNull();
+    expect(screen.getByLabelText(/^Número/)).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Corrigir' }));
+    expect(screen.getByLabelText(/^Rua/)).toHaveValue('Avenida Paulista');
     expect(screen.getByLabelText(/^CEP/)).toHaveValue('01310-100');
     expect(screen.getByLabelText(/^Bairro/)).toHaveValue('Bela Vista');
+  });
+
+  it('CEP geral da cidade (sem rua) abre todos os campos', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ ...PAULISTA, street: '', district: '' })),
+    );
+    render(<Form />);
+    fireEvent.change(screen.getByLabelText(/^CEP/), { target: { value: '18650000' } });
+    await waitFor(() => expect(screen.getByLabelText(/^Rua/)).toHaveFocus());
   });
 
   it('rua digitada mostra os CEPs e escolher um preenche o resto', async () => {
@@ -63,6 +81,7 @@ describe('Endereço com CEP', () => {
     );
     vi.stubGlobal('fetch', fetch);
     render(<Form />);
+    byHand();
     fireEvent.change(screen.getByLabelText(/^Rua/), { target: { value: 'Av Paulista' } });
     const hits = await screen.findAllByRole('option', {}, { timeout: 2000 });
     expect(hits).toHaveLength(2);
@@ -79,6 +98,7 @@ describe('Endereço com CEP', () => {
       vi.fn(async () => json([PAULISTA])),
     );
     render(<Form />);
+    byHand();
     const rua = screen.getByLabelText(/^Rua/);
     fireEvent.change(rua, { target: { value: 'Paulista' } });
     await screen.findAllByRole('option', {}, { timeout: 2000 });
@@ -103,7 +123,7 @@ describe('Endereço com CEP', () => {
     await act(async () => {
       fireEvent.change(screen.getByLabelText(/^CEP/), { target: { value: '01310-100' } });
     });
-    await waitFor(() => expect(screen.getByLabelText(/^Rua/)).toHaveValue('Avenida Paulista'));
+    expect(await screen.findByText('Avenida Paulista')).toBeTruthy();
   });
 
   it('API diz que não achou o CEP, mas a BrasilAPI conhece: preenche mesmo assim', async () => {
@@ -127,7 +147,7 @@ describe('Endereço com CEP', () => {
     await act(async () => {
       fireEvent.change(screen.getByLabelText(/^CEP/), { target: { value: '01310-100' } });
     });
-    await waitFor(() => expect(screen.getByLabelText(/^Bairro/)).toHaveValue('Bela Vista'));
+    expect(await screen.findByText('Bela Vista, São Paulo - SP')).toBeTruthy();
   });
 
   it('busca pela rua sem resposta da API: o navegador procura na ViaCEP sem o "Av."', async () => {
@@ -148,6 +168,7 @@ describe('Endereço com CEP', () => {
     );
     vi.stubGlobal('fetch', fetch);
     render(<Form />);
+    byHand();
     fireEvent.change(screen.getByLabelText(/^Rua/), { target: { value: 'Av. Paulista' } });
     const hits = await screen.findAllByRole('option', {}, { timeout: 2000 });
     expect(hits).toHaveLength(1);

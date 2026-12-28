@@ -20,7 +20,7 @@
   color: var(--cm-border-strong, #d4d4d8);
 }
 .ic-stars svg[data-on] {
-  color: #f5a524;
+  color: var(--cm-star);
   fill: currentColor;
 }
 
@@ -101,7 +101,7 @@
     color 160ms ease;
 }
 .ic-rate button[data-on] {
-  color: #f5a524;
+  color: var(--cm-star);
   transition-delay: calc((var(--n, 1) - 1) * 30ms);
 }
 .ic-rate button[data-on] svg {

@@ -59,6 +59,13 @@ export function buildSections(menu: PublicMenu): Section[] {
 export const sectionPhoto = (s: Section) =>
   s.imageUrl ?? s.products.find((p) => p.imageUrl)?.imageUrl ?? null;
 
+/**
+ * A marca do cartão, uma só: Esgotado ou o selo que a loja deu ("Novo", "Mais pedido"). Em Mais
+ * pedidos a posição já está na foto, então o selo da loja não entra junto.
+ */
+export const cardMark = (p: Pick<PublicProduct, 'soldOut' | 'badge'>, rank?: number) =>
+  p.soldOut ? 'Esgotado' : rank ? null : p.badge;
+
 /* ------------------------------------------------------------------ bolinhas do Início */
 
 const SEEN_KEY = 'cm-sf-stories-seen';
@@ -241,4 +248,6 @@ export function navTabs(
 
 /** Telas com barra própria embaixo (adicionar, finalizar…): as abas saem da frente. */
 export const hidesTabs = (pathname: string) =>
-  /^\/pedir\/(produto|sacola|reservar|conversa|post|assistir|publicar)/.test(pathname);
+  /^\/pedir\/(produto|sacola|reservar|conversa|post|assistir|publicar|conta\/enderecos\/)/.test(
+    pathname,
+  );

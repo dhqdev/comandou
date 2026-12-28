@@ -35,6 +35,14 @@ export const feeLabel = (f: FeeNow) =>
 
 export const totalLabel = (f: FeeNow) => (f.pending ? 'Total sem a entrega' : 'Total');
 
+/** O total na etapa da entrega, onde a conta inteira ainda não aparece: já diz a taxa. */
+export const totalWithFee = (f: FeeNow, delivery: boolean) =>
+  !delivery || f.pending
+    ? totalLabel(delivery ? f : NO_FEE)
+    : f.cents > 0
+      ? `Total com a entrega (${feeLabel(f)})`
+      : 'Total com entrega grátis';
+
 /** Valor no botão de enviar: com a taxa em aberto, diz que ela ainda soma. */
 export const totalText = (cents: number, f: FeeNow) =>
   `${brl(fromCents(cents))}${f.pending ? ' + entrega' : ''}`;

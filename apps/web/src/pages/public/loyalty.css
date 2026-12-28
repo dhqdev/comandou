@@ -178,6 +178,16 @@
   text-align: left;
   cursor: pointer;
 }
+/* As que ainda não dá para usar: só leitura, sem cara de botão. */
+.loy-pick--off {
+  padding: 0;
+  list-style: none;
+}
+.loy-pick--off .loy-pick__opt {
+  border-color: transparent;
+  background: var(--cm-surface-sunken);
+  cursor: default;
+}
 .loy-pick__opt > span:first-child {
   flex: 1;
   min-width: 0;
@@ -195,10 +205,6 @@
 .loy-pick__opt[aria-checked='true'] small {
   color: var(--cm-brand-700);
   font-weight: 650;
-}
-.loy-pick__opt:disabled {
-  cursor: default;
-  opacity: 0.55;
 }
 .loy-pick__cost {
   font-size: var(--cm-text-xs);

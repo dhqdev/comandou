@@ -53,6 +53,7 @@
   --cm-success-bg: #edf7ef;
   --cm-warning: #975a00;
   --cm-warning-bg: #fff6e0;
+  --cm-star: #c77700; /* estrela da nota: aparece no branco (3,4:1) sem virar marrom */
   --cm-danger: #d0312d;
   --cm-danger-bg: #fdefee;
   /* Cores de série dos gráficos (ordem fixa: Pix, Crédito, Débito, Dinheiro), conferidas para
@@ -350,6 +351,7 @@ html.cm-kb-open {
   --cm-info: #6ea8fe;
   --cm-success: #52bf74;
   --cm-warning: #e0a843;
+  --cm-star: #f5a524;
   --cm-danger: #f27c74;
   --cm-info-bg: #1f3354;
   --cm-success-bg: #1b3530;
@@ -443,6 +445,7 @@ html.cm-kb-open {
     --cm-info: #6ea8fe;
     --cm-success: #52bf74;
     --cm-warning: #e0a843;
+    --cm-star: #f5a524;
     --cm-danger: #f27c74;
     --cm-info-bg: #1f3354;
     --cm-success-bg: #1b3530;

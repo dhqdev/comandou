@@ -406,7 +406,7 @@
   font-weight: 600;
 }
 .cy-meta__stars svg {
-  color: #f5a524;
+  color: var(--cm-star);
 }
 .cy-meta__pin {
   color: var(--cm-brand-700);
@@ -1840,7 +1840,7 @@ html.cm-kb-open .cy-postpage:not([data-layout='desktop']) .cy-postpage__side {
     color 140ms;
 }
 .cy-stars button[data-on] {
-  color: #f5a524;
+  color: var(--cm-star);
   transform: scale(1.04);
 }
 .cy-stars button:active {
@@ -2049,7 +2049,7 @@ html.cm-kb-open .cy-postpage:not([data-layout='desktop']) .cy-postpage__side {
   font-size: var(--cm-text-sm);
 }
 .cy-pc__sum svg {
-  color: #f5a524;
+  color: var(--cm-star);
 }
 .cy-pc__sum b {
   color: var(--cm-text);

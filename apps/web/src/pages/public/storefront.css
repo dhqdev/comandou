@@ -74,6 +74,12 @@ html.sf-root {
 .sf-page--bar {
   padding-bottom: calc(var(--sf-bar-h, 164px) + var(--sf-safe) + 16px);
 }
+/* Sacola: a altura de verdade da barra, medida na tela (ela já traz a folga do iPhone). */
+@media (max-width: 899px) {
+  .sf-page--bar.cart-page {
+    padding-bottom: calc(var(--sf-bar-h, 176px) + 16px);
+  }
+}
 .sf-note {
   margin-top: 28px;
   text-align: center;
@@ -825,10 +831,12 @@ html.sf-root {
   }
 }
 
-/* Cartão: foto com respiro dentro do cartão (coração e selo sobre ela), nome, descrição curta,
-   preço e o "+" redondo na cor da loja. */
+/* Cartão: foto com respiro dentro do cartão (o coração e uma marca só sobre ela), nome, uma linha
+   da descrição, nota, preço com os pontos e o "+" redondo na cor da loja. Quem abre é o nome, que
+   cobre o cartão inteiro (.pcard__open::after); o coração e o "+" ficam por cima dele. */
 .pcard {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -871,8 +879,23 @@ html.sf-root {
 .pcard .ph img {
   transition: transform 0.3s var(--sf-ease);
 }
-.pcard:focus-visible {
+.pcard__open {
+  padding: 0;
+  border: 0;
   outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pcard__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.pcard:has(.pcard__open:focus-visible) {
   box-shadow: var(--cm-focus);
 }
 .pcard[data-soldout] .pcard__photo {
@@ -890,14 +913,15 @@ html.sf-root {
 }
 .pcard__heart {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  z-index: 2;
+  top: 5px;
+  right: 5px;
 }
 .pcard__badge {
   position: absolute;
   left: 6px;
   top: 6px;
-  max-width: calc(100% - 48px);
+  max-width: calc(100% - 54px);
   padding: 3px 8px;
   border-radius: var(--cm-radius-full);
   background: var(--cm-brand-600);
@@ -980,6 +1004,14 @@ html.sf-root {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.pcard__desc {
+  overflow: hidden;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-xs);
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .pcard__rating {
   display: inline-flex;
   align-items: center;
@@ -991,11 +1023,11 @@ html.sf-root {
   font-variant-numeric: tabular-nums;
 }
 .pcard__rating svg {
-  color: #f5a524;
+  color: var(--cm-star);
   fill: currentColor;
 }
 .pcard__rating small {
-  color: var(--cm-text-subtle);
+  color: var(--cm-text-muted);
   font-weight: 500;
 }
 .pcard__foot {
@@ -1006,13 +1038,40 @@ html.sf-root {
   justify-content: space-between;
   gap: 8px;
 }
+.pcard__pay {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
 .pcard__price {
   font-size: var(--cm-text-md);
   font-weight: 800;
+  line-height: 1.3;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
+/* "Ganhe N pts": embaixo do preço, fora da foto. */
+.pcard__pts {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-2xs);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.pcard__pts svg {
+  flex: none;
+  color: var(--cm-brand-600);
+}
+.pcard__pts b {
+  color: var(--cm-text);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
 .pcard .addbtn {
+  z-index: 2;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -1064,10 +1123,10 @@ html.sf-root {
   vertical-align: 2px;
 }
 
-/* Coração */
+/* Coração (34 px à vista, 44 px para o dedo) */
 .heart {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   border: 0;
@@ -1578,7 +1637,7 @@ html.sf-root {
   text-decoration: none;
 }
 .rchip svg {
-  color: #f5a524;
+  color: var(--cm-star);
   fill: currentColor;
 }
 .rchip strong {
@@ -1594,7 +1653,7 @@ html.sf-root {
   fill: currentColor;
 }
 .stars svg[data-on] {
-  color: #f5a524;
+  color: var(--cm-star);
 }
 
 /* Avaliações do item */
@@ -1696,7 +1755,7 @@ html.sf-root {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #f5a524;
+  background: var(--cm-star);
   transform-origin: left;
   transition: transform var(--cm-spring-smooth-dur) var(--cm-spring-smooth);
 }
@@ -1826,7 +1885,7 @@ html.sf-root {
   transition: color var(--cm-dur-fast) var(--cm-ease);
 }
 .prv__rate button[data-on] {
-  color: #f5a524;
+  color: var(--cm-star);
 }
 .prv__rate button[aria-checked='true'] svg {
   animation: sf-pop 0.28s var(--cm-ease-liquid);
@@ -2258,8 +2317,8 @@ html.sf-root {
      observação, a barra subia ao rolar o item até o fim. A folga medida a traz de volta. */
   bottom: calc(-1 * var(--cm-fixgap, 0px));
   padding: 12px 16px calc(12px + var(--sf-safe));
-  background: color-mix(in oklab, var(--cm-surface) 92%, transparent);
-  backdrop-filter: var(--cm-glass-blur);
+  /* Cor cheia: translúcida, o texto da página aparecia por trás do total. */
+  background: var(--cm-surface);
   border-top: 1px solid var(--cm-border);
   box-shadow: 0 -10px 30px -18px rgb(0 0 0 / 35%);
   animation: sf-bar 0.26s 0.04s var(--sf-ease) both;
@@ -2648,6 +2707,102 @@ html.sf-root {
   font-weight: 700;
   text-decoration: none;
 }
+/* Sugestão embaixo dos itens ("Vai uma bebida?"): cartões pequenos que correm de lado. */
+.bagx {
+  margin-top: 24px;
+}
+.bagx__title {
+  margin: 0 0 10px;
+  font-size: var(--cm-text-md);
+  font-weight: 750;
+}
+.bagx__rail {
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 0 16px 6px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.bagx__rail::-webkit-scrollbar {
+  display: none;
+}
+.bagx__card {
+  position: relative;
+  flex: none;
+  width: 124px;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 6px 6px 10px;
+  border: 1px solid var(--cm-border);
+  border-radius: 18px;
+  background: var(--cm-surface);
+  scroll-snap-align: start;
+}
+.bagx__photo {
+  border-radius: 13px;
+}
+/* O nome abre o item e cobre o cartão; o "+" fica por cima dele. */
+.bagx__open {
+  padding: 2px 4px 0;
+  border: 0;
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+.bagx__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.bagx__card:has(.bagx__open:focus-visible) {
+  box-shadow: var(--cm-focus);
+}
+.bagx__open:focus-visible {
+  outline: none;
+}
+.bagx__price {
+  padding: 0 4px;
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.bagx__add {
+  position: absolute;
+  z-index: 1;
+  top: 72px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-sm);
+  color: var(--cm-brand-700);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.bagx__add[data-in] {
+  background: var(--cm-brand-600);
+  color: var(--cm-on-brand);
+}
+.bagx__add:active {
+  transform: scale(0.94);
+}
 
 .checkout {
   display: grid;
@@ -2729,6 +2884,11 @@ html.sf-root {
 }
 .ck-login span {
   flex: 1;
+  display: grid;
+  gap: 1px;
+}
+.ck-login small {
+  color: var(--cm-text-muted);
 }
 /* Pix escolhido sem a conta aberta: o convite para entrar no lugar do QR Code. */
 .ck-pixlogin {
@@ -4077,8 +4237,6 @@ html.sf-root {
     padding: 18px 20px 20px;
     border: 1px solid var(--cm-border);
     border-radius: var(--sf-r);
-    background: var(--cm-surface);
-    backdrop-filter: none;
     box-shadow: none;
   }
   .cart-page .checkout-bar__inner {
@@ -4616,10 +4774,10 @@ html.sf-root {
   ) {
   touch-action: manipulation;
 }
-:where(.sf) :where(.iconbtn, .addbtn, .og__add, .stepper button, .searchbox button) {
+:where(.sf) :where(.iconbtn, .addbtn, .heart, .og__add, .stepper button, .searchbox button) {
   position: relative;
 }
-:where(.sf) :where(.iconbtn, .addbtn, .og__add, .stepper button, .searchbox button)::after {
+:where(.sf) :where(.iconbtn, .addbtn, .heart, .og__add, .stepper button, .searchbox button)::after {
   content: '';
   position: absolute;
   inset: min(0px, calc((100% - 44px) / 2));

@@ -1,0 +1,48 @@
+/* Campos do endereço (AddressFields): começa pelo CEP; achou a rua, ela vira uma linha com
+   "Corrigir" e sobram o número e o complemento, lado a lado. Prefixo `af-`. */
+.af-sum {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 6px 10px 12px;
+  border-radius: 14px;
+  background: var(--cm-surface-sunken);
+}
+.af-sum > svg {
+  flex: none;
+  color: var(--cm-brand-600);
+}
+.af-sum > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.3;
+}
+.af-sum strong {
+  font-size: var(--cm-text-md);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.af-sum small {
+  color: var(--cm-text-muted);
+  font-size: var(--cm-text-sm);
+}
+.af-sum .link {
+  flex: none;
+  min-height: 44px;
+  padding: 0 8px;
+}
+.af-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0 12px;
+}
+.af-more {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 4px;
+}

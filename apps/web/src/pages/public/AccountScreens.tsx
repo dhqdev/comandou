@@ -47,6 +47,7 @@ import { AddressArt, LoyaltyArt } from './art';
 import { Photo } from './ui';
 import { ProfilePhoto } from './ProfilePhoto';
 import { useStoreChat } from './chat';
+import { backToCart, cartAfterLogin, type LoginBack } from './checkout-steps';
 import { useStore } from './context';
 import './profile.css';
 import { nextGoal, useLoyalty } from './LoyaltyScreens';
@@ -96,7 +97,7 @@ function useAsync() {
 }
 
 /** Quem veio da finalização do pedido (sacola) e precisa voltar para ela depois de entrar. */
-type AuthBack = { back?: 'checkout' | 'reserve'; mode?: 'login' | 'signup' } | null;
+type AuthBack = { back?: LoginBack; mode?: 'login' | 'signup' } | null;
 
 /** Depois de entrar: volta para a finalização com a sacola como estava, ou para a tela anterior. */
 function useAfterLogin() {
@@ -110,8 +111,8 @@ function useAfterLogin() {
     /** Conta nova: abre o cadastro em etapas (CPF, onde mora…) e depois segue para onde ia. */
     created: () => navigate('/pedir/conta/completar', { replace: true, state: { back } }),
     done: (fallback: () => void) =>
-      back === 'checkout'
-        ? navigate('/pedir/sacola', { replace: true, state: { checkout: true } })
+      backToCart(back)
+        ? navigate('/pedir/sacola', { replace: true, state: cartAfterLogin(back) })
         : back === 'reserve'
           ? navigate('/pedir/reservar', { replace: true })
           : fallback(),
@@ -280,7 +281,7 @@ function CodeLogin({ onPassword }: { onPassword(): void }) {
         </h1>
         <p>
           {step === 'phone' ? (
-            after.back === 'checkout' ? (
+            backToCart(after.back) ? (
               'Entre para continuar o seu pedido.'
             ) : table ? (
               <>
@@ -505,7 +506,7 @@ function PasswordForms() {
         </span>
         <h1>{mode === 'login' ? 'Entre na sua conta' : 'Crie sua conta'}</h1>
         <p>
-          {after.back === 'checkout' ? (
+          {backToCart(after.back) ? (
             'Entre para continuar o seu pedido.'
           ) : after.back === 'reserve' ? (
             'Entre para reservar a sua mesa.'

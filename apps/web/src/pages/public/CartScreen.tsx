@@ -4,7 +4,9 @@ import { fromCents, isValidCpf, toCents, weightRules } from '@comandou/shared';
 import {
   Banknote,
   Bike,
+  ChevronLeft,
   ChevronRight,
+  Clock,
   CreditCard,
   HandPlatter,
   Loader2,
@@ -24,8 +26,10 @@ import {
   type CSSProperties,
   lazy,
   type ReactNode,
+  type RefCallback,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -57,7 +61,16 @@ import {
   type When,
 } from './SchedulePicker';
 import { isIdempotencyMismatch } from './checkout-retry';
-import { feeLabel, feeNow, NO_FEE, totalLabel, totalText } from './checkout-total';
+import { BagExtras } from './BagExtras';
+import {
+  type CartNav,
+  cartView,
+  type CartView,
+  type LoginBack,
+  nextNav,
+  prevNav,
+} from './checkout-steps';
+import { feeLabel, feeNow, NO_FEE, totalLabel, totalText, totalWithFee } from './checkout-total';
 import { closeAttempt, openAttempt, type OrderAttempt } from './order-attempt';
 import { api, ApiError } from '../../lib/api';
 import { brl, parseBrlInput } from '../../lib/money';
@@ -66,12 +79,15 @@ import { track } from './pixel';
 import { CouponCheckout, couponApplied, useCouponQuote } from './CouponScreens';
 import { CheckoutModes } from './OrderMode';
 import { LoyaltyCheckout, useLoyalty } from './LoyaltyScreens';
+import { useLayout } from './sections';
 import {
   addressLine,
+  cartPoints,
   CustomerInfo,
   fmtPhone,
   lineChoices,
   lineTotal,
+  loyaltyUnit,
   maskPhone,
   PAYMENT_OPTIONS,
   PinnedQuote,
@@ -139,30 +155,11 @@ export function CartScreen() {
   const [rewardId, setRewardId] = useState<string | null>(peekPendingReward);
   useEffect(() => clearPendingReward(), []);
   const navigate = useNavigate();
-  // "Finalizar pedido" na sacola ao lado (notebook) já abre a finalização.
+  // A etapa mora na entrada do histórico (checkout-steps.ts): voltar no celular volta uma etapa, e
+  // a tela do endereço (0.320) ou a de entrar na conta devolvem a pessoa para onde ela estava.
   const loc = useLocation();
-  const jumpToCheckout = !!(loc.state as { checkout?: boolean } | null)?.checkout;
-  /**
-   * Abre a tela do endereço (0.320). Antes, marca esta entrada do histórico para voltar direto na
-   * etapa da entrega (e não na lista de itens), salvando ou não.
-   */
-  const openAddress = (to: string) => {
-    navigate(loc.pathname, { replace: true, state: { checkout: true } });
-    navigate(to);
-  };
-  const [step, setStep] = useState<'cart' | 'checkout'>(() =>
-    jumpToCheckout && cart.length > 0 ? 'checkout' : 'cart',
-  );
-  // Pixel: abriu a sacola e foi para a finalização.
-  useEffect(() => {
-    if (cart.length)
-      track(step === 'cart' ? 'view_cart' : 'begin_checkout', {
-        value: subtotal / 100,
-        quantity: count,
-      });
-    // Só quando muda de passo (não a cada item mexido).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  const nav = loc.state as CartNav | null;
+  const layout = useLayout();
   // Observação e troco ficam guardados: sair para entrar na conta e voltar não apaga.
   const [notes, setNotes] = useStored('cm-cart-notes', '');
   // Na mesa: pagar agora pelo Pix do cardápio ou no fim, com o garçom (o padrão de sempre).
@@ -205,8 +202,10 @@ export function CartScreen() {
       setCustomer((c) => (c.customerCpf?.trim() ? c : { ...c, customerCpf: maskCpf(myCpf) }));
   }, [myCpf, setCustomer]);
   const saved = account?.addresses ?? [];
-  // Endereço salvo agora na tela do endereço (0.320) volta já escolhido.
-  const [addrId, setAddrId] = useState<string | 'new'>(() => takePickedAddress() ?? 'new');
+  // Endereço salvo agora na tela do endereço (0.320) volta já escolhido; senão, o padrão da conta.
+  const [addrId, setAddrId] = useState<string | 'new'>(
+    () => takePickedAddress() ?? saved.find((a) => a.isDefault)?.id ?? saved[0]?.id ?? 'new',
+  );
   // Endereço digitado sem conta (ou antes de entrar) vai para a conta junto com o pedido.
   const saveAddr = true;
   // Mesma chave e mesmo token em cada nova tentativa: reenviar não duplica o pedido.
@@ -247,6 +246,8 @@ export function CartScreen() {
   const whenText = scheduling ? whenLabel(schedDays, when.at) : null;
   // Fechada de verdade: sem pedido para agora nem encomenda.
   const closed = !s.isOpen && !sched;
+  // Celular: a finalização em duas telas curtas. Na mesa ela já é curta (sem endereço nem pagamento).
+  const split = layout === 'phone' && !atTable;
   const zones = !!s.deliveryZones && channel === 'delivery';
   const [pinned, setPinned] = useState<PinnedQuote | null>(null);
   const fee = feeNow({
@@ -353,9 +354,81 @@ export function CartScreen() {
   const canSend = !blocked && missing.length === 0;
   const invalid = (k: keyof typeof sections) => tried && missing.some((m) => m.key === k);
 
+  // A etapa à vista. O ponto no mapa não entra aqui: ele chega um instante depois de abrir a tela.
+  const view = cartView(nav, {
+    toFix: toChoose.length > 0,
+    split,
+    delivered:
+      account === null ||
+      (!!name.trim() &&
+        phoneOk &&
+        (!scheduling || !!whenText) &&
+        (channel !== 'delivery' || !!chosen || typedOk)),
+  });
+  // O que falta nesta etapa (na entrega, o pagamento ainda não conta).
+  const missingHere = view === 'deliver' ? missing.filter((m) => m.key !== 'pay') : missing;
+  // Impede ir para o pagamento (o cupom sendo conferido só segura o envio).
+  const stuck = !channel || belowMin || closed || soldOut.length > 0 || toChoose.length > 0;
+  function goOn() {
+    setTried(false);
+    navigate(loc.pathname, { state: nextNav(nav, view) });
+  }
+  function goBack() {
+    setTried(false);
+    stepBack();
+  }
+  function stepBack() {
+    if (nav?.depth) navigate(-1);
+    else navigate(loc.pathname, { replace: true, state: prevNav(view) });
+  }
+
+  // Pixel: abriu a sacola e foi para a finalização.
+  const stage = view === 'cart' ? 'view_cart' : 'begin_checkout';
+  useEffect(() => {
+    if (cart.length) track(stage, { value: subtotal / 100, quantity: count });
+    // Só quando muda de passo (não a cada item mexido).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
+
+  // Etapa nova começa do alto; se foi "falta tal coisa", vai até o bloco que falta.
+  const jump = useRef<keyof typeof sections | null>(null);
+  const opened = useRef<CartView | null>(null);
+  useLayoutEffect(() => {
+    const from = opened.current;
+    opened.current = view;
+    if (!from || from === view) return;
+    const to = jump.current;
+    jump.current = null;
+    if (to) requestAnimationFrame(() => pointAt(to));
+    else window.scrollTo({ top: 0 });
+  }, [view]);
+
+  // Pedido feito: sai de todas as etapas de uma vez. Voltar do acompanhamento abre o cardápio, e
+  // não uma sacola vazia para cada etapa.
+  const [leaving, setLeaving] = useState(false);
+  function openOrder() {
+    if (leaving) return;
+    setLeaving(true);
+    if (nav?.depth) navigate(-nav.depth);
+  }
+  useEffect(() => {
+    if (leaving && sent && !nav?.depth) navigate(`/pedido/${sent.token}`, { replace: true });
+  }, [leaving, sent, nav?.depth, navigate]);
+
   function showMissing() {
     setTried(true);
-    const first = missing[0] && sections[missing[0].key].current;
+    const first = missingHere[0]?.key;
+    if (!first) return;
+    // Falta algo da entrega e a pessoa já está no pagamento: volta para lá e mostra.
+    if (view === 'pay' && first !== 'pay') {
+      jump.current = first;
+      return stepBack();
+    }
+    pointAt(first);
+  }
+
+  function pointAt(key: keyof typeof sections) {
+    const first = sections[key].current;
     first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (!reducedMotion())
       first?.animate?.(
@@ -605,9 +678,6 @@ export function CartScreen() {
     }
   }
 
-  // Com item para escolher de novo, a finalização volta para a lista, onde dá para tocar nele.
-  const shown = toChoose.length ? 'cart' : step;
-
   if (sent)
     return (
       <div className="sf-wrap sf-page">
@@ -618,7 +688,7 @@ export function CartScreen() {
           table={table?.label}
           awaiting={sent.awaiting}
           note={sent.note}
-          onDone={() => navigate(`/pedido/${sent.token}`, { replace: true })}
+          onDone={openOrder}
         />
       </div>
     );
@@ -640,9 +710,82 @@ export function CartScreen() {
       </div>
     );
 
+  // Quem entra na conta ganha pontos e usa cupom: uma linha só, no lugar de dois blocos vazios.
+  const earn = loyalty ? cartPoints(loyalty, cart, product, subtotal) : 0;
+  const perks = [
+    loyalty && earn > 0 && `ganhe ${earn.toLocaleString('pt-BR')} ${loyaltyUnit(loyalty, earn)}`,
+    rules.coupons && 'use cupons',
+  ]
+    .filter(Boolean)
+    .join(' e ');
+  const loginBack: LoginBack = view === 'pay' ? 'pay' : 'checkout';
+
+  /* Como o pedido chega, com as fotos dos itens (03/12). Nas duas etapas do celular ele abre o
+     pagamento, como a conferência do que foi escolhido na entrega. */
+  const hero = (
+    <div className="ck-hero" data-mode={atTable ? 'table' : channel}>
+      <span className="ck-hero__icon" aria-hidden>
+        {atTable ? <HandPlatter /> : channel === 'delivery' ? <Bike /> : <Store />}
+      </span>
+      <span className="ck-hero__text">
+        <strong>
+          {atTable
+            ? `Pedido para a Mesa ${table?.label ?? ''}`
+            : channel === 'delivery'
+              ? 'Entrega'
+              : 'Retirada na loja'}
+        </strong>
+        <small>
+          {atTable
+            ? 'Vai direto para a sua mesa'
+            : whenText
+              ? `Encomenda para ${whenText}`
+              : scheduling
+                ? 'Encomenda: escolha o dia e a hora'
+                : channel === 'delivery'
+                  ? `Chega em ${s.etaMin}–${s.etaMax} min`
+                  : 'Você retira no balcão'}
+        </small>
+      </span>
+      <span className="ck-hero__count">
+        {count} {count === 1 ? 'item' : 'itens'}
+      </span>
+      {view === 'pay' && (
+        <button type="button" className="ck-hero__to" onClick={goBack}>
+          <span>
+            <strong>
+              {channel === 'delivery' ? addressLine(chosen ?? customer) : name || 'Seus dados'}
+            </strong>
+            <small>{channel === 'delivery' ? `${name} · ${phone}` : phone}</small>
+          </span>
+          <b>Alterar</b>
+        </button>
+      )}
+      {/* Prévia do que está sendo pedido: cada item com a fotinha e a quantidade (03/12). */}
+      <ul className="ck-hero__strip" aria-label="Itens do pedido">
+        {cart.map((l, i) => (
+          <li key={l.key} className="ck-hi" style={{ '--i': Math.min(i, 10) } as CSSProperties}>
+            <span className="ck-hi__ph">
+              <Photo
+                src={l.imageUrl}
+                alt=""
+                ratio="1 / 1"
+                w={320}
+                glyph={productGlyph(menu, l.productId, l.name)}
+              />
+              {l.quantity > 1 && <b className="ck-hi__qty">{l.quantity}×</b>}
+            </span>
+            <span className="ck-hi__name">{l.name}</span>
+            <small className="ck-hi__price">{brl(fromCents(lineTotal(l)))}</small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
   return (
     <div className="sf-wrap sf-page sf-page--bar cart-page">
-      {shown === 'cart' ? (
+      {view === 'cart' ? (
         <div className="cart-main ck-step" data-step="cart">
           <ScreenHeader title="Sua sacola" />
           <ul className="bag">
@@ -694,489 +837,466 @@ export function CartScreen() {
           <MenuLink className="addmore">
             <Plus size={16} /> Adicionar mais itens
           </MenuLink>
+          <BagExtras />
         </div>
       ) : (
-        <div className="checkout ck-step" data-step="checkout">
+        <div
+          className="checkout ck-step"
+          data-step="checkout"
+          data-part={view === 'all' ? undefined : view}
+        >
           <header className="screen-head">
             <button
               type="button"
               className="iconbtn"
-              aria-label="Voltar para a sacola"
-              onClick={() => {
-                setStep('cart');
-                setTried(false);
-              }}
+              aria-label={view === 'pay' ? 'Voltar para a entrega' : 'Voltar para a sacola'}
+              onClick={goBack}
             >
-              <ChevronRight size={20} style={{ transform: 'rotate(180deg)' }} />
+              <ChevronLeft size={20} />
             </button>
             <h1>Finalizar pedido</h1>
-            <div />
+            {view === 'all' ? (
+              <div />
+            ) : (
+              <p className="ck-prog" data-at={view}>
+                <span className="sr-only">Etapa </span>
+                {view === 'pay' ? 2 : 1} de 2
+              </p>
+            )}
           </header>
 
           {/* A forma de pedir vem do cardápio ("Como você vai pedir?") e dá para trocar aqui mesmo
-              (03/12); embaixo, o resumo de como o pedido chega, com as fotos dos itens. */}
-          <CheckoutModes />
-          <div className="ck-hero" data-mode={atTable ? 'table' : channel}>
-            <span className="ck-hero__icon" aria-hidden>
-              {atTable ? <HandPlatter /> : channel === 'delivery' ? <Bike /> : <Store />}
-            </span>
-            <span className="ck-hero__text">
-              <strong>
-                {atTable
-                  ? `Pedido para a Mesa ${table?.label ?? ''}`
-                  : channel === 'delivery'
-                    ? 'Entrega'
-                    : 'Retirada na loja'}
-              </strong>
-              <small>
-                {atTable
-                  ? 'Vai direto para a sua mesa'
-                  : whenText
-                    ? `Encomenda para ${whenText}`
-                    : scheduling
-                      ? 'Encomenda: escolha o dia e a hora'
-                      : channel === 'delivery'
-                        ? `Chega em ${s.etaMin}–${s.etaMax} min`
-                        : 'Você retira no balcão'}
-              </small>
-            </span>
-            <span className="ck-hero__count">
-              {count} {count === 1 ? 'item' : 'itens'}
-            </span>
-            {/* Prévia do que está sendo pedido: cada item com a fotinha e a quantidade (03/12). */}
-            <ul className="ck-hero__strip" aria-label="Itens do pedido">
-              {cart.map((l, i) => (
-                <li
-                  key={l.key}
-                  className="ck-hi"
-                  style={{ '--i': Math.min(i, 10) } as CSSProperties}
-                >
-                  <span className="ck-hi__ph">
-                    <Photo
-                      src={l.imageUrl}
-                      alt=""
-                      ratio="1 / 1"
-                      w={320}
-                      glyph={productGlyph(menu, l.productId, l.name)}
-                    />
-                    {l.quantity > 1 && <b className="ck-hi__qty">{l.quantity}×</b>}
-                  </span>
-                  <span className="ck-hi__name">{l.name}</span>
-                  <small className="ck-hi__price">{brl(fromCents(lineTotal(l)))}</small>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {sched && (
-            <SchedulePicker
-              ref={sections.when}
-              days={schedDays}
-              value={canNow ? when : { mode: 'later', at: when.at }}
-              onChange={setWhen}
-              canNow={canNow}
-              nowText={channel === 'delivery' ? `${s.etaMin}–${s.etaMax} min` : 'retirar hoje'}
-              reason={scheduleReason(s.isOpen, slow)}
-              invalid={invalid('when')}
-            />
-          )}
-
-          <section
-            className="ck-card"
-            ref={sections.who}
-            data-invalid={invalid('who') || undefined}
-          >
-            <h2 className="ck-card__title">
-              <UserRound size={16} /> Seus dados
-            </h2>
-            {me ? (
-              <div className="ck-who">
-                <CustomerAvatar customer={me} size={40} className="ck-who__avatar" />
-                <strong>{me.name}</strong>
-                <span>{fmtPhone(me.phone)}</span>
-                <Link to="/pedir/conta/dados" className="link">
-                  Editar
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div className="grid2">
-                  <Field
-                    label="Seu nome"
-                    hint={
-                      tried && !name.trim() ? (
-                        <span className="form-error">Diga seu nome para a loja</span>
-                      ) : undefined
-                    }
-                  >
-                    <input
-                      autoComplete="name"
-                      value={customer.customerName}
-                      maxLength={80}
-                      aria-invalid={(tried && !name.trim()) || undefined}
-                      onChange={(e) => set('customerName', e.target.value)}
-                    />
-                  </Field>
-                  <Field
-                    label={atTable ? 'WhatsApp (opcional)' : 'WhatsApp'}
-                    hint={
-                      tried && !phoneOk ? (
-                        <span className="form-error">
-                          {atTable
-                            ? 'Celular completo, com DDD (ou deixe em branco)'
-                            : 'Celular com DDD, para a loja falar com você'}
-                        </span>
-                      ) : undefined
-                    }
-                  >
-                    <input
-                      autoComplete="tel"
-                      inputMode="tel"
-                      placeholder="(11) 98888-7777"
-                      value={customer.customerPhone}
-                      aria-invalid={(tried && !phoneOk) || undefined}
-                      onChange={(e) => set('customerPhone', maskPhone(e.target.value))}
-                    />
-                  </Field>
-                </div>
-                {/* Na mesa a conta é opcional: com ela, o pedido fica no histórico do cliente. */}
-                {rules.accountLogin && (
-                  <Link className="ck-login" to="/pedir/conta" state={{ back: 'checkout' }}>
-                    <span>
-                      <strong>Tem conta?</strong> Entrar
-                    </span>
-                    <ChevronRight size={16} />
-                  </Link>
-                )}
-              </>
+              (03/12). As duas partes ficam montadas: o mapa do endereço continua valendo (e a taxa
+              da entrega também) enquanto o celular mostra o pagamento. */}
+          <div className="ck-part" hidden={view === 'pay'}>
+            <CheckoutModes />
+            {view === 'all' && hero}
+            {view === 'deliver' && channel === 'delivery' && !sched && (
+              <p className="ck-eta">
+                <Clock size={16} aria-hidden /> Chega em {s.etaMin}–{s.etaMax} min
+              </p>
             )}
-            {atTable && (
-              <Field
-                label="CPF"
-                hint={
-                  tried && !cpfOk ? (
-                    <span className="form-error">
-                      {cpfDigits ? 'Confira o CPF' : 'Informe o seu CPF para a nota da conta'}
-                    </span>
-                  ) : (
-                    'Vai na nota fiscal da conta da mesa.'
-                  )
-                }
-              >
-                <input
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="000.000.000-00"
-                  value={customer.customerCpf ?? ''}
-                  maxLength={14}
-                  aria-invalid={(tried && !cpfOk) || undefined}
-                  onChange={(e) => set('customerCpf', maskCpf(e.target.value))}
-                />
-              </Field>
+
+            {sched && (
+              <SchedulePicker
+                ref={sections.when}
+                days={schedDays}
+                value={canNow ? when : { mode: 'later', at: when.at }}
+                onChange={setWhen}
+                canNow={canNow}
+                nowText={channel === 'delivery' ? `${s.etaMin}–${s.etaMax} min` : 'retirar hoje'}
+                reason={scheduleReason(s.isOpen, slow)}
+                invalid={invalid('when')}
+              />
             )}
-          </section>
 
-          {atTable && table ? (
-            <section
-              className="ck-card ck-table"
-              ref={sections.pay}
-              data-invalid={invalid('pay') || undefined}
-            >
-              <h2 className="ck-card__title">
-                <HandPlatter size={16} /> Mesa {table.label}
-                <WaiterArt live className="ck-card__art" />
-              </h2>
-              {pixOnline ? (
-                <div className="pills" role="radiogroup" aria-label="Quando pagar">
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={tablePay === 'pix'}
-                    className="pill"
-                    onClick={() => setTablePay('pix')}
-                  >
-                    Pagar agora no Pix
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={tablePay === 'later'}
-                    className="pill"
-                    onClick={() => setTablePay('later')}
-                  >
-                    Pagar no fim
-                  </button>
-                </div>
-              ) : null}
-              {!pixChosen && (
-                <p className="form-hint">
-                  {pixOnline
-                    ? 'Você paga no fim, com o garçom.'
-                    : 'Vai para a conta da mesa. Você paga no fim, com o garçom ou no caixa.'}
-                </p>
-              )}
-              {pixLogin && <PixLogin />}
-              {pixChosen && !pixLogin && menu.pix && <PixAfterHint />}
-              {(menu.store.acceptsDelivery || menu.store.acceptsPickup) && (
-                <button type="button" className="link ck-table__leave" onClick={leaveTable}>
-                  Não estou nesta mesa
-                </button>
-              )}
-            </section>
-          ) : channel === 'delivery' ? (
-            <section
-              className="ck-card ck-addr"
-              ref={sections.address}
-              data-invalid={invalid('address') || undefined}
-            >
-              <h2 className="ck-card__title">
-                <Bike size={16} /> Endereço de entrega
-                <MotoboyArt ride className="ck-card__art" />
-              </h2>
-              {saved.length > 0 ? (
-                <div className="addr-pick" role="radiogroup" aria-label="Endereço">
-                  {saved.map((a) => (
-                    <div key={a.id} className="addr-row">
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={addrId === a.id}
-                        className="addr-opt"
-                        onClick={() => setAddrId(a.id)}
-                      >
-                        <MapPin size={16} />
-                        <span>
-                          <strong>{a.label || 'Endereço'}</strong>
-                          <small>{addressLine(a)}</small>
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="addr-row__edit"
-                        aria-label={`Editar ${a.label || 'endereço'}`}
-                        onClick={() => {
-                          setAddrId(a.id);
-                          openAddress(`/pedir/conta/enderecos/${a.id}`);
-                        }}
-                      >
-                        <Pencil size={15} />
-                        <span>Editar</span>
-                      </button>
-                    </div>
-                  ))}
-                  {saved.length < 10 && (
-                    <button
-                      type="button"
-                      className="addr-opt addr-opt--new"
-                      onClick={() => openAddress('/pedir/conta/enderecos/novo')}
-                    >
-                      <Plus size={16} />
-                      <span>
-                        <strong>Novo endereço</strong>
-                      </span>
-                      <ChevronRight size={16} className="addr-opt__go" aria-hidden />
-                    </button>
-                  )}
-                </div>
-              ) : typedOk ? (
-                // Endereço do pedido sem conta (ou antes de salvar): resumo com Trocar.
-                <div className="addr-pick">
-                  <div className="addr-row">
-                    <span className="addr-opt" aria-checked="true" role="radio">
-                      <MapPin size={16} />
-                      <span>
-                        <strong>Entregar em</strong>
-                        <small>{addressLine(customer)}</small>
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      className="addr-row__edit"
-                      onClick={() => openAddress('/pedir/conta/enderecos/novo')}
-                    >
-                      <Pencil size={15} />
-                      <span>Trocar</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="addr-opt addr-opt--new addr-opt--first"
-                  onClick={() => openAddress('/pedir/conta/enderecos/novo')}
-                >
-                  <Plus size={16} />
-                  <span>
-                    <strong>Adicionar endereço de entrega</strong>
-                    <small>Rua, número, bairro e o local no mapa</small>
-                  </span>
-                  <ChevronRight size={16} className="addr-opt__go" aria-hidden />
-                </button>
-              )}
-              {zones && (chosen || typedOk) && (
-                <Suspense fallback={<p className="form-hint">Carregando o mapa…</p>}>
-                  <AddressPin
-                    key={
-                      chosen ? `${chosen.id}:${chosen.lat ?? '-'}:${addressLine(chosen)}` : 'novo'
-                    }
-                    address={chosen ?? (typedOk ? customer : null)}
-                    saved={
-                      chosen?.lat && chosen.lng
-                        ? { lat: Number(chosen.lat), lng: Number(chosen.lng) }
-                        : !chosen && typedOk
-                          ? // Confirmado no Cardápio sem conta (0.306): o mesmo endereço já vem marcado.
-                            guestPinFor(customer)
-                          : null
-                    }
-                    onChange={setPinned}
-                  />
-                </Suspense>
-              )}
-              {invalid('address') && (
-                <p className="form-error" role="alert">
-                  Falta {missing.find((m) => m.key === 'address')!.text}.
-                </p>
-              )}
-            </section>
-          ) : (
-            menu.restaurant.address && (
-              <section className="ck-card ck-pickup">
-                <span className="ck-pickup__text">
-                  <h2 className="ck-card__title">
-                    <Store size={16} /> Retirada na loja
-                  </h2>
-                  <p className="form-hint">{menu.restaurant.address}</p>
-                </span>
-                <PickupArt live className="ck-pickup__art" />
-              </section>
-            )
-          )}
-
-          {!atTable && (
             <section
               className="ck-card"
-              ref={sections.pay}
-              data-invalid={invalid('pay') || undefined}
+              ref={sections.who}
+              data-invalid={invalid('who') || undefined}
             >
               <h2 className="ck-card__title">
-                <Wallet size={16} />{' '}
-                {pixOnline || op
-                  ? 'Pagamento'
-                  : `Pagamento na ${channel === 'delivery' ? 'entrega' : 'retirada'}`}
+                <UserRound size={16} /> Seus dados
               </h2>
-              <div className="pills ck-pays" role="radiogroup" aria-label="Forma de pagamento">
-                {op?.card && (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={cardApp}
-                    className="pill"
-                    onClick={() => {
-                      set('paymentMethod', 'credit');
-                      setPayInApp(true);
-                    }}
-                  >
-                    <CreditCard aria-hidden /> Cartão pelo app
-                  </button>
-                )}
-                {PAYMENT_OPTIONS.map((o) => (
-                  <button
-                    key={o.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={
-                      customer.paymentMethod === o.value && !(o.value === 'credit' && cardApp)
-                    }
-                    className="pill"
-                    onClick={() => {
-                      set('paymentMethod', o.value);
-                      if (o.value === 'credit') setPayInApp(false);
-                    }}
-                  >
-                    {PAY_ICON[o.value]}
-                    {o.value === 'credit' && op?.card
-                      ? `Crédito na ${channel === 'delivery' ? 'entrega' : 'retirada'}`
-                      : o.value === 'pix' && op?.pix
-                        ? 'Pix pelo app'
-                        : o.label}
-                  </button>
-                ))}
-              </div>
-              {appLogin && (
-                <PixLogin title="Entre para pagar pelo app" text="O pagamento fica na sua conta." />
-              )}
-              {payApp && !appLogin && (
+              {me ? (
+                <div className="ck-who">
+                  <CustomerAvatar customer={me} size={40} className="ck-who__avatar" />
+                  <strong>{me.name}</strong>
+                  <span>{fmtPhone(me.phone)}</span>
+                  <Link to="/pedir/conta/dados" className="link">
+                    Editar
+                  </Link>
+                </div>
+              ) : (
                 <>
-                  <PayerFields value={payer} onChange={setPayer} disabled={busy} />
-                  {cardApp && (
-                    <>
-                      <CardFields value={card} onChange={setCard} disabled={busy} />
-                      <SecureNote />
-                    </>
-                  )}
-                  {pixApp && (
-                    <p className="opay__hint">
-                      O código Pix aparece logo depois do pedido, com o valor certinho. A
-                      confirmação é automática.
-                    </p>
+                  <div className="grid2">
+                    <Field
+                      label="Seu nome"
+                      hint={
+                        tried && !name.trim() ? (
+                          <span className="form-error">Diga seu nome para a loja</span>
+                        ) : undefined
+                      }
+                    >
+                      <input
+                        autoComplete="name"
+                        value={customer.customerName}
+                        maxLength={80}
+                        aria-invalid={(tried && !name.trim()) || undefined}
+                        onChange={(e) => set('customerName', e.target.value)}
+                      />
+                    </Field>
+                    <Field
+                      label={atTable ? 'WhatsApp (opcional)' : 'WhatsApp'}
+                      hint={
+                        tried && !phoneOk ? (
+                          <span className="form-error">
+                            {atTable
+                              ? 'Celular completo, com DDD (ou deixe em branco)'
+                              : 'Celular com DDD, para a loja falar com você'}
+                          </span>
+                        ) : undefined
+                      }
+                    >
+                      <input
+                        autoComplete="tel"
+                        inputMode="tel"
+                        placeholder="(11) 98888-7777"
+                        value={customer.customerPhone}
+                        aria-invalid={(tried && !phoneOk) || undefined}
+                        onChange={(e) => set('customerPhone', maskPhone(e.target.value))}
+                      />
+                    </Field>
+                  </div>
+                  {/* Na mesa a conta é opcional: com ela, o pedido fica no histórico do cliente. */}
+                  {rules.accountLogin && (
+                    <Link className="ck-login" to="/pedir/conta" state={{ back: 'checkout' }}>
+                      <span>
+                        <strong>Tem conta? Entre</strong>
+                        {perks && <small>{perks[0]!.toUpperCase() + perks.slice(1)}</small>}
+                      </span>
+                      <ChevronRight size={16} aria-hidden />
+                    </Link>
                   )}
                 </>
               )}
-              {(pixOnline || op) && !pixChosen && !payApp && (
-                <p className="form-hint ck-pay-when">
-                  Você paga na {channel === 'delivery' ? 'entrega' : 'retirada'}.
-                </p>
-              )}
-              {pixLogin && <PixLogin />}
-              {pixChosen && !pixLogin && menu.pix && <PixAfterHint />}
-              {customer.paymentMethod === 'cash' && (
-                <Field label="Troco para quanto? (opcional)">
+              {atTable && (
+                <Field
+                  label="CPF"
+                  hint={
+                    tried && !cpfOk ? (
+                      <span className="form-error">
+                        {cpfDigits ? 'Confira o CPF' : 'Informe o seu CPF para a nota da conta'}
+                      </span>
+                    ) : (
+                      'Vai na nota fiscal da conta da mesa.'
+                    )
+                  }
+                >
                   <input
-                    inputMode="decimal"
-                    placeholder="Ex.: 100,00"
-                    value={changeFor}
-                    onChange={(e) => setChangeFor(e.target.value)}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder="000.000.000-00"
+                    value={customer.customerCpf ?? ''}
+                    maxLength={14}
+                    aria-invalid={(tried && !cpfOk) || undefined}
+                    onChange={(e) => set('customerCpf', maskCpf(e.target.value))}
                   />
-                  {!changeOk && (
-                    <small className="form-error">Valor menor que o total do pedido</small>
-                  )}
                 </Field>
               )}
             </section>
-          )}
 
-          <CouponCheckout quote={couponQuote} />
+            {atTable && table ? (
+              <section
+                className="ck-card ck-table"
+                ref={sections.pay}
+                data-invalid={invalid('pay') || undefined}
+              >
+                <h2 className="ck-card__title">
+                  <HandPlatter size={16} /> Mesa {table.label}
+                  <WaiterArt live className="ck-card__art" />
+                </h2>
+                {pixOnline ? (
+                  <div className="pills" role="radiogroup" aria-label="Quando pagar">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={tablePay === 'pix'}
+                      className="pill"
+                      onClick={() => setTablePay('pix')}
+                    >
+                      Pagar agora no Pix
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={tablePay === 'later'}
+                      className="pill"
+                      onClick={() => setTablePay('later')}
+                    >
+                      Pagar no fim
+                    </button>
+                  </div>
+                ) : null}
+                {!pixChosen && (
+                  <p className="form-hint">
+                    {pixOnline
+                      ? 'Você paga no fim, com o garçom.'
+                      : 'Vai para a conta da mesa. Você paga no fim, com o garçom ou no caixa.'}
+                  </p>
+                )}
+                {pixLogin && <PixLogin back={loginBack} />}
+                {pixChosen && !pixLogin && menu.pix && <PixAfterHint />}
+                {(menu.store.acceptsDelivery || menu.store.acceptsPickup) && (
+                  <button type="button" className="link ck-table__leave" onClick={leaveTable}>
+                    Não estou nesta mesa
+                  </button>
+                )}
+              </section>
+            ) : channel === 'delivery' ? (
+              <section
+                className="ck-card ck-addr"
+                ref={sections.address}
+                data-invalid={invalid('address') || undefined}
+              >
+                <h2 className="ck-card__title">
+                  <Bike size={16} /> Endereço de entrega
+                  <MotoboyArt ride className="ck-card__art" />
+                </h2>
+                {saved.length > 0 ? (
+                  <div className="addr-pick" role="radiogroup" aria-label="Endereço">
+                    {saved.map((a) => (
+                      <div key={a.id} className="addr-row">
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={addrId === a.id}
+                          className="addr-opt"
+                          onClick={() => setAddrId(a.id)}
+                        >
+                          <MapPin size={16} />
+                          <span>
+                            <strong>{a.label || 'Endereço'}</strong>
+                            <small>{addressLine(a)}</small>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="addr-row__edit"
+                          aria-label={`Editar ${a.label || 'endereço'}`}
+                          onClick={() => {
+                            setAddrId(a.id);
+                            navigate(`/pedir/conta/enderecos/${a.id}`);
+                          }}
+                        >
+                          <Pencil size={15} />
+                          <span>Editar</span>
+                        </button>
+                      </div>
+                    ))}
+                    {saved.length < 10 && (
+                      <button
+                        type="button"
+                        className="addr-opt addr-opt--new"
+                        onClick={() => navigate('/pedir/conta/enderecos/novo')}
+                      >
+                        <Plus size={16} />
+                        <span>
+                          <strong>Novo endereço</strong>
+                        </span>
+                        <ChevronRight size={16} className="addr-opt__go" aria-hidden />
+                      </button>
+                    )}
+                  </div>
+                ) : typedOk ? (
+                  // Endereço do pedido sem conta (ou antes de salvar): resumo com Trocar.
+                  <div className="addr-pick">
+                    <div className="addr-row">
+                      <span className="addr-opt" aria-checked="true" role="radio">
+                        <MapPin size={16} />
+                        <span>
+                          <strong>Entregar em</strong>
+                          <small>{addressLine(customer)}</small>
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        className="addr-row__edit"
+                        onClick={() => navigate('/pedir/conta/enderecos/novo')}
+                      >
+                        <Pencil size={15} />
+                        <span>Trocar</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="addr-opt addr-opt--new addr-opt--first"
+                    onClick={() => navigate('/pedir/conta/enderecos/novo')}
+                  >
+                    <Plus size={16} />
+                    <span>
+                      <strong>Adicionar endereço de entrega</strong>
+                      <small>Rua, número, bairro e o local no mapa</small>
+                    </span>
+                    <ChevronRight size={16} className="addr-opt__go" aria-hidden />
+                  </button>
+                )}
+                {zones && (chosen || typedOk) && (
+                  <Suspense fallback={<p className="form-hint">Carregando o mapa…</p>}>
+                    <AddressPin
+                      key={
+                        chosen ? `${chosen.id}:${chosen.lat ?? '-'}:${addressLine(chosen)}` : 'novo'
+                      }
+                      address={chosen ?? (typedOk ? customer : null)}
+                      saved={
+                        chosen?.lat && chosen.lng
+                          ? { lat: Number(chosen.lat), lng: Number(chosen.lng) }
+                          : !chosen && typedOk
+                            ? // Confirmado no Cardápio sem conta (0.306): o mesmo endereço já vem marcado.
+                              guestPinFor(customer)
+                            : null
+                      }
+                      onChange={setPinned}
+                    />
+                  </Suspense>
+                )}
+                {invalid('address') && (
+                  <p className="form-error" role="alert">
+                    Falta {missing.find((m) => m.key === 'address')!.text}.
+                  </p>
+                )}
+              </section>
+            ) : (
+              menu.restaurant.address && (
+                <section className="ck-card ck-pickup">
+                  <span className="ck-pickup__text">
+                    <h2 className="ck-card__title">
+                      <Store size={16} /> Retirada na loja
+                    </h2>
+                    <p className="form-hint">{menu.restaurant.address}</p>
+                  </span>
+                  <PickupArt live className="ck-pickup__art" />
+                </section>
+              )
+            )}
+          </div>
 
-          <LoyaltyCheckout
-            cart={cart}
-            subtotal={subtotal}
-            discount={couponCents}
-            value={rewardCents > 0 ? rewardId : null}
-            onChange={setRewardId}
-            locked={
-              couponOk
-                ? `Você está usando o cupom ${coupon}. É um desconto por pedido: tire o cupom para trocar pontos.`
-                : null
-            }
-          />
+          <div className="ck-part" hidden={view === 'deliver'}>
+            {view === 'pay' && hero}
+            {!atTable && (
+              <section
+                className="ck-card"
+                ref={sections.pay}
+                data-invalid={invalid('pay') || undefined}
+              >
+                <h2 className="ck-card__title">
+                  <Wallet size={16} />{' '}
+                  {pixOnline || op
+                    ? 'Pagamento'
+                    : `Pagamento na ${channel === 'delivery' ? 'entrega' : 'retirada'}`}
+                </h2>
+                <div className="pills ck-pays" role="radiogroup" aria-label="Forma de pagamento">
+                  {op?.card && (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={cardApp}
+                      className="pill"
+                      onClick={() => {
+                        set('paymentMethod', 'credit');
+                        setPayInApp(true);
+                      }}
+                    >
+                      <CreditCard aria-hidden /> Cartão pelo app
+                    </button>
+                  )}
+                  {PAYMENT_OPTIONS.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={
+                        customer.paymentMethod === o.value && !(o.value === 'credit' && cardApp)
+                      }
+                      className="pill"
+                      onClick={() => {
+                        set('paymentMethod', o.value);
+                        if (o.value === 'credit') setPayInApp(false);
+                      }}
+                    >
+                      {PAY_ICON[o.value]}
+                      {o.value === 'credit' && op?.card
+                        ? `Crédito na ${channel === 'delivery' ? 'entrega' : 'retirada'}`
+                        : o.value === 'pix' && op?.pix
+                          ? 'Pix pelo app'
+                          : o.label}
+                    </button>
+                  ))}
+                </div>
+                {appLogin && (
+                  <PixLogin
+                    back={loginBack}
+                    title="Entre para pagar pelo app"
+                    text="O pagamento fica na sua conta."
+                  />
+                )}
+                {payApp && !appLogin && (
+                  <>
+                    <PayerFields value={payer} onChange={setPayer} disabled={busy} />
+                    {cardApp && (
+                      <>
+                        <CardFields value={card} onChange={setCard} disabled={busy} />
+                        <SecureNote />
+                      </>
+                    )}
+                    {pixApp && (
+                      <p className="opay__hint">
+                        O código Pix aparece logo depois do pedido, com o valor certinho. A
+                        confirmação é automática.
+                      </p>
+                    )}
+                  </>
+                )}
+                {(pixOnline || op) && !pixChosen && !payApp && (
+                  <p className="form-hint ck-pay-when">
+                    Você paga na {channel === 'delivery' ? 'entrega' : 'retirada'}.
+                  </p>
+                )}
+                {pixLogin && <PixLogin back={loginBack} />}
+                {pixChosen && !pixLogin && menu.pix && <PixAfterHint />}
+                {customer.paymentMethod === 'cash' && (
+                  <Field label="Troco para quanto? (opcional)">
+                    <input
+                      inputMode="decimal"
+                      placeholder="Ex.: 100,00"
+                      value={changeFor}
+                      onChange={(e) => setChangeFor(e.target.value)}
+                    />
+                    {!changeOk && (
+                      <small className="form-error">Valor menor que o total do pedido</small>
+                    )}
+                  </Field>
+                )}
+              </section>
+            )}
 
-          <section className="ck-card ck-notes">
-            <h2 className="ck-card__title">
-              <MessageSquareText size={16} /> Observação
-            </h2>
-            <textarea
-              rows={2}
-              maxLength={300}
-              placeholder="Algum recado para a loja? (opcional)"
-              aria-label="Observação do pedido (opcional)"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </section>
+            {me && <CouponCheckout quote={couponQuote} />}
+
+            {me && (
+              <LoyaltyCheckout
+                cart={cart}
+                subtotal={subtotal}
+                discount={couponCents}
+                value={rewardCents > 0 ? rewardId : null}
+                onChange={setRewardId}
+                locked={
+                  couponOk
+                    ? `Você está usando o cupom ${coupon}. É um desconto por pedido: tire o cupom para trocar pontos.`
+                    : null
+                }
+              />
+            )}
+
+            <section className="ck-card ck-notes">
+              <h2 className="ck-card__title">
+                <MessageSquareText size={16} /> Observação
+              </h2>
+              <textarea
+                rows={2}
+                maxLength={300}
+                placeholder="Algum recado para a loja? (opcional)"
+                aria-label="Observação do pedido (opcional)"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </section>
+          </div>
         </div>
       )}
 
-      <div className="checkout-bar">
+      <div className="checkout-bar" ref={barRoom}>
         <div className="checkout-bar__inner">
           <h2 className="checkout-bar__title">Resumo do pedido</h2>
           {/* Só no resumo ao lado (iPad deitado e notebook): os itens com a foto. */}
@@ -1192,35 +1312,44 @@ export function CartScreen() {
             ))}
           </ul>
           <dl className="sum">
-            <dt>Subtotal</dt>
-            <dd>{brl(fromCents(subtotal))}</dd>
-            {channel === 'delivery' && (
+            {/* Na etapa da entrega vai só o total; a conta inteira aparece no pagamento. */}
+            {view !== 'deliver' && (
               <>
-                <dt>Entrega</dt>
-                <dd>{feeLabel(fee.pending && freeByCoupon ? NO_FEE : fee)}</dd>
+                <dt>Subtotal</dt>
+                <dd>{brl(fromCents(subtotal))}</dd>
+                {channel === 'delivery' && (
+                  <>
+                    <dt>Entrega</dt>
+                    <dd>{feeLabel(fee.pending && freeByCoupon ? NO_FEE : fee)}</dd>
+                  </>
+                )}
+                {(couponCents > 0 || (freeByCoupon && fee.cents > 0)) && (
+                  <>
+                    <dt>Cupom {coupon}</dt>
+                    <dd className="sum__discount">
+                      −{brl(fromCents(couponCents > 0 ? couponCents : fee.cents))}
+                    </dd>
+                  </>
+                )}
+                {rewardCents > 0 && (
+                  <>
+                    <dt>Fidelidade</dt>
+                    <dd className="sum__discount">−{brl(fromCents(rewardCents))}</dd>
+                  </>
+                )}
+                {serviceFee > 0 && (
+                  <>
+                    <dt>Serviço ({Number(table!.serviceFeePercent).toLocaleString('pt-BR')}%)</dt>
+                    <dd>{brl(fromCents(serviceFee))}</dd>
+                  </>
+                )}
               </>
             )}
-            {(couponCents > 0 || (freeByCoupon && fee.cents > 0)) && (
-              <>
-                <dt>Cupom {coupon}</dt>
-                <dd className="sum__discount">
-                  −{brl(fromCents(couponCents > 0 ? couponCents : fee.cents))}
-                </dd>
-              </>
-            )}
-            {rewardCents > 0 && (
-              <>
-                <dt>Fidelidade</dt>
-                <dd className="sum__discount">−{brl(fromCents(rewardCents))}</dd>
-              </>
-            )}
-            {serviceFee > 0 && (
-              <>
-                <dt>Serviço ({Number(table!.serviceFeePercent).toLocaleString('pt-BR')}%)</dt>
-                <dd>{brl(fromCents(serviceFee))}</dd>
-              </>
-            )}
-            <dt className="sum__total">{totalLabel(feeToPay)}</dt>
+            <dt className="sum__total">
+              {view === 'deliver'
+                ? totalWithFee(feeToPay, channel === 'delivery')
+                : totalLabel(feeToPay)}
+            </dt>
             <dd className="sum__total sum__tick" key={total}>
               {brl(fromCents(total))}
             </dd>
@@ -1270,49 +1399,49 @@ export function CartScreen() {
               {brl(fromCents(toCents(minOrder) - subtotal))}.
             </p>
           )}
-          {shown === 'cart' ? (
+          {view !== 'cart' && tried && missingHere.length > 0 && (
+            <p className="ck-missing" role="alert">
+              Para {view === 'deliver' ? 'continuar' : 'enviar'}, falta:{' '}
+              {missingHere.map((m) => m.text).join(', ')}.
+            </p>
+          )}
+          {view === 'cart' || view === 'deliver' ? (
             <button
               className="cta"
-              disabled={belowMin || closed || soldOut.length > 0 || toChoose.length > 0}
-              onClick={() => setStep('checkout')}
+              disabled={stuck}
+              onClick={() => (view === 'deliver' && missingHere.length ? showMissing() : goOn())}
             >
               {!closed ? (
                 <>
-                  Continuar <ChevronRight size={18} />
+                  {view === 'deliver' ? 'Ir para o pagamento' : 'Continuar'}{' '}
+                  <ChevronRight size={18} aria-hidden />
                 </>
               ) : (
                 'Loja fechada'
               )}
             </button>
           ) : (
-            <>
-              {tried && missing.length > 0 && (
-                <p className="ck-missing" role="alert">
-                  Para enviar, falta: {missing.map((m) => m.text).join(', ')}.
-                </p>
+            <button
+              className="cta ck-send"
+              disabled={blocked || busy}
+              data-busy={busy || undefined}
+              aria-busy={busy || undefined}
+              onClick={() => (canSend ? void send() : showMissing())}
+            >
+              {closed ? (
+                'Loja fechada'
+              ) : busy ? (
+                <>
+                  <Loader2 size={18} className="ck-send__spin" aria-hidden /> Enviando seu pedido…
+                </>
+              ) : atTable ? (
+                `${pixChosen ? 'Pedir e pagar' : 'Pedir para a mesa'} · ${totalText(total, feeToPay)}`
+              ) : scheduling ? (
+                `Encomendar · ${totalText(total, feeToPay)}`
+              ) : (
+                `Fazer pedido · ${totalText(total, feeToPay)}`
               )}
-              <button
-                className="cta ck-send"
-                disabled={blocked || busy}
-                data-busy={busy || undefined}
-                aria-busy={busy || undefined}
-                onClick={() => (canSend ? void send() : showMissing())}
-              >
-                {closed ? (
-                  'Loja fechada'
-                ) : busy ? (
-                  <>
-                    <Loader2 size={18} className="ck-send__spin" aria-hidden /> Enviando seu pedido…
-                  </>
-                ) : atTable ? (
-                  `${pixChosen ? 'Pedir e pagar' : 'Pedir para a mesa'} · ${totalText(total, feeToPay)}`
-                ) : scheduling ? (
-                  `Encomendar · ${totalText(total, feeToPay)}`
-                ) : (
-                  `Fazer pedido · ${totalText(total, feeToPay)}`
-                )}
-              </button>
-            </>
+            </button>
           )}
         </div>
       </div>
@@ -1320,11 +1449,25 @@ export function CartScreen() {
   );
 }
 
-/** Pix escolhido sem a conta aberta: entra (ou cria a conta) e volta para a finalização. */
+/**
+ * A folga do fim da página é a altura de verdade da barra de baixo: ela muda a cada etapa e cresce
+ * com os avisos (loja fechada, pedido mínimo, o que falta).
+ */
+const barRoom: RefCallback<HTMLElement> = (el) => {
+  const page = el?.parentElement;
+  if (!el || !page || typeof ResizeObserver !== 'function') return;
+  const ro = new ResizeObserver(() => page.style.setProperty('--sf-bar-h', `${el.offsetHeight}px`));
+  ro.observe(el);
+  return () => ro.disconnect();
+};
+
+/** Pix escolhido sem a conta aberta: entra (ou cria a conta) e volta para onde estava. */
 function PixLogin({
+  back,
   title = 'Entre para pagar pelo Pix',
   text = 'O comprovante fica na sua conta.',
 }: {
+  back: LoginBack;
   title?: string;
   text?: string;
 }) {
@@ -1337,7 +1480,7 @@ function PixLogin({
         <strong>{title}</strong>
         <small>{text}</small>
       </span>
-      <Link className="ck-pixlogin__go" to="/pedir/conta" state={{ back: 'checkout' }}>
+      <Link className="ck-pixlogin__go" to="/pedir/conta" state={{ back }}>
         Entrar
       </Link>
     </div>

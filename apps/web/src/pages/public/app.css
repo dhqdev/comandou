@@ -421,37 +421,6 @@
   }
 }
 
-/* ================================================================ "Ganhe N pts" no cartão */
-.pcard__pts {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  max-width: calc(100% - 12px);
-  padding: 3px 8px 3px 6px;
-  border-radius: var(--cm-radius-full);
-  background: color-mix(in oklab, var(--cm-surface) 94%, transparent);
-  color: var(--cm-text-muted);
-  font-size: var(--cm-text-2xs);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 2px 8px -4px rgb(0 0 0 / 0.35);
-  pointer-events: none;
-}
-.pcard__pts svg {
-  flex: none;
-  color: var(--cm-brand-600);
-}
-.pcard__pts b {
-  color: var(--cm-text);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
 /* ================================================================ tablet e notebook */
 /* Topo: saudação e pontos com o selo "Loja aberta" à direita e, embaixo, o cartão da loja (a
    faixa "Aberta agora · 30–40 min" saiu na 0.270). */

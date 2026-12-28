@@ -140,9 +140,12 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: #d97706;
+  color: var(--cm-text);
   font-size: var(--cm-text-sm);
   font-weight: 600;
+}
+.mp-post__stars svg {
+  color: var(--cm-star);
 }
 .mp-post__caption {
   margin-top: 4px;
@@ -210,7 +213,7 @@
   font-variant-numeric: tabular-nums;
 }
 .mp-store__nums dt svg {
-  color: #f59e0b;
+  color: var(--cm-star);
 }
 .mp-store__nums dd {
   margin: 0;

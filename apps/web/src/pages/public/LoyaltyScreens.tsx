@@ -428,9 +428,11 @@ export function LoyaltyScreen() {
 }
 
 /**
- * Bloco da finalização: mostra quanto o pedido rende e deixa trocar uma recompensa.
- * `value` é o id da recompensa escolhida (ou null). `locked`: por que não dá para trocar agora
- * (ex.: o pedido já usa um cupom).
+ * Bloco da finalização para quem está na conta: quanto o pedido rende e a troca por uma recompensa.
+ * As que já dá para usar vêm na frente; as outras (faltam pontos, falta o item na sacola) abrem em
+ * "Ver outras", para a lista não empurrar o botão de pedir. Sem conta, o convite mora em "Seus
+ * dados". `value` é o id da recompensa escolhida (ou null). `locked`: por que não dá para trocar
+ * agora (ex.: o pedido já usa um cupom).
  */
 export function LoyaltyCheckout({
   cart,
@@ -449,83 +451,100 @@ export function LoyaltyCheckout({
   locked?: string | null;
 }) {
   const l = useLoyalty();
-  const { account, product } = useStore();
+  const { product } = useStore();
+  const [all, setAll] = useState(false);
   if (!l) return null;
-  const acc = l.account;
+  const balance = l.account?.balance ?? 0;
   const chosen = l.rewards.find((r) => r.id === value);
   const discount = chosen ? (rewardDiscount(chosen, cart, subtotal) ?? 0) : 0;
   const earn = cartPoints(l, cart, product, subtotal - discount - otherDiscount);
   const unit = (n: number) => loyaltyUnit(l, n);
   if (!l.rewards.length && earn <= 0) return null;
+  const rewards = l.rewards.map((r) => ({
+    r,
+    off: rewardDiscount(r, cart, subtotal),
+    short: balance < r.cost,
+  }));
+  const usable = rewards.filter((x) => !x.short && x.off !== null);
+  const others = rewards.filter((x) => x.short || x.off === null);
   return (
     <section className="ck-card">
       <h2 className="ck-card__title">
         <Gift size={16} /> Fidelidade
       </h2>
-      {!account?.customer ? (
-        <p className="form-hint">
-          <Link to="/pedir/conta">Entre na sua conta</Link> para ganhar{' '}
-          {earn > 0 ? `${int(earn)} ${unit(earn)}` : unit(2)} com este pedido.
-        </p>
+      <p className="form-hint loy-ck__head">
+        Você tem <strong>{int(balance)}</strong> {unit(balance)}
+        {earn > 0 && (
+          <>
+            {' '}
+            · este pedido rende <strong>+{int(earn)}</strong>
+          </>
+        )}
+      </p>
+      {rewards.length > 0 && locked ? (
+        <p className="form-hint">{locked}</p>
       ) : (
         <>
-          <p className="form-hint loy-ck__head">
-            Você tem <strong>{int(acc?.balance ?? 0)}</strong> {unit(acc?.balance ?? 0)}
-            {earn > 0 && (
-              <>
-                {' '}
-                · este pedido rende <strong>+{int(earn)}</strong>
-              </>
-            )}
-          </p>
-          {l.rewards.length > 0 && locked ? (
-            <p className="form-hint">{locked}</p>
-          ) : (
-            l.rewards.length > 0 && (
-              <div className="loy-pick" role="radiogroup" aria-label="Usar recompensa">
+          {usable.length > 0 && (
+            <div className="loy-pick" role="radiogroup" aria-label="Usar recompensa">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!value}
+                className="loy-pick__opt"
+                onClick={() => onChange(null)}
+              >
+                <span>
+                  <strong>Não usar agora</strong>
+                </span>
+              </button>
+              {usable.map(({ r, off }) => (
                 <button
+                  key={r.id}
                   type="button"
                   role="radio"
-                  aria-checked={!value}
+                  aria-checked={value === r.id}
                   className="loy-pick__opt"
-                  onClick={() => onChange(null)}
+                  onClick={() => onChange(r.id)}
                 >
                   <span>
-                    <strong>Não usar agora</strong>
+                    <strong>{r.name}</strong>
+                    <small>−{brl(fromCents(off!))}</small>
+                  </span>
+                  <span className="loy-pick__cost">
+                    {int(r.cost)} {unit(r.cost)}
                   </span>
                 </button>
-                {l.rewards.map((r) => {
-                  const d = rewardDiscount(r, cart, subtotal);
-                  const short = (acc?.balance ?? 0) < r.cost;
-                  const disabled = short || d === null;
-                  return (
-                    <button
-                      key={r.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={value === r.id}
-                      disabled={disabled}
-                      className="loy-pick__opt"
-                      onClick={() => onChange(r.id)}
-                    >
-                      <span>
-                        <strong>{r.name}</strong>
-                        <small>
-                          {short
-                            ? `Faltam ${int(r.cost - (acc?.balance ?? 0))} ${unit(r.cost)}`
-                            : d === null
-                              ? `Coloque ${r.productName ?? 'o produto'} na sacola`
-                              : `−${brl(fromCents(d))}`}
-                        </small>
-                      </span>
-                      <span className="loy-pick__cost">
-                        {int(r.cost)} {unit(r.cost)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )
+              ))}
+            </div>
+          )}
+          {others.length > 0 && !all && (
+            <button type="button" className="link loy-more" onClick={() => setAll(true)}>
+              {usable.length === 0
+                ? 'Ver as recompensas'
+                : others.length === 1
+                  ? 'Ver outra recompensa'
+                  : `Ver outras ${others.length} recompensas`}
+            </button>
+          )}
+          {all && (
+            <ul className="loy-pick loy-pick--off">
+              {others.map(({ r, short }) => (
+                <li key={r.id} className="loy-pick__opt">
+                  <span>
+                    <strong>{r.name}</strong>
+                    <small>
+                      {short
+                        ? `Faltam ${int(r.cost - balance)} ${unit(r.cost - balance)}`
+                        : `Coloque ${r.productName ?? 'o produto'} na sacola`}
+                    </small>
+                  </span>
+                  <span className="loy-pick__cost">
+                    {int(r.cost)} {unit(r.cost)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </>
       )}

@@ -30,7 +30,7 @@ import { brl } from '../../lib/money';
 import { CookingArt, DeliveryArt, FavoritesArt, SearchArt } from './art';
 import { useStore } from './context';
 import { go } from './community/motion';
-import { quickAddable } from './menu-core';
+import { cardMark, quickAddable } from './menu-core';
 import { reducedMotion, setMorph } from './morph';
 import {
   buildSections,
@@ -44,14 +44,7 @@ import {
   useActiveSection,
   useLayout,
 } from './sections';
-import {
-  itemPrice,
-  itemPriceText,
-  productPoints,
-  PublicBanner,
-  PublicProduct,
-  ptsText,
-} from './store';
+import { itemPrice, productPoints, PublicBanner, PublicProduct, ptsText } from './store';
 import { track } from './pixel';
 import { LoopRail } from './LoopRail';
 import { OrderModeCard } from './OrderMode';
@@ -73,7 +66,7 @@ export function useOpenProduct() {
   };
 }
 
-function useQuickAdd() {
+export function useQuickAdd() {
   const { addToCart } = useStore();
   return (p: PublicProduct, from: HTMLElement | null) =>
     addToCart(
@@ -92,7 +85,14 @@ function useQuickAdd() {
     );
 }
 
-/** Cartão do produto (grade de duas colunas): foto, coração, selo, nome, preço e "+". */
+/**
+ * Cartão do produto (grade de duas colunas): a foto com o coração e uma marca só (Esgotado, o selo
+ * da loja ou, em Mais pedidos, a posição), nome, uma linha da descrição, nota, preço com os pontos
+ * que ele rende e o "+". Quem abre é o nome, que cobre o cartão inteiro (`.pcard__open`): assim o
+ * coração e o "+" são botões de verdade, ao lado dele e não dentro.
+ *
+ * A primeira tela desenha este mesmo cartão (boot/first-menu.ts): mudou aqui, mude lá.
+ */
 function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: number }) {
   const { favs, toggleFav, menu, rules } = useStore();
   const open = useOpenProduct();
@@ -100,6 +100,7 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
   const pts = rules.loyalty && !p.soldOut ? productPoints(menu.loyalty, p) : null;
   const quick = useQuickAdd();
   const price = itemPrice(p);
+  const mark = cardMark(p, rank);
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div
@@ -107,16 +108,6 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
       className="pcard"
       style={{ '--i': Math.min(i, 8) } as CSSProperties}
       data-soldout={p.soldOut || undefined}
-      role="button"
-      tabIndex={0}
-      onClick={() => open(p, ref.current)}
-      onKeyDown={(e) => {
-        // Enter ou espaço no próprio cartão; nos botões de dentro (favorito, Adicionar) não abre.
-        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
-        e.preventDefault();
-        open(p, ref.current);
-      }}
-      aria-label={`${p.name}, ${p.soldOut ? 'esgotado' : `${itemPriceText(p)}${p.soldByWeight ? ' o quilo' : ''}`}`}
     >
       <div className="pcard__media">
         <Photo
@@ -131,22 +122,18 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
           on={favs.includes(p.id)}
           onToggle={() => toggleFav(p.id)}
         />
-        {(p.soldOut || p.badge) && (
-          <span className="pcard__badge">{p.soldOut ? 'Esgotado' : p.badge}</span>
-        )}
+        {mark && <span className="pcard__badge">{mark}</span>}
         {rank && (
           <span className="pcard__rank" aria-hidden>
             {rank}
           </span>
         )}
-        {pts && (
-          <span className="pcard__pts" aria-label={`Ganhe ${ptsText(pts)}`}>
-            <Gift size={12} aria-hidden /> Ganhe <b>{ptsText(pts)}</b>
-          </span>
-        )}
       </div>
       <div className="pcard__body">
-        <span className="pcard__name">{p.name}</span>
+        <button type="button" className="pcard__open" onClick={() => open(p, ref.current)}>
+          <span className="pcard__name">{p.name}</span>
+        </button>
+        {p.description && !rank && <span className="pcard__desc">{p.description}</span>}
         {p.rating && p.rating.count > 0 && p.rating.average != null && (
           <span className="pcard__rating" aria-label={`Nota ${p.rating.average} de 5`}>
             <Star size={12} aria-hidden />
@@ -155,16 +142,23 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
           </span>
         )}
         <span className="pcard__foot">
-          <span className="pcard__price">
-            {p.soldOut ? (
-              '—'
-            ) : (
-              <>
-                {price.from && <small className="pcard__from">a partir de</small>}
-                {price.text}
-              </>
+          <span className="pcard__pay">
+            <span className="pcard__price">
+              {p.soldOut ? (
+                '—'
+              ) : (
+                <>
+                  {price.from && <small className="pcard__from">a partir de</small>}
+                  {price.text}
+                </>
+              )}
+              {!p.soldOut && p.soldByWeight && <small>/kg</small>}
+            </span>
+            {pts && (
+              <span className="pcard__pts">
+                <Gift size={12} aria-hidden /> Ganhe <b>{ptsText(pts)}</b>
+              </span>
             )}
-            {!p.soldOut && p.soldByWeight && <small>/kg</small>}
           </span>
           {!p.soldOut && (
             <button
@@ -172,7 +166,6 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
               className="addbtn"
               aria-label={`Adicionar ${p.name}`}
               onClick={(e) => {
-                e.stopPropagation();
                 if (!quickAddable(p)) return open(p, ref.current);
                 // O "+" gira (tirar e pôr o atributo reinicia a animação em toques seguidos).
                 const btn = e.currentTarget;
