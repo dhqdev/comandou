@@ -356,7 +356,8 @@ export function CashReview({
             <input
               className="cm-input"
               type="search"
-              placeholder="Mesa 12, comanda 285, #740, Gabriel, débito…"
+              placeholder="Pesquisar"
+              title="Mesa, comanda, nº do pedido, cliente, quem fechou ou forma de pagamento"
               aria-label="Buscar conta"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

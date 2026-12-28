@@ -261,10 +261,8 @@
   padding-block: 8px;
   border-bottom: 1px solid var(--cm-border-strong);
   color: var(--cm-text-muted);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 .cx-row {
   border-bottom: 1px solid var(--cm-border);
@@ -313,10 +311,8 @@
   border-radius: 4px;
   background: var(--cm-brand-50);
   color: var(--cm-brand-600);
-  font-size: 0.625rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 650;
 }
 .cx-kind[data-kind='refund'] {
   background: color-mix(in oklab, var(--cm-danger) 14%, transparent);

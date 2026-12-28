@@ -166,7 +166,8 @@ export function StockHead({
   error,
 }: {
   title: string;
-  children: ReactNode;
+  /** Frase do que a tela faz (Insumos não usa: a lista fica mais perto do topo). */
+  children?: ReactNode;
   actions?: ReactNode;
   error?: string | null;
 }) {
@@ -178,7 +179,7 @@ export function StockHead({
         <div>
           <span className="st-head__eyebrow">Estoque</span>
           <h1 className="page-title">{title}</h1>
-          <p className="page-sub">{children}</p>
+          {children && <p className="page-sub">{children}</p>}
         </div>
         <div className="st-head__actions">
           <TourButton tour="estoque" />

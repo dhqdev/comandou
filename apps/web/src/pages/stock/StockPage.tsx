@@ -103,7 +103,9 @@ export function StockPage() {
 function Overview() {
   const canWrite = useCan('stock:write');
   const navigate = useNavigate();
+  const device = useDevice();
   const [view, setView] = useState<View>('all');
+  const [editing, setEditing] = useState<StockItem | 'new' | null>(null);
   const { items, error, reload } = useStockItems();
   useLinkParam('aba', (v) => {
     const to = OLD_TABS[v];
@@ -112,14 +114,36 @@ function Overview() {
 
   return (
     <div className="st-page">
-      <StockHead title="Insumos" error={error}>
-        Quanto tem de cada insumo e o que está acabando. Clique num insumo para ver o histórico.
-      </StockHead>
+      <StockHead
+        title="Insumos"
+        error={error}
+        actions={
+          canWrite && (
+            <Button
+              size="lg"
+              // No celular a ação principal é a Entrada da doca de baixo.
+              variant={device === 'phone' ? 'secondary' : 'primary'}
+              icon={<Plus size={18} />}
+              data-search-id="botao-novo-insumo"
+              onClick={() => setEditing('new')}
+            >
+              Novo insumo
+            </Button>
+          )
+        }
+      />
       {items && <StockSummary items={items} onFocus={setView} />}
       {items === null ? (
         <Skeleton variant="table" />
       ) : (
-        <ItemsTab items={items} canWrite={canWrite} view={view} onChanged={reload} />
+        <ItemsTab
+          items={items}
+          canWrite={canWrite}
+          view={view}
+          editing={editing}
+          onEdit={setEditing}
+          onChanged={reload}
+        />
       )}
       {/* Celular (redesenho de 30/11): o que se faz recebendo mercadoria fica na doca de baixo. */}
       {canWrite && (
@@ -187,7 +211,7 @@ function StockSummary({ items, onFocus }: { items: StockItem[]; onFocus(v: View)
   const empty = active.filter((i) => toMilli(i.quantity) <= 0);
   const stale = active.filter((i) => !i.countedAt || daysSince(i.countedAt) > COUNT_STALE_DAYS);
   return (
-    <div className="st-kpis">
+    <div className="st-kpis st-kpis--slim">
       <div className="st-kpi">
         <span className="st-kpi__icon">
           <Wallet size={18} />
@@ -410,16 +434,20 @@ function ItemsTab({
   items,
   canWrite,
   view,
+  editing,
+  onEdit: setEditing,
   onChanged,
 }: {
   items: StockItem[];
   canWrite: boolean;
   view: View;
+  /** Janela do insumo: o novo abre pelo botão do topo da tela. */
+  editing: StockItem | 'new' | null;
+  onEdit(v: StockItem | 'new' | null): void;
   onChanged(): void;
 }) {
   const navigate = useNavigate();
   const [entry, setEntry] = useState<{ item: StockItem; kind: EntryKind } | null>(null);
-  const [editing, setEditing] = useState<StockItem | 'new' | null>(null);
   // Celular e tablet (redesenho de 30/11): um insumo por linha, sem a tabela de ações. No tablet
   // deitado, o insumo tocado abre no painel ao lado da lista; em pé e no celular, na tela dele.
   const device = useDevice();
@@ -459,24 +487,7 @@ function ItemsTab({
     <StockRows items={shown} grouped={grouped} selected={picked?.id ?? null} onOpen={open} />
   );
   return (
-    <Card
-      title="Insumos"
-      actions={
-        canWrite && (
-          <Button
-            size="lg"
-            // No celular a ação principal é a Entrada da doca de baixo.
-            variant={device === 'phone' ? 'secondary' : 'primary'}
-            icon={<Plus size={18} />}
-            data-search-id="botao-novo-insumo"
-            onClick={() => setEditing('new')}
-          >
-            Novo insumo
-          </Button>
-        )
-      }
-      bodyless
-    >
+    <Card bodyless>
       <ListToolbar
         lv={lv}
         searchLabel="Buscar insumo"

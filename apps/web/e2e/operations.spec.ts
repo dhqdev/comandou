@@ -55,7 +55,8 @@ test('operação completa: venda, cozinha, mesa e caixa', async ({ page }, info)
 
   // Salão: mesa criada no editor visual
   await nav(page, 'Salão');
-  await page.getByRole('button', { name: 'Personalizar mesas' }).click();
+  await page.getByRole('button', { name: /^Mais: personalizar mesas/ }).click();
+  await page.getByRole('menuitem', { name: 'Personalizar mesas' }).click();
   const editor = page.getByRole('dialog', { name: 'Personalizar salão' });
   // No notebook o formulário já fica ao lado do salão; no celular abre pelo rodapé.
   if ((page.viewportSize()?.width ?? 0) <= 900)

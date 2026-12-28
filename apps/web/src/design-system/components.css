@@ -2470,3 +2470,104 @@ input[type='radio'] {
     z-index: 1;
   }
 }
+
+/* Menu preso a um botão: três pontinhos, "Mais" (`PopupMenu`, mora no <body>). */
+.cm-popmenu {
+  position: fixed;
+  z-index: 1001;
+  top: -9999px;
+  left: -9999px;
+  width: 248px;
+  padding: 6px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-lg);
+  transform-origin: top right;
+  animation: cm-popmenu-in var(--cm-spring-snappy-dur) var(--cm-spring-snappy);
+}
+.cm-popmenu:not([data-placed]) {
+  visibility: hidden;
+}
+@keyframes cm-popmenu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-popmenu {
+    animation: none;
+  }
+}
+.cm-popmenu__head {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px 10px;
+}
+.cm-popmenu__head span,
+.cm-popmenu__head small {
+  font-size: var(--cm-text-xs);
+  font-weight: 600;
+  color: var(--cm-text-muted);
+}
+.cm-popmenu__head strong {
+  font-size: var(--cm-text-lg, 1.125rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.cm-popmenu__group {
+  display: grid;
+  padding-top: 6px;
+  border-top: 1px solid var(--cm-border);
+}
+.cm-popmenu__group + .cm-popmenu__group {
+  margin-top: 6px;
+}
+.cm-popmenu__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--cm-radius-lg) - 7px);
+  background: none;
+  color: var(--cm-text);
+  font: inherit;
+  font-size: var(--cm-text-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.cm-popmenu__item svg {
+  flex: none;
+  color: var(--cm-text-muted);
+}
+.cm-popmenu__item:hover,
+.cm-popmenu__item:focus-visible {
+  outline: none;
+  background: var(--cm-surface-muted);
+}
+.cm-popmenu__item[data-pay] {
+  color: var(--cm-success);
+}
+.cm-popmenu__item[data-pay] svg {
+  color: currentColor;
+}
+.cm-popmenu__item[data-pay]:hover,
+.cm-popmenu__item[data-pay]:focus-visible {
+  background: color-mix(in oklab, var(--cm-success) 8%, var(--cm-surface));
+}
+/* Sem cabeçalho, o primeiro grupo começa colado na folga da caixa. */
+.cm-popmenu__group:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+@media (pointer: coarse) {
+  .cm-popmenu__item {
+    min-height: 48px;
+    font-size: var(--cm-text-md);
+  }
+}

@@ -10,6 +10,8 @@ import {
   BellRing,
   Bike,
   CalendarClock,
+  ChevronDown,
+  EllipsisVertical,
   History,
   LayoutGrid,
   PencilRuler,
@@ -23,7 +25,7 @@ import {
   Smartphone,
   Utensils,
 } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TableHistoryModal } from '../../features/salon/TableHistory';
 import {
   Alert,
@@ -31,6 +33,7 @@ import {
   EmptyState,
   Modal,
   PHONE_MQ,
+  PopupMenu,
   Segmented,
   TABLET_MQ,
   TextField,
@@ -157,6 +160,10 @@ export function TablesPage() {
   const [waiterOpen, setWaiterOpen] = useState(false);
   const [freeTable, setFreeTable] = useState<DiningTable | null>(null);
   const [editor, setEditor] = useState(false);
+  /** Menu "Mais" dos ajustes do salão. */
+  const [setup, setSetup] = useState(false);
+  const setupBtn = useRef<HTMLButtonElement>(null);
+  const closeSetup = useCallback(() => setSetup(false), []);
   /** Histórico das mesas (0.323). */
   const [history, setHistory] = useState(false);
   /** Celular (redesenho de 30/11): Mesas e Comandas num seletor só (delivery e para levar
@@ -366,6 +373,23 @@ export function TablesPage() {
     ) : null,
   };
 
+  // Ajustes do salão (só a gerência): num menu, para as mesas começarem mais em cima.
+  const setupMenu = (className: string, content: ReactNode) =>
+    view === 'tables' &&
+    canSetup && (
+      <button
+        ref={setupBtn}
+        type="button"
+        className={`${className} salon__setup`}
+        aria-label="Mais: personalizar mesas, QR das mesas e garçons"
+        aria-haspopup="menu"
+        aria-expanded={setup}
+        onClick={() => setSetup((v) => !v)}
+      >
+        {content}
+      </button>
+    );
+
   const salon = (
     <div
       className="salon"
@@ -393,6 +417,7 @@ export function TablesPage() {
           >
             <Search size={24} />
           </button>
+          {setupMenu('salon-phone__icon', <EllipsisVertical size={24} />)}
           {tablet ? (
             <Button variant="secondary" icon={<ScanLine size={20} />} onClick={() => setScan(true)}>
               Escanear
@@ -462,41 +487,47 @@ export function TablesPage() {
           ]}
         />
         <TourButton tour="salao" />
-        <div className="actions-row" data-count={view === 'tables' && canSetup ? 4 : 1}>
+        <div className="actions-row">
           {view === 'tables' && (
             <Button
               variant="ghost"
               className="salon__history"
               icon={<History size={16} />}
+              aria-label="Histórico das mesas"
+              title="Histórico das mesas"
               onClick={() => setHistory(true)}
             >
-              Histórico
+              <span className="salon__history-text">Histórico</span>
             </Button>
           )}
-          {view === 'tables' && canSetup && (
-            <>
-              <Button
-                variant="ghost"
-                icon={<PencilRuler size={16} />}
-                onClick={() => setEditor(true)}
-              >
-                Personalizar mesas
-              </Button>
-              <Button variant="ghost" icon={<Printer size={16} />} onClick={() => setQrOpen(true)}>
-                QR das mesas
-              </Button>
-              <Button
-                variant="ghost"
-                icon={<Smartphone size={16} />}
-                onClick={() => setWaiterOpen(true)}
-              >
-                Garçons
-              </Button>
-            </>
-          )}
+          {!compact &&
+            setupMenu(
+              'cm-btn cm-btn--ghost',
+              <>
+                Mais <ChevronDown size={16} aria-hidden />
+              </>,
+            )}
           {primary[view]}
         </div>
       </div>
+      {setup && (
+        <PopupMenu
+          anchor={setupBtn}
+          label="Ajustes do salão"
+          items={[
+            { key: 'edit', icon: <PencilRuler size={18} />, text: 'Personalizar mesas' },
+            { key: 'qr', icon: <Printer size={18} />, text: 'QR das mesas' },
+            { key: 'waiters', icon: <Smartphone size={18} />, text: 'Garçons' },
+          ]}
+          onClose={closeSetup}
+          onPick={(k) => {
+            setSetup(false);
+            if (k === 'edit') setEditor(true);
+            else if (k === 'qr') setQrOpen(true);
+            else setWaiterOpen(true);
+          }}
+        />
+      )}
       {error && <Alert tone="danger">{error}</Alert>}
 
       <div className="salon__bar">

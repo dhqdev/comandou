@@ -8,9 +8,8 @@ import {
   ReceiptText,
   Wallet,
 } from 'lucide-react';
-import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Button, Modal, TextField, useToast } from '../../design-system';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Button, Modal, PopupMenu, TextField, useToast } from '../../design-system';
 import { api } from '../../lib/api';
 import type { Tab } from '../../lib/types';
 import type { TabIntent } from './TabModal';
@@ -125,9 +124,22 @@ export function SalonTabCard({
         )}
       </div>
       {menu && (
-        <TabMenu
+        <PopupMenu<SalonCardAction | 'rename'>
           anchor={more}
-          tab={tab}
+          label={`Comanda ${tab.number ?? ''}`}
+          head={
+            <>
+              <span>Comanda</span>
+              <strong>{tab.number ?? '—'}</strong>
+              {(tab.tableLabel || tab.customerName) && (
+                <small>
+                  {[tab.tableLabel && `Mesa ${tab.tableLabel}`, tab.customerName]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
+              )}
+            </>
+          }
           onClose={() => setMenu(false)}
           items={[
             narrow && { key: 'open', icon: <ListChecks size={18} />, text: 'Ver pedidos' },
@@ -161,131 +173,6 @@ export function SalonTabCard({
         }}
       />
     </div>
-  );
-}
-
-type MenuItem = {
-  key: SalonCardAction | 'rename';
-  icon: ReactNode;
-  text: string;
-  /** Receber/fechar: fica num grupo próprio no fim, em verde (dinheiro, não perigo). */
-  pay?: boolean;
-};
-
-/** Menu dos três pontinhos: cabeçalho com a comanda e a mesa, ações e Fechar conta separado. */
-function TabMenu({
-  anchor,
-  tab,
-  items,
-  onPick,
-  onClose,
-}: {
-  anchor: React.RefObject<HTMLButtonElement | null>;
-  tab: SalonCardTab;
-  items: (MenuItem | false)[];
-  onPick(k: MenuItem['key']): void;
-  onClose(): void;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  const list = items.filter((i): i is MenuItem => !!i);
-  const main = list.filter((i) => !i.pay);
-  const pay = list.filter((i) => i.pay);
-
-  // O salão rola e corta o que passa da borda: o menu mora no <body>, preso ao botão.
-  useLayoutEffect(() => {
-    const place = () => {
-      const a = anchor.current?.getBoundingClientRect();
-      const b = box.current;
-      if (!a || !b) return;
-      const w = b.offsetWidth;
-      const h = b.offsetHeight;
-      let top = a.bottom + 6;
-      if (top + h > window.innerHeight - 8) top = Math.max(8, a.top - h - 6);
-      const left = Math.min(Math.max(8, a.right - w), window.innerWidth - w - 8);
-      setPos({ top: Math.round(top), left: Math.round(left) });
-    };
-    place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
-  }, [anchor]);
-
-  useEffect(() => {
-    box.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus({
-      preventScroll: true,
-    });
-    const down = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (box.current?.contains(t) || anchor.current?.contains(t)) return;
-      onClose();
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-        anchor.current?.focus();
-        return;
-      }
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-      const all = [
-        ...(box.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []),
-      ];
-      if (!all.length) return;
-      e.preventDefault();
-      const i = all.indexOf(document.activeElement as HTMLButtonElement);
-      const next = e.key === 'ArrowDown' ? (i + 1) % all.length : (i - 1 + all.length) % all.length;
-      all[next].focus();
-    };
-    document.addEventListener('pointerdown', down, true);
-    document.addEventListener('keydown', key, true);
-    return () => {
-      document.removeEventListener('pointerdown', down, true);
-      document.removeEventListener('keydown', key, true);
-    };
-  }, [anchor, onClose]);
-
-  const row = (i: MenuItem) => (
-    <button
-      key={i.key}
-      type="button"
-      role="menuitem"
-      className="pdv-tabmenu__item"
-      data-pay={i.pay || undefined}
-      onClick={() => onPick(i.key)}
-    >
-      {i.icon}
-      {i.text}
-    </button>
-  );
-
-  return createPortal(
-    <div
-      ref={box}
-      className="pdv-tabmenu"
-      role="menu"
-      aria-label={`Comanda ${tab.number ?? ''}`}
-      data-placed={pos ? true : undefined}
-      style={pos ? { top: pos.top, left: pos.left } : undefined}
-    >
-      <div className="pdv-tabmenu__head">
-        <span>Comanda</span>
-        <strong>{tab.number ?? '—'}</strong>
-        {(tab.tableLabel || tab.customerName) && (
-          <small>
-            {[tab.tableLabel && `Mesa ${tab.tableLabel}`, tab.customerName]
-              .filter(Boolean)
-              .join(' · ')}
-          </small>
-        )}
-      </div>
-      <div className="pdv-tabmenu__group">{main.map(row)}</div>
-      {pay.length > 0 && <div className="pdv-tabmenu__group">{pay.map(row)}</div>}
-    </div>,
-    document.body,
   );
 }
 

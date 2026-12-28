@@ -1253,6 +1253,9 @@ Nada de botão de 30px nas telas do Estoque (`pages/stock/stock.css`, seção "b
   Contar de um insumo ficam na tela dele (`.st-bar`). Tablet deitado: `cm-psplit` com
   `ItemDetail embedded` no painel. Notebook: a tabela de sempre. Números do topo (`st-kpis`) são 4
   numa linha ou 2 × 2 (nunca 3 + 1).
+- **Insumos mais em cima (0.392):** números na faixa baixa `st-kpis--slim` (nome e valor na mesma
+  linha; no celular só os dois primeiros, os outros são abas da lista), Novo insumo nas ações do
+  `StockHead` e o cartão da lista sem título repetido nem frase.
 
 ## Clientes, Financeiro e Equipe no celular e tablet (0.291)
 
@@ -1321,6 +1324,21 @@ Desenho `docs/redesign` › Clientes, Financeiro e Equipe. No notebook nada muda
 - **Agenda pessoal** (notebook e tablet): sem o painel do lado; Criar no fim da barra e a faixa
   `ag-tagbar` (tags em pílulas que filtram, Nova tag, ajustes e Lembretes no WhatsApp à direita).
   O calendário para pular de data ficou só na folha do celular.
+
+## Telas da equipe com mais espaço (0.392)
+
+- **Menu preso a um botão:** `PopupMenu` (`design-system/popup-menu.tsx`, `.cm-popmenu`), usado nos
+  três pontinhos da comanda e no Mais do Salão. Não monte outro menu à mão.
+- **PDV:** `readSalonOpen` decide se o Salão abre: a última escolha do aparelho
+  (`cm.pdv.salonOpen`); sem escolha, recolhido em notebook de até 860 px de altura
+  (`SHORT_NOTEBOOK`). Recolhido, a busca que acha mesa ou comanda mostra a grade (`salonShown`).
+- **Salão:** Personalizar mesas, QR das mesas e Garçons moram no Mais (`.salon__setup`; três
+  pontinhos no topo do celular e do tablet). Abas e ações numa linha a partir de 1280 px (até 1340
+  Tutorial e Histórico ficam só com o ícone). Não volte a pôr esses três soltos.
+- **Cozinha:** coluna de até 420 px: quantidade só do tamanho do número, item pronto com reabrir ao
+  lado sem o visto e a impressora na ponta da segunda linha.
+- **Calendário dos Relatórios:** `DayMoney` separa "R$", valor e "mil"; no celular o "R$" sai e o
+  "mil" desce de linha. Conferir em 320 px.
 
 ## Tudo do notebook no iPad e no celular (0.298, pedido do David)
 
@@ -1650,7 +1668,7 @@ Pedido do David: tudo no jeito do WhatsApp. Uma regra só de balão (`features/s
 - Topo fixo do cardápio (0.317): `.screen-head` (`ScreenHeader`) e `.tsv-back` ficam `position: sticky` até 899 px, de ponta a ponta (margem negativa do `.sf-page`), com `env(safe-area-inset-top)` e vidro (`backdrop-filter`). Campos e `.rsv-form` ganham `scroll-margin-top` para não ficar atrás dele. `.cy-topbar` soma o `safe-area-inset-top` na altura. Tela nova com voltar: use `ScreenHeader`, não um cabeçalho próprio.
 - Campo com borda no invólucro (`:focus-within`): zere o `box-shadow` do `:focus-visible` do `input`/`textarea` de dentro, senão aparece um quadrado laranja em volta do texto (`.cy-compose__field`, `.cpns__field`, `.su-field`, `.su-big`).
 - Sobre (`AboutScreen`, classes `.abt-*` em `app.css`): capa 16/8 com a logo por cima, pílula de situação, `.app-quick`, história com "Ler mais" (`data-clamp`, 5 linhas), `.abt-offers` e rodapé `.abt-made`. Reserva: o formulário completa nome/celular/e-mail quando a conta chega; validação própria (`noValidate`); reserva encerrada sai do aparelho (`forget`).
-- Contas fechadas do Caixa (0.317.1): no computador (≥ 1200 px) o `.cx-tr` tem `gap: 0` e cada célula é flex coluna centralizada, com `border-left` entre colunas, cabeçalho com fundo (`--cm-surface-muted`) e linhas alternadas. A linha toda abre os detalhes (`onClick` no `.cx-tr`, ignorando cliques em `button, a, input, label` e texto selecionado).
+- Contas fechadas do Caixa (0.317.1): no computador (≥ 1200 px) o `.cx-tr` tem `gap: 0` e cada célula é flex coluna centralizada, com `border-left` entre colunas, cabeçalho com fundo (`--cm-surface-muted`, letra normal desde a 0.392, nunca maiúsculas) e linhas alternadas. A linha toda abre os detalhes (`onClick` no `.cx-tr`, ignorando cliques em `button, a, input, label` e texto selecionado).
 - Comentários do item (0.317.2, migração 0148): `product_reviews.rating` pode ser NULL (comentário solto) e só uma linha com nota por pessoa (`product_reviews_one_rating`). A folha usa `POST /store/products/:id/reviews` (nota opcional; um comentário novo por envio) e `DELETE .../reviews/:reviewId`; o `PUT` segue sendo a nota da tela do item. `product.rating` = `{ average | null, count (notas), comments }`: mostre estrelas só com `average != null`. Envio: campo esvazia na hora, `.ic-send[data-go]` e `.ic-cm[data-fresh]` (sem opacidade 0 dentro da folha).
 - Nova venda (0.318): no tablet e no notebook (≥ 641 px) os itens do pedido ficam embaixo da grade, dentro de `.nsale__main` (áreas `grid` · `split` · `items`), e o painel da direita não tem mais a lista. A alça `SaleSplitter` (`sale-split.tsx`, `.nsale__split` com `role="separator"`) divide a altura pelas variáveis `--nsale-grid-fr`/`--nsale-items-fr` (padrão 0.4 para os itens, guardado em `cm-nsale-split`). A tabela tem as colunas Qtd, Produto, Complementos (`.nsale__c-opts`, chips `.nsale__opt`, só com a lista ≥ 900 px; abaixo disso eles voltam para baixo do nome), Unitário e Total, mais as ações `.nsale__acts` (Editar, Duplicar, Excluir). Editar reabre o `OptionPicker` com `initialIds`, `initialQty` e `confirmLabel="Salvar"` (por peso, segue para o `WeighForm`).
 - Vibração (0.319): `haptic(tipo)` em `lib/haptics.ts` (`tap`, `select`, `like`, `add`, `send`, `success`, `warning`, `error`, `heavy`). Android usa `navigator.vibrate` com um desenho por tipo; iPhone (iOS 18+) usa o clique num `<label>` de `input[type=checkbox][switch]` escondido. `installHaptics()` (main.tsx) já dá o tique leve em todo botão/aba no toque: chame `haptic()` só para ocasiões próprias, nunca `navigator.vibrate` direto. Na comunidade, `tap(tipo)` de `motion.ts` faz o mesmo.

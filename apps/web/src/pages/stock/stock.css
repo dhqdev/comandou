@@ -100,6 +100,30 @@ button.st-kpi:active {
   white-space: nowrap;
 }
 
+/* Insumos: os quatro números numa faixa baixa (nome e valor na mesma linha), para o primeiro insumo
+   aparecer logo. No celular ficam os dois primeiros: Zerados e Para conferir já são abas da lista. */
+@media (min-width: 1101px) {
+  .st-kpis--slim {
+    grid-template-columns: 1.35fr repeat(3, minmax(0, 1fr));
+  }
+}
+.st-kpis--slim .st-kpi {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'icon label value';
+  min-height: 56px;
+  padding: var(--cm-space-2) var(--cm-space-4);
+}
+.st-kpis--slim .st-kpi__value {
+  margin: 0;
+  font-size: var(--cm-text-lg);
+}
+.st-kpis--slim .st-kpi__hint {
+  display: none;
+}
+.st-kpis--slim .st-kpi__label {
+  line-height: 1.25;
+}
+
 /* ------------------------------------------------------------- filtros e tabela */
 .st-toolbar {
   display: flex;
@@ -588,6 +612,13 @@ button.st-kpi:active {
   .st-kpi__value {
     font-size: var(--cm-text-xl);
     margin-top: 0;
+  }
+  .st-kpis--slim .st-kpi {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'label' 'value';
+  }
+  .st-kpis--slim .st-kpi:nth-child(n + 3) {
+    display: none;
   }
   .st-toolbar {
     display: grid;

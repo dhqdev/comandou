@@ -115,6 +115,23 @@ function readSalonRows(): number | null {
   }
 }
 
+/**
+ * Salão aberto ou recolhido: vale a última escolha neste aparelho. Sem escolha, o notebook de tela
+ * baixa (até ~860 px de altura) abre recolhido: com as mesas à vista cabia um pedido e meio por
+ * coluna. Quem já tinha escolhido quantas linhas de mesas quer ver segue com elas.
+ */
+const SALON_OPEN_KEY = 'cm.pdv.salonOpen';
+const SHORT_NOTEBOOK = '(min-width: 1100px) and (max-height: 860px) and (pointer: fine)';
+function readSalonOpen(): boolean {
+  try {
+    const v = localStorage.getItem(SALON_OPEN_KEY);
+    if (v) return v === '1';
+  } catch {
+    /* sem armazenamento: vale o tamanho da tela */
+  }
+  return readSalonRows() !== null || !window.matchMedia?.(SHORT_NOTEBOOK).matches;
+}
+
 const STATE_TEXT: Record<TableState, string> = {
   free: 'livre',
   busy: 'ocupada',
@@ -575,7 +592,15 @@ export function PdvPage() {
     DENSITY_KEY,
   );
   const [salonView, setSalonView] = useState<SalonView>('tables');
-  const [salonOpen, setSalonOpen] = useState(true);
+  const [salonOpen, setSalonOpenState] = useState(readSalonOpen);
+  const setSalonOpen = useCallback((v: boolean) => {
+    setSalonOpenState(v);
+    try {
+      localStorage.setItem(SALON_OPEN_KEY, v ? '1' : '0');
+    } catch {
+      /* sem armazenamento: vale só nesta visita */
+    }
+  }, []);
   /** Linhas de mesas à vista, escolhidas pelas setas entre o Salão e os Pedidos (null = padrão). */
   const [salonRows, setSalonRows] = useState<number | null>(readSalonRows);
   const salonGrid = useRef<HTMLDivElement>(null);
@@ -845,6 +870,8 @@ export function PdvPage() {
       `mesa ${t.tableLabel ?? ''}`.toLowerCase().includes(salonQ) ||
       (t.customerName ?? '').toLowerCase().includes(salonQ),
   );
+  // Recolhido, o salão aparece quando a busca acha uma mesa ou comanda.
+  const salonShown = salonOpen || (!!salonQ && shownTables.length + shownTabs.length > 0);
   const stateCount = (s: TableState) => (tables ?? []).filter((t) => tableState(t) === s).length;
 
   function openTable(t: DiningTable) {
@@ -1226,13 +1253,13 @@ export function PdvPage() {
               className="pdv-chip"
               aria-label={salonOpen ? 'Recolher o salão' : 'Mostrar o salão'}
               aria-expanded={salonOpen}
-              onClick={() => setSalonOpen((v) => !v)}
+              onClick={() => setSalonOpen(!salonOpen)}
             >
               <span className="pdv-chip__text">{salonOpen ? 'Recolher' : 'Mostrar'}</span>
               <ChevronDown size={14} data-flip={salonOpen || undefined} />
             </button>
           </header>
-          {salonOpen && (
+          {salonShown && (
             <div
               ref={salonGrid}
               className="pdv-salon__grid"
@@ -1351,7 +1378,7 @@ export function PdvPage() {
           aria-label="Tamanho do salão: segure e arraste para cima ou para baixo"
           aria-valuemin={0}
           aria-valuemax={SALON_MAX_ROWS}
-          aria-valuenow={salonOpen ? (salonRows ?? undefined) : 0}
+          aria-valuenow={salonOpen ? (salonRows ?? 2) : 0}
           tabIndex={0}
           title="Segure e arraste para mudar o tamanho do salão"
           data-dragging={dragH !== null || undefined}

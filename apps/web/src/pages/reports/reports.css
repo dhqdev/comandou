@@ -344,8 +344,13 @@
   .rp-day__orders {
     display: none;
   }
+  .rp-day__cur,
+  .rp-cal__legend .rp-cal__legend-profit {
+    display: none;
+  }
   .rp-day__rev {
-    font-size: var(--cm-text-2xs);
+    font-size: var(--cm-text-xs);
+    line-height: 1.2;
     margin-top: 2px;
   }
   .rp-day__res {
@@ -366,6 +371,11 @@
   .rp-month {
     min-width: 0;
     flex: 1;
+  }
+}
+@media (max-width: 350px) {
+  .rp-day {
+    padding-inline: 3px;
   }
 }
 .rp-kpi-link {

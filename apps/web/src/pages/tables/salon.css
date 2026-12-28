@@ -33,6 +33,14 @@
 .salon .page-head {
   align-items: center;
 }
+/* Notebook de até ~1340 px: Tutorial e Histórico só com o ícone, para abas e ações caberem numa
+   linha e as mesas começarem mais em cima. */
+@media (min-width: 861px) and (max-width: 1340px) {
+  .salon .tour-btn__text,
+  .salon__history-text {
+    display: none;
+  }
+}
 .salon-tab {
   display: inline-flex;
   align-items: center;

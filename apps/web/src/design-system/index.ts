@@ -12,6 +12,7 @@ export * from './glider';
 export * from './theme';
 export * from './app-frame';
 export * from './pickers';
+export * from './popup-menu';
 export * from './viewport';
 export * from './decimal-entry';
 export * from './brand';

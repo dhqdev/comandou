@@ -174,10 +174,10 @@ export const WELCOME_STOPS: TourStop[] = [
     text: 'O mapa completo das mesas e das comandas abertas. Daqui você transfere, junta, divide a conta e fecha a mesa.',
     steps: [
       <>
-        Toque em <b>Personalizar mesas</b> para desenhar o salão.
+        Toque em <b>Mais › Personalizar mesas</b> para desenhar o salão.
       </>,
       <>
-        Toque em <b>QR das mesas</b> para imprimir o QR Code que o cliente usa para pedir.
+        Toque em <b>Mais › QR das mesas</b> para imprimir o QR Code que o cliente usa para pedir.
       </>,
     ],
     targets: [],
@@ -1027,7 +1027,7 @@ export const SALON_STOPS: TourStop[] = [
   {
     path: '/mesas',
     title: 'Monte o seu salão',
-    text: 'Só gerentes veem estes botões.',
+    text: 'Estes ajustes ficam no botão Mais (só gerentes veem).',
     steps: [
       <>
         <b>Personalizar mesas</b>: crie as mesas, mude formato, lugares e área.
@@ -1039,7 +1039,7 @@ export const SALON_STOPS: TourStop[] = [
         <b>Garçons</b>: o link para o garçom pedir pelo celular.
       </>,
     ],
-    targets: [{ button: 'Personalizar mesas' }, { css: '.page-head .actions-row' }],
+    targets: [{ css: '.salon__setup' }, { css: '.page-head .actions-row' }],
   },
   {
     path: '/mesas',

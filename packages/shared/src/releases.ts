@@ -20,6 +20,39 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.392.0',
+    date: '2026-12-28',
+    title: 'Telas da equipe com mais espaço para o trabalho',
+    summary:
+      'PDV, Salão, Cozinha, Estoque, Caixa e o calendário dos Relatórios mostram mais do que importa sem rolar a tela.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'PDV: no notebook de tela pequena o Salão abre recolhido e cabem mais pedidos em cada coluna. Toque em Mostrar para ver as mesas: o aparelho lembra a escolha, e a busca por uma mesa ou comanda mostra ela na hora.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Salão: Personalizar mesas, QR das mesas e Garçons foram para o botão Mais (três pontinhos no celular e no tablet), e as mesas aparecem mais em cima.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cozinha no tablet: o nome do item usa a largura do cartão e quase não quebra mais de linha.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Estoque › Insumos: números numa faixa só e Novo insumo no topo da tela. O primeiro insumo aparece bem mais em cima.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Caixa › Contas fechadas: títulos das colunas em letra normal, mais fáceis de ler.',
+      },
+      {
+        tag: 'correção',
+        text: 'Relatórios › Calendário no celular: o valor do dia não passa mais para cima do dia do lado.',
+      },
+    ],
+  },
+  {
     version: '0.391.0',
     date: '2026-12-28',
     title: 'Relatórios e busca bem mais rápidos',

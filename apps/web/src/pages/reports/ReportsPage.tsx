@@ -597,6 +597,21 @@ function Kpi({
   );
 }
 
+/**
+ * Valor do dia em pedaços ("R$", "15,1", "mil"): no celular a casa do dia tem ~45 px, então o CSS
+ * tira o "R$" e deixa o "mil" descer de linha, em vez de o valor passar para o dia do lado.
+ */
+function DayMoney({ cents }: { cents: number }) {
+  const [cur, value, unit] = short(cents).split(/\s/);
+  return (
+    <>
+      <span className="rp-day__cur">{cur} </span>
+      {value}
+      {unit && ` ${unit}`}
+    </>
+  );
+}
+
 /** Grade do mês: cada dia com faturamento, lucro e pedidos; cor mais forte = vendeu mais. */
 function MonthGrid({ data, onPick }: { data: Calendar; onPick(d: string): void }) {
   const byDay = new Map(data.days.map((d) => [d.day, d]));
@@ -645,7 +660,9 @@ function MonthGrid({ data, onPick }: { data: Calendar; onPick(d: string): void }
               )}
               {s && s.orders > 0 && (
                 <>
-                  <span className="rp-day__rev">{short(rev)}</span>
+                  <span className="rp-day__rev">
+                    <DayMoney cents={rev} />
+                  </span>
                   <span className="rp-day__profit" data-neg={profit < 0 || undefined}>
                     {profit >= 0 ? '+' : ''}
                     {short(profit)}
@@ -661,7 +678,7 @@ function MonthGrid({ data, onPick }: { data: Calendar; onPick(d: string): void }
         <span>
           <i className="rp-dot rp-dot--rev" /> faturamento
         </span>
-        <span>
+        <span className="rp-cal__legend-profit">
           <i className="rp-dot rp-dot--profit" /> lucro bruto
         </span>
         <span>

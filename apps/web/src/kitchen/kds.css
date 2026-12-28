@@ -1000,6 +1000,37 @@
     min-height: max(420px, calc(var(--cm-vvh, 100dvh) - 250px));
   }
 }
+/* Coluna de tablet: o nome do item fica com a largura. A quantidade ocupa só o que precisa, o item
+   pronto fica sem o visto (o risco e o fundo verde já dizem) quando tem o botão de reabrir ao lado,
+   e o tempo vai para a segunda linha com a impressora na ponta. */
+@container kdscol (max-width: 420px) {
+  .kds-item {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+  .kds-item__qty {
+    min-width: 0;
+  }
+  .kds-item__icon {
+    width: 24px;
+    height: 24px;
+  }
+  .kds-card__items > li:has(> .cm-btn) .kds-item__icon {
+    display: none;
+  }
+  .kds-card__items > li > .cm-btn {
+    flex: 0 0 40px;
+    width: 40px;
+    padding: 0;
+  }
+  .kds-card__spacer {
+    display: none;
+  }
+  .kds-card__print {
+    order: 9;
+    margin-left: auto;
+  }
+}
 @container kdscol (max-width: 300px) {
   .kds__head {
     gap: 8px;
@@ -1018,14 +1049,15 @@
     padding: 9px;
   }
   .kds-item {
-    gap: 8px;
-    padding: 8px;
+    gap: 6px;
+    padding: 8px 6px;
   }
   .kds-item .cm-thumb {
     display: none;
   }
-  .kds-item__qty {
-    min-width: 1.8em;
+  .kds-item__icon {
+    width: 22px;
+    height: 22px;
   }
   .kds-item__name {
     overflow-wrap: anywhere;
