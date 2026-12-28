@@ -15,6 +15,11 @@ const schema = z.object({
   // Conexões por banco de restaurante em cada réplica da API (abertas sob demanda).
   TENANT_DATABASE_POOL_MAX: z.coerce.number().int().positive().max(20).default(3),
   /**
+   * Por quantos milissegundos a API lembra de qual restaurante é um endereço (0 = pergunta ao banco
+   * em toda chamada). Curto de propósito: mudar, copiar ou suspender um restaurante espera mais que isso.
+   */
+  TENANT_CACHE_MS: z.coerce.number().int().min(0).max(5_000).default(3_000),
+  /**
    * Isolamento entre restaurantes. Uma consulta da API que passar disso é cancelada pelo Postgres
    * (0 = sem limite), para um relatório travado de um restaurante não segurar conexões de todos.
    */

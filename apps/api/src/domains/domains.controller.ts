@@ -17,6 +17,7 @@ import { promises as dns } from 'node:dns';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { ctxOf } from '../common/context';
 import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
 import { one, q } from '../common/sql';
@@ -94,6 +95,7 @@ export class DomainsController {
     private readonly audit: AuditService,
     private readonly plans: PlanService,
     private readonly verifier: DomainVerifier,
+    private readonly realtime: RealtimeService,
   ) {}
 
   private view(t: ResolvedTenant, d: DomainRow) {
@@ -225,13 +227,13 @@ export class DomainsController {
 
   @Post(':id/remove')
   @RequirePermission('domains:manage')
-  remove(
+  async remove(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentTenant() t: ResolvedTenant,
     @CurrentUser() u: AuthenticatedUser,
     @Req() req: Request,
   ) {
-    return this.db.withCentral(ctxOf(t, u), async (tx) => {
+    const res = await this.db.withCentral(ctxOf(t, u), async (tx) => {
       const row = await one<{ hostname: string; verified_at: Date | null }>(
         tx,
         `UPDATE tenant_domains SET removed_at = now() WHERE id = $1 AND removed_at IS NULL
@@ -250,5 +252,7 @@ export class DomainsController {
       });
       return { removed: true };
     });
+    this.realtime.forgetTenant(t.id);
+    return res;
   }
 }

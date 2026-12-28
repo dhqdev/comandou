@@ -22,6 +22,8 @@ export function testEnv(overrides: Partial<Record<string, string>> = {}): Env {
     DATABASE_OWNER_URL: OWNER_URL,
     COMANDOU_BASE_DOMAIN: 'comandou.test',
     LOG_LEVEL: 'silent',
+    // Os testes mudam a situação do restaurante direto no banco: sem memória de endereço.
+    TENANT_CACHE_MS: '0',
     // Polling e varredura dos aplicativos só quando o teste chama (resultado previsível).
     CHANNELS_POLL_SECONDS: '0',
     CHANNELS_SWEEP_SECONDS: '0',

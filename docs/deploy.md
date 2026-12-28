@@ -151,6 +151,19 @@ restaurantes). Servem para ver quem mais usa o sistema, por exemplo
 `topk(5, rate(comandou_tenant_http_request_seconds_total[1h]))`, e decidir quem precisa de banco
 dedicado ([ADR 0011](decisions/0011-banco-dedicado-por-cliente.md)).
 
+### Ajustes do Postgres
+
+- **Já vêm com a versão nova** (0.391, nada a fazer): cada transação de restaurante leva `jit`,
+  `random_page_cost`, `effective_cache_size` e `work_mem` próprios (`TUNING` em
+  `apps/api/src/database/database.service.ts`). Vale no banco central, no próprio, em outro servidor
+  e atrás do PgBouncer.
+- **Só com o deploy da stack:** `shared_buffers` (256 MB) está no `command` do serviço `postgres` de
+  `comandou-stack.yml`. O botão Atualizar do painel troca só as imagens, então este ajuste entra
+  quando o instalador ou o `docker stack deploy` rodar de novo. O Postgres reinicia uma vez: faça
+  fora do horário de movimento. Conferir: `SHOW shared_buffers`.
+- `TENANT_CACHE_MS` (padrão 3000): por quanto tempo a API lembra de qual restaurante é um endereço.
+  `0` desliga.
+
 ### PgBouncer (opcional)
 
 Quando o número de conexões crescer, coloque o PgBouncer (modo transação) entre a API e o Postgres

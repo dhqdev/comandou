@@ -20,6 +20,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.391.0',
+    date: '2026-12-28',
+    title: 'Relatórios e busca bem mais rápidos',
+    summary:
+      'A Análise dos Relatórios e a busca do topo respondem várias vezes mais rápido, com os mesmos números de antes, e o sistema conversa menos com o banco em cada tela.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Relatórios: Análise, Calendário e os relatórios com custo da ficha técnica fazem a conta de uma vez só, em vez de item por item. Quanto mais histórico o restaurante tem, maior a diferença.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Busca do topo: achar pedido, comanda ou cliente pelo nome, número ou telefone ficou várias vezes mais rápido.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Todas as telas fazem menos idas ao banco de dados, o que ajuda nos horários de pico com muitos restaurantes ao mesmo tempo.',
+      },
+    ],
+  },
+  {
     version: '0.390.0',
     date: '2026-12-28',
     title: 'Sistema mais leve, cardápio que abre mais rápido e finalizar pedido em duas etapas',

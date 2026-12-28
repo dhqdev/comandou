@@ -11,7 +11,34 @@ import type { Tx } from '../database/database.service';
 // Busca sem acento e sem maiúscula, sem depender de extensão do PostgreSQL.
 const ACCENTED = 'ÁÀÂÃÄÅÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑáàâãäåéèêëíìîïóòôõöúùûüçñ';
 const PLAIN = 'AAAAAAEEEEIIIIOOOOOUUUUCNaaaaaaeeeeiiiiooooouuuucn';
-const fold = (expr: string) => `lower(translate(${expr}, '${ACCENTED}', '${PLAIN}'))`;
+
+/** Letra → todas as formas dela (a, A, á, À…), para comparar sem converter o texto do banco. */
+const FORMS = new Map<string, string>();
+for (const c of 'abcdefghijklmnopqrstuvwxyz') FORMS.set(c, c + c.toUpperCase());
+[...PLAIN].forEach((c, i) => {
+  const k = c.toLowerCase();
+  FORMS.set(k, FORMS.get(k)! + [...ACCENTED][i]!);
+});
+
+/**
+ * Expressão regular do Postgres que acha a palavra (já sem acento) em qualquer forma. Converter o
+ * texto de cada pedido (translate + lower) custava 17 vezes mais, e índice por texto não vale com
+ * o RLS (o operador não é "leakproof").
+ */
+export function wordPattern(word: string): string {
+  return [...word]
+    .map((c) => {
+      const forms = FORMS.get(c);
+      if (forms) return `(?:${[...forms].join('|')})`;
+      const up = c.toUpperCase();
+      if (up !== c && [...up].length === 1) return `(?:${c}|${up})`;
+      return /[\p{L}\p{N}]/u.test(c) ? c : `\\${c}`;
+    })
+    .join('');
+}
+
+/** Os dígitos nessa ordem, com qualquer pontuação no meio: 97249 acha "(11) 9 7249-7370". */
+export const digitsPattern = (digits: string) => [...digits].join('\\D*');
 
 /** Mesmo tratamento do lado do Node: minúsculas, sem acento. */
 export function foldText(s: string): string {
@@ -22,7 +49,7 @@ export function foldText(s: string): string {
 }
 
 export interface Term {
-  /** Palavras (já sem acento), cada uma vira um LIKE que precisa bater. */
+  /** Palavras (já sem acento), cada uma precisa aparecer. */
   words: string[];
   /** Só os dígitos da busca (telefone, número de pedido). */
   digits: string;
@@ -44,21 +71,19 @@ export function parseTerm(raw: string): Term | null {
   return { words, digits, number: n ? Number(n[1]) : null };
 }
 
-const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
-
 /**
  * Monta "todas as palavras aparecem no texto" com parâmetros a partir de $start.
  * O texto (haystack) é uma expressão SQL; nunca recebe valor vindo do usuário.
  */
 function allWords(haystack: string, words: string[], start: number) {
-  const params = words.map((w) => `%${likeEscape(w)}%`);
-  const sql = words.map((_, i) => `${fold(haystack)} LIKE $${start + i}`).join(' AND ');
+  const params = words.map(wordPattern);
+  const sql = words.map((_, i) => `(${haystack}) ~ $${start + i}`).join(' AND ');
   return { sql: `(${sql})`, params };
 }
 
 /** Começa com a primeira palavra: sobe na ordenação. */
 function startsWith(expr: string, word: string, idx: number) {
-  return { sql: `(${fold(expr)} LIKE $${idx})`, param: `${likeEscape(word)}%` };
+  return { sql: `((${expr}) ~ $${idx})`, param: `^${wordPattern(word)}` };
 }
 
 interface Section {
@@ -99,10 +124,8 @@ const SECTIONS: Section[] = [
         or.push(exact);
       }
       if (t.digits.length >= 4) {
-        params.push(`%${t.digits}%`);
-        or.push(
-          `regexp_replace(coalesce(o.customer_phone, ''), '\\D', '', 'g') LIKE $${params.length}`,
-        );
+        params.push(digitsPattern(t.digits));
+        or.push(`o.customer_phone ~ $${params.length}`);
       }
       const rows = await q<{
         id: string;
@@ -419,8 +442,8 @@ const SECTIONS: Section[] = [
       const params: unknown[] = [...w.params];
       const or = [w.sql];
       if (t.digits.length >= 4) {
-        params.push(`%${t.digits}%`);
-        or.push(`regexp_replace(coalesce(c.phone, ''), '\\D', '', 'g') LIKE $${params.length}`);
+        params.push(digitsPattern(t.digits));
+        or.push(`c.phone ~ $${params.length}`);
       }
       const rows = await q<{ id: string; name: string; phone: string | null; active: boolean }>(
         tx,

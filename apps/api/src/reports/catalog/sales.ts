@@ -26,15 +26,7 @@ import {
   WEEKDAYS,
   weekday,
 } from './kit';
-
-/** Custo dos insumos de um pedido pela ficha técnica (produto + opções), itens não cancelados. */
-const ORDER_COST = `(SELECT COALESCE(sum(i.quantity * (
-    COALESCE((SELECT sum(pr.quantity * si.avg_cost) FROM product_recipes pr
-               JOIN stock_items si ON si.id = pr.stock_item_id WHERE pr.product_id = i.product_id), 0)
-  + COALESCE((SELECT sum(orc.quantity * si.avg_cost) FROM order_item_options oio
-               JOIN option_recipes orc ON orc.option_id = oio.option_id
-               JOIN stock_items si ON si.id = orc.stock_item_id WHERE oio.order_item_id = i.id), 0))), 0)
-   FROM order_items i WHERE i.order_id = o.id AND i.status <> 'cancelled')`;
+import { orderCosts, withCosts } from '../item-cost';
 
 const ch = (c: string) => CHANNEL_LABELS[c as OrderChannel] ?? c;
 const pm = (m: string) => PAYMENT_METHOD_LABELS[m as PaymentMethod] ?? m;
@@ -55,14 +47,17 @@ interface Totals {
 }
 
 async function totals(p: Period, from: Date, to: Date): Promise<Totals> {
-  const t = await one(
-    p.tx,
-    `SELECT count(*)::int AS orders, COALESCE(sum(o.total), 0)::text AS revenue,
+  const t = await withCosts(p.tx, () =>
+    one(
+      p.tx,
+      `SELECT count(*)::int AS orders, COALESCE(sum(o.total), 0)::text AS revenue,
             COALESCE(sum(o.discount), 0)::text AS discounts, COALESCE(sum(o.surcharge), 0)::text AS service,
-            COALESCE(sum(o.delivery_fee), 0)::text AS fees, COALESCE(round(sum(${ORDER_COST}), 2), 0)::text AS cost,
+            COALESCE(sum(o.delivery_fee), 0)::text AS fees, COALESCE(round(sum(oc.cost), 2), 0)::text AS cost,
             COALESCE(sum(o.total - o.paid_amount) FILTER (WHERE o.paid_amount < o.total), 0)::text AS open
-       FROM orders o WHERE o.created_at >= $1 AND o.created_at < $2 AND ${SOLD}`,
-    [from, to],
+       FROM orders o LEFT JOIN ${orderCosts('$1', '$2')} oc ON oc.order_id = o.id
+      WHERE o.created_at >= $1 AND o.created_at < $2 AND ${SOLD}`,
+      [from, to],
+    ),
   );
   const rec = await one(
     p.tx,
@@ -463,13 +458,16 @@ export async function evolucao(p: Period): Promise<Built> {
               count(*) FILTER (WHERE o.status = 'cancelled')::int AS cancelled,
               COALESCE(sum(o.total) FILTER (WHERE ${SOLD}), 0)::text AS revenue,
               COALESCE(sum(o.delivery_fee) FILTER (WHERE ${SOLD}), 0)::text AS fees,
-              COALESCE(round(sum(${ORDER_COST}) FILTER (WHERE ${SOLD}), 2), 0)::text AS cost
-         FROM orders o WHERE o.created_at >= $1 AND o.created_at < $2 GROUP BY 1`,
+              COALESCE(round(sum(oc.cost) FILTER (WHERE ${SOLD}), 2), 0)::text AS cost
+         FROM orders o LEFT JOIN ${orderCosts('$1', '$2')} oc ON oc.order_id = o.id
+        WHERE o.created_at >= $1 AND o.created_at < $2 GROUP BY 1`,
       [from, to, p.tz],
     );
-  const [cur, prev] = await serial(
-    () => q1(p.a, p.b),
-    () => q1(p.pa, p.a),
+  const [cur, prev] = await withCosts(p.tx, () =>
+    serial(
+      () => q1(p.a, p.b),
+      () => q1(p.pa, p.a),
+    ),
   );
   const map = new Map(cur.map((r) => [String(r.day), r]));
   const days = dayList(p.from, p.days).map((d) => {

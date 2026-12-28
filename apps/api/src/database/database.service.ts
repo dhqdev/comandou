@@ -1,6 +1,6 @@
 import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { Pool, PoolClient } from 'pg';
+import { escapeLiteral, Pool, PoolClient } from 'pg';
 import { ENV, Env } from '../config/env';
 import { schema } from './schema';
 import { DbServer, RegistryDatabaseRouter, serverOf, TenantDatabaseRow } from './tenant-database';
@@ -14,6 +14,23 @@ export interface TenantScope {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Ajustes do Postgres para as consultas dos restaurantes. O servidor roda com a configuração de
+ * fábrica, pensada para disco antigo: evita índice (`random_page_cost` 4), ordena em disco com
+ * pouca memória e compila consulta curta (`jit`). Vão junto com o restaurante em cada transação
+ * porque assim valem em todo banco (central, próprio, em outro servidor e atrás do PgBouncer)
+ * sem mexer no servidor.
+ */
+const TUNING: Record<string, string> = {
+  jit: 'off',
+  random_page_cost: '1.1',
+  effective_cache_size: '768MB',
+  work_mem: '16MB',
+};
+const TUNING_SQL = Object.entries(TUNING)
+  .map(([name, value]) => `, set_config('${name}', '${value}', true)`)
+  .join('');
 
 /**
  * Único caminho de acesso a dados de negócio: withTenant().
@@ -89,13 +106,16 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   private async transaction<T>(pool: Pool, scope: TenantScope, fn: (tx: Tx) => Promise<T>) {
+    checkScope(scope);
     const client = await pool.connect();
     try {
-      await client.query('BEGIN');
-      // statement_timeout LOCAL: vale só nesta transação (funciona igual atrás do PgBouncer).
+      // Tudo LOCAL: vale só nesta transação (funciona igual atrás do PgBouncer). Vai numa ida só ao
+      // banco, por isso sem parâmetros ($1): os ids já passaram pelo checkScope (só UUID) e o tempo
+      // máximo é um número do ambiente.
       await client.query(
-        "SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true), set_config('statement_timeout', $3, true)",
-        [scope.tenantId, scope.userId ?? '', this.statementTimeout],
+        `BEGIN; SELECT set_config('app.tenant_id', ${escapeLiteral(scope.tenantId)}, true),
+           set_config('app.user_id', ${escapeLiteral(scope.userId ?? '')}, true),
+           set_config('statement_timeout', ${escapeLiteral(this.statementTimeout)}, true)${TUNING_SQL}`,
       );
       const tx = drizzle(client, { schema }) as Tx;
       const result = await fn(tx);

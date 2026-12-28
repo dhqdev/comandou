@@ -23,6 +23,21 @@ version: '3.8'
 services:
   postgres:
     image: postgres:16-alpine
+    # Sai da configuração de fábrica (pensada para 128 MB de cache e disco antigo). Cabe no limite de
+    # 1G abaixo: mudou o limite, mude shared_buffers (~1/4) e effective_cache_size (~3/4). As
+    # consultas dos restaurantes já levam os três últimos ajustes sozinhas (docs/deploy.md).
+    command:
+      [
+        'postgres',
+        '-c',
+        'shared_buffers=256MB',
+        '-c',
+        'effective_cache_size=768MB',
+        '-c',
+        'random_page_cost=1.1',
+        '-c',
+        'jit=off',
+      ]
     environment:
       POSTGRES_PASSWORD_FILE: /run/secrets/comandou_pg_password
       COMANDOU_OWNER_PASSWORD_FILE: /run/secrets/comandou_owner_password

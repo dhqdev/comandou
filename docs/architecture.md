@@ -111,6 +111,13 @@ Decisão: [ADR 0006](decisions/0006-operacao-pedidos-caixa.md).
   - **Entregador com login** (`role = driver`) não entra na sala da loja: só na dele e na `driversRoom` (`d:<restaurante>`). Todo `order.changed`/`delivery.changed` publicado vira, ali, um `runs.changed` sem dado nenhum (vários seguidos em 400 ms viram um só); a aba Disponíveis do app (`features/delivery/DriverPanel.tsx`, `live`) recarrega `GET /deliveries/available` na hora. Pelo link sem login não há conexão: a lista é consultada a cada 8 s.
   - **Sinal da conexão** no topo (`features/shell/ConnectionSignal.tsx` + `lib/connection-quality.ts`): a cada 5 s o app manda `rtt` pelo socket (o gateway só responde) e mede a volta; mediana das três últimas: até 150 ms 4 barrinhas, 350 ms 3, 800 ms 2, acima disso (ou sem resposta) 1; socket caído ou sem internet, 0.
 
+## Desempenho do banco (0.391)
+
+- **Transação do restaurante:** `BEGIN`, o restaurante (`app.tenant_id`), o tempo máximo e os ajustes do Postgres vão numa ida só (`DatabaseService.transaction`). Sem parâmetros `$1` de propósito: os ids passam antes pelo `checkScope` (só UUID).
+- **Endereço → restaurante** fica até 3 s na memória da API (`TenantResolverService`, só restaurante no ar). Código que muda nome, endereço, domínio ou situação em `tenants` chama `RealtimeService.forgetTenant(id)` depois do COMMIT: limpa em todas as réplicas, sem recarregar telas. As mudanças de banco esperam 15 s, mais que essa memória.
+- **Custo da ficha técnica** nos relatórios: sempre por `reports/item-cost.ts` (`itemCosts`, `orderCosts`), que soma cada ficha uma vez. Nunca volte à subconsulta por item vendido.
+- **Busca** (`search/search.ts`): palavra e telefone viram expressão regular (`wordPattern`, `digitsPattern`) em vez de converter o texto de cada linha. Índice por texto não ajuda aqui, porque com RLS o Postgres não usa índice com operador que não é "leakproof".
+
 ## Dinheiro
 
 - Banco: `NUMERIC(14,2)`; API: string decimal (`"12.90"`); memória: centavos inteiros (`packages/shared/money.ts`). Nunca `float`.

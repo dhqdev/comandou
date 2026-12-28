@@ -185,17 +185,25 @@ export class RealtimeService {
   }
 
   /**
+   * O cadastro do restaurante mudou (nome, endereço, situação, domínio): esta réplica e as outras
+   * esquecem o que guardavam dele. As telas abertas não recarregam.
+   */
+  forgetTenant(tenantId: string) {
+    this.runCacheHooks(tenantId);
+    try {
+      this.server?.serverSideEmit(CACHE_CLEAR_SIGNAL, tenantId);
+    } catch {
+      /* uma réplica só (sem Redis): não há outras para avisar */
+    }
+  }
+
+  /**
    * Limpa o cache do restaurante nesta réplica e nas outras, e manda toda tela aberta dele
    * (equipe, cozinha, entregador, cliente na conversa) apagar o que guardou e recarregar.
    */
   clearTenantCaches(tenantId: string, at: string) {
-    this.runCacheHooks(tenantId);
+    this.forgetTenant(tenantId);
     if (!this.server) return;
-    try {
-      this.server.serverSideEmit(CACHE_CLEAR_SIGNAL, tenantId);
-    } catch {
-      /* uma réplica só (sem Redis): não há outras para avisar */
-    }
     try {
       this.server.to(tenantAllRoom(tenantId)).emit('event', { type: 'cache.clear', at });
     } catch (err) {

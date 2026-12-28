@@ -83,6 +83,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     // Onde fica o banco do restaurante (guardado alguns segundos por réplica).
     realtime.onCacheClear((tenantId) => {
       db.router.forget(tenantId);
+      resolver.forget(tenantId);
       platformDb.router?.forget(tenantId);
     });
   }

@@ -99,6 +99,44 @@ describe('Relatórios do catálogo', () => {
     await get(owner, `/reports/catalog/resultado?from=2020-01-01&to=2026-01-01`).expect(400);
   });
 
+  /**
+   * O custo dos relatórios é somado por conjunto (`reports/item-cost.ts`). Aqui ele é conferido com
+   * a conta direta, item por item, e num banco que acabou de receber um ano de vendas, sem ANALYZE:
+   * foi onde a conta por conjunto passou de 20 s antes do `withCosts`.
+   */
+  it('Análise e Calendário: custo igual ao da conta item por item', async () => {
+    const [ref] = await ownerQuery<{ cost: string; month: string }>(
+      `WITH t AS (SELECT id, timezone AS tz FROM tenants WHERE slug = $1),
+            itens AS (
+              SELECT (o.created_at AT TIME ZONE t.tz)::date AS dia, i.quantity * (
+                  COALESCE((SELECT sum(pr.quantity * si.avg_cost) FROM product_recipes pr
+                             JOIN stock_items si ON si.id = pr.stock_item_id
+                            WHERE pr.product_id = i.product_id), 0)
+                + COALESCE((SELECT sum(orc.quantity * si.avg_cost) FROM order_item_options oio
+                             JOIN option_recipes orc ON orc.option_id = oio.option_id
+                             JOIN stock_items si ON si.id = orc.stock_item_id
+                            WHERE oio.order_item_id = i.id), 0)) AS custo
+                FROM t JOIN orders o ON o.tenant_id = t.id
+                JOIN order_items i ON i.order_id = o.id
+               WHERE o.status <> 'cancelled' AND i.status <> 'cancelled')
+       SELECT round(COALESCE(sum(custo) FILTER (WHERE dia BETWEEN $2::date AND $3::date), 0), 2)::text AS cost,
+              round(COALESCE(sum(custo) FILTER (WHERE to_char(dia, 'YYYY-MM') = $4), 0), 2)::text AS month
+         FROM itens`,
+      [slug, localDate(-29), localDate(0), localDate(0).slice(0, 7)],
+    );
+    expect(Number(ref!.cost)).toBeGreaterThan(0);
+    const insights = (await get(owner, `/reports/insights?${qs}`).expect(200)).body as {
+      totals: { cost: string };
+    };
+    expect(Number(insights.totals.cost)).toBe(Number(ref!.cost));
+    const calendar = (
+      await get(owner, `/reports/calendar?month=${localDate(0).slice(0, 7)}`).expect(200)
+    ).body as { days: { cost: string }[] };
+    const days = calendar.days.reduce((n, d) => n + Number(d.cost), 0);
+    // Cada dia vem arredondado: a soma pode variar meio centavo por dia.
+    expect(Math.abs(days - Number(ref!.month))).toBeLessThan(0.2);
+  });
+
   it.each(REPORT_IDS)('%s: indicadores, gráficos e tabelas', async (id) => {
     const doc = (await get(owner, `/reports/catalog/${id}?${qs}`).expect(200)).body as ReportDoc;
     expect(doc).toMatchObject({ id, from: localDate(-29), to: localDate(0) });

@@ -10,20 +10,9 @@ import { DatabaseService } from '../database/database.service';
 import { ChannelRegistry } from '../integrations/channels/channel-adapter';
 import type { AuthenticatedUser, ResolvedTenant } from '../tenancy/tenant.types';
 import { buildReport, hasReport } from './catalog';
+import { itemCosts, orderCosts, withCosts } from './item-cost';
 import { reportPdfFileName, reportToPdf } from './report-pdf';
 import { reportFileName, reportToXlsx } from './report-xlsx';
-
-/**
- * Custo estimado de cada item vendido: ficha técnica do produto + das opções escolhidas, pelo
- * custo médio atual dos insumos. Item sem ficha conta custo zero (a tela avisa).
- */
-const ITEM_COST = `(i.quantity * (
-    COALESCE((SELECT sum(pr.quantity * si.avg_cost) FROM product_recipes pr
-               JOIN stock_items si ON si.id = pr.stock_item_id WHERE pr.product_id = i.product_id), 0)
-  + COALESCE((SELECT sum(orc.quantity * si.avg_cost) FROM order_item_options oio
-               JOIN option_recipes orc ON orc.option_id = oio.option_id
-               JOIN stock_items si ON si.id = orc.stock_item_id WHERE oio.order_item_id = i.id), 0)))`;
-const HAS_RECIPE = `EXISTS (SELECT 1 FROM product_recipes pr WHERE pr.product_id = i.product_id)`;
 
 /** Contas pagas do período, somadas por categoria (`splitPaidExpenses` separa as compras). */
 interface PaidRow {
@@ -147,21 +136,26 @@ export class ReportsController {
           GROUP BY method ORDER BY method`,
         p,
       );
-      const topProducts = await q(
-        tx,
-        `SELECT i.product_id AS "productId", i.name, sum(i.quantity)::text AS quantity, sum(i.total)::text AS revenue,
-                round(sum(${ITEM_COST}), 2)::text AS cost, bool_and(${HAS_RECIPE}) AS "hasRecipe"
+      const topProducts = await withCosts(tx, () =>
+        q(
+          tx,
+          `SELECT i.product_id AS "productId", i.name, sum(i.quantity)::text AS quantity, sum(i.total)::text AS revenue,
+                round(sum(ic.cost), 2)::text AS cost, bool_and(ic.has_recipe) AS "hasRecipe"
            FROM order_items i JOIN orders o ON o.id = i.order_id
+           JOIN ${itemCosts('$1', '$2')} ic ON ic.id = i.id
           WHERE o.created_at >= $1 AND o.created_at < $2 AND o.status <> 'cancelled' AND i.status <> 'cancelled'
           GROUP BY i.product_id, i.name ORDER BY sum(i.total) DESC LIMIT 20`,
-        p,
+          p,
+        ),
       );
-      const cost = await one<{ cost: string }>(
-        tx,
-        `SELECT COALESCE(round(sum(${ITEM_COST}), 2), 0)::text AS cost
-           FROM order_items i JOIN orders o ON o.id = i.order_id
-          WHERE o.created_at >= $1 AND o.created_at < $2 AND o.status <> 'cancelled' AND i.status <> 'cancelled'`,
-        p,
+      const cost = await withCosts(tx, () =>
+        one<{ cost: string }>(
+          tx,
+          `SELECT COALESCE(round(sum(ic.cost), 2), 0)::text AS cost
+           FROM ${itemCosts('$1', '$2')} ic JOIN orders o ON o.id = ic.order_id
+          WHERE o.status <> 'cancelled'`,
+          p,
+        ),
       );
       return {
         from: r.from,
@@ -198,21 +192,20 @@ export class ReportsController {
         [`${m.month}-01`],
       );
       const p = [b!.a, b!.b, b!.tz];
-      // Custo por pedido (só itens não cancelados).
-      const orderCost = `(SELECT COALESCE(sum(${ITEM_COST}), 0) FROM order_items i
-                           WHERE i.order_id = o.id AND i.status <> 'cancelled')`;
-      const days = await q(
-        tx,
-        `SELECT to_char(o.created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS day,
+      const days = await withCosts(tx, () =>
+        q(
+          tx,
+          `SELECT to_char(o.created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS day,
                 count(*) FILTER (WHERE o.status <> 'cancelled')::int AS orders,
                 count(*) FILTER (WHERE o.status = 'cancelled')::int AS cancelled,
                 COALESCE(sum(o.total) FILTER (WHERE o.status <> 'cancelled'), 0)::text AS revenue,
                 COALESCE(sum(o.delivery_fee) FILTER (WHERE o.status <> 'cancelled'), 0)::text AS "deliveryFees",
-                COALESCE(round(sum(${orderCost}) FILTER (WHERE o.status <> 'cancelled'), 2), 0)::text AS cost
-           FROM orders o
+                COALESCE(round(sum(COALESCE(oc.cost, 0)) FILTER (WHERE o.status <> 'cancelled'), 2), 0)::text AS cost
+           FROM orders o LEFT JOIN ${orderCosts('$1', '$2')} oc ON oc.order_id = o.id
           WHERE o.created_at >= $1 AND o.created_at < $2
           GROUP BY 1 ORDER BY 1`,
-        p,
+          p,
+        ),
       );
       const reservations = await q(
         tx,
@@ -223,20 +216,24 @@ export class ReportsController {
           GROUP BY 1`,
         p,
       );
-      const topProducts = await q(
-        tx,
-        `SELECT i.product_id AS "productId", i.name, sum(i.quantity)::text AS quantity,
-                sum(i.total)::text AS revenue, round(sum(${ITEM_COST}), 2)::text AS cost,
-                bool_and(${HAS_RECIPE}) AS "hasRecipe"
+      const topProducts = await withCosts(tx, () =>
+        q(
+          tx,
+          `SELECT i.product_id AS "productId", i.name, sum(i.quantity)::text AS quantity,
+                sum(i.total)::text AS revenue, round(sum(ic.cost), 2)::text AS cost,
+                bool_and(ic.has_recipe) AS "hasRecipe"
            FROM order_items i JOIN orders o ON o.id = i.order_id
+           JOIN ${itemCosts('$1', '$2')} ic ON ic.id = i.id
           WHERE o.created_at >= $1 AND o.created_at < $2 AND o.status <> 'cancelled' AND i.status <> 'cancelled'
           GROUP BY i.product_id, i.name ORDER BY sum(i.total) DESC LIMIT 15`,
-        [b!.a, b!.b],
+          [b!.a, b!.b],
+        ),
       );
       const coverage = await one<{ items: string; withoutRecipe: string }>(
         tx,
         `SELECT COALESCE(sum(i.total), 0)::numeric(14,2)::text AS items,
-                COALESCE(sum(i.total) FILTER (WHERE NOT ${HAS_RECIPE}), 0)::numeric(14,2)::text AS "withoutRecipe"
+                COALESCE(sum(i.total) FILTER (WHERE NOT EXISTS (
+                  SELECT 1 FROM product_recipes pr WHERE pr.product_id = i.product_id)), 0)::numeric(14,2)::text AS "withoutRecipe"
            FROM order_items i JOIN orders o ON o.id = i.order_id
           WHERE o.created_at >= $1 AND o.created_at < $2 AND o.status <> 'cancelled' AND i.status <> 'cancelled'`,
         [b!.a, b!.b],
@@ -317,8 +314,6 @@ export class ReportsController {
       const ch = r.channel ?? null;
       const W = (n: number) =>
         `o.status <> 'cancelled' AND ($${n}::text IS NULL OR o.channel = $${n})`;
-      const orderCost = `(SELECT COALESCE(sum(${ITEM_COST}), 0) FROM order_items i
-                           WHERE i.order_id = o.id AND i.status <> 'cancelled')`;
       const custKey = `COALESCE(o.customer_id::text, NULLIF(regexp_replace(COALESCE(o.customer_phone, ''), '\\D', '', 'g'), ''))`;
 
       const totalsOf = (from: Date, to: Date) =>
@@ -330,22 +325,26 @@ export class ReportsController {
                   COALESCE(sum(o.total) FILTER (WHERE ${W(3)}), 0)::text AS revenue,
                   COALESCE(sum(o.discount) FILTER (WHERE ${W(3)}), 0)::text AS discounts,
                   COALESCE(sum(o.delivery_fee) FILTER (WHERE ${W(3)}), 0)::text AS "deliveryFees",
-                  COALESCE(round(sum(${orderCost}) FILTER (WHERE ${W(3)}), 2), 0)::text AS cost,
+                  COALESCE(round(sum(COALESCE(oc.cost, 0)) FILTER (WHERE ${W(3)}), 2), 0)::text AS cost,
                   count(DISTINCT ${custKey}) FILTER (WHERE ${W(3)})::int AS customers
-             FROM orders o WHERE o.created_at >= $1 AND o.created_at < $2`,
+             FROM orders o LEFT JOIN ${orderCosts('$1', '$2')} oc ON oc.order_id = o.id
+            WHERE o.created_at >= $1 AND o.created_at < $2`,
           [from, to, ch],
         );
-      const totals = await totalsOf(a, z1);
-      const previous = await totalsOf(pa, a);
+      const totals = await withCosts(tx, () => totalsOf(a, z1));
+      const previous = await withCosts(tx, () => totalsOf(pa, a));
 
-      const daily = await q(
-        tx,
-        `SELECT to_char(o.created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS day, count(*)::int AS orders,
-                sum(o.total)::text AS revenue, round(sum(${orderCost}), 2)::text AS cost,
+      const daily = await withCosts(tx, () =>
+        q(
+          tx,
+          `SELECT to_char(o.created_at AT TIME ZONE $3, 'YYYY-MM-DD') AS day, count(*)::int AS orders,
+                sum(o.total)::text AS revenue, round(sum(COALESCE(oc.cost, 0)), 2)::text AS cost,
                 sum(o.delivery_fee)::text AS "deliveryFees"
-           FROM orders o WHERE o.created_at >= $1 AND o.created_at < $2 AND ${W(4)}
+           FROM orders o LEFT JOIN ${orderCosts('$1', '$2')} oc ON oc.order_id = o.id
+          WHERE o.created_at >= $1 AND o.created_at < $2 AND ${W(4)}
           GROUP BY 1 ORDER BY 1`,
-        [pa, z1, zone, ch],
+          [pa, z1, zone, ch],
+        ),
       );
       const heat = await q(
         tx,
@@ -356,22 +355,25 @@ export class ReportsController {
           GROUP BY 1, 2`,
         [a, z1, zone, ch],
       );
-      const products = await q(
-        tx,
-        `SELECT i.product_id AS "productId", max(i.name) AS name, max(c.name) AS category,
+      const products = await withCosts(tx, () =>
+        q(
+          tx,
+          `SELECT i.product_id AS "productId", max(i.name) AS name, max(c.name) AS category,
                 COALESCE(sum(i.quantity) FILTER (WHERE o.created_at >= $1), 0)::text AS quantity,
                 COALESCE(sum(i.total) FILTER (WHERE o.created_at >= $1), 0)::text AS revenue,
-                COALESCE(round(sum(${ITEM_COST}) FILTER (WHERE o.created_at >= $1), 2), 0)::text AS cost,
+                COALESCE(round(sum(ic.cost) FILTER (WHERE o.created_at >= $1), 2), 0)::text AS cost,
                 COALESCE(sum(i.quantity) FILTER (WHERE o.created_at < $1), 0)::text AS "prevQuantity",
                 COALESCE(sum(i.total) FILTER (WHERE o.created_at < $1), 0)::text AS "prevRevenue",
-                bool_and(${HAS_RECIPE}) AS "hasRecipe"
+                bool_and(ic.has_recipe) AS "hasRecipe"
            FROM order_items i JOIN orders o ON o.id = i.order_id
+           JOIN ${itemCosts('$4', '$2')} ic ON ic.id = i.id
            LEFT JOIN products p ON p.id = i.product_id
            LEFT JOIN categories c ON c.id = p.category_id
           WHERE o.created_at >= $4 AND o.created_at < $2 AND ${W(3)} AND i.status <> 'cancelled'
           GROUP BY i.product_id ORDER BY sum(i.total) FILTER (WHERE o.created_at >= $1) DESC NULLS LAST
           LIMIT 300`,
-        [a, z1, ch, pa],
+          [a, z1, ch, pa],
+        ),
       );
       // Produtos ativos que não venderam nada no período (só faz sentido sem filtro de canal).
       const idle = await q(

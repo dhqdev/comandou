@@ -1,4 +1,5 @@
 import { clearPlanModulesCache } from '../billing/billing.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import {
   ConflictException,
   Inject,
@@ -88,6 +89,7 @@ export class PlatformService {
     private readonly metrics: Metrics,
     private readonly databases: PlatformDatabasesService,
     private readonly mail: MailService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   // ------------------------------------------------------------------ fiscal
@@ -864,6 +866,7 @@ export class PlatformService {
       });
     });
     await this.mirror(tenantId, `UPDATE tenants SET name = $2 WHERE id = $1`, [tenantId, name]);
+    this.realtime.forgetTenant(tenantId);
     return this.tenant(tenantId);
   }
 
@@ -911,6 +914,7 @@ export class PlatformService {
     });
     if (from)
       await this.mirror(tenantId, `UPDATE tenants SET slug = $2 WHERE id = $1`, [tenantId, slug]);
+    this.realtime.forgetTenant(tenantId);
     return this.tenant(tenantId);
   }
 
@@ -958,6 +962,7 @@ export class PlatformService {
         ip: a.ip,
       });
     });
+    this.realtime.forgetTenant(id);
     // Também no banco do restaurante: situação e histórico (visível para ele depois de reativado).
     await this.mirror(id, `UPDATE tenants SET status = $2 WHERE id = $1`, [id, b.status]);
     await this.mirror(
@@ -1060,6 +1065,7 @@ export class PlatformService {
         ip: a.ip,
       });
     });
+    this.realtime.forgetTenant(tenantId);
     return this.tenant(tenantId);
   }
 

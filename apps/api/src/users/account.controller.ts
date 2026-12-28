@@ -20,6 +20,7 @@ import { isPinOnlyEmail, isValidCnpj, isValidCpf } from '@comandou/shared';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { verifyPassword } from '../auth/password';
 import { ctxOf } from '../common/context';
 import { CurrentTenant, CurrentUser, RequirePermission } from '../common/decorators';
@@ -98,6 +99,7 @@ export class StaffAccountController {
     private readonly db: DatabaseService,
     private readonly platform: PlatformDb,
     private readonly audit: AuditService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   @Get()
@@ -346,6 +348,7 @@ export class StaffAccountController {
           await h
             .query(`UPDATE tenants SET name = $2 WHERE id = $1`, [t.id, next.name])
             .catch(() => undefined);
+        this.realtime.forgetTenant(t.id);
       }
       await this.db.withTenant(ctxOf(t, u), (tx) =>
         this.audit.record(tx, {

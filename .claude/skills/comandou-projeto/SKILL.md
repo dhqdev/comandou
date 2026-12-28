@@ -99,6 +99,17 @@ Antes da 1ª tela o app da equipe baixava ~600 KB (gzip); hoje ~300 KB. Para nã
 - Para medir: `vite build --manifest` e somar o gzip do `index.html` + o pedaço da área
   (StaffApp, WaiterApp, KitchenApp…) com tudo que ele importa sem `import()`.
 
+## Banco rápido (0.391)
+
+- Relatório que precisa do custo da ficha técnica usa `itemCosts`/`orderCosts`
+  (`apps/api/src/reports/item-cost.ts`), nunca subconsulta por item vendido.
+- Mudou nome, endereço, domínio ou situação de um restaurante em `tenants`: chame
+  `RealtimeService.forgetTenant(id)` depois do COMMIT (a API lembra o endereço por 3 s).
+- Busca nova em `search/search.ts`: `allWords`/`digitsPattern`, sem `translate`, `lower` nem
+  `regexp_replace` na coluna. Índice de texto não vale com o RLS.
+- Ajuste do Postgres para as consultas: `TUNING` em `database.service.ts` (vai com a imagem). O que
+  só o servidor aceita (`shared_buffers`) fica na stack. Guia: `docs/deploy.md` (Ajustes do Postgres).
+
 ## Menos consultas e abertura do cardápio (0.390)
 
 - **Contador não baixa lista:** número no menu ou no topo usa a rota de contagem (`status-counts` dos
@@ -183,6 +194,12 @@ Antes da 1ª tela o app da equipe baixava ~600 KB (gzip); hoje ~300 KB. Para nã
    o botão Atualizar do painel ou o instalador.
 
 O dono pede para enviar direto na `main`, sem PR. Antes do push: tudo verde localmente.
+
+**Menos publicações por dia:** cada push na `main` vira uma versão e faz todo aparelho aberto
+baixar arquivos de novo (foram 629 versões entre 21/10 e 11/12). Junte a entrega inteira num push
+só, com uma versão e uma nota em Novidades; ajuste pequeno sem urgência espera a próxima entrega.
+Vai sozinho só o que está quebrando venda, dinheiro ou segurança. Um push também cancela a
+publicação que estiver rodando: espere ela terminar.
 
 ## Tempo real em tela nova
 

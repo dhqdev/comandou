@@ -29,14 +29,8 @@ import {
   WEEKDAYS,
   WEEKDAYS_SHORT,
 } from './kit';
+import { itemCosts, withCosts } from '../item-cost';
 
-const ITEM_COST = `(i.quantity * (
-    COALESCE((SELECT sum(pr.quantity * si.avg_cost) FROM product_recipes pr
-               JOIN stock_items si ON si.id = pr.stock_item_id WHERE pr.product_id = i.product_id), 0)
-  + COALESCE((SELECT sum(orc.quantity * si.avg_cost) FROM order_item_options oio
-               JOIN option_recipes orc ON orc.option_id = oio.option_id
-               JOIN stock_items si ON si.id = orc.stock_item_id WHERE oio.order_item_id = i.id), 0)))`;
-const HAS_RECIPE = `EXISTS (SELECT 1 FROM product_recipes pr WHERE pr.product_id = i.product_id)`;
 const ch = (c: string) => CHANNEL_LABELS[c as OrderChannel] ?? c;
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -52,19 +46,22 @@ interface ProductRow {
 }
 
 async function products(p: Period): Promise<ProductRow[]> {
-  const rows = await q(
-    p.tx,
-    `SELECT i.product_id AS id, max(i.name) AS name,
+  const rows = await withCosts(p.tx, () =>
+    q(
+      p.tx,
+      `SELECT i.product_id AS id, max(i.name) AS name,
             COALESCE(max(f.name), 'Sem família') AS family, COALESCE(max(c.name), 'Sem categoria') AS category,
             sum(i.quantity)::text AS qty, sum(i.total)::text AS revenue,
-            round(sum(${ITEM_COST}), 2)::text AS cost, bool_and(${HAS_RECIPE}) AS has_recipe
+            round(sum(ic.cost), 2)::text AS cost, bool_and(ic.has_recipe) AS has_recipe
        FROM order_items i JOIN orders o ON o.id = i.order_id
+       JOIN ${itemCosts('$1', '$2')} ic ON ic.id = i.id
        LEFT JOIN products pr ON pr.id = i.product_id
        LEFT JOIN item_families f ON f.id = pr.family_id
        LEFT JOIN categories c ON c.id = pr.category_id
       WHERE o.created_at >= $1 AND o.created_at < $2 AND ${SOLD} AND i.status <> 'cancelled'
       GROUP BY i.product_id ORDER BY sum(i.total) DESC LIMIT 2000`,
-    [p.a, p.b],
+      [p.a, p.b],
+    ),
   );
   return rows.map((r) => ({
     id: String(r.id),
