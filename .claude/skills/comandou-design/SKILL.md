@@ -1973,3 +1973,25 @@ uma largura de iPad. Tamanhos com `clamp()`/`vmin` para se ajustar sozinhos.
 - Site e /precos: `includedList`/`singlePlanList` (`pages/pricing/pricing-data.ts`) e a grade
   `Modules` da landing (`MODULE_PART`) mostram só o que está ligado.
 
+## Cardápio e sacola (0.390)
+
+Vale sobre o texto antigo que fala da mesma peça.
+
+- **Cartão do produto** (`ProductCard` da `HomeScreen` e `productCard` de `boot/first-menu.ts`, sempre
+  iguais): uma marca só sobre a foto (`cardMark`: Esgotado, senão a posição em Mais pedidos, senão o
+  selo da loja), uma linha da descrição e "Ganhe N pts" embaixo do preço, nunca na foto. Quem abre o
+  item é o nome (`.pcard__open`, que cobre o cartão); coração e "+" são botões ao lado dele, nunca
+  dentro. Estrela usa `--cm-star`.
+- **Finalizar pedido:** no celular são duas etapas, Entrega e Pagamento (`checkout-steps.ts`; "Etapa 1
+  de 2" e a linha no topo); no tablet, no notebook e na mesa é uma página só. A etapa mora no
+  histórico: o voltar do celular volta uma etapa. As duas partes ficam montadas (`.ck-part[hidden]`),
+  para o mapa e a taxa continuarem valendo. O resumo com as fotos (`.ck-hero`) abre o Pagamento e
+  leva o endereço com "Alterar".
+- **Cupom e Fidelidade** só aparecem para quem está na conta. Sem conta, o convite é uma linha em
+  "Seus dados". Recompensa que ainda não dá para usar fica em "Ver outras".
+- **Barra do total** (`.checkout-bar`, `.addbar`) tem cor cheia, nunca translúcida.
+- **Sacola** sugere bebida e depois sobremesa (`bag-extras.ts`); sem bebida alcoólica.
+- **Endereço** (`AddressFields`) começa só pelo CEP; achou a rua, ela vira uma linha com "Corrigir" e
+  sobram número e complemento. A tela do endereço não mostra o menu de baixo.
+- **Enfeite animado descansa:** onda do "Loja aberta", contorno do cartão da loja e desenho do dia
+  param depois de alguns segundos, e o brilho do esqueleto só roda na tela.

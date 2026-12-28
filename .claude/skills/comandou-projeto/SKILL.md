@@ -99,6 +99,20 @@ Antes da 1ª tela o app da equipe baixava ~600 KB (gzip); hoje ~300 KB. Para nã
 - Para medir: `vite build --manifest` e somar o gzip do `index.html` + o pedaço da área
   (StaffApp, WaiterApp, KitchenApp…) com tudo que ele importa sem `import()`.
 
+## Menos consultas e abertura do cardápio (0.390)
+
+- **Contador não baixa lista:** número no menu ou no topo usa a rota de contagem (`status-counts` dos
+  pedidos, `low-count` do estoque, `overdue-count` do financeiro), nunca a lista inteira. Leituras
+  iguais no mesmo instante viram uma só. A primeira carga de uma tela não espera o tempo real.
+- **Primeira tela do cardápio** é desenhada duas vezes: por `src/boot/first-menu.ts` (sem React) e
+  pelas telas React, com as mesmas classes. **Mudou o topo, os quadrados, o cartão ou o primeiro post,
+  mude `first-menu.ts`** (o teste `first-menu.test.tsx` acusa). Nele o nome da classe vai escrito por
+  extenso, nunca montado: o build recorta o CSS por esses nomes. Regra que as duas usam mora em
+  `menu-core.ts` (sem React) e a de preço e escolhas em `order-rules.ts`.
+- **Dois service workers:** `/sw.js` só da equipe e `/sw-cardapio.js` do cliente. Tela nova da equipe
+  não pode entrar no pacote do cardápio (`build/chunks.ts`, `build/staff-files.ts`).
+- **Foto miúda:** quem pede 320 mostra foto pequena; a original só no zoom (`photoSource`).
+
 ## Super Admin enxuto, terminal e Pix direto (0.358)
 
 - **Sem título nem descrição no topo** das telas do painel (pedido do David): nada de `PageHead`

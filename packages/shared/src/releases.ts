@@ -20,6 +20,55 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '0.390.0',
+    date: '2026-12-28',
+    title: 'Sistema mais leve, cardápio que abre mais rápido e finalizar pedido em duas etapas',
+    summary:
+      'O sistema baixa bem menos coisa enquanto trabalha, o cardápio do cliente mostra os produtos em menos da metade do tempo e, no celular, finalizar o pedido virou duas telas curtas: Entrega e Pagamento.',
+    notes: [
+      {
+        tag: 'melhoria',
+        text: 'Cardápio do cliente: os produtos aparecem assim que os dados chegam, antes de o app terminar de carregar. O celular do cliente guarda só o cardápio (antes levava junto o sistema da equipe), abre até sem internet e recebe versão nova sem interromper quem está pedindo.',
+      },
+      {
+        tag: 'novo',
+        text: 'Finalizar pedido no celular em duas etapas: primeiro a entrega (dados e endereço), depois o pagamento com a conferência do pedido. O botão voltar do celular volta uma etapa em vez de sair da sacola. No tablet, no notebook e na mesa continua numa tela só.',
+      },
+      {
+        tag: 'novo',
+        text: 'Sacola sugere o que falta: sem bebida, mostra as bebidas da casa; com bebida, as sobremesas. Vem do seu cardápio, sem cadastrar nada, e não sugere bebida alcoólica nem item esgotado.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Endereço de entrega começa pelo CEP: a rua e o bairro aparecem numa linha e o cliente escreve só o número e o complemento. "Não sei o CEP" e "Corrigir" abrem todos os campos.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cartão do produto mais limpo: uma marca só sobre a foto, uma linha da descrição, os pontos embaixo do preço, coração maior e estrelas mais fáceis de ler.',
+      },
+      {
+        tag: 'melhoria',
+        text: 'Cupom e fidelidade só ocupam espaço no fechamento para quem está na conta. As recompensas que já dá para usar vêm na frente; as outras ficam em "Ver outras".',
+      },
+      {
+        tag: 'melhoria',
+        text: 'PDV, Mesas, Cozinha, Pedidos e as outras telas da equipe fazem menos consultas ao abrir e a cada pedido: um pedido completo com quatro telas abertas baixa 92% menos dados.',
+      },
+      {
+        tag: 'correção',
+        text: 'Relatórios: com ficha técnica, a compra de insumos não sai mais duas vezes do resultado do mês. O número agora segue a mesma conta do DRE do Financeiro.',
+      },
+      {
+        tag: 'correção',
+        text: 'Item com opções: nada vem marcado quando há algo para decidir. Se a loja mudar as opções depois, a sacola pede para escolher de novo. Item sem preço próprio mostra "a partir de" no lugar de R$ 0,00.',
+      },
+      {
+        tag: 'correção',
+        text: 'Sacola: a taxa de entrega por área não entra mais no total antes de o endereço ser confirmado (mostra "Total sem a entrega"). Reenviar depois de recarregar a página não duplica o pedido.',
+      },
+    ],
+  },
+  {
     version: '0.389.0',
     date: '2026-12-11',
     title: 'Super Admin: barra de andamento ao atualizar o sistema e cada restaurante',
