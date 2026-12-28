@@ -138,6 +138,8 @@ test('cliente posta a foto do pedido, curte, comenta e a loja modera', async ({
 
   // No Início: o post está no feed e o toque duplo na foto curte.
   await c.goto('/pedir');
+  // A primeira tela (src/boot/) mostra o mesmo post até o app assumir: espera só uma na página.
+  await expect(c.locator('.cy-post--sk, #cm-first')).toHaveCount(0, { timeout: 15_000 });
   const card = c.locator('.cy-post', { hasText: caption });
   await expect(card).toBeVisible({ timeout: 15_000 });
   await card.locator('.cy-carousel').dblclick();
