@@ -3,18 +3,24 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { chunkGroups } from './build/chunks';
+import { firstMenu } from './build/first-menu';
 import { SW_NAVIGATE_DENYLIST } from './src/lib/sw-navigation';
 
 const API_TARGET = process.env.COMANDOU_API_URL ?? 'http://localhost:3000';
 
 /**
- * Identificador desta build. Vai embutido no app (__APP_BUILD__) e em /version.json; quando o
- * servidor passa a responder outro valor, o app aberto sabe que saiu versão nova.
+ * Identificador desta build. Vai no index.html (`cm-build`, lido por lib/app-version.ts) e em
+ * /version.json; quando o servidor passa a responder outro valor, o app aberto sabe que saiu
+ * versão nova. Nunca dentro dos arquivos do app: trocaria o nome deles a cada publicação e o
+ * celular baixaria tudo de novo sem nada ter mudado.
  */
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
 };
 const APP_BUILD = `${pkg.version}+${Date.now().toString(36)}`;
+const WEB_ROOT = fileURLToPath(new URL('.', import.meta.url));
 /**
  * Versão de Novidades: a do package.json da raiz, que o teste de releases.ts mantém igual à última
  * entrada de Novidades; assim a lista inteira de novidades (pesada) só é baixada quando a tela
@@ -35,7 +41,18 @@ const shownVersion = process.env.COMANDOU_VERSION?.trim().replace(/^v/, '') || r
 function versionFile(): Plugin {
   return {
     name: 'comandou-version-file',
-    apply: 'build',
+    transformIndexHtml: () => [
+      {
+        tag: 'meta',
+        attrs: {
+          name: 'cm-build',
+          content: APP_BUILD,
+          'data-version': shownVersion,
+          'data-release': rootPkg.version,
+        },
+        injectTo: 'head-prepend',
+      },
+    ],
     generateBundle() {
       this.emitFile({
         type: 'asset',
@@ -47,14 +64,18 @@ function versionFile(): Plugin {
 }
 
 export default defineConfig({
-  define: {
-    __APP_BUILD__: JSON.stringify(APP_BUILD),
-    __APP_VERSION__: JSON.stringify(shownVersion),
-    __APP_RELEASE__: JSON.stringify(rootPkg.version),
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: chunkGroups(WEB_ROOT),
+        onlyExplicitManualChunks: true,
+      },
+    },
   },
   plugins: [
     react(),
     versionFile(),
+    firstMenu(WEB_ROOT),
     VitePWA({
       // "prompt": a versão nova fica esperando e o app mostra o botão "Atualizar" (UpdatePrompt).
       // Trocar sozinho no meio de um pedido perderia o que estava na tela.
@@ -122,7 +143,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['{src,build}/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test-setup.ts'],
   },
 });

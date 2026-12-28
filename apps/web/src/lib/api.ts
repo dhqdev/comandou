@@ -18,7 +18,7 @@ import {
   savedSince,
   saveRead,
 } from './offline';
-import { takeBootFetch } from './menu-boot';
+import { dropBootFetches, takeBootFetch } from './menu-boot';
 import { beginBusy, userAsked } from './busy-cursor';
 import { friendlyText, messageForStatus, NETWORK_ERROR } from './friendly-error';
 import { noteReadProblem } from './realtime-fresh';
@@ -161,6 +161,7 @@ async function request<T>(
   }
 
   // Cardápio do cliente: o boot.js já pediu esta mesma leitura enquanto o app baixava.
+  if (!reading) dropBootFetches();
   const pending =
     (reading && !init.signal && takeBootFetch(path)) ||
     fetch(`/api/v1${path}`, {

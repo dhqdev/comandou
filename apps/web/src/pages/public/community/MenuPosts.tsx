@@ -16,9 +16,10 @@ import { useNavigate } from 'react-router';
 import { useToast } from '../../../design-system';
 import { useStore } from '../context';
 import { useOpenProduct } from '../HomeScreen';
+import { type MenuPost, menuPosts } from '../menu-core';
 import { buildSections, requestJump, sectionGlyph, sectionPhoto } from '../sections';
 import { menuPathOf } from '../social-home';
-import { itemPriceText, type PublicMenu, type PublicProduct } from '../store';
+import { itemPriceText, type PublicProduct } from '../store';
 import { Photo } from '../ui';
 import { back, go, tap } from './motion';
 import { ItemCommentsPreview, ItemCommentsSheet } from './ItemComments';
@@ -33,36 +34,6 @@ import { HeartIcon } from './parts';
  *
  * Nada disso vai ao servidor: os posts saem do cardápio que o cliente já baixou.
  */
-
-export interface MenuPost {
-  p: PublicProduct;
-  category: string;
-  categoryId: string;
-}
-
-/**
- * Itens com foto, sem repetir: os destaques e os mais pedidos primeiro e depois um de cada
- * categoria por vez (o feed não fica com cinco hambúrgueres seguidos).
- */
-export function menuPosts(menu: PublicMenu): MenuPost[] {
-  const sections = buildSections(menu);
-  const catOf = new Map<string, { id: string; name: string }>();
-  for (const c of menu.categories)
-    for (const p of c.products) catOf.set(p.id, { id: c.id, name: c.name });
-  const used = new Set<string>();
-  const out: MenuPost[] = [];
-  const push = (p: PublicProduct) => {
-    if (used.has(p.id) || !p.imageUrl) return;
-    const c = catOf.get(p.id);
-    if (!c) return;
-    used.add(p.id);
-    out.push({ p, category: c.name, categoryId: c.id });
-  };
-  for (const s of sections.filter((x) => x.id.startsWith('__'))) s.products.forEach(push);
-  const queues = sections.filter((x) => !x.id.startsWith('__')).map((s) => [...s.products]);
-  while (queues.some((q) => q.length)) for (const q of queues) if (q.length) push(q.shift()!);
-  return out;
-}
 
 function useShareProduct() {
   const toast = useToast();

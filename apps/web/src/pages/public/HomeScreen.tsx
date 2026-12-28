@@ -30,6 +30,7 @@ import { brl } from '../../lib/money';
 import { CookingArt, DeliveryArt, FavoritesArt, SearchArt } from './art';
 import { useStore } from './context';
 import { go } from './community/motion';
+import { quickAddable } from './menu-core';
 import { reducedMotion, setMorph } from './morph';
 import {
   buildSections,
@@ -56,10 +57,6 @@ import { LoopRail } from './LoopRail';
 import { OrderModeCard } from './OrderMode';
 import { productGlyph } from './food-glyph';
 import { HeartButton, Photo, MenuLink } from './ui';
-
-/** Produto sem escolha obrigatória pode ir direto para a sacola pelo "+" (por peso abre o item). */
-const quickAddable = (p: PublicProduct) =>
-  !p.soldOut && !p.soldByWeight && p.optionGroups.every((g) => g.minSelect === 0);
 
 export function useOpenProduct() {
   const navigate = useNavigate();
@@ -579,6 +576,7 @@ function CategoryTiles({
               alt={c.name}
               className="ctile__photo"
               eager={i < 5}
+              w={320}
               glyph={sectionGlyph(c)}
             />
             <span>{c.name}</span>
@@ -624,6 +622,7 @@ function CategoryRail({ sections }: { sections: Section[] }) {
             src={sectionPhoto(c)}
             alt={c.name}
             className="sf-rail__photo"
+            w={320}
             glyph={sectionGlyph(c)}
           />
           <span>{c.name}</span>

@@ -269,7 +269,7 @@ function CodeLogin({ onPassword }: { onPassword(): void }) {
     <div className="auth auth--code">
       <div className="auth__hero">
         <span className="auth__logo">
-          <Photo src={r.logoUrl} alt={r.name} eager />
+          <Photo src={r.logoUrl} alt={r.name} eager w={320} />
         </span>
         <h1>
           {step === 'phone'
@@ -501,7 +501,7 @@ function PasswordForms() {
     <div className="auth">
       <div className="auth__hero">
         <span className="auth__logo">
-          <Photo src={r.logoUrl} alt={r.name} eager />
+          <Photo src={r.logoUrl} alt={r.name} eager w={320} />
         </span>
         <h1>{mode === 'login' ? 'Entre na sua conta' : 'Crie sua conta'}</h1>
         <p>

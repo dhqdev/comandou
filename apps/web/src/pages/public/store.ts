@@ -6,7 +6,6 @@ import {
   multiplyCents,
   optionsTotalCents,
   orderPoints,
-  startingPrice,
   toCents,
   type CouponKind,
   type HourSlot,
@@ -338,17 +337,7 @@ export function syncCart(cart: CartLine[], product: (id: string) => PublicProduc
 export const lineChoices = (l: CartLine, p: PublicProduct | undefined) =>
   p ? brokenGroups(p.optionGroups, l.optionIds) : [];
 
-/** Preço do item no cardápio: o menor possível, com `from` quando depende da escolha. */
-export function itemPrice(p: PublicProduct) {
-  const { cents, from } = startingPrice(p);
-  return { cents, from, text: brl(fromCents(cents)) };
-}
-
-/** O mesmo preço numa frase só ("a partir de R$ 39,90"). */
-export const itemPriceText = (p: PublicProduct) => {
-  const { from, text } = itemPrice(p);
-  return from ? `a partir de ${text}` : text;
-};
+export { itemPrice, itemPriceText } from './menu-core';
 
 /** Máximo de linhas na sacola (o mesmo limite do pedido e da sacola guardada na conta). */
 export const MAX_CART_LINES = 60;

@@ -36,6 +36,9 @@ const CommunityFeed = lazyPage(
   (m) => m.CommunityFeed,
 );
 
+/** Baixa a parte da comunidade antes de o Início montar (sem passar pelo esqueleto dela). */
+export const loadFeed = () => Promise.all([CategoryStories.preload(), CommunityFeed.preload()]);
+
 const MODE_KEY = 'cm-sf-home-mode';
 function savedMode() {
   try {
@@ -154,7 +157,7 @@ export function SocialHome() {
         {table && <TableCard />}
       </div>
       <div className="sf-wrap so-body">
-        <Suspense fallback={null}>
+        <Suspense fallback={<div data-screen-loading hidden />}>
           <CommunityFeed />
         </Suspense>
       </div>

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { storeReady } from './app/store-app';
 import {
   applyBranding,
   applyTheme,
@@ -20,7 +21,7 @@ import { installMediaGuard } from './lib/media-guard';
 import { isMenuPath, storeTheme } from './lib/menu-boot';
 import { ErrorBoundary, ErrorFallback } from './lib/error-boundary';
 import { applyPosMode } from './lib/pos-device';
-import { installFormatBar } from './features/ui/FormatBar';
+import { installFormatBar } from './features/ui/install-format-bar';
 import { applyAdminPwa, listenInstallPrompt } from './platform/pwa';
 import { isSandboxPath } from './lib/sandbox';
 
@@ -67,13 +68,7 @@ applyPosMode();
 installMediaGuard();
 
 const root = document.getElementById('root')!;
-// comandou.com/experimente: o sistema de exemplo do site (dados de mentira, nada sai daqui).
-if (isSandboxPath(window.location.pathname)) {
-  // Prévia do cardápio na criação pelo site (?tela=loja): só o cardápio online, sem o app da equipe.
-  if (new URLSearchParams(window.location.search).get('tela') === 'loja')
-    void import('./sandbox/store-preview').then((m) => m.bootStorePreview(root));
-  else void import('./sandbox/boot').then((m) => m.bootSandbox(root));
-} else
+const mount = () =>
   createRoot(root).render(
     <StrictMode>
       {/* Último recurso: um erro fora das telas não deixa o app em branco. */}
@@ -82,3 +77,13 @@ if (isSandboxPath(window.location.pathname)) {
       </ErrorBoundary>
     </StrictMode>,
   );
+// comandou.com/experimente: o sistema de exemplo do site (dados de mentira, nada sai daqui).
+if (isSandboxPath(window.location.pathname)) {
+  // Prévia do cardápio na criação pelo site (?tela=loja): só o cardápio online, sem o app da equipe.
+  if (new URLSearchParams(window.location.search).get('tela') === 'loja')
+    void import('./sandbox/store-preview').then((m) => m.bootStorePreview(root));
+  else void import('./sandbox/boot').then((m) => m.bootSandbox(root));
+}
+// Cardápio do cliente: monta uma vez só, já com a loja (o esqueleto segue na tela até lá).
+else if (isMenuPath(window.location.pathname)) void storeReady().then(mount, mount);
+else mount();

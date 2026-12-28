@@ -1,5 +1,6 @@
 import type { CustomerAvatar } from '@comandou/shared';
 import { api, ApiError } from '../../../lib/api';
+import { arrivedAnswer } from '../../../lib/menu-boot';
 
 /**
  * Comunidade do cardápio (0.301): tipos e chamadas do `/store/community`, com um cache pequeno na
@@ -162,7 +163,14 @@ export function remember(list: Post[]) {
   for (const p of list) posts.set(p.id, p);
 }
 export const cachedPost = (id: string) => posts.get(id) ?? null;
-export const cachedFeed = (tab: string) => feeds.get(tab) ?? null;
+export function cachedFeed(tab: string): FeedPage | null {
+  if (!feeds.has(tab)) {
+    // Abertura do cardápio: o feed que o boot.js já trouxe.
+    const first = arrivedAnswer<FeedPage>(`${BASE}/feed?tab=${tab}`);
+    if (first) saveFeed(tab, first);
+  }
+  return feeds.get(tab) ?? null;
+}
 export function saveFeed(tab: string, page: FeedPage) {
   feeds.set(tab, page);
   remember([...page.pinned, ...page.posts]);

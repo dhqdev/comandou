@@ -69,6 +69,7 @@ import {
 import { markTourSeen, tourSeen } from '../features/tour/tour-seen';
 import { markOnboardingSeen, onboardingSeen } from '../features/onboarding/onboarding-seen';
 import { api } from '../lib/api';
+import { APP_VERSION } from '../lib/app-version';
 import { ChatSaleProvider } from '../features/orders/chat-sale';
 import { PageTourHost } from '../features/tour/PageTour';
 import { useSearchSpotlight } from '../lib/deep-link';
@@ -623,7 +624,7 @@ export function AppShell() {
                     danger: true,
                   },
                 ],
-                footnote: `Comandou v${__APP_VERSION__}`,
+                footnote: `Comandou v${APP_VERSION}`,
               }
             : undefined
         }

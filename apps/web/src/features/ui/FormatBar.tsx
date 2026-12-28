@@ -17,7 +17,7 @@ import './format-bar.css';
  * Barra de formatação ao selecionar texto, igual à do WhatsApp (0.326): B, I, riscado, código,
  * lista numerada, lista e citação. Aparece em cima do campo de mensagem (textarea com
  * `data-format="wa"`) quando há texto selecionado: WhatsApp conectado, conversas com o cliente,
- * chat e mural da equipe. Um único componente para o app inteiro (`installFormatBar`).
+ * chat e mural da equipe. Um único componente para o app inteiro (`install-format-bar.ts`).
  */
 const TOOLS: { kind: FormatKind; label: string; Icon: LucideIcon }[] = [
   { kind: 'bold', label: 'Negrito', Icon: Bold },
@@ -124,12 +124,8 @@ function FormatBar() {
   );
 }
 
-let installed = false;
-
-/** Liga a barra no app inteiro (uma vez, em main.tsx). */
-export function installFormatBar() {
-  if (installed || typeof document === 'undefined') return;
-  installed = true;
+/** Põe a barra na página (install-format-bar.ts chama no primeiro campo de mensagem). */
+export function mountFormatBar() {
   const host = document.createElement('div');
   host.className = 'fmt-bar-host';
   document.body.appendChild(host);

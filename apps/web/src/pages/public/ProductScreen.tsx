@@ -14,9 +14,9 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { track } from './pixel';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { brl } from '../../lib/money';
-import type { MenuGroup } from '../../lib/types';
 import { SearchArt } from './art';
 import { useStore } from './context';
+import { asChips, groupRule } from './menu-core';
 import { closeTarget, photoFrame, photoRest, reducedMotion, takeMorph } from './morph';
 import { ProductGallery } from './ProductGallery';
 import { ProductReviews, RatingChip } from './ProductReviews';
@@ -34,26 +34,6 @@ import { WeightPicker } from './WeightPicker';
 /** Curva de mola do sistema (tokens.css), lida na hora; reserva se o CSS não tiver carregado. */
 const springEase = (name: string, fallback: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-
-/** Grupo de escolha única e curto vira "pílulas" (Pequeno · Médio · Grande), se não tiver foto. */
-const asChips = (g: MenuGroup) =>
-  g.maxSelect === 1 &&
-  g.options.length <= 4 &&
-  g.options.every((o) => o.name.length <= 16 && !o.imageUrl && !o.description);
-
-/**
- * Linha embaixo do nome do grupo: quantas opções a pessoa pode (ou precisa) escolher, como
- * "Escolha de 1 até 3 opções". Grupo que deixa repetir avisa ("pode repetir").
- */
-export function groupRule(g: Pick<MenuGroup, 'minSelect' | 'maxSelect' | 'allowRepeat'>) {
-  const { minSelect: min, maxSelect: max } = g;
-  const n = (k: number) => `${k} ${k === 1 ? 'opção' : 'opções'}`;
-  const repeat = g.allowRepeat && max > 1 ? ' · pode repetir' : '';
-  if (max === 1) return 'Escolha 1 opção';
-  if (min > 0 && min === max) return `Escolha ${n(min)}${repeat}`;
-  if (min > 0) return `Escolha de ${min} até ${n(max)}${repeat}`;
-  return `Escolha até ${n(max)}${repeat}`;
-}
 
 /** Tela do produto: foto grande, personalização (tamanhos, adicionais) e barra de adicionar. */
 export function ProductScreen() {

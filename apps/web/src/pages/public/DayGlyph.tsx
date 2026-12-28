@@ -1,43 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-
-/**
- * Desenho do momento do dia ao lado do "Boa noite, David".
- *
- * 0.320 (pedido do David: "melhore os ícones de dia, tarde, noite... mais bonitos e com mais
- * detalhes"): cada momento virou uma cena pequena num quadradinho arredondado, como um ícone de
- * app de clima. Céu em degradê, sol e lua com brilho e volume, nuvens fofas em camadas, morros,
- * mar, estrelas e uma estrela cadente. Tudo em SVG feito à mão (nada baixado), com movimento
- * discreto: os raios giram devagar, as estrelas piscam (só tamanho), a lua flutua e a nuvem passa.
- * "Reduzir movimento" deixa tudo parado (social.css).
- *
- * madrugada 0–4 · manhã 5–11 · tarde 12–16 · fim de tarde 17 e 18 · noite 19–23
- */
-export type DayPart = 'madrugada' | 'manha' | 'tarde' | 'entardecer' | 'noite';
-
-export function dayPart(hour: number): DayPart {
-  if (hour < 5) return 'madrugada';
-  if (hour < 12) return 'manha';
-  if (hour < 17) return 'tarde';
-  if (hour < 19) return 'entardecer';
-  return 'noite';
-}
-
-const LABEL: Record<DayPart, string> = {
-  madrugada: 'Madrugada',
-  manha: 'Manhã',
-  tarde: 'Tarde',
-  entardecer: 'Fim de tarde',
-  noite: 'Noite',
-};
-
-/** Céu de cada momento: de cima para baixo. */
-const SKY: Record<DayPart, [string, string, string]> = {
-  manha: ['#7CC8FF', '#B9E3FF', '#FFE2BD'],
-  tarde: ['#2F8CFF', '#5EB4FF', '#A9DCFF'],
-  entardecer: ['#5B4BC4', '#E0569B', '#FFA562'],
-  noite: ['#141B4A', '#26306E', '#3F3F92'],
-  madrugada: ['#060A22', '#131A45', '#2A2462'],
-};
+import { DAY_LABEL, dayPart, SKY } from './day-part';
 
 /** Hora atual, conferida a cada minuto (o desenho troca sozinho na virada do período). */
 export function useHour() {
@@ -164,6 +126,17 @@ function Cloud({
   );
 }
 
+/**
+ * Desenho do momento do dia ao lado do "Boa noite, David".
+ *
+ * 0.320 (pedido do David: "melhore os ícones de dia, tarde, noite... mais bonitos e com mais
+ * detalhes"): cada momento virou uma cena pequena num quadradinho arredondado, como um ícone de
+ * app de clima. Céu em degradê, sol e lua com brilho e volume, nuvens fofas em camadas, morros,
+ * mar, estrelas e uma estrela cadente. Tudo em SVG feito à mão (nada baixado), com movimento
+ * discreto: os raios giram devagar, as estrelas piscam (só tamanho), a lua flutua e a nuvem passa.
+ * "Reduzir movimento" deixa tudo parado (social.css). Os horários e as cores do céu ficam em
+ * `day-part.ts`.
+ */
 export function DayGlyph({ hour, size = 40 }: { hour: number; size?: number }) {
   const part = dayPart(hour);
   const id = useId().replace(/:/g, '');
@@ -174,7 +147,7 @@ export function DayGlyph({ hour, size = 40 }: { hour: number; size?: number }) {
       className="dg"
       data-part={part}
       role="img"
-      aria-label={LABEL[part]}
+      aria-label={DAY_LABEL[part]}
       style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden>

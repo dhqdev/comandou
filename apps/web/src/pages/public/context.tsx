@@ -16,6 +16,7 @@ import {
   useState,
 } from 'react';
 import { api } from '../../lib/api';
+import { arrivedAnswer, keepSame } from '../../lib/menu-boot';
 import { flyToCart } from './fly-to-cart';
 import { track } from './pixel';
 import {
@@ -137,7 +138,9 @@ export function StoreProvider({
     (code: string | null) => setCouponState(code?.trim() ? code.trim().toUpperCase() : null),
     [setCouponState],
   );
-  const [account, setAccount] = useState<AccountState | null>(null);
+  const [account, setAccount] = useState(() =>
+    menu.appearance.accountsEnabled ? arrivedAnswer<AccountState>('/store/account') : null,
+  );
   const [bump, setBump] = useState(0);
   const tableId = menu.table?.id ?? null;
   const [here, setHereState] = useState<TablePresence | null>(() =>
@@ -192,7 +195,9 @@ export function StoreProvider({
             json: { token: link },
           }).catch(() => api<AccountState>('/store/account'))
         : api<AccountState>('/store/account');
-    load.then(setAccount).catch(() => setAccount({ customer: null, addresses: [] }));
+    load
+      .then((a) => setAccount(keepSame<AccountState | null>(a)))
+      .catch(() => setAccount({ customer: null, addresses: [] }));
   }, [menu.appearance.accountsEnabled]);
 
   // Sacola na conta: ao entrar, a sacola deste aparelho se junta com a que estava guardada na

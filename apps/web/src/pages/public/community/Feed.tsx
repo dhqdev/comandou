@@ -2,32 +2,15 @@ import { compactCount } from '@comandou/shared';
 import { ChevronRight, Plus, Search, Star, X } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { keepSame } from '../../../lib/menu-boot';
 import { useStore } from '../context';
-import { buildSections, sectionGlyph, sectionPhoto, useLayout } from '../sections';
+import { markStorySeen, seenStories, storyOrder } from '../menu-core';
+import { sectionGlyph, sectionPhoto, useLayout } from '../sections';
 import { Photo } from '../ui';
 import * as C from './api';
 import { MenuPostList } from './MenuPosts';
 import { go } from './motion';
 import { Avatar, FollowButton, PostCard, PostSkeleton, useMine } from './parts';
-
-const SEEN_KEY = 'cm-sf-stories-seen';
-function seenStories(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(-60) : [];
-  } catch {
-    return [];
-  }
-}
-/** Categoria aberta no Assistir: a bolinha fica com o anel cinza (já vista), como nos stories. */
-export function markStorySeen(id: string) {
-  try {
-    const list = seenStories().filter((x) => x !== id);
-    localStorage.setItem(SEEN_KEY, JSON.stringify([...list, id].slice(-60)));
-  } catch {
-    // Sem armazenamento: só não lembra.
-  }
-}
 
 /**
  * Categorias em bolinhas no topo do Início (como os stories): tocar abre o Assistir, a categoria
@@ -39,11 +22,7 @@ export function CategoryStories() {
   const navigate = useNavigate();
   const mine = useMine(!!account?.customer);
   const [seen] = useState(() => new Set(seenStories()));
-  const cats = useMemo(() => {
-    const all = buildSections(menu).filter((c) => !c.id.startsWith('__'));
-    // As não vistas primeiro (na ordem do cardápio), as já vistas depois.
-    return [...all.filter((x) => !seen.has(x.id)), ...all.filter((x) => seen.has(x.id))];
-  }, [menu, seen]);
+  const cats = useMemo(() => storyOrder(menu, seen), [menu, seen]);
   const c = menu.community;
   if (!c?.showWatch || !cats.length) return null;
   return (
@@ -260,7 +239,7 @@ export function CommunityFeed() {
     C.feed(t).then(
       (p) => {
         C.saveFeed(t, p);
-        setPage(p);
+        setPage(keepSame<C.FeedPage | null>(p));
       },
       () => setFailed(true),
     );

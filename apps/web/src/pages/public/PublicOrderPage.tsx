@@ -383,7 +383,7 @@ export function PublicOrderPage() {
           >
             <ArrowLeft size={20} aria-hidden />
           </button>
-          <Photo src={o.restaurant.logoUrl} alt={o.restaurant.name} />
+          <Photo src={o.restaurant.logoUrl} alt={o.restaurant.name} w={320} />
           <strong>{o.restaurant.name}</strong>
           <Link to="/pedir">
             <UtensilsCrossed size={15} aria-hidden /> Cardápio

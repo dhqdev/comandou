@@ -152,7 +152,7 @@ function ChatAside({
           {r.coverUrl && <Photo src={r.coverUrl} alt="" className="sfchat-store__img" w="full" />}
         </div>
         <div className="sfchat-store__id">
-          <Photo src={r.logoUrl} alt={r.name} className="sfchat-store__logo" />
+          <Photo src={r.logoUrl} alt={r.name} className="sfchat-store__logo" w={320} />
           <span>
             <strong>{r.name}</strong>
             <StoreStatusLine />
@@ -394,7 +394,7 @@ export function ChatScreen() {
       >
         <ChevronLeft size={20} />
       </button>
-      <Photo src={r.logoUrl} alt={r.name} className="sfchat__logo" eager />
+      <Photo src={r.logoUrl} alt={r.name} className="sfchat__logo" eager w={320} />
       <div className="sfchat__who">
         <strong>{r.name}</strong>
         <small data-open={storeOpen}>

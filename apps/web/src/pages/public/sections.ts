@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import type { PublicMenu, PublicProduct } from './store';
 import { foodGlyph } from './food-glyph';
+import type { Section } from './menu-core';
 import { track } from './pixel';
 
 /**
@@ -31,51 +31,7 @@ export function useLayout(): Layout {
   return useSyncExternalStore(subscribeLayout, currentLayout, () => 'phone');
 }
 
-/** Uma seção do cardápio: categoria da loja ou as especiais (Destaques, Mais pedidos). */
-export interface Section {
-  id: string;
-  name: string;
-  imageUrl: string | null;
-  products: PublicProduct[];
-}
-
-/**
- * Seções na ordem do cardápio: Destaques e Mais pedidos primeiro (quando houver), depois as
- * categorias com produto. As especiais usam a foto de um produto delas, uma diferente de cada.
- */
-export function buildSections(menu: PublicMenu): Section[] {
-  const all = menu.categories.flatMap((c) => c.products);
-  const byId = new Map(all.map((p) => [p.id, p]));
-  const featured = all.filter((p) => p.featured);
-  const popular = menu.popular.map((id) => byId.get(id)).filter(Boolean) as PublicProduct[];
-  const used = new Set(
-    menu.categories
-      .map((c) => c.imageUrl ?? c.products.find((p) => p.imageUrl)?.imageUrl)
-      .filter(Boolean) as string[],
-  );
-  const cover = (list: PublicProduct[]) => {
-    const withPhoto = list.filter((p) => p.imageUrl);
-    const pick = withPhoto.find((p) => !used.has(p.imageUrl!)) ?? withPhoto[0];
-    if (pick) used.add(pick.imageUrl!);
-    return pick?.imageUrl ?? null;
-  };
-  return [
-    ...(featured.length
-      ? [
-          {
-            id: '__featured',
-            name: menu.appearance.featuredTitle || 'Destaques',
-            imageUrl: cover(featured),
-            products: featured,
-          },
-        ]
-      : []),
-    ...(popular.length > 2
-      ? [{ id: '__popular', name: 'Mais pedidos', imageUrl: cover(popular), products: popular }]
-      : []),
-    ...menu.categories.filter((c) => c.products.length > 0),
-  ];
-}
+export { buildSections, sectionPhoto, type Section } from './menu-core';
 
 /** Desenho da seção sem foto: pelo nome dela, ou o do primeiro produto que tiver desenho. */
 export const sectionGlyph = (s: Section) =>
@@ -84,10 +40,6 @@ export const sectionGlyph = (s: Section) =>
     : s.id === '__featured'
       ? '⭐'
       : (foodGlyph(s.name) ?? s.products.map((p) => foodGlyph(p.name)).find(Boolean) ?? null);
-
-/** Foto da seção: a da categoria ou a do primeiro produto com foto. */
-export const sectionPhoto = (s: Section) =>
-  s.imageUrl ?? s.products.find((p) => p.imageUrl)?.imageUrl ?? null;
 
 /* ------------------------------------------------------------------ seção ativa (rolagem) */
 /*

@@ -40,12 +40,21 @@ import { lazyPage, preloadPages } from '../../lib/lazy-page';
 import { brl } from '../../lib/money';
 import { checkCacheEpoch } from '../../lib/tenant-cache';
 import { MenuSkeleton } from '../../app/MenuSkeleton';
-import { cachedMenu, forgetMenus, rememberStoreTheme, saveMenu } from '../../lib/menu-boot';
+import {
+  arrivedAnswer,
+  cachedMenu,
+  forgetArrived,
+  forgetMenus,
+  keepSame,
+  readBootAnswers,
+  rememberStoreTheme,
+  saveMenu,
+} from '../../lib/menu-boot';
 import { CustomerAvatar } from './avatars';
 import { StoreChatProvider, useStoreChat } from './chat';
 import { StoreProvider, useStore } from './context';
 import { FavoritesScreen, HomeScreen } from './HomeScreen';
-import { SocialHome } from './SocialHome';
+import { loadFeed, SocialHome } from './SocialHome';
 import { isMenuPath } from './social-home';
 import { LoyaltyScreen } from './LoyaltyScreens';
 import { ProductScreen } from './ProductScreen';
@@ -62,6 +71,7 @@ import {
   type StoreStatus,
 } from './store';
 import { MagicNav, type MagicTab } from './MagicNav';
+import { hidesTabs, type NavTab, navTabs } from './menu-core';
 import { installStoreMotion } from './community/motion';
 import { startPixel } from './pixel';
 import { useLayout } from './sections';
@@ -205,19 +215,23 @@ const LATER_SCREENS = [
   ChatScreen,
 ];
 
-/** Quantas abas cabem embaixo (celular) e na barra do topo (tablet). */
-const MAX_TABS = 5;
+const TAB_ICON: Record<NavTab['id'], LucideIcon> = {
+  home: House,
+  orders: ReceiptText,
+  table: HandPlatter,
+  menu: UtensilsCrossed,
+  points: Gift,
+  waiter: BellRing,
+  favorites: Heart,
+  chat: MessageCircle,
+  me: UserRound,
+};
 
-/**
- * Abas do cardápio: embaixo no celular, no topo no tablet e no menu lateral no notebook. As do
- * app (Início, Cupons, Pontos, Pedidos e Conta) vêm primeiro; Favoritos e Conversa entram se
- * sobrar lugar (`fit`) e, senão, moram nos quadrados da Conta.
- */
+/** Abas do cardápio (regras em `navTabs`) com o ícone de cada uma. */
 function useNavTabs(fit = false): MagicTab[] {
   const { account, rules, menu } = useStore();
   const chat = useStoreChat();
   const me = account?.customer ?? null;
-  const name = me?.name.split(' ')[0];
   // Com a conta aberta, a aba "Conta" mostra a foto ou o avatar no lugar do ícone.
   const meIcon = useMemo(
     () =>
@@ -235,57 +249,9 @@ function useNavTabs(fit = false): MagicTab[] {
         : UserRound,
     [me],
   );
-  // Cada cardápio só mostra as abas que as regras dele deixam (store-rules.ts). Mesmas abas na
-  // mesa e online (0.314): Início, Pedidos (na mesa, "Minha mesa"), o Cardápio no meio, a quarta
-  // (Garçom na mesa; Pontos ou Favoritos online) e Você.
-  const atTable = rules.mode === 'table';
-  // Pontos pedem a conta do cliente (o saldo é de quem entrou).
-  const points = rules.loyalty && rules.accountTab && !!menu.loyalty;
-  const pointsTab: MagicTab | null = points
-    ? {
-        to: '/pedir/fidelidade',
-        label: menu.loyalty?.mode === 'stamps' ? 'Carimbos' : 'Pontos',
-        icon: Gift,
-        badge: 0,
-      }
-    : null;
-  const waiterTab: MagicTab | null = rules.tableService
-    ? { to: '/pedir/mesa', label: 'Garçom', icon: BellRing, badge: 0 }
-    : null;
-  const extras: MagicTab[] = [
-    ...(rules.favorites
-      ? [{ to: '/pedir/favoritos', label: 'Favoritos', icon: Heart, badge: 0 }]
-      : []),
-    ...(chat.enabled
-      ? [{ to: '/pedir/conversa', label: 'Conversa', icon: MessageCircle, badge: chat.unread }]
-      : []),
-  ];
-  const fourth = waiterTab ?? pointsTab ?? extras.find((t) => t.to === '/pedir/favoritos');
-  const main: MagicTab[] = [
-    { to: '/pedir', label: 'Início', icon: House, end: true, badge: 0 },
-    {
-      to: '/pedir/pedidos',
-      label: atTable ? 'Minha mesa' : 'Pedidos',
-      icon: atTable ? HandPlatter : ReceiptText,
-      badge: 0,
-    },
-    { to: '/pedir/cardapio', label: 'Cardápio', icon: UtensilsCrossed, badge: 0, center: true },
-    ...(fourth ? [fourth] : []),
-  ];
-  // Pontos, Favoritos e Conversa que não viraram a quarta aba moram nos quadrados da conta; sem
-  // a aba da conta, entram nas abas enquanto couber.
-  const rest = [...(pointsTab && pointsTab !== fourth ? [pointsTab] : []), ...extras].filter(
-    (t) => t !== fourth,
+  return navTabs(menu, rules, { name: me?.name.split(' ')[0], unread: chat.unread, fit }).map(
+    (t) => ({ ...t, icon: t.id === 'me' ? meIcon : TAB_ICON[t.id] }),
   );
-  const shownRest = !fit ? rest : rules.accountTab ? [] : rest.slice(0, MAX_TABS - main.length);
-  const unread = rest.filter((t) => !shownRest.includes(t)).reduce((n, t) => n + t.badge, 0);
-  return [
-    ...main,
-    ...shownRest,
-    ...(rules.accountTab
-      ? [{ to: '/pedir/conta', label: name ?? 'Você', icon: meIcon, badge: unread }]
-      : []),
-  ];
 }
 
 /** Bolinha com o número de respostas da loja ainda não lidas. */
@@ -302,12 +268,13 @@ const dot = (n: number) => <Dot n={n} />;
 /** Abas de baixo (celular): a aba aberta sobe numa bolinha encaixada na barra. */
 function BottomNav() {
   const { pathname } = useLocation();
-  // Produto e sacola têm a própria barra embaixo (adicionar / finalizar).
-  const focused = /^\/pedir\/(produto|sacola|reservar|conversa|post|assistir|publicar)/.test(
-    pathname,
-  );
   return (
-    <MagicNav tabs={useNavTabs(true)} hidden={focused} label="Navegação do cardápio" dot={dot} />
+    <MagicNav
+      tabs={useNavTabs(true)}
+      hidden={hidesTabs(pathname)}
+      label="Navegação do cardápio"
+      dot={dot}
+    />
   );
 }
 
@@ -612,13 +579,30 @@ function useTableId() {
   return [id, leave, enter] as const;
 }
 
+/**
+ * O cardápio para o primeiro desenho: o que o servidor acabou de mandar (boot.js) ou o último
+ * aberto neste aparelho, que aparece na hora enquanto o novo vem (preços e loja aberta/fechada
+ * sempre do servidor). Sem nenhum dos dois, o esqueleto.
+ */
+const firstMenu = (path: string) => arrivedAnswer<PublicMenu>(path) ?? cachedMenu<PublicMenu>(path);
+const menuUrl = (tableId: string | null) =>
+  tableId ? `/store?mesa=${encodeURIComponent(tableId)}` : '/store';
+
+/** O que a primeira tela precisa, antes de o app montar (app/store-app.ts). */
+export async function prepareStore() {
+  await readBootAnswers();
+  if (!/^\/pedir\/?$/.test(window.location.pathname)) return;
+  const table = new URLSearchParams(window.location.search).get('mesa');
+  const menu = firstMenu(menuUrl(isTableId(table) ? table : storedTableId()));
+  if (menu?.community?.showFeed) await loadFeed();
+}
+
 /** Cardápio online do restaurante (/pedir/*): um app de pedidos para o cliente final. */
 export function StoreApp() {
   const [tableId, leaveTable, enterTable] = useTableId();
-  const menuPath = tableId ? `/store?mesa=${encodeURIComponent(tableId)}` : '/store';
-  // Recarregou a página: o último cardápio guardado aparece na hora, sem esqueleto; o do servidor
-  // chega em seguida e toma o lugar (preços e loja aberta/fechada sempre do servidor).
-  const [menu, setMenu] = useState<PublicMenu | null>(() => cachedMenu<PublicMenu>(menuPath));
+  const menuPath = menuUrl(tableId);
+  const [menu, setMenu] = useState(() => firstMenu(menuPath));
+  useEffect(forgetArrived, []);
   const [error, setError] = useState<string | null>(null);
   const shown = useRef(!!menu);
   shown.current = !!menu;
@@ -637,7 +621,7 @@ export function StoreApp() {
       api<PublicMenu>(menuPath).then((m) => {
         // Mesa que não existe mais (QR antigo): segue no cardápio de entrega e retirada.
         if (tableId && !m.table) rememberTable(null);
-        setMenu(m);
+        setMenu(keepSame<PublicMenu | null>(m));
         saveMenu(menuPath, m);
         rememberStoreTheme(m.appearance.theme);
       }),

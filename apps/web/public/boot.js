@@ -28,6 +28,20 @@
     /* navegação privada */
   }
 
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  // QR Code colado na mesa (/mesa/<id>): no celular do cliente já abre o cardápio da mesa, sem a
+  // parada que pergunta se é alguém da equipe (pages/links/TableLinkPage.tsx). Aparelho que já
+  // abriu o app da equipe (lib/staff-app.ts) segue passando por ela.
+  var qr = /^\/mesa\/([^/]+)\/?$/.exec(location.pathname);
+  if (qr && UUID.test(qr[1]))
+    try {
+      if (!localStorage.getItem('cm.staff.app'))
+        history.replaceState(null, '', '/pedir?mesa=' + qr[1]);
+    } catch (e) {
+      /* sem localStorage: a parada decide */
+    }
+
   // Telas do cliente (cardápio, pedido, rastreio, mesa, entregador) e o site: esqueleto sem a
   // moldura da equipe (menu lateral e abas).
   // Domínio base curto (comandou.com) ou com final de dois nomes (comandou.com.br): mesma regra
@@ -50,11 +64,14 @@
   )
     document.documentElement.dataset.boot = 'plain';
 
-  // Cardápio do cliente: esqueleto no formato da loja e o cardápio já começa a vir do servidor
-  // junto com os arquivos do app (antes ele só era pedido depois de todo o código chegar). O
-  // cardápio (lib/menu-boot.ts) usa esta resposta em vez de pedir de novo.
-  if (/^\/pedir(\/|$)/.test(location.pathname)) {
+  if (/^\/pedir(\/|$)/.test(location.pathname)) openMenu();
+
+  // Cardápio do cliente: esqueleto no formato da loja e o que a primeira tela mostra já começa a
+  // vir do servidor junto com os arquivos do app (antes só era pedido depois de todo o código
+  // chegar). O app (lib/menu-boot.ts) usa estas respostas em vez de pedir de novo.
+  function openMenu() {
     document.documentElement.dataset.boot = 'menu';
+    var noFeed = false;
     try {
       // Tema escolhido pela loja (claro/escuro), guardado na última visita: sem piscar de cor.
       var st = localStorage.getItem('cm.storeTheme');
@@ -62,10 +79,13 @@
         document.documentElement.dataset.theme = st;
         document.documentElement.style.colorScheme = st;
       }
+      noFeed = localStorage.getItem('cm-first-feed') === 'desligado';
     } catch (e) {
       /* navegação privada */
     }
-    var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    // Prévia da Loja online: tudo do jeito normal.
+    if (/[?&]previa=1(&|$)/.test(location.search) || !window.fetch) return;
+
     var mesa = null;
     var q = /[?&]mesa=([^&#]*)/.exec(location.search);
     if (q && UUID.test(q[1])) mesa = q[1];
@@ -77,19 +97,53 @@
       } catch (e) {
         /* sem sessionStorage */
       }
-    if (!/[?&]previa=1(&|$)/.test(location.search) && window.fetch) {
-      var path = mesa ? '/store?mesa=' + mesa : '/store';
-      window.__cmBootFetch = {
-        path: path,
-        at: Date.now(),
-        res: fetch('/api/v1' + path, {
-          credentials: 'same-origin',
-          headers: { Accept: 'application/json' },
-        }),
-      };
-      // Sem uso (falhou a rede): o cardápio pede de novo do jeito normal.
-      window.__cmBootFetch.res.catch(function () {});
+
+    var calls = (window.__cmBootFetch = {});
+    // A resposta fica para o app; a cópia lida aqui é da primeira tela (null = não veio, e o app
+    // pede de novo do jeito normal).
+    function ask(path) {
+      var res = fetch('/api/v1' + path, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      });
+      var json = res
+        .then(function (r) {
+          return r.ok ? r.clone().json() : null;
+        })
+        .catch(function () {
+          return null;
+        });
+      calls[path] = { at: Date.now(), res: res, json: json };
+      return json;
     }
+    var page = location.pathname.replace(/\/+$/, '');
+    var path = mesa ? '/store?mesa=' + mesa : '/store';
+    var first = {
+      path: path,
+      store: ask(path),
+      brand: ask('/store/branding'),
+      // Link que entra na conta (?entrar=): quem responde é a entrada, não esta leitura.
+      account: /[?&]entrar=/.test(location.search) ? undefined : ask('/store/account'),
+      feed: page === '/pedir' && !noFeed ? ask('/store/community/feed?tab=all') : undefined,
+    };
+
+    // Celular: a primeira tela aparece assim que o cardápio chega, pintada por um arquivo pequeno
+    // (src/boot/start.ts) enquanto o app baixa. Se ele não vier, fica o esqueleto.
+    var file = document.querySelector('meta[name="cm-first"]');
+    if (
+      !file ||
+      !/^\/pedir(\/cardapio|\/produto\/[^/]+)?$/.test(page) ||
+      !window.matchMedia ||
+      matchMedia('(min-width: 700px)').matches
+    )
+      return;
+    window.__cmFirst = first;
+    var s = document.createElement('script');
+    s.src = file.content;
+    s.async = true;
+    s.fetchPriority = 'high';
+    s.setAttribute('data-extra', '');
+    document.head.appendChild(s);
   }
 
   function boot() {
@@ -179,7 +233,8 @@
     'error',
     function (e) {
       var t = e.target;
-      if (!t || t === window) return;
+      // data-extra: ajuda que o app dispensa (a primeira tela do cardápio).
+      if (!t || t === window || t.hasAttribute('data-extra')) return;
       var url = t.src || t.href || '';
       if (/\/assets\//.test(url) && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) rescue();
     },

@@ -1,0 +1,46 @@
+/*
+ * Abertura do cardápio no celular: a primeira tela (#cm-first) à vista e o app (#root) sendo
+ * montado por baixo, escondido, até a troca (start.ts). O resto do estilo desta tela é recortado do
+ * CSS do app na montagem (build/first-menu.ts): não escreva aqui o visual dela.
+ */
+html[data-first] #root {
+  position: absolute;
+  z-index: 60;
+  inset: 0 0 auto;
+  height: 100vh;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* O aviso de "demorando mais que o normal" (index.html) segue por cima de tudo. */
+html[data-first] #cm-boot-msg {
+  visibility: visible;
+  pointer-events: auto;
+}
+/* Tocou antes de o app chegar: a linha no alto diz que o toque valeu. */
+html[data-first='espera']::after {
+  content: '';
+  position: fixed;
+  z-index: 61;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  width: 40%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--cm-brand-500);
+  animation: cm-first-wait 1.1s linear infinite;
+}
+@keyframes cm-first-wait {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-first='espera']::after {
+    width: 100%;
+    animation: none;
+  }
+}

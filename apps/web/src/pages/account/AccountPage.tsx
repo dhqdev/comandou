@@ -26,6 +26,7 @@ import { clickPoint, switchTheme, useTheme } from '../../design-system';
 import { openTeamChat } from '../../features/chat/TeamChat';
 import { SoundSettings } from '../../features/shell/SoundControl';
 import { api } from '../../lib/api';
+import { APP_VERSION } from '../../lib/app-version';
 import { useSoundSettings } from '../../lib/sounds';
 import { MyDataModal, RestaurantDataModal } from './AccountForms';
 import { MyPhoto } from '../../features/staff/MyPhoto';
@@ -326,7 +327,7 @@ export function AccountPage() {
         <LogOut aria-hidden />
         Sair
       </button>
-      <p className="acc__foot">Comandou v{__APP_VERSION__}</p>
+      <p className="acc__foot">Comandou v{APP_VERSION}</p>
       <MyDataModal open={form === 'me'} onClose={() => setForm(null)} />
       <RestaurantDataModal open={form === 'restaurant'} onClose={() => setForm(null)} />
       <SoundSettings open={soundOpen} onClose={() => setSoundOpen(false)} />

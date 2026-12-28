@@ -32,6 +32,7 @@ import { FormEvent, ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Mascot, Skeleton, StoreMark, useToast } from '../../design-system';
 import { api, ApiError } from '../../lib/api';
+import { APP_VERSION } from '../../lib/app-version';
 import { brl } from '../../lib/money';
 import { LoyaltyArt } from './art';
 import { useStoreChat } from './chat';
@@ -1179,7 +1180,7 @@ export function AboutScreen() {
         <Mascot size={28} badge />
         <span>
           <strong>Pedidos online por Comandou</strong>
-          <small>Versão {__APP_VERSION__}</small>
+          <small>Versão {APP_VERSION}</small>
         </span>
       </footer>
     </div>

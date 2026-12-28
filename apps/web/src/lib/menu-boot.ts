@@ -1,8 +1,12 @@
 /*
  * Abertura rápida do cardápio do cliente (/pedir).
  *
- * - public/boot.js já pede o cardápio ao servidor enquanto os arquivos do app ainda baixam; a
- *   primeira chamada de api() para o mesmo endereço usa essa resposta (takeBootFetch).
+ * - public/boot.js já pede ao servidor o cardápio, a identidade da loja, a conta e o feed enquanto
+ *   os arquivos do app ainda baixam; a primeira chamada de api() para o mesmo endereço usa essa
+ *   resposta (takeBootFetch). No celular, a primeira tela é pintada com elas antes de o app chegar
+ *   (src/boot/).
+ * - O app espera o cardápio antes de montar (readBootAnswers, main.tsx) e já nasce com o que
+ *   chegou (arrivedAnswer): monta a tela uma vez só, em vez de esqueleto, esqueleto e tela.
  * - O último cardápio aberto fica guardado no aparelho: ao recarregar, ele aparece na hora e o
  *   novo, quando chega, toma o lugar (preço, foto e loja aberta/fechada sempre do servidor).
  * - O tema escolhido pela loja fica guardado para o esqueleto já abrir na cor certa.
@@ -18,24 +22,66 @@ const MENU_MAX_AGE_MS = 14 * 24 * 3_600_000;
 const MENU_MAX_CHARS = 1_500_000;
 
 interface BootFetch {
-  path: string;
   at: number;
   res: Promise<Response>;
+  /** A mesma resposta, já lida (null: não veio, ou veio com erro). */
+  json?: Promise<unknown>;
 }
 
 declare global {
   interface Window {
-    __cmBootFetch?: BootFetch;
+    /** Leituras já pedidas, pelo endereço (`/store`, `/store/account`…). */
+    __cmBootFetch?: Record<string, BootFetch>;
   }
 }
 
 /** A resposta que o boot.js já pediu para este endereço (uma vez só), ou null. */
 export function takeBootFetch(path: string): Promise<Response> | null {
-  const b = typeof window === 'undefined' ? undefined : window.__cmBootFetch;
-  if (!b || b.path !== path) return null;
-  window.__cmBootFetch = undefined;
-  return Date.now() - b.at < BOOT_FETCH_MAX_AGE_MS ? b.res : null;
+  const calls = typeof window === 'undefined' ? undefined : window.__cmBootFetch;
+  const call = calls?.[path];
+  if (!call) return null;
+  delete calls![path];
+  return Date.now() - call.at < BOOT_FETCH_MAX_AGE_MS ? call.res : null;
 }
+
+/** O que já tinha chegado quando o app montou, pelo endereço. */
+const arrived = new Map<string, unknown>();
+
+/** Gravou alguma coisa (entrou na conta, curtiu um post): o que foi pedido antes não vale mais. */
+export function dropBootFetches() {
+  if (typeof window !== 'undefined') window.__cmBootFetch = undefined;
+  arrived.clear();
+}
+
+/**
+ * Antes de o app montar: espera o cardápio que o boot.js pediu (se este aparelho não tem o da
+ * última visita para mostrar) e leva junto o que mais já tiver chegado.
+ */
+export async function readBootAnswers(): Promise<void> {
+  const calls = window.__cmBootFetch ?? {};
+  const menu = Object.keys(calls).find((path) => /^\/store(\?|$)/.test(path));
+  if (menu && !cachedMenu(menu)) await calls[menu]!.json;
+  for (const [path, call] of Object.entries(calls)) {
+    // Ainda não chegou: o app pede do jeito dele, sem esperar.
+    const body = await Promise.race([call.json, null]);
+    if (body) arrived.set(path, body);
+  }
+}
+
+/** Resposta que chegou antes de o app montar: só para o estado inicial das telas. */
+export const arrivedAnswer = <T>(path: string) => (arrived.get(path) as T | undefined) ?? null;
+
+/** A primeira tela já montou: daqui em diante vale o que o servidor responder. */
+export const forgetArrived = () => arrived.clear();
+
+/**
+ * O mesmo conteúdo de antes? Então fica o de antes: a resposta que chega igual à que já está na
+ * tela não refaz a tela inteira.
+ */
+export const keepSame =
+  <T>(next: T) =>
+  (old: T): T =>
+    old && JSON.stringify(old) === JSON.stringify(next) ? old : next;
 
 /** Último cardápio aberto neste aparelho para este endereço (/store ou /store?mesa=…). */
 export function cachedMenu<T>(path: string, now = Date.now()): T | null {

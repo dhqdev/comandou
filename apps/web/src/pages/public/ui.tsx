@@ -8,7 +8,8 @@ import {
 import { ChevronLeft, Heart, Minus, Plus, Trash2 } from 'lucide-react';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { type MediaWidth, mediaSizes, mediaSrcSet, sizedMedia } from '../../lib/media-size';
+import { type MediaWidth, photoSource, sizedMedia } from '../../lib/media-size';
+import { photoOffShape } from './menu-core';
 import { initials } from './store';
 import { useStore } from './context';
 import { menuPathOf } from './social-home';
@@ -31,16 +32,6 @@ const watcher =
       );
 /** Fotos (de `fit="whole"`) que são bem mais largas ou altas que o quadro: lembradas na visita. */
 const offShape = new Map<string, boolean>();
-
-/**
- * A foto foge muito do formato do quadro (lanche deitado num quadro em pé 4:5)? Mais de 1,3× já
- * cortava metade do prato no celular: aí ela aparece inteira, com o fundo desfocado dela mesma.
- */
-export function photoOffShape(imgW: number, imgH: number, boxW: number, boxH: number): boolean {
-  if (!imgW || !imgH || !boxW || !boxH) return false;
-  const r = imgW / imgH / (boxW / boxH);
-  return r > 1.3 || r < 1 / 1.3;
-}
 
 /**
  * Foto com proporção fixa, carregamento preguiçoso, fade-in e plano B com iniciais. Pede a
@@ -75,7 +66,7 @@ export function Photo({
   /** Quanto a foto ocupa na tela (`sizes` do `srcset`); sem ele, um palpite pelo `w`. */
   sizes?: string;
 }) {
-  const src = w === 'full' ? original : sizedMedia(original, w);
+  const { src, srcSet, sizes: sized } = photoSource(original, { w, eager, sizes });
   // Foto grande cuja miniatura já apareceu (o cartão que abriu o produto): a miniatura fica por
   // baixo enquanto a original chega, em vez do quadro vazio.
   const thumb = w === 'full' || w === 1080 ? sizedMedia(original, 640) : null;
@@ -88,8 +79,6 @@ export function Photo({
   const img = useRef<HTMLImageElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [whole, setWhole] = useState(() => fit === 'whole' && !!src && !!offShape.get(src));
-  // Foto grande (1080 ou a original): no tablet e no computador de tela 2× entra a original também.
-  const srcSet = mediaSrcSet(original, w === 'full' || w === 1080);
   const measure = (el: HTMLImageElement | null) => {
     if (fit !== 'whole' || !el || !src || !box.current) return;
     const off = photoOffShape(
@@ -153,15 +142,7 @@ export function Photo({
           ref={img}
           src={src}
           srcSet={srcSet}
-          sizes={
-            srcSet
-              ? sizes
-                ? eager
-                  ? sizes
-                  : `auto, ${sizes}`
-                : mediaSizes(w, !eager)
-              : undefined
-          }
+          sizes={sized}
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"

@@ -11,12 +11,11 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router';
-import { toCents } from '@comandou/shared';
 import { Modal, useToast } from '../../design-system';
 import { api, ApiError } from '../../lib/api';
-import { brl } from '../../lib/money';
 import { AddressFields } from './AddressFields';
 import { useStore } from './context';
+import { deliveryPlace, type OrderMode, orderMode, orderModes } from './order-rules';
 import { TableCard } from './TableCard';
 import {
   addressLine,
@@ -36,7 +35,11 @@ const QrScanner = lazy(() =>
   import('../../features/ui/QrScanner').then((m) => ({ default: m.QrScanner })),
 );
 
-type Mode = 'delivery' | 'pickup' | 'table';
+const MODE_ICON: Record<OrderMode, ReactElement> = {
+  delivery: <Bike />,
+  pickup: <ShoppingBag />,
+  table: <UtensilsCrossed />,
+};
 
 /**
  * Cardápio do Início de app (0.306, pedido do David): antes dos produtos, o cliente escolhe como
@@ -56,51 +59,16 @@ export function OrderModeCard() {
   const s = menu.store;
   // Mesa do QR Code: no lugar do Delivery/Retirar, a mesa e os atalhos dela.
   if (table) return <TableCard />;
-  const options: { value: Mode; label: string; hint: string; icon: ReactElement }[] = [];
-  if (s.acceptsDelivery)
-    options.push({
-      value: 'delivery',
-      label: 'Delivery',
-      hint: `${s.etaMin}–${s.etaMax} min`,
-      icon: <Bike />,
-    });
-  if (s.acceptsPickup)
-    options.push({ value: 'pickup', label: 'Retirar', hint: 'No balcão', icon: <ShoppingBag /> });
-  if (s.tables && s.isOpen)
-    options.push({
-      value: 'table',
-      label: 'Na mesa',
-      hint: 'Estou aqui',
-      icon: <UtensilsCrossed />,
-    });
+  const options = orderModes(menu);
   if (!options.length) return null;
-  const mode: Mode =
-    customer.channel === 'pickup' && s.acceptsPickup
-      ? 'pickup'
-      : s.acceptsDelivery
-        ? 'delivery'
-        : s.acceptsPickup
-          ? 'pickup'
-          : 'table';
+  const mode = orderMode(menu, customer);
+  const place = deliveryPlace(menu, customer, account);
 
-  const pick = (m: Mode) => {
+  const pick = (m: OrderMode) => {
     haptic('select');
     if (m === 'table') return setScan(true);
     setCustomer((c) => ({ ...c, channel: m }));
   };
-
-  const me = account?.customer ?? null;
-  const saved = account?.addresses ?? [];
-  const home = saved.find((a) => a.isDefault) ?? saved[0] ?? null;
-  const typed = !!(customer.street.trim() && customer.number.trim() && customer.district.trim());
-  const guestPin = !me && typed ? guestPinFor(customer) : null;
-  const addrText = home ? addressLine(home) : typed ? addressLine(customer) : null;
-  const confirmed = home ? !!(home.lat && home.lng) : !!guestPin;
-  const fee = s.deliveryZones
-    ? 'Taxa pelo bairro'
-    : toCents(s.deliveryFee)
-      ? `Entrega ${brl(s.deliveryFee)}`
-      : 'Entrega grátis';
 
   return (
     <section className="om" aria-labelledby="om-title">
@@ -119,7 +87,7 @@ export function OrderModeCard() {
             onClick={() => pick(o.value)}
           >
             <span className="om__mode-ic" aria-hidden>
-              {o.icon}
+              {MODE_ICON[o.value]}
             </span>
             <strong>{o.label}</strong>
             <small>{o.hint}</small>
@@ -136,26 +104,20 @@ export function OrderModeCard() {
         <button
           type="button"
           className="om__where"
-          data-ok={(addrText && confirmed) || undefined}
+          data-ok={place.ok || undefined}
           onClick={() => setLocate(true)}
         >
           <span className="om__where-ic" aria-hidden>
-            {addrText && confirmed ? <MapPinned size={20} /> : <MapPin size={20} />}
+            {place.ok ? <MapPinned size={20} /> : <MapPin size={20} />}
           </span>
           <span className="om__where-text">
-            <small>
-              {addrText
-                ? confirmed
-                  ? 'Entregar em · local confirmado'
-                  : 'Entregar em · confirme no mapa'
-                : 'Onde vamos entregar?'}
-            </small>
-            <strong>{addrText ?? 'Informe o endereço e confirme no mapa'}</strong>
+            <small>{place.title}</small>
+            <strong>{place.text}</strong>
             <span className="om__where-fee">
-              <Clock size={13} aria-hidden /> {s.etaMin}–{s.etaMax} min · {fee}
+              <Clock size={13} aria-hidden /> {s.etaMin}–{s.etaMax} min · {place.fee}
             </span>
           </span>
-          {addrText && confirmed ? (
+          {place.ok ? (
             <span className="om__ok">
               <Check size={14} strokeWidth={3} aria-hidden /> Confirmado
             </span>
@@ -196,8 +158,8 @@ export function OrderModeCard() {
 
       {locate && (
         <LocateModal
-          home={home}
-          logged={!!me}
+          home={place.home}
+          logged={!!account?.customer}
           onClose={() => setLocate(false)}
           onAddNew={() => {
             setLocate(false);
@@ -360,27 +322,17 @@ export function CheckoutModes() {
   const { menu, customer, setCustomer, table, enterTable } = useStore();
   const toast = useToast();
   const [scan, setScan] = useState(false);
-  const s = menu.store;
   // Quem leu o QR Code da mesa pede só para ela (0.314): sem a troca para Delivery ou Retirar.
   if (table) return null;
-  const options: { value: Mode; label: string; icon: ReactElement }[] = [];
-  if (s.acceptsDelivery) options.push({ value: 'delivery', label: 'Delivery', icon: <Bike /> });
-  if (s.acceptsPickup) options.push({ value: 'pickup', label: 'Retirar', icon: <ShoppingBag /> });
-  if (s.tables && s.isOpen)
-    options.push({ value: 'table', label: 'Na mesa', icon: <UtensilsCrossed /> });
+  const options = orderModes(menu);
   if (options.length < 2) return null;
-  const mode: Mode =
-    customer.channel === 'pickup' && s.acceptsPickup
-      ? 'pickup'
-      : s.acceptsDelivery
-        ? 'delivery'
-        : 'pickup';
+  const mode = orderMode(menu, customer);
   const idx = Math.max(
     0,
     options.findIndex((o) => o.value === mode),
   );
 
-  const pick = (m: Mode) => {
+  const pick = (m: OrderMode) => {
     if (m === mode) return;
     haptic('select');
     if (m === 'table') return setScan(true);
@@ -406,7 +358,7 @@ export function CheckoutModes() {
             data-mode={o.value}
             onClick={() => pick(o.value)}
           >
-            {o.icon}
+            {MODE_ICON[o.value]}
             <span>{o.label}</span>
           </button>
         ))}

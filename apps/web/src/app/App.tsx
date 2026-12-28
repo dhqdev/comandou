@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, unstable_HistoryRouter as HistoryRouter } from
 import { appHistory, ScreenDrawn, ToastProvider } from '../design-system';
 import { TenantBrand } from './TenantBrand';
 import { AppLoading } from './PageLoading';
+import { StoreApp } from './store-app';
 import { UpdatePrompt } from './UpdatePrompt';
 import { isPlatformHost } from '../platform/host';
 import { lazyPage } from '../lib/lazy-page';
@@ -29,10 +30,6 @@ const TableLinkPage = lazyPage(
 const PublicOrderPage = lazyPage(
   () => import('../pages/public/PublicOrderPage'),
   (m) => m.PublicOrderPage,
-);
-const StoreApp = lazyPage(
-  () => import('../pages/public/StoreApp'),
-  (m) => m.StoreApp,
 );
 const VisitPage = lazyPage(
   () => import('../pages/auth/VisitPage'),

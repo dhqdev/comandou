@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { BRAND_CACHED_EVENT, cachedBranding, Logo, TextField, useMedia } from '../../design-system';
+import { APP_VERSION } from '../../lib/app-version';
 import { LoginChefs } from './LoginChefs';
 import './login.css';
 
@@ -54,7 +55,7 @@ export function AuthShell(props: {
           {props.children}
           {props.help && <p className="login__help">{props.help}</p>}
         </main>
-        <span className="login__version">v{__APP_VERSION__}</span>
+        <span className="login__version">v{APP_VERSION}</span>
       </section>
       {wide && <LoginAside brand={brand} sub={sub} root={root} />}
     </div>

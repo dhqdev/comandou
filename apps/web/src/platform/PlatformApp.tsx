@@ -48,6 +48,7 @@ import {
   AppSkeleton,
 } from '../design-system';
 import { api, ApiError } from '../lib/api';
+import { APP_VERSION } from '../lib/app-version';
 import '../app/shell.css';
 import '../app/ops.css';
 import './admin.css';
@@ -587,7 +588,7 @@ function PlatformShell() {
                     : []),
                   { key: 'sair', label: 'Sair', icon: <LogOut />, onClick: logout, danger: true },
                 ],
-                footnote: `Comandou Admin v${__APP_VERSION__}`,
+                footnote: `Comandou Admin v${APP_VERSION}`,
               }
             : undefined
         }

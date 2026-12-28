@@ -150,19 +150,28 @@ export function trackViewport(): () => void {
   };
   // Folga do menu de baixo em uso e o timer que confirma a nova (depois que a rolagem para).
   let gapNow = 0;
+  let first = false;
   // Último toque na tela (a previsão do teclado só vale para o foco que veio de um toque).
   let lastTouch = -Infinity;
   let gapTimer = 0;
   let lastVvh = 0;
+  // Só escreve o que mudou: cada variável escrita no <html> faz o navegador refazer a conta do
+  // visual da página inteira (o `update` roda a cada quadro da rolagem).
+  const written = new Map<string, number>();
+  const write = (name: string, px: number) => {
+    if (written.get(name) === px) return;
+    written.set(name, px);
+    root.style.setProperty(name, `${px}px`);
+  };
   const apply = (vvh: number, top: number, kb: number, open: boolean) => {
     const h = Math.round(vvh);
     // A parte visível mudou (barra do Safari, teclado) com uma janela aberta: ela é redesenhada,
     // senão o iPhone às vezes a deixava em branco ou no tamanho antigo (0.315.1).
     if (lastVvh && h !== lastVvh) repaintDialogs();
     lastVvh = h;
-    root.style.setProperty('--cm-vvh', `${h}px`);
-    root.style.setProperty('--cm-vvtop', `${Math.round(open ? top : 0)}px`);
-    root.style.setProperty('--cm-kb', `${Math.round(open ? kb : 0)}px`);
+    write('--cm-vvh', h);
+    write('--cm-vvtop', Math.round(open ? top : 0));
+    write('--cm-kb', Math.round(open ? kb : 0));
     root.classList.toggle('cm-kb-open', open);
   };
   const update = () => {
@@ -193,20 +202,27 @@ export function trackViewport(): () => void {
     } else {
       predicted = 0;
     }
+    // Tudo o que se lê da página vem antes do que se escreve: uma conta de layout só.
+    const atEdge = !open && overscrolled();
+    const fix = open || atEdge ? 0 : measureGap();
     apply(vv.height, top, covered, open);
     if (wasOpen && !open) closed();
     wasOpen = open;
     // Elástico das pontas (rolar além do fim e soltar): o navegador mexe nas medidas enquanto a
     // página quica, e a folga medida ali empurrava o menu de baixo para fora da tela até o dedo
     // sair. Na ponta, a folga fica como estava.
-    if (!open && overscrolled()) return;
+    if (atEdge) return;
     // Com o teclado aberto quem manda é o --cm-kb; a folga só vale com ele fechado.
     if (open) {
       window.clearTimeout(gapTimer);
       if (gapNow) setGap(0);
       return;
     }
-    const fix = measureGap();
+    if (first) {
+      // Primeira medida vale na hora (a página acabou de abrir, nada está rolando).
+      setGap(fix);
+      return;
+    }
     if (fix === gapNow) {
       window.clearTimeout(gapTimer);
       return;
@@ -228,7 +244,7 @@ export function trackViewport(): () => void {
   };
   const setGap = (v: number) => {
     gapNow = v;
-    root.style.setProperty('--cm-fixgap', `${v}px`);
+    write('--cm-fixgap', v);
   };
   /**
    * Teclado acabou de fechar. O iPhone ainda mexe nas medidas por um instante (a folga do iOS 26
@@ -296,11 +312,10 @@ export function trackViewport(): () => void {
     on,
   );
   document.addEventListener('focusout', () => setTimeout(schedule, 50), on);
-  root.style.setProperty('--cm-fixgap', '0px');
+  first = true;
   update();
-  // Primeira medida vale na hora (a página acabou de abrir, nada está rolando).
-  window.clearTimeout(gapTimer);
-  if (!overscrolled()) setGap(measureGap());
+  first = false;
+  write('--cm-fixgap', gapNow);
   /** Para de acompanhar (testes). */
   return () => {
     stop.abort();
