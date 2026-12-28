@@ -14,7 +14,7 @@ import type { Rollup } from 'vite';
  * - `base`: o que a entrada usa do design system, de `lib/` e do pacote compartilhado;
  * - `icones-loja` e `icones-equipe`: os ícones de cada app num arquivo só (eram uns 50 arquivinhos
  *   de 300 bytes para abrir o cardápio);
- * - a entrada: só `main.tsx` e `App.tsx`.
+ * - a entrada: `main.tsx`, `App.tsx` e o que só eles usam para abrir telas.
  *
  * O resto continua como o Rollup separa (um arquivo por tela). Usar com
  * `onlyExplicitManualChunks: true`: sem ele, `base` arrastaria o pacote compartilhado inteiro.
@@ -31,7 +31,7 @@ export function chunkGroups(webRoot: string): Rollup.GetManualChunk {
 
 /** React, o agendador e o roteador, com o que só eles usam. */
 const REACT = /\/node_modules\/(react|react-dom|scheduler|react-router|cookie|set-cookie-parser)\//;
-/** Ninguém importa estes dois: são a entrada e a lista de telas. */
+/** Ninguém de fora importa estes dois: são a entrada e a lista de telas. */
 const ENTRY = ['main.tsx', 'app/App.tsx'];
 
 type Meta = Pick<Rollup.ManualChunkMeta, 'getModuleInfo' | 'getModuleIds'>;
@@ -73,9 +73,17 @@ function planGroups(src: string, { getModuleInfo, getModuleIds }: Meta): Map<str
     for (const id of ids) if (!groups.has(id)) groups.set(id, name);
   };
 
-  const entry = ENTRY.map((f) => src + f);
-  const base = closure(entry);
+  const entry = new Set(ENTRY.map((f) => src + f));
+  const base = closure([...entry]);
   const inBase = used(base);
+  // Quem abre telas guarda o nome do arquivo delas, que troca a cada mudança. Se só a entrada usa
+  // (app/store-app.ts), fica com ela: na base, renomearia tudo que puxa a base.
+  for (const id of [...base].reverse())
+    if (
+      getModuleInfo(id)?.dynamicallyImportedIds.some(mine) &&
+      getModuleInfo(id)!.importers.every((by) => entry.has(by))
+    )
+      entry.add(id);
   for (const id of entry) base.delete(id);
   put(base, 'base');
   put(inBase.shared, 'base');

@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_BUILD } from '../lib/app-version';
 import { FILL_MS, UpdatePrompt } from './UpdatePrompt';
 
-const freshReload = vi.fn(async () => undefined);
+const reloadToNewVersion = vi.fn(async () => undefined);
 vi.mock('../lib/fresh-reload', async (orig) => ({
   ...(await orig<typeof import('../lib/fresh-reload')>()),
-  freshReload: () => freshReload(),
+  reloadToNewVersion: () => reloadToNewVersion(),
 }));
 
 const sw = vi.hoisted(() => ({
@@ -28,7 +28,7 @@ beforeEach(() => {
   serverBuild = APP_BUILD;
   sw.waiting = false;
   sw.update.mockClear();
-  freshReload.mockClear();
+  reloadToNewVersion.mockClear();
   sessionStorage.clear();
   vi.stubGlobal(
     'fetch',
@@ -49,10 +49,10 @@ describe('UpdatePrompt (atualiza sozinho)', () => {
     await act(async () => undefined);
     expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(freshReload).not.toHaveBeenCalled();
+    expect(reloadToNewVersion).not.toHaveBeenCalled();
   });
 
-  it('versão nova: mostra a faixa, sem botão, e no fim limpa o cache e recarrega', async () => {
+  it('versão nova: mostra a faixa, sem botão, e no fim recarrega na nova', async () => {
     vi.useFakeTimers();
     render(<UpdatePrompt />);
     await act(async () => undefined);
@@ -63,12 +63,12 @@ describe('UpdatePrompt (atualiza sozinho)', () => {
     });
     expect(screen.getByText(NOTE)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(freshReload).not.toHaveBeenCalled();
+    expect(reloadToNewVersion).not.toHaveBeenCalled();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(FILL_MS);
     });
-    expect(freshReload).toHaveBeenCalledOnce();
+    expect(reloadToNewVersion).toHaveBeenCalledOnce();
   });
 
   it('espera a pessoa parar de digitar', async () => {

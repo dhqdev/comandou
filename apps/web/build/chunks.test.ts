@@ -25,15 +25,29 @@ import { type T, z } from 'z';`),
 });
 
 /** Um app pequeno: o que cada arquivo puxa ao abrir e o código com os nomes importados. */
-const FILES: Record<string, { imports?: string[]; code?: string; exports?: string[] }> = {
-  '/app/src/main.tsx': { imports: ['/app/src/app/App.tsx'] },
+const FILES: Record<
+  string,
+  { imports?: string[]; opens?: string[]; code?: string; exports?: string[] }
+> = {
+  '/app/src/main.tsx': { imports: ['/app/src/app/App.tsx', '/app/src/app/store-app.ts'] },
   '/app/src/app/App.tsx': {
-    imports: ['/app/src/lib/api.ts', '/app/src/design-system/button.tsx'],
+    imports: [
+      '/app/src/lib/api.ts',
+      '/app/src/lib/viewer.ts',
+      '/app/src/app/store-app.ts',
+      '/app/src/design-system/button.tsx',
+    ],
   },
+  '/app/src/app/store-app.ts': { opens: ['/app/src/pages/public/StoreApp.tsx'] },
+  '/app/src/lib/viewer.ts': { opens: ['/app/src/pages/pdv/Pdv.tsx'] },
   '/app/src/lib/api.ts': { code: `import { money } from '@comandou/shared';` },
   '/app/src/design-system/button.tsx': { code: `import { Loader } from 'lucide-react';` },
   '/app/src/app/StaffApp.tsx': {
-    imports: ['/app/src/pages/pdv/Pdv.tsx', '/app/src/design-system/button.tsx'],
+    imports: [
+      '/app/src/pages/pdv/Pdv.tsx',
+      '/app/src/lib/viewer.ts',
+      '/app/src/design-system/button.tsx',
+    ],
   },
   '/app/src/pages/pdv/Pdv.tsx': {
     code: `import { Printer, Search } from 'lucide-react';\nimport { stock } from '@comandou/shared';`,
@@ -61,7 +75,15 @@ describe('chunkGroups', () => {
     getModuleIds: () => Object.keys(FILES)[Symbol.iterator](),
     getModuleInfo: (id: string) => {
       const f = FILES[id];
-      return f && { importedIds: f.imports ?? [], code: f.code ?? '', exports: f.exports ?? [] };
+      return (
+        f && {
+          importedIds: f.imports ?? [],
+          importers: Object.keys(FILES).filter((k) => FILES[k]!.imports?.includes(id)),
+          dynamicallyImportedIds: f.opens ?? [],
+          code: f.code ?? '',
+          exports: f.exports ?? [],
+        }
+      );
     },
   } as unknown as Parameters<typeof group>[1];
   const of = (id: string) => group(id, meta);
@@ -71,6 +93,12 @@ describe('chunkGroups', () => {
     expect(of('/app/src/app/App.tsx')).toBeUndefined();
     expect(of('/app/src/lib/api.ts')).toBe('base');
     expect(of('/app/src/design-system/button.tsx')).toBe('base');
+  });
+
+  it('quem abre telas fica na entrada (o nome do arquivo da tela troca a cada mudança)', () => {
+    expect(of('/app/src/app/store-app.ts')).toBeUndefined();
+    // Usado também por uma tela: tem de ficar na base, senão a tela puxaria a entrada.
+    expect(of('/app/src/lib/viewer.ts')).toBe('base');
   });
 
   it('do pacote compartilhado, só vai para a base o que ela usa', () => {

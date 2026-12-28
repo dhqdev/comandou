@@ -20,6 +20,11 @@ export async function clearAppCaches(): Promise<void> {
   } catch {
     /* navegador sem Cache Storage (ex.: aba anônima): nada a limpar */
   }
+  await dropWorkers();
+}
+
+/** Solta o service worker: a próxima abertura vem do servidor, e o novo se registra do zero. */
+async function dropWorkers(): Promise<void> {
   try {
     const regs = (await navigator.serviceWorker?.getRegistrations()) ?? [];
     // O service worker em espera assume antes de sair: sem isso, outra aba (ou o app instalado)
@@ -32,8 +37,8 @@ export async function clearAppCaches(): Promise<void> {
 }
 
 /**
- * Limpa os caches e recarrega: a página volta direto do servidor, já na versão nova, e o
- * service worker novo se registra do zero. Se a limpeza travar, recarrega do mesmo jeito.
+ * Alguma coisa não abriu: apaga tudo que o navegador guarda do app e recarrega direto do servidor.
+ * Se a limpeza travar, recarrega do mesmo jeito.
  */
 export async function freshReload(): Promise<void> {
   await within(clearAppCaches(), 4000);
@@ -41,14 +46,24 @@ export async function freshReload(): Promise<void> {
 }
 
 /**
+ * Saiu versão nova: a página volta direto do servidor. As fotos e os arquivos do app já guardados
+ * ficam (o nome de cada um leva o resumo do conteúdo), então só desce o que mudou; o service
+ * worker novo joga fora o que a versão dele não usa.
+ */
+export async function reloadToNewVersion(): Promise<void> {
+  await within(dropWorkers(), 4000);
+  window.location.reload();
+}
+
+/**
  * Ao abrir o app: se o servidor já entrega outra build, este navegador está rodando uma cópia
- * velha do cache (o service worker antigo serviu o index.html). Limpa tudo e recarrega uma vez.
+ * velha (o service worker antigo serviu o index.html). Troca de versão, uma vez só.
  */
 export async function reloadIfStale(): Promise<boolean> {
   const build = await fetchServerBuild();
   if (!build || build === APP_BUILD) return false;
   if (!claimReload(build)) return false;
-  await freshReload();
+  await reloadToNewVersion();
   return true;
 }
 

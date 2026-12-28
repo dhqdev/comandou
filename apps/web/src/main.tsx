@@ -21,6 +21,7 @@ import { installMediaGuard } from './lib/media-guard';
 import { isMenuPath, storeTheme } from './lib/menu-boot';
 import { ErrorBoundary, ErrorFallback } from './lib/error-boundary';
 import { applyPosMode } from './lib/pos-device';
+import { isVisitorPath } from './lib/visitor';
 import { installFormatBar } from './features/ui/install-format-bar';
 import { applyAdminPwa, listenInstallPrompt } from './platform/pwa';
 import { isSandboxPath } from './lib/sandbox';
@@ -43,8 +44,9 @@ if (menuTheme) applyTheme(menuTheme);
 // não chega na borda direita da moldura.
 if (new URLSearchParams(window.location.search).get('previa') === '1')
   document.documentElement.dataset.previa = '';
-// Abriu uma cópia velha guardada no cache (saiu versão nova)? Limpa os caches e recarrega uma vez.
-void reloadIfStale();
+// Abriu uma cópia velha guardada no aparelho (saiu versão nova)? Recarrega uma vez, já na nova. O
+// cliente não: com a rede ruim o cardápio abre pela cópia de propósito (app/VisitorUpdate.tsx).
+if (!isVisitorPath(window.location.pathname)) void reloadIfStale();
 // Teclado do celular: as folhas que sobem de baixo acompanham a área visível.
 trackViewport();
 installHaptics();

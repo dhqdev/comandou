@@ -37,6 +37,7 @@ import {
 import { applyTheme, StoreMark, setPullRefreshHandler, Skeleton } from '../../design-system';
 import { api, ApiError } from '../../lib/api';
 import { lazyPage, preloadPages } from '../../lib/lazy-page';
+import { keepMenuOnDevice } from '../../lib/menu-worker';
 import { brl } from '../../lib/money';
 import { checkCacheEpoch } from '../../lib/tenant-cache';
 import { MenuSkeleton } from '../../app/MenuSkeleton';
@@ -503,6 +504,8 @@ function Chrome() {
   const confirmHere = !!table?.confirmLocation && !here;
   // Cardápio na tela: as outras telas baixam quando o navegador fica livre.
   useEffect(() => preloadPages(LATER_SCREENS), []);
+  // E o que baixou fica no aparelho: abre sem internet, e na hora com a rede ruim.
+  useEffect(keepMenuOnDevice, []);
   // Telas deslizando para o lado (0.320); entre as abas, o lado segue a ordem delas.
   const tabPaths = useRef<string[]>([]);
   tabPaths.current = tabs.map((t) => t.to);

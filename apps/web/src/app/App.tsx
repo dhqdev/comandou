@@ -1,12 +1,20 @@
 import { Suspense } from 'react';
-import { Navigate, Route, Routes, unstable_HistoryRouter as HistoryRouter } from 'react-router';
+import {
+  Navigate,
+  Route,
+  Routes,
+  unstable_HistoryRouter as HistoryRouter,
+  useLocation,
+} from 'react-router';
 import { appHistory, ScreenDrawn, ToastProvider } from '../design-system';
 import { TenantBrand } from './TenantBrand';
 import { AppLoading } from './PageLoading';
 import { StoreApp } from './store-app';
 import { UpdatePrompt } from './UpdatePrompt';
+import { VisitorUpdate } from './VisitorUpdate';
 import { isPlatformHost } from '../platform/host';
 import { lazyPage } from '../lib/lazy-page';
+import { isVisitorPath } from '../lib/visitor';
 import { useSiteHost } from '../site/host';
 
 // Cada tela vira um arquivo separado no build (o app abre mais rápido, principalmente no celular).
@@ -56,6 +64,15 @@ const PlatformApp = lazyPage(
   (m) => m.PlatformApp,
 );
 
+/**
+ * Versão nova, em todas as telas. A equipe guarda o app inteiro no aparelho (abre sem internet) e
+ * troca com aviso; o cliente guarda só o cardápio (lib/menu-worker.ts) e troca sem ver.
+ */
+function AppUpdate() {
+  const { pathname } = useLocation();
+  return isVisitorPath(pathname) ? <VisitorUpdate /> : <UpdatePrompt />;
+}
+
 export function App() {
   const host = useSiteHost();
   // admin.<domínio base>: painel Super Admin, com login e sessão próprios.
@@ -78,7 +95,7 @@ export function App() {
         <Suspense fallback={<AppLoading plain />}>
           <SiteApp />
         </Suspense>
-        <UpdatePrompt />
+        <VisitorUpdate />
       </>
     );
   }
@@ -87,8 +104,7 @@ export function App() {
     <HistoryRouter history={appHistory}>
       <ScreenDrawn />
       <TenantBrand />
-      {/* Em todas as telas: painel, garçom, cozinha, cardápio do cliente e links públicos. */}
-      <UpdatePrompt />
+      <AppUpdate />
       <ToastProvider>
         <Suspense fallback={<AppLoading />}>
           <Routes>

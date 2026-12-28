@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chunkGroups } from './build/chunks';
 import { firstMenu } from './build/first-menu';
+import { staffFiles } from './build/staff-files';
 import { SW_NAVIGATE_DENYLIST } from './src/lib/sw-navigation';
 
 const API_TARGET = process.env.COMANDOU_API_URL ?? 'http://localhost:3000';
@@ -63,6 +64,8 @@ function versionFile(): Plugin {
   };
 }
 
+const staff = staffFiles(WEB_ROOT);
+
 export default defineConfig({
   build: {
     rollupOptions: {
@@ -76,6 +79,9 @@ export default defineConfig({
     react(),
     versionFile(),
     firstMenu(WEB_ROOT),
+    staff.plugin,
+    // Service worker da equipe (/sw.js): o app inteiro no aparelho, para abrir sem internet. O do
+    // cliente é outro, bem menor: public/sw-cardapio.js.
     VitePWA({
       // "prompt": a versão nova fica esperando e o app mostra o botão "Atualizar" (UpdatePrompt).
       // Trocar sozinho no meio de um pedido perderia o que estava na tela.
@@ -97,8 +103,11 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // O panda dos e-mails (email/) é para o cliente de e-mail, não para o app.
-        globIgnores: ['email/**'],
+        // O panda dos e-mails (email/) é para o cliente de e-mail, não para o app. A primeira tela
+        // e o service worker do cardápio são só do celular do cliente.
+        globIgnores: ['email/**', 'sw-cardapio.js', 'assets/first-menu-*'],
+        // Sem o que só o cardápio, o site e o Super Admin usam.
+        manifestTransforms: [staff.onlyStaff],
         navigateFallback: '/index.html',
         // A prévia da Loja online (/pedir?previa=1) e o sistema de exemplo do site (/experimente)
         // vêm sempre do servidor, que permite a moldura do próprio site (regras e o porquê em
