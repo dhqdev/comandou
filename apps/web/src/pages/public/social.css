@@ -565,7 +565,9 @@
 }
 
 /* ---------------------------------------------------------------- desenho do momento do dia
- * DayGlyph.tsx. Entra com um pulo curto; depois só movimentos lentos e pequenos. */
+ * DayGlyph.tsx. Entra com um pulo curto; depois só movimentos lentos e pequenos, por até 20 s:
+ * em laço o desenho gastava o celular o tempo todo em que o Início ficava aberto. Cada um para na
+ * posição em que começou (meia volta nos 16 raios dá o mesmo desenho). */
 .dg {
   flex: none;
   display: inline-grid;
@@ -577,16 +579,16 @@
 }
 /* O centro do giro vem do próprio desenho (style no DayGlyph). */
 .dg-rays {
-  animation: dg-spin 40s linear infinite;
+  animation: dg-spin 40s linear 0.5;
 }
 .dg-rays--pulse {
-  animation: dg-pulse 3.2s ease-in-out infinite;
+  animation: dg-pulse 3.2s ease-in-out 5;
 }
 .dg-halo,
 .dg-glow {
   transform-origin: center;
   transform-box: fill-box;
-  animation: dg-breathe 4s ease-in-out infinite;
+  animation: dg-breathe 4s ease-in-out 4;
 }
 /* Quadradinho arredondado com sombra (0.320), como ícone de app de clima. */
 .dg svg {
@@ -602,17 +604,17 @@
   animation: dg-sink 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .dg-moon {
-  animation: dg-float 6s ease-in-out infinite alternate;
+  animation: dg-float 6s ease-in-out 2 alternate;
 }
 .dg-star {
   transform-box: fill-box;
-  animation: dg-twinkle 2.6s ease-in-out infinite;
+  animation: dg-twinkle 2.6s ease-in-out 6;
 }
 .dg-cloud {
-  animation: dg-drift 7s ease-in-out infinite alternate;
+  animation: dg-drift 7s ease-in-out 2 alternate;
 }
 .dg-bird {
-  animation: dg-fly 5s ease-in-out infinite alternate;
+  animation: dg-fly 5s ease-in-out 4 alternate;
 }
 @keyframes dg-in {
   from {

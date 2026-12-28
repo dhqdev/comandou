@@ -261,7 +261,7 @@
 }
 /* A bolinha de "Aberto agora" pulsa de leve. */
 .sf-head__meta .status.is-open::before {
-  animation: sf-ping 2.4s ease-out infinite;
+  animation: sf-ping 2.4s ease-out 5;
 }
 @keyframes sf-ping {
   0%,

@@ -246,9 +246,11 @@
   background: var(--cm-text-subtle);
   transition: background-color 240ms ease;
 }
+/* A onda passa seis vezes ao abrir a tela e descansa (motion.test.tsx): em laço ela mantinha o
+   celular trabalhando com a pessoa só lendo o cardápio. */
 .hm-open[data-open] .hm-open__dot {
   background: var(--cm-success);
-  animation: hm-open-wave 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: hm-open-wave 2.2s cubic-bezier(0.22, 1, 0.36, 1) 6;
 }
 .hm-open__label {
   display: inline-block;
@@ -2266,7 +2268,8 @@ button.acct-tile {
         var(--hm-edge)
       )
       border-box;
-  animation: hm-spin 8s linear infinite;
+  /* Duas voltas e descansa. */
+  animation: hm-spin 8s linear 2;
 }
 @keyframes hm-spin {
   to {

@@ -491,7 +491,7 @@ span.me-stat,
   .me-btns {
   }
   .me-empty__ring {
-    animation: me-float 3.2s ease-in-out infinite;
+    animation: me-float 3.2s ease-in-out 5;
   }
   .me-btn,
   .me-empty__btn {

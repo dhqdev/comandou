@@ -2,6 +2,7 @@ import { INestApplication, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
@@ -34,6 +35,10 @@ export async function createApp(
   app.use(helmet({ contentSecurityPolicy: false })); // CSP do SPA é definida no Nginx.
   // no-store e CSP fechada em toda resposta (cada rota que precisa de outra põe a sua).
   app.use(apiHeaders);
+  // Resposta em texto (JSON, CSV) sai compactada: no celular a lista de pedidos cai de ~300 KB para
+  // ~40 KB. Foto, vídeo e PDF já são compactados e o `compressible` os deixa como estão; a resposta
+  // em pedaços da IA (text/event-stream) vai com `no-transform` e também não entra.
+  app.use(compression({ threshold: 1024 }));
   // Requisição em andamento para a auditoria (marca o que foi feito num acesso de suporte).
   app.use(requestContext);
   app.use(cookieParser());

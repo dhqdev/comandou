@@ -127,6 +127,21 @@ export function registerOps() {
       }),
     );
   });
+  on('GET', '/orders/status-counts', ({ query }) => {
+    const from = query.get('from');
+    const to = query.get('to');
+    const n: Record<string, number> = from && to ? { pixRefund: 0 } : {};
+    for (const o of orders) {
+      const open = ACTIVE.includes(o.status);
+      const inPeriod =
+        !!from &&
+        !!to &&
+        o.createdAt >= new Date(from).toISOString() &&
+        o.createdAt < new Date(to).toISOString();
+      if (open || inPeriod) n[o.status] = (n[o.status] ?? 0) + 1;
+    }
+    return n;
+  });
   on('GET', '/orders/:id', ({ params }) => {
     const o = order(params.id!);
     return o ? orderView(o, true) : notFound();

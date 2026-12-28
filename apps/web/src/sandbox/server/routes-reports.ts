@@ -1133,6 +1133,9 @@ export function registerReports() {
   on('GET', '/finance/entries', () =>
     ENTRIES.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
   );
+  on('GET', '/finance/overdue-count', () => ({
+    overdue: ENTRIES.filter((e) => e.status === 'open' && e.overdue).length,
+  }));
   on('POST', '/finance/entries', ({ body }) => {
     const b = body as Partial<FinanceEntry> & { amount: string };
     const e: FinanceEntry = {

@@ -246,7 +246,7 @@
 .mp-store__state[data-open] i {
   background: currentColor;
   box-shadow: 0 0 0 0 currentColor;
-  animation: mp-live 1.8s ease-out infinite;
+  animation: mp-live 1.8s ease-out 7;
 }
 @keyframes mp-live {
   70% {

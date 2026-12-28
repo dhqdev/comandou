@@ -142,7 +142,10 @@
   mix-blend-mode: normal;
   transition: none;
 }
-.ph[data-state='loading'] {
+/* O brilho só na foto que está na tela (`data-onscreen`, posto pelo Photo): as do fim do cardápio
+   ficam em "carregando" até a pessoa rolar até lá, e dezenas de brilhos fora da tela mantinham o
+   celular trabalhando o tempo todo. */
+.ph[data-state='loading'][data-onscreen] {
   animation: shimmer 1.4s infinite linear;
   background-image: linear-gradient(
     90deg,

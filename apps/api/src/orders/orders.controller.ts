@@ -92,6 +92,11 @@ const CountsQuery = z.object({
     .pipe(z.array(Period).min(1).max(16)),
 });
 
+/** Período dos concluídos e cancelados (em geral hoje, no relógio do navegador). */
+const StatusCountsQuery = z
+  .object({ from: isoTs.optional(), to: isoTs.optional() })
+  .refine((f) => !f.from === !f.to, { message: 'Informe o começo e o fim do período' });
+
 const Refund = z.object({ cashSessionId: uuid, amount: money, reason });
 /** Trocar o cliente do pedido (0.323): da ficha (id) ou só nome e telefone. */
 const SetCustomer = z
@@ -156,6 +161,20 @@ export class OrdersController {
     @CurrentUser() u: AuthenticatedUser,
   ) {
     return this.orders.periodCounts(ctxOf(t, u), f.r);
+  }
+
+  /**
+   * Quantos pedidos há em cada situação, sem baixar as listas: todos os que estão em aberto e, com
+   * `from`/`to`, os concluídos e cancelados do período (rodapé do PDV, bolinha de Pedidos, Menu).
+   */
+  @Get('status-counts')
+  @RequirePermission('orders:read')
+  statusCounts(
+    @Query(new ZodPipe(StatusCountsQuery)) f: z.infer<typeof StatusCountsQuery>,
+    @CurrentTenant() t: ResolvedTenant,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.orders.statusCounts(ctxOf(t, u), f);
   }
 
   @Get(':id')

@@ -2915,13 +2915,14 @@ html.sf-root {
 }
 /*
  * Desenho do vazio (0.326): grande e flutuando de leve (sem a entrada crescendo desde a 0.337). Só transform
- * (nada de opacidade em loop: no Safari do iPhone a tela inteira piscava junto, 0.241.1).
+ * (nada de opacidade em loop: no Safari do iPhone a tela inteira piscava junto, 0.241.1). Flutua por
+ * uns 15 s e descansa.
  */
 .empty-state__art {
   width: min(360px, 96%);
   margin-bottom: 6px;
   transform-origin: 50% 90%;
-  animation: es-bob 3.6s ease-in-out infinite;
+  animation: es-bob 3.6s ease-in-out 4;
 }
 .empty-state__icon {
   display: grid;
@@ -2932,7 +2933,7 @@ html.sf-root {
   border-radius: 28px;
   background: color-mix(in oklab, var(--cm-brand-500) 14%, var(--cm-surface));
   color: var(--cm-brand-700);
-  animation: es-bob 3.6s ease-in-out infinite;
+  animation: es-bob 3.6s ease-in-out 4;
 }
 .empty-state__icon svg {
   width: 40px;
@@ -2947,19 +2948,35 @@ html.sf-root {
 }
 .empty-state .art[data-live] .art-bell {
   transform-origin: 50% 10%;
-  animation: es-ring 2.8s ease-in-out 900ms infinite;
+  animation: es-ring 2.8s ease-in-out 900ms 5;
 }
 .empty-state .art[data-live] .art-ticket {
   transform-origin: 50% 100%;
-  animation: es-sway 3.6s ease-in-out 700ms infinite;
+  animation: es-sway 3.6s ease-in-out 700ms 4;
 }
 .empty-state .art[data-live] .art-flag {
   transform-origin: 0% 50%;
-  animation: es-wave 1.8s ease-in-out infinite;
+  animation: es-wave 1.8s ease-in-out 8;
 }
 .empty-state .art[data-live] .art-loupe {
   transform-origin: 50% 50%;
-  animation: es-look 3.2s ease-in-out infinite;
+  animation: es-look 3.2s ease-in-out 5;
+}
+/* A moto, o vapor e o resto do desenho param junto com ele (na tela do pedido seguem: lá é ao vivo). */
+.empty-state .art[data-ride] .art-wheel {
+  animation-iteration-count: 22;
+}
+.empty-state .art[data-ride] .art-wind path {
+  animation-iteration-count: 12;
+}
+.empty-state .art[data-live] .art-steam path {
+  animation-iteration-count: 6;
+}
+.empty-state .art[data-live] .art-pin {
+  animation-iteration-count: 5;
+}
+.empty-state .art[data-live] .art-typing circle {
+  animation-iteration-count: 10;
 }
 @keyframes es-pop {
   from {
@@ -3419,7 +3436,7 @@ html.sf-root {
   inset: 0;
   border-radius: 50%;
   background: var(--live);
-  animation: acct-pulse 1.8s var(--cm-ease) infinite;
+  animation: acct-pulse 1.8s var(--cm-ease) 8;
 }
 /* O anel cresce e a cor some (sem opacidade: em laço, ela esmaecia a tela do iPhone). */
 @keyframes acct-pulse {
@@ -4522,7 +4539,7 @@ html.sf-root {
   border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 0 0 currentColor;
-  animation: sf-live 1.8s ease-out infinite;
+  animation: sf-live 1.8s ease-out 8;
 }
 @keyframes sf-live {
   70% {

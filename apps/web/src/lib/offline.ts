@@ -366,8 +366,14 @@ function cacheKey(path: string) {
   return `${host()}|${enabledUser}|${path}`;
 }
 
+/** Quando cada leitura foi guardada nesta visita (a cópia para usar sem internet não repete). */
+const savedAt = new Map<string, number>();
+export const savedSince = (path: string, at: number) =>
+  (savedAt.get(cacheKey(path)) ?? -Infinity) >= at;
+
 export async function saveRead(path: string, body: unknown): Promise<void> {
   if (!enabledUser || !cacheable(path)) return;
+  savedAt.set(cacheKey(path), Date.now());
   if (fromCache) {
     fromCache = false;
     cachedAt = null;

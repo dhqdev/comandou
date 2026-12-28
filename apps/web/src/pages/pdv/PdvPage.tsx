@@ -635,21 +635,19 @@ export function PdvPage() {
       const from = new Date();
       from.setHours(0, 0, 0, 0);
       const to = new Date(from.getTime() + 86_400_000);
-      const day = (status: string) =>
-        api<Order[]>(
-          `/orders?${new URLSearchParams({
-            from: from.toISOString(),
-            to: to.toISOString(),
-            status,
-            limit: '500',
-          })}`,
-        ).then((d) => d.length);
-      Promise.all([day('completed'), day('cancelled')])
-        .then(([done, cancelled]) => setToday({ done, cancelled }))
-        .catch(() => setToday(null));
-      api<Order[]>('/orders?pixRefund=true&limit=50')
-        .then(setPixRefunds)
-        .catch(() => setPixRefunds([]));
+      // Só os números: baixar as listas do dia a cada pedido pesava mais que o próprio quadro.
+      const day = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
+      api<Record<string, number>>(`/orders/status-counts?${day}`)
+        .then(async (n) => {
+          setToday({ done: n.completed ?? 0, cancelled: n.cancelled ?? 0 });
+          // A lista dos Pix a devolver só quando há algum (quase nunca).
+          const due = n.pixRefund ? await api<Order[]>('/orders?pixRefund=true&limit=50') : [];
+          setPixRefunds(due);
+        })
+        .catch(() => {
+          setToday(null);
+          setPixRefunds([]);
+        });
     } catch (e) {
       setError((e as Error).message);
     }

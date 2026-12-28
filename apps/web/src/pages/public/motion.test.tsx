@@ -65,6 +65,29 @@ describe('Cardápio do cliente: movimento sem piscar', () => {
     expect(bad).toEqual([]);
   });
 
+  /*
+   * Enfeite de tela que fica aberta (Início, cardápio, sacola vazia, fidelidade) dá algumas voltas e
+   * descansa: em laço, o celular do cliente trabalhava 40% a 75% do tempo com a tela parada.
+   */
+  it('os enfeites das telas que ficam abertas descansam', () => {
+    const calm =
+      /\.(hm-open|hm-store|dg-|empty-state|loy-hero|loy-tile|me-empty|mp-store|sf-head|ostatus|acct-live)/;
+    const bad = FILES.map(cssOf).flatMap(({ rules }) =>
+      rules
+        .filter((r) => calm.test(r.selector) && /animation[^;]*\binfinite\b/.test(r.body))
+        .map((r) => r.selector.trim()),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it('foto fora da tela não fica com o brilho de "carregando" rodando', () => {
+    const loading = FILES.map(cssOf).flatMap(({ rules }) =>
+      rules.filter((r) => /shimmer/.test(r.body) && r.selector.includes('.ph')),
+    );
+    expect(loading.length).toBeGreaterThan(0);
+    for (const r of loading) expect(r.selector).toContain('[data-onscreen]');
+  });
+
   it('foto que já apareceu volta na hora, sem o fade de novo', () => {
     const first = render(<Photo src="/api/v1/media/um" alt="X-Burger" />);
     const ph = first.container.querySelector('.ph')!;

@@ -247,7 +247,8 @@ function OrdersList() {
       setError((e as Error).message);
     }
   }, [period]);
-  const reload = useDebounced(load);
+  // Um pedido andando manda vários avisos seguidos: a lista do dia se refaz uma vez só.
+  const reload = useDebounced(load, 1000);
   useEffect(() => {
     void load();
   }, [load]);

@@ -478,7 +478,7 @@
 }
 .loy-hero__art {
   width: 132px;
-  animation: loy-float 4s ease-in-out infinite;
+  animation: loy-float 4s ease-in-out 4;
 }
 .loy-hero__level {
   padding: 3px 12px;
@@ -711,7 +711,7 @@
       border-box;
   border: 2px solid transparent;
   box-shadow: 0 12px 26px -16px var(--cm-brand-600);
-  animation: loy-spin 4s linear infinite;
+  animation: loy-spin 4s linear 4;
 }
 @property --loy-a {
   syntax: '<angle>';
@@ -724,7 +724,7 @@
   }
 }
 .loy-tile[data-ok] .loy-tile__art {
-  animation: loy-bob 2.6s ease-in-out infinite;
+  animation: loy-bob 2.6s ease-in-out 6;
   animation-delay: calc(var(--i, 0) * 180ms);
 }
 @keyframes loy-bob {

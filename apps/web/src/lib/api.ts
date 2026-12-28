@@ -15,11 +15,13 @@ import {
   pendingRead,
   reachable,
   resolveTempIds,
+  savedSince,
   saveRead,
 } from './offline';
 import { takeBootFetch } from './menu-boot';
 import { beginBusy, userAsked } from './busy-cursor';
 import { friendlyText, messageForStatus, NETWORK_ERROR } from './friendly-error';
+import { noteReadProblem } from './realtime-fresh';
 
 /**
  * Cliente HTTP da API. A API é servida no MESMO domínio do restaurante sob /api
@@ -71,7 +73,32 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(
+/** Leituras que começaram neste instante e ainda não responderam. */
+const starting = new Map<string, Promise<unknown>>();
+
+const copyOf = <T>(x: T): T =>
+  typeof structuredClone === 'function' ? structuredClone(x) : (JSON.parse(JSON.stringify(x)) as T);
+
+/**
+ * Chama a API. Várias peças da mesma tela que pedem a mesma leitura no mesmo instante (ao abrir, ou
+ * todas ouvindo o mesmo aviso) fazem um pedido só; cada uma recebe a sua cópia. Vale só para o que
+ * começa junto: quem pede depois (de salvar, de outro aviso) sempre vai ao servidor.
+ */
+export function api<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+  if (init) return request<T>(path, init);
+  const same = starting.get(path) as Promise<T> | undefined;
+  if (same) return same.then((body) => (body === undefined ? body : copyOf(body)));
+  const mine = request<T>(path);
+  starting.set(path, mine);
+  const done = () => {
+    if (starting.get(path) === mine) starting.delete(path);
+  };
+  mine.then(done, done);
+  setTimeout(done, 0);
+  return mine;
+}
+
+async function request<T>(
   rawPath: string,
   init: RequestInit & { json?: unknown } = {},
 ): Promise<T> {
@@ -93,6 +120,8 @@ export async function api<T>(
   const opKey = queueable ? (headerOf(headers, OP_HEADER) ?? newOpKey()) : undefined;
 
   const whenOffline = async (): Promise<T> => {
+    // A tela ficou sem a resposta de agora: ao reconectar, ela recarrega.
+    if (reading && !rest.signal?.aborted) noteReadProblem();
     if (offline && reading) {
       const hit = await cachedRead<T>(path);
       if (hit) return hit.body;
@@ -124,12 +153,15 @@ export async function api<T>(
     if (queueable) return whenOffline();
     if (reading) {
       const hit = await cachedRead<T>(path);
-      if (hit) return hit.body;
+      if (hit) {
+        noteReadProblem();
+        return hit.body;
+      }
     }
   }
 
   // Cardápio do cliente: o boot.js já pediu esta mesma leitura enquanto o app baixava.
-  const request =
+  const pending =
     (reading && !init.signal && takeBootFetch(path)) ||
     fetch(`/api/v1${path}`, {
       credentials: 'same-origin',
@@ -150,16 +182,19 @@ export async function api<T>(
   // Leitura que demora demais (Wi-Fi sem internet): mostra o que está guardado e deixa a
   // resposta chegar por trás (ela atualiza o guardado). Gravação sempre espera o servidor.
   if (offline && method === 'GET') {
-    const late = slowRead(request, path);
+    const late = slowRead(pending, path);
     const quick = await late.cached;
-    if (quick) return quick.body as T;
+    if (quick) {
+      noteReadProblem();
+      return quick.body as T;
+    }
   }
 
   // Rodinha no cursor: gravação sempre; leitura só quando a pessoa acabou de pedir.
   const endBusy = !reading || userAsked() ? beginBusy() : null;
   let res: Response;
   try {
-    res = await request;
+    res = await pending;
   } catch {
     endBusy?.();
     // Cancelada pela própria tela (trocou de página) não é falta de conexão.
@@ -179,6 +214,8 @@ export async function api<T>(
       markServerDown();
       return whenOffline();
     }
+    // Servidor com problema ou limite de pedidos: vale tentar de novo quando a conexão voltar.
+    if (reading && (res.status >= 500 || res.status === 429)) noteReadProblem();
     const msg = errorMessage(body, res.status);
     // Restaurante suspenso no meio do uso: o app troca para a tela de aviso.
     if (isSuspended(body)) window.dispatchEvent(new Event(TENANT_SUSPENDED_EVENT));
@@ -283,6 +320,8 @@ export async function warmOfflineCache(userId: string): Promise<void> {
   }
   for (const p of WARM_PATHS) {
     if (!reachable()) return;
+    // A tela aberta acabou de trazer esta lista: já está guardada.
+    if (savedSince(p, Date.now() - WARM_EVERY)) continue;
     await api(p).catch(() => undefined);
   }
   try {

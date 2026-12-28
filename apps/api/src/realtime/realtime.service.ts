@@ -84,6 +84,40 @@ export const driversRoom = (tenantId: string) => `d:${tenantId}`;
 /** Várias mudanças de pedido seguidas viram um aviso só para os entregadores. */
 const RUNS_COALESCE_MS = 400;
 
+/**
+ * Eventos que já levam o dado (posição do entregador, "digitando"): não contam como "algo mudou"
+ * na marca do restaurante, senão uma entrega na rua faria toda tela baixar tudo de novo ao abrir.
+ */
+const TRANSIENT: ReadonlySet<RealtimeEvent['type']> = new Set([
+  'delivery.location',
+  'chat.typing',
+  'support.typing',
+]);
+
+/**
+ * Quando foi o último "algo mudou" de cada restaurante (ver `RealtimeGateway`): com Redis vale para
+ * todas as réplicas; sem ele, só a memória desta.
+ */
+export interface ChangeMarks {
+  touch(tenantId: string, at: number): void;
+  /** Milissegundos desde o último evento; `null` = não dá para saber (a tela recarrega). */
+  idleMs(tenantId: string): Promise<number | null>;
+}
+
+/** Marca na memória da réplica: sem evento desde que ela subiu, vale o tempo de vida dela. */
+export class MemoryChangeMarks implements ChangeMarks {
+  private readonly at = new Map<string, number>();
+  constructor(private readonly since = Date.now()) {}
+
+  touch(tenantId: string, at: number) {
+    this.at.set(tenantId, at);
+  }
+
+  async idleMs(tenantId: string) {
+    return Math.max(0, Date.now() - (this.at.get(tenantId) ?? this.since));
+  }
+}
+
 /** Aviso entre as réplicas da API (pelo adapter Redis): limpar o cache deste restaurante. */
 const CACHE_CLEAR_SIGNAL = 'tenant.cache.clear';
 
@@ -106,6 +140,26 @@ export class RealtimeService {
   }
 
   private readonly cacheHooks: ((tenantId: string) => void)[] = [];
+  private marks: ChangeMarks = new MemoryChangeMarks();
+
+  /** Marca compartilhada entre as réplicas (o `RealtimeGateway` liga a do Redis). */
+  useMarks(marks: ChangeMarks) {
+    this.marks = marks;
+  }
+
+  /** Quanto tempo faz que algo mudou neste restaurante (vai no `ready` da conexão). */
+  idleMs(tenantId: string): Promise<number | null> {
+    return this.marks.idleMs(tenantId).catch(() => null);
+  }
+
+  private touch(tenantId: string, type: RealtimeEvent['type']) {
+    if (TRANSIENT.has(type)) return;
+    try {
+      this.marks.touch(tenantId, Date.now());
+    } catch (err) {
+      this.logger.warn(`marca de mudança falhou: ${(err as Error).message}`);
+    }
+  }
 
   attach(server: Server) {
     this.server = server;
@@ -168,6 +222,8 @@ export class RealtimeService {
         this.logger.warn(`ouvinte falhou: ${(err as Error).message}`);
       }
     }
+    // Antes do aviso: quem conecta no meio lê a marca já nova ou recebe o evento.
+    this.touch(tenantId, event.type);
     if (!this.server) return;
     try {
       this.server.to(tenantRoom(tenantId)).emit('event', event);
@@ -206,6 +262,7 @@ export class RealtimeService {
 
   /** Só para estas pessoas (chat: quem participa da conversa). */
   publishToUsers(tenantId: string, userIds: Iterable<string>, event: RealtimeEvent) {
+    this.touch(tenantId, event.type);
     if (!this.server) return;
     const rooms = [...new Set(userIds)].map((u) => userRoom(tenantId, u));
     if (!rooms.length) return;

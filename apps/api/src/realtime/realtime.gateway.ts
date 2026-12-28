@@ -7,6 +7,7 @@ import {
   WebSocketGateway,
 } from '@nestjs/websockets';
 import { parse as parseCookie } from 'cookie';
+import type { RedisClientType } from 'redis';
 import type { Server, Socket } from 'socket.io';
 import { PERSONAL_ROLES, tenantAcceptsTraffic } from '@comandou/shared';
 import { SESSION_COOKIE, SessionService } from '../auth/session.service';
@@ -17,6 +18,7 @@ import { CUSTOMER_COOKIE } from '../store/customers.service';
 import { TenantResolverService } from '../tenancy/tenant-resolver.service';
 import { PlatformDb } from '../platform/platform-db.service';
 import {
+  ChangeMarks,
   driversRoom,
   RealtimeService,
   tenantAllRoom,
@@ -25,6 +27,34 @@ import {
 } from './realtime.service';
 
 const REVALIDATE_MS = 60_000;
+
+/** A marca de um restaurante parado some depois de um dia (a tela recarrega e a marca recomeça). */
+const MARK_TTL_S = 86_400;
+
+/**
+ * Último "algo mudou" de cada restaurante no Redis, para todas as réplicas. Usa a mesma conexão que
+ * publica os eventos: o Redis grava a marca antes de repassar o aviso, então quem conecta no meio
+ * ou recebe o evento ou lê a marca nova.
+ */
+class RedisChangeMarks implements ChangeMarks {
+  constructor(private readonly redis: RedisClientType) {}
+
+  private key(tenantId: string) {
+    return `rt:mudou:${tenantId}`;
+  }
+
+  touch(tenantId: string, at: number) {
+    this.redis.set(this.key(tenantId), String(at), { EX: MARK_TTL_S }).catch(() => undefined);
+  }
+
+  async idleMs(tenantId: string) {
+    const at = Number(await this.redis.get(this.key(tenantId)));
+    if (at) return Math.max(0, Date.now() - at);
+    // Sem marca (Redis reiniciado ou um dia parado): não dá para saber agora; começa a contar.
+    await this.redis.set(this.key(tenantId), String(Date.now()), { EX: MARK_TTL_S, NX: true });
+    return null;
+  }
+}
 
 /**
  * WebSocket em /api/ws (mesmo host do restaurante; o Traefik roteia junto com /api).
@@ -74,6 +104,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       const sub = pub.duplicate();
       await Promise.all([pub.connect(), sub.connect()]);
       server.adapter(createAdapter(pub, sub));
+      this.realtime.useMarks(new RedisChangeMarks(pub as unknown as RedisClientType));
       this.logger.log('adapter Redis ativo');
     }
     server.use((socket, next) => {
@@ -176,7 +207,14 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     const rooms = socket.data.personal ? [own, all] : [tenantRoom(tenantId), own, all];
     if (socket.data.driver) rooms.push(driversRoom(tenantId));
     await socket.join(rooms);
-    socket.emit('ready', { tenantId, cacheEpoch: await this.cacheEpoch(tenantId) });
+    // `idleMs`: há quanto tempo algo mudou neste restaurante. A tela que acabou de carregar não
+    // baixa tudo de novo se nada mudou desde então (apps/web/src/lib/realtime-fresh.ts). Lido depois
+    // de entrar na sala: mudança nova chega como evento.
+    const [cacheEpoch, idleMs] = await Promise.all([
+      this.cacheEpoch(tenantId),
+      this.realtime.idleMs(tenantId),
+    ]);
+    socket.emit('ready', { tenantId, cacheEpoch, idleMs });
     // A cada minuto: sessão ainda válida e restaurante ainda ativo (suspenso desconecta).
     const timer = setInterval(() => {
       Promise.all([

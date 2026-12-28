@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { lastReadProblem, needsReload } from './realtime-fresh';
 import { emitRealtimeReady } from './realtime-ready';
 import { inSandbox } from './sandbox';
 import { checkCacheEpoch, wipeTenantCache } from './tenant-cache';
@@ -70,13 +71,16 @@ export type RealtimeStatus = 'connecting' | 'live' | 'offline';
 
 /**
  * Uma conexão por aba, compartilhada pelas telas. Eventos são só avisos de "algo mudou":
- * a tela sempre busca o estado oficial pela API. Ao (re)conectar, todas as telas recarregam
- * (reconciliação), porque eventos perdidos durante a queda não são reenviados.
+ * a tela sempre busca o estado oficial pela API. Ao (re)conectar, as telas recarregam se algo pode
+ * ter mudado (`needsReload`), porque eventos perdidos durante a queda não são reenviados.
  */
 let socket: Socket | null = null;
 let status: RealtimeStatus = 'connecting';
 const listeners = new Set<Listener>();
-const reconnectListeners = new Set<() => void>();
+/** Recarga de cada tela e desde quando ela está montada (a carga dela começa nessa hora). */
+const reconnectListeners = new Set<{ since: number; run: () => void }>();
+/** Último sinal de vida do servidor (evento, `ready` ou o ping da conexão). */
+let aliveAt = 0;
 const statusListeners = new Set<StatusListener>();
 
 function setStatus(s: RealtimeStatus) {
@@ -92,15 +96,24 @@ function ensureSocket() {
     return;
   }
   socket = io({ path: '/api/ws', transports: ['websocket', 'polling'], withCredentials: true });
-  socket.on('ready', (r?: { cacheEpoch?: string | null }) => {
+  socket.on('ready', (r?: { cacheEpoch?: string | null; idleMs?: number | null }) => {
     if (checkCacheEpoch(r?.cacheEpoch)) return;
     setStatus('live');
-    reconnectListeners.forEach((l) => l());
+    const now = Date.now();
+    const known = aliveAt;
+    aliveAt = now;
+    for (const l of [...reconnectListeners]) {
+      const since = Math.max(l.since, known);
+      if (needsReload({ now, since, idleMs: r?.idleMs, problemAt: lastReadProblem() })) l.run();
+    }
     emitRealtimeReady();
   });
+  const alive = () => (aliveAt = Date.now());
+  socket.io.on('ping', alive);
   socket.on('disconnect', () => setStatus('offline'));
   socket.on('connect_error', () => setStatus('offline'));
   socket.on('event', (e: RealtimeEvent) => {
+    alive();
     if (e.type === 'cache.clear') return void wipeTenantCache(e.at);
     listeners.forEach((l) => l(e));
   });
@@ -114,11 +127,14 @@ export function emitLocal(e: RealtimeEvent) {
 export function closeRealtime() {
   socket?.close();
   socket = null;
+  aliveAt = 0;
   setStatus('connecting');
 }
 
 /**
- * Assina eventos do restaurante. `onEvent` decide se recarrega; `reload` roda em toda (re)conexão.
+ * Assina eventos do restaurante. `onEvent` decide se recarrega; `reload` roda ao (re)conectar quando
+ * algo pode ter mudado (lib/realtime-fresh.ts). A primeira carga é sempre da tela: nunca conte com o
+ * `reload` para ela.
  */
 export function useRealtime(onEvent: Listener, reload?: () => void) {
   const ev = useRef(onEvent);
@@ -128,7 +144,7 @@ export function useRealtime(onEvent: Listener, reload?: () => void) {
   useEffect(() => {
     ensureSocket();
     const l: Listener = (e) => ev.current(e);
-    const r = () => rl.current?.();
+    const r = { since: Date.now(), run: () => rl.current?.() };
     listeners.add(l);
     reconnectListeners.add(r);
     return () => {

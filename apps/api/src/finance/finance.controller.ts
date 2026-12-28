@@ -143,6 +143,19 @@ export class FinanceController {
     );
   }
 
+  /** Quantas contas em aberto já venceram (bloco Financeiro da tela Menu). */
+  @Get('overdue-count')
+  @RequirePermission('finance:read')
+  overdueCount(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
+    return this.db.withTenant(ctxOf(t, u), (tx) =>
+      one<{ overdue: number }>(
+        tx,
+        `SELECT COUNT(*)::int AS overdue FROM finance_entries e JOIN tenants t ON t.id = e.tenant_id
+          WHERE e.status = 'open' AND e.due_date < (now() AT TIME ZONE t.timezone)::date`,
+      ),
+    );
+  }
+
   @Post('entries')
   @RequirePermission('finance:write')
   create(

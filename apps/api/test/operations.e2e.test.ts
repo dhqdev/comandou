@@ -1168,6 +1168,40 @@ describe('Tempo real (WebSocket)', () => {
     }
   });
 
+  /*
+   * 0.390: a conexão diz há quanto tempo algo mudou, e a tela que acabou de carregar não baixa tudo
+   * de novo. Se a marca não andasse com as mudanças, a tela ficaria com dado velho.
+   */
+  it('ao conectar, diz há quanto tempo algo mudou neste restaurante (e só neste)', async () => {
+    const readyOf = (host: string, cookie: string) =>
+      new Promise<{ idleMs?: number | null }>((resolve, reject) => {
+        const s = io(`http://127.0.0.1:${port}`, {
+          path: '/api/ws',
+          transports: ['websocket'],
+          extraHeaders: { Host: host, Cookie: cookie },
+          reconnection: false,
+          timeout: 3000,
+        });
+        s.on('ready', (r) => (s.close(), resolve(r)));
+        s.on('connect_error', reject);
+      });
+    const idle = async (host: string, cookie: string) => {
+      const { idleMs } = await readyOf(host, cookie);
+      return idleMs;
+    };
+    const order = (who: 'waiterA' | 'adminB', productId: string, optionIds: string[] = []) =>
+      post(who, '/orders', { channel: 'counter', items: [{ productId, quantity: 1, optionIds }] });
+    await order('waiterA', fx.prodA, [byName(sizeGroup, 'Simples')]).expect(201);
+    await order('adminB', fx.prodB).expect(201);
+    await new Promise((r) => setTimeout(r, 900));
+    const before = await idle(HOST_A, cookies.waiterA!);
+    expect(before).toBeGreaterThanOrEqual(800);
+    await order('waiterA', fx.prodA, [byName(sizeGroup, 'Simples')]).expect(201);
+    expect(await idle(HOST_A, cookies.waiterA!)).toBeLessThan(700);
+    // A mudança de A não mexe na marca de B.
+    expect(await idle(HOST_B, cookies.adminB!)).toBeGreaterThanOrEqual(900);
+  });
+
   it('entregador com login: só o sinal da fila de prontos, na hora em que o pedido fica pronto', async () => {
     await post('adminA', '/users', {
       email: 'moto@ops-a.test',
@@ -1249,5 +1283,115 @@ describe('Tempo real (WebSocket)', () => {
     } finally {
       sc.close();
     }
+  });
+});
+
+/*
+ * 0.390: o PDV, a bolinha de Pedidos e a tela Menu baixavam listas inteiras só para contar. As
+ * contagens têm de dar o mesmo número que as listas davam, com o mesmo alcance de quem pergunta.
+ */
+describe('Contagens prontas no lugar das listas', () => {
+  const day = () => {
+    const from = new Date(Date.now() - 12 * 3_600_000).toISOString();
+    const to = new Date(Date.now() + 12 * 3_600_000).toISOString();
+    return new URLSearchParams({ from, to }).toString();
+  };
+  const tally = (list: { status: string }[]) =>
+    list.reduce<Record<string, number>>(
+      (n, o) => ({ ...n, [o.status]: (n[o.status] ?? 0) + 1 }),
+      {},
+    );
+
+  it('pedidos por situação: o mesmo que as listas, também para o garçom e em outro restaurante', async () => {
+    for (const who of ['adminA', 'waiterA', 'adminB'] as const) {
+      const active = (await get(who, '/orders?active=true&limit=500').expect(200)).body;
+      const closed = (
+        await get(who, `/orders?${day()}&status=completed,cancelled&limit=500`).expect(200)
+      ).body;
+      const counts = (await get(who, `/orders/status-counts?${day()}`).expect(200)).body;
+      const refunds = (await get(who, '/orders?pixRefund=true&limit=500').expect(200)).body;
+      expect(counts, who).toEqual({
+        ...tally(active),
+        ...tally(closed),
+        pixRefund: refunds.length,
+      });
+      // Sem período: só os que estão em aberto.
+      expect((await get(who, '/orders/status-counts').expect(200)).body, who).toEqual(
+        tally(active),
+      );
+    }
+    const a = (await get('adminA', `/orders/status-counts?${day()}`)).body;
+    expect(Object.keys(a).length).toBeGreaterThan(1);
+  });
+
+  it('período pela metade ou inválido é recusado', async () => {
+    const from = encodeURIComponent(new Date().toISOString());
+    await get('adminA', `/orders/status-counts?from=${from}`).expect(400);
+    await get('adminA', '/orders/status-counts?from=hoje&to=amanha').expect(400);
+  });
+
+  it('insumos acabando: zerado ou abaixo do mínimo, só os ativos; garçom não vê', async () => {
+    // Um zerado com mínimo (conta) e outro igual, mas desativado (não conta).
+    await post('adminA', '/stock/items', {
+      name: 'Fermento',
+      unit: 'kg',
+      minQuantity: '2',
+    }).expect(201);
+    await post('adminA', '/stock/items', {
+      name: 'Fermento antigo',
+      unit: 'kg',
+      minQuantity: '2',
+      active: false,
+    }).expect(201);
+    const items = (await get('adminA', '/stock/items').expect(200)).body as {
+      active: boolean;
+      low: boolean;
+      quantity: string;
+    }[];
+    const low = items.filter((i) => i.active && (i.low || Number(i.quantity) <= 0)).length;
+    expect(low).toBeGreaterThan(0);
+    expect((await get('adminA', '/stock/low-count').expect(200)).body).toEqual({ low });
+    await get('waiterA', '/stock/low-count').expect(403);
+  });
+
+  it('contas vencidas: o mesmo que a lista; garçom não vê', async () => {
+    for (const [description, dueDate] of [
+      ['Conta vencida', '2024-01-10'],
+      ['Conta futura', '2090-01-10'],
+    ])
+      await post('adminA', '/finance/entries', {
+        kind: 'payable',
+        description,
+        amount: '10.00',
+        dueDate,
+      }).expect(201);
+    const list = (await get('adminA', '/finance/entries').expect(200)).body as {
+      status: string;
+      overdue: boolean;
+    }[];
+    const overdue = list.filter((e) => e.status === 'open' && e.overdue).length;
+    expect(overdue).toBeGreaterThan(0);
+    expect((await get('adminA', '/finance/overdue-count').expect(200)).body).toEqual({ overdue });
+    expect((await get('adminB', '/finance/overdue-count').expect(200)).body).toEqual({
+      overdue: 0,
+    });
+    await get('waiterA', '/finance/overdue-count').expect(403);
+  });
+});
+
+describe('Resposta compactada', () => {
+  it('lista em texto vai compactada; quem não pede recebe igual', async () => {
+    const url = '/orders?active=true&limit=300';
+    const zipped = await get('adminA', url).set('Accept-Encoding', 'gzip').expect(200);
+    expect(zipped.headers['content-encoding']).toBe('gzip');
+    expect(zipped.headers['vary']).toMatch(/accept-encoding/i);
+    const plain = await get('adminA', url).set('Accept-Encoding', 'identity').expect(200);
+    expect(plain.headers['content-encoding']).toBeUndefined();
+    expect(zipped.body).toEqual(plain.body);
+  });
+
+  it('resposta curta não é compactada (não compensa)', async () => {
+    const r = await get('adminA', '/stock/low-count').set('Accept-Encoding', 'gzip').expect(200);
+    expect(r.headers['content-encoding']).toBeUndefined();
   });
 });

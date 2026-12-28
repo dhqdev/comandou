@@ -139,6 +139,19 @@ export class StockController {
     );
   }
 
+  /** Quantos insumos ativos estão zerados ou abaixo do mínimo (bloco Estoque da tela Menu). */
+  @Get('low-count')
+  @RequirePermission('stock:read')
+  lowCount(@CurrentTenant() t: ResolvedTenant, @CurrentUser() u: AuthenticatedUser) {
+    return this.db.withTenant(ctxOf(t, u), (tx) =>
+      one<{ low: number }>(
+        tx,
+        `SELECT COUNT(*)::int AS low FROM stock_items
+          WHERE active AND (quantity < min_quantity OR quantity <= 0)`,
+      ),
+    );
+  }
+
   @Post('items')
   @RequirePermission('stock:write')
   async create(

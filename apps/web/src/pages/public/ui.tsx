@@ -6,7 +6,7 @@ import {
   type WeightRules,
 } from '@comandou/shared';
 import { ChevronLeft, Heart, Minus, Plus, Trash2 } from 'lucide-react';
-import { ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { type MediaWidth, mediaSizes, mediaSrcSet, sizedMedia } from '../../lib/media-size';
 import { initials } from './store';
@@ -18,6 +18,17 @@ import { menuPathOf } from './social-home';
  * cardápio montava as fotos em "carregando" e todas piscavam (sumiam e voltavam) de uma vez.
  */
 const shown = new Set<string>();
+/** Marca a foto que está na tela: só nela o brilho de "carregando" roda (public.css). */
+const watcher =
+  typeof IntersectionObserver === 'undefined'
+    ? null
+    : new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) e.target.toggleAttribute('data-onscreen', e.isIntersecting);
+        },
+        // Encostada na borda (a próxima foto da galeria) não conta como na tela.
+        { threshold: 0.01 },
+      );
 /** Fotos (de `fit="whole"`) que são bem mais largas ou altas que o quadro: lembradas na visita. */
 const offShape = new Map<string, boolean>();
 
@@ -107,6 +118,15 @@ export function Photo({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
+  useEffect(() => {
+    const el = box.current;
+    if (!watcher || !el || state !== 'loading') return;
+    watcher.observe(el);
+    return () => {
+      watcher.unobserve(el);
+      el.removeAttribute('data-onscreen');
+    };
+  }, [state]);
   return (
     <div
       ref={box}

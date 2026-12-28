@@ -850,6 +850,9 @@ export function registerBack() {
   // ------------------------------------------------------------------------ estoque
   on('GET', '/stock/availability', () => availability());
   on('GET', '/stock/items', () => stock.map((s) => s.item));
+  on('GET', '/stock/low-count', () => ({
+    low: stock.filter(({ item: i }) => i.active && (i.low || Number(i.quantity) <= 0)).length,
+  }));
   on(
     'GET',
     '/stock/items/:id',

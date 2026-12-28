@@ -651,6 +651,33 @@ export class OrdersService {
     return Object.fromEntries(ranges.map((r, i) => [r.key, row?.[`c${i}`] ?? 0]));
   }
 
+  /**
+   * Pedidos por situação: os em aberto e, com o período, os concluídos e cancelados dele e quantos
+   * cancelados ainda têm Pix a devolver (`pixRefund`, de qualquer dia).
+   */
+  async statusCounts(ctx: Ctx, f: { from?: string; to?: string }) {
+    const p: unknown[] = [];
+    const scope = ownScope(ctx, p);
+    const own = scope ? ` AND ${scope}` : '';
+    let sql = `SELECT o.status::text AS status, COUNT(*)::int AS n FROM orders o
+                WHERE o.status NOT IN ('completed','cancelled')${own} GROUP BY o.status`;
+    if (f.from && f.to) {
+      p.push(f.from, f.to);
+      sql += ` UNION ALL
+              SELECT o.status::text, COUNT(*)::int FROM orders o
+               WHERE o.status IN ('completed','cancelled')
+                 AND o.created_at >= $${p.length - 1}::timestamptz
+                 AND o.created_at < $${p.length}::timestamptz${own} GROUP BY o.status
+              UNION ALL
+              SELECT 'pixRefund', COUNT(*)::int FROM orders o
+               WHERE o.pix_status = 'refund_due'${own}`;
+    }
+    const rows = await this.db.withTenant(ctx, (tx) =>
+      q<{ status: string; n: number }>(tx, sql, p),
+    );
+    return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Record<string, number>;
+  }
+
   // ---------------------------------------------------------------- criação
   async create(ctx: Ctx, input: CreateOrderInput, idemKey?: string) {
     const fx = { stock: 0, print: 0 };
