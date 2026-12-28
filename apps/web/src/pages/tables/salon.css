@@ -1162,7 +1162,7 @@
   .salon[data-phone] {
     gap: 14px;
   }
-  /* O seletor e o Escanear foram para o topo; Personalizar mesas, QR e Garçons continuam. */
+  /* Seletor, Escanear, Histórico e os três pontinhos (Personalizar, QR, Garçons) estão no topo. */
   .salon[data-phone] > .page-head .salon__tabs,
   .salon[data-phone] > .page-head .tour-btn,
   .salon[data-phone] > .page-head .salon__scan,

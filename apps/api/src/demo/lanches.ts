@@ -1025,7 +1025,7 @@ export const BENDITO: DemoCatalog = {
       [
         'admin',
         360,
-        'Bem-vindo, Rogério! Em Salão › QR das mesas você escolhe o estilo e imprime a folha. O cliente lê com o celular e pede direto da mesa.',
+        'Bem-vindo, Rogério! Em Salão › Mais › QR das mesas você escolhe o estilo e imprime a folha. O cliente lê com o celular e pede direto da mesa.',
       ],
       ['tenant', 359, 'Imprimi e já colei. Chegou o primeiro pedido pela mesa!'],
       ['tenant', 35, 'Dá para cobrar a taxa de entrega diferente para a Pompeia?'],
