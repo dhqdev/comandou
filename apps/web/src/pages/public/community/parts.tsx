@@ -27,10 +27,10 @@ import {
 } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button, Modal, useToast } from '../../../design-system';
-import { brl } from '../../../lib/money';
 import { mediaSrcSet, sizedMedia } from '../../../lib/media';
 import { AvatarArt } from '../avatars';
 import { useStore } from '../context';
+import { itemPriceText } from '../store';
 import { Photo } from '../ui';
 import * as C from './api';
 import { CommentsSheet } from './Comments';
@@ -416,7 +416,7 @@ function ItemTag({ post }: { post: C.Post }) {
     >
       <ShoppingBag size={15} aria-hidden />
       <span className="cy-itemtag__name">{it.name}</span>
-      <span className="cy-itemtag__price">{brl(it.price)}</span>
+      <span className="cy-itemtag__price">{itemPriceText(it)}</span>
     </button>
   );
 }

@@ -22,7 +22,7 @@ import { useNavigate, useParams } from 'react-router';
 import { brl } from '../../../lib/money';
 import { useStore } from '../context';
 import { buildSections, useLayout } from '../sections';
-import type { PublicProduct } from '../store';
+import { itemPriceText, type PublicProduct } from '../store';
 import * as C from './api';
 import { CommentsSheet } from './Comments';
 import { go, tap } from './motion';
@@ -258,7 +258,7 @@ function WatchItem({
         </p>
         <h2 className="cy-watch__name">{p.name}</h2>
         <p className="cy-watch__price">
-          <strong>{brl(p.price)}</strong>
+          <strong>{itemPriceText(p)}</strong>
           {p.rating?.average != null && (
             <span>
               <Star size={14} fill="currentColor" aria-hidden />

@@ -27,7 +27,7 @@ import { newIdempotencyKey } from '../lib/idempotency';
 import { isIdempotencyMismatch } from '../pages/public/checkout-retry';
 import { isOfflineResult } from '../lib/offline';
 import { mediaUrl } from '../lib/media';
-import { brl, parseBrlInput } from '../lib/money';
+import { brl, itemPriceLabel, parseBrlInput } from '../lib/money';
 import type { DiningTable, MenuCategory, MenuProduct, Order, Tab } from '../lib/types';
 import { useWaiterStats, useWide, WaiterHead } from './common';
 import { AddressQuick } from '../features/address/AddressQuick';
@@ -467,9 +467,7 @@ export function WaiterOrder() {
                           <span className="wt-product__text">
                             <strong>{p.name}</strong>
                             <span className="wt-product__meta">
-                              <span className="wt-product__price">
-                                {`${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`}
-                              </span>
+                              <span className="wt-product__price">{itemPriceLabel(p)}</span>
                               {p.soldByWeight ? (
                                 <em>por peso</em>
                               ) : (

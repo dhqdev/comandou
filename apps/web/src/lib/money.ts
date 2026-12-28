@@ -1,7 +1,18 @@
-import { formatBRL, fromCents, toCents } from '@comandou/shared';
+import { formatBRL, fromCents, startingPrice, toCents } from '@comandou/shared';
 
 /** Formata o valor decimal vindo da API ("12.90") sem passar por float. */
 export const brl = (value: string) => formatBRL(toCents(value));
+
+/**
+ * Preço do item nas telas da equipe. O que só tem preço nas opções obrigatórias (pizza pelo
+ * tamanho) mostra o menor possível, "desde R$ 39,90", em vez de R$ 0,00.
+ */
+export function itemPriceLabel(
+  p: Parameters<typeof startingPrice>[0] & { soldByWeight?: boolean },
+): string {
+  const { cents, from } = startingPrice(p);
+  return `${from ? 'desde ' : ''}${formatBRL(cents)}${p.soldByWeight ? '/kg' : ''}`;
+}
 
 /**
  * Troco a levar no pedido pago em dinheiro: o "troco para" que o cliente pediu menos o que ele

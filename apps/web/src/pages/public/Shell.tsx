@@ -15,6 +15,7 @@ import {
   useActiveSection,
 } from './sections';
 import { isMenuPath, menuPathOf } from './social-home';
+import { feeLabel, feeNow, totalLabel } from './checkout-total';
 import { lineTotal, type StoreChannel } from './store';
 import { Photo, Stepper } from './ui';
 
@@ -216,7 +217,12 @@ export function CartPanel() {
   const { channel } = useChannel();
   const navigate = useNavigate();
   const s = menu.store;
-  const fee = channel === 'delivery' && !s.deliveryZones ? toCents(s.deliveryFee) : 0;
+  const fee = feeNow({
+    delivery: channel === 'delivery',
+    zones: !!s.deliveryZones,
+    fixedFee: s.deliveryFee,
+    zoneFee: null,
+  });
   const minOrder = minOrderOf(s, channel);
   const belowMin = count > 0 && subtotal < minOrder;
   const soldOut = cart.some((l) => product(l.productId)?.soldOut);
@@ -292,11 +298,11 @@ export function CartPanel() {
             {channel === 'delivery' && (
               <>
                 <dt>Entrega</dt>
-                <dd>{s.deliveryZones ? 'a calcular' : fee ? brl(fromCents(fee)) : 'Grátis'}</dd>
+                <dd>{feeLabel(fee)}</dd>
               </>
             )}
-            <dt className="sum__total">Total</dt>
-            <dd className="sum__total">{brl(fromCents(subtotal + fee))}</dd>
+            <dt className="sum__total">{totalLabel(fee)}</dt>
+            <dd className="sum__total">{brl(fromCents(subtotal + fee.cents))}</dd>
           </dl>
         ) : (
           <p className="form-hint sf-cart__hint">

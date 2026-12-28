@@ -7,6 +7,7 @@ import {
   DEFAULT_PAYMENT_TERMS,
   PAYMENT_METHOD_LABELS,
   REPORT_GROUPS,
+  splitPaidExpenses,
   type Dre,
   type OrderChannel,
   type PaymentMethod,
@@ -802,12 +803,13 @@ export function registerReports() {
         orders: s.byChannel[c].orders,
         revenue: money(s.byChannel[c].revenue),
       })),
-      expenses: {
-        paid: money(
-          ENTRIES.filter((e) => e.status === 'paid').reduce((t, e) => t + toCents(e.amount), 0),
-        ),
-        count: ENTRIES.filter((e) => e.status === 'paid').length,
-      },
+      expenses: splitPaidExpenses(
+        ENTRIES.filter((e) => e.status === 'paid').map((e) => ({
+          category: e.category,
+          amount: e.amount,
+          count: 1,
+        })),
+      ),
       previous: { orders: p.orders, revenue: money(p.revenue) },
     };
   });
@@ -920,12 +922,13 @@ export function registerReports() {
           .map((c) => ({ name: c.name, orders: c.orders, revenue: c.spent })),
       },
       kitchen: { avg: '13.4', p90: '21.0', items: Math.round(s.orders * 2.6) },
-      expenses: {
-        paid: money(
-          ENTRIES.filter((e) => e.status === 'paid').reduce((t, e) => t + toCents(e.amount), 0),
-        ),
-        count: ENTRIES.filter((e) => e.status === 'paid').length,
-      },
+      expenses: splitPaidExpenses(
+        ENTRIES.filter((e) => e.status === 'paid').map((e) => ({
+          category: e.category,
+          amount: e.amount,
+          count: 1,
+        })),
+      ),
     };
   });
   on('GET', '/reports/catalog/:id', ({ params, query }) => {

@@ -13,7 +13,7 @@ import { DatabaseService } from '../database/database.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { decodeImage, ThumbQueue } from '../store/media-thumbs';
 import { CARD_MAX_ITEMS, CARD_W, type CardItem, menuCardSvg } from './wa-menu-card';
-import { clean, type FlowCategory, money } from './wa-flow';
+import { clean, type FlowCategory, priceText } from './wa-flow';
 
 type JpegEnc = typeof import('@jsquash/jpeg/encode.js');
 let jpeg: Promise<JpegEnc> | null = null;
@@ -153,7 +153,7 @@ export class WaMediaService {
         const cardItems: CardItem[] = items.map((it, k) => ({
           n: k + 1,
           name: clean(it.name),
-          price: o.showPrices ? `${money(it.price)}${it.soldByWeight ? '/kg' : ''}` : null,
+          price: o.showPrices ? priceText(it, { from: 'desde ', per: '/kg' }) : null,
           badge: it.badge ? clean(it.badge).slice(0, 24) : null,
           soldOut: it.soldOut,
           photo: (it.imageId && photos.get(it.imageId)) || null,

@@ -531,6 +531,21 @@ describe('Calendário de vendas', () => {
     });
     expect(cal.coverage.withoutRecipe).toBe('0.00');
     expect(cal.expenses).toMatchObject({ paid: '0.00', count: 0 });
+    // Contas pagas separadas pelo que são: a compra de insumos já está no custo da ficha técnica.
+    await ownerQuery(
+      `INSERT INTO finance_entries (tenant_id, kind, description, category, amount, due_date, status, paid_at)
+       VALUES ($1, 'payable', 'Hortifruti', 'Fornecedores', 100, $2, 'paid', $2),
+              ($1, 'payable', 'Loja', 'Aluguel', 50, $2, 'paid', $2)`,
+      [fx.tenantA, cal.today],
+    );
+    const paid = { paid: '150.00', count: 2, purchases: '100.00', investments: '0.00' };
+    expect(
+      (await get('adminA', `/reports/calendar?month=${month}`).expect(200)).body.expenses,
+    ).toEqual(paid);
+    expect(
+      (await get('adminA', `/reports/insights?from=${cal.today}&to=${cal.today}`).expect(200)).body
+        .expenses,
+    ).toEqual(paid);
     // Restaurante B não vê as vendas de A.
     const calB = (await get('adminB', `/reports/calendar?month=${month}`).expect(200)).body;
     expect(calB.days).toHaveLength(0);

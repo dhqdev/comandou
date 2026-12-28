@@ -56,7 +56,7 @@ import { useRealtime } from '../../lib/realtime';
 import { newIdempotencyKey } from '../../lib/idempotency';
 import { isIdempotencyMismatch } from '../../pages/public/checkout-retry';
 import { isOfflineResult } from '../../lib/offline';
-import { brl, parseBrlInput } from '../../lib/money';
+import { brl, itemPriceLabel, parseBrlInput } from '../../lib/money';
 import { mediaUrl } from '../../lib/media';
 import { useDevice } from '../../design-system/devices';
 import './sale-extras.css';
@@ -1274,7 +1274,7 @@ export function NewSaleModal({
                 ? p.stockOut
                   ? 'Sem estoque'
                   : 'Esgotado'
-                : `${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`;
+                : itemPriceLabel(p);
               // Cartão no jeito do print do PedidoJá (0.383, pedido do David): a foto no cartão
               // inteiro, o preço numa pílula no canto de cima e o nome embaixo, numa faixa escura
               // por cima da foto. Sem foto: as iniciais grandes no meio, preço e nome no mesmo lugar.
@@ -1556,7 +1556,7 @@ export function OptionPicker({
           )}
           <div className="picker__titles">
             <h3>{product.name}</h3>
-            <span>{brl(product.price)}</span>
+            <span>{itemPriceLabel(product)}</span>
           </div>
           <button type="button" className="picker__x" aria-label="Fechar" onClick={onCancel}>
             <X size={20} />

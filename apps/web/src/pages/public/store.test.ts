@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   chatOrderPath,
   isTableId,
+  itemPriceText,
+  lineChoices,
   mergeCarts,
   rememberPresence,
   rememberTable,
@@ -71,6 +73,53 @@ describe('syncCart', () => {
   it('tira o que saiu do cardápio ou cuja opção sumiu', () => {
     expect(syncCart([line()], find([]))).toEqual([]);
     expect(syncCart([line()], find([{ ...burger, optionGroups: [] }]))).toEqual([]);
+  });
+});
+
+describe('escolha obrigatória que mudou depois', () => {
+  const doneness = {
+    id: 'g2',
+    name: 'Ponto da carne',
+    minSelect: 1,
+    maxSelect: 1,
+    options: [
+      { id: 'o2', name: 'Mal passado', priceDelta: '0.00' },
+      { id: 'o3', name: 'Ao ponto', priceDelta: '0.00' },
+    ],
+  };
+  const changed = { ...burger, optionGroups: [...burger.optionGroups, doneness] };
+
+  it('o item fica na sacola e diz o que falta escolher', () => {
+    const cart = [line()];
+    expect(syncCart(cart, find([changed]))).toBe(cart);
+    expect(lineChoices(cart[0]!, changed).map((g) => g.name)).toEqual(['Ponto da carne']);
+  });
+  it('com a escolha feita não falta nada; item que saiu do cardápio também não acusa', () => {
+    expect(lineChoices(line({ optionIds: ['o1', 'o3'] }), changed)).toEqual([]);
+    expect(lineChoices(line(), undefined)).toEqual([]);
+  });
+});
+
+describe('preço nos cartões', () => {
+  it('item com preço só nas opções diz "a partir de" em vez de R$ 0,00', () => {
+    const pizza: PublicProduct = {
+      ...burger,
+      price: '0.00',
+      optionGroups: [
+        {
+          id: 't',
+          name: 'Tamanho',
+          minSelect: 1,
+          maxSelect: 1,
+          options: [
+            { id: 'p', name: 'Pequena', priceDelta: '39.90' },
+            { id: 'g', name: 'Grande', priceDelta: '59.90' },
+          ],
+        },
+      ],
+    };
+    expect(itemPriceText(pizza)).toMatch(/^a partir de R\$\s39,90$/);
+    expect(itemPriceText(burger)).toMatch(/^R\$\s30,00$/);
   });
 });
 

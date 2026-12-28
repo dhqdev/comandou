@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { api, type ApiError } from '../../lib/api';
 import { brl } from '../../lib/money';
 import { useStore } from './context';
+import type { FeeNow } from './checkout-total';
 import type { CouponCheck, PublicCoupon } from './store';
 import { tap } from './community/motion';
 
@@ -47,7 +48,7 @@ export const couponApplied = (q: CouponQuote): CouponOk | null =>
 export function useCouponQuote(
   channel: 'delivery' | 'pickup' | 'table' | null | undefined,
   subtotal: number,
-  deliveryFee: number,
+  fee: FeeNow,
 ): CouponQuote {
   const { coupon, account, rules } = useStore();
   const me = account?.customer ?? null;
@@ -65,7 +66,7 @@ export function useCouponQuote(
         json: {
           code: coupon,
           subtotal: fromCents(subtotal),
-          deliveryFee: fromCents(deliveryFee),
+          deliveryFee: fromCents(fee.cents),
           channel,
         },
       })
@@ -74,7 +75,7 @@ export function useCouponQuote(
           const free = r.coupon.kind === 'free_delivery';
           if (r.coupon.blocked || r.discount === null)
             setState({ kind: 'error', message: r.coupon.blocked ?? 'Este cupom não vale agora' });
-          else if (free && deliveryFee <= 0)
+          else if (free && fee.cents <= 0 && !fee.pending)
             setState({ kind: 'error', message: 'A entrega deste pedido já é grátis' });
           else
             setState({
@@ -93,7 +94,7 @@ export function useCouponQuote(
       off = true;
       window.clearTimeout(id);
     };
-  }, [coupon, me?.id, subtotal, deliveryFee, channel, rules.coupons]);
+  }, [coupon, me?.id, subtotal, fee.cents, fee.pending, channel, rules.coupons]);
   return state;
 }
 

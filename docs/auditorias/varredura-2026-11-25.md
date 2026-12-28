@@ -84,9 +84,9 @@ Migração `0116_pendencias_da_varredura.sql`.
 
 **Baixa**
 
-17. Item que deixou de cumprir os grupos obrigatórios fica na sacola e trava o envio (`syncCart`).
-18. Produto com preço só nas opções aparece "R$ 0,00" (mostrar "a partir de").
-19. Reenvio do cardápio depois de recarregar a página cria pedido novo (chave só na memória).
+17. ~~Item que deixou de cumprir os grupos obrigatórios fica na sacola e trava o envio (`syncCart`).~~ Feito na 0.390: a sacola diz o que escolher de novo (`lineChoices`) e tocar no item troca a linha.
+18. ~~Produto com preço só nas opções aparece "R$ 0,00" (mostrar "a partir de").~~ Feito na 0.390 (`startingPrice`), também na Nova venda, no garçom e no menu do WhatsApp.
+19. ~~Reenvio do cardápio depois de recarregar a página cria pedido novo (chave só na memória).~~ Feito na 0.390: a chave do envio fica 30 min no aparelho (`order-attempt.ts`).
 20. "Vendas no app" do caixa soma todos os terminais; fiado gravado em duas transações.
 21. Avaliação escondida pela loja volta se o cliente apagar e escrever de novo.
 22. Pixel do cardápio aceita milhares de eventos por minuto por IP.

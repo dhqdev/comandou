@@ -64,7 +64,7 @@ const base = (over: Partial<InsightsData> = {}): InsightsData => ({
   staff: [],
   customers: { identified: 0, new: 0, repeat: 0, revenue: '0.00', top: [] },
   kitchen: { avg: null, p90: null, items: 0 },
-  expenses: { paid: '0.00', count: 0 },
+  expenses: { paid: '0.00', count: 0, purchases: '0.00', investments: '0.00' },
   ...over,
 });
 

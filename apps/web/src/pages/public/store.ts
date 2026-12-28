@@ -1,10 +1,12 @@
 import type { PublicOnlinePay } from './OnlinePay';
 import {
+  brokenGroups,
   fromCents,
   itemPoints,
   multiplyCents,
   optionsTotalCents,
   orderPoints,
+  startingPrice,
   toCents,
   type CouponKind,
   type HourSlot,
@@ -14,6 +16,7 @@ import {
 } from '@comandou/shared';
 import { useEffect, useState } from 'react';
 import type { PublicScheduling, WeightRules } from '@comandou/shared';
+import { brl } from '../../lib/money';
 import type { MenuGroup } from '../../lib/types';
 
 export interface PublicProduct {
@@ -327,6 +330,25 @@ export function syncCart(cart: CartLine[], product: (id: string) => PublicProduc
   }
   return changed ? out : cart;
 }
+
+/**
+ * O que falta escolher num item que já está na sacola: a loja tornou um grupo obrigatório (ou
+ * mudou o máximo) depois. O envio era recusado sem dizer qual item; agora a sacola aponta.
+ */
+export const lineChoices = (l: CartLine, p: PublicProduct | undefined) =>
+  p ? brokenGroups(p.optionGroups, l.optionIds) : [];
+
+/** Preço do item no cardápio: o menor possível, com `from` quando depende da escolha. */
+export function itemPrice(p: PublicProduct) {
+  const { cents, from } = startingPrice(p);
+  return { cents, from, text: brl(fromCents(cents)) };
+}
+
+/** O mesmo preço numa frase só ("a partir de R$ 39,90"). */
+export const itemPriceText = (p: PublicProduct) => {
+  const { from, text } = itemPrice(p);
+  return from ? `a partir de ${text}` : text;
+};
 
 /** Máximo de linhas na sacola (o mesmo limite do pedido e da sacola guardada na conta). */
 export const MAX_CART_LINES = 60;

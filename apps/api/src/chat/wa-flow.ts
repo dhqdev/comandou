@@ -5,6 +5,7 @@
  * Quem anda pelas telas é o `WaFlowEngine` (wa-flow-engine.ts), sem gastar a IA; ela só entra
  * para entender um pedido escrito que o leitor daqui não entendeu e para as perguntas livres.
  */
+import { startingPrice } from '@comandou/shared';
 
 export type PayMethod = 'pix' | 'cash' | 'credit' | 'debit' | 'voucher';
 export const PAY_LABEL: Record<PayMethod, string> = {
@@ -542,6 +543,15 @@ export function unitPrice(it: FlowItem, optionIds: string[]): number {
   return cents;
 }
 
+/**
+ * Preço do item no menu. Quando ele só tem preço nas opções obrigatórias (pizza pelo tamanho),
+ * mostra o menor possível em vez de "R$ 0,00".
+ */
+export function priceText(it: FlowItem, o: { from?: string; per?: string } = {}): string {
+  const { cents, from } = startingPrice({ price: it.price, optionGroups: it.groups });
+  return `${from ? (o.from ?? 'a partir de ') : ''}${money(cents)}${it.soldByWeight ? (o.per ?? ' o kg') : ''}`;
+}
+
 export function optionNames(it: FlowItem, optionIds: string[]): string[] {
   const out: string[] = [];
   for (const g of it.groups)
@@ -676,7 +686,7 @@ export function itemsText(
 ) {
   const lines = c.items.map((it, k) => {
     if (it.soldOut) return `${tag(k + 1)} ${s(it.name)} ${i('esgotado')}`;
-    const price = showPrices ? ` · ${b(money(it.price))}${it.soldByWeight ? ' o kg' : ''}` : '';
+    const price = showPrices ? ` · ${b(priceText(it))}` : '';
     const marks = [it.featured ? '⭐' : null, badgeEmoji(it.badge)].filter(Boolean).join('');
     return `${tag(k + 1)} ${clean(it.name)}${price}${marks ? ` ${marks}` : ''}`;
   });
@@ -695,7 +705,7 @@ export function itemsText(
 
 /** Legenda da foto do item: nome, preço, nota, selo, descrição e a pergunta da quantidade. */
 export function itemCardText(it: FlowItem, showPrices: boolean, o: { browse?: string } = {}) {
-  const price = showPrices ? ` · ${b(money(it.price))}${it.soldByWeight ? ' o kg' : ''}` : '';
+  const price = showPrices ? ` · ${b(priceText(it))}` : '';
   const badge = badgeEmoji(it.badge);
   const facts = [
     ratingText(it.rating),

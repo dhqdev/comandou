@@ -1,4 +1,4 @@
-import { formatBRL, REPORT_GROUPS, toCents } from '@comandou/shared';
+import { formatBRL, REPORT_GROUPS, resultExpenses, toCents } from '@comandou/shared';
 import { AlertTriangle, CalendarCheck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -19,7 +19,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useCan } from '../../app/auth';
 import { api } from '../../lib/api';
 import { brl } from '../../lib/money';
-import type { OrderChannel, PaymentMethod } from '@comandou/shared';
+import type { OrderChannel, PaidExpenses, PaymentMethod } from '@comandou/shared';
 import { InsightsView } from './ReportsInsights';
 import { MenuPixelView } from '../menu/MenuPixelView';
 import { ReportCatalog, ReportDocView } from './ReportDocView';
@@ -74,7 +74,7 @@ interface Calendar {
   coverage: { items: string; withoutRecipe: string };
   byHour: { hour: number; orders: number; revenue: string }[];
   byChannel: { channel: OrderChannel; orders: number; revenue: string }[];
-  expenses: { paid: string; count: number };
+  expenses: PaidExpenses;
   previous: { orders: number; revenue: string };
 }
 
@@ -270,7 +270,7 @@ function useMonthCalendar(month: string) {
     const orders = data.days.reduce((n, d) => n + d.orders, 0);
     const cancelled = data.days.reduce((n, d) => n + d.cancelled, 0);
     const profit = revenue - fees - cost;
-    const expenses = toCents(data.expenses.paid);
+    const spent = resultExpenses(data.expenses, cost);
     const best = [...data.days].sort((a, b) => toCents(b.revenue) - toCents(a.revenue))[0];
     const prev = toCents(data.previous.revenue);
     return {
@@ -279,8 +279,10 @@ function useMonthCalendar(month: string) {
       orders,
       cancelled,
       profit,
-      expenses,
-      result: profit - expenses,
+      expenses: spent.counted,
+      /** Compras de insumos fora das despesas: já saíram do lucro bruto pelo custo das fichas. */
+      purchasesOut: spent.purchases,
+      result: profit - spent.counted,
       ticket: orders ? Math.round(revenue / orders) : 0,
       expenseCount: data.expenses.count,
       best,
@@ -292,6 +294,10 @@ function useMonthCalendar(month: string) {
   return { data, error, sum };
 }
 type MonthSum = NonNullable<ReturnType<typeof useMonthCalendar>['sum']>;
+
+/** Diz quando a compra de insumos ficou de fora das despesas, para a conta fechar na tela. */
+const expensesHint = (sum: MonthSum, normal: string) =>
+  sum.purchasesOut > 0 ? `Insumos (${money(sum.purchasesOut)}) já estão no custo` : normal;
 
 /** Setas e o nome do mês (com "Este mês" quando é outro mês). */
 function MonthBar({ month, onMonth }: { month: string; onMonth(m: string): void }) {
@@ -379,7 +385,7 @@ function MonthSummary({ month, onMonth }: { month: string; onMonth(m: string): v
           <Kpi
             label="Despesas pagas"
             value={money(sum.expenses)}
-            hint={`${sum.expenseCount} contas`}
+            hint={expensesHint(sum, `${sum.expenseCount} contas`)}
           />
         </div>
       )}
@@ -492,7 +498,7 @@ function CalendarBody({
             <Kpi
               label="Despesas pagas"
               value={money(sum.expenses)}
-              hint={`${data.expenses.count} contas no Financeiro`}
+              hint={expensesHint(sum, `${sum.expenseCount} contas no Financeiro`)}
             />
             <Kpi
               label="Resultado do mês"

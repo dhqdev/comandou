@@ -6,7 +6,7 @@ import { Alert, Bone, Button, ItemThumb, Spinner } from '../../design-system';
 import { useCan } from '../../app/auth';
 import { api } from '../../lib/api';
 import { mediaUrl } from '../../lib/media';
-import { brl } from '../../lib/money';
+import { brl, itemPriceLabel } from '../../lib/money';
 import type { MenuCategory, MenuProduct, Order, OrderItem } from '../../lib/types';
 import { OptionPicker } from './NewSaleModal';
 import { fold } from '../shell/search-catalog';
@@ -477,7 +477,7 @@ export function OrderEditor({
                       <span className="oed__tile-text">
                         <span className="oed__tile-name">{p.name}</span>
                         <span className="oed__tile-price cm-num">
-                          {p.soldOut ? 'Esgotado' : `${brl(p.price)}${p.soldByWeight ? '/kg' : ''}`}
+                          {p.soldOut ? 'Esgotado' : itemPriceLabel(p)}
                         </span>
                       </span>
                       <span className="oed__tile-plus" aria-hidden>

@@ -1,3 +1,4 @@
+import { splitPaidExpenses } from '@comandou/shared';
 import { Controller, Get, NotFoundException, Param, Query, Res } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import type { Response } from 'express';
@@ -23,6 +24,13 @@ const ITEM_COST = `(i.quantity * (
                JOIN option_recipes orc ON orc.option_id = oio.option_id
                JOIN stock_items si ON si.id = orc.stock_item_id WHERE oio.order_item_id = i.id), 0)))`;
 const HAS_RECIPE = `EXISTS (SELECT 1 FROM product_recipes pr WHERE pr.product_id = i.product_id)`;
+
+/** Contas pagas do período, somadas por categoria (`splitPaidExpenses` separa as compras). */
+interface PaidRow {
+  category: string | null;
+  amount: string;
+  count: number;
+}
 
 const Month = z.object({
   month: z
@@ -248,12 +256,16 @@ export class ReportsController {
           GROUP BY channel ORDER BY sum(total) DESC`,
         [b!.a, b!.b],
       );
-      const expenses = await one<{ paid: string; count: number }>(
-        tx,
-        `SELECT COALESCE(sum(amount), 0)::numeric(14,2)::text AS paid, count(*)::int AS count FROM finance_entries
-          WHERE kind = 'payable' AND status = 'paid' AND paid_at >= $1::date
-            AND paid_at < ($1::date + interval '1 month')::date`,
-        [`${m.month}-01`],
+      const expenses = splitPaidExpenses(
+        await q<PaidRow>(
+          tx,
+          `SELECT category, sum(amount)::numeric(14,2)::text AS amount, count(*)::int AS count
+             FROM finance_entries
+            WHERE kind = 'payable' AND status = 'paid' AND paid_at >= $1::date
+              AND paid_at < ($1::date + interval '1 month')::date
+            GROUP BY category`,
+          [`${m.month}-01`],
+        ),
       );
       const previous = await one<{ orders: number; revenue: string }>(
         tx,
@@ -440,11 +452,15 @@ export class ReportsController {
             AND i.ready_at < o.created_at + interval '6 hours'`,
         [a, z1, ch],
       );
-      const expenses = await one<{ paid: string; count: number }>(
-        tx,
-        `SELECT COALESCE(sum(amount), 0)::numeric(14,2)::text AS paid, count(*)::int AS count FROM finance_entries
-          WHERE kind = 'payable' AND status = 'paid' AND paid_at >= $1::date AND paid_at <= $2::date`,
-        [r.from, r.to],
+      const expenses = splitPaidExpenses(
+        await q<PaidRow>(
+          tx,
+          `SELECT category, sum(amount)::numeric(14,2)::text AS amount, count(*)::int AS count
+             FROM finance_entries
+            WHERE kind = 'payable' AND status = 'paid' AND paid_at >= $1::date AND paid_at <= $2::date
+            GROUP BY category`,
+          [r.from, r.to],
+        ),
       );
       return {
         from: r.from,

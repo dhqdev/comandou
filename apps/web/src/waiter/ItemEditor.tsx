@@ -13,7 +13,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, ItemThumb, Modal } from '../design-system';
 import { mediaUrl } from '../lib/media';
-import { brl } from '../lib/money';
+import { brl, itemPriceLabel } from '../lib/money';
 import type { MenuGroup, MenuProduct } from '../lib/types';
 import { groupMode, groupHint, missingGroup, unitCents, type GroupMode } from './item-editor';
 
@@ -87,8 +87,7 @@ function ItemTitle({ product }: { product: MenuProduct }) {
       <span className="wt-ie__head-text">
         <span className="wt-ie__name">{product.name}</span>
         <span className="wt-ie__price">
-          {brl(product.price)}
-          {product.soldByWeight ? '/kg' : ''}
+          {itemPriceLabel(product)}
           {product.description && <span className="wt-ie__desc"> · {product.description}</span>}
         </span>
       </span>

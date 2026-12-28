@@ -2,8 +2,8 @@
  * Inteligência dos relatórios: períodos prontos, engenharia de cardápio, curva ABC e os
  * "insights" (frases curtas com o que o gerente deve olhar). Tudo puro, sem tela, para testar.
  */
-import { CHANNEL_LABELS, csvText, formatBRL, toCents } from '@comandou/shared';
-import type { OrderChannel, PaymentMethod } from '@comandou/shared';
+import { CHANNEL_LABELS, csvText, formatBRL, resultExpenses, toCents } from '@comandou/shared';
+import type { OrderChannel, PaidExpenses, PaymentMethod } from '@comandou/shared';
 
 export interface PeriodTotals {
   orders: number;
@@ -58,7 +58,7 @@ export interface InsightsData {
     top: { name: string; orders: number; revenue: string }[];
   };
   kitchen: { avg: string | null; p90: string | null; items: number };
-  expenses: { paid: string; count: number };
+  expenses: PaidExpenses;
 }
 
 /* ---------- Datas ---------- */
@@ -294,7 +294,7 @@ export function buildInsights(d: InsightsData): Insight[] {
   }
 
   // Resultado depois das despesas.
-  const expenses = toCents(d.expenses.paid);
+  const expenses = resultExpenses(d.expenses, toCents(t.cost)).counted;
   if (expenses > 0 && profit - expenses < 0) {
     out.push({
       id: 'result',

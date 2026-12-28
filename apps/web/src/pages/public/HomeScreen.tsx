@@ -43,7 +43,14 @@ import {
   useActiveSection,
   useLayout,
 } from './sections';
-import { productPoints, PublicBanner, PublicProduct, ptsText } from './store';
+import {
+  itemPrice,
+  itemPriceText,
+  productPoints,
+  PublicBanner,
+  PublicProduct,
+  ptsText,
+} from './store';
 import { track } from './pixel';
 import { LoopRail } from './LoopRail';
 import { OrderModeCard } from './OrderMode';
@@ -95,6 +102,7 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
   // "Ganhe N pts": quanto o item rende na fidelidade (a loja pode esconder).
   const pts = rules.loyalty && !p.soldOut ? productPoints(menu.loyalty, p) : null;
   const quick = useQuickAdd();
+  const price = itemPrice(p);
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div
@@ -111,7 +119,7 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
         e.preventDefault();
         open(p, ref.current);
       }}
-      aria-label={`${p.name}, ${p.soldOut ? 'esgotado' : `${brl(p.price)}${p.soldByWeight ? ' o quilo' : ''}`}`}
+      aria-label={`${p.name}, ${p.soldOut ? 'esgotado' : `${itemPriceText(p)}${p.soldByWeight ? ' o quilo' : ''}`}`}
     >
       <div className="pcard__media">
         <Photo
@@ -151,7 +159,14 @@ function ProductCard({ p, i = 0, rank }: { p: PublicProduct; i?: number; rank?: 
         )}
         <span className="pcard__foot">
           <span className="pcard__price">
-            {p.soldOut ? '—' : brl(p.price)}
+            {p.soldOut ? (
+              '—'
+            ) : (
+              <>
+                {price.from && <small className="pcard__from">a partir de</small>}
+                {price.text}
+              </>
+            )}
             {!p.soldOut && p.soldByWeight && <small>/kg</small>}
           </span>
           {!p.soldOut && (
@@ -319,7 +334,7 @@ const kept: { filters: Filters } = { filters: NO_FILTERS };
 
 function refine(list: PublicProduct[], f: Filters) {
   const out = f.available ? list.filter((p) => !p.soldOut) : [...list];
-  const price = (p: PublicProduct) => toCents(p.price);
+  const price = (p: PublicProduct) => itemPrice(p).cents;
   if (f.sort === 'price-asc') out.sort((a, b) => price(a) - price(b));
   if (f.sort === 'price-desc') out.sort((a, b) => price(b) - price(a));
   if (f.sort === 'name') out.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));

@@ -1910,6 +1910,16 @@ html.sf-root {
   font-weight: 700;
   color: var(--cm-text-muted);
 }
+/* "a partir de" (o valor depende da escolha): linha própria, em cima do preço. */
+.pcard__price .pcard__from,
+.pdp__head .pdp__from {
+  display: block;
+  font-size: var(--cm-text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+  color: var(--cm-text-muted);
+}
 .pdp__weight {
   display: flex;
   align-items: flex-start;
@@ -2507,8 +2517,9 @@ html.sf-root {
 .f--wide {
   grid-column: 1 / -1;
 }
-@media (max-width: 480px) {
-  .ck-fields.grid2 {
+/* Celular: um campo por linha (lado a lado o WhatsApp aparecia cortado). */
+@media (max-width: 640px) {
+  .grid2 {
     grid-template-columns: 1fr;
   }
 }

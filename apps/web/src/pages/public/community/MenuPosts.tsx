@@ -14,12 +14,11 @@ import {
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useToast } from '../../../design-system';
-import { brl } from '../../../lib/money';
 import { useStore } from '../context';
 import { useOpenProduct } from '../HomeScreen';
 import { buildSections, requestJump, sectionGlyph, sectionPhoto } from '../sections';
 import { menuPathOf } from '../social-home';
-import type { PublicMenu, PublicProduct } from '../store';
+import { itemPriceText, type PublicMenu, type PublicProduct } from '../store';
 import { Photo } from '../ui';
 import { back, go, tap } from './motion';
 import { ItemCommentsPreview, ItemCommentsSheet } from './ItemComments';
@@ -210,7 +209,7 @@ export function MenuPostCard({ post, index }: { post: MenuPost; index: number })
         {p.badge && <span className="mp-post__badge">{p.badge}</span>}
         {p.soldOut && <span className="mp-post__badge mp-post__badge--out">Esgotado hoje</span>}
         <span className="mp-post__price" aria-hidden>
-          {brl(p.price)}
+          {itemPriceText(p)}
         </span>
       </div>
       <div className="cy-actions">
@@ -445,7 +444,7 @@ export function StoreProfileScreen() {
               onClick={(e) => open(x.p, e.currentTarget)}
             >
               <Photo src={x.p.imageUrl} alt="" w={320} />
-              <span className="mp-tile__price">{brl(x.p.price)}</span>
+              <span className="mp-tile__price">{itemPriceText(x.p)}</span>
             </button>
           ))}
         </div>

@@ -323,6 +323,50 @@ export function suggestCategory(text: string, kind: 'payable' | 'receivable'): s
   return null;
 }
 
+/** Contas pagas no período, separadas pelo que elas são na conta do resultado. */
+export interface PaidExpenses {
+  /** Tudo o que foi pago. */
+  paid: string;
+  count: number;
+  /** Desse total, compras de insumos, bebidas e embalagens. */
+  purchases: string;
+  /** Desse total, investimentos, empréstimos e retiradas dos sócios. */
+  investments: string;
+}
+
+/** Soma as contas pagas por categoria e separa compras e investimentos (mesmas linhas do DRE). */
+export function splitPaidExpenses(
+  rows: { category: string | null; amount: string; count: number }[],
+): PaidExpenses {
+  const t = { paid: 0, count: 0, purchases: 0, investments: 0 };
+  for (const r of rows) {
+    const cents = toCents(r.amount);
+    const group = dreGroupOf(r.category, 'payable');
+    t.paid += cents;
+    t.count += r.count;
+    if (group === 'cmv') t.purchases += cents;
+    if (group === 'investments') t.investments += cents;
+  }
+  return {
+    paid: fromCents(t.paid),
+    count: t.count,
+    purchases: fromCents(t.purchases),
+    investments: fromCents(t.investments),
+  };
+}
+
+/**
+ * Quanto das contas pagas sai do lucro bruto para dar o resultado do período (centavos), pela
+ * mesma regra do DRE. Com ficha técnica, o lucro bruto já descontou o custo dos insumos: descontar
+ * também a compra deles contaria o mesmo dinheiro duas vezes. Investimentos e retiradas dos sócios
+ * ficam abaixo do lucro.
+ */
+export function resultExpenses(e: PaidExpenses, costCents: number) {
+  const purchases = costCents > 0 ? toCents(e.purchases) : 0;
+  const investments = toCents(e.investments);
+  return { counted: toCents(e.paid) - purchases - investments, purchases, investments };
+}
+
 // --------------------------------------------------------------------- maquininhas e prazos
 
 export interface PaymentTerm {

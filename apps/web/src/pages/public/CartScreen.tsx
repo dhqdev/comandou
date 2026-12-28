@@ -57,8 +57,9 @@ import {
   type When,
 } from './SchedulePicker';
 import { isIdempotencyMismatch } from './checkout-retry';
+import { feeLabel, feeNow, NO_FEE, totalLabel, totalText } from './checkout-total';
+import { closeAttempt, openAttempt, type OrderAttempt } from './order-attempt';
 import { api, ApiError } from '../../lib/api';
-import { newIdempotencyKey } from '../../lib/idempotency';
 import { brl, parseBrlInput } from '../../lib/money';
 import { useStore } from './context';
 import { track } from './pixel';
@@ -69,9 +70,9 @@ import {
   addressLine,
   CustomerInfo,
   fmtPhone,
+  lineChoices,
   lineTotal,
   maskPhone,
-  newOrderToken,
   PAYMENT_OPTIONS,
   PinnedQuote,
   guestPinFor,
@@ -209,7 +210,7 @@ export function CartScreen() {
   // Endereço digitado sem conta (ou antes de entrar) vai para a conta junto com o pedido.
   const saveAddr = true;
   // Mesma chave e mesmo token em cada nova tentativa: reenviar não duplica o pedido.
-  const attempt = useRef<{ key: string; token: string } | null>(null);
+  const attempt = useRef<OrderAttempt | null>(null);
   // Trava contra toque duplo: o estado `busy` só chega na próxima renderização.
   const sending = useRef(false);
 
@@ -248,8 +249,12 @@ export function CartScreen() {
   const closed = !s.isOpen && !sched;
   const zones = !!s.deliveryZones && channel === 'delivery';
   const [pinned, setPinned] = useState<PinnedQuote | null>(null);
-  const zoneFee = zones && pinned?.quote.covered ? pinned.quote.fee : null;
-  const fee = channel === 'delivery' ? toCents(zoneFee ?? s.deliveryFee) : 0;
+  const fee = feeNow({
+    delivery: channel === 'delivery',
+    zones,
+    fixedFee: s.deliveryFee,
+    zoneFee: pinned?.quote.covered ? pinned.quote.fee : null,
+  });
   // Recompensa da fidelidade: sai do valor dos itens (a API confere saldo e valor de novo).
   // Cupom da aba Cupons (ou digitado aqui): um desconto por pedido, então tira a recompensa.
   const couponQuote = useCouponQuote(channel, subtotal, fee);
@@ -263,12 +268,12 @@ export function CartScreen() {
   const couponCents =
     couponOk && !couponOk.freeDelivery ? Math.min(couponOk.discountCents, subtotal) : 0;
   const freeByCoupon = !!couponOk?.freeDelivery && channel === 'delivery';
-  const feeToPay = freeByCoupon ? 0 : fee;
+  const feeToPay = freeByCoupon ? NO_FEE : fee;
   // Mesa com taxa de serviço: a comanda cobra a taxa sobre os itens (a API faz a mesma conta).
   const serviceFee = atTable
     ? tableServiceFee(subtotal - rewardCents, table?.serviceFeePercent)
     : 0;
-  const total = subtotal - rewardCents - couponCents + feeToPay + serviceFee;
+  const total = subtotal - rewardCents - couponCents + feeToPay.cents + serviceFee;
   const minOrder = (zones && pinned?.quote.minOrder) || s.minOrder;
   const belowMin = !atTable && subtotal < toCents(minOrder);
   const set = <K extends keyof CustomerInfo>(k: K, v: CustomerInfo[K]) =>
@@ -304,9 +309,16 @@ export function CartScreen() {
   const changeOk =
     atTable || customer.paymentMethod !== 'cash' || !changeFor || changeCents >= total;
   const soldOut = cart.filter((l) => product(l.productId)?.soldOut);
+  // Item cujas escolhas obrigatórias a loja mudou depois de ele entrar na sacola.
+  const toChoose = cart.filter((l) => lineChoices(l, product(l.productId)).length > 0);
   // O que impede o pedido e não depende do cliente digitar: o botão fica desligado.
   const blocked =
-    !channel || belowMin || closed || soldOut.length > 0 || couponQuote.kind === 'checking';
+    !channel ||
+    belowMin ||
+    closed ||
+    soldOut.length > 0 ||
+    toChoose.length > 0 ||
+    couponQuote.kind === 'checking';
   // O que falta preencher: o botão fica ligado e, ao tocar, leva até o primeiro que falta.
   const missing: { key: keyof typeof sections; text: string }[] = [
     ...(scheduling && !whenText
@@ -378,7 +390,7 @@ export function CartScreen() {
         return;
       }
     }
-    attempt.current ??= { key: newIdempotencyKey(), token: newOrderToken() };
+    attempt.current ??= openAttempt();
     const { key, token } = attempt.current;
     setBusy(true);
     setError(null);
@@ -512,6 +524,7 @@ export function CartScreen() {
       });
       track('purchase', { value: (r.total ? toCents(r.total) : total) / 100, quantity: count });
       attempt.current = null;
+      closeAttempt();
       setSent({
         number: r.number,
         token,
@@ -535,8 +548,10 @@ export function CartScreen() {
         err.status !== 409 &&
         err.status !== 429 &&
         !mismatch
-      )
+      ) {
         attempt.current = null;
+        closeAttempt();
+      }
       // 409 pode ser "a loja fechou": atualiza a situação para a tela mostrar fechada.
       if (err.status === 409) void refreshStatus();
       // 422 pode ser produto esgotado ou fora do cardápio: a sacola se acerta sozinha.
@@ -546,6 +561,8 @@ export function CartScreen() {
       // Mesma chave com outra sacola: o primeiro envio já chegou à loja. Mantém a chave (tocar de
       // novo não cria um segundo pedido) e guarda o pedido neste aparelho para o acompanhamento.
       if (mismatch) {
+        // Só nesta tela: quem sai e volta para a sacola começa um pedido novo.
+        closeAttempt();
         const first = await api<{ number: number; total?: string }>(
           `/store/orders/${encodeURIComponent(token)}`,
         ).catch(() => null);
@@ -566,6 +583,7 @@ export function CartScreen() {
       // Acabou no estoque enquanto o cliente montava a sacola: o cardápio volta com "Esgotado".
       if (code === 'stock_out') {
         attempt.current = null;
+        closeAttempt();
         void refreshMenu();
       }
       // Longe do restaurante (ou a confirmação venceu): pede a localização de novo.
@@ -586,6 +604,9 @@ export function CartScreen() {
       setBusy(false);
     }
   }
+
+  // Com item para escolher de novo, a finalização volta para a lista, onde dá para tocar nele.
+  const shown = toChoose.length ? 'cart' : step;
 
   if (sent)
     return (
@@ -621,19 +642,31 @@ export function CartScreen() {
 
   return (
     <div className="sf-wrap sf-page sf-page--bar cart-page">
-      {step === 'cart' ? (
+      {shown === 'cart' ? (
         <div className="cart-main ck-step" data-step="cart">
           <ScreenHeader title="Sua sacola" />
           <ul className="bag">
             {cart.map((l, i) => (
               <li key={l.key} className="bag__line" style={{ ['--i' as string]: i }}>
                 {/* Tocar no item abre a página dele (03/12). */}
-                <Link className="bag__go" to={`/pedir/produto/${l.productId}`}>
+                <Link
+                  className="bag__go"
+                  to={`/pedir/produto/${l.productId}`}
+                  state={toChoose.includes(l) ? { fixLine: l.key } : undefined}
+                >
                   <Photo src={l.imageUrl} alt={l.name} className="bag__photo" w={320} />
                   <div className="bag__info">
                     <strong>{l.name}</strong>
                     {product(l.productId)?.soldOut && (
                       <span className="bag__soldout">Esgotado agora · remova para continuar</span>
+                    )}
+                    {toChoose.includes(l) && (
+                      <span className="bag__soldout">
+                        O item mudou · escolha{' '}
+                        {lineChoices(l, product(l.productId))
+                          .map((g) => g.name.toLowerCase())
+                          .join(' e ')}
+                      </span>
                     )}
                     {l.optionNames.length > 0 && <span>{l.optionNames.join(', ')}</span>}
                     {l.notes && <span>Obs.: {l.notes}</span>}
@@ -1164,20 +1197,14 @@ export function CartScreen() {
             {channel === 'delivery' && (
               <>
                 <dt>Entrega</dt>
-                <dd>
-                  {zones && !pinned?.quote.covered
-                    ? 'a calcular'
-                    : fee
-                      ? brl(fromCents(fee))
-                      : 'Grátis'}
-                </dd>
+                <dd>{feeLabel(fee.pending && freeByCoupon ? NO_FEE : fee)}</dd>
               </>
             )}
-            {(couponCents > 0 || (freeByCoupon && fee > 0)) && (
+            {(couponCents > 0 || (freeByCoupon && fee.cents > 0)) && (
               <>
                 <dt>Cupom {coupon}</dt>
                 <dd className="sum__discount">
-                  −{brl(fromCents(couponCents > 0 ? couponCents : fee))}
+                  −{brl(fromCents(couponCents > 0 ? couponCents : fee.cents))}
                 </dd>
               </>
             )}
@@ -1193,7 +1220,7 @@ export function CartScreen() {
                 <dd>{brl(fromCents(serviceFee))}</dd>
               </>
             )}
-            <dt className="sum__total">Total</dt>
+            <dt className="sum__total">{totalLabel(feeToPay)}</dt>
             <dd className="sum__total sum__tick" key={total}>
               {brl(fromCents(total))}
             </dd>
@@ -1230,16 +1257,23 @@ export function CartScreen() {
                 : 'Alguns itens esgotaram. Tire-os da sacola para fazer o pedido.'}
             </p>
           )}
+          {toChoose.length > 0 && (
+            <p className="form-error" role="alert">
+              {toChoose.length === 1
+                ? `A loja mudou as opções de ${toChoose[0]!.name}. Toque nele para escolher de novo.`
+                : 'A loja mudou as opções de alguns itens. Toque neles para escolher de novo.'}
+            </p>
+          )}
           {belowMin && (
             <p className="form-hint">
               Pedido mínimo de {brl(minOrder)} (sem a entrega). Faltam{' '}
               {brl(fromCents(toCents(minOrder) - subtotal))}.
             </p>
           )}
-          {step === 'cart' ? (
+          {shown === 'cart' ? (
             <button
               className="cta"
-              disabled={belowMin || closed || soldOut.length > 0}
+              disabled={belowMin || closed || soldOut.length > 0 || toChoose.length > 0}
               onClick={() => setStep('checkout')}
             >
               {!closed ? (
@@ -1271,11 +1305,11 @@ export function CartScreen() {
                     <Loader2 size={18} className="ck-send__spin" aria-hidden /> Enviando seu pedido…
                   </>
                 ) : atTable ? (
-                  `${pixChosen ? 'Pedir e pagar' : 'Pedir para a mesa'} · ${brl(fromCents(total))}`
+                  `${pixChosen ? 'Pedir e pagar' : 'Pedir para a mesa'} · ${totalText(total, feeToPay)}`
                 ) : scheduling ? (
-                  `Encomendar · ${brl(fromCents(total))}`
+                  `Encomendar · ${totalText(total, feeToPay)}`
                 ) : (
-                  `Fazer pedido · ${brl(fromCents(total))}`
+                  `Fazer pedido · ${totalText(total, feeToPay)}`
                 )}
               </button>
             </>

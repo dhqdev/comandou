@@ -68,6 +68,64 @@ export function defaultOptionIds(
   );
 }
 
+interface ChoiceGroup extends PricedGroup {
+  minSelect: number;
+  maxSelect: number;
+  options: { id: string; priceDelta: string; isDefault?: boolean; stockOut?: boolean }[];
+}
+
+/**
+ * O que já vem marcado quando o cliente abre o item, por grupo: as opções que a loja marcou como
+ * padrão e, no grupo obrigatório sem nada para decidir (só sobra o mínimo exigido), as que sobram.
+ * Havendo escolha de verdade nada vem marcado: a primeira opção já vinha escolhida e o cliente
+ * pedia "Mal passado" sem perceber.
+ */
+export function startOptionIds(groups: ChoiceGroup[]): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const g of groups) {
+    const defaults = defaultOptionIds([g]);
+    const free = g.options.filter((o) => !o.stockOut);
+    if (defaults.length) out[g.id] = defaults;
+    else if (g.minSelect > 0 && free.length === g.minSelect) out[g.id] = free.map((o) => o.id);
+  }
+  return out;
+}
+
+/** Grupos que as opções escolhidas não cumprem: falta escolher ou passou do máximo. */
+export function brokenGroups<G extends ChoiceGroup>(groups: G[], optionIds: string[]): G[] {
+  return groups.filter((g) => {
+    const n = optionIds.filter((id) => g.options.some((o) => o.id === id)).length;
+    return n < g.minSelect || n > g.maxSelect;
+  });
+}
+
+/**
+ * Menor preço que o item pode sair, em centavos: o preço dele mais a escolha obrigatória mais
+ * barata de cada grupo. `from` = o valor muda com a escolha ("a partir de"). Pizza cadastrada com
+ * preço zero e valor só nos sabores aparecia no cardápio como "R$ 0,00".
+ */
+export function startingPrice(p: { price: string; optionGroups?: ChoiceGroup[] }): {
+  cents: number;
+  from: boolean;
+} {
+  let extra = 0;
+  let varies = false;
+  for (const g of p.optionGroups ?? []) {
+    if (g.minSelect <= 0 || !g.options.length) continue;
+    const free = g.options.filter((o) => !o.stockOut);
+    const deltas = (free.length ? free : g.options)
+      .map((o) => toCents(o.priceDelta))
+      .sort((a, b) => a - b);
+    // Menos opções que o mínimo (grupo que deixa repetir): repete a mais barata.
+    const pick = Array.from({ length: g.minSelect }, (_, i) => deltas[i] ?? deltas[0]!).sort(
+      (a, b) => a - b,
+    );
+    extra += groupOptionCharges(g.charge, pick).reduce((a, b) => a + b, 0);
+    if (deltas[0] !== deltas[deltas.length - 1]) varies = true;
+  }
+  return { cents: toCents(p.price) + extra, from: extra > 0 && varies };
+}
+
 /**
  * Reajuste de preços em massa ("Reajustar preços" do cardápio).
  * none = só o percentual; x90/x99 = termina em ,90/,99; x50 = termina em ,00 ou ,50; x00 = inteiro.

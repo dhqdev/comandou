@@ -1,9 +1,9 @@
 import {
-  defaultOptionIds,
   fromCents,
   multiplyCents,
   optionsTotalCents,
   startGrams,
+  startOptionIds,
   toCents,
   weightRules,
   noticeText,
@@ -12,7 +12,7 @@ import { sizedMedia } from '../../lib/media-size';
 import { CalendarClock, Check, ChevronDown, ChevronLeft, Minus, Plus, Share2 } from 'lucide-react';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { track } from './pixel';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { brl } from '../../lib/money';
 import type { MenuGroup } from '../../lib/types';
 import { SearchArt } from './art';
@@ -27,7 +27,7 @@ const ProductCommunity = lazyPage(
   () => import('./community/ProductCommunity'),
   (m) => m.ProductCommunity,
 );
-import { optionNamesOf } from './store';
+import { itemPrice, optionNamesOf } from './store';
 import { HeartButton, Stepper } from './ui';
 import { WeightPicker } from './WeightPicker';
 
@@ -58,7 +58,7 @@ export function groupRule(g: Pick<MenuGroup, 'minSelect' | 'maxSelect' | 'allowR
 /** Tela do produto: foto grande, personalização (tamanhos, adicionais) e barra de adicionar. */
 export function ProductScreen() {
   const { id = '' } = useParams();
-  const { product, addToCart, favs, toggleFav, menu } = useStore();
+  const { product, addToCart, favs, toggleFav, menu, cart, setCart } = useStore();
   const navigate = useNavigate();
   const p = product(id);
   const seen = !!p;
@@ -67,26 +67,27 @@ export function ProductScreen() {
   }, [id, seen]);
   const hero = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLElement>(null);
+  // Vindo da sacola para escolher de novo (a loja mudou as opções): o item dela é trocado.
+  const fixKey = (useLocation().state as { fixLine?: string } | null)?.fixLine;
+  const [fixing] = useState(() => cart.find((l) => l.key === fixKey && l.productId === id));
   const [sel, setSel] = useState<Record<string, string[]>>(() => {
-    // Opções marcadas como padrão já vêm escolhidas; escolha única obrigatória sem padrão
-    // vem com a primeira opção.
-    const init: Record<string, string[]> = {};
-    const defaults = defaultOptionIds(p?.optionGroups ?? []);
-    p?.optionGroups.forEach((g) => {
-      const mine = g.options.filter((o) => defaults.includes(o.id)).map((o) => o.id);
-      // A primeira com estoque: opção sem estoque pela ficha técnica não vem marcada.
-      const first = g.options.find((o) => !o.stockOut);
-      if (mine.length) init[g.id] = mine;
-      else if (g.maxSelect === 1 && g.minSelect === 1 && first) init[g.id] = [first.id];
-    });
-    return init;
+    const groups = p?.optionGroups ?? [];
+    const start = startOptionIds(groups);
+    if (fixing)
+      for (const g of groups) {
+        const kept = fixing.optionIds.filter((o) => g.options.some((x) => x.id === o));
+        if (kept.length && kept.length <= g.maxSelect) start[g.id] = kept;
+      }
+    return start;
   });
   // Item por peso: a quantidade é o peso em kg, pela regra do item (primeiro tamanho ou 500 g).
   const rules = weightRules(p?.weightRules);
-  const [qty, setQty] = useState(() => (p?.soldByWeight ? startGrams(rules) / 1000 : 1));
+  const [qty, setQty] = useState(
+    () => fixing?.quantity ?? (p?.soldByWeight ? startGrams(rules) / 1000 : 1),
+  );
   // Peso digitado fora da regra: não deixa adicionar até corrigir.
   const [weightOk, setWeightOk] = useState(true);
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(fixing?.notes ?? '');
   const [shake, setShake] = useState(false);
   // Cabeçalho compacto (fechar + nome): aparece quando o nome do item sai da tela.
   const head = useRef<HTMLDivElement>(null);
@@ -253,6 +254,7 @@ export function ProductScreen() {
       </div>
     );
 
+  const price = itemPrice(p);
   const options = p.optionGroups.flatMap((g) => g.options);
   const ids = Object.values(sel).flat();
   const unit = toCents(p.price) + optionsTotalCents(p.optionGroups, ids);
@@ -292,6 +294,7 @@ export function ProductScreen() {
         ?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
       return;
     }
+    if (fixing) setCart((c) => c.filter((l) => l.key !== fixing.key));
     addToCart(
       {
         key: `${p!.id}:${[...ids].sort().join(',')}:${notes.trim()}`,
@@ -375,7 +378,8 @@ export function ProductScreen() {
         <div ref={head} className="pdp__head">
           <h1>{p.name}</h1>
           <strong>
-            {brl(p.price)}
+            {price.from && <small className="pdp__from">a partir de</small>}
+            {price.text}
             {p.soldByWeight && <small className="pdp__per">/kg</small>}
           </strong>
         </div>

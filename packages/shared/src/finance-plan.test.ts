@@ -8,7 +8,9 @@ import {
   normalizeBankAmount,
   normalizePaymentTerms,
   parseOfx,
+  resultExpenses,
   settlementDate,
+  splitPaidExpenses,
   statementKeys,
   type DreRaw,
 } from './finance-plan';
@@ -94,6 +96,35 @@ const raw = (over: Partial<DreRaw> = {}): DreRaw => ({
   stockLosses: '0.00',
   cashBreaks: '-50.00',
   ...over,
+});
+
+describe('resultado dos Relatórios', () => {
+  const paid = splitPaidExpenses([
+    { category: 'Fornecedores', amount: '49382.01', count: 19 },
+    { category: 'Pessoal', amount: '38600.00', count: 1 },
+    { category: 'Aluguel', amount: '14800.00', count: 1 },
+    { category: 'Retirada dos sócios', amount: '5000.00', count: 1 },
+    { category: null, amount: '100.00', count: 1 },
+  ]);
+
+  it('separa a compra de insumos e a retirada dos sócios', () => {
+    expect(paid).toEqual({
+      paid: '107882.01',
+      count: 23,
+      purchases: '49382.01',
+      investments: '5000.00',
+    });
+  });
+  it('com ficha técnica, a compra não sai de novo do lucro bruto', () => {
+    expect(resultExpenses(paid, 80_000_00)).toEqual({
+      counted: 53_500_00,
+      purchases: 49_382_01,
+      investments: 5_000_00,
+    });
+  });
+  it('sem ficha técnica, a compra é a única conta do custo e continua saindo', () => {
+    expect(resultExpenses(paid, 0).counted).toBe(102_882_01);
+  });
 });
 
 describe('DRE', () => {

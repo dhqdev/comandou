@@ -1,8 +1,8 @@
 import { BadgeCheck, ChevronLeft, ChevronRight, EyeOff, Plus, Receipt } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { brl } from '../../../lib/money';
 import { useStore } from '../context';
+import { itemPriceText } from '../store';
 import { useLayout } from '../sections';
 import { Photo } from '../ui';
 import * as C from './api';
@@ -41,7 +41,7 @@ function TaggedItems({ post }: { post: C.Post }) {
               <span>
                 <strong>{p.name}</strong>
                 <small>
-                  {brl(p.price)}
+                  {itemPriceText(p)}
                   {p.rating?.average != null &&
                     ` · ★ ${p.rating.average.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}`}
                 </small>
